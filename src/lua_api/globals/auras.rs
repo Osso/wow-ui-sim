@@ -37,7 +37,7 @@ use crate::lua_api::globals::font_strings_collection::colors::{
 };
 use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, create_table_with_capacity,
-    table_get, table_set, table_set_num,
+    registry_get, registry_set, table_get, table_set, table_set_num,
 };
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
@@ -47,6 +47,8 @@ use rilua::{LuaResult, RustFn, Val};
 
 const AURA_DATA_HASH_FIELDS: usize = 23;
 const AURA_FILTER_COUNT: usize = 4;
+pub(crate) const BLOCKED_AURAS_REGISTRY_KEY: &str = "__wow_C_UnitAuras_blockedAuras";
+const PROVIDER_SWITCHED_REGISTRY_KEY: &str = "__wow_C_UnitAuras_providerSwitched";
 
 #[derive(Clone, Debug, Default)]
 pub struct GroupBuffSettings {
@@ -62,7 +64,7 @@ pub struct GroupBuffAlert {
 
 pub fn register_all(state: &mut LuaState) {
     let ns = ensure_c_unit_auras(state);
-    ensure_runtime_aura_state(state, ns);
+    ensure_runtime_aura_state(state);
     install_c_unit_auras_methods(state, ns);
     install_legacy_aura_globals(state);
     install_aura_util_methods(state);
@@ -203,13 +205,19 @@ fn ensure_aura_filters(state: &mut LuaState, aura_util: Val) {
     table_set(state, aura_util, "AuraFilters", filters);
 }
 
-fn ensure_runtime_aura_state(state: &mut LuaState, ns: Val) {
-    if !matches!(table_get(state, ns, "_blockedAuras"), Val::Table(_)) {
+fn ensure_runtime_aura_state(state: &mut LuaState) {
+    if !matches!(
+        registry_get(state, BLOCKED_AURAS_REGISTRY_KEY),
+        Val::Table(_)
+    ) {
         let blocked = create_table(state);
-        table_set(state, ns, "_blockedAuras", blocked);
+        registry_set(state, BLOCKED_AURAS_REGISTRY_KEY, blocked);
     }
-    if matches!(table_get(state, ns, "_providerSwitched"), Val::Nil) {
-        table_set(state, ns, "_providerSwitched", Val::Bool(false));
+    if matches!(
+        registry_get(state, PROVIDER_SWITCHED_REGISTRY_KEY),
+        Val::Nil
+    ) {
+        registry_set(state, PROVIDER_SWITCHED_REGISTRY_KEY, Val::Bool(false));
     }
 }
 
@@ -421,8 +429,7 @@ fn blocked_aura_key(unit: &str, aura_instance_id: i32) -> String {
 }
 
 fn is_blocked_aura(state: &mut LuaState, unit: &str, aura_instance_id: i32) -> bool {
-    let ns = ensure_c_unit_auras(state);
-    let blocked = table_get(state, ns, "_blockedAuras");
+    let blocked = registry_get(state, BLOCKED_AURAS_REGISTRY_KEY);
     matches!(
         table_get(state, blocked, &blocked_aura_key(unit, aura_instance_id)),
         Val::Bool(true)
@@ -461,8 +468,10 @@ pub(crate) fn collect_filtered_unit_auras(
 }
 
 fn provider_switched(state: &mut LuaState) -> bool {
-    let ns = ensure_c_unit_auras(state);
-    matches!(table_get(state, ns, "_providerSwitched"), Val::Bool(true))
+    matches!(
+        registry_get(state, PROVIDER_SWITCHED_REGISTRY_KEY),
+        Val::Bool(true)
+    )
 }
 
 // ── GetAuraSlots ─────────────────────────────────────────────────────────────
@@ -696,9 +705,8 @@ fn push_aura_at_index(
 fn add_blocked_aura(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let aura_instance_id = Option::<f64>::from_stack(state, 2)?.unwrap_or_default() as i32;
-    let ns = ensure_c_unit_auras(state);
-    ensure_runtime_aura_state(state, ns);
-    let blocked = table_get(state, ns, "_blockedAuras");
+    ensure_runtime_aura_state(state);
+    let blocked = registry_get(state, BLOCKED_AURAS_REGISTRY_KEY);
     table_set(
         state,
         blocked,
@@ -709,16 +717,14 @@ fn add_blocked_aura(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn switch_aura_data_provider(state: &mut LuaState) -> LuaResult<u32> {
-    let ns = ensure_c_unit_auras(state);
-    ensure_runtime_aura_state(state, ns);
-    table_set(state, ns, "_providerSwitched", Val::Bool(true));
+    ensure_runtime_aura_state(state);
+    registry_set(state, PROVIDER_SWITCHED_REGISTRY_KEY, Val::Bool(true));
     Ok(0)
 }
 
 fn reset_aura_data_provider(state: &mut LuaState) -> LuaResult<u32> {
-    let ns = ensure_c_unit_auras(state);
-    ensure_runtime_aura_state(state, ns);
-    table_set(state, ns, "_providerSwitched", Val::Bool(false));
+    ensure_runtime_aura_state(state);
+    registry_set(state, PROVIDER_SWITCHED_REGISTRY_KEY, Val::Bool(false));
     Ok(0)
 }
 

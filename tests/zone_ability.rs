@@ -123,21 +123,8 @@ fn fire_startup_events(env: &WowLuaEnv) {
     }
 }
 
-post_wrath_ui_fixture! {
-#[test]
-fn zone_ability_frame_displays_seeded_active_ability() {
-    test_timeout! {
-        let env = setup_env();
-        let (frame_shown, container_shown, button_count, spell_id, icon_present): (
-            bool,
-            bool,
-            i64,
-            i64,
-            bool,
-        ) = env
-            .eval(
-                r#"
-                C_ZoneAbility._state.activeAbilities = {
+const SEEDED_ZONE_ABILITY_LUA: &str = r#"
+                debug.getregistry().__wow_C_ZoneAbility_state.activeAbilities = {
                     {
                         zoneAbilityID = 1,
                         uiPriority = 1,
@@ -163,8 +150,21 @@ fn zone_ability_frame_displays_seeded_active_ability() {
                     buttonCount,
                     spellID,
                     iconTexture ~= nil and iconTexture ~= ""
-                "#,
-            )
+                "#;
+
+post_wrath_ui_fixture! {
+#[test]
+fn zone_ability_frame_displays_seeded_active_ability() {
+    test_timeout! {
+        let env = setup_env();
+        let (frame_shown, container_shown, button_count, spell_id, icon_present): (
+            bool,
+            bool,
+            i64,
+            i64,
+            bool,
+        ) = env
+            .eval(SEEDED_ZONE_ABILITY_LUA)
             .unwrap();
 
         assert!(frame_shown, "ZoneAbilityFrame should show for an active ability");

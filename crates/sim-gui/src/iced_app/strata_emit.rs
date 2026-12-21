@@ -354,11 +354,14 @@ fn is_statusbar_bar_child(
         .is_some_and(|parent| parent.statusbar_bar_id == Some(frame.id))
 }
 
-/// Resolve effective alpha for a frame, with button-state-texture parent fallback.
-fn resolve_eff_alpha(
+/// Resolve alpha for render-list culling and dirty-strata pruning.
+pub(super) fn resolve_eff_alpha(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> f32 {
+    if f.widget_type == WidgetType::Texture && f.gradient.is_some() {
+        return super::quad_builders::texture_render_alpha(f, registry, f.alpha);
+    }
     if f.alpha > 0.0 && uses_parent_alpha_fallback(f) {
         return chain_effective_alpha_from(f.parent_id, registry) * f.alpha;
     }
@@ -625,6 +628,15 @@ fn append_hover_highlight_from_frame(
     let Some(highlight) = registry.get(highlight_id) else {
         return;
     };
+    append_texture_hover_highlight(batch, registry, highlight);
+}
+
+fn append_texture_hover_highlight(
+    batch: &mut QuadBatch,
+    registry: &WidgetRegistry,
+    highlight: &wow_ui_sim::widget::Frame,
+) {
+    let highlight_id = highlight.id;
     if let Some(rect) = highlight.layout_rect {
         let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, highlight_id, rect);
         let before = batch.vertices.len();
@@ -633,7 +645,7 @@ fn append_hover_highlight_from_frame(
             layout_rect_to_screen_rect(rect),
             highlight,
             None,
-            highlight.alpha,
+            super::quad_builders::texture_render_alpha(highlight, registry, highlight.alpha),
         );
         clip_hover_highlight(batch, before, highlight_id, registry);
     }
@@ -723,50 +735,57 @@ mod tests {
         assert_batch_bytes_match(&before, &after);
     }
 
-    #[test]
-    fn slider_thumb_render_rect_tracks_mutations_without_query_side_effects() {
-        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-        env.exec(
-            r#"
+    const RENDER_SLIDER_FIXTURE_LUA: &str = r#"
             slider = CreateFrame("Slider", "RenderModelSlider", UIParent)
             slider:SetSize(160, 40)
             slider:SetPoint("CENTER")
             slider:SetMinMaxValues(10, 110)
             slider:SetValue(60)
-            thumb = slider:GetThumbTexture()
+            thumb = slider:CreateTexture()
             thumb:SetSize(18, 24)
             thumb:SetColorTexture(1, 0, 1, 1)
             slider:SetThumbTexture(thumb)
             ordinary = slider:CreateTexture("RenderModelOrdinary")
             ordinary:SetSize(18, 24)
-        "#,
+        "#;
+
+    fn render_slider_thumb(
+        env: &wow_ui_sim::lua_api::WowLuaEnv,
+    ) -> (wow_ui_sim::LayoutRect, wow_ui_sim::LayoutRect) {
+        let state_handle = env.state();
+        let mut state = state_handle.borrow_mut();
+        // Match normal pre-render resolution, without any Lua geometry query.
+        state.ensure_layout_rects();
+        let slider_id = state.widgets.get_id_by_name("RenderModelSlider").unwrap();
+        let slider = state.widgets.get(slider_id).unwrap();
+        let thumb_id = slider.children_keys["ThumbTexture"];
+        let ordinary_id = state.widgets.get_id_by_name("RenderModelOrdinary").unwrap();
+        let list = build_render_list(
+            &[thumb_id, ordinary_id],
+            &state.widgets,
+            (state.screen_width, state.screen_height),
+        );
+        assert_eq!(list.len(), 1, "ordinary unanchored texture stays omitted");
+        assert_eq!(list[0].0, thumb_id);
+        (
+            list[0].1,
+            state.widgets.get(slider_id).unwrap().layout_rect.unwrap(),
         )
-        .unwrap();
-        let render_thumb = || {
-            let state_handle = env.state();
-            let mut state = state_handle.borrow_mut();
-            // Match normal pre-render resolution, without any Lua geometry query.
-            state.ensure_layout_rects();
-            let slider_id = state.widgets.get_id_by_name("RenderModelSlider").unwrap();
-            let slider = state.widgets.get(slider_id).unwrap();
-            let thumb_id = slider.children_keys["ThumbTexture"];
-            let ordinary_id = state.widgets.get_id_by_name("RenderModelOrdinary").unwrap();
-            let list = build_render_list(
-                &[thumb_id, ordinary_id],
-                &state.widgets,
-                (state.screen_width, state.screen_height),
-            );
-            assert_eq!(list.len(), 1, "ordinary unanchored texture stays omitted");
-            assert_eq!(list[0].0, thumb_id);
-            (
-                list[0].1,
-                state.widgets.get(slider_id).unwrap().layout_rect.unwrap(),
-            )
-        };
+    }
+
+    fn assert_thumb_centered(thumb: wow_ui_sim::LayoutRect, track: wow_ui_sim::LayoutRect) {
+        assert!((thumb.x + thumb.width / 2.0 - track.x - track.width / 2.0).abs() < 0.01);
+        assert!((thumb.y + thumb.height / 2.0 - track.y - track.height / 2.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn slider_thumb_render_rect_tracks_mutations_without_query_side_effects() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(RENDER_SLIDER_FIXTURE_LUA).unwrap();
+        let render_thumb = || render_slider_thumb(&env);
         let (mid, track) = render_thumb();
         assert_eq!((mid.width, mid.height), (18.0, 24.0));
-        assert!((mid.x + mid.width / 2.0 - track.x - track.width / 2.0).abs() < 0.01);
-        assert!((mid.y + mid.height / 2.0 - track.y - track.height / 2.0).abs() < 0.01);
+        assert_thumb_centered(mid, track);
         env.exec("slider:SetValue(35)").unwrap();
         let (low, _) = render_thumb();
         assert!(low.x < mid.x);
@@ -776,13 +795,7 @@ mod tests {
         env.exec("slider:SetOrientation('VERTICAL'); slider:SetSize(40, 160)")
             .unwrap();
         let (vertical_mid, track) = render_thumb();
-        assert!(
-            (vertical_mid.x + vertical_mid.width / 2.0 - track.x - track.width / 2.0).abs() < 0.01
-        );
-        assert!(
-            (vertical_mid.y + vertical_mid.height / 2.0 - track.y - track.height / 2.0).abs()
-                < 0.01
-        );
+        assert_thumb_centered(vertical_mid, track);
         env.exec("slider:SetValue(50)").unwrap();
         let (down, _) = render_thumb();
         assert!(
@@ -829,6 +842,31 @@ mod tests {
             (alpha - 0.32).abs() < f32::EPSILON,
             "expected hidden button texture alpha fallback to keep child alpha, got {alpha}"
         );
+    }
+
+    #[test]
+    fn render_list_keeps_gradient_with_zero_uniform_alpha() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            local parent = CreateFrame('Frame', nil, UIParent)
+            parent:SetAllPoints()
+            parent:SetAlpha(0.5)
+            local t = parent:CreateTexture('GradientCullProbe')
+            t:SetAllPoints()
+            t:SetColorTexture(1, 1, 1)
+            t:SetAlpha(0)
+            t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 1), CreateColor(0, 1, 0, 1))
+            "#,
+        )
+        .unwrap();
+        let state = env.state().borrow();
+        let registry = &state.widgets;
+        let id = registry.get_id_by_name("GradientCullProbe").unwrap();
+        assert_eq!(registry.get(id).unwrap().alpha, 0.0);
+        let list = build_render_list(&[id], registry, (1024.0, 768.0));
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].3, 0.5);
     }
 
     #[test]

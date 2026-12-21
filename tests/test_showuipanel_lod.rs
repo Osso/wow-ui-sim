@@ -193,16 +193,8 @@ fn show_mail_frame_loads_and_populates_inbox_rows() {
 #[test]
 fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
     let env = setup_env();
-    env.exec(
-        r#"
-        C_ItemSocketInfo._state.numSockets = 1
-        C_ItemSocketInfo._state.existingSockets = {
-            [1] = { name = "Existing Hearthstone", itemID = 6948 },
-        }
-        C_ItemSocketInfo._state.newSockets = {}
-        "#,
-    )
-    .expect("existing socket fixture should install");
+    env.exec(LOAD_SOCKET_TOOLTIP_UI)
+        .expect("existing socket fixture should install");
 
     let loaded: bool = env
         .eval("return C_AddOns.LoadAddOn('Blizzard_ItemSocketingUI')")
@@ -212,8 +204,26 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
         "Retail loads the original on-demand socketing consumer"
     );
 
-    env.exec(
-        r#"
+    env.exec(SEED_SOCKET_TOOLTIPS)
+        .expect("original selected socket handler should show an existing gem");
+
+    env.apply_post_load_workarounds();
+
+    env.exec(ENTER_SOCKET_PRESERVES_TOOLTIPS)
+        .expect("post-load workaround must preserve the original socket consumer behavior");
+}
+
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+const LOAD_SOCKET_TOOLTIP_UI: &str = r#"
+        debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 1
+        debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
+            [1] = { name = "Existing Hearthstone", itemID = 6948 },
+        }
+        debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {}
+        "#;
+
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+const SEED_SOCKET_TOOLTIPS: &str = r#"
         local socket = ItemSocketingFrame.SocketingContainer.Socket1
         assert(socket:GetID() == 1, "XML socket button carries its socket index")
 
@@ -228,14 +238,10 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
         end
 
         assert_existing_gem_tooltip()
-        "#,
-    )
-    .expect("original selected socket handler should show an existing gem");
+        "#;
 
-    env.apply_post_load_workarounds();
-
-    env.exec(
-        r#"
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+const ENTER_SOCKET_PRESERVES_TOOLTIPS: &str = r#"
         local socket = ItemSocketingFrame.SocketingContainer.Socket1
         local function assert_existing_gem_tooltip()
             socket:GetScript("OnEnter")(socket)
@@ -249,7 +255,7 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
 
         assert_existing_gem_tooltip()
 
-        C_ItemSocketInfo._state.newSockets = {
+        debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
             [1] = { name = "Proposed Copper Bar", itemID = 2840 },
         }
         socket:GetScript("OnEnter")(socket)
@@ -264,10 +270,7 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
             "comparison tooltip reports the main tooltip owner")
         assert(ShoppingTooltip1:GetLeftLine(1):GetText() == "Hearthstone",
             "comparison tooltip shows the existing gem")
-        "#,
-    )
-    .expect("post-load workaround must preserve the original socket consumer behavior");
-}
+        "#;
 
 #[test]
 fn item_socketing_frame_loads_and_populates_socket_buttons() {
@@ -278,11 +281,19 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                 .expect("native socket event consumer and seeded socket state");
             return;
         }
-        let result: String = env.eval(r#"
-            C_ItemSocketInfo._state.uiType = Enum.ItemSocketInfoUIType.ItemSocketingUI or 0
-            C_ItemSocketInfo._state.isOpen = true
-            C_ItemSocketInfo._state.numSockets = 2
-            C_ItemSocketInfo._state.itemInfo = {
+        let result: String = env.eval(ITEM_SOCKETING_PANEL_SEED).unwrap();
+        assert_eq!(
+            result, "ok",
+            "ItemSocketingFrame should load and populate from seeded C_ItemSocketInfo state: {result}"
+        );
+    }
+}
+
+const ITEM_SOCKETING_PANEL_SEED: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.uiType = Enum.ItemSocketInfoUIType.ItemSocketingUI or 0
+            debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 2
+            debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = {
                 name = "Socketed Helm",
                 icon = 901,
                 itemID = 6948,
@@ -291,11 +302,11 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                 isRefundable = false,
                 isBoundTradeable = true,
             }
-            C_ItemSocketInfo._state.socketTypes = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.socketTypes = {
                 [1] = "Red",
                 [2] = "Blue",
             }
-            C_ItemSocketInfo._state.existingSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
                 [1] = {
                     name = "Ruby",
                     icon = 111,
@@ -304,7 +315,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                     link = "item:6948",
                 },
             }
-            C_ItemSocketInfo._state.newSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
                 [2] = {
                     name = "Bound Sapphire",
                     icon = 222,
@@ -314,7 +325,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                     isBound = true,
                 },
             }
-            C_ItemSocketInfo._state.hasBoundGemProposed = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.hasBoundGemProposed = true
 
             local loaded, reason = C_AddOns.LoadAddOn("Blizzard_ItemSocketingUI")
             if not loaded then
@@ -365,13 +376,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
             end
 
             return "ok"
-        "#).unwrap();
-        assert_eq!(
-            result, "ok",
-            "ItemSocketingFrame should load and populate from seeded C_ItemSocketInfo state: {result}"
-        );
-    }
-}
+        "#;
 
 #[cfg(feature = "optional-tests")]
 #[test]

@@ -8,15 +8,17 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 const FORBIDDEN_TABLES: &str = "__wow_forbidden_object_tables";
 const FORBIDDEN_CONSTRUCTOR: &str = "__wow_forbidden_object_constructor";
-
-pub(crate) fn register_delegate_projection(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
-        "__wow_project_forbidden_arguments",
+#[cfg(feature = "forbidden-aspects")]
+pub(crate) fn delegate_projection(state: &mut LuaState) -> Val {
+    crate::lua_api::script_helpers::new_rust_script_closure(
+        state,
         project_delegate_arguments,
+        "ProjectForbiddenDelegateArguments",
+        Vec::new(),
     )
 }
 
+#[cfg(feature = "forbidden-aspects")]
 fn project_delegate_arguments(state: &mut LuaState) -> LuaResult<u32> {
     let first = state.base;
     let count = state.top.saturating_sub(first);

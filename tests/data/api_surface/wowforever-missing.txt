@@ -208,7 +208,6 @@ C_Housing.DeclineNeighborhoodOwnership # not-yet
 C_Housing.EditNeighborhoodCharter # not-yet
 C_Housing.GetCurrentHouseRefundAmount # not-yet
 C_Housing.GetHouseLevelRewardsForLevel # not-yet
-C_Housing.GetHousingAccessFlags # not-yet
 C_Housing.GetOthersOwnedHouses # not-yet
 C_Housing.HouseFinderDeclineNeighborhoodInvitation # not-yet
 C_Housing.HouseFinderRequestReservationAndPort # not-yet
@@ -223,7 +222,6 @@ C_Housing.RelinquishHouse # not-yet
 C_Housing.RequestCurrentHouseInfo # not-yet
 C_Housing.RequestPlayerCharacterList # not-yet
 C_Housing.ReturnAfterVisitingHouse # not-yet
-C_Housing.SaveHouseSettings # not-yet
 C_Housing.SearchBNetFriendNeighborhoods # not-yet
 C_Housing.SearchBNetFriendNeighborhoodsByID # not-yet
 C_Housing.TeleportHome # not-yet
@@ -231,7 +229,6 @@ C_Housing.TryRenameNeighborhood # not-yet
 C_Housing.ValidateCreateGuildNeighborhoodSize # not-yet
 C_Housing.ValidateNeighborhoodName # not-yet
 C_Housing.VisitHouse # not-yet
-C_HousingBasicMode.GetHoveredDecorInfo # not-yet
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
@@ -248,12 +245,10 @@ C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaroun
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
 C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
-C_HousingCleanupMode.GetHoveredDecorInfo # not-yet
 C_HousingCleanupMode.RemoveSelectedDecor # not-yet
 C_HousingCustomizeMode.ApplyDyeToSelectedDecor # not-yet
 C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetHoveredDecorInfo # not-yet
 C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetNumDyesToRemoveOnSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetPreviewDyesOnSelectedDecor # not-yet: temporary Lua workaround
@@ -270,23 +265,13 @@ C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workarou
 C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
-C_HousingDecor.GetDecorInstanceInfoForGUID # not-yet: temporary Lua workaround
-C_HousingDecor.GetHoveredDecorInfo # not-yet: temporary Lua workaround
-C_HousingDecor.GetNumDecorPlaced # not-yet: temporary Lua workaround
 C_HousingDecor.GetNumPreviewDecor # not-yet: temporary Lua workaround
-C_HousingDecor.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
-C_HousingDecor.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
-C_HousingDecor.IsHoveringDecor # not-yet: temporary Lua workaround
 C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.SetPlacedDecorEntryHovered # not-yet: temporary Lua workaround
-C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.CommitDecorMovement # not-yet
 C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
-C_HousingExpertMode.GetHoveredDecorInfo # not-yet
 C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
@@ -360,9 +345,6 @@ C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_PvP.ArePvpTalentsUnlocked # not-yet
-C_PvP.CanToggleWarMode # not-yet
-C_PvP.CanToggleWarModeInArea # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
@@ -371,10 +353,8 @@ C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
-C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet

@@ -1,12 +1,12 @@
 //! `C_DelvesUI` probe surface for delves startup widgets and tests.
 
 use super::{ensure_namespace, set_table_array};
-use crate::lua_api::methods::{create_string, create_table, table_set};
+use crate::lua_api::methods::{create_string, create_table, registry_get, registry_set, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const ACTIVE_TIER_FIELD: &str = "__wow_ui_sim_active_tier";
+const ACTIVE_TIER_REGISTRY_KEY: &str = "__wow_C_DelvesUI_active_tier";
 const DEFAULT_ACTIVE_TIER: i32 = 4;
 const WORLD_TIER_NORMAL: f64 = 1.0;
 const DELVE_HEADER: &str = "Fungal Folly";
@@ -597,31 +597,12 @@ fn build_tier_reward(state: &mut LuaState, reward: TierRewardRow) -> Val {
 fn set_patch_12_1_tier_info_fields(_state: &mut LuaState, _entry: Val) {}
 
 fn store_active_tier(state: &mut LuaState, tier: i32) {
-    if let Ok(ns) = ensure_namespace(state, "C_DelvesUI") {
-        let key = state.gc.intern_string_static(ACTIVE_TIER_FIELD.as_bytes());
-        if let Some(table) = state.gc.tables.get_mut(ns) {
-            let _ = table.raw_set(Val::Str(key), Val::Num(tier as f64), &state.gc.string_arena);
-        }
-        state.gc.barrier_back(ns);
-    }
+    registry_set(state, ACTIVE_TIER_REGISTRY_KEY, Val::Num(tier as f64));
 }
 
 fn load_active_tier(state: &mut LuaState) -> i32 {
-    namespace_field(state, "C_DelvesUI", ACTIVE_TIER_FIELD)
-        .and_then(|value| match value {
-            Val::Num(n) => Some(n as i32),
-            _ => None,
-        })
-        .unwrap_or(DEFAULT_ACTIVE_TIER)
-}
-
-fn namespace_field(
-    state: &mut LuaState,
-    namespace: &'static str,
-    field: &'static str,
-) -> Option<Val> {
-    let ns = ensure_namespace(state, namespace).ok()?;
-    let key = state.gc.intern_string_static(field.as_bytes());
-    let table = state.gc.tables.get(ns)?;
-    Some(table.get_str(key, &state.gc.string_arena))
+    match registry_get(state, ACTIVE_TIER_REGISTRY_KEY) {
+        Val::Num(n) => n as i32,
+        _ => DEFAULT_ACTIVE_TIER,
+    }
 }

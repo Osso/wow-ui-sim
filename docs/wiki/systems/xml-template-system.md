@@ -58,6 +58,34 @@ Region and animation factories fold ASCII letter case in XML template names but 
 
 XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
 
+### CreateAnimation inherited nodes (item 43)
+
+**VERIFIED (clean-room item 43, Retail 70688 and Forever 70707):** `CreateAnimation` finds one literal XML node with ASCII case folding and no trimming. It rejects a missing or already active entry before allocation and append. It does not reject a registered node by tag; the requested animation type selects the class. An inheritance edge to an active node writes `Recursively inherited node: NAME` at severity 1 after the animation is appended. It does not raise a Lua error. The [animation factory contract](../../specs/animation-factory.md) gives the exact entry errors.
+
+| Evidence | Retail 70688 | Forever 70707 |
+|---|---|---|
+| Binding → handler → factory → node finder | `0x144981280` → `0x1408cc9c0` → `0x14054c190` → `0x140586550` | `0x144de9510` → `0x1408c08f0` → `0x14055f7c0` → `0x14059a370` |
+| Missing / active-entry literals | `0x1440212c0` / `0x1440212e8` | `0x1440711c0` / `0x1440711a0` |
+| Entry error raise / traversal status | `0x14396cfd0` / `0x14055702f` | `0x1439c53b0` / `0x14056a65f` |
+
+**VERIFIED (clean-room item 43b, Retail 70688 and Forever 70707):** A registered entry whose `inherits` names an unregistered node writes `Couldn't find inherited node: NAME` (colon, no quotes) at severity 1 during traversal after allocation. It does not raise a Lua error; traversal continues, the animation stays appended, and the group count increases. On the ordinary global-name path, the animation is published before inheritance only when that global is nil; an existing non-nil global is retained. Named virtual `<Font>` declarations share the inherited-node registry searched by `CreateAnimation` and are not rejected as the wrong template kind; a missing registry name still raises `Couldn't find inherited node "NAME"` before allocation.
+
+| Item 43b evidence | Retail 70688 | Forever 70707 |
+|---|---|---|
+| Missing-parent branch | `0x14055701b` | `0x14056a64b` |
+| Diagnostic literal | `0x14401d0d8` | `0x14406cde0` |
+| Status write (severity 1) | `0x14055702f` → `0x143984eb0` (`edx=1` at `0x140557027`) | `0x14056a65f` → `0x1439dd290` |
+| Append | `0x14054c417` → `0x14054d390` | `0x14055fa47` → `0x1405609c0` |
+| Publication before traversal phase | `0x14054c2dd` → `0x140536a80` | `0x14055f90d` → `0x140549950` |
+| Global nil check/store | `0x14056509a`–`0x14056510d` | `0x14057839a`–`0x14057840d` |
+| Named virtual Font registry | `0x14484bd10` (loader `0x140582e50` → … → `0x140582470`) | `0x1448ab0b0` |
+
+**UNKNOWN (item 43b):** Whether the shipped UI registers `GameFontNormal` as a virtual `<Font>` and the full result of applying a Font node to an animation. The simulator accepts the registered node as a template without applying Font properties.
+
+**INFERRED (simulator mapping):** The factory checks the entry and active-entry condition before allocation, appends the instance before applying inherited properties and installing scripts, and queues missing-descendant and traversal-cycle diagnostics after append through the same nonfatal XML warning queue. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. The inline XML and animation-group factories keep their prior checks.
+
+**UNKNOWN / unmodeled:** Native callback scope for the active flag, the full cross-kind field map, delivery from the native severity-1 collector, and obscured wrapper tails. The simulator warning queue stores text, not severity.
+
 ## XML-to-Widget Conversion (`src/loader/xml_frame.rs`)
 
 `create_frame_from_xml()` pipeline for each non-virtual frame:

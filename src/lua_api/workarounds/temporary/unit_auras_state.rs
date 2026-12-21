@@ -10,34 +10,38 @@ if type(C_UnitAuras) ~= "table" then
     C_UnitAuras = {}
 end
 
+local unitAurasRegistry = debug.getregistry()
+local groupBuffVisualAlertsKey = "__wow_C_UnitAuras_groupBuffVisualAlerts"
+local hiddenGroupBuffsKey = "__wow_C_UnitAuras_hiddenGroupBuffs"
+
 if modernGroupBuffSettings then
-    if type(C_UnitAuras._groupBuffVisualAlerts) ~= "table" then
-        C_UnitAuras._groupBuffVisualAlerts = {}
+    if type(unitAurasRegistry[groupBuffVisualAlertsKey]) ~= "table" then
+        unitAurasRegistry[groupBuffVisualAlertsKey] = {}
     end
     if rawget(C_UnitAuras, "GetGroupBuffVisualAlerts") == nil then
         function C_UnitAuras.GetGroupBuffVisualAlerts()
-            return C_UnitAuras._groupBuffVisualAlerts
+            return unitAurasRegistry[groupBuffVisualAlertsKey]
         end
     end
     if rawget(C_UnitAuras, "SetGroupBuffVisualAlerts") == nil then
         function C_UnitAuras.SetGroupBuffVisualAlerts(alerts)
-            C_UnitAuras._groupBuffVisualAlerts = type(alerts) == "table" and alerts or {}
+            unitAurasRegistry[groupBuffVisualAlertsKey] = type(alerts) == "table" and alerts or {}
         end
     end
 end
 
 if hiddenGroupBuffRead then
-    if type(C_UnitAuras._hiddenGroupBuffs) ~= "table" then
-        C_UnitAuras._hiddenGroupBuffs = {}
+    if type(unitAurasRegistry[hiddenGroupBuffsKey]) ~= "table" then
+        unitAurasRegistry[hiddenGroupBuffsKey] = {}
     end
     if rawget(C_UnitAuras, "GetHiddenGroupBuffs") == nil then
         function C_UnitAuras.GetHiddenGroupBuffs()
-            return C_UnitAuras._hiddenGroupBuffs
+            return unitAurasRegistry[hiddenGroupBuffsKey]
         end
     end
     if modernGroupBuffSettings and rawget(C_UnitAuras, "SetHiddenGroupBuffs") == nil then
         function C_UnitAuras.SetHiddenGroupBuffs(hiddenBuffs)
-            C_UnitAuras._hiddenGroupBuffs = type(hiddenBuffs) == "table" and hiddenBuffs or {}
+            unitAurasRegistry[hiddenGroupBuffsKey] = type(hiddenBuffs) == "table" and hiddenBuffs or {}
         end
     end
 end
@@ -67,18 +71,24 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
         let result: String = env
-            .eval(
-                r#"
+            .eval(PRIVATE_WARNING_ANCHOR_PROBE)
+            .expect("unit aura compatibility probe should run");
+
+        assert_eq!(result, "ok");
+    }
+
+    const PRIVATE_WARNING_ANCHOR_PROBE: &str = r#"
                 if type(C_UnitAuras.SetPrivateWarningTextAnchor) ~= "function" then
                     return "missing_warning_anchor"
                 end
                 if type(C_UnitAuras.AddBlockedAura) ~= "function" then
                     return "missing_blocked_aura"
                 end
-                if type(C_UnitAuras._blockedAuras) ~= "table" then
+                local registry = debug.getregistry()
+                if type(registry.__wow_C_UnitAuras_blockedAuras) ~= "table" then
                     return "missing_blocked_state"
                 end
-                if C_UnitAuras._providerSwitched ~= false then
+                if registry.__wow_C_UnitAuras_providerSwitched ~= false then
                     return "bad_provider_state"
                 end
                 local parent = CreateFrame("Frame")
@@ -87,10 +97,5 @@ mod tests {
                     offsetX = 1, offsetY = 2,
                 })
                 return "ok"
-                "#,
-            )
-            .expect("unit aura compatibility probe should run");
-
-        assert_eq!(result, "ok");
-    }
+                "#;
 }

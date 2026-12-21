@@ -69,6 +69,11 @@ pub fn frame_blocks_protected_state(widgets: &WidgetRegistry, id: u64) -> bool {
         || frame_anchor_references_protected_state(widgets, id)
 }
 
+pub(crate) fn format_object_method(name: Option<&str>, object_type: &str, method: &str) -> String {
+    let label = name.unwrap_or(object_type);
+    format!("{label}:{method}()")
+}
+
 pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &str) {
     let blocked_action = borrow_state(state)
         .ok()

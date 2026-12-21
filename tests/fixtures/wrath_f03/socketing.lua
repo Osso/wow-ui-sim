@@ -1,20 +1,20 @@
 -- Supplied socket state is unchanged; INFERRED selectors from native
 -- Blizzard_ItemSocketingUI.lua/xml exercise the original free-function consumer.
-C_ItemSocketInfo._state.isOpen = true
-C_ItemSocketInfo._state.numSockets = 2
-C_ItemSocketInfo._state.itemInfo = {
+debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen = true
+debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 2
+debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = {
     name = "Socketed Helm", icon = 901, itemID = 6948, link = "item:6948",
     quality = 4, isRefundable = false, isBoundTradeable = true,
 }
-C_ItemSocketInfo._state.socketTypes = { [1] = "Red", [2] = "Blue" }
-C_ItemSocketInfo._state.existingSockets = {
+debug.getregistry().__wow_C_ItemSocketInfo_state.socketTypes = { [1] = "Red", [2] = "Blue" }
+debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
     [1] = { name = "Ruby", icon = 111, itemID = 6948, gemMatchesSocket = true, link = "item:6948" },
 }
-C_ItemSocketInfo._state.newSockets = {
+debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
     [2] = { name = "Bound Sapphire", icon = 222, itemID = 6948, gemMatchesSocket = false,
         link = "item:6948", isBound = true },
 }
-C_ItemSocketInfo._state.hasBoundGemProposed = true
+debug.getregistry().__wow_C_ItemSocketInfo_state.hasBoundGemProposed = true
 assert(LoadAddOn("Blizzard_ItemSocketingUI"))
 ItemSocketingFrame_OnEvent(ItemSocketingFrame, "SOCKET_INFO_UPDATE")
 assert(ItemSocketingFrame:IsShown())

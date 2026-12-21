@@ -20,6 +20,7 @@ mod clipping;
 
 #[path = "quad_builders_textures.rs"]
 mod textures;
+pub(super) use textures::texture_render_alpha;
 
 #[path = "quad_builders_cooldown.rs"]
 mod cooldown;
@@ -569,7 +570,7 @@ fn emit_texture_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>
         frame.bounds,
         frame.widget,
         frame.bar_fill,
-        frame.eff_alpha,
+        texture_render_alpha(frame.widget, frame.registry, frame.eff_alpha),
     );
     if !frame.widget.mask_textures.is_empty() {
         apply_mask_texture(

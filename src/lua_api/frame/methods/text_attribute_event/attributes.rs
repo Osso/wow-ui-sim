@@ -9,7 +9,9 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_script as get_rilua_script, protected_lua_pcall_state,
 };
-use crate::lua_api::taint::{clear_active_stack_taint, restore_active_stack_taint};
+use crate::lua_api::taint::{
+    clear_active_stack_taint, restore_active_stack_taint, runtime_error_with_taint,
+};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -29,14 +31,19 @@ pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+const ATTRIBUTE_NAME_USAGE: &str = "Arguments: (\"name\")";
+
 fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
     let raw_prefix = stack_val(state, 2);
+    let arg_count = state.top.saturating_sub(state.base);
+    if arg_count != 4 {
+        return direct_attribute_keys(state, raw_prefix);
+    }
     let raw_name = stack_val(state, 3);
     let raw_suffix = stack_val(state, 4);
     let first = val_to_string(state, raw_prefix);
     let second = val_to_string(state, raw_name);
     let third = val_to_string(state, raw_suffix);
-    let has_suffix_slot = state.top.saturating_sub(state.base) >= 4;
     match (first, second, third) {
         (Some(name), None, None) if raw_name == Val::Nil && raw_suffix == Val::Nil => {
             Ok(vec![name])
@@ -47,12 +54,18 @@ fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
             suffix.as_deref().unwrap_or_default(),
         )),
         (None, Some(name), Some(suffix)) => Ok(attribute_lookup_keys("", &name, &suffix)),
-        (None, Some(name), None)
-            if raw_prefix == Val::Nil && raw_suffix == Val::Nil && has_suffix_slot =>
-        {
+        (None, Some(name), None) if raw_prefix == Val::Nil && raw_suffix == Val::Nil => {
             Ok(attribute_lookup_keys("", &name, ""))
         }
-        _ => Err(runtime_error("Arguments: (\"name\")")),
+        _ => Err(runtime_error(ATTRIBUTE_NAME_USAGE)),
+    }
+}
+
+fn direct_attribute_keys(state: &LuaState, value: Val) -> LuaResult<Vec<String>> {
+    match value {
+        Val::Num(_) => Ok(vec![value.to_string()]),
+        Val::Str(_) => Ok(val_to_string(state, value).into_iter().collect()),
+        _ => Err(runtime_error_with_taint(state, ATTRIBUTE_NAME_USAGE)),
     }
 }
 

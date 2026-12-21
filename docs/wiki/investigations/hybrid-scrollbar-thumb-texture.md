@@ -4,9 +4,7 @@
 
 `HybridScrollBarTemplate` declares its thumb in Blizzard XML with
 `<ThumbTexture name="$parentThumbTexture" ... parentKey="thumbTexture">`.
-The simulator already creates the intrinsic slider `ThumbTexture` child, so the
-runtime template path must configure that existing child from XML rather than
-creating a second texture with the same resolved name.
+Retail and Forever create no thumb for a bare Slider. The XML loader creates and binds the declared thumb; legacy profiles can still reuse their synthesized thumb. Clean-room item 39 verifies declaration identity, not competing declarations.
 
 ## Root Cause
 
@@ -26,5 +24,5 @@ missing.
 reuses `parent:GetThumbTexture()` when present, applies texture source, size,
 texcoords, color, visibility, global name, and parent key, then binds it through
 `SetThumbTexture`. The HybridScrollBar-specific synthetic fallback was removed;
-Blizzard XML now creates/configures the scrollbar pieces.
+Blizzard XML now creates/configures the scrollbar pieces. An accepted Lua texture binding adopts that texture at `ARTWORK`, sublevel 0, unless it is already installed. File and path assignment creates or reuses the thumb and resets both layer values on every call.
 

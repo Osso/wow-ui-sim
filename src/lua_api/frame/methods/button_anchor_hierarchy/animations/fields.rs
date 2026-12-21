@@ -101,7 +101,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_animation
         && let Some(group) = sim.animation_groups.get_mut(&group_id)
         && let Some(animation) = group.animations.get_mut(animation_index)
     {
-        animation.child_key = Some(child_key);
+        animation.target = crate::lua_api::animation::AnimationTarget::ChildKey(child_key);
     }
     Ok(0)
 }
@@ -112,70 +112,70 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set
     state: &mut LuaState,
 ) -> LuaResult<u32> {
     let rows = animation_numeric_arg(state, 2) as u32;
-    with_animation_state_mut(state, |a| a.flipbook_rows = rows)?;
+    with_animation_state_mut(state, |a| a.flipbook.rows = rows)?;
     Ok(0)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_get_flipbook_rows(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
-    push_anim_field(state, |a| a.flipbook_rows as f64)
+    push_anim_field(state, |a| a.flipbook.rows as f64)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_flipbook_columns(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
     let columns = animation_numeric_arg(state, 2) as u32;
-    with_animation_state_mut(state, |a| a.flipbook_columns = columns)?;
+    with_animation_state_mut(state, |a| a.flipbook.columns = columns)?;
     Ok(0)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_get_flipbook_columns(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
-    push_anim_field(state, |a| a.flipbook_columns as f64)
+    push_anim_field(state, |a| a.flipbook.columns as f64)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_flipbook_frames(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
     let frames = animation_numeric_arg(state, 2) as u32;
-    with_animation_state_mut(state, |a| a.flipbook_frames = frames)?;
+    with_animation_state_mut(state, |a| a.flipbook.frames = frames)?;
     Ok(0)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_get_flipbook_frames(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
-    push_anim_field(state, |a| a.flipbook_frames as f64)
+    push_anim_field(state, |a| a.flipbook.frames as f64)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_flipbook_frame_width(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
     let width = animation_numeric_arg(state, 2);
-    with_animation_state_mut(state, |a| a.flipbook_frame_width = width)?;
+    with_animation_state_mut(state, |a| a.flipbook.frame_width = width)?;
     Ok(0)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_get_flipbook_frame_width(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
-    push_anim_field(state, |a| a.flipbook_frame_width)
+    push_anim_field(state, |a| a.flipbook.frame_width)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_flipbook_frame_height(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
     let height = animation_numeric_arg(state, 2);
-    with_animation_state_mut(state, |a| a.flipbook_frame_height = height)?;
+    with_animation_state_mut(state, |a| a.flipbook.frame_height = height)?;
     Ok(0)
 }
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_get_flipbook_frame_height(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
-    push_anim_field(state, |a| a.flipbook_frame_height)
+    push_anim_field(state, |a| a.flipbook.frame_height)
 }
 
 pub(super) fn push_anim_field<F>(state: &mut LuaState, f: F) -> LuaResult<u32>

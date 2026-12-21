@@ -14,7 +14,9 @@ use wow_ui_sim::render::{GpuBcTextureData, GpuTextureData, QuadBatch};
 use wow_ui_sim::widget::{Frame, FrameStrata, WidgetRegistry, WidgetType};
 
 use super::super::app::App;
-use super::super::quad_builders::{build_texture_quads, emit_button_highlight};
+use super::super::quad_builders::{
+    build_texture_quads, emit_button_highlight, texture_render_alpha,
+};
 
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct TextureLoadBatchTelemetry {
@@ -526,7 +528,8 @@ fn append_hover_child_highlight(
         return;
     };
 
-    build_texture_quads(quads, bounds, highlight, None, highlight.alpha);
+    let alpha = texture_render_alpha(highlight, registry, highlight.alpha);
+    build_texture_quads(quads, bounds, highlight, None, alpha);
 }
 
 fn append_anchor_markers(overlay: &mut QuadBatch, frame: &Frame, rect: wow_ui_sim::LayoutRect) {

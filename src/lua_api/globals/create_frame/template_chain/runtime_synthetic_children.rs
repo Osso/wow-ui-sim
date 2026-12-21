@@ -12,7 +12,10 @@ pub(crate) fn ensure_runtime_slider_children(state: &mut LuaState, frame_id: u64
     for key in ["Low", "High", "Text"] {
         ensure_named_child(state, frame_id, key, WidgetType::FontString)?;
     }
-    ensure_named_child(state, frame_id, "ThumbTexture", WidgetType::Texture)
+    if !crate::client_profile::ACTIVE.creates_slider_thumb_lazily() {
+        ensure_named_child(state, frame_id, "ThumbTexture", WidgetType::Texture)?;
+    }
+    Ok(())
 }
 
 fn is_slider(state: &LuaState, frame_id: u64) -> LuaResult<bool> {

@@ -15,8 +15,28 @@ fn pet_tamers_for_map_are_state_backed_and_return_copies() {
         unknown_map_empty,
     ): (bool, bool, bool, bool, bool) = env
         .eval(
-            r#"
-            C_PetInfo._state.petTamersByMapID = {
+            PET_TAMER_SNAPSHOTS,
+        )
+        .unwrap();
+
+    assert!(has_two_tamers, "expected two map tamers for configured map");
+    assert!(first_name_ok, "expected first tamer name from state");
+    assert!(
+        first_position_ok,
+        "expected first tamer position to match configured state"
+    );
+    assert!(
+        second_call_isolated,
+        "GetPetTamersForMap should return fresh copies instead of shared tables"
+    );
+    assert!(
+        unknown_map_empty,
+        "unknown maps should return an empty list"
+    );
+}
+
+const PET_TAMER_SNAPSHOTS: &str = r#"
+            debug.getregistry().__wow_C_PetInfo_state.petTamersByMapID = {
                 [2025] = {
                     {
                         areaPoiID = 9001,
@@ -48,25 +68,7 @@ fn pet_tamers_for_map_are_state_backed_and_return_copies() {
             local unknownMapEmpty = #C_PetInfo.GetPetTamersForMap(9999) == 0
 
             return hasTwoTamers, firstNameOk, firstPositionOk, secondCallIsolated, unknownMapEmpty
-            "#,
-        )
-        .unwrap();
-
-    assert!(has_two_tamers, "expected two map tamers for configured map");
-    assert!(first_name_ok, "expected first tamer name from state");
-    assert!(
-        first_position_ok,
-        "expected first tamer position to match configured state"
-    );
-    assert!(
-        second_call_isolated,
-        "GetPetTamersForMap should return fresh copies instead of shared tables"
-    );
-    assert!(
-        unknown_map_empty,
-        "unknown maps should return an empty list"
-    );
-}
+            "#;
 
 #[test]
 fn pet_action_spell_lookup_reads_state_mappings() {
@@ -77,14 +79,21 @@ fn pet_action_spell_lookup_reads_state_mappings() {
         table_mapping_ok,
         unknown_returns_nil,
         invalid_returns_nil,
-    ): (bool, bool, bool, bool, bool) = env
-        .eval(
-            r#"
-            C_PetInfo._state.spellByPetActionID = {
+    ): (bool, bool, bool, bool, bool) = env.eval(PET_ACTION_SPELL_MAPPINGS).unwrap();
+
+    assert!(direct_mapping_ok, "direct mapping");
+    assert!(string_mapping_ok, "numeric-string mapping");
+    assert!(table_mapping_ok, "petActionsByID mapping");
+    assert!(unknown_returns_nil, "unknown action ID");
+    assert!(invalid_returns_nil, "invalid action ID");
+}
+
+const PET_ACTION_SPELL_MAPPINGS: &str = r#"
+            debug.getregistry().__wow_C_PetInfo_state.spellByPetActionID = {
                 [1] = 17253,
                 [2] = "49966",
             }
-            C_PetInfo._state.petActionsByID = {
+            debug.getregistry().__wow_C_PetInfo_state.petActionsByID = {
                 [3] = {
                     spellID = 2649,
                     isPassive = true,
@@ -96,31 +105,7 @@ fn pet_action_spell_lookup_reads_state_mappings() {
                    C_PetInfo.GetSpellForPetAction(3) == 2649,
                    C_PetInfo.GetSpellForPetAction(4) == nil,
                    C_PetInfo.GetSpellForPetAction("invalid") == nil
-            "#,
-        )
-        .unwrap();
-
-    assert!(
-        direct_mapping_ok,
-        "direct pet-action spell mapping should be used"
-    );
-    assert!(
-        string_mapping_ok,
-        "numeric strings should be accepted for action and spell IDs"
-    );
-    assert!(
-        table_mapping_ok,
-        "spellID should fall back to petActionsByID table when needed"
-    );
-    assert!(
-        unknown_returns_nil,
-        "unknown action IDs should return nil spell ID"
-    );
-    assert!(
-        invalid_returns_nil,
-        "invalid action IDs should return nil spell ID"
-    );
-}
+            "#;
 
 #[test]
 fn pet_action_passive_lookup_is_state_backed() {
@@ -131,13 +116,26 @@ fn pet_action_passive_lookup_is_state_backed() {
         bool,
         bool,
         bool,
-    ) = env
-        .eval(
-            r#"
-            C_PetInfo._state.passivePetActionIDs = {
+    ) = env.eval(PET_ACTION_PASSIVE_MAPPINGS).unwrap();
+
+    assert!(from_set, "passive set should mark pet action as passive");
+    assert!(
+        from_action_info,
+        "petActionsByID metadata should mark pet action as passive"
+    );
+    assert!(
+        explicit_false,
+        "explicit non-passive action should return false"
+    );
+    assert!(unknown_false, "unknown actions should default to false");
+    assert!(invalid_false, "invalid action IDs should return false");
+}
+
+const PET_ACTION_PASSIVE_MAPPINGS: &str = r#"
+            debug.getregistry().__wow_C_PetInfo_state.passivePetActionIDs = {
                 [7] = true,
             }
-            C_PetInfo._state.petActionsByID = {
+            debug.getregistry().__wow_C_PetInfo_state.petActionsByID = {
                 [8] = {
                     spellID = 1234,
                     isPassive = true,
@@ -153,22 +151,7 @@ fn pet_action_passive_lookup_is_state_backed() {
                    not C_PetInfo.IsPetActionPassive(9),
                    not C_PetInfo.IsPetActionPassive(10),
                    not C_PetInfo.IsPetActionPassive("bad-input")
-            "#,
-        )
-        .unwrap();
-
-    assert!(from_set, "passive set should mark pet action as passive");
-    assert!(
-        from_action_info,
-        "petActionsByID metadata should mark pet action as passive"
-    );
-    assert!(
-        explicit_false,
-        "explicit non-passive action should return false"
-    );
-    assert!(unknown_false, "unknown actions should default to false");
-    assert!(invalid_false, "invalid action IDs should return false");
-}
+            "#;
 
 #[test]
 fn pet_journal_ability_list_table_has_level_entries_and_info() {

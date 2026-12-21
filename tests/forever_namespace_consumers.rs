@@ -101,7 +101,7 @@ fn forever_deprecated_action_bar_globals_follow_non_default_state() {
 const ACTION_BAR_STATUS_CONSUMER_LUA: &str = r#"
 local source = debug.getinfo(SpellSearchUtil.GetActionbarStatusForSpellBookItemInfo, "S").source
 assert(source:find("Blizzard_SpellSearch/Blizzard_SpellSearchUtil.lua", 1, true))
-C_PetInfo._state.petActionsByID = { [202] = { isPassive = false } }
+debug.getregistry().__wow_C_PetInfo_state.petActionsByID = { [202] = { isPassive = false } }
 local status = ActionButtonUtil.ActionBarActionStatus
 local function query(itemType, id)
     return SpellSearchUtil.GetActionbarStatusForSpellBookItemInfo({

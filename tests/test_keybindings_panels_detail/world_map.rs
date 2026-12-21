@@ -522,29 +522,7 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events() {
 
         let result: String = env
             .eval(
-                r#"
-                if not (WorldMapFrame and WorldMapFrame:IsShown()) then
-                    return "world_map_not_open"
-                end
-
-                if not (QuestMapFrame and QuestMapFrame.EventsTab) then
-                    return "events_tab_missing"
-                end
-
-                C_EventScheduler._state.canShowEvents = true
-                QuestMapFrame.EventsTab:Hide()
-                QuestMapFrame:ValidateTabs()
-
-                if not C_EventScheduler.CanShowEvents() then
-                    return "scheduler_cannot_show_events"
-                end
-
-                if not QuestMapFrame.EventsTab:IsShown() then
-                    return "events_tab_not_shown"
-                end
-
-                return "ok"
-            "#,
+                QUEST_LOG_EVENTS_TAB,
             )
             .unwrap();
 
@@ -562,3 +540,27 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events() {
         );
     }
 }
+
+const QUEST_LOG_EVENTS_TAB: &str = r#"
+                if not (WorldMapFrame and WorldMapFrame:IsShown()) then
+                    return "world_map_not_open"
+                end
+
+                if not (QuestMapFrame and QuestMapFrame.EventsTab) then
+                    return "events_tab_missing"
+                end
+
+                debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = true
+                QuestMapFrame.EventsTab:Hide()
+                QuestMapFrame:ValidateTabs()
+
+                if not C_EventScheduler.CanShowEvents() then
+                    return "scheduler_cannot_show_events"
+                end
+
+                if not QuestMapFrame.EventsTab:IsShown() then
+                    return "events_tab_not_shown"
+                end
+
+                return "ok"
+            "#;

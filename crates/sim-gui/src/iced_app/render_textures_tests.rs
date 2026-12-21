@@ -1,5 +1,5 @@
 use super::{
-    TextureLoadBatchTelemetry, process_budgeted_texture_request,
+    TextureLoadBatchTelemetry, append_hover_child_highlight, process_budgeted_texture_request,
     should_pause_texture_loading_state, texture_request_base_path,
     unresolved_texture_request_paths,
 };
@@ -13,8 +13,38 @@ use wow_ui_sim::render::shader::primitive::TextureRequestTracker;
 use wow_ui_sim::render::{GlyphAtlas, GpuTextureData, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
-use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetType};
+use wow_ui_sim::widget::{AnchorPoint, Frame, WidgetType, texture_alpha_from_byte};
 use wow_ui_sim::{LayoutRect, lua_api::WowLuaEnv};
+
+#[test]
+fn hover_gradient_uses_parent_alpha_for_both_endpoints() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local b = CreateFrame('Button', 'GradientHoverProbe', UIParent)
+        b:SetAlpha(0.5)
+        local t = b:CreateTexture('GradientHoverTexture')
+        t:SetColorTexture(1, 1, 1)
+        t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
+        b.HighlightTexture = t
+        "#,
+    )
+    .unwrap();
+    let mut state = env.state().borrow_mut();
+    let registry = &mut state.widgets;
+    let button = registry.get_id_by_name("GradientHoverProbe").unwrap();
+    let texture = registry.get_id_by_name("GradientHoverTexture").unwrap();
+    registry.get_mut_visual(texture).unwrap().layout_rect = Some(LayoutRect {
+        x: 0.0,
+        y: 0.0,
+        width: 32.0,
+        height: 32.0,
+    });
+    let mut batch = QuadBatch::new();
+    append_hover_child_highlight(&mut batch, registry, registry.get(button).unwrap(), false);
+    let alphas: Vec<_> = batch.vertices.iter().map(|v| v.color[3]).collect();
+    assert_eq!(alphas, [25, 102, 102, 25].map(texture_alpha_from_byte));
+}
 
 fn request(path: &str) -> TextureRequest {
     TextureRequest::new(path, 0, 4)

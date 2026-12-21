@@ -272,6 +272,7 @@ fn apply_xml_declaration(
     match element {
         XmlElement::Font(font) => {
             create_font_object(env, font)?;
+            register_virtual_font(font);
         }
         XmlElement::FontFamily(family) => {
             create_font_family_object(env, family)?;
@@ -1004,6 +1005,14 @@ fn register_virtual_font_string(fontstring: &crate::xml::FontStringXml) {
         && let Some(ref name) = fontstring.name
     {
         crate::xml::register_font_string_template(name, fontstring.clone());
+    }
+}
+
+fn register_virtual_font(font: &crate::xml::FontXml) {
+    if font.is_virtual == Some(true)
+        && let Some(name) = font.name.as_deref().filter(|name| !name.is_empty())
+    {
+        crate::xml::register_animation_factory_font(name);
     }
 }
 

@@ -6,7 +6,9 @@ use super::{
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_object_snapshot, font_object_snapshot_changes_frame, read_font_object_fields,
 };
-use crate::lua_api::globals::font_strings_collection::fonts::create_font_object;
+use crate::lua_api::globals::font_strings_collection::fonts::{
+    create_font_object, link_font_source,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     frame_id_from_stack, registry_get, registry_set, registry_table_or_create, table_get,
@@ -535,12 +537,38 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     }
 
     let font_object = resolve_font_object_arg(state, stack_val(state, 2))?;
-    let store = get_or_create_font_object_store(state);
-    if table_get(state, store, &id.to_string()) == font_object {
+    if !bind_frame_font_source(state, id, font_object)? {
         return Ok(0);
     }
-    let fields = read_font_object_fields(state, font_object);
-    table_set(state, store, &id.to_string(), font_object);
+    apply_frame_font_source(state, id, font_object)
+}
+
+fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let owned_font = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+        && borrow_state(state)?
+            .widgets
+            .get(id)
+            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox);
+    if owned_font {
+        let font = get_or_create_frame_font(state, id);
+        if table_get_static(state, font, "__fontObject") == source {
+            return Ok(false);
+        }
+        link_font_source(state, font, source)?;
+    } else {
+        let store = get_or_create_font_object_store(state);
+        let key = id.to_string();
+        if table_get(state, store, &key) == source {
+            return Ok(false);
+        }
+        table_set(state, store, &key, source);
+    }
+    Ok(true)
+}
+
+fn apply_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<u32> {
+    let fields = read_font_object_fields(state, source);
     let should_apply = {
         let sim = borrow_state(state)?;
         sim.widgets
@@ -599,16 +627,21 @@ fn simple_html_font_flags(outline: crate::widget::TextOutline) -> String {
 
 pub(crate) fn get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let store = get_or_create_font_object_store(state);
-    let font_object = table_get(state, store, &id.to_string());
-    if !matches!(font_object, Val::Nil) {
-        state.push(font_object);
-        return Ok(1);
-    }
-    let auto_font = create_font_object(state, None);
-    table_set(state, store, &id.to_string(), auto_font);
-    state.push(auto_font);
+    let font_object = get_or_create_frame_font(state, id);
+    state.push(font_object);
     Ok(1)
+}
+
+fn get_or_create_frame_font(state: &mut LuaState, id: u64) -> Val {
+    let store = get_or_create_font_object_store(state);
+    let key = id.to_string();
+    let font = table_get(state, store, &key);
+    if !matches!(font, Val::Nil) {
+        return font;
+    }
+    let font = create_font_object(state, None);
+    table_set(state, store, &key, font);
+    font
 }
 
 pub(crate) fn set_font_objects_to_try(state: &mut LuaState) -> LuaResult<u32> {

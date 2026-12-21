@@ -69,7 +69,7 @@ fn close_socket_info_fires_socket_info_close() {
         assert!(!env.state().borrow().socket_frame_open);
         assert!(fired(&env, "SOCKET_INFO_CLOSE"));
     } else {
-        env.exec("C_ItemSocketInfo._state.isOpen = true; assert(C_ItemSocketInfo.CloseSocketInfo()); assert(not C_ItemSocketInfo._state.isOpen)").unwrap();
+        env.exec("debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen = true; assert(C_ItemSocketInfo.CloseSocketInfo()); assert(not debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen)").unwrap();
     }
 }
 

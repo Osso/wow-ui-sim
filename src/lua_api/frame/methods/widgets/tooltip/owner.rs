@@ -19,27 +19,10 @@ use rilua::{LuaResult, Val};
 /// `Tooltip:SetOwner(frame, anchor, xOffset, yOffset)`
 pub(super) fn set_owner(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    if native_owner_behavior() && !matches!(stack_val(state, 2), Val::Table(_)) {
-        let sim = borrow_state(state)?;
-        let name = sim
-            .widgets
-            .get(tooltip_id)
-            .and_then(|frame| frame.name.as_deref());
-        return Err(rilua::runtime_error(format!(
-            "Usage: {}:SetOwner(region)",
-            name.unwrap_or("GameTooltip")
-        )));
-    }
+    validate_owner_argument(state, tooltip_id)?;
     let args = tooltip_owner_args(state);
     if owner_reassignment_uses_visibility_lifecycle() {
-        let old_owner = current_tooltip_owner_id(state, tooltip_id)?;
-        super::line_data::clear_lines(state)?;
-        // WM106 §3: a non-null request that differs from the stored owner runs
-        // Hide before the anchor mode is parsed, so a nil stored owner hides
-        // too. The owner core then installs the owner without showing.
-        if old_owner != args.owner_id {
-            crate::lua_api::frame::methods::core_state::hide(state)?;
-        }
+        prepare_owner_reassignment(state, tooltip_id, args.owner_id)?;
     }
     let mut sim = borrow_state_mut(state)?;
     if !apply_tooltip_owner(&mut sim, tooltip_id, &args) {
@@ -53,6 +36,40 @@ pub(super) fn set_owner(state: &mut LuaState) -> LuaResult<u32> {
         fire_tooltip_script(state, tooltip_id, "OnTooltipCleared");
     }
     Ok(0)
+}
+
+fn validate_owner_argument(state: &LuaState, tooltip_id: u64) -> LuaResult<()> {
+    if !uses_native_owner_arguments() || matches!(stack_val(state, 2), Val::Table(_)) {
+        return Ok(());
+    }
+    let sim = borrow_state(state)?;
+    let name = sim
+        .widgets
+        .get(tooltip_id)
+        .and_then(|frame| frame.name.as_deref());
+    Err(rilua::runtime_error(format!(
+        "Usage: {}:SetOwner(region)",
+        name.unwrap_or("GameTooltip")
+    )))
+}
+
+fn prepare_owner_reassignment(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    owner_id: Option<u64>,
+) -> LuaResult<()> {
+    let old_owner = current_tooltip_owner_id(state, tooltip_id)?;
+    super::line_data::clear_lines(state)?;
+    // WM106 §3: a changed owner hides the tooltip before the new owner is installed.
+    if old_owner != owner_id {
+        crate::lua_api::frame::methods::core_state::hide(state)?;
+    }
+    Ok(())
+}
+
+fn uses_native_owner_arguments() -> bool {
+    native_owner_behavior()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
 fn owner_reassignment_uses_visibility_lifecycle() -> bool {
@@ -102,11 +119,15 @@ fn tooltip_owner_args(state: &mut LuaState) -> TooltipOwnerArgs {
 }
 
 fn tooltip_anchor_kind_arg(state: &mut LuaState) -> String {
-    normalized_tooltip_anchor_kind(state, 3)
+    normalized_tooltip_anchor_kind(state, 3, uses_native_owner_arguments())
 }
 
-fn normalized_tooltip_anchor_kind(state: &mut LuaState, stack_index: i32) -> String {
-    let default = if native_owner_behavior() {
+fn normalized_tooltip_anchor_kind(
+    state: &mut LuaState,
+    stack_index: i32,
+    defaults_to_left: bool,
+) -> String {
+    let default = if defaults_to_left {
         "ANCHOR_LEFT"
     } else {
         "ANCHOR_NONE"
@@ -116,7 +137,7 @@ fn normalized_tooltip_anchor_kind(state: &mut LuaState, stack_index: i32) -> Str
         return anchor_kind;
     }
 
-    if !native_owner_behavior() {
+    if !defaults_to_left {
         let _ = collect_lua_error(
             state,
             &format!("invalid anchor type: {anchor_kind}; defaulting to ANCHOR_LEFT"),
@@ -396,7 +417,7 @@ pub(super) fn set_anchor_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn tooltip_anchor_kind_from_stack(state: &mut LuaState) -> String {
-    normalized_tooltip_anchor_kind(state, 2)
+    normalized_tooltip_anchor_kind(state, 2, native_owner_behavior())
 }
 
 fn current_tooltip_owner_id(state: &mut LuaState, tooltip_id: u64) -> LuaResult<Option<u64>> {

@@ -304,20 +304,22 @@ fn set_value_updates_castbar_style_scale_and_cvar_consumer() {
 // ============================================================================
 
 #[test]
-fn test_get_thumb_texture_defaults_to_thumb_child() {
-    let env = env();
-    let matches: bool = env
-        .eval(
-            r#"
-        local s = CreateFrame("Slider")
-        return s:GetThumbTexture() == s.ThumbTexture
-    "#,
-        )
-        .unwrap();
-    assert!(
-        matches,
-        "GetThumbTexture should return the default thumb child"
-    );
+fn bare_slider_thumb_matches_client_defaults() {
+    let lazy = wow_ui_sim::client_profile::ACTIVE.creates_slider_thumb_lazily();
+    env().exec(&format!(r#"
+        for _, slider in ipairs({{CreateFrame('Slider'), CreateFrame('Slider', 'BareThumbProbe')}}) do
+            local thumb = slider:GetThumbTexture()
+            if {lazy} then
+                assert(thumb == nil and slider.ThumbTexture == nil, 'bare slider has no thumb')
+                for _, region in ipairs({{slider:GetRegions()}}) do
+                    assert(not region:IsObjectType('Texture'), 'creation must not add a hidden thumb')
+                end
+            else
+                assert(thumb and thumb == slider.ThumbTexture)
+            end
+        end
+        if {lazy} then assert(BareThumbProbeThumbTexture == nil) end
+    "#)).unwrap();
 }
 
 #[test]
@@ -375,6 +377,76 @@ fn test_slider_set_thumb_texture_file_id_get_texture() {
     assert_eq!(tex_id, 12345);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn thumb_setter_adopts_an_external_texture_and_preserves_the_current_object() {
+    env()
+        .exec(
+            r#"
+        local slider = CreateFrame('Slider')
+        local owner = CreateFrame('Frame')
+        local thumb = owner:CreateTexture(nil, 'OVERLAY', nil, 4)
+        slider:SetThumbTexture(thumb)
+        assert(slider:GetThumbTexture() == thumb and thumb:GetParent() == slider)
+        local layer, sublevel = thumb:GetDrawLayer()
+        assert(layer == 'ARTWORK' and sublevel == 0)
+        thumb:SetDrawLayer('OVERLAY', 5)
+        slider:SetThumbTexture(thumb)
+        layer, sublevel = thumb:GetDrawLayer()
+        assert(layer == 'OVERLAY' and sublevel == 5, 'same object changes nothing')
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn thumb_file_assignments_allocate_then_reset_layer_on_every_reuse() {
+    env()
+        .exec(
+            r#"
+        local slider = CreateFrame('Slider')
+        local path = 'Interface\\Buttons\\UI-ScrollBar-Knob'
+        slider:SetThumbTexture(path)
+        local thumb = assert(slider:GetThumbTexture())
+        assert(thumb:GetParent() == slider and thumb:GetTextureFilePath() == path)
+        for _, asset in ipairs({12345, path}) do
+            thumb:SetDrawLayer('OVERLAY', -4)
+            slider:SetThumbTexture(asset)
+            assert(slider:GetThumbTexture() == thumb)
+            local layer, sublevel = thumb:GetDrawLayer()
+            assert(layer == 'ARTWORK' and sublevel == 0)
+            assert(thumb:GetTexture() == asset or thumb:GetTextureFilePath() == asset)
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn slider_thumb_is_the_exact_xml_region_for_local_and_inherited_declarations() {
+    let env = env();
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("ThumbIdentity.toc");
+    std::fs::write(&toc, "## Title: ThumbIdentity\nThumb.xml\n").unwrap();
+    std::fs::write(addon.path().join("Thumb.xml"), r#"<Ui>
+        <Slider name="LocalThumbSlider"><ThumbTexture name="$parentDeclared" parentKey="Declared"/></Slider>
+        <Slider name="ThumbIdentityTemplate" virtual="true">
+            <ThumbTexture name="$parentDeclared" parentKey="Declared"/>
+        </Slider>
+    </Ui>"#).unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(r#"
+        local inherited = CreateFrame('Slider', 'InheritedThumbSlider', UIParent, 'ThumbIdentityTemplate')
+        for _, slider in ipairs({LocalThumbSlider, inherited}) do
+            local thumb = assert(slider.Declared)
+            assert(thumb:GetName() == slider:GetName() .. 'Declared')
+            assert(thumb:GetParent() == slider and slider:GetThumbTexture() == thumb)
+        end
+    "#).unwrap();
+}
+
 #[test]
 fn test_obey_step_on_drag_round_trip() {
     let env = env();
@@ -400,16 +472,17 @@ fn test_obey_step_on_drag_round_trip() {
 
 #[test]
 fn slider_bound_thumb_tracks_value_range_orientation_and_resize() {
-    env()
-        .exec(
-            r#"-- Public Slider contract, without guessing exact endpoint travel/insets.
+    env().exec(SLIDER_BOUND_THUMB_GEOMETRY).unwrap();
+}
+
+const SLIDER_BOUND_THUMB_GEOMETRY: &str = r#"-- Public Slider contract, without guessing exact endpoint travel/insets.
 -- HybridScrollFrame.xml uses a sized, unanchored ThumbTexture; reproduce that.
 local slider = CreateFrame("Slider", "FeedbackThumbProbe", UIParent)
 slider:SetSize(160, 40)
 slider:SetPoint("CENTER", UIParent, "CENTER")
 slider:SetMinMaxValues(10, 110)
 slider:SetOrientation("HORIZONTAL")
-local thumb = slider:GetThumbTexture()
+local thumb = slider:CreateTexture()
 thumb:SetSize(18, 24)
 thumb:SetColorTexture(1, 0, 1, 1)
 slider:SetThumbTexture(thumb)
@@ -467,22 +540,21 @@ local ordinary = slider:CreateTexture()
 ordinary:SetSize(18, 24)
 assert(ordinary:GetRect() == nil, "ordinary unanchored texture remains unresolved")
 print("FEEDBACK_THUMB_CONTRACT_PASS")
-"#,
-        )
-        .unwrap();
-}
+"#;
 
 #[test]
 fn slider_thumb_rebinding_preserves_unresolved_and_authored_anchor_controls() {
-    env()
-        .exec(
-            r#"
+    env().exec(SLIDER_THUMB_REBINDING).unwrap();
+}
+
+const SLIDER_THUMB_REBINDING: &str = r#"
         local slider = CreateFrame("Slider", nil, UIParent)
         slider:SetSize(160, 40)
         slider:SetPoint("CENTER")
         slider:SetMinMaxValues(0, 100)
         slider:SetValue(50)
-        local old = slider:GetThumbTexture()
+        local old = slider:CreateTexture()
+        slider:SetThumbTexture(old)
         old:SetSize(18, 24)
         assert(old:GetLeft() ~= nil)
         local replacement = slider:CreateTexture()
@@ -511,10 +583,7 @@ fn slider_thumb_rebinding_preserves_unresolved_and_authored_anchor_controls() {
         assert(calls == 1)
         assert(type(callbackCenter) == "number" and callbackCenter < slider:GetCenter(),
             "callback must observe the new thumb position before SetValue returns")
-    "#,
-        )
-        .unwrap();
-}
+    "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]

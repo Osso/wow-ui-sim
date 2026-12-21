@@ -375,7 +375,7 @@ local function __wow_xml_mixin_applied_value(object, targetName, inboundName, wr
     local delegateSelf = wrapInbound and __wow_xml_object_partition(object, inboundName) or object
     local projectResults = wrapInbound and targetName == "public"
     if projectArguments then
-      return __wow_project_inbound_results(projectResults, callPrivateProjectionFactory(fn, delegateSelf, __wow_project_forbidden_arguments(...)))
+      return __wow_project_inbound_results(projectResults, callPrivateProjectionFactory(fn, delegateSelf, projectForbiddenDelegateArguments(...)))
     end
     return __wow_project_inbound_results(projectResults, fn(delegateSelf, ...))
   end

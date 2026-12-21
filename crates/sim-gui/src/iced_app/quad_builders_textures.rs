@@ -3,6 +3,9 @@ use std::borrow::Cow;
 
 use wow_ui_sim::atlas::{AtlasSliceMode, get_atlas_slice_info};
 use wow_ui_sim::render::{BlendMode, QuadBatch};
+use wow_ui_sim::widget::{
+    Color, Frame, Gradient, WidgetRegistry, texture_alpha_byte, texture_alpha_from_byte,
+};
 
 use super::super::slice_render::{
     StretchSliceRender, TextureUvs, TexturedSlice, ThreeSliceRender, TileSliceRender,
@@ -35,6 +38,19 @@ pub(crate) fn build_texture_quads(
             f.effective_scale,
         );
     }
+}
+
+pub(crate) fn texture_render_alpha(frame: &Frame, registry: &WidgetRegistry, alpha: f32) -> f32 {
+    if frame.gradient.is_none() {
+        return alpha;
+    }
+    if frame.ignore_parent_alpha {
+        return 1.0;
+    }
+    frame
+        .parent_id
+        .and_then(|id| registry.get(id))
+        .map_or(1.0, |parent| parent.effective_alpha)
 }
 
 fn deform_texture(
@@ -83,7 +99,8 @@ fn emit_texture_geometry(
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
     if let Some(gradient) = &f.gradient {
-        apply_image_gradient(batch, vertex_start, bounds, gradient);
+        let gradient = scale_gradient_alpha(*gradient, alpha);
+        apply_image_gradient(batch, vertex_start, bounds, &gradient);
     }
 }
 
@@ -98,7 +115,8 @@ fn emit_color_texture(
 ) {
     let fill_bounds = apply_bar_fill(bounds, bar_fill);
     if let Some(ref grad) = f.gradient {
-        push_gradient_quad(batch, fill_bounds, color, grad, tint);
+        let gradient = scale_gradient_alpha(*grad, alpha);
+        push_gradient_quad(batch, fill_bounds, color, &gradient, tint);
     } else {
         batch.push_solid(
             fill_bounds,
@@ -187,16 +205,21 @@ fn push_gradient_quad(
     batch.push_gradient(bounds, colors);
 }
 
-fn tinted_gradient_color(
-    base: wow_ui_sim::widget::Color,
-    stop: wow_ui_sim::widget::Color,
-    tint: [f32; 4],
-) -> [f32; 4] {
+fn scale_gradient_alpha(mut gradient: Gradient, parent_alpha: f32) -> Gradient {
+    let parent = u16::from(texture_alpha_byte(parent_alpha));
+    for endpoint in [&mut gradient.min_color, &mut gradient.max_color] {
+        let byte = u16::from(texture_alpha_byte(endpoint.a));
+        endpoint.a = texture_alpha_from_byte((byte * parent / 255) as u8);
+    }
+    gradient
+}
+
+fn tinted_gradient_color(base: Color, stop: Color, tint: [f32; 4]) -> [f32; 4] {
     [
         base.r * stop.r * tint[0],
         base.g * stop.g * tint[1],
         base.b * stop.b * tint[2],
-        base.a * stop.a * tint[3],
+        stop.a,
     ]
 }
 
@@ -225,9 +248,10 @@ fn apply_image_gradient(
         } else {
             horizontal
         };
-        for (channel, (from, to)) in vertex.color.iter_mut().zip(start.into_iter().zip(end)) {
-            *channel *= from + (to - from) * fraction;
+        for channel in 0..3 {
+            vertex.color[channel] *= start[channel] + (end[channel] - start[channel]) * fraction;
         }
+        vertex.color[3] = start[3] + (end[3] - start[3]) * fraction;
     }
 }
 
@@ -878,13 +902,15 @@ mod tests {
     use super::{
         BlendMode, DEFAULT_MINIMAP_MASK_TEXTURE, TexturedSlice, build_minimap_quads,
         build_texture_quads, emit_texture_fill, remap_atlas_crop, stretch_slice_render,
-        tile_slice_render,
+        texture_render_alpha, tile_slice_render,
     };
     use crate::iced_app::slice_render::{tile_slice_center_height, tile_slice_center_width};
     use iced::{Point, Rectangle, Size};
     use wow_ui_sim::atlas::get_render_atlas_info;
     use wow_ui_sim::render::QuadBatch;
-    use wow_ui_sim::widget::{Color, Frame, Gradient, WidgetType};
+    use wow_ui_sim::widget::{
+        Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_from_byte,
+    };
 
     fn texture_frame_with_atlas(name: &str) -> Frame {
         let mut frame = Frame::new(WidgetType::Texture, None, None);
@@ -905,6 +931,49 @@ mod tests {
             ),
             tint: [1.0, 1.0, 1.0, 1.0],
             blend: BlendMode::Alpha,
+        }
+    }
+
+    #[test]
+    fn gradient_vertex_alpha_floors_the_parent_byte_product() {
+        // clean-room 2026-12-20 item 23
+        let mut registry = WidgetRegistry::new();
+        let mut parent = Frame::new(WidgetType::Frame, None, None);
+        parent.effective_alpha = 0.5;
+        let parent_id = registry.register(parent);
+        let mut texture = Frame::new(WidgetType::Texture, None, Some(parent_id));
+        texture.gradient = Some(Gradient {
+            vertical: false,
+            min_color: Color::new(1.0, 1.0, 1.0, 0.2),
+            max_color: Color::new(1.0, 1.0, 1.0, 0.8),
+        });
+        for (solid, ignored, expected) in [
+            (true, false, [25, 102]),
+            (false, false, [25, 102]),
+            (true, true, [51, 204]),
+            (false, true, [51, 204]),
+        ] {
+            texture.ignore_parent_alpha = ignored;
+            texture.color_texture = solid.then_some(Color::new(1.0, 1.0, 1.0, 0.2));
+            texture.texture = (!solid).then(|| "Interface/Buttons/WHITE8X8".to_owned());
+            assert_gradient_vertex_alphas(&registry, &texture, expected);
+        }
+    }
+
+    fn assert_gradient_vertex_alphas(
+        registry: &WidgetRegistry,
+        texture: &Frame,
+        expected: [u8; 2],
+    ) {
+        let mut batch = QuadBatch::new();
+        let bounds = Rectangle::new(Point::ORIGIN, Size::new(32.0, 32.0));
+        let inherited = texture_render_alpha(texture, registry, 0.0);
+        build_texture_quads(&mut batch, bounds, texture, None, inherited);
+        assert_eq!(batch.vertices.len(), 4);
+        for vertex in &batch.vertices {
+            let edge = usize::from(vertex.position[0] > 0.0);
+            let alpha = texture_alpha_from_byte(expected[edge]);
+            assert!((vertex.color[3] - alpha).abs() < f32::EPSILON);
         }
     }
 
@@ -1373,7 +1442,8 @@ mod tests {
     }
 
     #[test]
-    fn color_texture_gradient_tints_stops_with_base_color() {
+    fn color_texture_gradient_tints_rgb_without_multiplying_base_alpha() {
+        // clean-room 2026-12-20 item 23: only the parent byte scales endpoint alpha.
         let mut batch = QuadBatch::new();
         let mut frame = Frame::new(WidgetType::Texture, None, None);
         frame.color_texture = Some(Color::new(0.306, 0.133, 0.031, 0.5));
@@ -1392,7 +1462,8 @@ mod tests {
         );
 
         assert_eq!(batch.vertices.len(), 4);
-        assert_eq!(batch.vertices[0].color, [0.306, 0.133, 0.031, 0.4]);
+        let alpha = f32::from_bits(0x3f4c_ccce);
+        assert_eq!(batch.vertices[0].color, [0.306, 0.133, 0.031, alpha]);
         assert_eq!(batch.vertices[2].color, [0.306, 0.133, 0.031, 0.0]);
     }
 

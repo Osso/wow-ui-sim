@@ -397,9 +397,23 @@ fn test_effective_alpha_recovers_after_parent_alpha_restored() {
 fn test_create_frame_default_parent() {
     let env = WowLuaEnv::new().unwrap();
 
-    let results: (bool, bool, bool) = env
-        .eval(
-            r#"
+    let results: (bool, bool, bool) = env.eval(DEFAULT_PARENT_VISIBILITY).unwrap();
+
+    assert!(
+        results.0,
+        "an explicit nil parent must leave the frame parentless"
+    );
+    assert!(
+        results.1,
+        "a parentless frame must remain visible when UIParent is hidden"
+    );
+    assert!(
+        results.2,
+        "the two-argument form must still default to UIParent"
+    );
+}
+
+const DEFAULT_PARENT_VISIBILITY: &str = r#"
             local explicitNilParent = CreateFrame("Frame", "TestDefaultParent", nil)
             local twoArgParent = CreateFrame("Frame", "TestTwoArgParent")
             explicitNilParent:SetSize(50, 50)
@@ -412,17 +426,7 @@ fn test_create_frame_default_parent() {
             return explicitNilParent:GetParent() == nil,
                    visibleWithoutParent,
                    twoArgParent:GetParent() == UIParent
-        "#,
-        )
-        .unwrap();
-
-    assert!(results.0, "an explicit nil parent must leave the frame parentless");
-    assert!(
-        results.1,
-        "a parentless frame must remain visible when UIParent is hidden"
-    );
-    assert!(results.2, "the two-argument form must still default to UIParent");
-}
+        "#;
 
 // ============================================================================
 // $parent Name Substitution Tests
@@ -568,14 +572,9 @@ fn test_create_slider_has_children() {
     let has_low: bool = env.eval("return TestSliderChildren.Low ~= nil").unwrap();
     let has_high: bool = env.eval("return TestSliderChildren.High ~= nil").unwrap();
     let has_text: bool = env.eval("return TestSliderChildren.Text ~= nil").unwrap();
-    let has_thumb: bool = env
-        .eval("return TestSliderChildren.ThumbTexture ~= nil")
-        .unwrap();
-
     assert!(has_low, "Slider should have Low fontstring");
     assert!(has_high, "Slider should have High fontstring");
     assert!(has_text, "Slider should have Text fontstring");
-    assert!(has_thumb, "Slider should have ThumbTexture");
 }
 
 #[test]

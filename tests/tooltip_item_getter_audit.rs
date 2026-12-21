@@ -17,7 +17,7 @@ use wow_ui_sim::lua_api::state::AppearanceSourceInfo;
 use wow_ui_sim::lua_api::state::{ArtifactInfo, BagItem, RelicSlotInfo};
 
 const SOCKET_ASSERTIONS: &str = r#"
-local sockets = C_ItemSocketInfo._state
+local sockets = debug.getregistry().__wow_C_ItemSocketInfo_state
 sockets.newSockets = {{itemID=6948}, {itemID=159}}
 sockets.existingSockets = {{itemID=1728}, {itemID=127830}}
 for _, case in ipairs({
@@ -406,14 +406,28 @@ fn tooltip_original_line_filter_compares_packed_colors() {
     seed_item_interaction(&env, "unused");
     let rows = [
         ("Error", 0.0, (1.0, 32.1 / 255.0, 32.1 / 255.0)),
-        ("Disabled", 0.0, (128.1 / 255.0, 128.1 / 255.0, 128.1 / 255.0)),
+        (
+            "Disabled",
+            0.0,
+            (128.1 / 255.0, 128.1 / 255.0, 128.1 / 255.0),
+        ),
         ("Ordinary", 0.0, (0.0, 1.0, 0.0)),
         ("Explicit", 41.0, (0.0, 1.0, 0.0)),
     ];
-    env.state().borrow_mut().item_interaction_tooltip_input.as_mut().unwrap().cleansing_rows = rows
-        .into_iter().map(|(text, line_type, color)| ItemInteractionTooltipLine {
-            left_text: text.into(), line_type, left_color: Some(color), ..Default::default()
-        }).collect();
+    env.state()
+        .borrow_mut()
+        .item_interaction_tooltip_input
+        .as_mut()
+        .unwrap()
+        .cleansing_rows = rows
+        .into_iter()
+        .map(|(text, line_type, color)| ItemInteractionTooltipLine {
+            left_text: text.into(),
+            line_type,
+            left_color: Some(color),
+            ..Default::default()
+        })
+        .collect();
     env.exec(LINE_KIND_ASSERTIONS).unwrap();
 }
 
@@ -437,19 +451,30 @@ fn tooltip_original_line_filter_keeps_alpha_distinct() {
     let env = item_env();
     seed_item_interaction(&env, "ordinary");
     let color = (1.0, 32.0 / 255.0, 32.0 / 255.0);
-    let rows = [1.0, 0.0].into_iter().map(|alpha| ItemInteractionTooltipLine {
-        left_text: format!("alpha {alpha}"),
-        left_color: Some(color),
-        left_color_alpha: Some(alpha),
-        ..Default::default()
-    }).collect();
-    env.state().borrow_mut().item_interaction_tooltip_input.as_mut().unwrap().cleansing_rows = rows;
-    env.exec(r#"
+    let rows = [1.0, 0.0]
+        .into_iter()
+        .map(|alpha| ItemInteractionTooltipLine {
+            left_text: format!("alpha {alpha}"),
+            left_color: Some(color),
+            left_color_alpha: Some(alpha),
+            ..Default::default()
+        })
+        .collect();
+    env.state()
+        .borrow_mut()
+        .item_interaction_tooltip_input
+        .as_mut()
+        .unwrap()
+        .cleansing_rows = rows;
+    env.exec(TOOLTIP_ALPHA_FILTER).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const TOOLTIP_ALPHA_FILTER: &str = r#"
         GameTooltip:SetItemInteractionItem()
         local data = GameTooltip:GetPrimaryTooltipData()
         local selected = TooltipUtil.FindLinesFromData({41}, data)
         assert(#selected == 1 and selected[1].leftText == 'alpha 1')
         assert(data.lines[2].type == 0)
         assert(data.lines[1].leftColor.r == data.lines[2].leftColor.r)
-    "#).unwrap();
-}
+    "#;

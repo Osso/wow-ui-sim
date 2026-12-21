@@ -10,7 +10,7 @@ const SOCKET: &str = include_str!("fixtures/ui_fix_70/socket.lua");
 const DURABILITY: &str = include_str!("fixtures/ui_fix_70/durability.lua");
 const SOCKET_HOVER: &str = r#"
 ItemSocketingFrame_LoadUI()
-local sockets = C_ItemSocketInfo._state
+local sockets = debug.getregistry().__wow_C_ItemSocketInfo_state
 local button = ItemSocketingFrame.SocketingContainer.SocketFrames[1]
 sockets.existingSockets = {{name='Hearthstone', itemID=6948}}
 sockets.newSockets = {}
@@ -25,7 +25,7 @@ button:OnLeave()
 "#;
 const SOCKET_SCROLL: &str = r#"
 ItemSocketingFrame_LoadUI()
-local sockets = C_ItemSocketInfo._state
+local sockets = debug.getregistry().__wow_C_ItemSocketInfo_state
 local description = ItemSocketingDescription
 description:SetOwner(ItemSocketingScrollChild, 'ANCHOR_PRESERVE')
 for _, id in ipairs({1728, 221125}) do
@@ -40,7 +40,8 @@ const HEIRLOOM: &str = include_str!("fixtures/ui_fix_70/heirloom.lua");
 fn replay(env: &WowLuaEnv, input: &str, setup: &str, script: &str) {
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
-    env.exec(&[input, CLOCK, BACKPACK, setup, script].join("\n")).unwrap();
+    env.exec(&[input, CLOCK, BACKPACK, setup, script].join("\n"))
+        .unwrap();
 }
 
 prefork_full_ui_case! {

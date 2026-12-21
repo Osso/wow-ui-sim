@@ -4,10 +4,11 @@
 
 ## What it must do
 
-- [x] Move the animation out of the old group's animation list and append it once to the new group's list; remaining animations must retain correct identity and setters after removal.
+- [x] Move the animation out of the old group's animation list and append it once to the new group's list; remaining animations must retain correct identity and setters after removal. In Retail and Forever, removing a non-last entry replaces it with the last entry in the same order. Other order groups keep their entries. Clean-room item 40d: Retail `0x14054d6c8`, Forever `0x140560cf8`.
 - [x] Update `GetParent`, `GetRegionParent`, target resolution, and widget hierarchy consistently. Preserve duration, alpha configuration, delays, smoothing, child key, and callbacks.
 - [x] Treat optional order as animation sequence order, not insertion position. Omission preserves the existing order.
 - [x] Reject non-group parents and invalid orders before changing ownership or configuration. **Simulator validation:** finite numbers from zero through `u32::MAX`; fractions truncate like the existing ordinary `SetOrder` representation.
+- [x] **VERIFIED (clean-room 2026-12-20 item 13, Retail 70688 and Wowforever 70707):** `SetParent(nil)` on a base Animation raises `Animation:SetParent(): Cannot set a 'nil' parent` without changing its parent group. A named animation uses its name in place of `Animation`.
 - [x] **Simulator timing policy:** changing owners resets only the moved animation's local elapsed/progress. Neither group's playback state or timeline is restarted; subsequent destination ticks evaluate the moved animation on that group's existing timeline. A stopped destination leaves it idle until played.
 - [x] **Simulator same-parent policy:** retain list position and local elapsed/progress; an explicit order changes scheduling on subsequent ticks without immediate reset.
 - [x] Completion callbacks follow current group membership; finishing the old group cannot dispatch the moved animation's callback.

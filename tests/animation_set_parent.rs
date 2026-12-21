@@ -1,4 +1,4 @@
-//! Simulator ownership and timing policy; native/security equivalence is unverified.
+//! Animation transfer order and simulator timing preservation.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn setup() -> WowLuaEnv {
@@ -23,6 +23,29 @@ fn setup() -> WowLuaEnv {
     )
     .unwrap();
     env
+}
+
+#[test]
+fn animation_nil_parent_reports_object_label_without_mutation() {
+    // clean-room 2026-12-20 item 13
+    setup()
+        .exec(
+            r#"
+            local unnamed = old:CreateAnimation('Animation')
+            local named = old:CreateAnimation('Animation', 'NamedNilParentProbe')
+            local function reject(anim, label)
+                assert(anim:GetParent() == old, 'initial animation parent')
+                local ok, err = pcall(anim.SetParent, anim, nil)
+                assert(not ok and err == label .. ":SetParent(): Cannot set a 'nil' parent", tostring(err))
+                assert(anim:GetParent() == old, 'rejection changed the parent')
+            end
+            reject(unnamed, 'Animation')
+            reject(named, 'NamedNilParentProbe')
+            local first, second = old:GetAnimations()
+            assert(first == unnamed and second == named, 'rejection changed group membership')
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -239,6 +262,31 @@ fn invalid_target_and_order_leave_ownership_unchanged() {
         "#,
     )
     .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn transfer_swaps_with_last_in_its_order_bucket_only() {
+    setup()
+        .exec(
+            r#"
+        local function probe(sameOrder)
+            local source = left:CreateAnimationGroup()
+            local a = animation(source, 1, 1)
+            local b = animation(source, 2, sameOrder and 1 or 2)
+            local c = animation(source, 3, sameOrder and 1 or 3)
+            local d = animation(source, 4, sameOrder and 1 or 4)
+            b:SetParent(new)
+            local x, y, z = source:GetAnimations()
+            assert(x == a and y == (sameOrder and d or c) and z == (sameOrder and c or d))
+            assert(c:GetDuration() == 3 and d:GetDuration() == 4 and b:GetDuration() == 2)
+            assert(b:GetParent() == new and select('#', source:GetAnimations()) == 3)
+        end
+        probe(true)
+        probe(false)
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]

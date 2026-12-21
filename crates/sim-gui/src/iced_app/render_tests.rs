@@ -761,6 +761,77 @@ mod tests {
         );
     }
 
+    fn snapshot_vertex_alphas(app: &App, frame_id: u64) -> Vec<f32> {
+        app.cached_frame_snapshots
+            .borrow()
+            .iter()
+            .flatten()
+            .filter_map(|snapshots| snapshots.get(&frame_id))
+            .flat_map(|snapshot| snapshot.vertices.iter().map(|vertex| vertex.color[3]))
+            .collect()
+    }
+
+    fn create_zero_alpha_texture(app: &App) -> u64 {
+        app.env
+            .borrow()
+            .exec(
+                r#"
+                local parent = CreateFrame('Frame', nil, UIParent)
+                parent:SetFrameStrata('TOOLTIP')
+                parent:SetAllPoints()
+                parent:SetAlpha(0.5)
+                parent:CreateTexture('DirtyGradient')
+                DirtyGradient:SetAllPoints()
+                DirtyGradient:SetColorTexture(1, 1, 1)
+                DirtyGradient:SetAlpha(0)
+                "#,
+            )
+            .unwrap();
+        app.env
+            .borrow()
+            .state()
+            .borrow()
+            .widgets
+            .get_id_by_name("DirtyGradient")
+            .unwrap()
+    }
+
+    fn assert_gradient_rebuilds_strata(app: &App, texture_id: u64, size: Size) {
+        rebuild_after_widget_dirty(app, size);
+        let strata_index = wow_ui_sim::widget::FrameStrata::Tooltip.as_index();
+        assert!(
+            snapshot_vertex_alphas(app, texture_id).is_empty(),
+            "the zero-alpha texture must not be in the GUI strata cache"
+        );
+
+        app.env
+            .borrow()
+            .exec("DirtyGradient:SetGradient('HORIZONTAL', CreateColor(1,0,0,1), CreateColor(0,1,0,1))")
+            .unwrap();
+        let rebuilt = rebuild_after_widget_dirty(app, size);
+        assert_ne!(
+            rebuilt & dirty_mask(strata_index),
+            0,
+            "the gradient must keep its strata dirty for the GUI rebuild"
+        );
+        let alphas = snapshot_vertex_alphas(app, texture_id);
+        assert!(
+            !alphas.is_empty(),
+            "the gradient must enter the GUI strata cache"
+        );
+        assert!(
+            alphas.iter().all(|alpha| (alpha - 0.5).abs() < 0.01),
+            "the gradient must inherit half parent alpha: {alphas:?}"
+        );
+    }
+
+    #[test]
+    fn dirty_strata_rebuilds_for_gradient_with_zero_stored_alpha() {
+        let app = build_test_app();
+        let texture_id = create_zero_alpha_texture(&app);
+        assert_gradient_rebuilds_strata(&app, texture_id, Size::new(320.0, 240.0));
+    }
+
     #[test]
     fn prune_irrelevant_dirty_strata_skips_cached_strata_without_bucket_or_snapshot_hits() {
         let registry = wow_ui_sim::widget::WidgetRegistry::new();

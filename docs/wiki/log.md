@@ -2,6 +2,18 @@
 
 Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling.
 
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation. Item 43b records nonfatal missing-descendant diagnostics, nil-only ordinary global publication, and virtual `<Font>` lookup. It replaces the earlier pre-allocation rejection for missing descendants.
+
+## [2026-12-20] implementation | Native widget ownership
+
+Recorded the verified [Slider thumb](investigations/hybrid-scrollbar-thumb-texture.md), [EditBox-owned Font](../specs/editbox-text-font.md), [animation targets](../specs/animation-factory.md), and [Forever tooltip owner arguments](../specs/tooltip-owner-anchors.md#profile-scope).
+
+## [2026-12-20] investigation | Wowless wrapper types
+
+Recorded the [v2 fixture's wrapper metadata mismatch](investigations/wowless-generated-wrapper-types.md) and the pinned Retail and Forever sources that distinguish it from a simulator defect.
+
 ## [2026-12-20] implementation | Forbidden view review
 
 Separated [named-view field policy](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) from native evidence and recorded [public parent-key identity](systems/lua-api.md#native-widget-argument-and-parent-key-rules), PTR evidence limits, and the retained [Wowless-only heartbeat rules](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17).
