@@ -68,7 +68,7 @@ XML region enums are resolved before updating widget state. The lower-case attri
 | Missing / active-entry literals | `0x1440212c0` / `0x1440212e8` | `0x1440711c0` / `0x1440711a0` |
 | Entry error raise / traversal status | `0x14396cfd0` / `0x14055702f` | `0x1439c53b0` / `0x14056a65f` |
 
-**VERIFIED (clean-room item 43b, Retail 70688 and Forever 70707):** A registered entry whose `inherits` names an unregistered node writes `Couldn't find inherited node: NAME` (colon, no quotes) at severity 1 during traversal after allocation. It does not raise a Lua error; traversal continues, the animation stays appended, and the group count increases.
+**VERIFIED (clean-room item 43b, Retail 70688 and Forever 70707):** A registered entry whose `inherits` names an unregistered node writes `Couldn't find inherited node: NAME` (colon, no quotes) at severity 1 during traversal after allocation. It does not raise a Lua error; traversal continues, the animation stays appended, and the group count increases. On the ordinary global-name path, the animation is published before inheritance only when that global is nil; an existing non-nil global is retained.
 
 | Item 43b evidence | Retail 70688 | Forever 70707 |
 |---|---|---|
@@ -76,6 +76,8 @@ XML region enums are resolved before updating widget state. The lower-case attri
 | Diagnostic literal | `0x14401d0d8` | `0x14406cde0` |
 | Status write (severity 1) | `0x14055702f` → `0x143984eb0` (`edx=1` at `0x140557027`) | `0x14056a65f` → `0x1439dd290` |
 | Append | `0x14054c417` → `0x14054d390` | `0x14055fa47` → `0x1405609c0` |
+| Publication before traversal phase | `0x14054c2dd` → `0x140536a80` | `0x14055f90d` → `0x140549950` |
+| Global nil check/store | `0x14056509a`–`0x14056510d` | `0x14057839a`–`0x14057840d` |
 
 **INFERRED (simulator mapping):** The factory checks the entry and active-entry condition before allocation, appends the instance before applying inherited properties and installing scripts, and queues missing-descendant and traversal-cycle diagnostics after append through the same nonfatal XML warning queue. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. The inline XML and animation-group factories keep their prior checks.
 

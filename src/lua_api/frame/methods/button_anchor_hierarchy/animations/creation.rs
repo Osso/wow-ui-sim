@@ -5,7 +5,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use super::super::font_strings::resolve_child_name;
-use super::super::shared::bind_named_child_global;
+use super::super::shared::{bind_named_animation_global, bind_named_child_global};
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_config_noop(
     _state: &mut LuaState,
@@ -83,7 +83,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     let (child_id, anim) = build_animation_child(state, group_frame_id, name.clone(), anim_type)?;
     register_animation(state, group_frame_id, group_id, child_id, anim)?;
     if let Some(name) = &name {
-        bind_named_child_global(state, name, child_id)?;
+        bind_named_animation_global(state, name, child_id)?;
     }
     let val = frame_ref(state, child_id)?;
     attach_animation_specific_methods(state, val, anim_type)?;

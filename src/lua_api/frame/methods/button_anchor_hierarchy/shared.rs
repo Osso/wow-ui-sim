@@ -197,6 +197,33 @@ fn publish_named_child_to_global(state: &mut LuaState, name: &str, child_ref: Va
     state.gc.barrier_back(global);
 }
 
+enum ExistingGlobalPolicy {
+    Keep,
+    Replace,
+}
+
+fn publish_ordinary_named_child(
+    state: &mut LuaState,
+    name: &str,
+    child_id: u64,
+    child_ref: Val,
+    policy: ExistingGlobalPolicy,
+) -> LuaResult<()> {
+    use crate::lua_api::globals::create_frame::helpers_shared::{
+        publish_global_name_if_vacant, remember_ordinary_xml_name,
+    };
+    match policy {
+        ExistingGlobalPolicy::Keep => {
+            let published = publish_global_name_if_vacant(state, name, child_ref);
+            if !published {
+                return Ok(());
+            }
+        }
+        ExistingGlobalPolicy::Replace => publish_named_child_to_global(state, name, child_ref),
+    }
+    remember_ordinary_xml_name(state, name, child_id)
+}
+
 fn named_child_global_publication_state(state: &mut LuaState) -> LuaResult<(bool, bool)> {
     if crate::client_profile::is_active_retail_12_1_5() {
         let sim = borrow_state(state)?;
@@ -213,6 +240,23 @@ pub(super) fn bind_named_child_global(
     state: &mut LuaState,
     name: &str,
     child_id: u64,
+) -> LuaResult<()> {
+    bind_named_child_global_with_policy(state, name, child_id, ExistingGlobalPolicy::Replace)
+}
+
+pub(super) fn bind_named_animation_global(
+    state: &mut LuaState,
+    name: &str,
+    child_id: u64,
+) -> LuaResult<()> {
+    bind_named_child_global_with_policy(state, name, child_id, ExistingGlobalPolicy::Keep)
+}
+
+fn bind_named_child_global_with_policy(
+    state: &mut LuaState,
+    name: &str,
+    child_id: u64,
+    policy: ExistingGlobalPolicy,
 ) -> LuaResult<()> {
     let (hide_from_global_env, retail_secure_xml_name) =
         named_child_global_publication_state(state)?;
@@ -232,10 +276,7 @@ pub(super) fn bind_named_child_global(
         );
     }
 
-    publish_named_child_to_global(state, name, child_ref);
-    crate::lua_api::globals::create_frame::helpers_shared::remember_ordinary_xml_name(
-        state, name, child_id,
-    )
+    publish_ordinary_named_child(state, name, child_id, child_ref, policy)
 }
 
 fn existing_named_sibling_region_owns_global(

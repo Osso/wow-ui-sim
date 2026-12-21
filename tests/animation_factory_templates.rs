@@ -169,6 +169,17 @@ const CHECK_MISSING_DESCENDANT_CREATION: &str = r#"
         assert(_G[vacatedName] == a)
         local after = select('#', g:GetAnimations())
         assert(after == before + 1 and select(after, g:GetAnimations()) == a)
+
+        local heldName = 'MissingHeldGlobal' .. index
+        local sentinel = { retained = heldName }
+        _G[heldName] = sentinel
+        local okHeld, b = pcall(g.CreateAnimation, g, 'Animation', heldName, case.template)
+        assert(okHeld and b ~= nil and b ~= sentinel, tostring(b))
+        assert(b:GetObjectType() == 'Animation' and b:GetName() == heldName)
+        assert(b:GetParent() == g and b:GetDuration() == case.duration and b:GetOrder() == case.order)
+        assert(_G[heldName] == sentinel)
+        local finalCount = select('#', g:GetAnimations())
+        assert(finalCount == after + 1 and select(finalCount, g:GetAnimations()) == b)
       end
     "#;
 
@@ -180,7 +191,7 @@ fn animation_templates_keep_missing_descendant_instances_and_warn() {
     env.exec(CHECK_MISSING_DESCENDANT_CREATION).unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec(
-        r#"assert(#AnimationInheritanceWarnings == 2)
+        r#"assert(#AnimationInheritanceWarnings == 4)
       for _, message in ipairs(AnimationInheritanceWarnings) do
         assert(message == "Couldn't find inherited node: MissingParent", message)
       end"#,
