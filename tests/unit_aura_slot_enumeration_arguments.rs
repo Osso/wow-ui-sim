@@ -185,7 +185,7 @@ fn provider_switch_only_changes_aura_util_provider_not_c_enumeration() {
     env.exec(
         r#"
         C_UnitAuras.SwitchAuraDataProvider()
-        assert(C_UnitAuras._providerSwitched == true)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == true)
         assert(AuraUtil.GetAuraDataByAuraInstanceID('player', 307) == nil)
         assert(AuraUtil.GetAuraDataByAuraInstanceID('party1', 1409) == nil)
         CheckBatch({307, 811}, 'player', 'HELPFUL', 1)
@@ -470,7 +470,7 @@ fn enumeration_preserves_records_tuple_dto_block_provider_and_two_environment_is
         C_UnitAuras.AddBlockedAura('player', 307)
         C_UnitAuras.AddBlockedAura('party1', 1907)
         C_UnitAuras.SwitchAuraDataProvider()
-        local blocked = C_UnitAuras._blockedAuras
+        local blocked = debug.getregistry().__wow_C_UnitAuras_blockedAuras
         local snapshot = {}
         for key, value in pairs(blocked) do snapshot[key] = value end
         local tuple = {C_UnitAuras.GetAuraSlots(EnumPlayer, EnumHelpful, EnumMax)}
@@ -496,10 +496,10 @@ fn enumeration_preserves_records_tuple_dto_block_provider_and_two_environment_is
         debug.setobjecttaint(probe, 'EnumerationImmutable')
         probe()
         assert(debug.getstacktaint() == nil)
-        assert(rawequal(blocked, C_UnitAuras._blockedAuras))
+        assert(rawequal(blocked, debug.getregistry().__wow_C_UnitAuras_blockedAuras))
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end
         for key, value in pairs(blocked) do assert(snapshot[key] == value) end
-        assert(C_UnitAuras._providerSwitched == true)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == true)
         "#,
     )
     .expect("success/denial/miss/termination preserve all modeled state");
@@ -514,8 +514,8 @@ fn enumeration_preserves_records_tuple_dto_block_provider_and_two_environment_is
             r#"
         CheckBatch({307, 811}, 'player')
         CheckBatch({1409, 1907}, 'party1', 'HARMFUL')
-        assert(next(C_UnitAuras._blockedAuras) == nil)
-        assert(C_UnitAuras._providerSwitched == false and EnumPlayer == nil)
+        assert(next(debug.getregistry().__wow_C_UnitAuras_blockedAuras) == nil)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == false and EnumPlayer == nil)
         AssertDTO('player', 307, true, true)
         "#,
         )

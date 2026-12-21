@@ -30,10 +30,10 @@ fn event_scheduler_defaults_to_hidden_without_events() {
     let can_show: bool = env
         .eval(
             r#"
-            C_EventScheduler._state.canShowEvents = nil
-            C_EventScheduler._state.suppressDisplay = false
-            C_EventScheduler._state.ongoingEvents = {}
-            C_EventScheduler._state.scheduledEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {}
             return C_EventScheduler.CanShowEvents()
             "#,
         )
@@ -60,8 +60,8 @@ fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
         .eval(
             r#"
             local canShow = C_EventScheduler.CanShowEvents()
-            local ongoing = C_EventScheduler._state.ongoingEvents
-            local scheduled = C_EventScheduler._state.scheduledEvents
+            local ongoing = debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents
+            local scheduled = debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents
             return canShow,
                 #ongoing,
                 #scheduled,
@@ -97,10 +97,10 @@ fn event_scheduler_override_flag_controls_visibility() {
     let (override_true, override_false): (bool, bool) = env
         .eval(
             r#"
-            C_EventScheduler._state.canShowEvents = true
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = true
             local whenTrue = C_EventScheduler.CanShowEvents()
 
-            C_EventScheduler._state.canShowEvents = false
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = false
             local whenFalse = C_EventScheduler.CanShowEvents()
 
             return whenTrue, whenFalse
@@ -124,17 +124,17 @@ fn event_scheduler_derives_visibility_from_event_lists() {
     let (ongoing_visible, scheduled_visible, suppressed_hidden): (bool, bool, bool) = env
         .eval(
             r#"
-            C_EventScheduler._state.canShowEvents = nil
-            C_EventScheduler._state.suppressDisplay = false
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
 
-            C_EventScheduler._state.ongoingEvents = {
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {
                 { areaPoiID = 100, rewardsClaimed = false, displayInfo = {} },
             }
-            C_EventScheduler._state.scheduledEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {}
             local ongoingVisible = C_EventScheduler.CanShowEvents()
 
-            C_EventScheduler._state.ongoingEvents = {}
-            C_EventScheduler._state.scheduledEvents = {
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {
                 {
                     eventKey = "foo",
                     eventID = 1,
@@ -149,7 +149,7 @@ fn event_scheduler_derives_visibility_from_event_lists() {
             }
             local scheduledVisible = C_EventScheduler.CanShowEvents()
 
-            C_EventScheduler._state.suppressDisplay = true
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = true
             local suppressedHidden = not C_EventScheduler.CanShowEvents()
 
             return ongoingVisible, scheduledVisible, suppressedHidden
@@ -186,15 +186,15 @@ fn event_scheduler_request_events_repopulates_seeded_state() {
     ): (i32, i32, i32, i32, i32, String, bool, bool) = env
         .eval(
             r#"
-            C_EventScheduler._state.canShowEvents = nil
-            C_EventScheduler._state.suppressDisplay = false
-            C_EventScheduler._state.ongoingEvents = {}
-            C_EventScheduler._state.scheduledEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {}
 
             C_EventScheduler.RequestEvents()
 
-            return #C_EventScheduler._state.ongoingEvents,
-                #C_EventScheduler._state.scheduledEvents,
+            return #debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents,
+                #debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents,
                 #C_EventScheduler.GetOngoingEvents(),
                 C_EventScheduler.GetOngoingEvents()[1].areaPoiID,
                 #C_EventScheduler.GetScheduledEvents(),

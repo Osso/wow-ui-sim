@@ -492,7 +492,7 @@ fn successes_errors_and_dto_mutation_leave_all_store_block_and_provider_state_in
         C_UnitAuras.AddBlockedAura('player', 101)
         C_UnitAuras.AddBlockedAura('party1', 203)
         C_UnitAuras.SwitchAuraDataProvider()
-        local blocked = C_UnitAuras._blockedAuras
+        local blocked = debug.getregistry().__wow_C_UnitAuras_blockedAuras
         local snapshot = {}
         for key, value in pairs(blocked) do snapshot[key] = value end
         for _, case in ipairs(IndexCases) do
@@ -521,10 +521,10 @@ fn successes_errors_and_dto_mutation_leave_all_store_block_and_provider_state_in
         debug.setobjecttaint(probe, 'IndexImmutableProbe')
         probe()
         assert(debug.getstacktaint() == nil)
-        assert(rawequal(blocked, C_UnitAuras._blockedAuras))
+        assert(rawequal(blocked, debug.getregistry().__wow_C_UnitAuras_blockedAuras))
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end
         for key, value in pairs(blocked) do assert(snapshot[key] == value) end
-        assert(C_UnitAuras._providerSwitched == true)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == true)
         C_UnitAuras.ResetAuraDataProvider()
         AssertIndexResult(102, C_UnitAuras.GetBuffDataByIndex('player', 1))
         AssertIndexResult(204, C_UnitAuras.GetDebuffDataByIndex('party1', 1))

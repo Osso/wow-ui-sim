@@ -16,7 +16,7 @@ fn pet_tamers_for_map_are_state_backed_and_return_copies() {
     ): (bool, bool, bool, bool, bool) = env
         .eval(
             r#"
-            C_PetInfo._state.petTamersByMapID = {
+            debug.getregistry().__wow_C_PetInfo_state.petTamersByMapID = {
                 [2025] = {
                     {
                         areaPoiID = 9001,
@@ -80,11 +80,11 @@ fn pet_action_spell_lookup_reads_state_mappings() {
     ): (bool, bool, bool, bool, bool) = env
         .eval(
             r#"
-            C_PetInfo._state.spellByPetActionID = {
+            debug.getregistry().__wow_C_PetInfo_state.spellByPetActionID = {
                 [1] = 17253,
                 [2] = "49966",
             }
-            C_PetInfo._state.petActionsByID = {
+            debug.getregistry().__wow_C_PetInfo_state.petActionsByID = {
                 [3] = {
                     spellID = 2649,
                     isPassive = true,
@@ -134,10 +134,10 @@ fn pet_action_passive_lookup_is_state_backed() {
     ) = env
         .eval(
             r#"
-            C_PetInfo._state.passivePetActionIDs = {
+            debug.getregistry().__wow_C_PetInfo_state.passivePetActionIDs = {
                 [7] = true,
             }
-            C_PetInfo._state.petActionsByID = {
+            debug.getregistry().__wow_C_PetInfo_state.petActionsByID = {
                 [8] = {
                     spellID = 1234,
                     isPassive = true,

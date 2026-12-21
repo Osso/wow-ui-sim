@@ -1,15 +1,14 @@
 use super::super::{
     LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME,
-    LINE_TYPE_SPELL_DESCRIPTION, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, ensure_namespace,
-    set_table_array,
+    LINE_TYPE_SPELL_DESCRIPTION, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, set_table_array,
 };
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_get,
-    table_set, val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
+    registry_table_or_create, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -1158,31 +1157,21 @@ pub(super) fn push_plain_line(state: &mut LuaState, lines: Val, index: i64, text
     push_tooltip_line(state, lines, index, LINE_TYPE_SPELL_NAME, text, None, false);
 }
 
-/// Ensure `C_PetInfo` namespace exists, register `_state()` accessor,
-/// and return the mutable state sub-table.
+const PET_STATE_REGISTRY_KEY: &str = "__wow_C_PetInfo_state";
+
+/// Return the registry-backed mutable state table for `C_PetInfo` queries.
 pub(super) fn ensure_pet_info_state(state: &mut LuaState) -> Val {
-    let ns_ref = ensure_namespace(state, "C_PetInfo").expect("C_PetInfo namespace");
-    let ns = Val::Table(ns_ref);
-    let pet_state = match table_get(state, ns, "_pet_state_data") {
-        table @ Val::Table(_) => table,
-        _ => {
-            let t = create_table(state);
-            // sub-tables used by tests / C_PetInfo._state
-            let spell_map = create_table(state);
-            table_set(state, t, "spellByPetActionID", spell_map);
-            let action_map = create_table(state);
-            table_set(state, t, "petActionsByID", action_map);
-            let tamers_map = create_table(state);
-            table_set(state, t, "petTamersByMapID", tamers_map);
-            let passive_actions = create_table(state);
-            table_set(state, t, "passivePetActionIDs", passive_actions);
-            table_set(state, ns, "_pet_state_data", t);
-            table_set(state, ns, "_state", t);
-            t
+    let pet_state = registry_table_or_create(state, PET_STATE_REGISTRY_KEY);
+    for key in [
+        "spellByPetActionID",
+        "petActionsByID",
+        "petTamersByMapID",
+        "passivePetActionIDs",
+    ] {
+        if !matches!(table_get(state, pet_state, key), Val::Table(_)) {
+            let subtable = create_table(state);
+            table_set(state, pet_state, key, subtable);
         }
-    };
-    if !matches!(table_get(state, ns, "_state"), Val::Table(_)) {
-        table_set(state, ns, "_state", pet_state);
     }
     pet_state
 }

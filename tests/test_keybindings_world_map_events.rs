@@ -95,7 +95,7 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events(env: 
                     return "events_tab_missing"
                 end
 
-                C_EventScheduler._state.canShowEvents = true
+                debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = true
                 QuestMapFrame.EventsTab:Hide()
                 QuestMapFrame:ValidateTabs()
 

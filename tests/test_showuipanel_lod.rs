@@ -195,11 +195,11 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
     let env = setup_env();
     env.exec(
         r#"
-        C_ItemSocketInfo._state.numSockets = 1
-        C_ItemSocketInfo._state.existingSockets = {
+        debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 1
+        debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
             [1] = { name = "Existing Hearthstone", itemID = 6948 },
         }
-        C_ItemSocketInfo._state.newSockets = {}
+        debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {}
         "#,
     )
     .expect("existing socket fixture should install");
@@ -249,7 +249,7 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
 
         assert_existing_gem_tooltip()
 
-        C_ItemSocketInfo._state.newSockets = {
+        debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
             [1] = { name = "Proposed Copper Bar", itemID = 2840 },
         }
         socket:GetScript("OnEnter")(socket)
@@ -279,10 +279,10 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
             return;
         }
         let result: String = env.eval(r#"
-            C_ItemSocketInfo._state.uiType = Enum.ItemSocketInfoUIType.ItemSocketingUI or 0
-            C_ItemSocketInfo._state.isOpen = true
-            C_ItemSocketInfo._state.numSockets = 2
-            C_ItemSocketInfo._state.itemInfo = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.uiType = Enum.ItemSocketInfoUIType.ItemSocketingUI or 0
+            debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 2
+            debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = {
                 name = "Socketed Helm",
                 icon = 901,
                 itemID = 6948,
@@ -291,11 +291,11 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                 isRefundable = false,
                 isBoundTradeable = true,
             }
-            C_ItemSocketInfo._state.socketTypes = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.socketTypes = {
                 [1] = "Red",
                 [2] = "Blue",
             }
-            C_ItemSocketInfo._state.existingSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
                 [1] = {
                     name = "Ruby",
                     icon = 111,
@@ -304,7 +304,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                     link = "item:6948",
                 },
             }
-            C_ItemSocketInfo._state.newSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
                 [2] = {
                     name = "Bound Sapphire",
                     icon = 222,
@@ -314,7 +314,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
                     isBound = true,
                 },
             }
-            C_ItemSocketInfo._state.hasBoundGemProposed = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.hasBoundGemProposed = true
 
             local loaded, reason = C_AddOns.LoadAddOn("Blizzard_ItemSocketingUI")
             if not loaded then

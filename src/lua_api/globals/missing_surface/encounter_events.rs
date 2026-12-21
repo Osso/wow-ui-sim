@@ -1,12 +1,14 @@
 //! Legacy color and sound overrides for supplied encounter records.
 use super::ensure_namespace;
 use crate::c_api::c_encounter_events;
-use crate::lua_api::methods::{create_table, table_get, table_set, val_to_string};
+use crate::lua_api::methods::{
+    create_table, registry_table_or_create, table_get, table_set, val_to_string,
+};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const STATE_KEY: &str = "_state";
+const STATE_REGISTRY_KEY: &str = "__wow_C_EncounterEvents_state";
 const COLORS_KEY: &str = "colors";
 const SOUNDS_KEY: &str = "sounds";
 const NEXT_HANDLE_KEY: &str = "nextSoundHandle";
@@ -181,23 +183,19 @@ fn play_event_sound(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn ensure_encounter_events_state(state: &mut LuaState) -> Val {
-    let namespace = Val::Table(
-        ensure_namespace(state, "C_EncounterEvents")
-            .expect("C_EncounterEvents namespace should exist"),
-    );
-    match table_get(state, namespace, STATE_KEY) {
-        table @ Val::Table(_) => table,
-        _ => {
-            let event_state = create_table(state);
-            let colors = create_table(state);
-            let sounds = create_table(state);
-            table_set(state, event_state, COLORS_KEY, colors);
-            table_set(state, event_state, SOUNDS_KEY, sounds);
-            table_set(state, event_state, NEXT_HANDLE_KEY, Val::Num(1.0));
-            table_set(state, namespace, STATE_KEY, event_state);
-            event_state
-        }
+    let event_state = registry_table_or_create(state, STATE_REGISTRY_KEY);
+    if !matches!(table_get(state, event_state, COLORS_KEY), Val::Table(_)) {
+        let colors = create_table(state);
+        table_set(state, event_state, COLORS_KEY, colors);
     }
+    if !matches!(table_get(state, event_state, SOUNDS_KEY), Val::Table(_)) {
+        let sounds = create_table(state);
+        table_set(state, event_state, SOUNDS_KEY, sounds);
+    }
+    if matches!(table_get(state, event_state, NEXT_HANDLE_KEY), Val::Nil) {
+        table_set(state, event_state, NEXT_HANDLE_KEY, Val::Num(1.0));
+    }
+    event_state
 }
 
 fn copy_event_color(state: &mut LuaState, event_id: u32) -> Option<Val> {

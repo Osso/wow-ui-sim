@@ -10,11 +10,11 @@ fn c_tooltip_info_socket_getters_delegate_to_item_tooltips() {
     let result: String = env
         .eval(
             r#"
-            C_ItemSocketInfo._state.itemInfo = { itemID = 6948 }
-            C_ItemSocketInfo._state.newSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = { itemID = 6948 }
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
                 [1] = { itemID = 6948 },
             }
-            C_ItemSocketInfo._state.existingSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
                 [1] = { link = "item:6948" },
             }
 

@@ -137,7 +137,7 @@ fn zone_ability_frame_displays_seeded_active_ability() {
         ) = env
             .eval(
                 r#"
-                C_ZoneAbility._state.activeAbilities = {
+                debug.getregistry().__wow_C_ZoneAbility_state.activeAbilities = {
                     {
                         zoneAbilityID = 1,
                         uiPriority = 1,

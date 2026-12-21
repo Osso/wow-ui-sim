@@ -2,10 +2,10 @@
 //!
 //! Blizzard's ZoneAbility UI only needs two pieces of data in the sim:
 //! the current active ability list and an icon lookup for a spell ID.
-//! Tests seed the active list directly through `C_ZoneAbility._state`.
+//! Tests seed the active list in the namespace state registry table.
 
 use super::{ensure_namespace, set_table_array};
-use crate::lua_api::methods::{create_table, table_get, table_set};
+use crate::lua_api::methods::{create_table, registry_table_or_create, table_get, table_set};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -18,18 +18,18 @@ pub(super) fn register_zone_ability_surface(state: &mut LuaState) -> LuaResult<(
     Ok(())
 }
 
+const ZONE_ABILITY_STATE_KEY: &str = "__wow_C_ZoneAbility_state";
+
 fn ensure_zone_ability_state(state: &mut LuaState) -> Val {
-    let ns = Val::Table(ensure_namespace(state, "C_ZoneAbility").expect("C_ZoneAbility namespace"));
-    match table_get(state, ns, "_state") {
-        Val::Table(_) => table_get(state, ns, "_state"),
-        _ => {
-            let state_table = create_table(state);
-            let active_abilities = create_table(state);
-            table_set(state, state_table, "activeAbilities", active_abilities);
-            table_set(state, ns, "_state", state_table);
-            state_table
-        }
+    let state_table = registry_table_or_create(state, ZONE_ABILITY_STATE_KEY);
+    if !matches!(
+        table_get(state, state_table, "activeAbilities"),
+        Val::Table(_)
+    ) {
+        let active_abilities = create_table(state);
+        table_set(state, state_table, "activeAbilities", active_abilities);
     }
+    state_table
 }
 
 fn copy_zone_ability_info(state: &mut LuaState, ability: Val) -> Val {
@@ -104,7 +104,7 @@ mod tests {
         let (count, spell_id, tutorial_text): (i32, i32, String) = env
             .eval(
                 r#"
-                C_ZoneAbility._state.activeAbilities = {
+                debug.getregistry().__wow_C_ZoneAbility_state.activeAbilities = {
                     {
                         zoneAbilityID = 1,
                         uiPriority = 2,
