@@ -382,6 +382,48 @@ fn hidden_anchor_of_visible_frame_heartbeat_clears_dirty_bits() {
     assert_heartbeat_result(&env, true, "hidden anchor of visible frame");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const HIDDEN_ANCHOR_WITH_TWO_DEPENDENTS: &str = r#"
+    local anchor = CreateFrame('Frame', 'DemandAnchor', UIParent)
+    anchor:SetSize(100, 40)
+    anchor:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+    anchor:Hide()
+    for _, name in ipairs({'DemandVisible', 'DemandHidden'}) do
+        local frame = CreateFrame('Frame', name, UIParent)
+        frame:SetSize(20, 20)
+        frame:SetPoint('LEFT', anchor, 'RIGHT', 0, 0)
+    end
+    DemandHidden:Hide()
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn heartbeat_resolves_hidden_anchor_without_resolving_hidden_sibling() {
+    let env = frame_env(HIDDEN_ANCHOR_WITH_TWO_DEPENDENTS);
+    settle_layout(&env);
+    let (before, valid) = cached_rect(&env, "DemandVisible");
+    assert!(valid);
+    assert!(bool_expr(&env, "DemandHidden:IsRectValid()"));
+    env.exec("DemandHidden:SetWidth(30); DemandAnchor:SetWidth(200)")
+        .unwrap();
+    assert!(bool_expr(
+        &env,
+        "not DemandAnchor:IsRectValid() and not DemandHidden:IsRectValid()"
+    ));
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(
+        &env,
+        "not DemandAnchor:IsVisible() and DemandAnchor:IsRectValid()"
+    ));
+    let (after, valid) = cached_rect(&env, "DemandVisible");
+    assert!(valid);
+    assert_eq!(after.x - before.x, 100.0);
+    assert!(
+        !bool_expr(&env, "DemandHidden:IsRectValid()"),
+        "an independently dirty hidden sibling must not resolve"
+    );
+}
+
 #[test]
 fn hidden_frame_shown_later_becomes_valid_after_heartbeat() {
     let env = frame_env(
@@ -408,8 +450,9 @@ fn hidden_dirty_frame_geometry_getter_still_resolves() {
         f:Hide()
         f:SetWidth(200)
         ProbeImmediate = f:IsRectValid()
-        ProbeWidth = f:GetWidth()
-        ProbeAfterGetter = f:IsRectValid()
+        local _, _, width = f:GetRect()
+        ProbeWidth = width
+        ProbeAfterGetter = not f:IsVisible() and f:IsRectValid()
         "#,
     );
     assert_immediate_invalid(&env, "hidden getter");

@@ -419,6 +419,13 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
+        if cache
+            .heartbeat_demand
+            .as_ref()
+            .is_some_and(|demanded| !demanded.contains(&id))
+        {
+            return;
+        }
         let Some(layout) = Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
         else {
             return;
@@ -503,15 +510,20 @@ impl SimState {
         self.finish_layout_pass(&mut cache, has_pending, &dirty);
     }
 
-    /// Per-tick heartbeat pass: resolve only dirty roots whose geometry an
-    /// effectively visible frame or rendered consumer needs. Other roots keep
-    /// their cached validity clear until a consumer change or query needs them.
+    /// CLEANROOM-VERIFIED (Retail 0x14050e3c0 / Forever 0x140520f30):
+    /// independent heartbeat roots require effective visibility. Hidden anchor
+    /// targets can still resolve when a visible frame needs them.
     pub fn ensure_heartbeat_layout_rects(&mut self) {
         let Some((mut cache, has_pending)) = self.start_layout_pass() else {
             return;
         };
-        let dirty = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            self.widgets.take_heartbeat_rect_dirty()
+        let profile = crate::client_profile::ACTIVE;
+        let dirty = if profile.shares_retail_12_api() {
+            let (roots, demanded) = self.widgets.select_heartbeat_rect_work();
+            if profile.uses_wowless_pass_geometry() {
+                cache.heartbeat_demand = Some(demanded);
+            }
+            roots
         } else {
             self.widgets.drain_rect_dirty()
         };

@@ -1,3 +1,7 @@
+## [2026-12-20] implementation | Heartbeat layout demand
+
+Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling.
+
 ## [2026-12-20] implementation | Forbidden view review
 
 Separated [named-view field policy](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) from native evidence and recorded [public parent-key identity](systems/lua-api.md#native-widget-argument-and-parent-key-rules), PTR evidence limits, and the retained [Wowless-only heartbeat rules](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17).

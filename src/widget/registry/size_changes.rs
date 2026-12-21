@@ -37,13 +37,12 @@ impl WidgetRegistry {
         self.mark_rect_dirty(id);
     }
 
-    /// Take heartbeat-dirty roots whose geometry a visible frame or rendered
-    /// consumer needs. Other roots stay dirty until shown, consumed by a visible
-    /// dependent, or synchronously resolved.
-    pub(crate) fn take_heartbeat_rect_dirty(&mut self) -> rustc_hash::FxHashSet<u64> {
-        if self.rect_dirty_ids.is_empty() {
-            return Default::default();
-        }
+    /// Select dirty roots and the nodes that feed a heartbeat consumer.
+    /// A hidden dirty anchor is eligible through its dependent, not on its own
+    /// (CLEANROOM-VERIFIED, Retail 0x14050e6a0 / Forever 0x140521210).
+    pub(crate) fn select_heartbeat_rect_work(
+        &mut self,
+    ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
         let roots: rustc_hash::FxHashSet<u64> = self
             .rect_dirty_ids
             .iter()
@@ -53,12 +52,13 @@ impl WidgetRegistry {
         if roots.is_empty() {
             return Default::default();
         }
-        let (visible, hidden) = self.select_heartbeat_dirty_roots(&roots);
-        if !hidden.is_empty() {
-            self.heartbeat_deferred_ids.extend(hidden.iter().copied());
-            self.mark_deferred_dependents(&hidden);
+        let demanded = self.collect_heartbeat_demand(&roots);
+        let (selected, deferred) = self.partition_heartbeat_roots(&roots, &demanded);
+        if !deferred.is_empty() {
+            self.heartbeat_deferred_ids.extend(deferred.iter().copied());
+            self.mark_deferred_dependents(&deferred);
         }
-        visible
+        (selected, demanded)
     }
 
     fn mark_deferred_dependents(&mut self, hidden: &rustc_hash::FxHashSet<u64>) {
@@ -165,18 +165,14 @@ impl WidgetRegistry {
         self.wake_deferred_roots_reaching(std::iter::once(child_id));
     }
 
-    fn select_heartbeat_dirty_roots(
+    fn collect_heartbeat_demand(
         &self,
         roots: &rustc_hash::FxHashSet<u64>,
-    ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
-        if roots.is_empty() {
-            return Default::default();
-        }
+    ) -> rustc_hash::FxHashSet<u64> {
         let mut visibility = rustc_hash::FxHashMap::default();
         let (predecessors, terminals) =
             self.collect_heartbeat_consumer_graph(roots, &mut visibility);
-        let needed = self.consumers_reaching_terminal(&predecessors, terminals);
-        self.partition_heartbeat_roots(roots, &needed)
+        self.consumers_reaching_terminal(&predecessors, terminals)
     }
 
     fn partition_heartbeat_roots(
@@ -184,16 +180,10 @@ impl WidgetRegistry {
         roots: &rustc_hash::FxHashSet<u64>,
         needed: &rustc_hash::FxHashSet<u64>,
     ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
-        let mut visible = rustc_hash::FxHashSet::default();
-        let mut hidden = rustc_hash::FxHashSet::default();
-        for &root in roots {
-            if needed.contains(&root) {
-                visible.insert(root);
-            } else {
-                hidden.insert(root);
-            }
-        }
-        (visible, hidden)
+        roots
+            .iter()
+            .copied()
+            .partition(|root| needed.contains(root))
     }
 
     fn collect_heartbeat_consumer_graph(

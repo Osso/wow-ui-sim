@@ -9,6 +9,7 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// CLEANROOM-VERIFIED (R48): read cached validity without resolving the rect.
 pub fn is_rect_valid(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let sim = borrow_state(state)?;
