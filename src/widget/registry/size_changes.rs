@@ -62,8 +62,20 @@ impl WidgetRegistry {
     }
 
     fn mark_deferred_dependents(&mut self, hidden: &rustc_hash::FxHashSet<u64>) {
+        self.visit_deferred_dependents(hidden.iter().copied(), |_| true);
+    }
+
+    pub(crate) fn mark_invalid_deferred_dependents(&mut self, root: u64) {
+        self.visit_deferred_dependents(std::iter::once(root), |frame| frame.rect_needs_resolution);
+    }
+
+    fn visit_deferred_dependents(
+        &mut self,
+        seeds: impl IntoIterator<Item = u64>,
+        should_mark: impl Fn(&Frame) -> bool,
+    ) {
         let mut visited = rustc_hash::FxHashSet::default();
-        let mut stack: Vec<u64> = hidden.iter().copied().collect();
+        let mut stack: Vec<u64> = seeds.into_iter().collect();
         while let Some(id) = stack.pop() {
             if !visited.insert(id) {
                 continue;
@@ -74,7 +86,13 @@ impl WidgetRegistry {
             };
             let deps: Vec<u64> = dependents.iter().copied().collect();
             for dep in deps {
-                self.mark_deferred_dependent(dep);
+                let mark = self
+                    .widgets
+                    .get(&dep)
+                    .is_some_and(|frame| should_mark(frame));
+                if mark {
+                    self.mark_deferred_dependent(dep);
+                }
                 stack.push(dep);
             }
         }

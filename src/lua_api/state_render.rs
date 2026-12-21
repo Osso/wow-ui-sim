@@ -472,6 +472,16 @@ impl SimState {
         }
         widgets.clear_rect_dirty(id);
     }
+    fn defer_skipped_heartbeat_node(widgets: &mut crate::widget::WidgetRegistry, id: u64) {
+        if widgets
+            .get(id)
+            .is_some_and(|frame| frame.rect_needs_resolution)
+        {
+            widgets.mark_deferred_dependent(id);
+        }
+        widgets.mark_invalid_deferred_dependents(id);
+    }
+
     /// Recompute frames anchored to `target_id` using the reverse index.
     /// Recurses into dependents-of-dependents so that transitive anchor chains
     /// (e.g. TitleCanvasSpacerFrame → ScrollContainer → overlay buttons) all
@@ -493,12 +503,7 @@ impl SimState {
                 .as_ref()
                 .is_some_and(|demanded| !demanded.contains(&id))
             {
-                if widgets
-                    .get(id)
-                    .is_some_and(|frame| frame.rect_needs_resolution)
-                {
-                    widgets.mark_deferred_dependent(id);
-                }
+                Self::defer_skipped_heartbeat_node(widgets, id);
                 continue;
             }
             Self::recompute_layout_subtree(widgets, id, sw, sh, cache);
