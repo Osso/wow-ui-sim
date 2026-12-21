@@ -14,6 +14,12 @@ The addon loading pipeline discovers addon directories, parses TOC files, loads 
 
 `template_chain.rs` collects `OnLoad` and `OnUpdate` in the base group. The actor-only group adds `OnAnimFinished`, `OnModelCleared`, `OnModelLoaded`, and `OnModelLoading`; actor validation accepts all six. Putting a shared handler in both installation groups chains the instance function twice (for example, `child,child,base` for `inherit="append"`). The generated Lua slow path already installs one binding per handler.
 
+## Inline XML script compile reports
+
+**VERIFIED (clean-room items 8 and 24, Retail 70688 / Forever 70707):** Both inline `<Script>` and `<Script file>` report compilation errors during XML load, before invocation. An inline failure produces one normal error report; the XML status call does not report it again. `report_inline_compile_error` in `src/loader/xml_file.rs` reports the inline error and returns the diagnostic. The file path reports through `compile_from_source` before invoking a loaded chunk.
+
+**WOWLESS-ONLY / UNKNOWN:** The pinned `Wowless/asynctests.lua` load-error case expects no deferred Lua error for this inline body. The simulator does not enqueue a deferred `LUA_WARNING` here; `tests/wowless_lua_warnings.rs` uses an external script compile failure as a positive control. The findings do not establish native `LUA_WARNING` event delivery count, `C_AddOns.LoadAddOn` return or throw, the final error sink, or caller taint.
+
 ## Blizzard UI cache & per-profile setup
 
 The `wow-sim` unit-test executable never auto-syncs missing or stale UI sources, including reload child processes. It reports the expected Retail/PTR pin and requires explicit cache preparation. The regression starts the original reload consumer in child processes with isolated stale and missing `XDG_CACHE_HOME` trees, then checks rejection and unchanged cache bytes. This prevents the 2026-11-12 incident in which concurrent unit tests from different pins rewrote the shared Retail cache. Normal user-facing startup still syncs. See the [cache-isolation contract](../../specs/casc-loading.md#unit-test-startup-cache-isolation). Profile cache directories are not yet pin-versioned.

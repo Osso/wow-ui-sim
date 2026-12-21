@@ -5,7 +5,8 @@ Retail 12.1.5 adds native functions to the Lua `math` table. The simulator expos
 ## What it must do
 
 - [x] Under `retail-12-1-5` or `client-wowforever`, publish `math.clamp`, `isfinite`, `isinf`, `isnan`, `lerp`, `normalize`, `remap`, `round`, `saturate`, `sign`, and `wrap`.
-- [x] VERIFIED (W6, Retail 70688 and Forever 70707): `clamp` accepts only numbers, including infinities and NaN. Missing arguments and numeric strings cause an indexed argument error. Inverted bounds return the maximum. UNKNOWN: exact expected-type wording and NaN comparison order.
+- [x] **VERIFIED (W6 and clean-room item 7, Retail 70688 / Forever 70707):** `clamp` (`0x141307cc0` / `0x1412c9660`) takes three Lua numbers, including infinities and NaN. Missing arguments and numeric strings cause an indexed argument error with reason `Usage: local clampedValue = math.clamp(value, minimum, maximum)`. Inverted bounds return the maximum. **UNKNOWN:** NaN comparison order.
+- **WOWLESS-ONLY:** Item 7 verifies C entry registration for all eleven functions, not the argument-error details for the other ten.
 - [x] `round` rounds halfway values away from zero at positive or negative decimal places.
 - [x] `wrap` uses `[minimum, maximum)` and returns `minimum` when endpoints are equal.
 - [ ] Do not publish these extensions to earlier API epochs.
