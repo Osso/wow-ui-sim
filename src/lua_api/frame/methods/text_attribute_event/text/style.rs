@@ -99,10 +99,6 @@ pub(crate) fn get_hyperlink_format(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if uses_fontstring_wrap_flag(state, id)? {
-        let enabled = matches!(stack_val(state, 2), Val::Bool(true));
-        return set_wrap_attribute(state, id, "__indented_word_wrap", enabled);
-    }
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let enabled = matches!(stack_val(state, 3), Val::Bool(true));
     let fields = get_or_create_frame_fields(state, id);
@@ -113,11 +109,6 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn get_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if uses_fontstring_wrap_flag(state, id)? {
-        let enabled = read_wrap_attribute(state, id, "__indented_word_wrap")?;
-        state.push(Val::Bool(enabled));
-        return Ok(1);
-    }
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let fields = get_or_create_frame_fields(state, id);
     let key = format!("__indented_word_wrap_{text_type}");
@@ -460,7 +451,7 @@ pub(crate) fn set_max_lines(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id) {
+    if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.max_lines = max_lines;
     }
     Ok(0)
@@ -499,13 +490,6 @@ pub(crate) fn can_non_space_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = read_wrap_attribute(state, id, "__non_space_wrap")?;
     state.push(Val::Bool(enabled));
     Ok(1)
-}
-
-fn uses_fontstring_wrap_flag(state: &LuaState, id: u64) -> LuaResult<bool> {
-    Ok(borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(crate::widget::Frame::uses_fontstring_auto_size_floor))
 }
 
 fn read_wrap_attribute(state: &LuaState, id: u64, name: &str) -> LuaResult<bool> {

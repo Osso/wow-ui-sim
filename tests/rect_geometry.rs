@@ -764,9 +764,11 @@ fn fontstring_non_space_wrap_preserves_stored_extent_and_rect() {
         .unwrap();
 }
 
+// Preservation: FontString dispatches SetIndentedWordWrap/GetIndentedWordWrap
+// to the shared message-frame methods (pre-existing method-index shadowing).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn fontstring_indented_word_wrap_preserves_stored_extent_and_rect() {
+fn fontstring_indented_word_wrap_preserves_message_frame_dispatch() {
     fontstring_with_pending_wrap()
         .exec(
             r#"
@@ -779,9 +781,11 @@ fn fontstring_indented_word_wrap_preserves_stored_extent_and_rect() {
         .unwrap();
 }
 
+// Preservation: FontString dispatches SetMaxLines/GetMaxLines to the shared
+// message-frame methods (pre-existing method-index shadowing).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn fontstring_max_lines_preserves_stored_extent_and_rect() {
+fn fontstring_max_lines_preserves_message_frame_dispatch() {
     fontstring_with_pending_wrap()
         .exec(
             r#"
