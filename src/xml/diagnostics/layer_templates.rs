@@ -23,28 +23,36 @@ fn annotate_frame(node: &Node, frame: &mut FrameXml, context: XmlDiagnosticConte
     let mut siblings = node.children.iter();
     let mut next_node = |tag: &str| siblings.find(|node| node.name == tag);
     for child in &mut frame.children {
-        match child {
-            FrameChildElement::Layers(layers) => {
-                if let Some(node) = next_node("Layers") {
-                    annotate_layers(node, layers, context);
-                }
+        annotate_frame_child(child, &mut next_node, context);
+    }
+}
+
+fn annotate_frame_child<'a>(
+    child: &mut FrameChildElement,
+    mut next_node: impl FnMut(&str) -> Option<&'a Node>,
+    context: XmlDiagnosticContext<'_>,
+) {
+    match child {
+        FrameChildElement::Layers(layers) => {
+            if let Some(node) = next_node("Layers") {
+                annotate_layers(node, layers, context);
             }
-            FrameChildElement::Frames(frames) => {
-                if let Some(node) = next_node("Frames") {
-                    annotate_frames(node, &mut frames.elements, context);
-                }
+        }
+        FrameChildElement::Frames(frames) => {
+            if let Some(node) = next_node("Frames") {
+                annotate_frames(node, &mut frames.elements, context);
             }
-            FrameChildElement::ScrollChild(scroll) => {
-                if let Some(node) = next_node("ScrollChild") {
-                    annotate_frames(node, &mut scroll.children, context);
-                }
+        }
+        FrameChildElement::ScrollChild(scroll) => {
+            if let Some(node) = next_node("ScrollChild") {
+                annotate_frames(node, &mut scroll.children, context);
             }
-            _ => {
-                if let Some((frame, tag)) = child.standalone_frame_data_mut()
-                    && let Some(node) = next_node(tag)
-                {
-                    annotate_frame(node, frame, context);
-                }
+        }
+        _ => {
+            if let Some((frame, tag)) = child.standalone_frame_data_mut()
+                && let Some(node) = next_node(tag)
+            {
+                annotate_frame(node, frame, context);
             }
         }
     }
