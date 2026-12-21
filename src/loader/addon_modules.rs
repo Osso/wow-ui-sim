@@ -42,6 +42,11 @@ pub(crate) const fn enabled() -> bool {
     matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
 }
 
+pub(crate) const fn publishes_require() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::WowForever)
+}
+
 /// Install before secure-environment copying; only Forever publishes `require`.
 pub(crate) fn initialize(state: &mut LuaState, publish_require: bool) -> LuaResult<()> {
     let app = state
@@ -54,12 +59,14 @@ pub(crate) fn initialize(state: &mut LuaState, publish_require: bool) -> LuaResu
             registry_set(state, key, table);
         }
     }
+    // Both spellings use the same direct C call in the simulator. A Lua
+    // forwarder could replace the caller frame at a tail call.
+    state.register_function("import", require_module)?;
     if publish_require {
-        state.register_function("require", require_module)?;
+        let import = state.get_global_val("import");
+        state.set_global_val("require", import)?;
     }
-    // Reuse completed-module policy for the original PTR/Forever import calls.
-    // This does not establish native import/require semantic or identity parity.
-    state.register_function("import", require_module)
+    Ok(())
 }
 
 /// Register file provenance before execution and hide its previous completed value.
@@ -191,11 +198,12 @@ fn file_identity(addon: &str, relative_path: &Path) -> LuaResult<ModuleIdentity>
 }
 
 fn module_key(identity: &ModuleIdentity) -> String {
-    let mut key = identity.addon.to_ascii_lowercase();
+    let mut key = identity.addon.clone();
     for component in &identity.path {
         key.push('\0');
         key.push_str(component);
     }
+    key.make_ascii_lowercase();
     key
 }
 
@@ -210,19 +218,61 @@ fn register_prototypes(
     }
 }
 
-fn caller_origin(state: &LuaState, registry: &ModuleRegistry) -> Option<FileOrigin> {
-    // Stop at the nearest Lua frame: an unregistered dynamic chunk must not
-    // inherit an older file caller's restrictions or relative directory.
-    let frame = state.call_stack[..state.ci]
-        .iter()
-        .rev()
-        .find(|frame| frame.is_lua)?;
+fn immediate_caller_frame(state: &LuaState) -> Option<&rilua::vm::callinfo::CallInfo> {
+    let below_index = state.ci.checked_sub(1)?;
+    state
+        .call_stack
+        .get(below_index)
+        .filter(|frame| frame.is_lua)
+}
+
+fn caller_origin<'a>(state: &LuaState, registry: &'a ModuleRegistry) -> Option<&'a FileOrigin> {
+    // Match the client: only a direct Lua caller names a module file. A C
+    // caller (for example pcall(import, name)) has no module origin, and an
+    // unregistered dynamic chunk must not inherit an older file's identity.
+    let frame = immediate_caller_frame(state)?;
     let Val::Function(function) = state.stack_get(frame.func) else {
         return None;
     };
     let closure = state.gc.closures.get(function)?.as_lua()?;
     let identity = closure.proto.as_ref() as *const Proto as usize;
-    registry.origins.get(&identity).cloned()
+    registry.origins.get(&identity)
+}
+
+fn immediate_caller_location(state: &LuaState) -> String {
+    let Some(frame) = immediate_caller_frame(state) else {
+        return String::new();
+    };
+    let Val::Function(function) = state.stack_get(frame.func) else {
+        return String::new();
+    };
+    let Some(closure) = state
+        .gc
+        .closures
+        .get(function)
+        .and_then(|closure| closure.as_lua())
+    else {
+        return String::new();
+    };
+    let proto = &closure.proto;
+    let pc = frame.saved_pc;
+    let Some(line) = proto
+        .line_info
+        .get(pc.saturating_sub(1))
+        .or_else(|| proto.line_info.first())
+    else {
+        return String::new();
+    };
+    let source = rilua::error::chunkid(&proto.source);
+    format!("{source}:{line}: ")
+}
+
+fn import_error(state: &LuaState, error: impl ToString) -> rilua::LuaError {
+    runtime_error(format!(
+        "{}{}",
+        immediate_caller_location(state),
+        error.to_string()
+    ))
 }
 
 fn no_module() -> rilua::LuaError {
@@ -238,19 +288,16 @@ fn require_module(state: &mut LuaState) -> LuaResult<u32> {
         .string_arena
         .get(name)
         .and_then(|name| std::str::from_utf8(name.data()).ok())
-        .ok_or_else(no_module)?
-        .to_owned();
+        .ok_or_else(no_module)?;
     let registry = module_registry(state)?;
     let origin = caller_origin(state, registry);
-    let caller = origin.as_ref().map(|origin| &origin.identity);
-    let dependencies = origin
-        .as_ref()
-        .map_or(&[][..], |origin| origin.direct_deps.as_slice());
-    let identity = resolve_import(&request, caller, dependencies)
-        .map_err(|error| runtime_error(error.to_string()))?;
+    let caller = origin.map(|origin| &origin.identity);
+    let dependencies = origin.map_or(&[][..], |origin| origin.direct_deps.as_slice());
+    let identity = resolve_import(request, caller, dependencies)
+        .map_err(|error| import_error(state, error))?;
     let key = module_key(&identity);
     if !registry.completed.contains(&key) {
-        return Err(no_module());
+        return Err(import_error(state, ImportError::NoModule));
     }
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);
@@ -312,6 +359,28 @@ mod tests {
     fn run(lua: &mut rilua::Lua, code: &str) {
         let function = lua.load_bytes(code.as_bytes(), "=dynamic-test").unwrap();
         lua.call_function(&function, &[]).unwrap();
+    }
+
+    #[test]
+    fn dynamic_import_errors_use_lua_chunk_ids() {
+        let mut lua = environment();
+        run(
+            &mut lua,
+            r#"
+            local code = "return import('.missing')"
+            local message = "Invalid import: Can't perform a relative import from a non-module"
+            local function check(chunk, location)
+                local ok, err = pcall(chunk)
+                assert(not ok and err == location .. ':1: ' .. message, tostring(err))
+            end
+            check(assert(loadstring(code)), '[string "' .. code .. '"]')
+            check(assert(loadstring(code, 'Interface/AddOns/A/main.lua')),
+                  '[string "Interface/AddOns/A/main.lua"]')
+            check(assert(loadstring(code, '=named chunk')), 'named chunk')
+            local tail = string.rep('x', 52) .. '.lua'
+            check(assert(loadstring(code, '@Interface/AddOns/A/' .. tail)), '...' .. tail)
+        "#,
+        );
     }
 
     #[test]
@@ -485,7 +554,7 @@ mod tests {
         let mut lua = environment();
         load_file(&mut lua, "Library", "Value.lua", &[], "return 8").unwrap();
         load_file(&mut lua, "Consumer", "Core/Main.lua", &["Library"], r#"
-            local ok, err = pcall(require, '...Library.Value')
+            local ok, err = pcall(function() return require('...Library.Value') end)
             assert(not ok)
             assert(string.find(err, 'Invalid import: Relative imports may only be used within the same addon', 1, true))
             return true
@@ -504,12 +573,12 @@ mod tests {
     }
 
     #[test]
-    fn module_path_case_is_preserved_while_addon_lookup_is_case_insensitive() {
+    fn module_and_addon_lookup_are_case_insensitive() {
         let mut lua = environment();
         load_file(&mut lua, "Addon", "Core/Value.lua", &[], "return 73").unwrap();
         run(
             &mut lua,
-            "assert(require('aDdOn.Core.Value') == 73); assert(not pcall(require, 'Addon.core.Value'))",
+            "assert(require('aDdOn.Core.Value') == 73); assert(require('Addon.core.Value') == 73)",
         );
     }
 
@@ -580,7 +649,7 @@ mod tests {
                 local dynamic = assert(loadstring("return require('.Value')"))
                 local ok, err = pcall(dynamic)
                 assert(not ok)
-                assert(string.find(err, 'Relative imports may only be used within the same addon', 1, true))
+                assert(string.find(err, "Can't perform a relative import from a non-module", 1, true))
             end
         "#).unwrap();
         run(&mut lua, "require('Addon.Core.Entry')()");

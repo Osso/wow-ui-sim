@@ -78,15 +78,15 @@ fn find_toc_file_prioritizes_dash_flavor_before_generic() {
 }
 
 #[test]
-fn find_toc_file_retains_underscore_priority_before_dash() {
+fn find_toc_file_prefers_dash_to_underscore() {
     let tmp = tempfile::tempdir().unwrap();
     let underscore = format!("MyAddon_{}.toc", active_flavor());
     let dash = format!("MyAddon-{}.toc", active_flavor());
     let dir = make_addon_dir(tmp.path(), "MyAddon", &[&dash, "MyAddon.toc", &underscore]);
-    assert_eq!(find_toc_file(&dir), Some(dir.join(&underscore)));
-    std::fs::remove_file(dir.join(underscore)).unwrap();
     assert_eq!(find_toc_file(&dir), Some(dir.join(&dash)));
     std::fs::remove_file(dir.join(dash)).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join(&underscore)));
+    std::fs::remove_file(dir.join(underscore)).unwrap();
     assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
 }
 
@@ -94,9 +94,8 @@ fn find_toc_file_retains_underscore_priority_before_dash() {
 fn find_toc_file_case_matching_preserves_flavor_and_exact_name_priority() {
     let tmp = tempfile::tempdir().unwrap();
     let lower = format!("myaddon_{}.ToC", active_flavor().to_ascii_lowercase());
-    let dash = format!("MyAddon-{}.toc", active_flavor());
     let canonical = format!("MyAddon_{}.toc", active_flavor());
-    let dir = make_addon_dir(tmp.path(), "MyAddon", &[&dash, &lower, "MyAddon.toc"]);
+    let dir = make_addon_dir(tmp.path(), "MyAddon", &[&lower, "MyAddon.toc"]);
     assert_eq!(find_toc_file(&dir), Some(dir.join(&lower)));
     std::fs::write(dir.join(&canonical), "Core.lua\n").unwrap();
     // Exact case wins where both spellings can coexist. Where they cannot, the
@@ -171,16 +170,16 @@ fn find_toc_file_does_not_guess_unknown_flavor_suffixes() {
 
 #[test]
 #[cfg(any(feature = "profile-retail", feature = "client-ptr"))]
-fn find_toc_file_retains_standard_alias_after_generic() {
+fn find_toc_file_prefers_standard_alias_before_generic() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = make_addon_dir(
         tmp.path(),
         "MyAddon",
         &["myaddon_standard.toc", "MyAddon.toc"],
     );
-    assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
-    std::fs::remove_file(dir.join("MyAddon.toc")).unwrap();
     assert_eq!(find_toc_file(&dir), Some(dir.join("myaddon_standard.toc")));
+    std::fs::remove_file(dir.join("myaddon_standard.toc")).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
 }
 
 #[test]
@@ -190,16 +189,15 @@ fn find_toc_file_retains_standard_alias_after_generic() {
     feature = "client-era",
     feature = "client-anniversary"
 ))]
-fn find_toc_file_retains_classic_family_alias_after_generic() {
+fn find_toc_file_uses_profile_order_for_classic_family_and_generic() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = make_addon_dir(
-        tmp.path(),
-        "MyAddon",
-        &["MyAddon-Classic.toc", "MyAddon.toc"],
-    );
-    assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
-    std::fs::remove_file(dir.join("MyAddon.toc")).unwrap();
-    assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon-Classic.toc")));
+    let dir = make_addon_dir(tmp.path(), "Foo", &["Foo.toc"]);
+    let classic = dir.join("Foo-Classic.toc");
+    let interface = crate::client_profile::ACTIVE.interface_version();
+    std::fs::write(&classic, format!("## Interface: {interface}\n")).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(classic.clone()));
+    std::fs::remove_file(classic).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join("Foo.toc")));
 }
 
 #[test]

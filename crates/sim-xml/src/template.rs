@@ -149,6 +149,29 @@ fn with_actor_template_registry_mut<R>(
     ACTOR_TEMPLATE_REGISTRY.with(|registry| f(&mut registry.borrow_mut()))
 }
 
+/// Look up an XML template by ASCII-folded name without changing any other bytes.
+pub(super) fn lookup_ascii_template<'a, T>(
+    templates: &'a HashMap<String, T>,
+    name: &str,
+) -> Option<&'a T> {
+    templates.get(&name.to_ascii_lowercase())
+}
+
+/// Test a literal child-template name without cloning its XML definition.
+pub fn has_child_object_template(name: &str) -> bool {
+    get_template_arc(name).is_some()
+        || has_texture_template(name)
+        || with_font_string_template_registry(|entries| {
+            lookup_ascii_template(entries, name).is_some()
+        })
+        || with_anim_group_template_registry(|entries| {
+            lookup_ascii_template(entries, name).is_some()
+        })
+        || super::animation_templates::with_animation_templates(|entries| {
+            lookup_ascii_template(entries, name).is_some()
+        })
+}
+
 /// Get a template by name from the registry (case-insensitive).
 ///
 /// WoW's CreateFrame passes type names in various cases (e.g. "DROPDOWNBUTTON"
@@ -163,10 +186,7 @@ fn get_template_arc(name: &str) -> Option<Arc<TemplateEntry>> {
         if let Some(entry) = registry.entries.get(name) {
             return Some(Arc::clone(entry));
         }
-        let lower = name.to_ascii_lowercase();
-        registry
-            .entries_ci
-            .get(&lower)
+        lookup_ascii_template(&registry.entries_ci, name)
             .and_then(|canonical| registry.entries.get(canonical))
             .cloned()
     })
@@ -277,7 +297,14 @@ fn resolve_chain_size(chain: &[Arc<TemplateEntry>]) -> (f32, f32) {
 /// Returns templates in order from most base to most derived.
 /// Returns Arc to avoid cloning the chain on every access.
 pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
-    let key = names.trim().to_string();
+    let trimmed = names.trim();
+    // A declared literal name can contain whitespace that is not a list separator.
+    if trimmed != names && get_template_arc(names).is_some() {
+        let mut chain = Vec::new();
+        collect_template_chain(names, &mut chain, &mut HashSet::new());
+        return Arc::new(chain);
+    }
+    let key = trimmed.to_string();
     if key.is_empty() {
         return Arc::new(Vec::new());
     }
@@ -524,7 +551,7 @@ fn with_font_string_template_registry_mut<R>(
 /// walker can keep its frame-vs-fontstring shape distinction.
 pub fn register_font_string_template(name: &str, fontstring: FontStringXml) {
     with_font_string_template_registry_mut(|registry| {
-        registry.insert(name.to_string(), fontstring);
+        registry.insert(name.to_ascii_lowercase(), fontstring);
     });
 }
 
@@ -532,14 +559,21 @@ pub fn register_font_string_template(name: &str, fontstring: FontStringXml) {
 /// name is unknown — callers should treat this as the inherits-chain
 /// terminator for FontString instances.
 pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
-    with_font_string_template_registry(|registry| registry.get(name).cloned())
+    with_font_string_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
 /// Collect all mixins for a FontString by resolving its `inherits` chain.
 pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
+    collect_font_string_mixins_for_names(xml_template_names(inherits), own_mixin)
+}
+
+pub fn collect_font_string_mixins_for_names<'a>(
+    names: impl IntoIterator<Item = &'a str>,
+    own_mixin: Option<&str>,
+) -> Vec<String> {
     with_font_string_template_registry(|registry| {
-        collect_inherited_mixins(inherits, own_mixin, |name| {
-            registry.get(name).and_then(|p| p.mixin.clone())
+        collect_inherited_mixins(names, own_mixin, |name| {
+            lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone())
         })
     })
 }
@@ -547,16 +581,20 @@ pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str
 /// Register a virtual texture template.
 pub fn register_texture_template(name: &str, texture: TextureXml) {
     with_texture_template_registry_mut(|registry| {
-        registry.insert(name.to_string(), texture);
+        registry.insert(name.to_ascii_lowercase(), texture);
     });
 }
 
 pub fn has_texture_template(name: &str) -> bool {
-    with_texture_template_registry(|registry| registry.contains_key(name))
+    with_texture_template_registry(|registry| lookup_ascii_template(registry, name).is_some())
+}
+
+pub fn get_texture_template(name: &str) -> Option<TextureXml> {
+    with_texture_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
 fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
-    let template = with_texture_template_registry(|registry| registry.get(name).cloned())?;
+    let template = get_texture_template(name)?;
     let texture = resolve_texture_inheritance(&template);
     let size = texture.size.as_ref();
     let key_values = texture
@@ -578,10 +616,9 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
     })
 }
 
-/// Get size from a texture template by name. Returns (width, height) if found.
 pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
     with_texture_template_registry(|registry| {
-        let tex = registry.get(name)?;
+        let tex = lookup_ascii_template(registry, name)?;
         let size = tex.size.as_ref()?;
         let w = size.x.unwrap_or(0.0);
         let h = size.y.unwrap_or(0.0);
@@ -610,7 +647,7 @@ fn find_texture_templates(inherits: &str) -> Vec<TextureXml> {
         inherits
             .split(',')
             .map(str::trim)
-            .filter_map(|name| registry.get(name).cloned())
+            .filter_map(|name| lookup_ascii_template(registry, name).cloned())
             .collect()
     })
 }
@@ -689,9 +726,9 @@ fn merge_texture_blend_mode(dst: &mut TextureXml, src: &TextureXml) {
 pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
     with_texture_template_registry(|registry| {
         collect_inherited_mixins(
-            texture.inherits.as_deref(),
+            xml_template_names(texture.inherits.as_deref()),
             texture.mixin.as_deref(),
-            |name| registry.get(name).and_then(|p| p.mixin.clone()),
+            |name| lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone()),
         )
     })
 }
@@ -720,10 +757,11 @@ fn collect_texture_key_values_from_inherits(
 ) {
     let Some(inherits) = inherits else { return };
     for name in inherits.split(',').map(|s| s.trim()) {
-        if name.is_empty() || !visited.insert(name.to_string()) {
+        let lower = name.to_ascii_lowercase();
+        if lower.is_empty() || !visited.insert(lower.clone()) {
             continue;
         }
-        let Some(template) = registry.get(name) else {
+        let Some(template) = registry.get(&lower) else {
             continue;
         };
         collect_texture_key_values_from_inherits(
@@ -759,21 +797,21 @@ fn append_texture_key_values(texture: &TextureXml, values: &mut Vec<TemplateKeyV
 /// Register a virtual AnimationGroup template.
 pub fn register_anim_group_template(name: &str, anim_group: AnimationGroupXml) {
     with_anim_group_template_registry_mut(|registry| {
-        registry.insert(name.to_string(), anim_group);
+        registry.insert(name.to_ascii_lowercase(), anim_group);
     });
 }
 
 pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
-    with_anim_group_template_registry(|registry| registry.get(name).cloned())
+    with_anim_group_template_registry(|registry| lookup_ascii_template(registry, name).cloned())
 }
 
 /// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.
 pub fn collect_anim_group_mixins(anim_group: &AnimationGroupXml) -> Vec<String> {
     with_anim_group_template_registry(|registry| {
         collect_inherited_mixins(
-            anim_group.inherits.as_deref(),
+            xml_template_names(anim_group.inherits.as_deref()),
             anim_group.mixin.as_deref(),
-            |name| registry.get(name).and_then(|p| p.mixin.clone()),
+            |name| lookup_ascii_template(registry, name).and_then(|p| p.mixin.clone()),
         )
     })
 }
@@ -781,18 +819,24 @@ pub fn collect_anim_group_mixins(anim_group: &AnimationGroupXml) -> Vec<String> 
 /// Append unique mixin names from a comma-separated string.
 /// Resolve mixins from an inherits chain + own mixin attribute.
 /// `lookup_parent_mixin` maps a parent template name to its mixin string (owned).
-fn collect_inherited_mixins(
-    inherits: Option<&str>,
+/// Parse an XML inheritance list, not a Lua factory's literal name.
+pub fn xml_template_names(inherits: Option<&str>) -> impl Iterator<Item = &str> + Clone {
+    inherits
+        .into_iter()
+        .flat_map(|names| names.split(',').map(str::trim))
+        .filter(|name| !name.is_empty())
+}
+
+fn collect_inherited_mixins<'a>(
+    names: impl IntoIterator<Item = &'a str>,
     own_mixin: Option<&str>,
     lookup_parent_mixin: impl Fn(&str) -> Option<String>,
 ) -> Vec<String> {
     let mut mixins = Vec::new();
     let mut seen_mixins = HashSet::new();
-    if let Some(inherits) = inherits {
-        for parent_name in inherits.split(',').map(|s| s.trim()) {
-            if let Some(parent_mixin) = lookup_parent_mixin(parent_name) {
-                append_unique_mixins(&mut mixins, &mut seen_mixins, Some(&parent_mixin));
-            }
+    for parent_name in names {
+        if let Some(parent_mixin) = lookup_parent_mixin(parent_name) {
+            append_unique_mixins(&mut mixins, &mut seen_mixins, Some(&parent_mixin));
         }
     }
     append_unique_mixins(&mut mixins, &mut seen_mixins, own_mixin);

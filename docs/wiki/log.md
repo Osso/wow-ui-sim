@@ -2,6 +2,10 @@
 
 Recorded the [v2 fixture's wrapper metadata mismatch](investigations/wowless-generated-wrapper-types.md) and the pinned Retail and Forever sources that distinguish it from a simulator defect.
 
+## [2026-12-20] implementation | Region-template name matching
+
+Updated [factory name lookup](systems/xml-template-system.md#factory-names-and-xml-declarations) after the case-insensitive validation check accepted names that the region resolver could not apply.
+
 ## [2026-12-19] implementation | Profile enums and screen queries
 
 Updated the [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) with lane H's pinned Forever enum corrections, table-identity preservation, and live Rust screen-dimension bindings. Product declarations and selected Blizzard consumers supply the evidence; unobserved native constants and event behavior remain outside this change.
@@ -10,9 +14,17 @@ Updated the [Lua API system](systems/lua-api.md#profile-enum-publication-and-dis
 
 Recorded [literal Lua factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), including enum defaults and bounds on scale-animation evidence.
 
+## [2026-12-19] investigation | Forever module caller attribution
+
+The generic Lua wrapper replaced module caller frames at tail calls. Recorded why [Forever uses a direct module alias](systems/addon-module-imports.md#content).
+
 ## [2026-12-19] implementation | XML script groups and Font objects
 
 Recorded the [duplicate XML binding cause](systems/addon-loading.md#fast-xml-script-groups) and the Font object behavior in the [Lua API system](systems/lua-api.md). Correct invalid-type diagnostics now let Wowless reach its Font checks; they did not change Font methods themselves.
+
+## [2026-12-18] implementation | TOC filename precedence
+
+Recorded [profile suffix order and the Anniversary Vanilla exception](systems/client-profiles.md#toc-discovery-srcloadermodrs).
 
 ## [2026-12-18] implementation | Heartbeat layout visibility
 

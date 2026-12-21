@@ -1753,6 +1753,37 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertFalse((self.slot / ".owner").exists())
         self.assertEqual((self.slot / ".owner.released.test-owner").read_text(), "test-owner")
 
+    def test_dirty_manifest_then_source_edit_accepts_fresh_build_script(self):
+        build_source = self.tree / "build.rs"
+        build_source.write_text("fn main() {}\n")
+        self.git("add", "build.rs")
+        self.git("commit", "-qm", "Add build script")
+        manifest = self.tree / "Cargo.toml"
+        with manifest.open("a") as stream:
+            stream.write("# persistent dirty manifest\n")
+        script_name = "debug/build/probe-0123456789abcdef/build-script-build"
+        script = self.slot / script_name
+        script.parent.mkdir(parents=True)
+        script.write_bytes(b"compiled build script")
+        script.with_suffix(".d").write_text(f"{script}: {build_source}\n")
+        record = {"reason": "compiler-artifact",
+                  "package_id": f"path+file://{self.tree}#probe@0.1.0",
+                  "target": {"name": "build-script-build", "kind": ["custom-build"]},
+                  "filenames": [str(script)], "fresh": False}
+        result, first = self.run_library_step("retail", mutation=f"print({json.dumps(record)!r})")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest_mtime = manifest.stat().st_mtime_ns
+
+        (self.tree / "src/main.rs").write_text('fn main() { println!("B"); }')
+        record["fresh"] = True
+        result, second = self.run_library_step("retail", mutation=f"print({json.dumps(record)!r})")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(second["result"], "success")
+        self.assertEqual(second["dirty_paths"], ["Cargo.toml", "src/main.rs"])
+        self.assertEqual(second["changed_paths"], ["src/main.rs"])
+        self.assertEqual(manifest.stat().st_mtime_ns, manifest_mtime)
+        self.assertEqual(second["artifacts"][script_name], first["artifacts"][script_name])
+
     def test_dirty_prime_then_library_edit_accepts_identical_test_executable(self):
         mutation, first = self.prime_dirty_test_executable()
         (self.tree / "src/main.rs").write_text("changed library comment only")

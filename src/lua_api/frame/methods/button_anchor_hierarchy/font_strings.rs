@@ -1,5 +1,6 @@
 //! FontString methods: GetFontString, SetFontString, CreateFontString.
 
+use crate::lua_api::globals::create_frame::has_named_font_global;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack,
     frame_id_from_stack_reject_fully_locked_down, frame_id_from_stack_unrestricted, frame_ref,
@@ -214,7 +215,7 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         None
     };
-    let child_id = create_font_string_for_parent(state, parent_id, font_template)?;
+    let child_id = create_font_string_for_parent(state, parent_id, font_template.into_iter())?;
     push_font_string(state, child_id)?;
     crate::lua_api::globals::create_frame::apply_runtime_template_chain(
         state,
@@ -230,11 +231,7 @@ fn resolve_font_string_frame_template<'a>(
     name: Option<&'a str>,
 ) -> LuaResult<Option<&'a str>> {
     super::shared::resolve_region_frame_template(name, |name| {
-        crate::xml::get_font_string_template(name).is_some()
-            || matches!(
-                table_get(state, Val::Table(state.global), name),
-                Val::Table(_)
-            )
+        crate::xml::get_font_string_template(name).is_some() || has_named_font_global(state, name)
     })
 }
 
@@ -242,7 +239,8 @@ fn resolve_font_string_frame_template<'a>(
 pub(crate) fn create_font_string_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack_unrestricted(state, 1)?;
     let inherits = opt_string(state, 4);
-    let id = create_font_string_for_parent(state, parent_id, inherits.as_deref())?;
+    let names = crate::xml::xml_template_names(inherits.as_deref());
+    let id = create_font_string_for_parent(state, parent_id, names)?;
     push_font_string(state, id)?;
     Ok(1)
 }
@@ -253,10 +251,10 @@ fn push_font_string(state: &mut LuaState, id: u64) -> LuaResult<()> {
     Ok(())
 }
 
-fn create_font_string_for_parent(
+fn create_font_string_for_parent<'a>(
     state: &mut LuaState,
     parent_id: u64,
-    inherits: Option<&str>,
+    names: impl Iterator<Item = &'a str> + Clone,
 ) -> LuaResult<u64> {
     use crate::widget::{DrawLayer, Frame, WidgetType};
     let name_raw = Option::<String>::from_stack(state, 2)?;
@@ -268,7 +266,8 @@ fn create_font_string_for_parent(
     {
         fontstring.draw_layer = draw_layer;
     }
-    let inherited_font_object = apply_font_inherit(state, &mut fontstring, inherits);
+    let inherited_font_object =
+        apply_font_inherit_names(state, &mut fontstring, names.clone(), &mut HashSet::new());
     let child_id = fontstring.id;
     register_font_string(state, parent_id, fontstring)?;
     if let Some(name) = &name {
@@ -277,7 +276,7 @@ fn create_font_string_for_parent(
     if let Some(font_object) = inherited_font_object {
         store_font_object_for_frame(state, child_id, font_object);
     }
-    apply_font_string_template_mixins(state, child_id, inherits)?;
+    apply_font_string_template_mixins(state, child_id, names)?;
     Ok(child_id)
 }
 
@@ -312,26 +311,14 @@ pub(super) fn resolve_child_name(
     })
 }
 
-fn apply_font_inherit(
+fn apply_font_inherit_names<'a>(
     state: &mut LuaState,
     fontstring: &mut crate::widget::Frame,
-    inherits: Option<&str>,
-) -> Option<Val> {
-    let Some(inherits) = inherits else {
-        return None;
-    };
-    let mut visited = HashSet::new();
-    apply_font_inherit_names(state, fontstring, inherits, &mut visited)
-}
-
-fn apply_font_inherit_names(
-    state: &mut LuaState,
-    fontstring: &mut crate::widget::Frame,
-    inherits: &str,
+    names: impl IntoIterator<Item = &'a str>,
     visited: &mut HashSet<String>,
 ) -> Option<Val> {
     let mut inherited_font_object = None;
-    for name in inherits.split(',').map(str::trim) {
+    for name in names {
         if name.is_empty() || !visited.insert(name.to_string()) {
             continue;
         }
@@ -370,10 +357,12 @@ fn apply_font_string_template(
 ) -> Option<Val> {
     let mut inherited_font_object = None;
     if let Some(inherits) = template.inherits.as_deref() {
-        inherited_font_object = apply_font_inherit_names(state, fontstring, inherits, visited);
+        let names = crate::xml::xml_template_names(Some(inherits));
+        inherited_font_object = apply_font_inherit_names(state, fontstring, names, visited);
     }
     if let Some(font) = template.font.as_deref() {
-        let font_object = apply_font_inherit_names(state, fontstring, font, visited);
+        let names = crate::xml::xml_template_names(Some(font));
+        let font_object = apply_font_inherit_names(state, fontstring, names, visited);
         inherited_font_object = inherited_font_object.or(font_object);
     }
     apply_font_string_template_fields(state, fontstring, template);
@@ -473,12 +462,12 @@ fn named_color(state: &mut LuaState, name: &str) -> Option<crate::widget::Color>
     ))
 }
 
-fn apply_font_string_template_mixins(
+fn apply_font_string_template_mixins<'a>(
     state: &mut LuaState,
     child_id: u64,
-    inherits: Option<&str>,
+    names: impl IntoIterator<Item = &'a str>,
 ) -> LuaResult<()> {
-    let mixins = crate::xml::collect_font_string_mixins(inherits, None);
+    let mixins = crate::xml::collect_font_string_mixins_for_names(names, None);
     if mixins.is_empty() {
         return Ok(());
     }

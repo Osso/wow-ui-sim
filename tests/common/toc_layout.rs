@@ -87,27 +87,14 @@ pub fn admits_game_type(token: &str) -> bool {
 /// The TOC file name that `find_toc_file` must resolve for a mainline-capable
 /// addon under the active profile.
 ///
-/// PTR probes `_Mainline` first and Forever `_Camelot`. The classic caches
-/// probe their own flavor first, then the bare name, then the shared
-/// `_Classic` companion; the presence check picks the variant the pinned cache
-/// actually ships (for example `Blizzard_QueueStatusFrame_Classic.toc` on
-/// every classic profile, and `Blizzard_WorldMap_Mainline.toc` on PTR).
+/// Named game and family variants precede the bare TOC. The pinned cache
+/// determines which of the variants are present for this addon.
 pub fn expected_toc_name(addon: &str) -> String {
-    let preferences: &[&str] = match ACTIVE {
-        ClientProfile::WowForever => &["_Camelot", "", "_Mainline"],
-        ClientProfile::Mists => &["_Mists", "", "_Classic"],
-        ClientProfile::Era | ClientProfile::Anniversary => &["_Vanilla", "", "_Classic"],
-        ClientProfile::Wrath => &["_Wrath", "", "_Classic"],
-        _ => &["_Mainline", "", "_Standard"],
-    };
     let dir = pinned_addon_dir(addon);
-    for suffix in preferences {
-        let candidate = format!("{addon}{suffix}.toc");
-        if dir.join(&candidate).is_file() {
-            return candidate;
-        }
-    }
-    format!("{addon}_Mainline.toc")
+    wow_ui_sim::loader::toc_suffix_preferences(addon)
+        .map(|suffix| format!("{addon}{suffix}.toc"))
+        .find(|candidate| dir.join(candidate).is_file())
+        .unwrap_or_else(|| panic!("no profile TOC in {}", dir.display()))
 }
 
 /// The TOC path that `find_toc_file` must resolve for a mainline-capable addon

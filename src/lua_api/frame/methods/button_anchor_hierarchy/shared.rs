@@ -19,7 +19,7 @@ pub(super) fn resolve_region_frame_template(
     if crate::xml::get_template(name).is_some() {
         return Ok(Some(name));
     }
-    Err(runtime_error(format!("unknown region template: {name}")))
+    Err(crate::lua_api::globals::create_frame::unknown_child_template(name))
 }
 
 /// Extract an optional number from the stack, including numeric strings.
