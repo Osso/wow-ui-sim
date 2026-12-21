@@ -84,6 +84,15 @@ pub enum AnimationTarget {
     Object(u64),
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FlipbookGrid {
+    pub rows: u32,
+    pub columns: u32,
+    pub frames: u32,
+    pub frame_width: f64,
+    pub frame_height: f64,
+}
+
 #[derive(Debug, Clone)]
 pub struct AnimState {
     pub anim_type: AnimationType,
@@ -113,11 +122,7 @@ pub struct AnimState {
     pub smoothing: String,
     pub curve: String,
     pub control_points: Vec<ControlPointState>,
-    pub flipbook_rows: u32,
-    pub flipbook_columns: u32,
-    pub flipbook_frames: u32,
-    pub flipbook_frame_width: f64,
-    pub flipbook_frame_height: f64,
+    pub flipbook: FlipbookGrid,
     pub scripts: HashMap<String, ()>,
 }
 
@@ -148,11 +153,7 @@ impl AnimState {
             smoothing: "NONE".to_string(),
             curve: "NONE".to_string(),
             control_points: Vec::new(),
-            flipbook_rows: 0,
-            flipbook_columns: 0,
-            flipbook_frames: 0,
-            flipbook_frame_width: 0.0,
-            flipbook_frame_height: 0.0,
+            flipbook: FlipbookGrid::default(),
             scripts: HashMap::new(),
         }
     }

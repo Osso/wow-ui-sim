@@ -96,19 +96,7 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
     let updates: Vec<_> = group
         .animations
         .iter()
-        .filter_map(|animation| {
-            if animation.anim_type != AnimationType::VertexColor {
-                return None;
-            }
-            let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
-            let frame = sim.widgets.get(target_id)?;
-            if frame.widget_type != WidgetType::Texture {
-                return None;
-            }
-            let within_order = elapsed_within_order(group, animation.order);
-            let color = interpolate_rgba(animation, within_order);
-            Some((target_id, frame.vertex_color, color))
-        })
+        .filter_map(|animation| resolve_vertex_color_update(sim, group, animation))
         .collect();
     for (target_id, baseline, color) in updates {
         if let Some(group) = sim.animation_groups.get_mut(&group_id) {
@@ -119,6 +107,27 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
         }
         write_vertex_color(sim, target_id, Some(color));
     }
+}
+
+fn resolve_vertex_color_update(
+    sim: &crate::lua_api::SimState,
+    group: &AnimGroupState,
+    animation: &AnimState,
+) -> Option<(u64, Option<Color>, Color)> {
+    if animation.anim_type != AnimationType::VertexColor {
+        return None;
+    }
+    let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
+    let frame = sim.widgets.get(target_id)?;
+    if frame.widget_type != WidgetType::Texture {
+        return None;
+    }
+    let within_order = elapsed_within_order(group, animation.order);
+    Some((
+        target_id,
+        frame.vertex_color,
+        interpolate_rgba(animation, within_order),
+    ))
 }
 
 fn restore_group_vertex_colors(sim: &mut crate::lua_api::SimState, group_id: u64) {

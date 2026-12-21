@@ -397,24 +397,7 @@ fn test_effective_alpha_recovers_after_parent_alpha_restored() {
 fn test_create_frame_default_parent() {
     let env = WowLuaEnv::new().unwrap();
 
-    let results: (bool, bool, bool) = env
-        .eval(
-            r#"
-            local explicitNilParent = CreateFrame("Frame", "TestDefaultParent", nil)
-            local twoArgParent = CreateFrame("Frame", "TestTwoArgParent")
-            explicitNilParent:SetSize(50, 50)
-            explicitNilParent:Show()
-
-            UIParent:Hide()
-            local visibleWithoutParent = explicitNilParent:IsVisible()
-            UIParent:Show()
-
-            return explicitNilParent:GetParent() == nil,
-                   visibleWithoutParent,
-                   twoArgParent:GetParent() == UIParent
-        "#,
-        )
-        .unwrap();
+    let results: (bool, bool, bool) = env.eval(DEFAULT_PARENT_VISIBILITY).unwrap();
 
     assert!(
         results.0,
@@ -429,6 +412,21 @@ fn test_create_frame_default_parent() {
         "the two-argument form must still default to UIParent"
     );
 }
+
+const DEFAULT_PARENT_VISIBILITY: &str = r#"
+            local explicitNilParent = CreateFrame("Frame", "TestDefaultParent", nil)
+            local twoArgParent = CreateFrame("Frame", "TestTwoArgParent")
+            explicitNilParent:SetSize(50, 50)
+            explicitNilParent:Show()
+
+            UIParent:Hide()
+            local visibleWithoutParent = explicitNilParent:IsVisible()
+            UIParent:Show()
+
+            return explicitNilParent:GetParent() == nil,
+                   visibleWithoutParent,
+                   twoArgParent:GetParent() == UIParent
+        "#;
 
 // ============================================================================
 // $parent Name Substitution Tests

@@ -136,9 +136,7 @@ struct AlphaUpdate {
 struct FlipbookUpdate {
     target: crate::lua_api::animation::AnimationTarget,
     frame_index: u32,
-    rows: u32,
-    columns: u32,
-    frames: u32,
+    grid: crate::lua_api::animation::FlipbookGrid,
 }
 
 fn advance_animation_group(
@@ -605,9 +603,7 @@ fn collect_group_flipbook_updates(
             flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {
                 target: animation.target.clone(),
                 frame_index,
-                rows: animation.flipbook_rows,
-                columns: animation.flipbook_columns,
-                frames: animation.flipbook_frames,
+                grid: animation.flipbook,
             })
         })
         .collect()
@@ -669,9 +665,9 @@ fn apply_group_flipbook_updates(
         };
         if let Some(tex_coords) = flipbook_tex_coords(
             frame.atlas_tex_coords.or(frame.tex_coords),
-            update.rows,
-            update.columns,
-            update.frames,
+            update.grid.rows,
+            update.grid.columns,
+            update.grid.frames,
             update.frame_index,
         ) {
             frame.tex_coords = Some(tex_coords);
@@ -687,9 +683,9 @@ fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Opt
     ) {
         return None;
     }
-    let frames = animation.flipbook_frames;
-    let columns = animation.flipbook_columns;
-    let rows = animation.flipbook_rows;
+    let frames = animation.flipbook.frames;
+    let columns = animation.flipbook.columns;
+    let rows = animation.flipbook.rows;
     if frames == 0 || columns == 0 || rows == 0 {
         return None;
     }
