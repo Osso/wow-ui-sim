@@ -180,7 +180,7 @@ impl EditModeCacheState {
     /// `0..=presets + customCount` (the manager's prepended presets plus
     /// saved rows); equal-to-current is a no-op (VERIFIED Q10/EM2).
     /// The character-cache reset is a separate rule (see
-    /// `retail_refreshed`/`forever_refreshed`).
+    /// `reset_retail_file_slots`/`forever_refreshed`).
     fn accept_set_active(&self, index: f64, rule_14: bool) -> bool {
         if index < 0.0 || index.fract() != 0.0 || index == self.current_active() {
             return false;
@@ -231,13 +231,6 @@ impl EditModeCacheState {
         self.preset_count() + self.visible_layout_count(rule_14) as f64
     }
 
-    fn forever_row_missing(&self, value: f64, rule_14: bool) -> bool {
-        let presets = self.preset_count();
-        self.profile == EditModeProfile::WowForever
-            && value > presets
-            && (value - presets - 1.0) as usize >= self.visible_layout_count(rule_14)
-    }
-
     /// Validate a stored selection against the live visible combined list.
     /// Out-of-range values clear the spec slot to 0 (base behaviour).
     fn clear_out_of_range(&mut self, spec_slot: usize, value: f64, rule_14: bool) -> f64 {
@@ -247,8 +240,7 @@ impl EditModeCacheState {
         let invalid = !value.is_finite()
             || value < 0.0
             || value.fract() != 0.0
-            || value > self.live_max_index(rule_14)
-            || self.forever_row_missing(value, rule_14);
+            || value > self.live_max_index(rule_14);
         if invalid {
             self.character_slots[spec_slot] = 0.0;
             0.0
@@ -277,7 +269,7 @@ impl EditModeCacheState {
     /// Validate the current selection on every GetLayouts read. This
     /// clears an out-of-range spec slot and applies Forever Q3 row checks.
     fn validate_active_on_read(&mut self, spec_slot: usize, rule_14: bool) {
-        let active = self.initial_active_layout().number().unwrap_or(0.0);
+        let active = self.current_active();
         let selected = self.clear_out_of_range(spec_slot, active, rule_14);
         let published = self.effective_active(spec_slot, selected, rule_14);
         self.active_layout = EditModeValue::Number(published);

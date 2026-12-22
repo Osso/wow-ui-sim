@@ -1,4 +1,4 @@
-//! C_EditMode cache and account-layout model (Retail, PTR, Forever,
+//! C_EditMode Lua adapter and host cache loading (Retail, PTR, Forever,
 //! Mists, Era and Anniversary; Wrath publishes no Edit Mode surface).
 //!
 //! Native shape: clean-room answers for lanes retire-workarounds-100

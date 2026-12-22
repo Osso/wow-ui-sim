@@ -39,12 +39,6 @@ impl Clone for EditModeValue {
     }
 }
 
-impl Default for EditModeValue {
-    fn default() -> Self {
-        Self::Nil
-    }
-}
-
 impl EditModeValue {
     pub fn array(values: Vec<Self>) -> Self {
         Self::Table(

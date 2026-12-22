@@ -24,7 +24,7 @@ Run `cargo test -p sim-input` to test style changes, ranking and list reuse. The
 
 `sim-edit-mode` decodes the account and character caches, stores saved layouts and account settings, and selects the active layout. `EditModeProfile` is a runtime value, so one test run covers every client grammar and selection rule. The crate has no Cargo features and depends only on `serde`, which the share codec uses to store layout values.
 
-Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, selection and deletion without a Lua VM. The host converts Lua tables, reads `Enum.EditModeAccountSetting` and the preset count, resolves the spec slot and game rule 14, and dispatches `EDIT_MODE_LAYOUTS_UPDATED`. The host also owns the compressed share string.
+Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, selection and deletion without a Lua VM. The crate is a default workspace member, so a plain `cargo test` and the full suite run these tests too. The host converts Lua tables, reads `Enum.EditModeAccountSetting` and the preset count, resolves the spec slot and game rule 14, and dispatches `EDIT_MODE_LAYOUTS_UPDATED`. The host also owns the compressed share string.
 
 ## Sources
 
