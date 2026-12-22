@@ -19,8 +19,9 @@ Retail 12.1.5 build 70688 evidence verifies the two local lookups and decision. 
 ## Implementation inventory
 
 - `src/c_api/game_rules_visibility.rs`: supplied rule predicate.
-- `src/lua_api/sim_substates/mod.rs`: original integer-value representation.
-- `src/lua_api/globals/game_rules.rs`: supplied rule mutation and documented-profile publication.
+- `crates/sim-game-rules/src/lib.rs`: original integer-value representation.
+- `src/lua_api/globals/game_rules.rs`: supplied rule mutation.
+- `src/c_api/c_game_rules/register.rs`: documented-profile publication.
 
 ## Tests asserting this spec
 

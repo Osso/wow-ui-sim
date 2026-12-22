@@ -15,9 +15,9 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_game_rules.rs`: reads numeric Forever rule values and registers the query.
-- `src/lua_api/globals/game_rules.rs`: installs the Forever query on `C_GameRules`.
-- `src/lua_api/sim_substates/mod.rs`: stores numeric rules by ID.
+- `src/c_api/c_game_rules.rs`: resolves rule 22 against the live enum and queries its activation.
+- `src/c_api/c_game_rules/register.rs`: installs the Forever query on `C_GameRules`.
+- `crates/sim-game-rules/src/lib.rs`: stores rule values and evaluates numeric activation.
 
 ## Tests asserting this spec
 
@@ -29,4 +29,4 @@
 
 ## Out of scope
 
-- The PTR `game_rules.self_found_allowed` Boolean remains separate from `rules_by_id`; this change does not synchronize or unify those stores.
+- The PTR `game_rules.self_found_allowed` Boolean remains separate from `rules[GameRuleKey::Id(22)]`; this change does not synchronize or unify those stores.
