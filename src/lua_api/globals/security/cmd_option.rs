@@ -225,7 +225,7 @@ fn unit_is_dead(unit: &str, sim: &crate::lua_api::SimState) -> bool {
 fn unit_target_info<'a>(
     unit: &str,
     sim: &'a crate::lua_api::SimState,
-) -> Option<&'a crate::lua_api::game_data::TargetInfo> {
+) -> Option<&'a sim_input::TargetInfo> {
     match unit {
         "target" => sim.current_target.as_ref(),
         "focus" => sim.current_focus.as_ref(),

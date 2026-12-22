@@ -168,8 +168,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "nameplate-hit-test-insets")]
             nameplate_hit_test_insets:
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),
-            input_interface_style:
-                crate::c_api::c_input_interface_style::InputInterfaceStyle::default(),
+            input_interface_style: sim_input::InputInterfaceStyle::default(),
             #[cfg(feature = "client-wowforever")]
             swing_range: Default::default(),
             #[cfg(any(
@@ -1663,11 +1662,8 @@ pub use super::game_data::SpellCooldownState;
 pub use super::game_data::{AuraIcon, AuraInfo};
 pub use super::game_data::{
     CLASS_LABELS, CastTargetSnapshot, CastingState, EmpowerTiming, PartyMember, RACE_DATA,
-    ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, TargetInfo, XP_LEVELS,
-    tick_party_health,
+    ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, XP_LEVELS, tick_party_health,
 };
-#[cfg(feature = "client-retail")]
-pub use super::game_data::{NearestTargetUnit, NearestTargetWorld};
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
     default_major_factions, default_model_scenes, default_party, default_player_buffs,
@@ -1708,6 +1704,9 @@ pub use super::state_types::{
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
 pub use super::tracked_recipes::TrackedRecipes;
+pub use sim_input::TargetInfo;
+#[cfg(feature = "client-retail")]
+pub use sim_input::{NearestTargetUnit, NearestTargetWorld};
 pub use sim_inventory::{AppliedTransmog, BagItem};
 
 // Per-frame side-table state (quest blobs, UnitPositionFrame, etc.)

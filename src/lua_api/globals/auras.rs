@@ -1326,8 +1326,8 @@ mod tests {
         }
     }
 
-    fn selected_target(guid: &str) -> crate::lua_api::game_data::TargetInfo {
-        crate::lua_api::game_data::TargetInfo {
+    fn selected_target(guid: &str) -> sim_input::TargetInfo {
+        sim_input::TargetInfo {
             unit_id: "target".to_string(),
             name: "Selected unit".to_string(),
             class_index: 1,

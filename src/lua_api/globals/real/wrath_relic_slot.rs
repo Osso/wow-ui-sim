@@ -3,7 +3,6 @@
 use std::collections::HashMap;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::game_data::TargetInfo;
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::globals::unit_misc::guid_for_unit;
 use crate::lua_api::methods::borrow_state;
@@ -11,6 +10,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use sim_input::TargetInfo;
 
 /// Host inputs, empty until supplied. Native Q1 does not establish class mappings.
 #[derive(Default)]

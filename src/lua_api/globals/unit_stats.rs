@@ -23,7 +23,7 @@
 //! convention when `UnitExists(unit)` is false).
 
 use crate::c_api::c_secrets::push_stat_number;
-use crate::lua_api::game_data::{PartyMember, TargetInfo};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::unit_api::parse_party_index;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::state::{PlayerState, SimState};
@@ -31,6 +31,7 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_input::TargetInfo;
 
 /// Snapshot of the stats we expose for a unit. Every field is derivable
 /// from `PlayerState` / `TargetInfo` / `PartyMember`; callers pick out

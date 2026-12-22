@@ -92,7 +92,7 @@ fn resolve_interaction(
     token: &str,
     exact: bool,
     loose: bool,
-) -> Option<crate::lua_api::game_data::TargetInfo> {
+) -> Option<sim_input::TargetInfo> {
     use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
     let eligible = |token| {
         resolve_unit_snapshot(sim, token).filter(|unit| {

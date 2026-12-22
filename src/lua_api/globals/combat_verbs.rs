@@ -35,7 +35,6 @@
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
     self, CastTargetSnapshot, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
-    TargetInfo,
 };
 use crate::lua_api::globals::spell_api::spell_cast_time;
 use crate::lua_api::globals::spellbook_data;
@@ -48,6 +47,7 @@ use crate::widget::AttributeValue;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_input::TargetInfo;
 
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
 const BUTTON_STATE_NORMAL: &str = "NORMAL";
@@ -157,10 +157,7 @@ fn start_attack(state: &mut LuaState) -> LuaResult<u32> {
     start_attack_on(state, candidate)
 }
 
-fn start_attack_on(
-    state: &mut LuaState,
-    candidate: crate::lua_api::game_data::TargetInfo,
-) -> LuaResult<u32> {
+fn start_attack_on(state: &mut LuaState, candidate: TargetInfo) -> LuaResult<u32> {
     let cast_id = start_cast(state, 0, AUTO_ATTACK_NAME, DEFAULT_ICON, f64::INFINITY);
     let mut sim = borrow_state_mut(state)?;
     if let Some(cast) = sim
@@ -181,7 +178,7 @@ fn find_enemy_by_attack_name(
     sim: &crate::lua_api::SimState,
     name: &str,
     exact: bool,
-) -> Option<crate::lua_api::game_data::TargetInfo> {
+) -> Option<TargetInfo> {
     if name.is_empty() {
         return None;
     }

@@ -229,7 +229,7 @@ pub(super) fn retail_unit_in_any_group(state: &mut LuaState) -> LuaResult<u32> {
 fn retail_unit_grouped(
     sim: &SimState,
     guid: Option<&str>,
-    resolved: Option<&crate::lua_api::game_data::TargetInfo>,
+    resolved: Option<&sim_input::TargetInfo>,
     category: i32,
 ) -> bool {
     let member = guid.is_some_and(|guid| {

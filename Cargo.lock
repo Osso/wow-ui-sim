@@ -5466,6 +5466,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "sim-input"
+version = "0.1.0"
+
+[[package]]
 name = "sim-inventory"
 version = "0.1.0"
 
@@ -7788,6 +7792,7 @@ dependencies = [
  "sim-data-profile",
  "sim-event",
  "sim-game-rules",
+ "sim-input",
  "sim-inventory",
  "sim-lua-bridge",
  "sim-render",

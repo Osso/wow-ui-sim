@@ -1,9 +1,9 @@
 //! Read-only interaction capabilities on existing resolved unit snapshots.
-use crate::lua_api::game_data::UnitInteraction;
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
+use sim_input::UnitInteraction;
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();

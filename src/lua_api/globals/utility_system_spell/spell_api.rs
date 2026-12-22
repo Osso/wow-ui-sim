@@ -66,7 +66,7 @@ fn member_vitals(member: &crate::lua_api::game_data::PartyMember) -> UnitVitals 
     }
 }
 
-fn target_vitals(target: &crate::lua_api::game_data::TargetInfo) -> UnitVitals {
+fn target_vitals(target: &sim_input::TargetInfo) -> UnitVitals {
     UnitVitals {
         health: target.health,
         health_max: target.health_max,

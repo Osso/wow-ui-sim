@@ -6,12 +6,13 @@
 //! copies of these helpers (pre-dating the rilua migration). Those are
 //! untouched here — consolidating the two copies is a separate cleanup.
 
-use crate::lua_api::game_data::{PartyMember, TargetInfo};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_input::TargetInfo;
 
 /// Build a `TargetInfo` with default stats from admin-supplied unit
 /// parameters. GUID is stamped with the subsecond clock so repeated

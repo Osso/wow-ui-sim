@@ -7,12 +7,7 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum InputInterfaceStyle {
-    #[default]
-    Mkb = 0,
-    Gamepad = 1,
-}
+pub use sim_input::InputInterfaceStyle;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_InputInterfaceStyle")?;
@@ -35,7 +30,7 @@ impl SimState {
     /// Queue the source-documented new/old payload after updating model state.
     /// Re-selecting the current style is a simulator no-transition policy.
     pub fn set_input_interface_style(&mut self, style: InputInterfaceStyle) {
-        if let Some(old) = self.replace_input_interface_style(style) {
+        if let Some(old) = self.input_interface_style.transition_to(style) {
             self.events.push(Event {
                 name: "INPUT_DEVICE_INTERFACE_TRANSITION".to_owned(),
                 args: vec![
@@ -44,13 +39,5 @@ impl SimState {
                 ],
             });
         }
-    }
-
-    pub(crate) fn replace_input_interface_style(
-        &mut self,
-        style: InputInterfaceStyle,
-    ) -> Option<InputInterfaceStyle> {
-        let old = std::mem::replace(&mut self.input_interface_style, style);
-        (old != style).then_some(old)
     }
 }

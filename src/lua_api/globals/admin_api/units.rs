@@ -1,6 +1,7 @@
-use crate::lua_api::game_data::{PartyMember, TargetInfo};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::state::SimState;
 use mlua::{Lua, Result, Value};
+use sim_input::TargetInfo;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;

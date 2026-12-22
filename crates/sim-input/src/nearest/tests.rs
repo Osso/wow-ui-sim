@@ -1,0 +1,138 @@
+use super::{NearestCategory, NearestTargetList, SpatialSelection};
+use crate::{NearestTargetUnit, NearestTargetWorld, TargetInfo, UnitInteraction};
+
+fn unit(guid: &str) -> TargetInfo {
+    TargetInfo {
+        unit_id: String::new(),
+        name: guid.to_owned(),
+        class_index: 1,
+        level: 1,
+        health: 1,
+        health_max: 1,
+        power: 0,
+        power_max: 0,
+        power_type: 0,
+        power_type_name: String::new(),
+        is_player: true,
+        is_enemy: true,
+        has_vehicle_ui: false,
+        guid: guid.to_owned(),
+        classification: String::new(),
+        creature_type: String::new(),
+        reaction: 1,
+        interaction: UnitInteraction::default(),
+    }
+}
+
+fn world(rows: &[(&str, [f32; 3])]) -> NearestTargetWorld {
+    let candidates = rows
+        .iter()
+        .map(|&(guid, position)| NearestTargetUnit {
+            unit: unit(guid),
+            position,
+            creature_type_flags: 0,
+            is_ghost: false,
+            feigning_death: false,
+            can_attack: true,
+            can_assist: false,
+        })
+        .collect();
+    NearestTargetWorld {
+        origin: [0.0; 3],
+        candidates,
+    }
+}
+
+fn line_world() -> NearestTargetWorld {
+    world(&[
+        ("a", [1.0, 0.0, 0.0]),
+        ("b", [2.0, 0.0, 0.0]),
+        ("c", [3.0, 0.0, 0.0]),
+    ])
+}
+
+struct Session {
+    world: NearestTargetWorld,
+    facing: Option<f32>,
+    current: Option<TargetInfo>,
+    list: Option<NearestTargetList>,
+}
+
+impl Session {
+    fn new(world: NearestTargetWorld) -> Self {
+        Self {
+            world,
+            facing: Some(0.0),
+            current: None,
+            list: None,
+        }
+    }
+
+    fn select(&mut self, category: NearestCategory, reverse: bool, now_ms: u32) -> Option<String> {
+        let selected = SpatialSelection {
+            category,
+            reverse,
+            now_ms,
+            world: &self.world,
+            current: self.current.as_ref(),
+            facing: self.facing,
+        }
+        .select(&mut self.list);
+        self.current = selected.clone().or(self.current.take());
+        selected.map(|unit| unit.guid)
+    }
+
+    fn enemy(&mut self, reverse: bool, now_ms: u32) -> Option<String> {
+        self.select(NearestCategory::Enemy, reverse, now_ms)
+    }
+}
+
+#[test]
+fn cone_ranks_before_distance_and_range_excludes_far_units() {
+    let mut session = Session::new(world(&[
+        ("side", [0.0, 4.0, 0.0]),
+        ("front", [30.0, 0.0, 0.0]),
+        ("far", [52.0, 0.0, 0.0]),
+    ]));
+    let picks = [0, 1, 2].map(|now| session.enemy(false, now).unwrap());
+    assert_eq!(picks, ["front", "side", "front"]);
+}
+
+#[test]
+fn recent_list_is_reused_without_facing_until_three_seconds() {
+    for (elapsed, expected) in [(2_999, Some("b")), (3_000, None)] {
+        let mut session = Session::new(line_world());
+        // The build time precedes the wrap of the millisecond clock.
+        let built_at = u32::MAX - 10;
+        assert_eq!(session.enemy(false, built_at).as_deref(), Some("a"));
+        session.facing = None;
+        let next = session.enemy(false, built_at.wrapping_add(elapsed));
+        assert_eq!(next.as_deref(), expected);
+    }
+}
+
+#[test]
+fn reverse_wraps_on_the_reused_list() {
+    let mut session = Session::new(line_world());
+    let picks = [false, true, true].map(|reverse| session.enemy(reverse, 0).unwrap());
+    assert_eq!(picks, ["a", "c", "b"]);
+}
+
+#[test]
+fn category_change_builds_a_list_for_its_eligible_units() {
+    let mut session = Session::new(line_world());
+    session.world.candidates[2].can_assist = true;
+    assert_eq!(session.enemy(false, 0).as_deref(), Some("a"));
+    let friend = session.select(NearestCategory::Friend, false, 0);
+    assert_eq!(friend.as_deref(), Some("c"));
+}
+
+#[test]
+fn equal_distances_keep_the_measured_small_list_order() {
+    for (count, expected) in [(2, ["b", "a"]), (3, ["b", "c"])] {
+        let rows = ["a", "b", "c"].map(|guid| (guid, [4.0, 0.0, 0.0]));
+        let mut session = Session::new(world(&rows[..count]));
+        let picks = [0, 1].map(|now| session.enemy(false, now).unwrap());
+        assert_eq!(picks, expected);
+    }
+}
