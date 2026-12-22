@@ -99,6 +99,28 @@ fn cone_ranks_before_distance_and_range_excludes_far_units() {
 }
 
 #[test]
+fn cone_follows_a_nonzero_facing() {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+    // The last facing puts the cone across the zero angle.
+    for (facing, expected) in [
+        (FRAC_PI_2, "north"),
+        (PI, "west"),
+        (PI + FRAC_PI_2, "south"),
+        (TAU - 0.2, "east"),
+    ] {
+        let mut session = Session::new(world(&[
+            ("east", [30.0, 0.0, 0.0]),
+            ("north", [0.0, 30.0, 0.0]),
+            ("west", [-30.0, 0.0, 0.0]),
+            ("south", [0.0, -30.0, 0.0]),
+            ("near", [3.0, 3.0, 0.0]),
+        ]));
+        session.facing = Some(facing);
+        assert_eq!(session.enemy(false, 0).as_deref(), Some(expected));
+    }
+}
+
+#[test]
 fn recent_list_is_reused_without_facing_until_three_seconds() {
     for (elapsed, expected) in [(2_999, Some("b")), (3_000, None)] {
         let mut session = Session::new(line_world());
@@ -109,6 +131,16 @@ fn recent_list_is_reused_without_facing_until_three_seconds() {
         let next = session.enemy(false, built_at.wrapping_add(elapsed));
         assert_eq!(next.as_deref(), expected);
     }
+}
+
+#[test]
+fn missing_facing_keeps_the_list_of_the_previous_category() {
+    let mut session = Session::new(line_world());
+    session.world.candidates[2].can_assist = true;
+    assert_eq!(session.enemy(false, 0).as_deref(), Some("a"));
+    session.facing = None;
+    assert_eq!(session.select(NearestCategory::Friend, false, 1), None);
+    assert_eq!(session.enemy(false, 2).as_deref(), Some("b"));
 }
 
 #[test]
