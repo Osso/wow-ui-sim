@@ -16,8 +16,8 @@ path = "src/lib.rs"
 test = false
 
 [workspace]
-members = ["crates/sim-render", "crates/sim-texture", "crates/sim-widget", ".", "xtask", "crates/test-harness", "crates/wow-ui-sim-dylib", "crates/sim-data", "crates/sim-data-profile", "crates/sim-lua-bridge", "crates/sim-event", "crates/sim-game-rules", "crates/sim-input", "crates/sim-inventory", "crates/sim-toc", "crates/sim-xml", "crates/sim-gui", "crates/wow-ui-sim-core"]
-default-members = [".", "crates/wow-ui-sim-core", "crates/sim-gui"]
+members = ["crates/sim-render", "crates/sim-texture", "crates/sim-widget", ".", "xtask", "crates/test-harness", "crates/wow-ui-sim-dylib", "crates/sim-data", "crates/sim-data-profile", "crates/sim-lua-bridge", "crates/sim-edit-mode", "crates/sim-event", "crates/sim-game-rules", "crates/sim-input", "crates/sim-inventory", "crates/sim-toc", "crates/sim-xml", "crates/sim-gui", "crates/wow-ui-sim-core"]
+default-members = [".", "crates/wow-ui-sim-core", "crates/sim-gui", "crates/sim-edit-mode"]
 
 [dependencies]
 wow_ui_sim_core = { package = "wow-ui-sim-core", path = "crates/wow-ui-sim-core", default-features = false }

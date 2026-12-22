@@ -1,7 +1,7 @@
 # Edit Mode cache defaults retirement (lanes retire-workarounds-100 / -100b / -100c)
 
 Retires `src/lua_api/workarounds/temporary/edit_mode_cache_defaults.rs` (Lua shim, deleted) in
-favour of the Rust model in `src/c_api/c_edit_mode_cache.rs`, corrected to the verified parts of
+favour of the Rust model in `crates/sim-edit-mode`, corrected to the verified parts of
 the clean-room answers (`handoff/retire-workarounds-100/cleanroom-answer.md`,
 `handoff/retire-workarounds-100b/cleanroom-answer.md` and the final
 `handoff/retire-workarounds-100c/cleanroom-answer.md`, builds Retail 12.1.5 70688,
@@ -223,9 +223,10 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Implementation inventory
 
-- `src/c_api/c_edit_mode_cache.rs` — modeled state, host loader, decoder, defaults, validation.
-- `src/c_api/c_edit_mode_cache/additions.rs` — `OnLayoutAdded`/`OnLayoutDeleted`; filtered
-  custom count.
+- `crates/sim-edit-mode/src/` — modeled state, decoder, defaults, validation, filtered custom count.
+- `src/c_api/c_edit_mode_cache.rs` — Lua functions, value conversion, host loader.
+- `src/c_api/c_edit_mode_cache/additions.rs` — `OnLayoutAdded`/`OnLayoutDeleted`
+  arguments and events.
 - `src/c_api/registration.rs` — profile registration including Wrath exclusion.
 - `src/saved_variables.rs` — host import + truncation warning.
 - `src/lua_api/workarounds/editmode/setup_layout_info.lua` — prepends presets only; no
@@ -251,13 +252,16 @@ and uncached paths); the cache overwrites supplied ids.
   ambiguous Retail/PTR block rows (`edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear`,
   `edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear`, with required-system
   controls and one-system assertions in stream summaries).
-- `src/c_api/c_edit_mode_cache.rs` unit tests — linear truncated attempts, complete-stream
+- `crates/sim-edit-mode` unit tests (`cargo test -p sim-edit-mode`) — linear truncated attempts, complete-stream
   truncation status, exact zero-system winner and one-system control read counts for
   ambiguous blocks, Forever short-stream recovery, reviewer/adversarial
   continuation settings positive/increasing value/order/work scaling from n to 2n,
   deletion-to-storage mapping for all permutations of equal Accounts, mixed Character rows
   and both rule-14 states, hidden-Character deletion comparison scaling from n to 2n, and
   reviewer/adversarial ambiguous-block linear scans with exact zero/one system-read counts.
+  Also selection bounds per profile, unset and last spec slots, legacy name length, Forever
+  header bytes, settings kept before a damaged header, saved-row equality (absent and nil
+  fields, signed zero, NaN) and index shifts after deletion.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.

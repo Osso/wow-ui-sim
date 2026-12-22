@@ -177,7 +177,9 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             gamepad_cursor_control_enabled: false,
-            edit_mode_cache: crate::c_api::c_edit_mode_cache::EditModeCacheState::default(),
+            edit_mode_cache: sim_edit_mode::EditModeCacheState::new(
+                crate::c_api::c_edit_mode_cache::PROFILE,
+            ),
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

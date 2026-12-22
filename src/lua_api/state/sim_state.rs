@@ -116,7 +116,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub(crate) gamepad_cursor_control_enabled: bool,
-    pub(crate) edit_mode_cache: crate::c_api::c_edit_mode_cache::EditModeCacheState,
+    pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,
@@ -2062,8 +2062,8 @@ impl SimState {
 
     /// Synchronize Edit Mode selection from the player's current spec slot.
     pub fn sync_edit_mode_spec_slot(&mut self) {
-        let slot = crate::c_api::c_edit_mode_cache::spec_slot_for(self.player.active_spec_index);
-        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active_sim(self);
+        let slot = sim_edit_mode::spec_slot_for(self.player.active_spec_index);
+        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active_in(&self.game_rules);
         self.edit_mode_cache.refresh_active_layout(slot, rule_14);
     }
 

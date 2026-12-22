@@ -1,3 +1,7 @@
+## [2026-12-22] implementation | Edit Mode domain
+
+Documented the [Edit Mode cache and layout crate](design/api-domain-crates.md#edit-mode) and updated two specifications.
+
 ## [2026-12-22] implementation | Input domain
 
 Documented the [input style and spatial target selection crate](design/api-domain-crates.md#input) and updated three specifications.
