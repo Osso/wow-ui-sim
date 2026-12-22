@@ -16,7 +16,7 @@ Run `cargo test -p sim-inventory` for the legacy slot policy and shared operatio
 
 ## Input
 
-`sim-input` defines the input device style, unit snapshots and the observed world used for Retail nearest targeting. `InputInterfaceStyle::transition_to` returns the old style only when the style changes. `SpatialSelection` borrows the world, current target, facing and clock value. It ranks candidates and reuses a recent `NearestTargetList`, which the host stores. The crate has no profile features. The host decides which profiles supply a world.
+`sim-input` defines the input device style, unit snapshots and the observed world used for Retail nearest targeting. `InputInterfaceStyle::transition_to` returns the old style only when the style changes. `SpatialSelection` borrows the world and the current target, and takes the facing and clock values. It ranks candidates and reuses a recent `NearestTargetList`, which the host stores. The crate has no profile features. The host decides which profiles supply a world.
 
 Run `cargo test -p sim-input` to test style changes, ranking and list reuse. The host still queues or dispatches `INPUT_DEVICE_INTERFACE_TRANSITION`, selects from enemy and party order when no world is supplied, and publishes target changes.
 
