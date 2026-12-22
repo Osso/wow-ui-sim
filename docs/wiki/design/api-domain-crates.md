@@ -20,6 +20,12 @@ Run `cargo test -p sim-inventory` for the legacy slot policy and shared operatio
 
 Run `cargo test -p sim-input` to test style changes, ranking and list reuse. The host still queues or dispatches `INPUT_DEVICE_INTERFACE_TRANSITION`, selects from enemy and party order when no world is supplied, and publishes target changes.
 
+## Edit Mode
+
+`sim-edit-mode` decodes the account and character caches, stores saved layouts and account settings, and selects the active layout. `EditModeProfile` is a runtime value, so one test run covers every client grammar and selection rule. The crate has no Cargo features and depends only on `serde`, which the share codec uses to store layout values.
+
+Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, selection and deletion without a Lua VM. The host converts Lua tables, reads `Enum.EditModeAccountSetting` and the preset count, resolves the spec slot and game rule 14, and dispatches `EDIT_MODE_LAYOUTS_UPDATED`. The host also owns the compressed share string.
+
 ## Sources
 
 - [Core manifest](../../../crates/wow-ui-sim-core/Cargo.toml) — dependency and feature selection
@@ -34,6 +40,9 @@ Run `cargo test -p sim-input` to test style changes, ranking and list reuse. The
 - [Nearest target](../../../crates/sim-input/src/nearest.rs) — ranking and list reuse
 - [Targeting adapter](../../../src/lua_api/globals/targeting_verbs.rs) — host facts and target changes
 - [New items](../../../src/c_api/new_items.rs) — Lua queries and event publication
+- [Edit Mode](../../../crates/sim-edit-mode/src/state.rs) — cached layouts and active-layout transitions
+- [Edit Mode decoder](../../../crates/sim-edit-mode/src/decode.rs) — account and character cache grammars
+- [Edit Mode adapter](../../../src/c_api/c_edit_mode_cache.rs) — Lua conversion, enum reads and host loading
 
 ## See Also
 

@@ -1,0 +1,8 @@
+[package]
+name = "sim-edit-mode"
+version.workspace = true
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }

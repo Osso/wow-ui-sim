@@ -5416,6 +5416,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sim-edit-mode"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "sim-event"
 version = "0.1.0"
 
@@ -7790,6 +7797,7 @@ dependencies = [
  "sha2",
  "sim-data",
  "sim-data-profile",
+ "sim-edit-mode",
  "sim-event",
  "sim-game-rules",
  "sim-input",
