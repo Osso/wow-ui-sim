@@ -3,10 +3,6 @@
 mod queries;
 mod register;
 
-pub use queries::{
-    get_active_game_mode, get_game_mode_glue_screen_name, get_game_rule_as_float,
-    get_game_rule_as_int, get_game_rule_as_string, is_game_rule_active, is_plunderstorm,
-};
 pub use register::register_all;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
