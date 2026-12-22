@@ -3,8 +3,10 @@
 use std::path::{Path, PathBuf};
 
 pub use crate::paths::find_case_insensitive;
-pub use sim_addon_source::normalize_virtual_path;
-use sim_addon_source::{EVALUATE_SCRIPT_LOCAL, SET_SCRIPT_BINDING_GLOBAL};
+use sim_addon_source::{SET_SCRIPT_BINDING_GLOBAL, normalize_virtual_path};
+
+/// Local name under which host chunks receive the evaluate helper.
+const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {

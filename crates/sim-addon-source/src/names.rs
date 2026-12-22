@@ -5,9 +5,6 @@ use std::path::Path;
 /// Global that generated XML chunks call to install a script binding.
 pub const SET_SCRIPT_BINDING_GLOBAL: &str = "__wow_uisim_set_script_binding";
 
-/// Local name under which host chunks receive the evaluate helper.
-pub const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
-
 pub fn normalize_virtual_path(base: &str, relative: &str) -> String {
     let mut parts: Vec<&str> = Vec::new();
     let base_parts = base.split(['/', '\\']).filter(|part| !part.is_empty());

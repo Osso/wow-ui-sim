@@ -43,7 +43,8 @@ impl ModuleToken {
 
 impl ModuleRegistry {
     /// Register file provenance before execution and hide a completed module.
-    /// `proto` must stay alive for as long as this registry.
+    /// `proto` must stay alive for as long as this registry: a reused address
+    /// would give this file's origin to an unrelated chunk.
     pub fn begin(
         &mut self,
         identity: ModuleIdentity,

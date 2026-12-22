@@ -330,19 +330,6 @@ fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadErr
     LoadError::Lua(msg)
 }
 
-pub(crate) fn addon_chunk_name(ctx: &AddonContext, relative: &str) -> String {
-    sim_addon_source::addon_chunk_name(ctx.name, relative)
-}
-
-pub(crate) fn xml_file_chunk_name(ctx: &AddonContext, relative: &str) -> String {
-    sim_addon_source::xml_file_chunk_name(ctx.name, relative)
-}
-
-/// Canonical WoW virtual path for a file inside a real AddOns tree.
-pub(crate) fn addon_virtual_path(path: &Path, ctx: &AddonContext) -> Option<String> {
-    sim_addon_source::addon_virtual_path(path, ctx.addon_root, ctx.name)
-}
-
 fn exec_addon_func(
     state: &mut LuaState,
     func: rilua::Function,

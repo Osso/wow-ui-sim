@@ -28,7 +28,7 @@ Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, select
 
 ## Addon source
 
-`sim-addon-source` names addon files and compiler chunks, resolves logical module imports, and records which file each compiled function came from. `ModuleRegistry` tracks load attempts and completed modules. A later attempt supersedes an earlier attempt for the same module. The crate also defines the two names that generated XML chunks and their Lua registration share.
+`sim-addon-source` names addon files and compiler chunks, resolves logical module imports, and records which file each compiled function came from. `ModuleRegistry` tracks load attempts and completed modules. A later attempt supersedes an earlier attempt for the same module. The crate also defines the name of the script binding helper, which generated XML chunks call and the host registers.
 
 The crate depends only on the pinned `rilua`, because it reads function prototypes and the immediate Lua caller. It holds no Lua values. The host adapter `lua_api::addon_modules` selects the profiles, publishes `import` and `require`, and keeps closures and return values in GC roots.
 

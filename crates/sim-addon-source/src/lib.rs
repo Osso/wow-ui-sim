@@ -11,7 +11,7 @@ mod registry;
 
 pub use import::{ImportError, ModuleIdentity};
 pub use names::{
-    EVALUATE_SCRIPT_LOCAL, SET_SCRIPT_BINDING_GLOBAL, addon_chunk_name, addon_virtual_path,
-    normalize_virtual_path, xml_file_chunk_name,
+    SET_SCRIPT_BINDING_GLOBAL, addon_chunk_name, addon_virtual_path, normalize_virtual_path,
+    xml_file_chunk_name,
 };
 pub use registry::{ModuleRegistry, ModuleToken};
