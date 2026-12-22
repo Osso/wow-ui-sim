@@ -2,8 +2,7 @@
 
 use std::collections::HashMap;
 
-use super::{NearestCategory, TargetInfo};
-use crate::lua_api::game_data::{NearestTargetUnit, NearestTargetWorld};
+use crate::{NearestTargetUnit, NearestTargetWorld, TargetInfo};
 
 const CONE_NEAR_EDGE: f32 = 30_f32.to_radians();
 const CONE_FAR_EDGE: f32 = 330_f32.to_radians();
@@ -13,39 +12,51 @@ const SKIP_NEAREST_CREATURE_TYPE: u32 = 1;
 const MEASURED_SMALL_LIST_LIMIT: usize = 8;
 const LIST_REUSE_MS: u32 = 3_000;
 
-pub(crate) struct NearestTargetList {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NearestCategory {
+    Enemy,
+    EnemyPlayer,
+    Friend,
+    FriendPlayer,
+}
+
+/// Prepared candidate order, reused by later selections in the same category.
+pub struct NearestTargetList {
     category: NearestCategory,
     built_at: u32,
     order: Vec<String>,
     cursor: usize,
 }
 
-impl crate::lua_api::state::SimState {
-    pub(super) fn select_spatial_target(
-        &mut self,
-        category: NearestCategory,
-        reverse: bool,
-    ) -> Option<TargetInfo> {
-        let now = self.cached_clock_ms();
-        let world = self.nearest_target_world.as_ref()?;
-        let current = self.current_target.as_ref();
-        let cached = self.nearest_target_list.as_mut();
-        if let Some(list) = cached.filter(|list| list.is_recent(category, now))
-            && let Some(start) = list.reuse_start(current, reverse)
+/// Host facts for one spatial selection.
+pub struct SpatialSelection<'a> {
+    pub category: NearestCategory,
+    pub reverse: bool,
+    pub now_ms: u32,
+    pub world: &'a NearestTargetWorld,
+    pub current: Option<&'a TargetInfo>,
+    /// Only a new list needs facing; reuse of a recent list does not.
+    pub facing: Option<f32>,
+}
+
+impl SpatialSelection<'_> {
+    pub fn select(&self, cached: &mut Option<NearestTargetList>) -> Option<TargetInfo> {
+        if let Some(list) = cached
+            .as_mut()
+            .filter(|list| list.is_recent(self.category, self.now_ms))
+            && let Some(start) = list.reuse_start(self.current, self.reverse)
         {
-            return list.scan_from(world, start);
+            return list.scan_from(self.world, start);
         }
-        let order = rank_candidates(world, self.player.facing? as f32);
-        let start = fresh_start(&order, current);
-        let mut list = NearestTargetList {
-            category,
-            built_at: now,
+        let order = rank_candidates(self.world, self.facing?);
+        let start = fresh_start(&order, self.current);
+        let list = cached.insert(NearestTargetList {
+            category: self.category,
+            built_at: self.now_ms,
             order,
             cursor: start,
-        };
-        let candidate = list.scan_from(world, start);
-        self.nearest_target_list = Some(list);
-        candidate
+        });
+        list.scan_from(self.world, start)
     }
 }
 
@@ -183,3 +194,6 @@ fn sort_small_list(rows: &mut [RankedCandidate<'_>]) {
         rows.swap(greatest, last);
     }
 }
+
+#[cfg(test)]
+mod tests;

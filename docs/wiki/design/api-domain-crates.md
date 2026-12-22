@@ -14,6 +14,12 @@ The host resolves names and IDs against the live `Enum.GameRule` table. It passe
 
 Run `cargo test -p sim-inventory` for the legacy slot policy and shared operations. Use `--features profile-retail`, `--features client-ptr` or `--features client-wowforever` separately for the other policies. The host still resolves seeded item names and publishes `BAG_UPDATE`, schedules the trade-skill update, then publishes `BAG_UPDATE_DELAYED`.
 
+## Input
+
+`sim-input` defines the input device style, unit snapshots and the observed world used for Retail nearest targeting. `InputInterfaceStyle::transition_to` returns the old style only when the style changes. `SpatialSelection` borrows the world and the current target, and takes the facing and clock values. It ranks candidates and reuses a recent `NearestTargetList`, which the host stores. The crate has no profile features. The host decides which profiles supply a world.
+
+Run `cargo test -p sim-input` to test style changes, ranking and list reuse. The host still queues or dispatches `INPUT_DEVICE_INTERFACE_TRANSITION`, selects from enemy and party order when no world is supplied, and publishes target changes.
+
 ## Sources
 
 - [Core manifest](../../../crates/wow-ui-sim-core/Cargo.toml) — dependency and feature selection
@@ -24,6 +30,9 @@ Run `cargo test -p sim-inventory` for the legacy slot policy and shared operatio
 
 - [Inventory](../../../crates/sim-inventory/src/lib.rs) — slot policy, items and operations
 - [State binding](../../../src/lua_api/state/inventory.rs) — borrowed maps and public queries
+- [Input](../../../crates/sim-input/src/lib.rs) — device style and exported target types
+- [Nearest target](../../../crates/sim-input/src/nearest.rs) — ranking and list reuse
+- [Targeting adapter](../../../src/lua_api/globals/targeting_verbs.rs) — host facts and target changes
 - [New items](../../../src/c_api/new_items.rs) — Lua queries and event publication
 
 ## See Also

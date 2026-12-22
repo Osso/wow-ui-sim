@@ -20,8 +20,8 @@ pub(super) fn flash_of_light_aura() -> crate::lua_api::game_data::AuraInfo {
     }
 }
 
-pub(super) fn lady_liadrin_target() -> crate::lua_api::game_data::TargetInfo {
-    crate::lua_api::game_data::TargetInfo {
+pub(super) fn lady_liadrin_target() -> sim_input::TargetInfo {
+    sim_input::TargetInfo {
         unit_id: "target".to_string(),
         name: "Lady Liadrin".to_string(),
         class_index: 2,

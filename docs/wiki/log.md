@@ -1,3 +1,7 @@
+## [2026-12-22] implementation | Input domain
+
+Documented the [input style and spatial target selection crate](design/api-domain-crates.md#input) and updated three specifications.
+
 ## [2026-12-21] implementation | Inventory domain
 
 Documented the [borrowed inventory views](design/api-domain-crates.md#inventory) and updated the inventory specifications.

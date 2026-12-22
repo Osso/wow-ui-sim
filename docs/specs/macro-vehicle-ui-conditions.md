@@ -1,6 +1,6 @@
 # Macro vehicle-UI conditions
 
-`SecureCmdOptionParse` must distinguish the player's `vehicleui` fact from the selected unit snapshot's `unithasvehicleui` fact. State lives in `src/lua_api/game_data.rs`; condition evaluation lives in `src/lua_api/globals/security/cmd_option.rs`. See the [historical 3.3.0 audit](../wiki/investigations/patch-3-3-0-api-audit.md).
+`SecureCmdOptionParse` must distinguish the player's `vehicleui` fact from the selected unit snapshot's `unithasvehicleui` fact. The snapshot type lives in `crates/sim-input/src/target.rs`; condition evaluation lives in `src/lua_api/globals/security/cmd_option.rs`. See the [historical 3.3.0 audit](../wiki/investigations/patch-3-3-0-api-audit.md).
 
 Historical wording distinguishes player and macro-target predicates; it does not establish native defaults, absent-target behavior or negation grammar. Existing NPC/admin/party snapshots initialize the new fact to false as explicit simulator policy, not native evidence. A snapshot of the actual player copies the player's existing fact; arbitrary targets do not inherit player state or hostility.
 
@@ -19,7 +19,7 @@ Historical wording distinguishes player and macro-target predicates; it does not
 
 ## Implementation inventory
 
-- `src/lua_api/game_data.rs`: explicit `TargetInfo.has_vehicle_ui` snapshot input; clones retain it.
+- `crates/sim-input/src/target.rs`: explicit `TargetInfo.has_vehicle_ui` snapshot input; clones retain it.
 - `src/lua_api/globals/admin_party_target_helpers.rs` and `admin_api/units.rs`: current and legacy admin target constructors initialize the simulator fact.
 - `src/lua_api/globals/targeting_verbs.rs`: player/NPC/party target snapshot initialization.
 - `src/lua_api/globals/security/cmd_option.rs`: `vehicleui` reads player state; `unithasvehicleui` reads selected player, target or focus facts through the existing selector path. Grammar and separate `UnitHasVehicleUI` API are unchanged.

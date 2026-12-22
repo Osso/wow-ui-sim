@@ -107,7 +107,7 @@ pub struct SimState {
     >,
     #[cfg(feature = "nameplate-hit-test-insets")]
     pub(crate) nameplate_hit_test_insets: crate::c_api::c_nameplate_manager::NamePlateHitTestInsets,
-    pub(crate) input_interface_style: crate::c_api::c_input_interface_style::InputInterfaceStyle,
+    pub(crate) input_interface_style: sim_input::InputInterfaceStyle,
     #[cfg(feature = "client-wowforever")]
     pub(crate) swing_range: crate::c_api::c_swing_timer::SwingRangeState,
     #[cfg(any(
@@ -996,10 +996,9 @@ pub struct SimState {
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     #[cfg(feature = "client-retail")]
-    pub nearest_target_world: Option<crate::lua_api::game_data::NearestTargetWorld>,
+    pub nearest_target_world: Option<sim_input::NearestTargetWorld>,
     #[cfg(feature = "client-retail")]
-    pub(crate) nearest_target_list:
-        Option<crate::lua_api::globals::targeting_verbs::nearest::NearestTargetList>,
+    pub(crate) nearest_target_list: Option<sim_input::NearestTargetList>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.

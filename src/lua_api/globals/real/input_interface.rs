@@ -1,13 +1,13 @@
 //! Input-interface probes backed by profile-specific simulator state.
 
-#[cfg(feature = "client-wowforever")]
-use crate::c_api::c_input_interface_style::InputInterfaceStyle;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+#[cfg(feature = "client-wowforever")]
+use sim_input::InputInterfaceStyle;
 
 fn is_using_gamepad_state(sim: &crate::lua_api::state::SimState) -> LuaResult<bool> {
     #[cfg(feature = "client-wowforever")]
@@ -94,7 +94,9 @@ fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         InputInterfaceStyle::Mkb
     };
-    let previous = borrow_state_mut(state)?.replace_input_interface_style(style);
+    let previous = borrow_state_mut(state)?
+        .input_interface_style
+        .transition_to(style);
     if let Some(old) = previous {
         // Forever 70707 InputDocumentation.lua:340–350 declares synchronous delivery.
         super::super::state_backed_queries::dispatch_event_now(

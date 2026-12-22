@@ -18,6 +18,7 @@ sim-xml = { path = "../sim-xml" }
 sim-toc = { path = "../sim-toc" }
 sim-event = { path = "../sim-event" }
 sim-game-rules = { path = "../sim-game-rules", default-features = false }
+sim-input = { path = "../sim-input" }
 sim-inventory = { path = "../sim-inventory", default-features = false }
 sim-lua-bridge = { path = "../sim-lua-bridge" }
 sim-data = { path = "../sim-data" }

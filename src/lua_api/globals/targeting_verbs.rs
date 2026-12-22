@@ -29,7 +29,7 @@
 //! enemy and party input remains separate; empty candidate sets leave selection unchanged.
 
 use crate::event::Event;
-use crate::lua_api::game_data::{PartyMember, TargetInfo};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_ref};
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, get_event_listeners, protected_lua_pcall_state,
@@ -38,6 +38,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_input::{NearestCategory, TargetInfo};
 
 // ── Token resolution ──────────────────────────────────────────────────────────
 
@@ -480,14 +481,20 @@ fn target_last_friend(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-retail")]
-pub(crate) mod nearest;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum NearestCategory {
-    Enemy,
-    EnemyPlayer,
-    Friend,
-    FriendPlayer,
+fn select_spatial_target(
+    sim: &mut SimState,
+    category: NearestCategory,
+    reverse: bool,
+) -> Option<TargetInfo> {
+    sim_input::SpatialSelection {
+        category,
+        reverse,
+        now_ms: sim.cached_clock_ms(),
+        world: sim.nearest_target_world.as_ref()?,
+        current: sim.current_target.as_ref(),
+        facing: sim.player.facing.map(|facing| facing as f32),
+    }
+    .select(&mut sim.nearest_target_list)
 }
 
 fn select_nearest(
@@ -498,7 +505,7 @@ fn select_nearest(
     #[cfg(feature = "client-retail")]
     if borrow_state(state)?.nearest_target_world.is_some() {
         let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-        let candidate = borrow_state_mut(state)?.select_spatial_target(category, reverse);
+        let candidate = select_spatial_target(&mut *borrow_state_mut(state)?, category, reverse);
         return select_candidate(state, candidate);
     }
     let reverse = category != NearestCategory::Friend

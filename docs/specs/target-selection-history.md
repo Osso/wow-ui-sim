@@ -14,6 +14,7 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 
 ## Implementation inventory
 
+- `crates/sim-input/src/nearest.rs`: Retail spatial ranking, eligibility and list reuse.
 - `src/lua_api/globals/targeting_verbs.rs`: Ordered candidates, history and target-change notification.
 
 ## Tests asserting this spec

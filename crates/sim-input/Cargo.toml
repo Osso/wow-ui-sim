@@ -1,0 +1,5 @@
+[package]
+name = "sim-input"
+version.workspace = true
+edition = "2024"
+license = "GPL-3.0-only"
