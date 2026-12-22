@@ -331,7 +331,7 @@ claiming a new full-suite or all-profile matrix run.
 - [Startup selection regressions](../../../src/loader/tests/screen_selection.rs) — eligibility and dependency ordering.
 
 - [Glue regressions](../../../tests/glue_login.rs) — complete Login startup and screen-state transitions.
-- [Module import implementation](../../../src/loader/addon_modules.rs) and [tests](../../../tests/addon_require.rs) — sibling-file loading and import boundaries.
+- [Module import implementation](../../../src/lua_api/addon_modules.rs) and [tests](../../../tests/addon_require.rs) — sibling-file loading and import boundaries.
 - [Startup dependency implementation](../../../src/loader/mod.rs) — real customization initialization before feedback hooks.
 - [Temporary defaults](../../../src/lua_api/workarounds/temporary/forever_glue_display_defaults.rs) and [host credits catalog](../../../src/c_api/credits.rs).
 - [HTML content nodes](../../../src/lua_api/frame/methods/text_attribute_event/text/simple_html.rs), [cursor state](../../../src/lua_api/globals/real/mouse_probes.rs), and [catalog consumer tests](../../../tests/forever_login_catalog_defaults.rs).

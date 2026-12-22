@@ -1,7 +1,6 @@
 //! Addon loader - loads addons from TOC files.
 
 mod addon;
-pub(crate) mod addon_modules;
 mod addon_order;
 mod addon_saved_variables;
 #[cfg(test)]
@@ -17,7 +16,6 @@ pub(crate) mod helpers;
 pub(crate) mod helpers_anim;
 mod load_addon_trace;
 pub(crate) mod lua_file;
-pub(crate) mod module_import;
 pub(crate) mod precompiled;
 pub(crate) mod stack_taint;
 mod startup_addons;

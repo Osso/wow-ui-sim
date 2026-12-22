@@ -1,6 +1,7 @@
 //! Lua file loading functionality.
 
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::addon_modules;
 use crate::lua_api::globals::security::{mark_secure_replay_state, mark_secure_state};
 use crate::lua_api::methods::create_string;
 use crate::lua_api::script_helpers::call_error_handler_raw_state;
@@ -53,7 +54,7 @@ fn load_lua_file_with_environment(
 
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
     let func = compile_lua_file(env, &patched_source, chunk_name, timing)?;
-    let module = if super::addon_modules::enabled() {
+    let module = if addon_modules::enabled() {
         Some(begin_addon_module(env, &func, path, ctx)?)
     } else {
         None
@@ -73,7 +74,7 @@ fn begin_addon_module(
     function: &rilua::Function,
     path: &Path,
     ctx: &AddonContext<'_>,
-) -> Result<super::addon_modules::ModuleToken, LoadError> {
+) -> Result<sim_addon_source::ModuleToken, LoadError> {
     let relative_path = path.strip_prefix(ctx.addon_root).map_err(|_| {
         LoadError::Lua(format!(
             "addon module path {} is outside {}",
@@ -83,7 +84,7 @@ fn begin_addon_module(
     })?;
     let dependencies = read_addon_module_dependencies(env, ctx.name);
     env.with_state(|state| {
-        super::addon_modules::begin_file(state, function, ctx.name, relative_path, &dependencies)
+        addon_modules::begin_file(state, function, ctx.name, relative_path, &dependencies)
             .map_err(|error| LoadError::Lua(error.to_string()))
     })
 }
@@ -112,13 +113,13 @@ fn read_addon_module_dependencies(env: &LoaderEnv<'_>, name: &str) -> Vec<String
 
 fn complete_addon_module(
     env: &LoaderEnv<'_>,
-    token: super::addon_modules::ModuleToken,
+    token: sim_addon_source::ModuleToken,
     execution: &Result<rilua::Val, LoadError>,
 ) -> Result<(), LoadError> {
     env.with_state(|state| {
         let result = match execution {
-            Ok(value) => super::addon_modules::finish_file(state, token, *value),
-            Err(_) => super::addon_modules::abort_file(state, token),
+            Ok(value) => addon_modules::finish_file(state, token, *value),
+            Err(_) => addon_modules::abort_file(state, token),
         };
         result.map_err(|error| LoadError::Lua(error.to_string()))
     })
@@ -329,38 +330,17 @@ fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadErr
     LoadError::Lua(msg)
 }
 
-pub(crate) fn normalize_addon_relative(relative: &str) -> String {
-    super::helpers::normalize_virtual_path("", relative)
-}
-
 pub(crate) fn addon_chunk_name(ctx: &AddonContext, relative: &str) -> String {
-    format!(
-        "@Interface/AddOns/{}/{}",
-        ctx.name,
-        normalize_addon_relative(relative)
-    )
+    sim_addon_source::addon_chunk_name(ctx.name, relative)
 }
 
 pub(crate) fn xml_file_chunk_name(ctx: &AddonContext, relative: &str) -> String {
-    format!(
-        "Interface/AddOns/{}/{}",
-        ctx.name,
-        normalize_addon_relative(relative)
-    )
+    sim_addon_source::xml_file_chunk_name(ctx.name, relative)
 }
 
 /// Canonical WoW virtual path for a file inside a real AddOns tree.
 pub(crate) fn addon_virtual_path(path: &Path, ctx: &AddonContext) -> Option<String> {
-    let root = ctx.addon_root.to_string_lossy().replace('\\', "/");
-    if !root
-        .split('/')
-        .any(|segment| segment.eq_ignore_ascii_case("AddOns"))
-    {
-        return None;
-    }
-    let relative = path.strip_prefix(ctx.addon_root).ok()?;
-    let relative = relative.to_string_lossy().replace('\\', "/");
-    Some(format!("Interface/AddOns/{}/{}", ctx.name, relative))
+    sim_addon_source::addon_virtual_path(path, ctx.addon_root, ctx.name)
 }
 
 fn exec_addon_func(

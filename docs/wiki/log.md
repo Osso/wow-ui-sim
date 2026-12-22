@@ -1,3 +1,7 @@
+## [2026-12-22] implementation | Addon source domain
+
+Documented the [addon file, chunk and module identity crate](design/api-domain-crates.md#addon-source) and updated the module import page and specification.
+
 ## [2026-12-22] implementation | Edit Mode domain
 
 Documented the [Edit Mode cache and layout crate](design/api-domain-crates.md#edit-mode) and updated two specifications.

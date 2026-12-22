@@ -17,6 +17,7 @@ sim-widget = { path = "../sim-widget" }
 sim-xml = { path = "../sim-xml" }
 sim-toc = { path = "../sim-toc" }
 sim-event = { path = "../sim-event" }
+sim-addon-source = { path = "../sim-addon-source" }
 sim-edit-mode = { path = "../sim-edit-mode" }
 sim-game-rules = { path = "../sim-game-rules", default-features = false }
 sim-input = { path = "../sim-input" }

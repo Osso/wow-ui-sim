@@ -56,8 +56,8 @@ Path/dependency requirements have sixteen pure resolver tests; registry/value/pr
 
 ## Implementation inventory
 
-- `src/loader/module_import.rs` — pure logical path and direct-dependency resolver.
-- `src/loader/addon_modules.rs` — completed-value registry, prototype-identity caller provenance, and direct Rust Forever `require` and PTR/Forever `import` installation seam.
+- `crates/sim-addon-source/src/` — file identity, logical path and direct-dependency resolver, load attempts and prototype-identity caller provenance.
+- `src/lua_api/addon_modules.rs` — completed values, GC roots, and direct Rust Forever `require` and PTR/Forever `import` installation seam.
 - `src/lua_api/env.rs` — per-VM module metadata; module values and source closures are rooted in the Lua registry.
 - `src/lua_api/mod.rs` — internal VM context re-export used by the shared registry on every profile; it does not publish Lua globals.
 - `src/loader/mod.rs` — declares the shared resolver and runtime modules; ACTIVE gates publication and completion tracking.
@@ -68,8 +68,8 @@ Path/dependency requirements have sixteen pure resolver tests; registry/value/pr
 
 ## Tests asserting this spec
 
-- `src/loader/module_import.rs` — sixteen unit tests for absolute/relative resolution, addon boundary rejection, direct dependency authorization, dynamic absolute exemption, malformed requests, and exact errors.
-- `src/loader/addon_modules.rs` — fourteen actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
+- `crates/sim-addon-source` (`cargo test -p sim-addon-source`) — file identity, superseded attempts, caller provenance and location, plus sixteen resolver tests for absolute/relative resolution, addon boundary rejection, direct dependency authorization, dynamic absolute exemption, malformed requests, and exact errors.
+- `src/lua_api/addon_modules.rs` — fifteen actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
 
 - `tests/ptr_module_import.rs` — original selected SmartNavigation/Debug closure, original Utility identity/GC and real button-group changes, missing absolute lookup, and on-disk non-TOC rejection followed by completed-file success in a fresh environment. Each selector rejects constant/no-op import producers independently.
 - `tests/addon_require.rs` — fourteen current Forever loader-boundary tests, including TOC dependencies, XML files, values, failed/self/forward imports and caller provenance.

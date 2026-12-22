@@ -3,6 +3,8 @@
 use std::path::{Path, PathBuf};
 
 pub use crate::paths::find_case_insensitive;
+pub use sim_addon_source::normalize_virtual_path;
+use sim_addon_source::{EVALUATE_SCRIPT_LOCAL, SET_SCRIPT_BINDING_GLOBAL};
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {
@@ -40,22 +42,6 @@ enum ResolveBase {
     InterfaceAddons,
     XmlDir,
     AddonRoot,
-}
-
-pub fn normalize_virtual_path(base: &str, relative: &str) -> String {
-    let mut parts: Vec<&str> = Vec::new();
-    let base_parts = base.split(['/', '\\']).filter(|part| !part.is_empty());
-    let relative_parts = relative.split(['/', '\\']).filter(|part| !part.is_empty());
-    for part in base_parts.chain(relative_parts) {
-        match part {
-            "." => {}
-            ".." => {
-                parts.pop();
-            }
-            other => parts.push(other),
-        }
-    }
-    parts.join("/")
 }
 
 pub fn resolve_xml_path_with_virtual(
@@ -590,7 +576,7 @@ fn emit_set_script_binding(
     binding: u8,
     handler_expr: &str,
 ) {
-    let helper = crate::lua_api::globals::loader_script_bindings::SET_SCRIPT_BINDING_GLOBAL;
+    let helper = SET_SCRIPT_BINDING_GLOBAL;
     code.push_str(&format!(
         "\n        {helper}({target}, \"{handler_name}\", {binding}, {handler_expr})\n        "
     ));
@@ -757,7 +743,7 @@ fn build_inline_handler_expr(
         return None;
     }
     if uses_native_xml_wrapper_text() {
-        let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
+        let local = EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
         let line = script.source_line.unwrap_or(0);
         let declaration = script.declaration_id.unwrap_or(0);

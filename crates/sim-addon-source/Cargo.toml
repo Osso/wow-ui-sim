@@ -1,0 +1,8 @@
+[package]
+name = "sim-addon-source"
+version.workspace = true
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "7f7401fcf6f1b185288f3d2eb21a2c217d97aac0" }
