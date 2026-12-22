@@ -28,7 +28,7 @@ fn withdraw_item(sim: &mut SimState, index: usize, source: (i32, i32)) -> Option
         return None;
     }
     let item = sim.guild_bank_items.get(&source)?.clone();
-    let bag = sim.receive_bag_item(item)?;
+    let bag = sim.inventory_mut().receive_bag_item(item)?;
     sim.guild_bank_items.remove(&source);
     consume_withdrawal(sim, index);
     Some(bag)
@@ -71,7 +71,7 @@ fn split_stack(
     sim: &mut SimState,
     source: (i32, i32),
     count: i32,
-) -> Option<crate::lua_api::state::BagItem> {
+) -> Option<sim_inventory::BagItem> {
     let index = usize::try_from(source.0).ok()?.checked_sub(1)?;
     const MAX_TABS: usize = 8;
     const LAST_SLOT: i32 = 98;
@@ -89,7 +89,7 @@ fn split_stack(
         return None;
     }
     item.stack_count -= count;
-    let split = crate::lua_api::state::BagItem {
+    let split = sim_inventory::BagItem {
         stack_count: count,
         owned_identity: None,
         ..item.clone()

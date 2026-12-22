@@ -8,12 +8,12 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
     table_set_static,
 };
-use crate::lua_api::state::BagItem;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 pub(crate) fn register_c_item_upgrade(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ItemUpgrade")?;
@@ -273,7 +273,7 @@ pub(crate) fn c_container_get_item_durability(state: &mut LuaState) -> LuaResult
 
 pub(crate) fn c_container_get_num_slots(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
-    let num_slots = borrow_state(state)?.bag_num_slots(bag);
+    let num_slots = borrow_state(state)?.inventory().bag_num_slots(bag);
     state.push(Val::Num(num_slots as f64));
     Ok(1)
 }
@@ -281,7 +281,7 @@ pub(crate) fn c_container_get_num_slots(state: &mut LuaState) -> LuaResult<u32> 
 fn c_container_get_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    let free = sim.bag_free_slots(bag);
+    let free = sim.inventory().bag_free_slots(bag);
     let family = sim.bag_info.get(&bag).map_or(0, |info| info.family);
     drop(sim);
     state.push(Val::Num(free as f64));
@@ -293,7 +293,9 @@ fn c_container_get_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
 fn c_container_calculate_total_number_of_free_bag_slots(state: &mut LuaState) -> LuaResult<u32> {
     let free_slots = {
         let sim = borrow_state(state)?;
-        (0..=5).map(|bag| sim.bag_free_slots(bag)).sum::<i32>()
+        (0..=5)
+            .map(|bag| sim.inventory().bag_free_slots(bag))
+            .sum::<i32>()
     };
 
     state.push(Val::Num(free_slots as f64));
@@ -304,8 +306,8 @@ fn c_container_get_free_slots(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let free_slots = {
         let sim = borrow_state(state)?;
-        (1..=sim.bag_num_slots(bag))
-            .filter(|slot| sim.get_bag_item(bag, *slot).is_none())
+        (1..=sim.inventory().bag_num_slots(bag))
+            .filter(|slot| sim.inventory().get_bag_item(bag, *slot).is_none())
             .collect::<Vec<_>>()
     };
 
@@ -322,7 +324,10 @@ fn c_container_get_free_slots(state: &mut LuaState) -> LuaResult<u32> {
 fn c_container_has_item(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    let has_item = borrow_state(state)?.get_bag_item(bag, slot).is_some();
+    let has_item = borrow_state(state)?
+        .inventory()
+        .get_bag_item(bag, slot)
+        .is_some();
     state.push(Val::Bool(has_item));
     Ok(1)
 }
@@ -445,7 +450,10 @@ pub(crate) fn c_container_get_container_item_cooldown(state: &mut LuaState) -> L
     let slot = i32::from_stack(state, 2)?;
     let (start, duration) = {
         let sim = borrow_state(state)?;
-        let item_id = sim.get_bag_item(bag, slot).map(|(item_id, _)| item_id);
+        let item_id = sim
+            .inventory()
+            .get_bag_item(bag, slot)
+            .map(|(item_id, _)| item_id);
         item_cooldown_pair(&sim, item_id)
     };
     state.push(Val::Num(start));
@@ -458,6 +466,7 @@ pub(crate) fn c_container_get_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let item_id = borrow_state(state)?
+        .inventory()
         .get_bag_item(bag, slot)
         .map(|(item_id, _)| item_id);
     match item_id {
@@ -581,8 +590,8 @@ fn c_container_is_container_filtered(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let search = sim.item_search_text.as_str();
         !search.is_empty()
-            && (1..=sim.bag_num_slots(bag))
-                .filter_map(|slot| sim.get_bag_item(bag, slot))
+            && (1..=sim.inventory().bag_num_slots(bag))
+                .filter_map(|slot| sim.inventory().get_bag_item(bag, slot))
                 .all(|(item_id, _)| is_filtered_by_search(search, items::get_item(item_id)))
     };
     state.push(Val::Bool(filtered));

@@ -28,11 +28,11 @@ pub(super) fn sort_bank(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn sort_character_bank(state: &mut LuaState) -> LuaResult<u32> {
-    queue_bank_sort(state, crate::c_api::bag_info::CHARACTER_BANK_TYPE)
+    queue_bank_sort(state, sim_inventory::CHARACTER_BANK_TYPE)
 }
 
 pub(super) fn sort_account_bank(state: &mut LuaState) -> LuaResult<u32> {
-    queue_bank_sort(state, crate::c_api::bag_info::ACCOUNT_BANK_TYPE)
+    queue_bank_sort(state, sim_inventory::ACCOUNT_BANK_TYPE)
 }
 
 fn queue_bank_sort(state: &mut LuaState, bank: i32) -> LuaResult<u32> {
@@ -111,7 +111,7 @@ fn sort_selected_bags(sim: &mut SimState, bags: Vec<i32>) -> Vec<i32> {
 }
 
 fn plan_bag_sort(sim: &SimState, bag: i32) -> Vec<(Slot, Slot)> {
-    let mut slots: Vec<_> = (1..=sim.bag_num_slots(bag))
+    let mut slots: Vec<_> = (1..=sim.inventory().bag_num_slots(bag))
         .map(|slot| (bag, slot))
         .filter(|&slot| can_sort_slot(sim, slot))
         .collect();

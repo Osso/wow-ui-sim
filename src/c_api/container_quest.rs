@@ -30,10 +30,11 @@ pub(crate) fn read_item_quest_info(
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let sim = borrow_state(state)?;
-    if slot <= 0 || slot > sim.bag_num_slots(bag) {
+    if slot <= 0 || slot > sim.inventory().bag_num_slots(bag) {
         return Ok((ContainerItemQuestMetadata::default(), false));
     }
     let metadata = sim
+        .inventory()
         .get_bag_item(bag, slot)
         .and_then(|(item_id, _)| sim.container_item_quests.get(&item_id))
         .copied()

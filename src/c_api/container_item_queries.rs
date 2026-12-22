@@ -84,7 +84,8 @@ fn carried_hearthstone_slot(sim: &SimState) -> Option<(i32, i32)> {
     sim.bag_items
         .iter()
         .filter_map(|(&(bag, slot), item)| {
-            let carried = (0..=5).contains(&bag) && (1..=sim.bag_num_slots(bag)).contains(&slot);
+            let carried =
+                (0..=5).contains(&bag) && (1..=sim.inventory().bag_num_slots(bag)).contains(&slot);
             let hearthstone = item.item_id == HEARTHSTONE_ITEM_ID && item.stack_count > 0;
             (carried && hearthstone).then_some((bag, slot))
         })

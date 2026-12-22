@@ -150,9 +150,11 @@ fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) 
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return;
     }
-    let item_id = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.get_bag_item(bag, slot).map(|(item_id, _)| item_id));
+    let item_id = borrow_state(state).ok().and_then(|sim| {
+        sim.inventory()
+            .get_bag_item(bag, slot)
+            .map(|(item_id, _)| item_id)
+    });
     let Some(item_id) = item_id.filter(|item_id| *item_id > 0) else {
         return;
     };
@@ -180,7 +182,7 @@ pub(super) fn stamp_repair_cost(state: &mut LuaState, tooltip: Val, cost: Option
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn bag_tooltip_repair_quote(state: &LuaState, bag: i32, slot: i32) -> Option<i64> {
     let sim = borrow_state(state).ok()?;
-    sim.get_bag_item(bag, slot)?;
+    sim.inventory().get_bag_item(bag, slot)?;
     if let Some(cost) = sim.bag_item_repair_costs.get(&(bag, slot)) {
         return Some(i64::from(*cost));
     }
@@ -212,7 +214,10 @@ fn compose_bag_item_with_request(
 ) -> Val {
     let instance = borrow_state(state).ok().and_then(|sim| {
         let item = sim.bag_items.get(&(bag, slot))?;
-        let projection = sim.owned_socket_rows(item.owned_identity).to_vec();
+        let projection = sim
+            .inventory()
+            .owned_socket_rows(item.owned_identity)
+            .to_vec();
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         let selected_level = selected_level.or_else(|| {
             use crate::c_api::item_location::ItemSlot;
@@ -378,10 +383,7 @@ pub(super) fn tooltip_for_trade_player_item(state: &mut LuaState, slot: i32) -> 
 fn trade_offer_presentation(
     state: &LuaState,
     slot: i32,
-) -> Option<(
-    Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>,
-    Option<u32>,
-)> {
+) -> Option<(Vec<sim_inventory::ItemSocketProjectionRow>, Option<u32>)> {
     let index = usize::try_from(slot.checked_sub(1)?).ok()?;
     let sim = borrow_state(state).ok()?;
     let offer = sim.active_trade.as_ref()?.bag_offers.get(index)?.as_ref()?;
@@ -391,11 +393,8 @@ fn trade_offer_presentation(
 fn owned_presentation(
     sim: &crate::lua_api::state::SimState,
     identity: Option<u64>,
-) -> (
-    Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>,
-    Option<u32>,
-) {
-    let rows = sim.owned_socket_rows(identity).to_vec();
+) -> (Vec<sim_inventory::ItemSocketProjectionRow>, Option<u32>) {
+    let rows = sim.inventory().owned_socket_rows(identity).to_vec();
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let level = crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity);
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

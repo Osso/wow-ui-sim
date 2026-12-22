@@ -21,7 +21,8 @@ fn get_bag_item_child(state: &mut LuaState) -> LuaResult<u32> {
     let equip_slot = authenticated_index(state, 3)?;
     let child_id = {
         let sim = borrow_state(state)?;
-        sim.get_bag_item(bag, slot)
+        sim.inventory()
+            .get_bag_item(bag, slot)
             .and_then(|(parent, _)| sim.item_children.get(&parent))
             .and_then(|rows| {
                 rows.iter()

@@ -10,10 +10,11 @@ mod unit_status;
 use crate::lua_api::globals::admin::opt_string_stack;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
-use crate::lua_api::state::{BagItem, LootRollEligibility, LootRollInfo, LootRollTexture};
+use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 // ── Encounter ─────────────────────────────────────────────────────────────────
 

@@ -6,10 +6,10 @@ use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::BagItem;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 use std::collections::{BTreeSet, HashMap};
 
 const CRAFTING_CAST_DURATION_SECONDS: f64 = 2.0;
@@ -79,7 +79,7 @@ fn commit_inventory(
         return None;
     }
     let mut affected_bags = BTreeSet::new();
-    let capacity = sim.bag_num_slots(0);
+    let capacity = sim.inventory().bag_num_slots(0);
     consume_reagents(&mut sim.bag_items, &plan.reagents.items, &mut affected_bags);
     for (id, quantity) in &plan.reagents.currencies {
         sim.currency_info
@@ -270,7 +270,7 @@ fn add_output_item(
 }
 
 fn free_bag0_slot(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {
-    (1..=sim.bag_num_slots(0))
+    (1..=sim.inventory().bag_num_slots(0))
         .map(|slot| (0, slot))
         .find(|slot| !sim.bag_items.contains_key(slot))
 }

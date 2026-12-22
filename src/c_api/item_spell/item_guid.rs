@@ -42,7 +42,10 @@ pub(super) fn register_lock_requests(state: &mut LuaState, table: GcRef<Table>) 
 /// The bag slot that currently holds the item a GUID names.
 fn resolve_guid(sim: &SimState, guid: &str) -> Option<(i32, i32, u32)> {
     let (bag, slot, item_id) = parse_item_guid(guid)?;
-    let held = sim.get_bag_item(bag, slot).map(|(held, _)| held);
+    let held = sim
+        .inventory()
+        .get_bag_item(bag, slot)
+        .map(|(held, _)| held);
     (held == Some(item_id)).then_some((bag, slot, item_id))
 }
 
@@ -93,7 +96,7 @@ fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
         if super::item_equip::is_locked_at(&sim, ItemSlot::Bag(bag, slot)) {
             return Ok(0);
         }
-        sim.remove_bag_item((bag, slot));
+        sim.inventory_mut().remove_bag_item((bag, slot));
     }
     crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     Ok(0)
@@ -158,7 +161,7 @@ fn reserve_cursor_item(sim: &mut SimState, item_slot: ItemSlot) {
     }
     if let Some(item) = crate::c_api::container_inventory::bag_item_on_cursor_at(sim, bag, slot) {
         sim.cursor_item = None;
-        sim.insert_new_bag_item((bag, slot), item);
+        sim.inventory_mut().insert_new_bag_item((bag, slot), item);
     }
 }
 

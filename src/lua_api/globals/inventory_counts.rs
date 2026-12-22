@@ -19,7 +19,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 fn get_container_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    let free = sim.bag_free_slots(bag);
+    let free = sim.inventory().bag_free_slots(bag);
     let family = sim.bag_info.get(&bag).map_or(0, |info| info.family);
     drop(sim);
     state.push(Val::Num(free as f64));

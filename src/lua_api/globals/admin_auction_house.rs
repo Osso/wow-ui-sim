@@ -297,7 +297,7 @@ pub(super) fn clear_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let posted = std::mem::take(&mut sim.auction_posted_items);
     for (id, item) in posted {
-        if sim.receive_bag_item(item.clone()).is_some() {
+        if sim.inventory_mut().receive_bag_item(item.clone()).is_some() {
             sim.auction_index.remove(&i64::from(id));
         } else {
             sim.auction_posted_items.insert(id, item);

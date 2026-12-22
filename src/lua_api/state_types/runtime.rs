@@ -27,7 +27,7 @@ pub enum CursorInfo {
         item_id: u32,
         stack_count: i32,
         origin: CursorItemOrigin,
-        applied_transmog: Option<super::collections::AppliedTransmog>,
+        applied_transmog: Option<sim_inventory::AppliedTransmog>,
     },
     /// Native cursor mode 6, ActionBar (WM44-A erratum, WM46): `C_Item.PickupItem`
     /// stores an item ID payload without owned-item identity. Item is mode 1.

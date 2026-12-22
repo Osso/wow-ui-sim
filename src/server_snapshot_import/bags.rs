@@ -1,13 +1,13 @@
 //! Validated carried-bag snapshots. Missing data is not an empty inventory.
 
-use crate::c_api::bag_info::BagInfo;
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{table_get, val_to_string};
-use crate::lua_api::state::{BagItem, EquippedItem};
+use crate::lua_api::state::EquippedItem;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, Val};
+use sim_inventory::{BagInfo, BagItem, is_named_bag_slot};
 use std::collections::{BTreeSet, HashMap};
 
 const LAST_CARRIED_BAG: i32 = 5;
@@ -103,7 +103,7 @@ fn optional_inventory_slot(
     }
     let field = format!("{path}.inventorySlot");
     let slot = integer(value, 1, i32::MAX as i64, &field)? as i32;
-    if !crate::c_api::bag_info::is_named_bag_slot(slot) {
+    if !is_named_bag_slot(slot) {
         return Err(invalid(&field, "not a carried bag equipment slot"));
     }
     Ok(Some(slot))

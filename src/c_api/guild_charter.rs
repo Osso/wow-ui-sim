@@ -1,10 +1,11 @@
 //! Local registrar quote and receipt of a named, owned charter.
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, val_to_string};
-use crate::lua_api::state::{BagItem, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 // INFERRED for both current profiles from the Blizzard game manuals:
 // Retail Game Manual p.140, Classic Game Manual p.147. Current native quote UNKNOWN.
@@ -51,7 +52,7 @@ fn receive_charter(sim: &mut SimState, name: String, label: String) -> Option<i3
         durability: None,
         applied_transmog: None,
     };
-    let bag = sim.receive_bag_item(receipt)?;
+    let bag = sim.inventory_mut().receive_bag_item(receipt)?;
     sim.player.money -= CHARTER_COST_COPPER;
     sim.world.guild_charter_name = Some(name);
     Some(bag)

@@ -71,7 +71,7 @@ fn junk_stacks<'a>(
                 stack.stack_count,
                 sim.item_info(stack.item_id),
                 excluded,
-                sim.bag_num_slots(bag),
+                sim.inventory().bag_num_slots(bag),
             );
             (count > 0).then_some(((bag, slot), count))
         })

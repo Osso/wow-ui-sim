@@ -1,10 +1,10 @@
 //! Example character state for a shipped simulator session, not native defaults.
 use super::*;
 #[cfg(feature = "client-retail")]
-use crate::c_api::bag_info::BagInfo;
-#[cfg(feature = "client-retail")]
 use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
+#[cfg(feature = "client-retail")]
+use sim_inventory::BagInfo;
 
 #[cfg(feature = "client-retail")]
 mod delve_background;
@@ -278,7 +278,7 @@ impl SimState {
     fn seed_scenario_bags(&mut self) {
         const NETHERWEAVE_BAG: u32 = 21841;
         for id in 1..=4 {
-            let inventory_slot = crate::c_api::bag_info::carried_bag_inventory_slot(id)
+            let inventory_slot = sim_inventory::carried_bag_inventory_slot(id)
                 .expect("carried bag has inventory slot");
             let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
             bag.item_id = Some(NETHERWEAVE_BAG);

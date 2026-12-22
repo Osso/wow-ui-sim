@@ -135,7 +135,7 @@ pub(crate) fn claim_slot(state: &mut LuaState, index: usize) -> LuaResult<()> {
             return Ok(());
         };
         let bag = if let LootSlot::Item(item) = slot {
-            let Some(bag) = sim.receive_bag_item(item) else {
+            let Some(bag) = sim.inventory_mut().receive_bag_item(item) else {
                 return Ok(());
             };
             Some(bag)

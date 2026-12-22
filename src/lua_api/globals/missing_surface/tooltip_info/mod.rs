@@ -240,7 +240,7 @@ pub(crate) fn tooltip_for_item_context_with_socket_projection(
     state: &mut LuaState,
     item_id: u32,
     item: Option<&crate::items::ItemInfo>,
-    projection: &[crate::c_api::item_tooltip::ItemSocketProjectionRow],
+    projection: &[sim_inventory::ItemSocketProjectionRow],
 ) -> rilua::Val {
     match item {
         Some(item) => {

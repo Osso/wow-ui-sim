@@ -1775,7 +1775,8 @@ fn item_cooldown_bank_bags(sim: &crate::lua_api::state::SimState, item_id: u32) 
     sim.bag_items
         .iter()
         .filter(|&(&(bag, _), item)| {
-            item.item_id == item_id && (player_bags || sim.forever_fixed_bank_type(bag).is_some())
+            item.item_id == item_id
+                && (player_bags || sim.inventory().forever_fixed_bank_type(bag).is_some())
         })
         .map(|(&(bag, _), _)| bag)
         .collect()

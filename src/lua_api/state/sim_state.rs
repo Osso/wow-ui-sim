@@ -407,8 +407,7 @@ pub struct SimState {
     /// Host-supplied current and maximum durability by equipped inventory slot.
     pub equipped_item_durability: HashMap<i32, (u32, u32)>,
     /// Host-supplied socket metadata copied from a selected bag instance.
-    pub item_tooltip_socket_projections:
-        HashMap<u64, Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>>,
+    pub item_tooltip_socket_projections: HashMap<u64, Vec<sim_inventory::ItemSocketProjectionRow>>,
     pub blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
     /// Explicit test scenario only; no combat or spell-secrecy inference.
     #[cfg(feature = "client-wowforever")]
@@ -1263,7 +1262,7 @@ pub struct SimState {
     /// Host-supplied metadata keyed by item ID, not bag coordinates.
     pub container_item_quests:
         HashMap<u32, crate::c_api::container_quest::ContainerItemQuestMetadata>,
-    pub bag_info: HashMap<i32, crate::c_api::bag_info::BagInfo>,
+    pub bag_info: HashMap<i32, sim_inventory::BagInfo>,
     pub tracked_recipes: TrackedRecipes,
     pub crafting: CraftingState,
     pub net_stats: NetStats,

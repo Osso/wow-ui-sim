@@ -916,7 +916,7 @@ pub(super) fn tooltip_for_bag_item_id(
     state: &mut LuaState,
     item_id: u32,
     request: Option<RetailSellPriceRequest>,
-    projection: &[crate::c_api::item_tooltip::ItemSocketProjectionRow],
+    projection: &[sim_inventory::ItemSocketProjectionRow],
     current_level: Option<u32>,
 ) -> Val {
     let Some(item) = items::get_item(item_id) else {
@@ -958,7 +958,7 @@ pub(super) fn tooltip_for_item_info_with_socket_projection(
     state: &mut LuaState,
     item_id: u32,
     item: &items::ItemInfo,
-    projection: &[crate::c_api::item_tooltip::ItemSocketProjectionRow],
+    projection: &[sim_inventory::ItemSocketProjectionRow],
 ) -> Val {
     build_item_tooltip(state, item_id, item, None, Some(projection))
 }
@@ -977,7 +977,7 @@ fn build_item_tooltip(
     item_id: u32,
     item: &items::ItemInfo,
     request: Option<RetailSellPriceRequest>,
-    socket_projection: Option<&[crate::c_api::item_tooltip::ItemSocketProjectionRow]>,
+    socket_projection: Option<&[sim_inventory::ItemSocketProjectionRow]>,
 ) -> Val {
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
@@ -994,7 +994,7 @@ fn build_item_tooltip(
 fn append_item_socket_projection(
     state: &mut LuaState,
     tooltip: Val,
-    projection: &[crate::c_api::item_tooltip::ItemSocketProjectionRow],
+    projection: &[sim_inventory::ItemSocketProjectionRow],
 ) {
     let saved_top = state.top;
     state.push(tooltip);

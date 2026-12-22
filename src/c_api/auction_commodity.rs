@@ -2,11 +2,12 @@
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::{BagItem, CommodityPurchaseQuote, CommoditySearchResultInfo};
+use crate::lua_api::state::{CommodityPurchaseQuote, CommoditySearchResultInfo};
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 // Existing simulator quote window; native hold time is not established by R88h142.
 const QUOTE_SECONDS: f64 = 15.0;

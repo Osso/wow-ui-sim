@@ -376,19 +376,23 @@ fn find_owned_item(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
     find_carried_item(sim, item_id).or_else(|| find_root_item(sim, item_id))
 }
 
+fn equipped_bag_matches(sim: &SimState, bag: i32, item_id: u32) -> Option<ItemSlot> {
+    if bag == 0 {
+        return None;
+    }
+    let info = sim.bag_info.get(&bag)?;
+    if info.item_id != Some(item_id) {
+        return None;
+    }
+    let slot = info.inventory_slot.map(ItemSlot::Equipment)?;
+    (slot.item_id(sim) == Some(item_id)).then_some(slot)
+}
+
 /// Backpack and carried bags in order; each bag precedes its contents.
 pub(super) fn find_carried_item(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
     for bag in 0..=5 {
-        if bag != 0 {
-            if let Some(info) = sim.bag_info.get(&bag) {
-                if info.item_id == Some(item_id) {
-                    if let Some(slot) = info.inventory_slot.map(ItemSlot::Equipment) {
-                        if slot.item_id(sim) == Some(item_id) {
-                            return Some(slot);
-                        }
-                    }
-                }
-            }
+        if let Some(slot) = equipped_bag_matches(sim, bag, item_id) {
+            return Some(slot);
         }
         let found = sim
             .bag_items
@@ -396,7 +400,7 @@ pub(super) fn find_carried_item(sim: &SimState, item_id: u32) -> Option<ItemSlot
             .filter_map(|(&(bag_id, slot), item)| {
                 (bag_id == bag
                     && slot > 0
-                    && slot <= sim.bag_num_slots(bag)
+                    && slot <= sim.inventory().bag_num_slots(bag)
                     && item.item_id == item_id
                     && item.stack_count > 0)
                     .then_some(slot)
