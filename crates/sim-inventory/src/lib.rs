@@ -420,10 +420,12 @@ mod tests {
         fixture.mut_view().insert_new_bag_item((0, 1), bag_item(10));
         fixture.mut_view().insert_new_bag_item((0, 2), bag_item(20));
         fixture.mut_view().remove_new_item((0, 1));
-        let view = fixture.view(false);
-        assert!(!view.is_new_item((0, 1)));
-        assert_eq!(view.get_bag_item(0, 1), Some((10, 1)));
-        assert!(view.is_new_item((0, 2)));
+        {
+            let view = fixture.view(false);
+            assert!(!view.is_new_item((0, 1)));
+            assert_eq!(view.get_bag_item(0, 1), Some((10, 1)));
+            assert!(view.is_new_item((0, 2)));
+        }
         fixture.mut_view().clear_new_items();
         assert!(!fixture.view(false).is_new_item((0, 2)));
         assert_eq!(fixture.bag_items.len(), 2);
