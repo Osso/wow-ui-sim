@@ -505,7 +505,7 @@ fn select_nearest(
     #[cfg(feature = "client-retail")]
     if borrow_state(state)?.nearest_target_world.is_some() {
         let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-        let candidate = select_spatial_target(&mut borrow_state_mut(state)?, category, reverse);
+        let candidate = select_spatial_target(&mut *borrow_state_mut(state)?, category, reverse);
         return select_candidate(state, candidate);
     }
     let reverse = category != NearestCategory::Friend
