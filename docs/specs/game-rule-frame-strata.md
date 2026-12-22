@@ -17,7 +17,8 @@ The return selection is based on Retail 70688 post-lookup emulation; other docum
 ## Implementation inventory
 
 - `src/c_api/game_rules_strata.rs`: argument validation and supplied-state projection.
-- `src/lua_api/globals/game_rules.rs`: rule ID lookup and profile-gated registration.
+- `src/c_api/c_game_rules.rs`: live rule ID lookup.
+- `src/c_api/c_game_rules/register.rs`: profile-gated registration.
 
 ## Tests asserting this spec
 

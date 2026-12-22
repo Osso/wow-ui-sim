@@ -401,33 +401,26 @@ pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
     // VERIFIED (Q4): the kind-2 bucket needs game rule 14 active.
     // Match C_GameRules.IsGameRuleActive on each profile: Forever tests
     // the stored value; other profiles treat presence as active.
-    let key = crate::c_api::c_game_rules::key_from_id(state, 14);
-    borrow_state(state).is_ok_and(|sim| match key {
-        Some(key) => sim
-            .game_rules
-            .rules
-            .get(&key)
-            .is_some_and(|value| rule_value_active_for_profile(value)),
-        None => false,
+    use super::c_game_rules::{key_from_id, uses_numeric_rule_activation};
+    let key = key_from_id(state, 14);
+    borrow_state(state).is_ok_and(|sim| {
+        key.is_some_and(|key| {
+            sim.game_rules
+                .rule_is_active(&key, uses_numeric_rule_activation())
+        })
     })
 }
 
-fn rule_value_active_for_profile(value: &crate::lua_api::state::GameRuleValue) -> bool {
-    crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-        || crate::c_api::c_game_rules::is_rule_value_active(value)
-}
-
 pub(crate) fn game_rule_14_active_sim(sim: &crate::lua_api::state::SimState) -> bool {
-    use crate::lua_api::state::GameRuleKey;
-    let key = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    use super::c_game_rules::uses_numeric_rule_activation;
+    use sim_game_rules::GameRuleKey;
+    let numeric_activation = uses_numeric_rule_activation();
+    let key = if numeric_activation {
         GameRuleKey::Id(14)
     } else {
         GameRuleKey::Name("CharacterlessLogin".to_owned())
     };
-    sim.game_rules
-        .rules
-        .get(&key)
-        .is_some_and(rule_value_active_for_profile)
+    sim.game_rules.rule_is_active(&key, numeric_activation)
 }
 
 impl EditModeValue {

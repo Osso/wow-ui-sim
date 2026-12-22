@@ -4,10 +4,10 @@
 //! rule 93 from the ID-keyed game-rule entry plus the
 //! `non_integer_rule_ids` type tags, standing in for the native settings-packet rule store.
 use crate::lua_api::methods::borrow_state;
-use crate::lua_api::state::GameRuleKey;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_game_rules::GameRuleKey;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "CanShowSetRoleButton", can_show)

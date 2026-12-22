@@ -388,7 +388,7 @@ fn register_world_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::targeting_verbs::register_all(lua)?;
     #[cfg(feature = "raid-target-removal")]
     super::real::raid_targets::register_all(lua)?;
-    super::game_rules::register_all(lua)?;
+    crate::c_api::c_game_rules::register_all(lua)?;
     super::guild_info::register_all(lua)?;
     super::housing::register_all(lua)?;
     super::transmog_outfit_info::register_all(lua)?;

@@ -15,7 +15,7 @@ Forever 1.60.1.70707 `GameRulesDocumentation.lua:258–265` declares the same bo
 ## Implementation inventory
 
 - `src/c_api/game_rules_personal_resource.rs`: decision over the existing game-rule and CVar state.
-- `src/lua_api/globals/game_rules.rs`: Retail and Forever registration.
+- `src/c_api/c_game_rules/register.rs`: Retail and Forever registration.
 
 ## Tests asserting this spec
 

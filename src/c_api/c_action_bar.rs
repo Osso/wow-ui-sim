@@ -136,10 +136,9 @@ fn spell_matches_action_spell_type_restriction(state: &mut LuaState) -> LuaResul
     if !(1..=408).contains(&action_id) {
         return Ok(0);
     }
-
     let matches = {
         let sim = borrow_state(state)?;
-        if sim.game_rules.active_game_mode != crate::c_api::game_mode::WOWHACK {
+        if !sim.game_rules.is_wowhack() {
             true
         } else if spell_id == 0 {
             false

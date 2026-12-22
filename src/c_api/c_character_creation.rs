@@ -263,7 +263,7 @@ fn pick_reset_candidate(candidates: &[u8], draw: u32) -> Option<u8> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn pick_reset_class(input: &CreationResetInput, race: u8, game_mode: i32) -> u8 {
-    use super::game_mode::{PLUNDERSTORM, WOWHACK};
+    use sim_game_rules::{PLUNDERSTORM, WOWHACK};
     // VERIFIED (70688/70707): these two modes write class bytes directly.
     const PLUNDERSTORM_CLASS_ID: u8 = 14;
     const WOWHACK_CLASS_ID: u8 = 15;

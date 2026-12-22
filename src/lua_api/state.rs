@@ -1738,22 +1738,23 @@ pub use sim_state::SimState;
 pub use support_types::*;
 
 // Small admin-facing state structs (NetStats, ModifierKeys,
-// GameRulesState, GameRuleValue, PetBattleState, LfgListCounts,
+// PetBattleState, LfgListCounts,
 // Keybindings) live in `sim_substates.rs`; re-exported here so existing
 // `crate::lua_api::state::X` call sites keep working.
 pub use super::sim_substates::{
     ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, ArrowCalloutInfo, ArrowCalloutState,
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,
     BattlefieldQueue, BattlefieldStatus, ChatChannel, ChatWindow, ColorRgb, FactionEntry,
-    GameClock, GameRuleKey, GameRuleValue, GameRulesState, GardenwealdState, GossipOption,
-    GossipQuestRow, GossipState, Keybindings, LfgListCounts, LootMethodState, MessageLogEntry,
-    MetaPowerEntry, ModifierKeys, MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder,
-    PetState, QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
-    QuestRewardSpell, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState,
-    ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
-    WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,
-    WowLabsPartyMember, WowLabsPoint, WowLabsState,
+    GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState, Keybindings,
+    LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys, MouseButtons,
+    NetStats, PetBattlePet, PetBattleState, PetOrder, PetState, QuestBounty, QuestLogEntry,
+    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell, RelicSlotInfo,
+    SelectedArtifact, TorghastState, TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState,
+    VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo, WowLabsDataManagerState,
+    WowLabsMatchmakingState, WowLabsPartyInvite, WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };
+
+pub use sim_game_rules::{GameRuleKey, GameRuleValue, GameRulesState};
 
 #[derive(Default)]
 struct EmptyStateCollections {

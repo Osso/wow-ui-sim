@@ -1,7 +1,7 @@
 //! UI Widget, Character, Store, and Animation enum data.
 
 use super::{EnumDef, SeqEnumDef};
-use crate::c_api::game_mode;
+use sim_game_rules::{PLUNDERSTORM, STANDARD, WOWHACK};
 
 // ============================================================================
 // Role & Character Enums
@@ -23,9 +23,9 @@ pub const UNIT_SEX: EnumDef = (
 pub const GAME_MODE: EnumDef = (
     "GameMode",
     &[
-        ("Standard", game_mode::STANDARD),
-        ("Plunderstorm", game_mode::PLUNDERSTORM),
-        ("WoWHack", game_mode::WOWHACK),
+        ("Standard", STANDARD),
+        ("Plunderstorm", PLUNDERSTORM),
+        ("WoWHack", WOWHACK),
     ],
 );
 
