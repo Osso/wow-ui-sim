@@ -14,7 +14,8 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Implementation inventory
 
-- `src/c_api/new_items.rs; src/lua_api/globals/state_backed_queries.rs`
+- `crates/sim-inventory/src/lib.rs` — bag placement and new-item markers.
+- `src/c_api/c_loot.rs`, `src/c_api/new_items.rs` — claim and event publication.
 
 ## Tests asserting this spec
 

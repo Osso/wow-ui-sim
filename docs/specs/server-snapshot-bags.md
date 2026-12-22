@@ -25,7 +25,7 @@ Each ID from zero through `maxBagID` is present. Rows contain `numSlots`, `famil
 
 - `docs/addons/ServerSnapshot/ServerSnapshot.lua` — modern container API capture and event refresh.
 - `src/server_snapshot_import.rs`, `src/server_snapshot_import/bags.rs` — selection, complete validation, atomic bag-domain replacement and notifications.
-- `src/c_api/bag_info.rs` — container metadata and seeded no-snapshot defaults.
+- `crates/sim-inventory/src/lib.rs` — container metadata and seeded no-snapshot defaults.
 - `src/c_api/item_spell/c_container.rs` — capacity/family/name/link queries.
 - Inventory placement and merchant checks use the same modeled capacities.
 

@@ -123,123 +123,84 @@ pub struct ItemSocketProjectionRow {
     pub gem_item_id: Option<u32>,
 }
 
-/// Borrowed view of the host's purchased bank-tab IDs and player-bag mode.
-pub struct BankTabs<'a, T: 'a> {
-    purchased_tabs: &'a HashMap<i32, Vec<T>>,
-    tab_id: fn(&T) -> u32,
-    player_bags_in_bank: bool,
-}
-
-impl<'a, T: 'a> Clone for BankTabs<'a, T> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<'a, T: 'a> Copy for BankTabs<'a, T> {}
-
-impl<'a, T: 'a> BankTabs<'a, T> {
-    pub fn new(
-        purchased_tabs: &'a HashMap<i32, Vec<T>>,
-        player_bags_in_bank: bool,
-        tab_id: fn(&T) -> u32,
-    ) -> Self {
-        Self {
-            purchased_tabs,
-            tab_id,
-            player_bags_in_bank,
-        }
-    }
-
-    fn fixed_bank_tab_capacity(&self, bank: i32, bag: i32) -> i32 {
-        let purchased = self
-            .purchased_tabs
-            .get(&bank)
-            .is_some_and(|tabs| tabs.iter().any(|tab| (self.tab_id)(tab) == bag as u32));
-        if purchased { BANK_TAB_CAPACITY } else { 0 }
-    }
-}
-
-fn forever_fixed_bank_type<'a, T: 'a>(bank: BankTabs<'a, T>, bag: i32) -> Option<i32> {
-    if FOREVER_CHARACTER_TABS.contains(&bag) && !bank.player_bags_in_bank {
-        return Some(CHARACTER_BANK_TYPE);
-    }
-    if FOREVER_ACCOUNT_TABS.contains(&bag) {
-        return Some(ACCOUNT_BANK_TYPE);
-    }
-    None
-}
-
-fn bag_num_slots<'a, T: 'a>(
-    bag_info: &HashMap<i32, BagInfo>,
-    bank: BankTabs<'a, T>,
-    bag: i32,
-) -> i32 {
-    if cfg!(feature = "profile-retail") && CHARACTER_BANK_TAB_IDS.contains(&bag) {
-        return bank.fixed_bank_tab_capacity(CHARACTER_BANK_TYPE, bag);
-    }
-    if cfg!(feature = "profile-retail") && RETAIL_ACCOUNT_TABS.contains(&bag) {
-        return bank.fixed_bank_tab_capacity(ACCOUNT_BANK_TYPE, bag);
-    }
-    if cfg!(feature = "client-wowforever") {
-        if let Some(bank_type) = forever_fixed_bank_type(bank, bag) {
-            return bank.fixed_bank_tab_capacity(bank_type, bag);
-        }
-    }
-    bag_info.get(&bag).map_or(0, |info| info.num_slots)
-}
-
-fn free_general_bag_slots<'a, T: 'a>(
+// Carried bags (0..=5) always use metadata, never purchased bank tabs.
+fn free_general_bag_slots<'a>(
     bag_items: &'a HashMap<(i32, i32), BagItem>,
     bag_info: &'a HashMap<i32, BagInfo>,
-    bank: BankTabs<'a, T>,
 ) -> impl Iterator<Item = (i32, i32)> + 'a {
-    (0..=5)
-        .filter(move |bag| bag_info.get(bag).is_some_and(|info| info.family == 0))
-        .flat_map(move |bag| (1..=bag_num_slots(bag_info, bank, bag)).map(move |slot| (bag, slot)))
+    (0..=LAST_CARRIED_BAG_ID)
+        .filter_map(move |bag| {
+            let info = bag_info.get(&bag)?;
+            (info.family == 0).then_some((bag, info.num_slots))
+        })
+        .flat_map(|(bag, slots)| (1..=slots).map(move |slot| (bag, slot)))
         .filter(move |slot| !bag_items.contains_key(slot))
 }
 
 /// Borrowed read-only inventory view over the host's authoritative maps.
-pub struct InventoryView<'a, T: 'a> {
+pub struct InventoryView<'a, I> {
     bag_items: &'a HashMap<(i32, i32), BagItem>,
     bag_info: &'a HashMap<i32, BagInfo>,
     new_bag_items: &'a HashSet<(i32, i32)>,
     socket_projections: &'a HashMap<u64, Vec<ItemSocketProjectionRow>>,
-    bank: BankTabs<'a, T>,
+    purchased_tabs: I,
+    player_bags_in_bank: bool,
 }
 
-impl<'a, T: 'a> Clone for InventoryView<'a, T> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<'a, T: 'a> Copy for InventoryView<'a, T> {}
-
-impl<'a, T: 'a> InventoryView<'a, T> {
+impl<'a, I: Iterator<Item = (i32, u32)> + Clone> InventoryView<'a, I> {
     pub fn new(
         bag_items: &'a HashMap<(i32, i32), BagItem>,
         bag_info: &'a HashMap<i32, BagInfo>,
         new_bag_items: &'a HashSet<(i32, i32)>,
         socket_projections: &'a HashMap<u64, Vec<ItemSocketProjectionRow>>,
-        bank: BankTabs<'a, T>,
+        purchased_tabs: I,
+        player_bags_in_bank: bool,
     ) -> Self {
         Self {
             bag_items,
             bag_info,
             new_bag_items,
             socket_projections,
-            bank,
+            purchased_tabs,
+            player_bags_in_bank,
         }
     }
 
     pub fn bag_num_slots(&self, bag: i32) -> i32 {
-        bag_num_slots(self.bag_info, self.bank, bag)
+        let Some(bank) = self.fixed_bank_type(bag) else {
+            return self.bag_info.get(&bag).map_or(0, |info| info.num_slots);
+        };
+        if self
+            .purchased_tabs
+            .clone()
+            .any(|tab| tab == (bank, bag as u32))
+        {
+            BANK_TAB_CAPACITY
+        } else {
+            0
+        }
+    }
+
+    fn fixed_bank_type(&self, bag: i32) -> Option<i32> {
+        if cfg!(feature = "profile-retail") && CHARACTER_BANK_TAB_IDS.contains(&bag) {
+            return Some(CHARACTER_BANK_TYPE);
+        }
+        if cfg!(feature = "profile-retail") && RETAIL_ACCOUNT_TABS.contains(&bag) {
+            return Some(ACCOUNT_BANK_TYPE);
+        }
+        if cfg!(feature = "client-wowforever") {
+            return self.forever_fixed_bank_type(bag);
+        }
+        None
     }
 
     pub fn forever_fixed_bank_type(&self, bag: i32) -> Option<i32> {
-        forever_fixed_bank_type(self.bank, bag)
+        if FOREVER_CHARACTER_TABS.contains(&bag) && !self.player_bags_in_bank {
+            return Some(CHARACTER_BANK_TYPE);
+        }
+        FOREVER_ACCOUNT_TABS
+            .contains(&bag)
+            .then_some(ACCOUNT_BANK_TYPE)
     }
 
     pub fn bag_free_slots(&self, bag: i32) -> i32 {
@@ -249,7 +210,7 @@ impl<'a, T: 'a> InventoryView<'a, T> {
     }
 
     pub fn free_general_bag_slots(self) -> impl Iterator<Item = (i32, i32)> + 'a {
-        free_general_bag_slots(self.bag_items, self.bag_info, self.bank)
+        free_general_bag_slots(self.bag_items, self.bag_info)
     }
 
     pub fn get_bag_item(&self, bag: i32, slot: i32) -> Option<(u32, i32)> {
@@ -274,34 +235,27 @@ impl<'a, T: 'a> InventoryView<'a, T> {
 }
 
 /// Borrowed mutable inventory view over the host's authoritative maps.
-pub struct InventoryMut<'a, T: 'a> {
+pub struct InventoryMut<'a> {
     bag_items: &'a mut HashMap<(i32, i32), BagItem>,
     bag_info: &'a HashMap<i32, BagInfo>,
     new_bag_items: &'a mut HashSet<(i32, i32)>,
-    bank: BankTabs<'a, T>,
 }
 
-impl<'a, T: 'a> InventoryMut<'a, T> {
+impl<'a> InventoryMut<'a> {
     pub fn new(
         bag_items: &'a mut HashMap<(i32, i32), BagItem>,
         bag_info: &'a HashMap<i32, BagInfo>,
         new_bag_items: &'a mut HashSet<(i32, i32)>,
-        bank: BankTabs<'a, T>,
     ) -> Self {
         Self {
             bag_items,
             bag_info,
             new_bag_items,
-            bank,
         }
     }
 
-    fn free_general_bag_slots(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
-        free_general_bag_slots(&*self.bag_items, self.bag_info, self.bank)
-    }
-
     pub fn receive_bag_item(&mut self, item: BagItem) -> Option<i32> {
-        let destination = self.free_general_bag_slots().next()?;
+        let destination = free_general_bag_slots(self.bag_items, self.bag_info).next()?;
         self.insert_new_bag_item(destination, item);
         Some(destination.0)
     }
@@ -348,32 +302,25 @@ mod tests {
             }
         }
 
-        fn view(&self, player_bags: bool) -> InventoryView<'_, u32> {
+        fn view(
+            &self,
+            player_bags: bool,
+        ) -> InventoryView<'_, impl Iterator<Item = (i32, u32)> + Clone> {
             InventoryView::new(
                 &self.bag_items,
                 &self.bag_info,
                 &self.new_bag_items,
                 &self.socket_projections,
-                bank_tabs(&self.tabs, player_bags),
+                self.tabs
+                    .iter()
+                    .flat_map(|(&bank, tabs)| tabs.iter().map(move |&id| (bank, id))),
+                player_bags,
             )
         }
 
-        fn mut_view(&mut self, player_bags: bool) -> InventoryMut<'_, u32> {
-            InventoryMut::new(
-                &mut self.bag_items,
-                &self.bag_info,
-                &mut self.new_bag_items,
-                bank_tabs(&self.tabs, player_bags),
-            )
+        fn mut_view(&mut self) -> InventoryMut<'_> {
+            InventoryMut::new(&mut self.bag_items, &self.bag_info, &mut self.new_bag_items)
         }
-    }
-
-    fn tab_id(id: &u32) -> u32 {
-        *id
-    }
-
-    fn bank_tabs<'a>(tabs: &'a HashMap<i32, Vec<u32>>, player_bags: bool) -> BankTabs<'a, u32> {
-        BankTabs::new(tabs, player_bags, tab_id)
     }
 
     fn bag_info(num_slots: i32, family: i32) -> BagInfo {
@@ -430,9 +377,9 @@ mod tests {
         let mut fixture = Fixture::new();
         fixture.bag_info.insert(0, bag_info(1, 0));
         fixture.bag_info.insert(1, bag_info(2, 0));
-        let first = fixture.mut_view(false).receive_bag_item(bag_item(42));
+        let first = fixture.mut_view().receive_bag_item(bag_item(42));
         assert_eq!(first, Some(0));
-        let second = fixture.mut_view(false).receive_bag_item(bag_item(43));
+        let second = fixture.mut_view().receive_bag_item(bag_item(43));
         assert_eq!(second, Some(1));
         let view = fixture.view(false);
         assert!(view.is_new_item((0, 1)));
@@ -446,7 +393,7 @@ mod tests {
         fixture.bag_info.insert(0, bag_info(1, 0));
         fixture.bag_info.insert(1, bag_info(1, 1));
         fixture.bag_items.insert((0, 1), bag_item(11));
-        assert_eq!(fixture.mut_view(false).receive_bag_item(bag_item(42)), None);
+        assert_eq!(fixture.mut_view().receive_bag_item(bag_item(42)), None);
         assert!(!fixture.new_bag_items.contains(&(0, 1)));
         assert!(!fixture.new_bag_items.contains(&(1, 1)));
     }
@@ -455,16 +402,12 @@ mod tests {
     fn replacement_and_removal_update_newness() {
         let mut fixture = Fixture::new();
         fixture.bag_info.insert(0, bag_info(1, 0));
-        let old = fixture
-            .mut_view(false)
-            .insert_new_bag_item((0, 1), bag_item(10));
+        let old = fixture.mut_view().insert_new_bag_item((0, 1), bag_item(10));
         assert!(old.is_none());
-        let replaced = fixture
-            .mut_view(false)
-            .insert_new_bag_item((0, 1), bag_item(20));
+        let replaced = fixture.mut_view().insert_new_bag_item((0, 1), bag_item(20));
         assert_eq!(replaced.map(|item| item.item_id), Some(10));
         assert!(fixture.view(false).is_new_item((0, 1)));
-        let removed = fixture.mut_view(false).remove_bag_item((0, 1));
+        let removed = fixture.mut_view().remove_bag_item((0, 1));
         assert_eq!(removed.map(|item| item.item_id), Some(20));
         assert!(!fixture.new_bag_items.contains(&(0, 1)));
         assert!(fixture.bag_items.is_empty());
@@ -474,18 +417,14 @@ mod tests {
     fn acknowledgement_keeps_item_and_clear_removes_markers() {
         let mut fixture = Fixture::new();
         fixture.bag_info.insert(0, bag_info(2, 0));
-        fixture
-            .mut_view(false)
-            .insert_new_bag_item((0, 1), bag_item(10));
-        fixture
-            .mut_view(false)
-            .insert_new_bag_item((0, 2), bag_item(20));
-        fixture.mut_view(false).remove_new_item((0, 1));
+        fixture.mut_view().insert_new_bag_item((0, 1), bag_item(10));
+        fixture.mut_view().insert_new_bag_item((0, 2), bag_item(20));
+        fixture.mut_view().remove_new_item((0, 1));
         let view = fixture.view(false);
         assert!(!view.is_new_item((0, 1)));
         assert_eq!(view.get_bag_item(0, 1), Some((10, 1)));
         assert!(view.is_new_item((0, 2)));
-        fixture.mut_view(false).clear_new_items();
+        fixture.mut_view().clear_new_items();
         assert!(!fixture.view(false).is_new_item((0, 2)));
         assert_eq!(fixture.bag_items.len(), 2);
     }

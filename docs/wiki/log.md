@@ -1,3 +1,7 @@
+## [2026-12-21] implementation | Inventory domain
+
+Documented the [borrowed inventory views](design/api-domain-crates.md#inventory) and updated the inventory specifications.
+
 ## [2026-12-21] design | API domain crates
 
 Recorded the [game-rule model and Lua adapter boundary](design/api-domain-crates.md) and corrected the source paths in six game-rule specifications.

@@ -1,38 +1,27 @@
 //! Host-side inventory view binding and public compatibility delegates.
 
 use super::SimState;
-use crate::c_api::forever_startup::{BankTabData, StartupInputs};
-use sim_inventory::{BankTabs, InventoryMut, InventoryView};
-
-fn bank_tab_id(tab: &BankTabData) -> u32 {
-    tab.id
-}
-
-fn bank_tabs(startup: &StartupInputs) -> BankTabs<'_, BankTabData> {
-    BankTabs::new(
-        &startup.purchased_bank_tabs,
-        startup.should_use_player_bags_in_bank,
-        bank_tab_id,
-    )
-}
+use sim_inventory::{InventoryMut, InventoryView};
 
 impl SimState {
-    pub(crate) fn inventory(&self) -> InventoryView<'_, BankTabData> {
+    pub(crate) fn inventory(&self) -> InventoryView<'_, impl Iterator<Item = (i32, u32)> + Clone> {
+        let purchased = self
+            .forever_startup
+            .purchased_bank_tabs
+            .iter()
+            .flat_map(|(&bank, tabs)| tabs.iter().map(move |tab| (bank, tab.id)));
         InventoryView::new(
             &self.bag_items,
             &self.bag_info,
             &self.new_bag_items,
             &self.item_tooltip_socket_projections,
-            bank_tabs(&self.forever_startup),
+            purchased,
+            self.forever_startup.should_use_player_bags_in_bank,
         )
     }
 
-    pub(crate) fn inventory_mut(&mut self) -> InventoryMut<'_, BankTabData> {
-        let bag_items = &mut self.bag_items;
-        let bag_info = &self.bag_info;
-        let new_bag_items = &mut self.new_bag_items;
-        let bank = bank_tabs(&self.forever_startup);
-        InventoryMut::new(bag_items, bag_info, new_bag_items, bank)
+    pub(crate) fn inventory_mut(&mut self) -> InventoryMut<'_> {
+        InventoryMut::new(&mut self.bag_items, &self.bag_info, &mut self.new_bag_items)
     }
 
     /// Look up bag item at (bag, slot). Returns (item_id, stack_count).

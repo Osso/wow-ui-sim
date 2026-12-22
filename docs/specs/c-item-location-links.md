@@ -20,7 +20,7 @@
 - `src/c_api/item_spell/c_item.rs` — location item resolution, C_Item presence, ID, and link queries.
 - `src/c_api/item_spell/c_container.rs` — container link query honoring captured bag hyperlinks.
 - `src/lua_api/state_types/collections.rs` — bag/equipment item state.
-- `src/c_api/bag_info.rs` — equipped bag inventory slot and captured link metadata.
+- `crates/sim-inventory/src/lib.rs` — equipped bag inventory slot and captured link metadata.
 
 ## Tests asserting this spec
 
