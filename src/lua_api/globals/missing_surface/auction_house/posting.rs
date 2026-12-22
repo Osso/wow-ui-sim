@@ -1,5 +1,6 @@
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
-use crate::lua_api::state::{BagItem, SimState};
+use crate::lua_api::state::SimState;
+use sim_inventory::BagItem;
 
 const AUCTION_HOUSE_AUCTION_CREATED: &str = "AUCTION_HOUSE_AUCTION_CREATED";
 const AUCTION_CANCELED: &str = "AUCTION_CANCELED";
@@ -148,7 +149,9 @@ fn index_owned_listing(sim: &mut SimState, auction_id: i32, ctx: &PostListingCon
 }
 
 fn postable_stack(sim: &SimState, source: (i32, i32)) -> Option<&BagItem> {
-    if !(0..=5).contains(&source.0) || !(1..=sim.bag_num_slots(source.0)).contains(&source.1) {
+    if !(0..=5).contains(&source.0)
+        || !(1..=sim.inventory().bag_num_slots(source.0)).contains(&source.1)
+    {
         return None;
     }
     sim.bag_items.get(&source)
@@ -161,7 +164,7 @@ fn take_posted_quantity(sim: &mut SimState, source: (i32, i32), quantity: i32) -
         return None;
     }
     if item.stack_count == quantity {
-        return sim.remove_bag_item(source);
+        return sim.inventory_mut().remove_bag_item(source);
     }
     item.stack_count -= quantity;
     Some(BagItem {
@@ -329,7 +332,7 @@ fn cancel_local_listing(state: &mut LuaState, auction_id: i32) -> LuaResult<Opti
     let Some(item) = sim.auction_posted_items.get(&auction_id).cloned() else {
         return Ok(None);
     };
-    let Some(bag) = sim.receive_bag_item(item) else {
+    let Some(bag) = sim.inventory_mut().receive_bag_item(item) else {
         return Ok(None);
     };
     sim.auction_posted_items.remove(&auction_id);

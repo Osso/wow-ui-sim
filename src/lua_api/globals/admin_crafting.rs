@@ -15,10 +15,11 @@ use crate::lua_api::globals::missing_surface::professions::{
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{BagItem, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 use std::collections::BTreeMap;
 
 pub(super) fn learn_recipe(state: &mut LuaState) -> LuaResult<u32> {
@@ -158,14 +159,14 @@ fn apply_reagent_count(state: &mut LuaState, item_id: u32, qty: i32) {
 
 fn remove_reagent_slot(sim: &mut SimState, key: (i32, i32)) {
     discard_location(sim, ItemSlot::Bag(key.0, key.1));
-    sim.remove_bag_item(key);
+    sim.inventory_mut().remove_bag_item(key);
 }
 
 fn insert_reagent_stack(sim: &mut SimState, item_id: u32, qty: i32) {
     let next_slot = next_free_slot_in_bag(sim, 0);
     let key = (0, next_slot);
     discard_location(sim, ItemSlot::Bag(key.0, key.1));
-    sim.insert_new_bag_item(
+    sim.inventory_mut().insert_new_bag_item(
         key,
         BagItem {
             item_id,

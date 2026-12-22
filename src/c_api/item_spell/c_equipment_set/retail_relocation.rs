@@ -5,9 +5,10 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{item_upgrade_eligibility, new_items};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::state::{BagItem, EquippedItem, SimState};
+use crate::lua_api::state::{EquippedItem, SimState};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
@@ -119,10 +120,11 @@ fn swap_equipment_and_bag(sim: &mut SimState, source: (i32, i32), target: i32) {
         ItemSlot::Equipment(target),
     );
     let incoming = sim
+        .inventory_mut()
         .remove_bag_item(source)
         .expect("owned source was resolved");
     if let Some(displaced) = replace_equipped_item(sim, target, incoming) {
-        sim.insert_new_bag_item(source, displaced);
+        sim.inventory_mut().insert_new_bag_item(source, displaced);
     }
 }
 

@@ -752,7 +752,7 @@ fn dispatch_keystone_unlock_events(
 
 fn location_exists(sim: &crate::lua_api::SimState, location: KeystoneLocation) -> bool {
     match location {
-        KeystoneLocation::Bag(bag, slot) => sim.get_bag_item(bag, slot).is_some(),
+        KeystoneLocation::Bag(bag, slot) => sim.inventory().get_bag_item(bag, slot).is_some(),
         KeystoneLocation::Equipment(slot) => {
             sim.player.equipped_items.contains_key(&slot)
                 || sim

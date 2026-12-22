@@ -17,9 +17,7 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-use crate::c_api::bag_info::{
-    LAST_PROFESSION_SLOT_ID, named_bag_slot, uses_distinct_profession_slots,
-};
+use sim_inventory::{LAST_PROFESSION_SLOT_ID, named_bag_slot, uses_distinct_profession_slots};
 
 const EMPTY_PROFESSION_SLOT_ICON: i32 = 130766;
 

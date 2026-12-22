@@ -7,21 +7,7 @@ use crate::lua_bridge::{TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-/// One host-supplied instance socket row. Native row selection remains UNKNOWN.
-#[derive(Clone, Debug, Default)]
-pub struct ItemSocketProjectionRow {
-    pub socket_type: Option<String>,
-    pub gem_icon: Option<String>,
-    pub gem_item_id: Option<u32>,
-}
-
-impl crate::lua_api::SimState {
-    pub(crate) fn owned_socket_rows(&self, identity: Option<u64>) -> &[ItemSocketProjectionRow] {
-        identity
-            .and_then(|id| self.item_tooltip_socket_projections.get(&id))
-            .map_or(&[], Vec::as_slice)
-    }
-}
+pub use sim_inventory::ItemSocketProjectionRow;
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if ACTIVE != ClientProfile::Retail {

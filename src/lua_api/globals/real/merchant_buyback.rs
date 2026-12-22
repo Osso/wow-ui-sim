@@ -11,7 +11,7 @@ use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 #[derive(Debug, Clone)]
 pub struct BuybackItem {
     /// Original owned stack for a local sale; supplied rows only have read data.
-    pub owned_item: Option<crate::lua_api::state::BagItem>,
+    pub owned_item: Option<sim_inventory::BagItem>,
     pub item_id: u32,
     pub quantity: u32,
     pub price: u64,

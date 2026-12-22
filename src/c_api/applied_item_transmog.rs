@@ -1,10 +1,10 @@
 //! Applied transmog supplied on individual inventory items.
 
 use crate::lua_api::methods::{borrow_state, create_table, table_get, table_set};
-use crate::lua_api::state::AppliedTransmog;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_inventory::AppliedTransmog;
 
 fn index(value: Val) -> Option<i32> {
     match value {

@@ -25,7 +25,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const FIRST_EQUIPMENT_SLOT_ID: i32 = 1;
-use crate::c_api::bag_info::{LAST_PROFESSION_SLOT_ID, is_named_bag_slot};
+use sim_inventory::{LAST_PROFESSION_SLOT_ID, is_named_bag_slot};
 const DURABILITY_ALERT_SLOT_IDS: [i32; 11] = [1, 3, 5, 6, 7, 8, 9, 10, 16, 17, 18];
 const DURABILITY_WARNING_STATUS: i32 = 1;
 const DURABILITY_BROKEN_STATUS: i32 = 2;

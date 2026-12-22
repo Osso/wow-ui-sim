@@ -147,7 +147,7 @@ pub(super) fn clear_action_bars(state: &mut LuaState) -> LuaResult<u32> {
 // ── Bags ──────────────────────────────────────────────────────────────────────
 
 pub(super) fn add_bag_item(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::state::BagItem;
+    use sim_inventory::BagItem;
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let item_id = u32::from_stack(state, 3)?;
@@ -157,7 +157,7 @@ pub(super) fn add_bag_item(state: &mut LuaState) -> LuaResult<u32> {
         &mut sim,
         crate::c_api::item_location::ItemSlot::Bag(bag, slot),
     );
-    sim.insert_new_bag_item(
+    sim.inventory_mut().insert_new_bag_item(
         (bag, slot),
         BagItem {
             item_id,
@@ -206,7 +206,7 @@ pub(super) fn remove_bag_item(state: &mut LuaState) -> LuaResult<u32> {
         &mut sim,
         crate::c_api::item_location::ItemSlot::Bag(bag, slot),
     );
-    sim.remove_bag_item((bag, slot));
+    sim.inventory_mut().remove_bag_item((bag, slot));
     Ok(0)
 }
 
@@ -244,7 +244,7 @@ pub(super) fn set_merchant_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn add_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::state::BagItem;
+    use sim_inventory::BagItem;
     let tab = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let item_id = u32::from_stack(state, 3)?;

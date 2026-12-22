@@ -684,7 +684,7 @@ pub struct TradeState {
 #[derive(Debug, Clone)]
 pub struct TradeBagOffer {
     pub source: (i32, i32),
-    pub item: crate::lua_api::state::BagItem,
+    pub item: sim_inventory::BagItem,
 }
 
 /// A chat window's presentation + subscription state. Keyed by the

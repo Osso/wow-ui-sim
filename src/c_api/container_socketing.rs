@@ -1,6 +1,5 @@
 //! Owned-item socket selection and shared socket panel publication.
 use super::item_location::ItemSlot;
-use super::item_tooltip::ItemSocketProjectionRow;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, table_get, table_set,
@@ -8,6 +7,7 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_inventory::ItemSocketProjectionRow;
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     if !matches!(
@@ -39,7 +39,7 @@ fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
-    let rows = sim.owned_socket_rows(item.owned_identity);
+    let rows = sim.inventory().owned_socket_rows(item.owned_identity);
     // INFERRED: only an owned item with supplied, typed sockets is eligible.
     if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {
         return Ok(None);

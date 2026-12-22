@@ -7,10 +7,11 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::state::{BagItem, CursorInfo, CursorItemOrigin, EquippedItem, SimState};
+use crate::lua_api::state::{CursorInfo, CursorItemOrigin, EquippedItem, SimState};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let container = super::ensure_namespace(state, "C_Container")?;
@@ -115,7 +116,7 @@ pub(crate) fn submit_container_use(sim: &mut SimState, bag: i32, slot: i32) {
 }
 
 pub(crate) fn try_submit_container_use(sim: &mut SimState, bag: i32, slot: i32) -> bool {
-    let Some((item_id, count)) = sim.get_bag_item(bag, slot) else {
+    let Some((item_id, count)) = sim.inventory().get_bag_item(bag, slot) else {
         return false;
     };
     if count <= 0 || !sim.container_actions.usable_items.contains(&item_id) {
@@ -281,8 +282,8 @@ fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, O
     let dropping = held.is_some();
     item_upgrade_eligibility::swap_with_cursor(sim, ItemSlot::Bag(bag, slot));
     let displaced = match held {
-        Some(item) => sim.insert_new_bag_item((bag, slot), item),
-        None => sim.remove_bag_item((bag, slot)),
+        Some(item) => sim.inventory_mut().insert_new_bag_item((bag, slot), item),
+        None => sim.inventory_mut().remove_bag_item((bag, slot)),
     };
     (dropping, displaced)
 }

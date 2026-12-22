@@ -331,7 +331,7 @@ fn resolve_location_item_id(state: &mut LuaState, slot: i32) -> Option<i32> {
     }
     let sim = borrow_state(state).ok()?;
     if let (Some(bag), Some(idx)) = (fields.bag_id, fields.slot_index)
-        && let Some((item_id, _)) = sim.get_bag_item(bag, idx)
+        && let Some((item_id, _)) = sim.inventory().get_bag_item(bag, idx)
     {
         return Some(item_id as i32);
     }

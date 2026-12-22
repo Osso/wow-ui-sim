@@ -165,7 +165,7 @@ fn take_selected_item(
     let ItemSlot::Bag(bag, index) = slot else {
         return None;
     };
-    draft.item = sim.remove_bag_item((bag, index))?;
+    draft.item = sim.inventory_mut().remove_bag_item((bag, index))?;
     draft.origin = slot.cursor_origin();
     crate::c_api::item_upgrade_eligibility::discard_location(sim, slot);
     Some((bag, draft))
@@ -420,6 +420,7 @@ fn settle_priced_attachment(
         .ok_or(AttachmentRefusal::Unavailable)?;
     let item = bag_item_from_attachment(attachment);
     let bag = sim
+        .inventory_mut()
         .receive_bag_item(item)
         .ok_or(AttachmentRefusal::BagsFull { cod: price > 0 })?;
     let mail = &mut sim.player.inbox[mail_index];
@@ -485,12 +486,15 @@ fn restore_canceled_mail(sim: &mut SimState) -> BTreeSet<i32> {
     let mut items = std::mem::take(&mut sim.player.canceled_mail_returns);
     items.retain(|draft| {
         let source = match draft.origin {
-            CursorItemOrigin::Bag { bag, slot } if (1..=sim.bag_num_slots(bag)).contains(&slot) => {
+            CursorItemOrigin::Bag { bag, slot }
+                if (1..=sim.inventory().bag_num_slots(bag)).contains(&slot) =>
+            {
                 (!sim.bag_items.contains_key(&(bag, slot))).then_some((bag, slot))
             }
             _ => None,
         };
-        let Some(destination) = source.or_else(|| sim.free_general_bag_slots().next()) else {
+        let Some(destination) = source.or_else(|| sim.inventory().free_general_bag_slots().next())
+        else {
             return true;
         };
         sim.bag_items.insert(destination, draft.item.clone());
@@ -667,7 +671,9 @@ fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemS
         return None;
     };
     let (origin, bag, slot) = (*origin, *bag, *slot);
-    if sim.bag_items.contains_key(&(bag, slot)) || !(1..=sim.bag_num_slots(bag)).contains(&slot) {
+    if sim.bag_items.contains_key(&(bag, slot))
+        || !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot)
+    {
         return None;
     }
     let id = ensure_cursor_identity(sim)?;

@@ -121,7 +121,7 @@ fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn take_cursor_item(state: &mut LuaState) -> Option<crate::lua_api::state::BagItem> {
+fn take_cursor_item(state: &mut LuaState) -> Option<sim_inventory::BagItem> {
     let Ok(st) = borrow_state(state) else {
         return None;
     };
@@ -136,7 +136,7 @@ fn take_cursor_item(state: &mut LuaState) -> Option<crate::lua_api::state::BagIt
     else {
         return None;
     };
-    Some(crate::lua_api::state::BagItem {
+    Some(sim_inventory::BagItem {
         item_id,
         stack_count,
         hyperlink: None,
@@ -150,20 +150,16 @@ fn find_first_free_backpack_slot(state: &mut LuaState) -> Option<i32> {
     let Ok(st) = borrow_state(state) else {
         return None;
     };
-    (1..=st.bag_num_slots(0)).find(|slot| !st.bag_items.contains_key(&(0, *slot)))
+    (1..=st.inventory().bag_num_slots(0)).find(|slot| !st.bag_items.contains_key(&(0, *slot)))
 }
 
-fn store_cursor_item_in_backpack(
-    state: &mut LuaState,
-    slot: i32,
-    item: crate::lua_api::state::BagItem,
-) {
+fn store_cursor_item_in_backpack(state: &mut LuaState, slot: i32, item: sim_inventory::BagItem) {
     if let Ok(mut st) = borrow_state_mut(state) {
         crate::c_api::item_upgrade_eligibility::swap_with_cursor(
             &mut st,
             crate::c_api::item_location::ItemSlot::Bag(0, slot),
         );
-        st.insert_new_bag_item((0, slot), item);
+        st.inventory_mut().insert_new_bag_item((0, slot), item);
     }
 }
 

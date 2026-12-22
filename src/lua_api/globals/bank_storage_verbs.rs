@@ -4,10 +4,10 @@ use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::BagItem;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_inventory::BagItem;
 
 const MAX_BANK_BAG_SLOTS: i32 = 7;
 

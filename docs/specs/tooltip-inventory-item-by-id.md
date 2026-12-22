@@ -86,7 +86,7 @@ neither is searched.
 
 - `src/c_api/c_tooltip_info_inventory_by_id.rs`: argument reader, ordered
   inventory scan, instance GUID/socket projection, equipped-GUID admin input, and tooltip publication.
-- `src/c_api/item_tooltip.rs` and `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: explicit socket-row input and GemSocket publication.
+- `crates/sim-inventory/src/lib.rs` and `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: explicit socket-row input and GemSocket publication.
 - `src/lua_api/globals/missing_surface/tooltip_info/`: shared item tooltip
   producer.
 

@@ -1320,7 +1320,11 @@ fn bag_stack_count(state: &mut LuaState, location: Val) -> i32 {
     };
     borrow_state(state)
         .ok()
-        .and_then(|sim| sim.get_bag_item(bag, slot).map(|(_, count)| count))
+        .and_then(|sim| {
+            sim.inventory()
+                .get_bag_item(bag, slot)
+                .map(|(_, count)| count)
+        })
         .unwrap_or(0)
 }
 
@@ -1369,6 +1373,7 @@ fn c_item_get_item_guid(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let item_id = borrow_state(state)?
+        .inventory()
         .get_bag_item(bag, slot)
         .map(|(item_id, _)| item_id);
     match item_id {

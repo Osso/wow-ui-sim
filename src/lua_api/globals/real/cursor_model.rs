@@ -7,9 +7,10 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{BagItem, CursorInfo, CursorItemOrigin};
+use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 pub(crate) const MODE_ITEM: u8 = 1;
 pub(crate) const MODE_MONEY: u8 = 2;

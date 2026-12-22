@@ -7,10 +7,10 @@ use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::state::BagItem;
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_inventory::BagItem;
 use std::sync::LazyLock;
 
 static EQUIPMENT_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {
@@ -185,7 +185,7 @@ fn consume_item(sim: &mut SimState, request: PendingApply) -> bool {
     }
     item.stack_count -= 1;
     if item.stack_count == 0 {
-        sim.remove_bag_item(request.origin);
+        sim.inventory_mut().remove_bag_item(request.origin);
     }
     true
 }

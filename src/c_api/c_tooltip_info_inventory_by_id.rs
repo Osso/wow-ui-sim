@@ -31,7 +31,6 @@
 //! equipped-GUID writer and format remain UNKNOWN.
 
 use crate::c_api::item_spell::item_guid_for_bag_slot;
-use crate::c_api::item_tooltip::ItemSocketProjectionRow;
 use crate::c_api::tooltip_data::unknown_getter_failure;
 use crate::c_api::tooltip_getter_args::signed;
 use crate::items;
@@ -43,6 +42,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_inventory::ItemSocketProjectionRow;
 
 /// WM57: the backpack is bag id 0 and the ordinary carried bags are 1-4.
 const BACKPACK: i32 = 0;
@@ -69,7 +69,8 @@ impl Location {
         let (guid, socket_projection) = match self {
             Location::Bag { bag, slot } => (
                 Some(item_guid_for_bag_slot(bag, slot, item_id)),
-                sim.owned_socket_rows(sim.bag_items[&(bag, slot)].owned_identity)
+                sim.inventory()
+                    .owned_socket_rows(sim.bag_items[&(bag, slot)].owned_identity)
                     .to_vec(),
             ),
             Location::Equipment { slot } => (

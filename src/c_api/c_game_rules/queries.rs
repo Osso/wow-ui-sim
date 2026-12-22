@@ -6,7 +6,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
     let active = match read_rule_key(state) {
         Some(key) => borrow_state(state)?
             .game_rules
@@ -17,7 +17,7 @@ pub fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
     // Optional second arg is a fixed-point decimal-shift count: `shift = 2`
     // divides the stored integer by 100 (e.g. 125 → 1.25). Matches
     // Blizzard's `GetGameRuleAsFloat(ruleID, decimalPlaces)` contract.
@@ -34,7 +34,7 @@ pub fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {
     let value = match read_rule_key(state) {
         Some(key) => borrow_state(state)?
             .game_rules
@@ -48,7 +48,7 @@ pub fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub fn get_game_rule_as_string(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_game_rule_as_string(state: &mut LuaState) -> LuaResult<u32> {
     let value = match read_rule_key(state) {
         Some(key) => borrow_state(state)?
             .game_rules
@@ -63,19 +63,19 @@ pub fn get_game_rule_as_string(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub fn is_plunderstorm(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn is_plunderstorm(state: &mut LuaState) -> LuaResult<u32> {
     let active = borrow_state(state)?.game_rules.is_plunderstorm();
     state.push(Val::Bool(active));
     Ok(1)
 }
 
-pub fn get_active_game_mode(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_active_game_mode(state: &mut LuaState) -> LuaResult<u32> {
     let mode = borrow_state(state)?.game_rules.active_game_mode;
     state.push(Val::Num(mode as f64));
     Ok(1)
 }
 
-pub fn get_game_mode_glue_screen_name(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_game_mode_glue_screen_name(state: &mut LuaState) -> LuaResult<u32> {
     if crate::c_api::game_mode_display::modern_profile() {
         return crate::c_api::game_mode_display::glue_screen(state);
     }

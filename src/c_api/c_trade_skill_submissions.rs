@@ -183,13 +183,13 @@ fn bag_item_guid(state: &mut LuaState, location: Val) -> LuaResult<Option<String
     let Some(ItemSlot::Bag(bag, slot)) = read_numeric_item_slot(state, location) else {
         return Ok(None);
     };
-    let item = borrow_state(state)?.get_bag_item(bag, slot);
+    let item = borrow_state(state)?.inventory().get_bag_item(bag, slot);
     Ok(item.map(|(id, _)| item_guid_for_bag_slot(bag, slot, id)))
 }
 
 fn carried_item(sim: &SimState, guid: &str) -> Option<(u32, i32)> {
     let (bag, slot, item_id) = parse_item_guid(guid)?;
-    let (held, count) = sim.get_bag_item(bag, slot)?;
+    let (held, count) = sim.inventory().get_bag_item(bag, slot)?;
     (held == item_id).then_some((held, count))
 }
 

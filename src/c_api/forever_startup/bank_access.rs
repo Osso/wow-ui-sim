@@ -98,7 +98,7 @@ fn register_forever_tab_queries(
 
 #[cfg(modern_retail_api)]
 fn bank_bag_inventory_slot(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::bag_info::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
+    use sim_inventory::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
     // VERIFIED (R88h168, 70707): the API publishes the native offsets. The UI adds one.
     const CHARACTER_START: f64 = 63.0;
     const ACCOUNT_START: f64 = 103.0;

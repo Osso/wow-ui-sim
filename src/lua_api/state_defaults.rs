@@ -57,8 +57,8 @@ pub(super) fn forever_equipment() -> HashMap<i32, EquippedItem> {
     .collect()
 }
 
-pub(super) fn default_bag_info() -> HashMap<i32, crate::c_api::bag_info::BagInfo> {
-    let mut bags = crate::c_api::bag_info::BagInfo::default_bags();
+pub(super) fn default_bag_info() -> HashMap<i32, sim_inventory::BagInfo> {
+    let mut bags = sim_inventory::BagInfo::default_bags();
     if !matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail

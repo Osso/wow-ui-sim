@@ -6,6 +6,7 @@ pub use super::auction_house::{
     CommodityPurchaseQuote, CommoditySearchResultInfo, CommoditySearchResults, ItemSearchKey,
     ItemSearchResultInfo, ItemSearchResults, OwnedAuction,
 };
+pub use sim_inventory::{AppliedTransmog, BagItem};
 
 /// A Great Vault activity slot (one row/tier in the weekly rewards UI).
 #[derive(Debug, Clone)]
@@ -803,26 +804,6 @@ pub struct GuildBankTab {
     pub withdrawal_limit: i32,
     pub remaining_withdrawals: i32,
     pub is_filtered: bool,
-}
-
-/// Supplied appearance modifiers on an individual item.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct AppliedTransmog {
-    pub appearance_id: i32,
-    pub secondary_appearance_id: i32,
-    pub illusion_id: i32,
-}
-
-/// An item in a bag slot.
-#[derive(Debug, Clone)]
-pub struct BagItem {
-    /// Simulator-owned identity, assigned when an operation needs one.
-    pub owned_identity: Option<u64>,
-    pub item_id: u32,
-    pub stack_count: i32,
-    pub hyperlink: Option<String>,
-    pub durability: Option<(u32, u32)>,
-    pub applied_transmog: Option<AppliedTransmog>,
 }
 
 /// A loot-window entry.

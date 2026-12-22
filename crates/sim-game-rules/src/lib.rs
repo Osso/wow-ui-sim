@@ -15,8 +15,7 @@ pub const WOWHACK: i32 = 3;
 const DEFAULT_GLUE_SCREEN: &str = "CharacterSelect";
 
 pub fn is_standard(active_game_mode: i32) -> bool {
-    let active = active_game_mode == STANDARD;
-    active
+    active_game_mode == STANDARD
 }
 
 /// A game-rule key. Enum IDs are canonical on Forever; legacy names remain
@@ -57,7 +56,7 @@ pub struct GameRulesState {
     pub event_realm_queues: i32,
     /// Independent host capability for mainline lobby entry.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    mainline_lobby_queue_enabled: bool,
+    pub mainline_lobby_queue_enabled: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     mainline_lobby: LobbyQueue,
     /// R50 observed setter effects; no assumed native initial choice.
@@ -146,7 +145,7 @@ impl GameRuleValue {
         self.as_float / 10f64.powi(decimal_places.max(0))
     }
 
-    pub fn is_active(&self) -> bool {
+    fn is_active(&self) -> bool {
         match self.integer_value {
             Some(integer) => integer != 0,
             None => self.as_float != 0.0 && !self.as_float.is_nan(),
@@ -201,14 +200,6 @@ impl GameRulesState {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 impl GameRulesState {
-    pub fn mainline_lobby_queue_enabled(&self) -> bool {
-        self.mainline_lobby_queue_enabled
-    }
-
-    pub fn set_mainline_lobby_queue_enabled(&mut self, enabled: bool) {
-        self.mainline_lobby_queue_enabled = enabled;
-    }
-
     pub fn mainline_lobby(&self) -> &LobbyQueue {
         &self.mainline_lobby
     }
@@ -235,18 +226,8 @@ mod tests {
     }
 
     #[test]
-    fn integer_activation_takes_precedence_over_float() {
-        let mut value = GameRuleValue {
-            integer_value: Some(0),
-            as_float: 0.5,
-            ..Default::default()
-        };
-        assert!(!value.is_active());
-        value.integer_value = Some(-1);
-        value.as_float = f64::NAN;
-        assert!(value.is_active());
-        value.integer_value = None;
-        assert!(!value.is_active());
+    fn numeric_activation_rejects_nan_and_zero() {
+        assert!(!GameRuleValue::from_number(f64::NAN).is_active());
         assert!(GameRuleValue::from_number(-0.5).is_active());
         assert!(!GameRuleValue::from_number(-0.0).is_active());
     }

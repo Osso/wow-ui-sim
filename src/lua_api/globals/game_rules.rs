@@ -1,11 +1,5 @@
 //! Admin inputs for game rules and display selection.
 
-// Preserve existing Rust entry points; C_GameRules installs these same functions.
-pub use crate::c_api::c_game_rules::{
-    get_active_game_mode, get_game_mode_glue_screen_name, get_game_rule_as_float,
-    get_game_rule_as_int, get_game_rule_as_string, is_game_rule_active, is_plunderstorm,
-    register_all,
-};
 use crate::c_api::c_game_rules::{read_rule_key, read_rule_text};
 use crate::c_api::game_mode_display;
 use crate::lua_api::methods::borrow_state_mut;

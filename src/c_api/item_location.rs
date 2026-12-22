@@ -226,7 +226,7 @@ fn read_bag_slot(state: &LuaState, bag_id: i32, public_slot: i32) -> Option<Item
 fn read_backpack_slot(state: &LuaState, public_slot: i32) -> Option<ItemSlot> {
     let sim = borrow_state(state).ok()?;
     let inventory_count = sim.r88s_inventory_inputs.inventory_count?;
-    let backpack_count = sim.bag_num_slots(0);
+    let backpack_count = sim.inventory().bag_num_slots(0);
     (public_slot <= inventory_count && public_slot <= backpack_count)
         .then_some(ItemSlot::Bag(0, public_slot))
 }
@@ -234,7 +234,7 @@ fn read_backpack_slot(state: &LuaState, public_slot: i32) -> Option<ItemSlot> {
 fn read_container_slot(state: &LuaState, bag_index: i32, public_slot: i32) -> Option<ItemSlot> {
     let bag = bag_index + 1;
     let native_slot = public_slot.checked_sub(1)?;
-    if native_slot >= borrow_state(state).ok()?.bag_num_slots(bag) {
+    if native_slot >= borrow_state(state).ok()?.inventory().bag_num_slots(bag) {
         return None;
     }
 

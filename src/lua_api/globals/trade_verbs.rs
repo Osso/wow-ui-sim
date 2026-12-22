@@ -25,11 +25,12 @@ use crate::items;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::TradeBagOffer;
-use crate::lua_api::state::{BagItem, CursorItemOrigin, SimState, TradeState};
+use crate::lua_api::state::{CursorItemOrigin, SimState, TradeState};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_inventory::BagItem;
 use std::collections::{BTreeMap, BTreeSet};
 
 const TRADE_SLOTS: usize = 7;
@@ -155,7 +156,7 @@ fn rollback_trade(sim: &mut SimState) -> Option<BTreeSet<i32>> {
     let deposited = trade.deposited_money;
     let mut bags = BTreeSet::new();
     for (destination, item) in plan {
-        sim.insert_new_bag_item(destination, item);
+        sim.inventory_mut().insert_new_bag_item(destination, item);
         bags.insert(destination.0);
     }
     refund_trade_money(sim, deposited);
@@ -167,31 +168,39 @@ fn plan_trade_returns(sim: &SimState, trade: &TradeState) -> Option<BTreeMap<(i3
     let mut plan = BTreeMap::<_, BagItem>::new();
     let mut displaced = Vec::new();
     for offer in trade.bag_offers.iter().flatten() {
-        let source = offer.source;
-        let previous = plan.get(&source).or_else(|| sim.bag_items.get(&source));
+        let previous = plan
+            .get(&offer.source)
+            .or_else(|| sim.bag_items.get(&offer.source));
         match previous {
             None => {
-                plan.insert(source, offer.item.clone());
+                plan.insert(offer.source, offer.item.clone());
             }
             Some(previous) => {
                 if let Some(restored) = rejoin_split_stack(previous, &offer.item) {
-                    plan.insert(source, restored);
+                    plan.insert(offer.source, restored);
                 } else {
                     displaced.push(offer.item.clone());
                 }
             }
         }
     }
-    let free: Vec<_> = sim
-        .free_general_bag_slots()
-        .filter(|slot| !plan.contains_key(slot))
-        .take(displaced.len())
-        .collect();
-    if free.len() != displaced.len() {
-        return None;
-    }
+    let free = free_slots_for_plan(sim, &plan, displaced.len())?;
     plan.extend(free.into_iter().zip(displaced));
     Some(plan)
+}
+
+fn free_slots_for_plan(
+    sim: &SimState,
+    plan: &BTreeMap<(i32, i32), BagItem>,
+    needed: usize,
+) -> Option<Vec<(i32, i32)>> {
+    let free: Vec<_> = sim
+        .inventory()
+        .free_general_bag_slots()
+        .filter(|slot| !plan.contains_key(slot))
+        .take(needed)
+        .collect();
+    (free.len() == needed).then_some(free)
 }
 
 fn rejoin_split_stack(original: &BagItem, offered: &BagItem) -> Option<BagItem> {

@@ -21,12 +21,13 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{BagItem, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_inventory::BagItem;
 
 /// Host-supplied pending heirloom-upgrade target; absence means no pending
 /// upgrade, matching the consumer's default branch. Native behavior is UNKNOWN.
@@ -145,7 +146,7 @@ fn receive_heirloom_copy(sim: &mut SimState, item_id: u32) -> Option<i32> {
         return None;
     }
     // INFERRED (R88h247): pick the first available general carried slot.
-    sim.receive_bag_item(BagItem {
+    sim.inventory_mut().receive_bag_item(BagItem {
         item_id,
         stack_count: 1,
         hyperlink: None,

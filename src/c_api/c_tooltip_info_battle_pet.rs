@@ -22,7 +22,7 @@ pub(crate) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
     let snapshot = {
         let sim = borrow_state(state).ok()?;
         let key = (bag, slot);
-        sim.get_bag_item(bag, slot)?;
+        sim.inventory().get_bag_item(bag, slot)?;
         if sim.bag_battle_pet_tooltip_acceptance.get(&key) != Some(&true) {
             return None;
         }

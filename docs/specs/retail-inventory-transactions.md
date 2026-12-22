@@ -28,7 +28,8 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 
 ## Implementation inventory
 
-- `src/c_api/new_items.rs`: shared removal, receipt, and bag-change publication.
+- `crates/sim-inventory/src/lib.rs`: shared removal and receipt.
+- `src/c_api/new_items.rs`: bag-change publication.
 - `src/lua_api/globals/trade_verbs.rs`: outgoing offer payload and rollback.
 - `src/lua_api/globals/mail_verbs.rs`: draft debit and inbox delivery.
 - `src/lua_api/globals/missing_surface/auction_house/posting.rs`: item/commodity posting and local escrow.

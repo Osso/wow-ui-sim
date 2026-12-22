@@ -1,11 +1,11 @@
 //! Bank item moves over the shared inventory. Placement order is INFERRED (R88h153).
 
 use super::{item_allowed_in_bank, usable};
-use crate::c_api::bag_info::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_inventory::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
 use std::collections::BTreeSet;
 use {
     super::read_bank_type,
@@ -99,14 +99,14 @@ fn purchased_tabs(sim: &SimState, bank: i32) -> impl Iterator<Item = i32> + '_ {
 
 fn withdraw_stack(sim: &mut SimState, source: BagSlot) -> Option<i32> {
     let item = sim.bag_items.get(&source)?.clone();
-    let bag = sim.receive_bag_item(item)?;
-    sim.remove_bag_item(source);
+    let bag = sim.inventory_mut().receive_bag_item(item)?;
+    sim.inventory_mut().remove_bag_item(source);
     Some(bag)
 }
 
 fn vacant_bank_slot(sim: &SimState, bank: i32) -> Option<BagSlot> {
     purchased_tabs(sim, bank)
-        .flat_map(|bag| (1..=sim.bag_num_slots(bag)).map(move |slot| (bag, slot)))
+        .flat_map(|bag| (1..=sim.inventory().bag_num_slots(bag)).map(move |slot| (bag, slot)))
         .find(|slot| !sim.bag_items.contains_key(slot))
 }
 
@@ -119,7 +119,7 @@ fn deposit_stack(sim: &mut SimState, source: BagSlot, bank: i32) -> Option<i32> 
         return None;
     }
     let destination = vacant_bank_slot(sim, bank)?;
-    let item = sim.remove_bag_item(source)?;
+    let item = sim.inventory_mut().remove_bag_item(source)?;
     if bank == ACCOUNT_BANK_TYPE {
         if let Some(record) = item
             .owned_identity
@@ -128,7 +128,7 @@ fn deposit_stack(sim: &mut SimState, source: BagSlot, bank: i32) -> Option<i32> 
             record.refund_timer_delta = None;
         }
     }
-    sim.insert_new_bag_item(destination, item);
+    sim.inventory_mut().insert_new_bag_item(destination, item);
     Some(destination.0)
 }
 
