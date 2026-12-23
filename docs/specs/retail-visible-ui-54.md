@@ -17,7 +17,7 @@ Retail talent rank previews, Dungeon Finder proposal encounters, Guild Benefits 
 - `src/lua_api/globals/missing_surface/traits.rs`: rank and entry projection.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`, `spell.rs`: rank-specific trait tooltip projection.
 - `src/spell_description_resolver.rs`: supplied text for spell queries and hyperlink consumers.
-- `data/db2/retail-12.1.5.70688/LfgProposalEncounter-subset.json`: R88h254 verified normal LFG identities and stored DungeonEncounter order; no live proposal flags.
+- `data/db2/retail-12.1.5.70688/LfgProposalEncounter-subset.json`: R88h254 verified normal LFG identities and stored DungeonEncounter order; no live proposal flags. PTR (12.1.7.70493) reads the same rows; they are equal there.
 - `src/c_api/lfg_proposal_catalog.rs` and `src/lua_api/globals/battlefield_lfg_probes/queue.rs`: distinct catalog/active proposal records and tuple projections.
 - `src/c_api/c_calendar/invite_actions.rs`: invitation direction and sorting.
 
