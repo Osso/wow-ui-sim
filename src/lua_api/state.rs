@@ -519,6 +519,8 @@ macro_rules! build_empty_sim_state {
             // Preserve the prior simulator scenario radius; native zoom defaults are unknown.
             minimap_view_radius: 200.0,
             minimap_inset: None,
+            #[cfg(feature = "client-ptr")]
+            minimap_inset_id: None,
             party_item_levels: Default::default(),
             inspected_azerite_powers: Default::default(),
             equipped_relic_slots: Default::default(),

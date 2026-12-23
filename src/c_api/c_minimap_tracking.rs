@@ -574,14 +574,30 @@ fn clamp_inset_angle(value: f64) -> f64 {
 }
 
 fn set_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
-    let min = clamp_inset_angle(f64::from_stack(state, 1)?);
-    let max = clamp_inset_angle(f64::from_stack(state, 2)?);
-    let scalar = f64::from_stack(state, 3)?;
+    // PTR MinimapDocumentation: (id, minAngle, maxAngle, scalar, isCircular).
+    // Retail: (minAngle, maxAngle, scalar). `isCircular` has no model reader.
+    let first = if cfg!(feature = "client-ptr") { 2 } else { 1 };
+    let min = clamp_inset_angle(f64::from_stack(state, first)?);
+    let max = clamp_inset_angle(f64::from_stack(state, first + 1)?);
+    let scalar = f64::from_stack(state, first + 2)?;
+    #[cfg(feature = "client-ptr")]
+    {
+        let id = String::from_stack(state, 1)?;
+        borrow_state_mut(state)?.minimap_inset_id = Some(id);
+    }
     borrow_state_mut(state)?.minimap_inset = Some((min, max, scalar));
     Ok(0)
 }
 
 fn clear_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
+    // PTR clears by id: another owner's inset stays.
+    #[cfg(feature = "client-ptr")]
+    {
+        let id = String::from_stack(state, 1)?;
+        if borrow_state(state)?.minimap_inset_id.as_deref() != Some(id.as_str()) {
+            return Ok(0);
+        }
+    }
     borrow_state_mut(state)?.minimap_inset = None;
     Ok(0)
 }

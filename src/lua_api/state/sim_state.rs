@@ -596,6 +596,8 @@ pub struct SimState {
     pub minimap_view_radius: f64,
     /// Angular inset supplied by the landing-page overlay (min, max, scalar).
     pub minimap_inset: Option<(f64, f64, f64)>,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) minimap_inset_id: Option<String>,
     /// Supplied item levels by category and active group-member name.
     pub party_item_levels: HashMap<(i32, String), f64>,
     /// Supplied inspect powers by unit token and equipment slot.
