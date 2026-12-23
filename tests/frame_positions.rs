@@ -233,15 +233,37 @@ fn expected_position(test: TestCase) -> TestCase {
         (ClientProfile::Era | ClientProfile::Anniversary, "status_tracking_bar") => {
             (name, frame, 288.0, 1137.0, 1024.0, 23.0, 1.0)
         }
+        // QuestWatchFrame is a managed frame of the right container (Vanilla/QuestLogFrame.xml:951)
+        // and shows three watched quests. Its width follows the longest line.
         (ClientProfile::Era | ClientProfile::Anniversary, "right_managed_container") => (
             name,
             "UIParentRightManagedFrameContainer",
-            1595.0,
+            1330.0,
             192.0,
-            0.0,
+            265.0,
             935.0,
             1.0,
         ),
+        // Era and Anniversary start with the Classic preset (EditModePresetLayouts.lua:752-933):
+        // Player TOPLEFT (-1,0), Target (232,0), Focus (174,-178) at scale 0.75.
+        (ClientProfile::Era | ClientProfile::Anniversary, "player_frame") => {
+            (name, frame, -1.0, 0.0, 232.0, 100.0, 1.0)
+        }
+        (ClientProfile::Era | ClientProfile::Anniversary, "target_frame") => {
+            (name, frame, 232.0, 0.0, 232.0, 100.0, 1.0)
+        }
+        (ClientProfile::Era | ClientProfile::Anniversary, "focus_frame") => {
+            (name, frame, 174.0, 178.0, 174.0, 75.0, 1.0)
+        }
+        // Bags: BOTTOMRIGHT of MainMenuBarArtFrame (-6,2); five 37 wide buttons, padding 5.
+        (ClientProfile::Era | ClientProfile::Anniversary, "bags_bar") => {
+            (name, frame, 1101.0, 1161.0, 205.0, 37.0, 1.0)
+        }
+        // Chat: preset (35,110). UIParentPanelManagerOverrides.lua:73-78,141-156 adds
+        // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10).
+        (ClientProfile::Era | ClientProfile::Anniversary, "chat_frame") => {
+            (name, frame, 35.0, 905.0, 430.0, 170.0, 1.0)
+        }
         (ClientProfile::Mists, "paladin_power_bar") => {
             // The XML template routes this plain frame through UIParent's managed-frame layout:
             // PlayerFrameTemplates.xml:4-9 selects PlayerFrameBottomManagedFramesContainer;
@@ -357,8 +379,10 @@ fn expected_position(test: TestCase) -> TestCase {
         // Classic/CastingBarFrame.xml:148-152 gives 195x13 and bottomPadding 70 in
         // UIParentBottomManagedFrameContainer, which sits 101 above the screen bottom.
         (ClientProfile::Mists, "casting_bar") => (name, frame, 702.5, 1016.0, 195.0, 13.0, 1.0),
+        // Shown bar in UIParentBottomManagedFrameContainer, 91 above the screen bottom,
+        // with bottomPadding 70.
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
-            (name, frame, 702.5, 593.5, 195.0, 13.0, 1.0)
+            (name, frame, 702.5, 1026.0, 195.0, 13.0, 1.0)
         }
         (ClientProfile::Mists, "raid_boss_emote_anchor")
         | (ClientProfile::Era, "raid_boss_emote_anchor")
@@ -751,7 +775,7 @@ fn assert_classic_residual_inputs(env: &WowLuaEnv, test: &str) {
             r#"
             assert(MinimapCluster:GetHeight() == 165)
             assert(EditModeUtil:GetRightActionBarWidth() == 0)
-            assert(#UIParentRightManagedFrameContainer:GetLayoutChildren() == 0, "empty native managed-right layout")
+            assert(QuestWatchFrame:IsShown() and QuestWatchFrame:GetParent() == UIParentRightManagedFrameContainer)
             assert(UIParentRightManagedFrameContainer.fixedHeight == 1200 - 165 - 100)
             local point, relative, relativePoint, x, y = UIParentRightManagedFrameContainer:GetPoint(1)
             assert(point == "TOPRIGHT" and relative == UIParent and relativePoint == "TOPRIGHT")
@@ -787,7 +811,7 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
         assert_below_minimap_widget_container_layout(env);
     }
     let assertion = match (ACTIVE, test) {
-        (ClientProfile::Mists, "casting_bar") => {
+        (ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary, "casting_bar") => {
             // Only a shown frame is managed. The idle bar is hidden in a stock start.
             r#"
             PlayerCastingBarFrame:Show()
