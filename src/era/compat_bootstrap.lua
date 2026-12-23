@@ -134,17 +134,7 @@ if rawget(_G, "UIParent_OnLoad") == nil then
   function UIParent_OnLoad(_self) end
 end
 
--- ─── Forbidden frames / SecureMixin ────────────────────────────────────────
-
-if rawget(_G, "CreateForbiddenFrame") == nil then
-  function CreateForbiddenFrame(frameType, name, parent, template)
-    local frame = CreateFrame(frameType or "Frame", name, parent, template)
-    if frame and type(frame.SetForbidden) == "function" then
-      frame:SetForbidden(true)
-    end
-    return frame
-  end
-end
+-- ─── SecureMixin ────────────────────────────────────────
 
 if rawget(_G, "SecureMixin") == nil then
   function SecureMixin(target, ...)

@@ -10,6 +10,13 @@
 - [x] Secure code keeps the effect: `SetForbidden(true)` marks the frame and `IsForbidden()` reports true (`tests/protected_frame_enforcement.rs::test_secure_set_forbidden_marks_frame_forbidden`).
 - [x] The no-op never changes state: a following `SetForbidden(false)` from tainted code also leaves the frame un-forbidden.
 
+### `CreateForbiddenFrame` (Mists, Era, Anniversary)
+
+- [ ] The simulator publishes the function on these three clients. INFERRED: the native clients have it while the vendor UI loads. VERIFIED: their vendor files call it (`Blizzard_SharedXMLBase/Pools.lua:548,672`) and `Blizzard_EnvironmentCleanup/Classic/EnvironmentCleanup.lua:4` removes it from the public environment. So an addon that loads after that file finds nil.
+- [ ] It takes the arguments of `CreateFrame` and returns a frame that is already forbidden, also for a tainted caller. It sends no `ADDON_ACTION_BLOCKED`: the creator sets the flag and does not call `SetForbidden`. INFERRED from the function name and its vendor callers.
+- [ ] The flag is set before the templates, as the `forbidden` option of [`CreateFrameWithOptions`](create-frame-with-options.md) does, so the children from templates are forbidden too. INFERRED.
+- UNKNOWN: what the native Classic function does for a tainted caller. It can refuse the call, as `CreateFrameWithOptions` does with `forbidden` on Retail (VERIFIED there).
+
 ## How it works
 
 - [Retail core behavior probes](../wiki/investigations/retail-core-behavior-probes.md)
@@ -19,11 +26,13 @@
 
 - `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — `set_forbidden`; the secure-caller gate is compiled for `profile-retail`, `client-ptr` and `client-wowforever`.
 - `src/lua_api/frame/methods/text_attribute_event/mod.rs` — unconditional `SetForbidden`/`IsForbidden` registration.
+- `src/lua_api/globals/create_frame/mod.rs` — `create_forbidden_frame`, compiled for `classic_client_api`.
 - `tests/common/profile_fixtures.rs` — `classic_secur_residue_set_forbidden_restriction_fixture!` selects the profiles that run the no-op case.
 
 ## Tests asserting this spec
 
 - `tests/protected_frame_enforcement.rs` — `test_insecure_addon_created_normal_frame_set_forbidden_is_noop` (Retail, PTR and WowForever), `test_secure_set_forbidden_marks_frame_forbidden`.
+- `tests/create_forbidden_frame.rs` — a tainted caller and the arguments, on Mists, Era and Anniversary.
 
 ## Known gaps (current cycle)
 
@@ -32,4 +41,4 @@
 
 ## Out of scope
 
-`CreateForbiddenFrame` availability, forbidden-state propagation to referenced frames, access-restriction masks, and any combat-lockdown interaction. Those have separate contracts.
+Forbidden-state propagation to referenced frames, access-restriction masks, and any combat-lockdown interaction. Those have separate contracts.
