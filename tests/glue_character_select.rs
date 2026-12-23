@@ -2604,7 +2604,9 @@ fn character_create_screen_populates_races_classes_and_customizations() {
             .expect("character create data should be queryable");
 
         assert!(race_count >= 20, "expected a full race list, got {race_count}");
-        assert!(class_count >= 13, "expected a full class list, got {class_count}");
+        // Forever 1.60.1.70707 ChrClasses has nine rows.
+        let expected_classes = if cfg!(feature = "client-wowforever") { 9 } else { 13 };
+        assert!(class_count >= expected_classes, "expected a full class list, got {class_count}");
         assert!(
             category_count >= 3 && option_count >= 6,
             "expected populated customization categories/options, got {category_count} categories and {option_count} options"

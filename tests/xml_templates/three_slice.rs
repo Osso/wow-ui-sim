@@ -109,6 +109,26 @@ fn test_three_slice_button_texture_scaling() {
     );
 }
 
+/// Child OnLoad and OnShow run after the frame has the size of its templates.
+#[test]
+fn template_children_see_the_inherited_size_of_their_parent() {
+    let env = setup_three_slice_env();
+    let heights: (f64, f64) = env
+        .eval(
+            r#"
+        local loadHeight, showHeight = -1, -1
+        function ButtonControllerMixin:OnLoad()
+            loadHeight = self:GetParent():GetHeight()
+            self:SetScript("OnShow", function() showHeight = self:GetParent():GetHeight() end)
+        end
+        CreateFrame("Button", nil, UIParent, "SharedButtonSmallTemplate")
+        return loadHeight, showHeight
+    "#,
+        )
+        .unwrap();
+    assert_eq!(heights, (28.0, 28.0));
+}
+
 /// The three-slice template should end up with Left/Right/Center atlases set
 /// after the real InitButton + UpdateButton lifecycle runs.
 #[test]

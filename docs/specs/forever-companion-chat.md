@@ -22,6 +22,6 @@
 
 ## Proof
 
-- `forever_visible_ui_16::original_named_companion_slash_summons_two_pets`: tests the original Enter callback and journal caption for Mechanical Squirrel and Phoenix Hatchling.
+- `forever_visible_ui_16::original_named_companion_slash_summons_two_pets`: tests the original Enter callback and journal caption for Mechanical Squirrel and Sprite Darter Hatchling.
 - `forever_visible_ui_16::original_companion_row_and_icon_insert_distinct_links`: shifts the original row and icon for two owned companions; verifies the actual edit-box hyperlinks resolve to their species and display names.
 - `forever_visible_ui_16::original_random_companion_slash_selects_owned_and_favorite_pets`: submits both original aliases with two singleton ownership fixtures and two different favorite inputs; verifies the selected GUID and caption.

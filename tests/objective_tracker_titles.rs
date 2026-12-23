@@ -66,12 +66,13 @@ fn quest_objective_tracker_populates_titles_via_normal_async_load_path() {
         })
         .unwrap();
 
-    // VERIFIED: Camelot prefixes each quest title with its difficulty level.
+    // VERIFIED: Camelot prefixes each quest title with its difficulty level and
+    // colors it, because Forever defaults showQuestDifficultyColor to 1.
     // Retail seeds two ordinary quests; the Wrath watch fixture supplies Supply Run too.
     let expected = if cfg!(feature = "client-wrath") {
         "Defending the Gates|Supply Run|The Lost Expedition"
     } else if cfg!(feature = "client-wowforever") {
-        "[80] Defending the Gates|[80] The Lost Expedition"
+        "|cffff1919[80] Defending the Gates|r||cffff1919[80] The Lost Expedition|r"
     } else {
         "Defending the Gates|The Lost Expedition"
     };

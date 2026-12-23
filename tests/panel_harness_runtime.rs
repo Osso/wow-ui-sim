@@ -222,13 +222,29 @@ fn pet_collection_consumer_uses_profile_selected_surface() {
     .expect("Retail pet collection consumer should follow supplied UI access");
 }
 
+/// Blizzard_GroupFinder.toc excludes camelot, so AJ_DUNGEON_ACTION has no LFD consumer.
+fn assert_forever_excludes_group_finder() {
+    let addons = wow_ui_sim::loader::discover_blizzard_addons_for_screen(
+        &blizzard_ui_dir(),
+        ScreenKind::Game,
+    );
+    assert!(addons.iter().any(|(name, _)| name == "Blizzard_UIParent"));
+    assert!(
+        !addons
+            .iter()
+            .any(|(name, _)| name == "Blizzard_GroupFinder")
+    );
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn achievement_microbutton_uses_supplied_ui_access() {
     let env = load_achievement_ui_consumer();
     env.exec(
         r#"
-        A_Admin.SetAchievementEarned(6, true)
+        -- The consumer env earned achievement 6 before load. On Forever a new
+        -- ACHIEVEMENT_EARNED makes AlertFrames.lua:543 load the panel itself.
+        assert(HasCompletedAnyAchievement())
         assert(CanShowAchievementUI())
         A_Admin.SetCanShowAchievementUI(false)
         AchievementMicroButton:Click()
@@ -867,6 +883,10 @@ fn encounter_toggle_loads_and_shows_frame() {
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
+    if cfg!(feature = "client-wowforever") {
+        assert_forever_excludes_group_finder();
+        return;
+    }
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];

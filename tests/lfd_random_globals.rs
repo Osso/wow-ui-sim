@@ -296,7 +296,7 @@ fn is_lfg_dungeon_joinable_unknown_id() {
 #[test]
 fn get_lfg_dungeon_num_encounters() {
     let env = env();
-    if cfg!(feature = "client-retail") {
+    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
         use wow_ui_sim::lua_api::state::LfgProposalEncounter;
         env.state().borrow_mut().lfg_proposal_encounters.insert(1203, vec![LfgProposalEncounter {
             name: "Supplied encounter".into(), killed: false,

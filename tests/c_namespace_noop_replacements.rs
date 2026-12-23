@@ -1892,8 +1892,9 @@ mod forever_combat_namespace {
         A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 1}, {"SPELL_HEAL", 2}})
         assert(CombatLogGetNumEntries() == 2 and CombatLogShowCurrentEntry() == true)
         assert(CombatLogGetRetentionTime() == C_CombatLog.GetEntryRetentionTime())
-        assert(CombatLog_Object_IsA(0x21, 0x01) == true)
-        assert(CombatLog_Object_IsA(0x20, 0x01) == false)
+        -- 4775d5b6ba: a match needs a shared bit in each of the four flag groups.
+        assert(CombatLog_Object_IsA(0x0511, 0x0511) == true)
+        assert(CombatLog_Object_IsA(0x0511, 0x0512) == false)
     "#;
 
     #[test]
