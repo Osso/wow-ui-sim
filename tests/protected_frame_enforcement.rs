@@ -409,7 +409,10 @@ fn test_insecure_combat_blocks_protected_anchor_offset_mutations() {
         )
         .unwrap();
     assert_eq!(offsets, "10,-10|20,5|3,4|30,40");
-    assert_eq!(blocked, "ProtectedOffsetFrame:AdjustPointsOffset()|ProtectedOffsetFrame:SetPointsOffset()|AnchoredOffsetFrame:AdjustPointsOffset()|AnchoredOffsetFrame:SetPointsOffset()");
+    assert_eq!(
+        blocked,
+        "ProtectedOffsetFrame:AdjustPointsOffset()|ProtectedOffsetFrame:SetPointsOffset()|AnchoredOffsetFrame:AdjustPointsOffset()|AnchoredOffsetFrame:SetPointsOffset()"
+    );
 }
 
 #[test]
