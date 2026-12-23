@@ -1230,6 +1230,9 @@ pub struct SimState {
     pub global_publications: HashSet<(u16, String)>,
     pub secure_global_publications: HashSet<(u16, String)>,
     pub pending_nested_addon_diagnostics: HashMap<u16, LoadDiagnostics>,
+    /// Callback errors the client reports only as `LUA_WARNING`, with their
+    /// occurrence counts, in first-seen order. `lua-errors` lists them.
+    pub lua_warnings: Vec<(String, usize)>,
     pub(crate) pending_warnings: Vec<String>,
     pub(crate) warning_operations: Vec<Vec<String>>,
     pub(crate) xml_intrinsics: HashMap<String, crate::xml::XmlIntrinsic>,

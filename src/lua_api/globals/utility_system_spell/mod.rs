@@ -15,8 +15,8 @@ mod table_util;
 
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
-    call_error_handler_raw_state, call_error_handler_state, protected_call_state, registry_value,
-    set_registry_value,
+    call_error_handler_raw_state, call_error_handler_state, call_reporting_before_unwind,
+    protected_call_state, registry_value, set_registry_value,
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
@@ -552,7 +552,8 @@ fn install_xpcall(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::set_global_val(lua, "xpcall", wrapper)
 }
 
-/// securecall(name_or_func, ...) — call a function by name in a secure context.
+/// securecall(name_or_func, ...) — call a function, or a global by name, with
+/// the caller taint cleared (simulator policy, AGENTS.md "Taint System").
 pub fn securecall(state: &mut LuaState) -> LuaResult<u32> {
     let target = stack_val(state, 1);
     let func = resolve_securecall_function(state);
@@ -565,13 +566,28 @@ pub fn securecall(state: &mut LuaState) -> LuaResult<u32> {
             "attempt to call a nil value"
         };
         call_error_handler_raw_state(state, message);
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     }
 
     let args = collect_securecall_args(state);
-    let results = call_function_with_secure_taint(state, func, &args);
-    push_securecall_results(state, &args, results)
+    Ok(call_with_secure_taint(state, func, &args))
+}
+
+/// securecallfunction(func, ...). Clients with secret values keep the caller
+/// taint (WM61 S2); the others clear it, as securecall does.
+pub fn securecallfunction(state: &mut LuaState) -> LuaResult<u32> {
+    let func = stack_val(state, 1);
+    if state.base >= state.top || func == Val::Nil {
+        call_error_handler_raw_state(state, "attempt to call a nil value");
+        return Ok(0);
+    }
+
+    let args = collect_securecall_args(state);
+    if crate::client_profile::ACTIVE.uses_secret_values() {
+        Ok(call_and_report(state, func, &args))
+    } else {
+        Ok(call_with_secure_taint(state, func, &args))
+    }
 }
 
 fn resolve_securecall_function(state: &mut LuaState) -> Val {
@@ -595,41 +611,22 @@ fn collect_securecall_args(state: &LuaState) -> Vec<Val> {
         .collect()
 }
 
-fn call_function_with_secure_taint(
-    state: &mut LuaState,
-    func: Val,
-    args: &[Val],
-) -> Result<Vec<Val>, Val> {
+pub(crate) fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
     let saved_taints = clear_securecall_taint(state);
-    let results = protected_call_state(state, func, args);
+    let count = call_and_report(state, func, args);
     restore_securecall_taint(state, saved_taints);
-    results
+    count
 }
 
-fn push_securecall_results(
-    state: &mut LuaState,
-    args: &[Val],
-    results: Result<Vec<Val>, Val>,
-) -> LuaResult<u32> {
-    match results {
-        Ok(results) if results.is_empty() => {
-            state.push(Val::Nil);
-            Ok(1)
-        }
-        Ok(results) => {
-            let count = results.len() as u32;
-            for value in results {
-                state.push(value);
-            }
-            Ok(count)
-        }
-        Err(error) => {
-            let message = securecall_error_message(state, args.first().copied(), error);
-            call_error_handler_raw_state(state, &message);
-            state.push(Val::Nil);
-            Ok(1)
-        }
-    }
+/// Request 97 Q2: the error handler runs before the unwind, the caller
+/// continues, and a failed call returns nothing. The results are left on the
+/// stack; their number is returned.
+fn call_and_report(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
+    let label = args.first().copied();
+    call_reporting_before_unwind(state, func, args, |state, error| {
+        let message = securecall_error_message(state, label, error);
+        call_error_handler_raw_state(state, &message);
+    })
 }
 
 pub(crate) fn securecall_error_message(state: &LuaState, frame: Option<Val>, error: Val) -> String {
@@ -822,7 +819,14 @@ fn register_system_tables(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "strsplit", strsplit)?;
     LuaApiMut::register_function(lua, "strjoin", strjoin)?;
-    Ok(())
+    register_secure_calls(lua)
+}
+
+/// Replaces rilua's `securecall` and its `securecallfunction` alias, which
+/// propagate errors.
+fn register_secure_calls(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "securecall", securecall)?;
+    LuaApiMut::register_function(lua, "securecallfunction", securecallfunction)
 }
 
 fn register_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -861,7 +865,7 @@ fn register_system_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "RegisterStaticConstants", register_static_constants)?;
     LuaApiMut::register_function(lua, "pcall", pcall)?;
     install_xpcall(lua)?;
-    LuaApiMut::register_function(lua, "securecall", securecall)?;
+    register_secure_calls(lua)?;
     LuaApiMut::register_function(lua, "seterrorhandler", seterrorhandler)?;
     // VERIFIED (BASELINE-39): the name is in the secure base. UNKNOWN (R88k.7): flags are unproved. Evidence: pr46-49-decomp-answers.md, sections R88k.7.
     crate::lua_api::globals::security::register_unknown_allowlist_function(
@@ -900,11 +904,8 @@ mod tests {
                 .expect("failing function should load")[0];
         lua.state_mut().call_stack[0].taint = Some("SecureProbe".to_string());
 
-        let error = call_function_with_secure_taint(lua.state_mut(), failing, &[])
-            .expect_err("genuine Lua failure should be returned");
-        let message = crate::lua_api::methods::val_to_string(lua.state(), error)
-            .expect("Lua failure should carry its string value");
-        assert!(message.contains("genuine secure failure"), "{message}");
+        let count = call_with_secure_taint(lua.state_mut(), failing, &[]);
+        assert_eq!(count, 0, "a failed secure call returns nothing");
         assert_eq!(
             lua.state().call_stack[0].taint.as_deref(),
             Some("SecureProbe"),

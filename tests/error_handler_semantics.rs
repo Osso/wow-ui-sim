@@ -107,6 +107,7 @@ fn securecallmethod_uses_raw_lookup_and_reports_raw_failures() {
         local first, second = securecallmethod(add, 'run', 3, 5)
         assert(first == 8 and second == 'done')
         assert(#packed(securecallmethod, { run = function() end }, 'run') == 1)
+        assert(select('#', securecallmethod(failing, 'run')) == 0, 'no values after an error')
         "#,
     )
     .unwrap();

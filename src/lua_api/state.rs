@@ -994,6 +994,7 @@ macro_rules! build_empty_sim_state {
             global_publications: HashSet::new(),
             secure_global_publications: HashSet::new(),
             pending_nested_addon_diagnostics: HashMap::new(),
+            lua_warnings: Vec::new(),
             pending_warnings: Vec::new(),
             warning_operations: Vec::new(),
             xml_intrinsics: HashMap::new(),

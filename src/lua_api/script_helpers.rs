@@ -873,27 +873,21 @@ fn augment_error_with_traceback(state: &mut LuaState, error_msg: &str) -> String
     if error_msg.contains("stack traceback:") {
         return error_msg.to_string();
     }
-
-    let Ok(func) = state.load("return debug and debug.traceback and debug.traceback() or ''")
-    else {
-        return error_msg.to_string();
-    };
-    let Ok(results) = protected_call_state(state, Val::Function(func.gc_ref()), &[]) else {
-        return error_msg.to_string();
-    };
-    let Some(traceback) = results
-        .into_iter()
-        .next()
-        .and_then(|value| val_to_string(state, value))
-    else {
-        return error_msg.to_string();
-    };
-    let traceback = traceback.trim();
-    if traceback.is_empty() {
-        return error_msg.to_string();
+    match current_traceback(state) {
+        Some(traceback) => format!("{error_msg}\n{traceback}"),
+        None => error_msg.to_string(),
     }
+}
 
-    format!("{error_msg}\n{traceback}")
+/// `debug.traceback()` of the running Lua stack.
+pub(crate) fn current_traceback(state: &mut LuaState) -> Option<String> {
+    let func = state
+        .load("return debug and debug.traceback and debug.traceback() or ''")
+        .ok()?;
+    let results = protected_call_state(state, Val::Function(func.gc_ref()), &[]).ok()?;
+    let traceback = val_to_string(state, results.into_iter().next()?)?;
+    let traceback = traceback.trim();
+    (!traceback.is_empty()).then(|| traceback.to_string())
 }
 
 pub fn protected_call_state(
@@ -941,6 +935,43 @@ fn protected_call_state_with_policy(
             Err(error_val)
         }
     }
+}
+
+/// Call `func` protected. `report` runs before the unwind, as `xpcall` runs its
+/// handler, so the failing frames are on the stack for it. Returns the number of
+/// results left on top of the stack: all of them, or none after an error.
+pub(crate) fn call_reporting_before_unwind(
+    state: &mut LuaState,
+    func: Val,
+    args: &[Val],
+    report: impl FnOnce(&mut LuaState, Val),
+) -> u32 {
+    let call_base = state.top;
+    let saved_ci = state.ci;
+    let saved_n_ccalls = state.n_ccalls;
+    let saved_call_depth = state.call_depth;
+
+    prepare_protected_call_stack(state, call_base, func, args);
+    let Err(err) = state.call_function(call_base, LUA_MULTRET) else {
+        return (state.top - call_base) as u32;
+    };
+
+    let error = state.error_object.take().unwrap_or_else(|| {
+        let text = state.gc.intern_string(err.to_string().as_bytes());
+        Val::Str(text)
+    });
+    state.close_upvalues(call_base);
+    report(state, error);
+    recover_call_state(
+        state,
+        saved_ci,
+        saved_n_ccalls,
+        saved_call_depth,
+        call_base,
+        err,
+    );
+    state.top = call_base;
+    0
 }
 
 fn prepare_protected_call_stack(state: &mut LuaState, call_base: usize, func: Val, args: &[Val]) {

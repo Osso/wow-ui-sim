@@ -95,7 +95,7 @@ Each script entry stores the source that was current at its installation, and `s
 
 ### Retail `hooksecurefunc` dispatcher
 
-**VERIFIED (simulator source):** Retail post-load restoration reruns `init_shared_bootstrap` after `securecallfunction_source` is installed. That override invokes the callee without clearing caller taint, while the modeled `securecall` clears and restores active-frame taint. The hook adapter must create its simulator-owned dispatcher through `securecall`, not `securecallfunction`.
+**VERIFIED (simulator source):** Retail post-load restoration reruns `init_shared_bootstrap` after `securecallfunction` is installed. It invokes the callee without clearing caller taint, while the modeled `securecall` clears and restores active-frame taint. The hook adapter must create its simulator-owned dispatcher through `securecall`, not `securecallfunction`.
 
 **VERIFIED (Retail full-addon trace):** the BetterBlizzFrames and Blizzard AuraContainer caller frames were secure; only the simulator dispatcher from EllesmereUI's `SetTexture` hook was tainted between `AuraContainerUtil.lua:284` and the secure `SetTexture` call. This caused the secret-string rejection. **VERIFIED (Retail tests):** the prefork full-UI two-addon hook regression passes with the `securecall` factory, and the direct tainted secret-string test still rejects the same input.
 

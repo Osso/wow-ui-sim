@@ -15,7 +15,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             | ClientProfile::Mists
             | ClientProfile::WowForever
     );
-    if !consumer_profile && !squelch_profile {
+    // Classic SettingsDefinitions_Frame/Social.lua:34 calls IsMuted.
+    let classic_profile = cfg!(classic_client_api);
+    if !consumer_profile && !squelch_profile && !classic_profile {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_SocialRestrictions")?;
@@ -26,9 +28,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if squelch_profile {
         table_set_rust_fn_static(state, namespace, "IsSquelched", is_squelched)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if consumer_profile {
-        table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
+    if classic_profile {
+        table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
     }
     Ok(())
 }
@@ -49,6 +50,8 @@ fn register_consumer_queries(
         is_age_verification_restricted,
     )?;
     table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
     register_social_dialog_actions(state, namespace)
 }
 

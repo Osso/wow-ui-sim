@@ -216,8 +216,11 @@ fn register_club_privilege_methods(state: &mut LuaState, table_ref: GcRef<Table>
     )?;
     table_set_rust_fn_static(state, table_ref, "GetClubLimits", c_club_get_club_limits)?;
     table_set_rust_fn_static(state, table_ref, "IsEnabled", c_club_is_enabled)?;
-    if ACTIVE.shares_retail_12_api() {
+    // Classic Communities calls IsAccountMuted too.
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(state, table_ref, "IsAccountMuted", c_club_is_account_muted)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -276,6 +279,12 @@ fn register_club_stream_focus_methods(
             set_auto_advance_stream_view_marker,
         )?;
         register_club_presence_methods(state, table_ref)?;
+    }
+    // Classic CommunitiesFrame.lua calls these two.
+    if cfg!(classic_client_api) {
+        table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
+        let clear = clear_presence_subscription;
+        table_set_rust_fn_static(state, table_ref, "ClearClubPresenceSubscription", clear)?;
     }
     Ok(())
 }
