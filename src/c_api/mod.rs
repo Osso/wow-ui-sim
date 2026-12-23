@@ -678,7 +678,7 @@ pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
 pub(crate) mod c_timerunning_ui;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 pub(crate) mod c_toy_box_filters;
 pub mod c_toy_box_info;
 #[cfg(any(

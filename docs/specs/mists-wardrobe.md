@@ -36,6 +36,10 @@ The Appearances tab of the Mists collections journal shows 5.5.4 items and sets 
 - [ ] No weapon illusions are supplied, so the enchant slots are empty.
 - [ ] Weapon types are not restricted to the weapon skills of the class.
 
+## Related tabs
+
+The toy and heirloom tabs use the shared filter models: [toy filters](toy-box-filtering.md), [heirloom filters](heirloom-filters.md).
+
 ## Out of scope
 
 - 3D item previews.

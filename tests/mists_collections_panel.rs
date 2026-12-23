@@ -274,6 +274,69 @@ fn mists_collections_summon_pets_and_pick_up_a_mount() {
     assert_no_lua_errors(&stdout, &stderr);
 }
 
+/// The boxes send `OnTextChanged` with the next update, so the script calls the
+/// panel's handler itself after it types the text.
+#[test]
+fn mists_collections_search_and_filter_toys_and_heirlooms() {
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
+            "--no-saved-vars",
+            "--exec-lua",
+            r#"
+            local function search(box, text)
+                box:SetText(text)
+                box:GetScript("OnTextChanged")(box, false)
+            end
+            local function openTab(tab)
+                CollectionsJournal_SetTab(CollectionsJournal, tab)
+                CollectionsJournal_UpdateSelectedTab(CollectionsJournal)
+            end
+
+            ToggleCollectionsJournal()
+            openTab(3)
+            local first, second = ToyBox.iconsFrame.spellButton1, ToyBox.iconsFrame.spellButton2
+            local allToys = C_ToyBox.GetNumFilteredToys()
+            search(ToyBox.searchBox, "Transmorpher")
+            assert(C_ToyBox.GetNumFilteredToys() == 1, "the toy search finds one toy")
+            assert(first.itemID == 166779 and not second:IsShown(), "the page shows the found toy")
+            first:GetScript("OnDragStart")(first)
+            local kind, itemID = GetCursorInfo()
+            assert(kind == "item" and itemID == 166779, "a drag puts the toy on the cursor")
+            ClearCursor()
+            search(ToyBox.searchBox, "")
+            assert(C_ToyBox.GetNumFilteredToys() == allToys, "an empty search shows all toys")
+            C_ToyBox.SetCollectedShown(false)
+            assert(first.itemID == 211946 and not second:IsShown(), "only the missing toy is left")
+            C_ToyBox.SetCollectedShown(true)
+
+            openTab(4)
+            local journal = HeirloomsJournal
+            journal:SetClassAndSpecFilters(0, 0)
+            local allHeirlooms = journal.numPossibleHeirlooms
+            assert(allHeirlooms > 1, "the journal lists heirlooms")
+            search(journal.SearchBox, "helm of valor")
+            assert(journal.numPossibleHeirlooms == 1, "the heirloom search finds one item")
+            search(journal.SearchBox, "")
+            assert(journal.numPossibleHeirlooms == allHeirlooms, "an empty search shows all heirlooms")
+            journal:SetCollectedHeirloomFilter(false)
+            journal:FullRefreshIfVisible()
+            assert(journal.numPossibleHeirlooms == 0, "the collected heirlooms are hidden")
+            "#,
+            "lua-errors",
+        ]),
+    )
+    .expect("failed to run wow-sim");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    assert_no_lua_errors(&stdout, &stderr);
+}
+
 /// The `lua-errors` command writes the authoritative JSON array on stdout and
 /// always writes a summary banner to stderr, whose `Lua errors: N unique` line
 /// contains the `Lua error` substring. Judge the array and the exit status
