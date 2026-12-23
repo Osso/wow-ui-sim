@@ -1460,7 +1460,8 @@ for index, key in ipairs(overlayKeys) do
 end
 local function assertOverlayAlpha(expected, state)
     for index = 1, #overlayKeys do
-        assert(math.abs(frame.BGTex[index]:GetAlpha() - expected) < 0.001, state .. " overlay alpha at " .. index)
+        -- Texture alpha is stored as one byte (docs/specs/texture-scalar-alpha.md).
+        assert(math.abs(frame.BGTex[index]:GetAlpha() - expected) <= 0.5 / 255 + 1e-6, state .. " overlay alpha at " .. index)
     end
 end
 race:SetCharacterClass(1)
