@@ -2403,17 +2403,17 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/template_chain.rs",
-          "summary": "Options-only template application reapplies explicit flags before template OnLoad using the existing runtime template chain."
+          "summary": "Template application sets `forbidden` before the template loader effects and applies `hidden` after all templates and before the frame OnLoad."
         },
         {
           "kind": "test",
@@ -2427,32 +2427,32 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_explicit_flags_override_template_visibility",
-          "summary": "Focused PTR proof `create_frame_options_explicit_flags_override_template_visibility` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_false_leaves_visibility_to_the_template",
+          "summary": "Focused proof: `hidden=false` and an omitted `hidden` leave the visibility to the templates, with the exact OnLoad/OnShow order."
+        },
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_true_hides_the_children_of_a_shown_template",
+          "summary": "Focused proof: any truthy `hidden` hides the frame after all templates; children of a shown template get OnLoad, OnShow and OnHide before the frame OnLoad."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_rejects_malformed_fields_before_creation",
           "summary": "Focused PTR proof `create_frame_options_rejects_malformed_fields_before_creation` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
         "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
         "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_explicit_flags_override_template_visibility",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_rejects_malformed_fields_before_creation",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_false_leaves_visibility_to_the_template",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_true_hides_the_children_of_a_shown_template",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_rejects_malformed_fields_before_creation"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.forbidden",
@@ -2471,38 +2471,32 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/template_chain.rs",
-          "summary": "Options-only template application reapplies explicit flags before template OnLoad using the existing runtime template chain."
+          "summary": "Template application sets `forbidden` before the template loader effects and applies `hidden` after all templates and before the frame OnLoad."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle",
           "summary": "Focused PTR proof `create_frame_options_template_order_and_lifecycle` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.frameType",
@@ -2521,33 +2515,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
           "summary": "Focused PTR proof `create_frame_options_identity_and_types` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.hidden",
@@ -2566,38 +2554,38 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/template_chain.rs",
-          "summary": "Options-only template application reapplies explicit flags before template OnLoad using the existing runtime template chain."
+          "summary": "Template application sets `forbidden` before the template loader effects and applies `hidden` after all templates and before the frame OnLoad."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_explicit_flags_override_template_visibility",
-          "summary": "Focused PTR proof `create_frame_options_explicit_flags_override_template_visibility` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_false_leaves_visibility_to_the_template",
+          "summary": "Focused proof: `hidden=false` and an omitted `hidden` leave the visibility to the templates, with the exact OnLoad/OnShow order."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_true_hides_the_children_of_a_shown_template",
+          "summary": "Focused proof: any truthy `hidden` hides the frame after all templates; children of a shown template get OnLoad, OnShow and OnHide before the frame OnLoad."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_explicit_flags_override_template_visibility",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_false_leaves_visibility_to_the_template",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_true_hides_the_children_of_a_shown_template"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.id",
@@ -2616,33 +2604,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
           "summary": "Focused PTR proof `create_frame_options_identity_and_types` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.inherits",
@@ -2661,38 +2643,32 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/template_chain.rs",
-          "summary": "Options-only template application reapplies explicit flags before template OnLoad using the existing runtime template chain."
+          "summary": "Template application sets `forbidden` before the template loader effects and applies `hidden` after all templates and before the frame OnLoad."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle",
           "summary": "Focused PTR proof `create_frame_options_template_order_and_lifecycle` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.name",
@@ -2711,33 +2687,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
           "summary": "Focused PTR proof `create_frame_options_identity_and_types` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameOptions.parent",
@@ -2756,33 +2726,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
           "summary": "Focused PTR proof `create_frame_options_identity_and_types` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateFrameWithOptions",
@@ -2801,17 +2765,17 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/options.rs",
-          "summary": "PTR-gated adapter decodes the documented structured fields and applies explicit simulator validation/default choices before shared frame allocation."
+          "summary": "Adapter for Retail 12.1.5, PTR and Forever decodes the documented structured fields and applies simulator validation choices before shared frame allocation."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/mod.rs",
-          "summary": "Shared allocator applies options flags, template handlers, and initial show dispatch using documented simulator lifecycle assumptions."
+          "summary": "Registers CreateFrameWithOptions only for retail-12-1-5 and Forever; the shared allocator applies template handlers and the initial show dispatch."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/create_frame/template_chain.rs",
-          "summary": "Options-only template application reapplies explicit flags before template OnLoad using the existing runtime template chain."
+          "summary": "Template application sets `forbidden` before the template loader effects and applies `hidden` after all templates and before the frame OnLoad."
         },
         {
           "kind": "test",
@@ -2825,32 +2789,32 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_explicit_flags_override_template_visibility",
-          "summary": "Focused PTR proof `create_frame_options_explicit_flags_override_template_visibility` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_false_leaves_visibility_to_the_template",
+          "summary": "Focused proof: `hidden=false` and an omitted `hidden` leave the visibility to the templates, with the exact OnLoad/OnShow order."
+        },
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_true_hides_the_children_of_a_shown_template",
+          "summary": "Focused proof: any truthy `hidden` hides the frame after all templates; children of a shown template get OnLoad, OnShow and OnHide before the frame OnLoad."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_rejects_malformed_fields_before_creation",
           "summary": "Focused PTR proof `create_frame_options_rejects_malformed_fields_before_creation` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api",
-          "summary": "Focused earlier-retail proof `create_frame_options_preserves_retail_absence_and_positional_api` covers this adapter surface. Proof commit e6712ab29; lifecycle and validation assertions are simulator assumptions explicitly documented in docs/specs/create-frame-with-options.md."
         }
       ],
       "tests": [
         "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_identity_and_types",
         "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_template_order_and_lifecycle",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_explicit_flags_override_template_visibility",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_rejects_malformed_fields_before_creation",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_preserves_retail_absence_and_positional_api"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_false_leaves_visibility_to_the_template",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_hidden_true_hides_the_children_of_a_shown_template",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs::create_frame_options_rejects_malformed_fields_before_creation"
       ],
       "assertions": [],
-      "commit": "e6712ab29",
+      "commit": "48ee1c61df7a4910a33b9aae00e652fa18f673dd",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Focused PTR and earlier-retail proof establishes only the PTR-only CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, simulator lifecycle/visibility choices, and profile absence. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
+      "notes": "Focused proof on retail-12-1-5 profiles establishes only the CreateFrameWithOptions adapter: structured frame creation reuses simulator positional allocation, declared fields, ordered template application, and the lifecycle/visibility order in docs/specs/create-frame-with-options.md. Absence on earlier Retail has no focused test and is not claimed. Validation and lifecycle choices are documented simulator assumptions, not native evidence. CreateFrameOptions is an argument structure, not a Lua global. Native coercion/error text, unknown keys, reentrancy, global enumeration, secret, taint, protected, forbidden-aspect, security, and native-edge behavior remain unclaimed."
     },
     {
       "id": "added:CreateRegionParams",
@@ -8460,30 +8424,29 @@
         },
         {
           "kind": "source",
-          "reference": "git:ec51f3a7e07c85b14db7acf79c6309373ea3dc9d:src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs",
-          "summary": "PTR-only temporary bootstrap defines the explicit mock getter: each call constructs a new table with the four documented fields set to numeric zero; comments explicitly exclude native limits, disabled semantics, and enforcement.",
-          "source_hash": "2166fdfc94e3405e8333ed98aa80efd9af36e7524afe3111ac30b5d99f42cb95"
+          "reference": "src/lua_api/globals/real/script_bucket_limits.rs",
+          "summary": "Rust getter builds a new table with the four documented fields from the CVar storage."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
+          "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
         "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
       ],
       "assertions": [],
-      "commit": "6a6244864",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded mock-output proof only: PTR publishes GetScriptBucketThrottleLimits and earlier retail omits it; each call returns one fresh table with exactly four numeric zero fields. Zero is a placeholder, not a native limit or disabled-mode semantic. Native limit values, normal/restricted selection, accounting, enforcement, and any setter are unclaimed."
+      "notes": "Bounded proof only: each call returns one fresh table with exactly the four documented numeric fields, read from the CVar storage; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:LuaLocaleContext",
@@ -9811,30 +9774,29 @@
         },
         {
           "kind": "source",
-          "reference": "git:ec51f3a7e07c85b14db7acf79c6309373ea3dc9d:src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs",
-          "summary": "PTR-only temporary bootstrap defines the explicit mock getter: each call constructs a new table with the four documented fields set to numeric zero; comments explicitly exclude native limits, disabled semantics, and enforcement.",
-          "source_hash": "2166fdfc94e3405e8333ed98aa80efd9af36e7524afe3111ac30b5d99f42cb95"
+          "reference": "src/lua_api/globals/real/script_bucket_limits.rs",
+          "summary": "Rust getter builds a new table with the four documented fields from the CVar storage."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
+          "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
         "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
       ],
       "assertions": [],
-      "commit": "6a6244864",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded mock-output proof only: the returned ScriptBucketThrottleLimits-shaped table is fresh per call and contains exactly the four documented numeric-zero fields on PTR; earlier retail omits the getter. Zeros are placeholders, not native limits or disabled-mode semantics. Native values, normal/restricted selection, accounting, enforcement, and setters are unclaimed."
+      "notes": "Bounded proof only: each call returns one fresh table with exactly the four documented numeric fields, read from the CVar storage; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsBurstNormal",
@@ -9852,30 +9814,29 @@
         },
         {
           "kind": "source",
-          "reference": "git:ec51f3a7e07c85b14db7acf79c6309373ea3dc9d:src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs",
-          "summary": "PTR-only temporary bootstrap defines the explicit mock getter: each call constructs a new table with the four documented fields set to numeric zero; comments explicitly exclude native limits, disabled semantics, and enforcement.",
-          "source_hash": "2166fdfc94e3405e8333ed98aa80efd9af36e7524afe3111ac30b5d99f42cb95"
+          "reference": "src/lua_api/globals/real/script_bucket_limits.rs",
+          "summary": "Rust getter builds a new table with the four documented fields from the CVar storage."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
+          "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
         "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
       ],
       "assertions": [],
-      "commit": "6a6244864",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded mock-output proof only: this documented field is present as numeric zero in each fresh PTR mock return table; earlier retail omits the getter. Zero is a placeholder, not a native limit or disabled-mode semantic. Native values, normal/restricted selection, accounting, enforcement, and setters are unclaimed."
+      "notes": "Bounded proof only: this field is 20000 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsBurstRestricted",
@@ -9893,30 +9854,29 @@
         },
         {
           "kind": "source",
-          "reference": "git:ec51f3a7e07c85b14db7acf79c6309373ea3dc9d:src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs",
-          "summary": "PTR-only temporary bootstrap defines the explicit mock getter: each call constructs a new table with the four documented fields set to numeric zero; comments explicitly exclude native limits, disabled semantics, and enforcement.",
-          "source_hash": "2166fdfc94e3405e8333ed98aa80efd9af36e7524afe3111ac30b5d99f42cb95"
+          "reference": "src/lua_api/globals/real/script_bucket_limits.rs",
+          "summary": "Rust getter builds a new table with the four documented fields from the CVar storage."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
+          "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
         "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
       ],
       "assertions": [],
-      "commit": "6a6244864",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded mock-output proof only: this documented field is present as numeric zero in each fresh PTR mock return table; earlier retail omits the getter. Zero is a placeholder, not a native limit or disabled-mode semantic. Native values, normal/restricted selection, accounting, enforcement, and setters are unclaimed."
+      "notes": "Bounded proof only: this field is 1000 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsPerSecondNormal",
@@ -9934,30 +9894,29 @@
         },
         {
           "kind": "source",
-          "reference": "git:ec51f3a7e07c85b14db7acf79c6309373ea3dc9d:src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs",
-          "summary": "PTR-only temporary bootstrap defines the explicit mock getter: each call constructs a new table with the four documented fields set to numeric zero; comments explicitly exclude native limits, disabled semantics, and enforcement.",
-          "source_hash": "2166fdfc94e3405e8333ed98aa80efd9af36e7524afe3111ac30b5d99f42cb95"
+          "reference": "src/lua_api/globals/real/script_bucket_limits.rs",
+          "summary": "Rust getter builds a new table with the four documented fields from the CVar storage."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
+          "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
         "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
       ],
       "assertions": [],
-      "commit": "6a6244864",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded mock-output proof only: this documented field is present as numeric zero in each fresh PTR mock return table; earlier retail omits the getter. Zero is a placeholder, not a native limit or disabled-mode semantic. Native values, normal/restricted selection, accounting, enforcement, and setters are unclaimed."
+      "notes": "Bounded proof only: this field is 800 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsPerSecondRestricted",
@@ -9975,30 +9934,29 @@
         },
         {
           "kind": "source",
-          "reference": "git:ec51f3a7e07c85b14db7acf79c6309373ea3dc9d:src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs",
-          "summary": "PTR-only temporary bootstrap defines the explicit mock getter: each call constructs a new table with the four documented fields set to numeric zero; comments explicitly exclude native limits, disabled semantics, and enforcement.",
-          "source_hash": "2166fdfc94e3405e8333ed98aa80efd9af36e7524afe3111ac30b5d99f42cb95"
+          "reference": "src/lua_api/globals/real/script_bucket_limits.rs",
+          "summary": "Rust getter builds a new table with the four documented fields from the CVar storage."
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
+          "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused PTR and earlier-retail tests recorded by 6a6244864 prove PTR publication, one return table, exactly four numeric-zero fields, fresh-table independence, and earlier-retail absence. This is mock-output proof only."
+          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_zero_tables",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
         "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
       ],
       "assertions": [],
-      "commit": "6a6244864",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded mock-output proof only: this documented field is present as numeric zero in each fresh PTR mock return table; earlier retail omits the getter. Zero is a placeholder, not a native limit or disabled-mode semantic. Native values, normal/restricted selection, accounting, enforcement, and setters are unclaimed."
+      "notes": "Bounded proof only: this field is 500 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:SecretWhenLuaTableHasSecretKeys",
@@ -19774,8 +19732,8 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs::table_create_requires_array_hint",
-          "summary": "Focused test proves table.create() raises when its required first hint is omitted. Proof commit f0ae4a96a: cargo test --lib --no-default-features --features gui,client-ptr patch_12_1_5_table_count_info -- --nocapture (4 passed, 0 failed); cargo test --lib --no-default-features --features gui,client-retail patch_12_1_5_table_count_info -- --nocapture (3 passed, 0 failed)."
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs::table_create_requires_the_array_hint",
+          "summary": "Focused test proves that table.create() raises the usage error when its required first hint is omitted or nil."
         },
         {
           "kind": "test",
@@ -19784,11 +19742,11 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs::table_create_requires_array_hint",
+        "src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs::table_create_requires_the_array_hint",
         "src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs::table_create_valid_hints_return_empty_tables"
       ],
       "assertions": [],
-      "commit": "f0ae4a96a",
+      "commit": "ae19e343de24967f253f74805f76174211214ac1",
       "approval_id": null,
       "scope_exception": null,
       "notes": "Proof rejects a missing required arraySizeHint and shows valid one- and two-hint calls return empty tables. Capacity observability, invalid numeric edge behavior, secret/taint semantics, and frozen-table APIs remain unclaimed."

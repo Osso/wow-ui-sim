@@ -89,27 +89,27 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the AbbreviateConfig table proxy, method dispatch, per-instance fields, and tostring/read-only behavior."
+          "reference": "src/c_api/abbreviated_number_formatter.rs",
+          "summary": "Rust model creates AbbreviateConfig userdata; each object owns its abbreviation rows, with getter/setter dispatch and receiver checks."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring."
+          "summary": "Focused userdata_proxy tests cover userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::abbreviate_config_is_table_with_methods",
+        "tests/userdata_proxy.rs::abbreviate_config_is_userdata_with_methods",
         "tests/userdata_proxy.rs::abbreviate_config_get_set_data_roundtrip",
         "tests/userdata_proxy.rs::abbreviate_config_per_instance_fields",
         "tests/userdata_proxy.rs::abbreviate_config_readonly_keys",
         "tests/userdata_proxy.rs::abbreviate_config_tostring"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
+      "notes": "Best-effort behavioral evidence covers userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
     },
     {
       "id": "added:AbbreviateConfig.GetAbbreviateNumberData",
@@ -127,27 +127,27 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides GetAbbreviateNumberData method dispatch and per-instance stored-data reads."
+          "reference": "src/c_api/abbreviated_number_formatter.rs",
+          "summary": "Rust model creates AbbreviateConfig userdata; each object owns its abbreviation rows, with getter/setter dispatch and receiver checks."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring."
+          "summary": "Focused userdata_proxy tests cover userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::abbreviate_config_is_table_with_methods",
+        "tests/userdata_proxy.rs::abbreviate_config_is_userdata_with_methods",
         "tests/userdata_proxy.rs::abbreviate_config_get_set_data_roundtrip",
         "tests/userdata_proxy.rs::abbreviate_config_per_instance_fields",
         "tests/userdata_proxy.rs::abbreviate_config_readonly_keys",
         "tests/userdata_proxy.rs::abbreviate_config_tostring"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
+      "notes": "Best-effort behavioral evidence covers userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
     },
     {
       "id": "added:AbbreviateConfig.SetAbbreviateNumberData",
@@ -165,27 +165,27 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides SetAbbreviateNumberData method dispatch and per-instance stored-data writes."
+          "reference": "src/c_api/abbreviated_number_formatter.rs",
+          "summary": "Rust model creates AbbreviateConfig userdata; each object owns its abbreviation rows, with getter/setter dispatch and receiver checks."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring."
+          "summary": "Focused userdata_proxy tests cover userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::abbreviate_config_is_table_with_methods",
+        "tests/userdata_proxy.rs::abbreviate_config_is_userdata_with_methods",
         "tests/userdata_proxy.rs::abbreviate_config_get_set_data_roundtrip",
         "tests/userdata_proxy.rs::abbreviate_config_per_instance_fields",
         "tests/userdata_proxy.rs::abbreviate_config_readonly_keys",
         "tests/userdata_proxy.rs::abbreviate_config_tostring"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
+      "notes": "Best-effort behavioral evidence covers userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
     },
     {
       "id": "added:AbbreviateLargeNumbers",
@@ -8575,19 +8575,19 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object.rs",
-          "summary": "Current Rust registration creates a table-backed LuaDurationObject with shared methods and an instance ID."
+          "summary": "Current Rust registration creates a LuaDurationObject userdata with shared methods and private per-object timing."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy coverage verifies the factory result is a table exposing duration methods."
+          "summary": "Focused userdata_proxy coverage verifies the factory result is a userdata exposing duration methods."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::duration_object_is_table_with_methods"
+        "tests/userdata_proxy.rs::duration_object_is_userdata_with_methods"
       ],
       "assertions": [],
-      "commit": "35e39a58f",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
       "notes": "Best-effort behavioral evidence covers factory return shape and LuaDurationObject method exposure; full time, secret, and curve semantics are not established."
@@ -16548,29 +16548,24 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/globals/faction_probes.rs",
-          "summary": "Explicit Rust implementation reads faction_paragon state and returns true only for a registered faction not gated by too_low_level_for_paragon; missing or invalid IDs return false."
-        },
-        {
-          "kind": "source",
-          "reference": "src/lua_api/state/support_types.rs",
-          "summary": "FactionParagonInfo provides the modeled too_low_level_for_paragon state used by the API."
+          "reference": "src/c_api/c_reputation.rs",
+          "summary": "On Retail the function returns true only for a faction ID in the supplied player-qualification set; missing or unqualified IDs return false."
         },
         {
           "kind": "test",
           "reference": "tests/c_reputation_paragon.rs",
-          "summary": "Focused tests prove registered eligible true, registered level-gated false, unregistered false, and Blizzard-style paragon reward-bar branching."
+          "summary": "Focused tests prove a qualified faction true, a listed faction without qualification false, an unregistered faction false, and Blizzard-style paragon reward-bar branching."
         }
       ],
       "tests": [
-        "tests/c_reputation_paragon.rs::is_faction_paragon_for_current_player_requires_eligible_level",
+        "tests/c_reputation_paragon.rs::is_faction_paragon_for_current_player_uses_qualification",
         "tests/c_reputation_paragon.rs::is_faction_paragon_for_current_player_is_false_when_unregistered"
       ],
       "assertions": [],
-      "commit": "de0307f7da450f7d37bcaed9de18e0f0326a5534",
+      "commit": "1776d1e401b54403a529f618a26e27afe72ae12f",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers modeled faction-paragon eligibility: registered eligible factions return true, level-gated and missing factions return false. Live service population, state refresh, events, persistence, malformed argument handling, and lifecycle semantics are not claimed."
+      "notes": "Best-effort behavioral evidence covers modeled faction-paragon qualification: factions in the supplied qualification set return true, other and missing factions return false. Live service population, state refresh, events, persistence, malformed argument handling, and lifecycle semantics are not claimed."
     },
     {
       "id": "added:C_RestrictedActions.CheckAllowProtectedFunctions",
@@ -28794,27 +28789,27 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the CreateAbbreviateConfig factory and AbbreviateConfig table proxy with method dispatch, per-instance fields, and tostring/read-only behavior."
+          "reference": "src/c_api/abbreviated_number_formatter.rs",
+          "summary": "Rust model creates AbbreviateConfig userdata; each object owns its abbreviation rows, with getter/setter dispatch and receiver checks."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover table/method shape, round-trip storage, per-instance isolation, read-only keys, and tostring."
+          "summary": "Focused userdata_proxy tests cover userdata/method shape, round-trip storage, per-instance isolation, read-only method keys, and tostring."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::abbreviate_config_is_table_with_methods",
+        "tests/userdata_proxy.rs::abbreviate_config_is_userdata_with_methods",
         "tests/userdata_proxy.rs::abbreviate_config_get_set_data_roundtrip",
         "tests/userdata_proxy.rs::abbreviate_config_per_instance_fields",
         "tests/userdata_proxy.rs::abbreviate_config_readonly_keys",
         "tests/userdata_proxy.rs::abbreviate_config_tostring"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers factory/table proxy behavior, method dispatch, round-trip storage, per-instance isolation, read-only keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
+      "notes": "Best-effort behavioral evidence covers factory and userdata behavior, method dispatch, round-trip storage, per-instance isolation, read-only method keys, and tostring; exact arrayof NumberAbbrevData structure fidelity is not established."
     },
     {
       "id": "added:CreateUnitHealPredictionCalculator",
@@ -28832,8 +28827,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -28843,7 +28838,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -28852,17 +28847,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "659260604",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:CriteriaRequiredValue",
@@ -81797,25 +81792,25 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object.rs",
-          "summary": "Current Rust implementation provides a table proxy with shared methods, per-instance fields, and tostring formatting."
+          "summary": "Current Rust implementation provides a userdata with shared methods, per-instance fields, and tostring formatting."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy coverage verifies table/method shape, default-zero behavior, per-instance fields, and tostring."
+          "summary": "Focused userdata_proxy coverage verifies userdata/method shape, default-zero behavior, per-instance fields, and tostring."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::duration_object_is_table_with_methods",
+        "tests/userdata_proxy.rs::duration_object_is_userdata_with_methods",
         "tests/userdata_proxy.rs::duration_object_is_zero_by_default",
         "tests/userdata_proxy.rs::duration_object_per_instance_fields",
         "tests/userdata_proxy.rs::duration_object_tostring"
       ],
       "assertions": [],
-      "commit": "35e39a58f",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers table-backed object shape, default-zero behavior, per-instance fields, and tostring; full time, secret, and curve semantics are not established."
+      "notes": "Best-effort behavioral evidence covers userdata object shape, default-zero behavior, per-instance fields, and tostring; full time, secret, and curve semantics are not established."
     },
     {
       "id": "added:LuaDurationObject.Assign",
@@ -85636,8 +85631,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -85647,7 +85642,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -85656,17 +85651,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "659260604",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionCalculator",
@@ -85684,8 +85679,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -85695,7 +85690,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -85704,17 +85699,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionCalculator.GetDamageAbsorbClampMode",
@@ -85980,8 +85975,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -85991,7 +85986,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86000,17 +85995,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionCalculator.GetPredictedValues",
@@ -86028,8 +86023,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86039,7 +86034,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86048,17 +86043,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionCalculator.HasSecretValues",
@@ -86076,8 +86071,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86087,7 +86082,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86096,17 +86091,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionCalculator.Reset",
@@ -86151,8 +86146,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86162,7 +86157,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86171,17 +86166,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "4d7dbe1da",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionCalculator.SetHealAbsorbClampMode",
@@ -86432,8 +86427,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86443,7 +86438,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86452,17 +86447,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "659260604",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionValues.health",
@@ -86480,8 +86475,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86491,7 +86486,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86500,17 +86495,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "62ebde48a",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionValues.healthMax",
@@ -86528,8 +86523,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86539,7 +86534,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86548,17 +86543,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "40df0a366",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionValues.totalDamageAbsorbs",
@@ -86647,8 +86642,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86658,7 +86653,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86667,17 +86662,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "659260604",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealPredictionValues.totalIncomingHealsFromHealer",
@@ -86695,8 +86690,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Temporary proxy factory provides the UnitHealPredictionCalculator table proxy, defaults, method dispatch, and tostring behavior."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "source",
@@ -86706,7 +86701,7 @@
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata_proxy tests cover heal-prediction table/method shape, setter/getter round-trip, maximum-health reads, and tostring."
+          "summary": "Focused userdata_proxy tests cover heal-prediction userdata/method shape, setter/getter round-trip, maximum-health reads, and tostring."
         },
         {
           "kind": "test",
@@ -86715,17 +86710,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "659260604",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers only proxy/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
+      "notes": "Best-effort behavioral evidence covers only userdata/default/health/incoming-heal behavior; exact clamp/absorb/overflow/secret/full typed semantics are not established."
     },
     {
       "id": "added:UnitHealthMissing",
@@ -92606,27 +92601,27 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Current temporary proxy factory creates AbbreviateConfig objects with tested getter/setter state, per-instance fields, read-only method keys, and tostring labels."
+          "reference": "src/c_api/abbreviated_number_formatter.rs",
+          "summary": "Rust model creates AbbreviateConfig userdata; each object owns its abbreviation rows, with getter/setter dispatch and receiver checks."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata-proxy tests verify AbbreviateConfig table/method shape, data round-trip, per-instance fields, read-only keys, and tostring prefix."
+          "summary": "Focused userdata-proxy tests verify AbbreviateConfig userdata/method shape, data round-trip, per-instance fields, read-only method keys, and tostring prefix."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::abbreviate_config_is_table_with_methods",
+        "tests/userdata_proxy.rs::abbreviate_config_is_userdata_with_methods",
         "tests/userdata_proxy.rs::abbreviate_config_get_set_data_roundtrip",
         "tests/userdata_proxy.rs::abbreviate_config_per_instance_fields",
         "tests/userdata_proxy.rs::abbreviate_config_readonly_keys",
         "tests/userdata_proxy.rs::abbreviate_config_tostring"
       ],
       "assertions": [],
-      "commit": "22ab64e5eaa3a5c444cbb61cfb4dce8ee566ccca",
+      "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to the tested AbbreviateConfig proxy table/method shape, getter/setter data round-trip, per-instance fields, read-only method keys, and tostring prefix. Retail abbreviation algorithms, formatting, lifecycle, validation, and edge semantics remain unproven."
+      "notes": "Best-effort behavioral evidence is limited to the tested AbbreviateConfig userdata/method shape, getter/setter data round-trip, per-instance fields, read-only method keys, and tostring prefix. Retail abbreviation algorithms, formatting, lifecycle, validation, and edge semantics remain unproven."
     },
     {
       "id": "added:script_object.FrameAPITooltip",
@@ -92772,31 +92767,31 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object.rs",
-          "summary": "Current LuaDurationObject implementation exposes C_DurationUtil table proxies with the tested factory, zero-state, query, and lifecycle surface."
+          "summary": "Current LuaDurationObject implementation exposes C_DurationUtil userdata objects with the tested factory, zero-state, query, and lifecycle surface."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata-proxy tests verify LuaDurationObject table/method shape, default-zero state, per-instance fields, and tostring prefix."
+          "summary": "Focused userdata-proxy tests verify LuaDurationObject userdata/method shape, default-zero state, per-instance fields, and tostring prefix."
         },
         {
           "kind": "test",
           "reference": "tests/widget_methods_colorselect.rs",
-          "summary": "Focused StatusBar test verifies the exact LuaDurationObject table identity and per-instance field round-trip through SetTimerDuration/GetTimerDuration."
+          "summary": "Focused StatusBar test verifies the exact LuaDurationObject identity and per-instance field round-trip through SetTimerDuration/GetTimerDuration."
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::duration_object_is_table_with_methods",
+        "tests/userdata_proxy.rs::duration_object_is_userdata_with_methods",
         "tests/userdata_proxy.rs::duration_object_is_zero_by_default",
         "tests/userdata_proxy.rs::duration_object_per_instance_fields",
         "tests/userdata_proxy.rs::duration_object_tostring",
         "tests/widget_methods_colorselect.rs::test_statusbar_timer_duration_round_trips_duration_object"
       ],
       "assertions": [],
-      "commit": "4d7dbe1dab8ab67c417931004ef3204c33bd903d",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to the tested LuaDurationObject proxy table/method shape, default-zero state, per-instance fields/tostring, and StatusBar duration-object identity round-trip. Exact timing/clock progression, duration calculations, secret behavior, lifecycle, validation, and edge semantics remain unproven."
+      "notes": "Best-effort behavioral evidence is limited to the tested LuaDurationObject userdata/method shape, default-zero state, per-instance fields/tostring, and StatusBar duration-object identity round-trip. Exact timing/clock progression, duration calculations, secret behavior, lifecycle, validation, and edge semantics remain unproven."
     },
     {
       "id": "added:script_object.UnitHealPredictionCalculatorAPI",
@@ -92814,13 +92809,13 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
-          "summary": "Current temporary proxy factory creates UnitHealPredictionCalculator objects with tested reset, clamp-mode, maximum-health, predicted-value, and tostring state."
+          "reference": "src/lua_api/globals/real/heal_prediction.rs",
+          "summary": "Registers the health-prediction calculator model; each object owns its input values and clamp configuration."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs",
-          "summary": "Focused userdata-proxy tests verify UnitHealPredictionCalculator table/method shape, damage-absorb clamp-mode round-trip, maximum-health calculation, and tostring prefix."
+          "summary": "Focused userdata-proxy tests verify UnitHealPredictionCalculator userdata/method shape, damage-absorb clamp-mode round-trip, maximum-health calculation, and tostring prefix."
         },
         {
           "kind": "test",
@@ -92829,17 +92824,17 @@
         }
       ],
       "tests": [
-        "tests/userdata_proxy.rs::heal_prediction_is_table_with_methods",
+        "tests/userdata_proxy.rs::heal_prediction_is_userdata_with_methods",
         "tests/userdata_proxy.rs::heal_prediction_set_get_roundtrip",
         "tests/userdata_proxy.rs::heal_prediction_maximum_health_methods_read_predicted_health_max",
         "tests/userdata_proxy.rs::heal_prediction_tostring",
         "tests/admin_health_power_api.rs::unit_detailed_heal_prediction_populates_calculator"
       ],
       "assertions": [],
-      "commit": "40df0a36603276ea1f29677d7fdaab386520cdf9",
+      "commit": "bb8bb932defae1606987119765419538fd0668b8",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to the tested UnitHealPredictionCalculator proxy table/method shape, damage-absorb clamp-mode round-trip, predicted/current/maximum health fixture behavior, and tostring prefix. Complete retail heal/absorb prediction, secret values, unit-state integration, lifecycle, validation, and edge semantics remain unproven."
+      "notes": "Best-effort behavioral evidence is limited to the tested UnitHealPredictionCalculator userdata/method shape, damage-absorb clamp-mode round-trip, predicted/current/maximum health fixture behavior, and tostring prefix. Complete retail heal/absorb prediction, secret values, unit-state integration, lifecycle, validation, and edge semantics remain unproven."
     },
     {
       "id": "added:scrubsecretvalues",
