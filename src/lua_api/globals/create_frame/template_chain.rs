@@ -152,16 +152,10 @@ fn apply_runtime_template_chain_impl(
     apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
+    // Child OnLoad/OnShow handlers read the size of this frame.
+    runtime::apply_runtime_template_direct_properties(&state_rc, frame_id, inherits, &frame_name);
     create_runtime_template_child_frames(state, &state_rc, frame_id, &frame_name, &chain)?;
-    finalize_template_frame(
-        state,
-        &state_rc,
-        frame_id,
-        inherits,
-        &frame_name,
-        fire_on_load,
-        overrides,
-    )
+    finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
 fn apply_runtime_template_overrides(
@@ -335,14 +329,10 @@ fn apply_template_entry_scripts(
 
 fn finalize_template_frame(
     state: &mut LuaState,
-    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
-    inherits: &str,
-    frame_name: &str,
     fire_on_load: bool,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
-    runtime::apply_runtime_template_direct_properties(state_rc, frame_id, inherits, frame_name);
     if let RuntimeTemplateOverrides::Options(flags) = overrides {
         flags.apply(state, frame_id)?;
     }
