@@ -50,7 +50,7 @@ fn load_full_ui(env: WowLuaEnv) -> WowLuaEnv {
         }
     }
 
-    crate::common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_PlayerSpells");
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.apply_post_event_workarounds();

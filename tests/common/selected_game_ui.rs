@@ -16,13 +16,13 @@ pub fn load_selected_game_ui(inputs: &str, required_addons: &[&str]) -> WowLuaEn
         wow_ui_sim::loader::load_addon(&env.loader_env(), toc)
             .unwrap_or_else(|error| panic!("{name}: {error}"));
     }
-    crate::common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_PlayerSpells");
     for required in required_addons {
         assert!(
             addons.iter().any(|(name, _)| name.as_str() == *required),
             "{required} must be selected"
         );
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, screen);
     env

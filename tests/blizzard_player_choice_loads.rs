@@ -177,6 +177,7 @@ fn load_full_game_ui_with_player_choice() -> WowLuaEnv {
     load_addon(&env.loader_env(), &player_choice_toc())
         .expect("explicit load_addon for Blizzard_PlayerChoice succeeds");
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 

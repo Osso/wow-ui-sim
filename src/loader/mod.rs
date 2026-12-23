@@ -168,19 +168,6 @@ fn implicit_blizzard_startup_dependencies() -> HashMap<String, Vec<String>> {
             "Blizzard_ObjectiveTracker".to_string(),
             vec!["Blizzard_POIButton".to_string()],
         ),
-        (
-            "Blizzard_Game".to_string(),
-            vec![
-                "Blizzard_TimeManager".to_string(),
-                "Blizzard_CooldownBroadcaster".to_string(),
-                "Blizzard_BoostTutorial".to_string(),
-                "Blizzard_CombatLog".to_string(),
-            ],
-        ),
-        (
-            "Blizzard_RaidUI".to_string(),
-            vec!["Blizzard_RaidFrame".to_string()],
-        ),
     ]);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // The selected glue feedback scripts hook CharCustomizeFrame during load.
@@ -989,12 +976,6 @@ fn collect_startup_prerequisites(
             addons
                 .keys()
                 .flat_map(|name| extra_dependencies.get(name).into_iter().flatten().cloned()),
-        )
-        .chain(
-            extra_dependencies
-                .keys()
-                .filter(|name| lod_pool.contains_key(*name))
-                .cloned(),
         )
         .filter(|dependency| lod_pool.contains_key(dependency))
         .collect()

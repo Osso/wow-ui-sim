@@ -32,6 +32,7 @@ fn load_game_ui_before_startup() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     env
 }
@@ -99,25 +100,6 @@ fn blizzard_cooldown_broadcaster_toc_is_lod_without_game_type_restriction() {
     assert!(
         !toc.is_secure_env(),
         "Blizzard_CooldownBroadcaster does not declare UseSecureEnvironment"
-    );
-}
-
-#[test]
-fn blizzard_cooldown_broadcaster_is_promoted_before_game_startup() {
-    let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
-    let broadcaster_position = game_addons
-        .iter()
-        .position(|(name, _)| name == "Blizzard_CooldownBroadcaster")
-        .expect("Blizzard_CooldownBroadcaster should be promoted into game discovery");
-    let game_position = game_addons
-        .iter()
-        .position(|(name, _)| name == "Blizzard_Game")
-        .expect("Blizzard_Game should appear in game discovery");
-
-    assert!(
-        broadcaster_position < game_position,
-        "Blizzard_CooldownBroadcaster must load before Blizzard_Game because the current game \
-         startup publisher requires it"
     );
 }
 

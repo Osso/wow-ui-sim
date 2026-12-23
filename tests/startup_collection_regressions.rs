@@ -51,6 +51,7 @@ fn load_and_startup_env() -> WowLuaEnv {
         load_addon(&env.loader_env(), toc_path).expect("Failed to load Blizzard addon");
     }
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     run_standard_startup(&env, || {});
     env
