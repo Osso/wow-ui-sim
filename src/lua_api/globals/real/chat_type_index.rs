@@ -3,11 +3,10 @@
 //! `ChatTypeInfoColors.lua` consumes this while assigning `ChatTypeInfo[name].id`.
 //! INFERRED "R88g9 (native evidence pending)": the fixed-name order projects the
 //! pinned Retail `Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua`
-//! declaration order. `SMART_WHISPER` aliases `WHISPER`; `GUILD_ITEM_LOOTED`
-//! aliases `GUILD_ACHIEVEMENT`. Channel slots follow `CHANNEL1`..`CHANNEL20`.
-//! INFERRED: every client uses this order. The names after `PING` have a color
-//! record but no constant; they need their own id so their color events do not
-//! recolor each other's lines.
+//! declaration order. `SMART_WHISPER` aliases `WHISPER`. Channel slots follow
+//! `CHANNEL1`..`CHANNEL20`. INFERRED: every client uses this order. The names
+//! after `PING` are not in those constants; each has its own id so that one
+//! type's color event does not recolor another type's lines.
 
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -97,6 +96,8 @@ const CHAT_TYPE_NAMES: &[&str] = &[
     "BN_CONVERSATION",
     "BN_CONVERSATION_NOTICE",
     "BN_CONVERSATION_LIST",
+    // A vendor CopyTable of GUILD_ACHIEVEMENT with its own color. INFERRED id.
+    "GUILD_ITEM_LOOTED",
 ];
 
 pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
@@ -200,9 +201,6 @@ fn lookup_fixed_type(name: &str) -> Option<u32> {
     if name == "SMART_WHISPER" {
         return lookup_fixed_type("WHISPER");
     }
-    if name == "GUILD_ITEM_LOOTED" {
-        return lookup_fixed_type("GUILD_ACHIEVEMENT");
-    }
     CHAT_TYPE_NAMES
         .iter()
         .position(|candidate| *candidate == name)
@@ -220,5 +218,21 @@ fn chat_type_index(zero_based: usize) -> u32 {
         (index + 20) as u32
     } else {
         index as u32
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CHAT_TYPE_NAMES, lookup_type};
+    use std::collections::HashSet;
+
+    #[test]
+    fn only_smart_whisper_shares_an_id() {
+        let fixed = CHAT_TYPE_NAMES.iter().map(|name| name.to_string());
+        let slots = (1..=20).map(|slot| format!("CHANNEL{slot}"));
+        let names: Vec<String> = fixed.chain(slots).collect();
+        let ids: HashSet<u32> = names.iter().filter_map(|name| lookup_type(name)).collect();
+        assert_eq!(ids.len(), names.len());
+        assert_eq!(lookup_type("SMART_WHISPER"), lookup_type("WHISPER"));
     }
 }
