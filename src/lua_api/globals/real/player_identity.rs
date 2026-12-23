@@ -69,15 +69,18 @@ fn selected_realm_name(state: &mut LuaState) -> LuaResult<u32> {
     get_realm_name(state)
 }
 
-fn get_normalized_realm_name(state: &mut LuaState) -> LuaResult<u32> {
-    let realm = borrow_state(state)?
-        .player
+pub(crate) fn normalized_realm_name(sim: &crate::lua_api::SimState) -> String {
+    sim.player
         .realm_name
         .as_deref()
         .unwrap_or("SimulatedRealm")
         .chars()
         .filter(|character| !character.is_whitespace() && *character != '-')
-        .collect::<String>();
+        .collect()
+}
+
+fn get_normalized_realm_name(state: &mut LuaState) -> LuaResult<u32> {
+    let realm = normalized_realm_name(&*borrow_state(state)?);
     let realm = create_string(state, &realm);
     state.push(realm);
     Ok(1)
