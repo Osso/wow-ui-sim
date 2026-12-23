@@ -96,6 +96,12 @@ pub(crate) fn dispatch_event_now(
 }
 
 fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) -> LuaResult<()> {
+    #[cfg(feature = "client-wrath")]
+    if event_name == "QUEST_LOG_UPDATE" {
+        borrow_state_mut(state)?
+            .quest_log_entries
+            .prune_manual_watches();
+    }
     crate::c_api::restricted_actions::apply_host_event(state, event_name)?;
     crate::c_api::c_trade_skill_filter::schedule_after_bag_update(state, event_name)?;
     #[cfg(feature = "retail-12-0-5")]
