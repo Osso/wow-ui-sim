@@ -140,7 +140,7 @@ fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
         )
         .unwrap();
     assert_eq!(map_id, 630);
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         assert_eq!(name, "Azsuna", "UiMap.db2 row, not a placeholder");
         assert_eq!(parent_id, 619, "Broken Isles");
         assert_eq!(map_type, 3, "Zone");
@@ -153,7 +153,7 @@ fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
 #[test]
 fn test_map_util_finds_unseeded_continent_parent() {
     let env = env();
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail {
+    if !wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         let name: String = env.eval("return C_Map.GetMapInfo(630).name").unwrap();
         assert_eq!(name, "Map 630");
         return;
