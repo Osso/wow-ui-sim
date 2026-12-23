@@ -226,3 +226,40 @@ fn a_name_or_rank_that_is_not_known_casts_nothing() {
     }
     run(&env, r#"assert(#events == 0, table.concat(events, ","))"#);
 }
+
+/// The original `/castsequence` handler of `CastSequenceManager.lua`. Wrath:
+/// `tests/wrath_macro_commands.rs`.
+#[cfg(not(feature = "client-wrath"))]
+const CAST_SEQUENCE: &str = r##"
+    sent, sequence = {}, "Flash of Light,Hammer of Justice"
+    local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("UNIT_SPELLCAST_SENT")
+    watcher:SetScript("OnEvent", function(_, _, ...) sent[#sent + 1] = {n = select("#", ...), ...} end)
+    for index = 1, 20 do
+        local key, value = debug.getupvalue(SlashCommandUtil.CheckAddSecureSlashCommand, index)
+        if key == "addonTbl" then castSequence = value.SecureCmdList["CASTSEQUENCE"] end
+    end
+    castSequence(sequence)
+    castSequence(sequence)
+"##;
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_original_cast_sequence_advances_after_the_cast() {
+    let env = caster();
+    run(&env, CAST_SEQUENCE);
+    run(
+        &env,
+        r##"
+        assert(#sent == 1, "a pending spell is not cast again")
+        assert(QueryCastSequence(sequence) == 1)
+        local unit, target, guid, spell = unpack(sent[1])
+        assert(sent[1].n == 4 and unit == "player" and target == "", sent[1].n)
+        assert(guid == select(7, UnitCastingInfo("player")), guid)
+        assert(spell == C_Spell.GetSpellIDForSpellIdentifier("flash of light"), spell)
+        A_Admin.AdvanceTime(2)
+        "##,
+    );
+    tick_casting(&env);
+    run(&env, "assert(QueryCastSequence(sequence) == 2)");
+}

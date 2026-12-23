@@ -95,8 +95,8 @@ fn a_channel_fills_the_original_bar_until_its_end() {
         &format!(
             r#"
             CastSpellByID(12051)
-            assert(eventNames() == "CHANNEL_START", eventNames())
-            checkChannelEvent(events[1], 12051)
+            assert(eventNames() == "SUCCEEDED,CHANNEL_START", eventNames())
+            checkChannelEvent(events[2], 12051)
             assert(UnitChannelInfo("player") == "Evocation" and not UnitCastingInfo("player"))
             assert(math.abs(channelSeconds() - {EVOCATION_SECONDS}) < 0.001, channelSeconds())
             assert(bar.channeling and not bar.casting and bar:IsShown())
@@ -105,13 +105,13 @@ fn a_channel_fills_the_original_bar_until_its_end() {
         ),
     );
     advance(&env, EVOCATION_SECONDS - 0.5);
-    run(&env, r#"assert(bar.channeling and #events == 1)"#);
+    run(&env, r#"assert(bar.channeling and #events == 2)"#);
     advance(&env, 1.0);
     run(
         &env,
         r#"
-        assert(eventNames() == "CHANNEL_START,CHANNEL_STOP", eventNames())
-        checkChannelEvent(events[2], 12051)
+        assert(eventNames() == "SUCCEEDED,CHANNEL_START,CHANNEL_STOP", eventNames())
+        checkChannelEvent(events[3], 12051)
         assert(not UnitChannelInfo("player") and not bar.channeling)
         "#,
     );
@@ -135,7 +135,7 @@ fn the_channel_query_ends_with_the_clock_before_the_stop_event() {
         .duration = 0.0;
     run(
         &env,
-        r##"assert(select("#", UnitChannelInfo("player")) == 0 and #events == 1)"##,
+        r##"assert(select("#", UnitChannelInfo("player")) == 0 and #events == 2)"##,
     );
 }
 
@@ -148,10 +148,10 @@ fn spell_stop_casting_ends_a_channel() {
         r#"
         CastSpellByID(12051)
         assert(SpellStopCasting() == true)
-        assert(eventNames() == "CHANNEL_START,CHANNEL_STOP", eventNames())
-        checkChannelEvent(events[2], 12051)
+        assert(eventNames() == "SUCCEEDED,CHANNEL_START,CHANNEL_STOP", eventNames())
+        checkChannelEvent(events[3], 12051)
         assert(not UnitChannelInfo("player") and not bar.channeling)
-        assert(SpellStopCasting() == false and #events == 2)
+        assert(SpellStopCasting() == false and #events == 3)
         "#,
     );
 }
@@ -164,7 +164,7 @@ fn a_new_cast_ends_the_channel_first() {
         r#"
         CastSpellByID(12051)
         CastSpellByID(8690)
-        assert(eventNames() == "CHANNEL_START,CHANNEL_STOP,START", eventNames())
+        assert(eventNames() == "SUCCEEDED,CHANNEL_START,CHANNEL_STOP,START", eventNames())
         assert(bar.casting and not bar.channeling and not UnitChannelInfo("player"))
         "#,
     );
@@ -179,10 +179,10 @@ fn a_channel_during_auto_attack_sends_no_cancel_and_keeps_the_attack() {
         r#"
         AttackTarget()
         CastSpellByID(12051)
-        assert(eventNames() == "CHANNEL_START", eventNames())
+        assert(eventNames() == "SUCCEEDED,CHANNEL_START", eventNames())
         assert(UnitChannelInfo("player") == "Evocation" and bar.channeling)
         assert(SpellStopCasting() == true)
-        assert(eventNames() == "CHANNEL_START,CHANNEL_STOP", eventNames())
+        assert(eventNames() == "SUCCEEDED,CHANNEL_START,CHANNEL_STOP", eventNames())
         "#,
     );
     let attack = env

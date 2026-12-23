@@ -30,6 +30,7 @@
 //! `missing_surface` so the real Rust bodies overwrite any pre-existing
 //! stub_nil entries that slipped through the stubs pass.
 
+use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
     self, CastTargetSnapshot, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
@@ -74,10 +75,16 @@ fn start_cast(
     icon_path: &str,
     duration: f64,
 ) -> Option<u32> {
-    publish_cast(
-        state,
-        cast_payload(spell_id, spell_name, icon_path, duration),
-    )
+    let mut cast = cast_payload(spell_id, spell_name, icon_path, duration);
+    cast.cast_id = reserve_cast_id(state).ok()?;
+    publish_cast(state, cast)
+}
+
+fn reserve_cast_id(state: &LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let cast_id = sim.next_cast_id;
+    sim.next_cast_id = cast_id.wrapping_add(1);
+    Ok(cast_id)
 }
 
 fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> CastingState {
@@ -96,11 +103,9 @@ fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> Casting
 
 fn publish_cast(state: &mut LuaState, mut cast: CastingState) -> Option<u32> {
     let mut st = borrow_state_mut(state).ok()?;
-    let cast_id = st.next_cast_id;
-    st.next_cast_id = st.next_cast_id.wrapping_add(1);
+    let cast_id = cast.cast_id;
     crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
     cast.start_time = st.clock_elapsed().as_secs_f64();
-    cast.cast_id = cast_id;
     st.casting = Some(cast);
     drop(st);
     if let Err(error) = crate::lua_api::channeling::cancel_for_cast(state) {
@@ -200,7 +205,7 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 /// The Classic clients find only known spells.
-pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spell_slots::spell_id_for_text(state, name);
     #[cfg(any(
@@ -325,14 +330,59 @@ fn execute_spell(
     if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
         return Ok(());
     }
-    if start_timed_spell_cast(state, spell_id, recipient) {
+    let cast_id = send_cast(state, spell_id, recipient)?;
+    if start_timed_spell_cast(state, cast_id, spell_id, recipient) {
         return Ok(());
     }
+    execute_instant_spell(state, cast_id, spell_id, recipient)
+}
 
+fn execute_instant_spell(
+    state: &mut LuaState,
+    cast_id: u32,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<()> {
     crate::logging::eprintln_elapsed(&format!("[spellcast] INSTANT spell_id={spell_id}"));
+    // INFERRED: before the channel, as after a cast time (clean room request 106, item 6).
+    crate::lua_api::spellcast_events::fire_player_cast_event(
+        state,
+        "UNIT_SPELLCAST_SUCCEEDED",
+        cast_id,
+        spell_id,
+    );
     start_spell_channel(state, spell_id)?;
     start_instant_spell_cooldowns(state, spell_id);
     dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
+}
+
+/// Reserve the ID that all events of the cast carry, and publish the request to the server.
+fn send_cast(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<u32> {
+    let cast_id = reserve_cast_id(state)?;
+    let target_name = match recipient {
+        Some(unit) => unit.name.clone(),
+        None => current_target_name_for(&borrow_state(state)?, spell_id),
+    };
+    crate::lua_api::spellcast_events::fire_player_cast_sent(state, cast_id, spell_id, &target_name);
+    Ok(cast_id)
+}
+
+/// The name of the current target if the spell can reach it; otherwise empty.
+fn current_target_name_for(sim: &SimState, spell_id: u32) -> String {
+    let wants_enemy = match game_data::spell_target_type(spell_id) {
+        SpellTargetType::Harmful => true,
+        SpellTargetType::Helpful => false,
+        SpellTargetType::SelfOnly => return String::new(),
+    };
+    sim.current_target
+        .as_ref()
+        .filter(|unit| unit.is_enemy == wants_enemy)
+        .map(|unit| unit.name.clone())
+        .unwrap_or_default()
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
@@ -345,6 +395,7 @@ fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -
 
 fn start_timed_spell_cast(
     state: &mut LuaState,
+    cast_id: u32,
     spell_id: u32,
     recipient: Option<&TargetInfo>,
 ) -> bool {
@@ -354,7 +405,8 @@ fn start_timed_spell_cast(
     }
 
     let spell_name = spell_name(spell_id);
-    let cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
+    let mut cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
+    cast.cast_id = cast_id;
     start_gcd(state, DEFAULT_GCD_SECONDS);
     let Some(cast_id) = publish_cast(state, cast) else {
         return false;

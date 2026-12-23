@@ -12,6 +12,14 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `UNIT_SPELLCAST_SUCCEEDED`, then `UNIT_SPELLCAST_STOP`, with the GUID of START (clean room
   request 106, item 6; the server order is INFERRED). Retail, PTR and Forever send STOP first;
   their native order is UNKNOWN.
+- [ ] Each accepted cast sends `UNIT_SPELLCAST_SENT` first, with the ID of its START and
+  SUCCEEDED. The payload is unit, target name, cast GUID, spell ID (VERIFIED,
+  `UnitDocumentation.lua` of six clients). INFERRED: Wrath sends unit, name, rank, target
+  name, cast count, and a cast without a target gives an empty name.
+- [ ] A spell without a cast time sends SENT, then `UNIT_SPELLCAST_SUCCEEDED`, then its channel
+  (order INFERRED from a cast with a channel). `/castsequence` advances on SUCCEEDED.
+- [ ] `C_Spell.GetSpellIDForSpellIdentifier` with a name gives the spell that
+  `CastSpellByName` casts (INFERRED). `CastSequenceManager.lua:27` compares it with the events.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
 - [x] Spell tooltips show the time. An instant spell gets no row (known gap).
 - [x] Classic `CastSpellByName` finds known spells only (clean room request 105, VERIFIED on
@@ -60,6 +68,11 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Known gaps
 
+- [ ] A cast that replaces a running cast sends no end event for the old one, so
+  `/castsequence` waits for the old cast until its reset. A refused cast sends no
+  `UNIT_SPELLCAST_FAILED`.
+- [ ] No `UNIT_SPELLCAST_SENT`: pet spells, crafting, specialization changes, `A_Admin` casts
+  and the auto repeat of Forever.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
 - [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds

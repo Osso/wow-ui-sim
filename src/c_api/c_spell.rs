@@ -1570,9 +1570,15 @@ fn alias_key_from_input(state: &LuaState, value: Val) -> Option<String> {
 /// `SpellFlyoutPopupButtonMixin:OnClick` uses this to resolve overrides
 /// before calling `CastSpellByID`. Numeric input falls back to the same id
 /// when no alias is registered (matches retail's identity behavior for
-/// non-overridden spells); string input requires an alias entry.
+/// non-overridden spells). INFERRED: a name without an alias gives the spell that
+/// `CastSpellByName` casts; `CastSequenceManager.lua:27` compares it with the cast events.
 fn get_spell_id_for_spell_identifier(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_spell_identifier(state)?;
+    let spell_id = match read_spell_identifier(state)? {
+        Some(spell_id) => Some(spell_id),
+        None => val_to_string(state, stack_val(state, 1)).and_then(|name| {
+            crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        }),
+    };
     state.push(spell_id.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
 }

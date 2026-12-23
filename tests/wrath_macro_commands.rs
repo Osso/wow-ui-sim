@@ -64,6 +64,36 @@ fn cast_line_casts_the_spell_and_sends_one_event() {
 }
 
 #[test]
+fn castsequence_line_advances_after_the_cast() {
+    let env = macro_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetManualClock(1000)
+        sent, sequence = {}, "Flash of Light,Holy Light"
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("UNIT_SPELLCAST_SENT")
+        watcher:SetScript("OnEvent", function(_, _, ...) sent[#sent + 1] = {...} end)
+        click("/castsequence " .. sequence)
+        click("/castsequence " .. sequence)
+        assert(#sent == 1, "a pending spell is not cast again")
+        assert(sent[1][1] == "player" and sent[1][2] == "Flash of Light" and sent[1][4] == "")
+        assert(QueryCastSequence(sequence) == 1)
+        A_Admin.AdvanceTime(2)
+        "#,
+    );
+    wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
+    run(
+        &env,
+        r#"
+        assert(QueryCastSequence(sequence) == 2)
+        click("/castsequence " .. sequence)
+        "#,
+    );
+    assert_eq!(casting_name(&env).as_deref(), Some("Holy Light"));
+}
+
+#[test]
 fn cast_line_obeys_its_conditions() {
     let env = macro_env();
     run(&env, r#"click("/cast [combat] Flash of Light")"#);
