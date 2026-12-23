@@ -500,3 +500,125 @@ fn templates_apply_in_order_with_their_children() {
         "A load 20 ready, A show 20 ready, B load 40 ready, B show 40 ready, parent load 40 ready"
     );
 }
+
+const SHOW_TRANSITION_TEMPLATES: &str = r#"
+    <Script>
+        ShowOrder = {}
+        function RecordShowOrder(step) ShowOrder[#ShowOrder + 1] = step end
+    </Script>
+    <Frame name="HiddenNodeTemplate" virtual="true" hidden="true">
+        <Frames>
+            <Frame parentKey="Child">
+                <Scripts>
+                    <OnLoad>RecordShowOrder("child load")</OnLoad>
+                    <OnShow>RecordShowOrder("child show")</OnShow>
+                    <OnHide>RecordShowOrder("child hide")</OnHide>
+                </Scripts>
+            </Frame>
+            <Frame parentKey="HiddenChild" hidden="true">
+                <Scripts><OnShow>RecordShowOrder("hidden child show")</OnShow></Scripts>
+            </Frame>
+        </Frames>
+        <Scripts>
+            <OnLoad>RecordShowOrder("parent load")</OnLoad>
+            <OnShow>RecordShowOrder("parent show")</OnShow>
+        </Scripts>
+    </Frame>
+    <Frame name="PlainNodeTemplate" virtual="true">
+        <Frames>
+            <Frame parentKey="PlainChild">
+                <Scripts>
+                    <OnShow>RecordShowOrder("plain child show")</OnShow>
+                    <OnHide>RecordShowOrder("plain child hide")</OnHide>
+                </Scripts>
+            </Frame>
+        </Frames>
+    </Frame>
+    <Frame name="ShownNodeTemplate" virtual="true" hidden="false">
+        <Frames>
+            <Frame parentKey="SecondChild">
+                <Scripts>
+                    <OnShow>RecordShowOrder("second child show")</OnShow>
+                    <OnHide>RecordShowOrder("second child hide")</OnHide>
+                </Scripts>
+            </Frame>
+        </Frames>
+    </Frame>
+"#;
+
+fn load_show_transition_xml(name: &str, instances: &str) -> TestCtx {
+    load_test_xml(
+        name,
+        &format!(
+            r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">{SHOW_TRANSITION_TEMPLATES}{instances}</Ui>"#
+        ),
+    )
+}
+
+fn show_order(t: &TestCtx) -> String {
+    t.env
+        .eval(r#"return table.concat(ShowOrder, ", ")"#)
+        .unwrap()
+}
+
+#[test]
+fn instance_shown_over_hidden_template_sends_child_on_show_once() {
+    let t = load_show_transition_xml(
+        "show-transition-instance",
+        r#"<Frame name="ShownInstance" parent="UIParent" hidden="false" inherits="HiddenNodeTemplate"/>"#,
+    );
+    assert_eq!(
+        show_order(&t),
+        "child load, child show, parent load, parent show"
+    );
+    let visible: bool = t
+        .env
+        .eval("return ShownInstance:IsVisible() and ShownInstance.Child:IsVisible()")
+        .unwrap();
+    assert!(visible);
+}
+
+#[test]
+fn later_template_shows_children_of_hidden_template_once() {
+    let t = load_show_transition_xml("show-transition-two-templates", "");
+    t.env
+        .exec(r#"CreateFrame("Frame", nil, UIParent, "HiddenNodeTemplate, ShownNodeTemplate")"#)
+        .unwrap();
+    assert_eq!(
+        show_order(&t),
+        "child load, child show, second child show, parent load, parent show"
+    );
+}
+
+#[test]
+fn nested_child_shown_over_hidden_template_sends_on_show_once() {
+    let t = load_show_transition_xml(
+        "show-transition-nested",
+        r#"
+        <Frame name="OuterTemplate" virtual="true" hidden="true">
+            <Frames><Frame parentKey="Inner" hidden="false" inherits="HiddenNodeTemplate"/></Frames>
+        </Frame>
+        "#,
+    );
+    t.env
+        .exec(r#"ShowTransitionOuter = CreateFrame("Frame", nil, UIParent, "OuterTemplate")"#)
+        .unwrap();
+    assert_eq!(show_order(&t), "child load, parent load");
+    t.env.exec("ShowTransitionOuter:Show()").unwrap();
+    assert_eq!(
+        show_order(&t),
+        "child load, parent load, child show, parent show"
+    );
+}
+
+/// Records what the simulator does now. It makes no claim about the client.
+#[test]
+fn instance_hidden_over_shown_template_sends_no_child_script() {
+    let t = load_show_transition_xml(
+        "show-transition-reverse",
+        r#"<Frame name="HiddenInstance" parent="UIParent" hidden="true" inherits="PlainNodeTemplate"/>"#,
+    );
+    assert_eq!(show_order(&t), "");
+    let shown: bool = t.env.eval("return HiddenInstance:IsShown()").unwrap();
+    assert!(!shown);
+}

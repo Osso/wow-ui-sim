@@ -410,7 +410,7 @@ fn apply_xml_properties_direct(
 ) -> Result<(), LoadError> {
     use crate::lua_api::globals::template::direct;
     let state = env.state();
-    apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, parent);
+    apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, parent)?;
     apply_xml_input_properties(env, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
     direct::apply_xml_hit_rect_insets(state, frame_id, frame);
@@ -433,7 +433,7 @@ fn apply_xml_geometry_and_visibility(
     frame: &crate::xml::FrameXml,
     inherits: &str,
     parent: &str,
-) {
+) -> Result<(), LoadError> {
     use crate::lua_api::globals::template::direct;
     let state = env.state();
     direct::apply_xml_size(state, frame_id, frame, inherits);
@@ -446,11 +446,24 @@ fn apply_xml_geometry_and_visibility(
     }
     direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
     direct::apply_xml_frame_level(state, frame_id, frame, inherits);
-    direct::apply_xml_hidden(state, frame_id, frame, inherits);
+    apply_xml_hidden_with_child_on_show(env, frame_id, frame, inherits)?;
     direct::apply_xml_toplevel(state, frame_id, frame, inherits);
     direct::apply_xml_roleset(state, frame_id, frame, inherits);
     direct::apply_xml_alpha(state, frame_id, frame, inherits);
     direct::apply_xml_scale(state, frame_id, frame, inherits);
+    Ok(())
+}
+
+fn apply_xml_hidden_with_child_on_show(
+    env: &LoaderEnv<'_>,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+) -> Result<(), LoadError> {
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    let _xml_load_addon_guard = crate::loader::enter_xml_load_addon_context(env);
+    env.with_state(|state| apply_xml_node_hidden(state, env.state(), frame_id, frame, inherits))
+        .map_err(|error| LoadError::Lua(error.to_string()))
 }
 
 fn apply_xml_input_properties(

@@ -196,12 +196,13 @@ fn apply_template_nodes(
         .rposition(|entry| entry.frame.anchors().is_some());
     for (index, entry) in chain.iter().enumerate() {
         runtime::apply_template_node_layout(
+            state,
             state_rc,
             frame_id,
             &entry.frame,
             frame_name,
             anchor_node == Some(index),
-        );
+        )?;
         create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)?;
     }
     Ok(())
