@@ -1,7 +1,7 @@
 //! The original Wrath SpellBookFrame shows the class spells of the player.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

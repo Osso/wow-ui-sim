@@ -1,7 +1,7 @@
 //! Lua reads the rows of a Wrath tooltip from its named FontStrings.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 #[test]
 fn tooltip_rows_are_readable_and_do_not_stay_after_new_content() {

@@ -1,7 +1,7 @@
 //! The original Wrath display options read and change the cloak and helm state.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 #[test]
 fn display_options_toggle_cloak_and_helm() {

@@ -1,7 +1,7 @@
 //! The original Wrath character pane shows the values of the player.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 #[test]
 fn defense_and_rating_columns_show_values() {

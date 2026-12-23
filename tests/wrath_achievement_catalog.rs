@@ -1,7 +1,7 @@
 //! The original Wrath achievement panel shows the achievements and texts of its client.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 fn scenario_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = common::panel_fixtures::setup_env();

@@ -1,7 +1,7 @@
 //! The original Wrath key binding panel lists the client's commands and changes keys.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 fn panel_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = common::panel_fixtures::setup_env();

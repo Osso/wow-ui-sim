@@ -1,7 +1,7 @@
 //! The original Wrath macro panel creates, edits, shows and deletes macros.
 #![cfg(feature = "client-wrath")]
 
-mod common;
+use crate::common;
 
 #[test]
 fn macro_panel_creates_edits_and_deletes_a_character_macro() {
