@@ -22,16 +22,16 @@ struct HonorReply {
     progress: u32,
     #[cfg(feature = "client-wowforever")]
     next_rank: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     third: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     sixth: u32,
 }
 
 pub(in crate::lua_api) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetInspectHonorData", query)?;
     LuaApiMut::register_function(lua, "ClearInspectPlayer", clear)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "GetInspectArenaData", query_arena)?;
     Ok(())
 }
@@ -40,7 +40,7 @@ pub(in crate::lua_api) fn register_admin(builder: TableBuilder) -> LuaResult<Tab
     builder.set_function("SetInspectHonorData", supply)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn query_arena(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::c_pvp::rating_observations::{arena_record, valid_bracket};
     let bracket = i32::from_stack(state, 1)?;
@@ -67,7 +67,7 @@ fn query_arena(state: &mut LuaState) -> LuaResult<u32> {
 fn query(state: &mut LuaState) -> LuaResult<u32> {
     let reply = borrow_state(state)?.inspect_honor.current_reply();
     // R88h150: Retail returns seven values; positions 2 and 4 are literal zero.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let values = [
         reply.today_kills,
         0,
@@ -135,9 +135,9 @@ fn read_reply(state: &mut LuaState, today_kills: u32) -> LuaResult<HonorReply> {
         progress: u32::from_stack(state, 5)?,
         #[cfg(feature = "client-wowforever")]
         next_rank: u32::from_stack(state, 6)?,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         third: u32::from_stack(state, 5)?,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         sixth: u32::from_stack(state, 6)?,
     })
 }

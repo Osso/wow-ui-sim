@@ -338,7 +338,7 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
 
 fn supports_browse_projection() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 fn apply_browse_selection(
@@ -852,7 +852,7 @@ fn item_icon_file_id(item: &items::ItemInfo) -> f64 {
 }
 
 fn retail_auction_results() -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+    crate::client_profile::ACTIVE.uses_retail_model()
 }
 
 // INFERRED R88h263: ordinary weapon/armor inventory slots. Profession

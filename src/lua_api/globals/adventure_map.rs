@@ -128,7 +128,7 @@ fn get_map_inset_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn native_inset_tuple() -> bool {
     cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ))
 }

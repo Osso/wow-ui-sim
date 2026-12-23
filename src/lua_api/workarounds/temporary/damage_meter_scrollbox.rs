@@ -55,11 +55,7 @@ end
 "#;
 
 pub(crate) fn patch(env: &LoaderEnv<'_>) {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return;
     }
     let _ = env.exec(DAMAGE_METER_INITIAL_SCROLLBOX_EXTENT_LUA);
@@ -67,7 +63,7 @@ pub(crate) fn patch(env: &LoaderEnv<'_>) {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use super::*;

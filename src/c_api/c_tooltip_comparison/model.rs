@@ -66,7 +66,7 @@ fn resolve_descriptor(sim: &SimState, identity: &ItemIdentity) -> Option<ItemDes
 }
 
 fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let ItemIdentity::Owned(id) = identity {
         return crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, Some(*id))
             .and_then(|level| u16::try_from(level).ok());
@@ -100,7 +100,7 @@ fn supported_slots(inventory_type: u8) -> &'static [i32] {
 /// INFERRED R88h256: compare an ordinary one-hand candidate against an
 /// occupied main hand only when the off hand is empty. Special policies are unknown.
 fn comparison_slots(sim: &SimState, inventory_type: u8) -> &'static [i32] {
-    if cfg!(feature = "client-retail")
+    if cfg!(feature = "retail-12-1-5")
         && inventory_type == 13
         && !sim.player.equipped_items.contains_key(&17)
     {

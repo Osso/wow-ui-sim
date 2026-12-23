@@ -2,33 +2,33 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::real::macro_getters::{ACCOUNT_SLOTS, CHARACTER_SLOTS};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::real::macro_getters::{
     macro_at_one_based_id, macro_counts, selected_macro_icon,
 };
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::create_string;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::TableBuilder;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::Val;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::runtime_error;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use serde::Deserialize;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const QUESTION_MARK_ICON: u32 = 134400;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct MacroIconCatalog {
@@ -38,7 +38,7 @@ struct MacroIconCatalog {
     items: Vec<i32>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !crate::lua_api::globals::real::macro_getters::USE_MODELED_MACRO_GETTERS {
         return Ok(());
@@ -61,7 +61,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if crate::lua_api::globals::real::macro_getters::USE_MODELED_MACRO_GETTERS {
         builder
@@ -72,7 +72,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod line_callback {
     use crate::lua_api::methods::{call_function_state, create_string, registry_get, registry_set};
     use crate::lua_bridge::stack_val;
@@ -86,7 +86,7 @@ pub(crate) mod line_callback {
         let callback = stack_val(state, 1);
         let clear = cfg!(feature = "client-wowforever") && matches!(callback, Val::Nil);
         if !matches!(callback, Val::Function(_)) && !clear {
-            let usage = if cfg!(feature = "client-retail") {
+            let usage = if cfg!(feature = "retail-12-1-5") {
                 "Usage: C_Macro.SetMacroExecuteLineCallback(callback)"
             } else {
                 "Usage: C_Macro.SetMacroExecuteLineCallback(cb)"
@@ -102,7 +102,7 @@ pub(crate) mod line_callback {
         if matches!(callback, Val::Nil) {
             return Ok(false);
         }
-        if cfg!(feature = "client-retail") && (line.is_empty() || line.starts_with(['#', '-'])) {
+        if cfg!(feature = "retail-12-1-5") && (line.is_empty() || line.starts_with(['#', '-'])) {
             return Ok(true);
         }
         let value = create_string(state, line);
@@ -135,7 +135,7 @@ fn publish_macro_constants(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_num_macros(state: &mut LuaState) -> LuaResult<u32> {
     let (account, character) = macro_counts(&borrow_state(state)?.macros);
     state.push(Val::Num(account as f64));
@@ -143,7 +143,7 @@ fn get_num_macros(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn macro_id(state: &mut LuaState) -> LuaResult<Option<u32>> {
     let value = unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))
         .map_err(|_| runtime_error("C_Macro getter requires an unsigned macro ID"))?;
@@ -164,7 +164,7 @@ fn macro_id(state: &mut LuaState) -> LuaResult<Option<u32>> {
     }))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_macro_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = macro_id(state)? else {
         state.push(Val::Nil);
@@ -179,7 +179,7 @@ fn get_macro_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_selected_macro_icon(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = macro_id(state)? else {
         state.push(Val::Num(f64::from(QUESTION_MARK_ICON)));
@@ -195,7 +195,7 @@ fn get_selected_macro_icon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_macro_rows(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let rows: Vec<crate::lua_api::state::MacroInfo> = serde_json::from_str(&json)
@@ -204,7 +204,7 @@ fn set_macro_rows(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_macro_icon_catalog(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let catalog: MacroIconCatalog = serde_json::from_str(&json)

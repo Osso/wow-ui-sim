@@ -388,7 +388,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "@frame-helper-defaults",
     )?;
     let retire = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     lua.call_function(&bootstrap, &[Val::Bool(retire)])?;
@@ -397,7 +397,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

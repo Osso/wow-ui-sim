@@ -1,7 +1,7 @@
 //! INFERRED: host category/navigation snapshots for the selected Catalog Shop.
 //! Retail and Forever CatalogShopDocumentation.lua:67-78,100-112,673-685.
 use super::*;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use rilua::vm::{gc::arena::GcRef, table::Table};
 
 #[derive(Clone, Debug, Default)]
@@ -35,7 +35,7 @@ impl CatalogShopProducts {
         .collect();
         Self {
             categories,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             observations: observations::CatalogObservations::with_shipped_balance(),
             ..Default::default()
         }
@@ -43,7 +43,7 @@ impl CatalogShopProducts {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,

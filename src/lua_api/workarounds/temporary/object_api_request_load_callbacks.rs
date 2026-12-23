@@ -32,8 +32,8 @@ end
 "#;
 
 fn item_request_workaround_applies() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    !ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -49,7 +49,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     /// Retail and Forever register the Rust item request instead.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_item_and_spell_request_load_callbacks_when_missing() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

@@ -1,13 +1,13 @@
 //! Supplied inventory-slot presentation and transmog capability.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         let ns = super::ensure_namespace(state, "C_PlayerInfo")?;
         table_set_rust_fn_static(state, ns, "HasVisibleInvSlot", has_visible_slot)?;
         let transmog = super::ensure_namespace(state, "C_Transmog")?;

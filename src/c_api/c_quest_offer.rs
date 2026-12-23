@@ -11,7 +11,7 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod choices;
 
 /// Environment-owned input. Native classification of legacy faction pairs is unknown.
@@ -36,10 +36,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetQuestOfferMajorFactionReputationRewards",
         get_major_faction_reputation_rewards,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_progress_requirement_queries(state)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     choices::register(state)?;
     Ok(())
 }

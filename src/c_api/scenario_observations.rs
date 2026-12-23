@@ -10,12 +10,12 @@ use serde::de::DeserializeOwned;
 mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod anima_display;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod bulletin;
 mod catalog_readings;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod character_service_display;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
@@ -34,21 +34,21 @@ mod gamepad_raw;
 mod gamepad_targeting;
 pub(crate) mod group_activity;
 mod housing_observation;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod inspect_guild;
 mod interaction_catalog;
 mod layout_catalog;
 mod minimap_presentation;
 mod model_projections;
 mod modeled_reads;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod mount_equipment;
 mod party_pose;
 mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod sanctum_catalog;
 mod service_catalog;
 mod splash_screen;
@@ -67,25 +67,25 @@ pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
     party_pose: party_pose::PartyPoseState,
     splash_screen: splash_screen::SplashState,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     bulletin: Option<bulletin::Bulletin>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_timerunning_players: std::collections::HashSet<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) chat_display_headers:
         Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     character_service_display: Vec<character_service_display::ServiceDisplayRow>,
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) inspect_talent_loadout: crate::lua_api::talent_state::TalentLoadoutState,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
@@ -100,10 +100,10 @@ pub(crate) struct Observations {
     weekly_reward_status: weekly_reward_status::WeeklyRewardStatus,
     content_availability: content_availability::ContentAvailability,
     covenant_renown: covenant_renown::CovenantRenown,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     sanctum_catalog: sanctum_catalog::SanctumCatalog,
     minimap_presentation: minimap_presentation::MinimapPresentation,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     mount_equipment: mount_equipment::MountEquipment,
     housing_observation: housing_observation::HousingObservation,
     collection_observation: collection_observation::CollectionObservation,
@@ -176,7 +176,7 @@ fn register_presentation(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     activity_readings::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         sanctum_catalog::register(state)?;
         super::c_garrison_talents::register(state)?;
@@ -184,7 +184,7 @@ fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
     anima_display::register(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     character_service_display::register(state)?;
     Ok(())
 }
@@ -203,23 +203,23 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = sanctum_catalog::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = advancement_readings::register_inspect_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     let builder = anima_display::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = register_retail_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = inspect_guild::register_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = mount_equipment::register_admin(builder)?;
     let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;

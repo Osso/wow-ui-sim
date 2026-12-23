@@ -15,9 +15,15 @@ struct Display {
 }
 
 static DISPLAYS: LazyLock<Vec<Display>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../data/db2/retail-12.1.5.70783/covenant-display.json"
-    ))
+    serde_json::from_str(
+        ({
+            #[cfg(not(feature = "client-ptr"))]
+            let data = include_str!("../../data/db2/retail-12.1.5.70783/covenant-display.json");
+            #[cfg(feature = "client-ptr")]
+            let data = r#"[]"#;
+            data
+        }),
+    )
     .expect("pinned Retail covenant display records must be valid")
 });
 

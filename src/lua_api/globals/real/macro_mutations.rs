@@ -172,7 +172,7 @@ pub(crate) fn delete_macro(state: &mut LuaState) -> LuaResult<u32> {
 
 fn notify_macro_deleted(state: &mut LuaState, cleared: &mut [u32]) -> LuaResult<()> {
     // VERIFIED R88h220: Retail emits individual slot changes, then UPDATE_MACROS.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         dispatch_macro_slot_changes(state, cleared)?;
         crate::lua_api::globals::state_backed_queries::dispatch_event_now(
             state,

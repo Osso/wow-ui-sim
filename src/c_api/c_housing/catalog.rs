@@ -7,19 +7,19 @@ mod categories;
 mod category_search;
 mod decor_identity;
 mod input;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod limits;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub mod market_inputs;
 mod preview_cart;
 mod queries;
 mod snapshot;
 mod storage;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use limits::StorageCounts;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) use limits::register as register_limits;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use limits::register_admin as register_limits_admin;
 
 pub(super) use decor_identity::register as register_decor_identity;
@@ -27,7 +27,7 @@ pub(super) use queries::register;
 pub(super) use storage::publish_storage_update;
 pub(crate) use storage::set_variant_stored_count;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
@@ -35,14 +35,14 @@ pub(super) fn register_admin(
     builder.set_function("SetHousingCatalogCategory", set_category)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn register_base_entry_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
     builder.set_function("SetHousingCatalogBaseEntry", set_base_entry)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
@@ -62,7 +62,7 @@ fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32>
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BaseEntryInput {
@@ -85,7 +85,7 @@ struct BaseEntryInput {
     can_customize: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_base_entry(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let json = String::from_stack(state, 1)?;
@@ -101,7 +101,7 @@ fn set_base_entry(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u3
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
     let id = HousingCatalogEntryID {
         record_id: input.record_id,
@@ -131,7 +131,7 @@ fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn store_base_variant(
     catalog: &mut HousingCatalogState,
     id: HousingCatalogEntryID,
@@ -240,7 +240,7 @@ pub struct HousingCatalogSubcategoryRecord {
 /// Per-environment input; Default supplies no records or fallback data.
 #[derive(Clone, Debug, Default)]
 pub struct HousingCatalogState {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub market_inputs: market_inputs::MarketInputs,
     pub categories: HashMap<i32, HousingCatalogCategoryRecord>,
     pub subcategories: HashMap<i32, HousingCatalogSubcategoryRecord>,
@@ -250,7 +250,7 @@ pub struct HousingCatalogState {
     pub variants: HashMap<HousingCatalogEntryVariantID, HousingCatalogVariantRecord>,
     /// Per-GUID visibility of local cart preview objects, not purchased ownership.
     pub shown_preview_guids: std::collections::HashSet<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub storage_counts: StorageCounts,
 }
 

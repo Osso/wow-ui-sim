@@ -20,7 +20,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 // Retail and Forever publish the supplied-slot Rust GetPossessInfo (c58a87bd4b).
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

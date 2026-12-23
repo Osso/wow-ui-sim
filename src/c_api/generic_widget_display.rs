@@ -1,6 +1,6 @@
 //! Host-driven generic widget display and its original dialog responses.
 use crate::c_api::helpers::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -15,7 +15,7 @@ pub struct GenericWidgetDisplay {
 }
 
 fn supported() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 // UIGenericWidgetDisplayDocumentation.lua:11,15 (both profiles).

@@ -8,6 +8,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Wrath
             | crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         return Ok(());

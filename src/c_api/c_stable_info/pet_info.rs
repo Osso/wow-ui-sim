@@ -12,7 +12,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         let namespace = super::ensure_namespace(state, "C_StableInfo")?;
         table_set_rust_fn_static(state, namespace, "GetStablePetInfo", query_slot)?;
-        if ACTIVE == ClientProfile::Retail {
+        if ACTIVE.uses_retail_model() {
             register_stabled_list(state, namespace)?;
         }
     }

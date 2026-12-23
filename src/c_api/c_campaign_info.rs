@@ -1,6 +1,6 @@
 //! Supplied campaign chapter associations.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -28,7 +28,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetCampaignID", get_campaign_id)?;
     table_set_rust_fn_static(state, ns, "GetCampaignInfo", get_campaign_info)?;
     table_set_rust_fn_static(state, ns, "GetState", get_state)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "GetCampaignChapterInfo", get_chapter_info)?;
         table_set_rust_fn_static(state, ns, "GetCurrentChapterID", get_current_chapter_id)?;
         table_set_rust_fn_static(state, ns, "GetFailureReason", get_failure_reason)?;

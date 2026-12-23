@@ -659,7 +659,7 @@ fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
         && (frame.width_is_text_auto || frame.height_is_text_auto);
     // Preserve Retail's existing eligibility for explicitly zero-size FontStrings.
     let retail_fontstring =
-        cfg!(feature = "client-retail") && frame.widget_type == WidgetType::FontString;
+        cfg!(feature = "retail-12-1-5") && frame.widget_type == WidgetType::FontString;
     !(has_automatic_extent || retail_fontstring)
         && frame.anchors.len() == 1
         && frame.width == 0.0

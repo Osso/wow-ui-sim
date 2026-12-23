@@ -147,7 +147,7 @@ fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, global, "SortBattlefieldScoreData", sort_scores)?;
     // VERIFIED: Retail PVPMatchResults.lua:115; Forever Camelot/PVPMatchResults.lua:67.
     table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         table_set_rust_fn_static(state, global, "IsArenaSkirmish", arena_skirmish)?;
     }
     Ok(())
@@ -213,7 +213,7 @@ fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
     if scoreboard.is_complete() {
         scoreboard.rated_deserter_penalty = false;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         sim.pvp_catalog.match_completed = scoreboard.is_complete();
     }
@@ -315,7 +315,7 @@ fn push_record(state: &mut LuaState, value: &serde_json::Value) -> LuaResult<u32
 }
 
 fn push_score(state: &mut LuaState, mut value: serde_json::Value, active: bool) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         if let Some(row) = value.as_object_mut() {
             row.remove("gender");
         }
@@ -348,7 +348,7 @@ fn mark_score_fields(state: &mut LuaState, row: Val) {
     ] {
         mark_field(state, row, field);
     }
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         mark_field(state, row, "honorLevel");
     }
     let stats = table_get(state, row, "stats");
@@ -403,7 +403,7 @@ fn sort_scores(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         // Preserve Retail's existing live-score restriction. Camelot calls the
         // sorter from its active, original scoreboard.
-        if cfg!(feature = "client-retail") && sim.pvp_match_active {
+        if cfg!(feature = "retail-12-1-5") && sim.pvp_match_active {
             return Ok(0);
         }
         let board = &mut sim.scoreboard;

@@ -169,7 +169,7 @@ pub struct PetBattleState {
 
 // INFERRED legacy sample inputs are retained outside the approved migration profiles.
 const LEGACY_PET_SAMPLES: bool = !cfg!(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever"
 ));
 
@@ -561,11 +561,11 @@ pub struct GossipState {
     pub available_quests: Vec<GossipQuestRow>,
     pub presentation: crate::c_api::c_gossip_dialog::GossipPresentation,
     pub option_actions: crate::c_api::c_gossip_dialog::GossipOptionActions,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct GossipPoiInfo {
     pub poi_id: i32,

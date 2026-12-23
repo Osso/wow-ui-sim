@@ -454,9 +454,7 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
 }
 
 fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && dispatch_placed_macro(state, slot)?
-    {
+    if crate::client_profile::ACTIVE.uses_retail_model() && dispatch_placed_macro(state, slot)? {
         return Ok(true);
     }
     dispatch_nonmacro_action_slot(state, slot)
@@ -486,7 +484,7 @@ fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<b
         )
     };
     match collection {
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         Some(CollectionAction::BattlePet(guid)) => {
             return crate::c_api::c_pet_journal::activate_owned_pet(state, guid);
         }
@@ -677,7 +675,7 @@ fn spell_can_target_item_id(state: &mut LuaState) -> LuaResult<u32> {
 /// Pet move-to has its own pending state, although Back/Escape use this verb
 /// to cancel targeting. Other profiles preserve their existing empty return.
 fn spell_stop_targeting(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::target_spell::clear_pending(state)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         let stopped = crate::c_api::pet_orders::cancel_move_to(state)?;
@@ -838,5 +836,5 @@ fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn has_mainline_combat_commands() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }

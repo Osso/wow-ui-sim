@@ -6,7 +6,7 @@ mod purchase;
 mod requests;
 
 use super::c_store_glue::{Member, publish_namespace};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
@@ -60,7 +60,7 @@ const MEMBERS: &[Member] = &[
 ];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     publish_namespace(state, "C_StoreSecure", MEMBERS)

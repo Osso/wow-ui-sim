@@ -46,7 +46,7 @@
 //!   hideIfNotJoinable, totalGroupSizeRequired)` from `lfd_dungeons` + `player.level`.
 
 mod queue;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod reward_links;
 
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
@@ -260,7 +260,7 @@ fn get_lfg_mode(state: &mut LuaState) -> LuaResult<u32> {
 fn get_lfg_dungeon_num_encounters(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = stack_i32(state, 1).unwrap_or(0);
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         let (total, completed) = supplied_encounter_counts(state, dungeon_id)?;
@@ -288,7 +288,7 @@ fn get_lfg_random_cooldown_expiration(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         let dungeon_id = stack_i32(state, 1).unwrap_or(0);
         let encounter_index = stack_i32(state, 2).unwrap_or(0);
         return retail_dungeon_encounter(state, dungeon_id, encounter_index);
@@ -541,7 +541,7 @@ fn get_random_dungeon_best_choice(state: &mut LuaState) -> LuaResult<u32> {
     let found = {
         let sim = borrow_state(state)?;
         let mut random = sim.lfd_dungeons.iter().filter(|d| d.is_random);
-        if cfg!(feature = "client-retail") {
+        if cfg!(feature = "retail-12-1-5") {
             // INFERRED: prefer the most advanced eligible queue in the supplied catalog.
             random
                 .filter(|d| sim.player.level >= d.min_level && sim.player.level <= d.max_level)
@@ -590,7 +590,7 @@ fn get_lfd_choice_collapse_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_lfg_header_collapsed(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let collapsed = bool::from_stack(state, 2)?;
@@ -601,7 +601,7 @@ fn set_lfg_header_collapsed(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_num_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let count = borrow_state(state)?
@@ -612,7 +612,7 @@ fn get_num_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let index = u32::from_stack(state, 2)?;
@@ -628,7 +628,7 @@ fn get_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn set_lfd_dungeon_header(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let header = i32::from_stack(state, 2)?;
@@ -645,7 +645,7 @@ pub(crate) fn set_lfd_dungeon_header(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn set_lfd_random_members(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let mut members = Vec::new();
@@ -669,7 +669,7 @@ pub(crate) fn set_lfd_random_members(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_lfd_header_members(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SetLFGHeaderCollapsed", set_lfg_header_collapsed)?;
     LuaApiMut::register_function(
@@ -839,7 +839,7 @@ fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
 
 fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return None;
     }
     let sim = borrow_state(state).ok()?;
@@ -996,7 +996,7 @@ fn register_lfg_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_lfd_info_globals(lua)?;
     register_lfd_state_globals(lua)?;
     crate::c_api::c_lfg_info::register_party_identity_globals(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_lfg_info::register_party_slot_globals(lua)?;
     Ok(())
 }
@@ -1034,11 +1034,7 @@ fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
         LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
         // VERIFIED: Both selected results panels read the remaining milliseconds.
@@ -1090,7 +1086,7 @@ fn get_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
 fn register_lfd_info_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_lfd_dungeon_info_globals(lua)?;
     register_lfd_choice_globals(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_lfd_header_members(lua)?;
     register_lfg_reward_globals(lua)?;
     LuaApiMut::register_function(lua, "IsLFGDungeonJoinable", is_lfg_dungeon_joinable)?;
@@ -1141,12 +1137,12 @@ fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         super::real::lfd_role_shortage::register(lua)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::lfg_completion::register(lua)?;
     LuaApiMut::register_function(lua, "GetLFGDungeonRewards", get_lfg_dungeon_rewards)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         LuaApiMut::register_function(lua, "GetLFGDungeonRewardInfo", get_lfg_dungeon_reward_info)?;
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         reward_links::register(lua)?;
     }
     LuaApiMut::register_function(
@@ -1197,9 +1193,9 @@ fn register_lfg_queue_state_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ClearAllLFGDungeons", queue::clear_all_lfg_dungeons)?;
     LuaApiMut::register_function(lua, "SetLFGDungeon", queue::set_lfg_dungeon)?;
     LuaApiMut::register_function(lua, "JoinLFG", queue::join_lfg)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "JoinSingleLFG", queue::join_single_lfg)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "LeaveSingleLFG", queue::leave_single_lfg)?;
     LuaApiMut::register_function(lua, "LeaveLFG", queue::leave_lfg)?;
     LuaApiMut::register_function(lua, "GetLFGInfoServer", queue::get_lfg_info_server)?;

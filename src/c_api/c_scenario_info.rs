@@ -33,7 +33,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetUnitCriteriaProgressValues",
         get_unit_criteria_progress_values,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -51,7 +51,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 // Retail and Forever ScenarioInfoDocumentation.lua:69,293 (R88h195).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_scenario_icon_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let map_id = i32::from_stack(state, 1)?;
@@ -74,7 +74,7 @@ fn get_scenario_icon_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn create_scenario_icon_row(
     state: &mut LuaState,
     icon: crate::lua_api::state::ScenarioMapIcon,

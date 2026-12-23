@@ -1,4 +1,4 @@
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::globals::auras::collect_filtered_unit_auras;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -9,7 +9,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 
 pub(super) fn register(state: &mut LuaState, auras: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, auras, "CancelAuraByInstanceID", cancel_by_instance)?;
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // SpellDocumentation.lua: Retail 11, Forever 35; legacy globals are

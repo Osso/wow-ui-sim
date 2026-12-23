@@ -7,7 +7,7 @@
     feature = "retail-12-0-5"
 ))]
 pub(crate) mod player_location;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod supplemental;
 
 use crate::c_api::helpers::{ensure_namespace, read_untainted_signed32_argument};
@@ -35,7 +35,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, namespace, "GUIDIsPlayer", guid_is_player)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     supplemental::register(state, namespace)?;
     if matches!(
         ACTIVE,

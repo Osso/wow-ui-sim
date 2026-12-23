@@ -2,15 +2,15 @@
 //!
 //! Retains existing demo inputs; host updates the registry state lists before publishing an event.
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::c_api::helpers::ensure_namespace;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::vm::state::LuaState;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const EVENT_SCHEDULER_STATE_LUA: &str = r#"
@@ -190,14 +190,11 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-    ) {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec("rawset(_G, '__wow_event_scheduler_retail_display_info', true)")?;
     }
     lua.exec(EVENT_SCHEDULER_STATE_LUA)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         let state = lua.state_mut();
         let namespace = ensure_namespace(state, "C_EventScheduler")?;
@@ -211,12 +208,12 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetActiveEventContinentName", set_active_continent_name)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_active_continent_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = borrow_state(state)?.active_event_continent_name.clone();
     let result = match name {
@@ -227,7 +224,7 @@ fn get_active_continent_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_active_continent_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = Option::<String>::from_stack(state, 1)?;
     borrow_state_mut(state)?.active_event_continent_name = name;
@@ -241,10 +238,7 @@ mod tests {
     #[test]
     fn installs_seeded_events_and_reminders() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        let expects_retail_display_info = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-        );
+        let expects_retail_display_info = crate::client_profile::ACTIVE.uses_retail_model();
         env.exec(if expects_retail_display_info {
             "rawset(_G, '__test_event_scheduler_retail_display_info', true)"
         } else {

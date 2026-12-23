@@ -217,7 +217,7 @@ pub(crate) fn set_quest_readiness(state: &mut LuaState) -> LuaResult<u32> {
 
 // Retail SplashFrame.lua:84 and Blizzard_AutoQuestPopUpTracker.lua:67.
 // INFERRED: display a supplied quest offer using the existing quest-dialog state.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn show_quest_offer(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = u32::from_stack(state, 1)?;
     let Ok(id) = i32::try_from(quest_id) else {

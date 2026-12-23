@@ -12,11 +12,11 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const DB2_PERCENT_SCALE: f64 = 100.0;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const DB2_MILLISECONDS_PER_SECOND: f64 = 1000.0;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const USE_TARGET_AS_SOURCE: u32 = 1;
 
 #[derive(Clone, Debug, Default)]
@@ -78,7 +78,7 @@ fn get_all_scripted_animation_effects(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn default_effects() -> Vec<ScriptedAnimationEffect> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     return sim_data_profile::scripted_animation_effects::ROWS
         .iter()
         .map(effect_from_db2)
@@ -193,7 +193,7 @@ fn optional_field<T: FromStack>(
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn effect_from_db2(
     row: &sim_data_profile::scripted_animation_effects::Db2Row,
 ) -> ScriptedAnimationEffect {
@@ -219,7 +219,7 @@ fn effect_from_db2(
     effect
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_optional_db2_fields(
     row: &sim_data_profile::scripted_animation_effects::Db2Row,
     effect: &mut ScriptedAnimationEffect,
@@ -238,17 +238,17 @@ fn set_optional_db2_fields(
     effect.particle_override_scale = optional_percent(row.particle_override_scale);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn nonzero(value: u32) -> Option<u32> {
     (value != 0).then_some(value)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn optional_percent(value: i32) -> Option<f64> {
     (value != 0).then_some(f64::from(value) / DB2_PERCENT_SCALE)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn optional_milliseconds(value: i32) -> Option<f64> {
     (value != 0).then_some(f64::from(value) / DB2_MILLISECONDS_PER_SECOND)
 }

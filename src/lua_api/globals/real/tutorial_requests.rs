@@ -9,6 +9,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(
         ACTIVE,
         ClientProfile::Retail
+            | ClientProfile::Ptr
             | ClientProfile::WowForever
             | ClientProfile::Mists
             | ClientProfile::Era
@@ -17,7 +18,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         LuaApiMut::register_function(lua, "TriggerTutorial", record_tutorial_request)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua,
             "GetPrevCompleatedTutorial",

@@ -22,7 +22,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
 
     let namespace = ensure_namespace(state, "C_SharedCharacterServices")?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         register_retail(state, namespace)?;
     }
     table_set_rust_fn_static(

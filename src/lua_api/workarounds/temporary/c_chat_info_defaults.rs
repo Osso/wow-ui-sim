@@ -5,7 +5,7 @@
 //! simulator models the related chat state.
 
 // Retail and Forever use Rust-owned chat restriction, emote and chat-link responses.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_CHAT_DEFAULTS_LUA: &str = r#"
 C_ChatInfo = C_ChatInfo or __wow_namespace()
 if rawget(C_ChatInfo, "CancelEmote") == nil then
@@ -39,7 +39,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     _lua.exec(LEGACY_CHAT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     _lua.exec(LEGACY_CHAT_LINE_DEFAULTS_LUA)?;

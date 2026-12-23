@@ -72,7 +72,7 @@ pub(super) fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(14)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn difficulty_label(_: &LuaState, id: i32) -> LuaResult<String> {
     Ok(crate::lua_api::globals::real::difficulty_info::saved_difficulty_name(id).to_owned())
 }

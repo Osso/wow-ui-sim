@@ -2,7 +2,7 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::patch_12_0_7_inputs::{authenticate_arguments, integer_selector};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -48,7 +48,7 @@ const LAST_RESTRICTION: i32 = 3;
 const LAST_SUBMODE: i32 = 2;
 
 fn supports_profile() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {

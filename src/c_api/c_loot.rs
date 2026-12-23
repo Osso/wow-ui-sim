@@ -18,7 +18,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Forever LootDocumentation.lua:11–23.
     let ns = ensure_namespace(state, "C_Loot")?;
     table_set_rust_fn_static(state, ns, "GetLootRollDuration", roll_duration)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "IsLegacyLootModeEnabled", legacy_loot_mode)?;
     }
     if ACTIVE != ClientProfile::WowForever {
@@ -95,7 +95,7 @@ fn legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder.set_function("SetLegacyLootMode", set_legacy_loot_mode)
     } else {
         Ok(builder)

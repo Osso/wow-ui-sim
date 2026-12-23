@@ -79,10 +79,10 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     // VERIFIED: selected ChatFrameBase Mainline Lua owns this update function.
     // Its registered callback executes after the provider finishes loading.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // INFERRED: retain compatibility on profiles without audited provider timing.
@@ -98,7 +98,7 @@ pub(crate) fn patch(env: &WowLuaEnv) {
 mod tests {
     use super::*;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_fcf_onupdate_default() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

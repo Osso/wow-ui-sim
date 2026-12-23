@@ -136,7 +136,7 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     trace_debug_getter_values(lua, "before_runtime_bootstrap");
     bootstrap::init_runtime_surface_bootstrap(lua)?;
     super::globals::real::display_scale::register(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::globals::real::profession_spell_selection::register(lua)?;
     trace_debug_getter_values(lua, "after_runtime_bootstrap");
     super::globals::security::register_retail_secret_values(lua)?;
@@ -163,7 +163,7 @@ fn register_temporary_bootstrap(
     crate::c_api::c_combat_log::register_filters(lua)?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::c_combat_log::register_filters(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_function_containers::register(lua.state_mut())?;
     crate::lua_api::workarounds::apply_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     trace_debug_getter_values(lua, "after_temporary_bootstrap");
@@ -171,13 +171,10 @@ fn register_temporary_bootstrap(
 }
 
 fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_runtime_client_services(lua)?;
     register_runtime_game_services(lua)?;
-    #[cfg(any(
-        all(feature = "client-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::performance_bar::register(lua.state_mut())?;
     crate::c_api::c_tts_settings::register(lua)?;
     crate::c_api::c_click_bindings::register(lua)?;
@@ -188,11 +185,11 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::duration_text_binding::register(lua)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_frame_manager::register(lua.state_mut())?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;
     super::globals::real::game_message_info::register(lua)?;
     crate::c_api::kiosk::register(lua.state_mut())?;
@@ -209,9 +206,9 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::console_presentation::register(lua)?;
     super::globals::real::heal_prediction::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::real::taxi_map::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;
     super::globals::real::web_ticket::register(lua)?;
@@ -221,7 +218,7 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::lfd_role_restrictions::register(lua)?;
     super::globals::real::secure_helpers::register(lua)?;
     super::globals::real::totems::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::real::runes::register(lua)?;
     super::globals::real::bank_reagents::register(lua)?;
     crate::c_api::action_combat_range_check::register(lua.state_mut())?;
@@ -393,12 +390,11 @@ fn publish_retail_secure_template_method_binder(lua: &mut rilua::Lua) -> LuaResu
 
 fn publish_unknown_bootstrap_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     // UNKNOWN (R88k.7): retain existing secure bootstrap values where no Retail native entry replaces them. Evidence: pr46-49-decomp-answers.md, sections R88k.7.
-    let names: &[&str] =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-            &["CreateAndInitFromMixin"]
-        } else {
-            &["Mixin", "CreateFromMixins", "CreateAndInitFromMixin"]
-        };
+    let names: &[&str] = if crate::client_profile::ACTIVE.uses_retail_model() {
+        &["CreateAndInitFromMixin"]
+    } else {
+        &["Mixin", "CreateFromMixins", "CreateAndInitFromMixin"]
+    };
     for name in names {
         let value = LuaApiMut::get_global_val(lua, name);
         super::globals::security::set_secure_env_key_state(lua.state_mut(), name, value)?;

@@ -102,16 +102,12 @@ pub(crate) fn patch_loader(env: &crate::lua_api::LoaderEnv<'_>) {
 }
 
 fn pvp_talents_are_modeled() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
@@ -144,7 +140,7 @@ mod tests {
 }
 
 /// Preserve the pre-R73 Retail fallback; Forever mirrors it as INFERRED (R88eq eq1).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn pvp_slot_default(state: &mut rilua::vm::state::LuaState, index: usize) -> rilua::Val {
     use crate::lua_api::methods::{create_table, table_set};
     use rilua::Val;

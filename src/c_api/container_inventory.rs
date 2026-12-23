@@ -49,7 +49,7 @@ pub(crate) fn split_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let item = split_bag_stack(&mut *borrow_state_mut(state)?, (bag, slot), amount);
     if let Some(item) = item {
         cursor_model::place_bag_item(state, item, bag, slot)?;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        if crate::client_profile::ACTIVE.uses_retail_model()
             || classic_bag_layout::layout().is_some()
         {
             classic_bag_slots::publish_slot_change(state, bag, slot)?;
@@ -62,7 +62,7 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
     if sim.cursor_item.is_some() {
         return None;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if super::scenario_observations::mount_equipment::locked_at_source(sim, source) {
         return None;
     }
@@ -91,14 +91,14 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
         return Ok(0);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         use crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot;
         if sell_player_bag_slot(state, (bag, slot))? {
             return Ok(0);
         }
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         if try_bank_or_letter_use(state, (bag, slot))? {
             return Ok(0);
@@ -111,7 +111,7 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let bank = read_integer_argument(state, 4);
     if super::forever_startup::bank_access::use_container_slot(state, slot, bank)? {
@@ -150,7 +150,7 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if retail_pickup_locked(state, bag, slot)? {
         return Ok(0);
     }
@@ -161,7 +161,7 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) {
         return Ok(0);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if super::merchant_repair::repair_bag_click(state, (bag, slot))? {
         return Ok(0);
     }
@@ -169,7 +169,7 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
     let sim = crate::lua_api::methods::borrow_state(state)?;
     let mail = super::item_spell::item_equip::is_selected_for_mail(&sim, ItemSlot::Bag(bag, slot));
@@ -178,7 +178,7 @@ fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if crate::lua_api::globals::real::merchant_purchases::checkout_held_offer_at(
         state,
         (bag, slot),
@@ -255,7 +255,7 @@ fn stack_payloads_match(a: &BagItem, b: &BagItem) -> bool {
 
 /// INFERRED (R88h237 pending): return the held units to their source if they fit.
 /// A staged pickup has no bag details and leaves the original record in place.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn return_bag_cursor_to_source(sim: &mut SimState) -> Result<Option<i32>, ()> {
     let Some(details) = sim.cursor_storage.bag_details.as_ref() else {
         return Ok(None);
@@ -304,7 +304,7 @@ fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, O
     (dropping, displaced)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Option<BagItem> {
     let CursorInfo::Item { origin, .. } = sim.cursor_item.as_ref()? else {
         return None;
@@ -345,7 +345,7 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }
@@ -488,7 +488,7 @@ fn publish_equipment_swap(
         cursor_model::clear(state)?;
     }
     // INFERRED (R88h247): refresh the Retail alert after the inventory and cursor agree.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
         dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
     }

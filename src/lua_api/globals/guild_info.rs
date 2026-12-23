@@ -87,7 +87,7 @@ pub fn can_edit_officer_note(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn guild_roster(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if !guild_request_allowed(state, 10.0, false)? {
         return Ok(0);
     }
@@ -104,7 +104,7 @@ pub(crate) fn queue_roster_update(sim: &mut SimState) {
     });
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn guild_request_allowed(
     state: &mut LuaState,
     interval_seconds: f64,

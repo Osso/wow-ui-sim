@@ -17,7 +17,7 @@ pub(crate) fn register(state: &mut LuaState) {
         set_enum_member(state, values, member, Val::Num(f64::from(value)));
         publish_metadata(state, enums, name, values);
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     publish_current_retail(state, enums);
     if ACTIVE == ClientProfile::Ptr {
         publish_ptr_loot_method_styles(state, enums);
@@ -31,7 +31,7 @@ pub(crate) fn refresh_metadata(state: &mut LuaState) {
         let values = table_get(state, enums, name);
         publish_metadata(state, enums, name, values);
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     for &(name, _) in CURRENT_RETAIL_VALUES {
         let values = table_get(state, enums, name);
         publish_metadata(state, enums, name, values);
@@ -42,7 +42,7 @@ pub(crate) fn refresh_metadata(state: &mut LuaState) {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn publish_current_retail(state: &mut LuaState, enums: Val) {
     for &(name, member) in CURRENT_RETAIL_REMOVALS {
         let values = table_get(state, enums, name);
@@ -102,7 +102,7 @@ const ADDITIONS: &[(&str, &str, i32)] = &[
 
 // Complete cached enumerations omit these names. DebuffIconSize is IconSize's
 // current name.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const CURRENT_RETAIL_REMOVALS: &[(&str, &str)] = &[
     ("AbbreviationDataError", "InvalidAbbreviation"),
     ("HousingItemToastType", "House"),
@@ -113,7 +113,7 @@ const CURRENT_RETAIL_REMOVALS: &[(&str, &str)] = &[
 // Literal current-retail cache values, not inferred historical 12.0.5 positions.
 // Only affected members and required shifted values are corrected; unrelated
 // and later cumulative members remain.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const CURRENT_RETAIL_VALUES: &[(&str, &[(&str, i32)])] = &[
     // LocalizationSharedDocumentation.lua:6–17.
     (

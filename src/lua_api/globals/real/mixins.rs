@@ -1,6 +1,6 @@
 //! Retail native mixin globals.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::security::register_native_function_with_flags;
 use crate::lua_api::methods::create_table;
 use crate::lua_bridge::stack_val;
@@ -16,7 +16,7 @@ const LEGACY_RETAIL_MIXIN_FLAGS: u8 = 7;
 
 /// Register the verified Retail native entries. Bootstrap fallbacks stay ordinary-only. Evidence: pr46-49-decomp-answers.md, sections R88g.2.
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     if crate::client_profile::is_active_retail_12_1_5() {

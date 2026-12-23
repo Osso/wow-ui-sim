@@ -11,7 +11,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsDebugBuild", is_debug_build)?;
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         LuaApiMut::register_function(lua, "IsTestBuild", is_test_build)?;
     }
     Ok(())

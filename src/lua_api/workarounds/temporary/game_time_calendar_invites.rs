@@ -9,7 +9,7 @@
 use crate::lua_api::WowLuaEnv;
 
 /// Retail and Forever register the Rust `time` (`globals/real/lua_time.rs`) instead.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GAME_TIME_SECURE_ENVIRONMENT_BASE_LUA: &str = r#"
 local function __wow_normalize_time_table(dateTable)
     if type(dateTable) ~= "table" then
@@ -48,7 +48,7 @@ if time == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GAME_TIME_GET_TIME_FALLBACK_LUA: &str = r#"
 if GameTime_GetTime == nil then
     function GameTime_GetTime(_useLocalTime)
@@ -60,7 +60,7 @@ end
 /// Legacy fallback for profiles without the Rust `GetQuestResetTime`
 /// (`globals/real/game_clock.rs`, Retail/Forever). Native source identity
 /// with the daily reset is INFERRED; see docs/specs/quest-reset-time.md.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GAME_TIME_BOOTSTRAP_LUA: &str = r#"
 if GetQuestResetTime == nil then
     function GetQuestResetTime()
@@ -72,14 +72,14 @@ if GetQuestResetTime == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GAME_TIME_CALENDAR_INVITES_LUA: &str = r#"
 if type(GameTimeFrame) == "table" and GameTimeFrame.pendingCalendarInvites == nil then
     GameTimeFrame.pendingCalendarInvites = 0
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const PRECISE_TIME_DEFAULT_LUA: &str = r#"
 if GetTimePreciseSec == nil then
     function GetTimePreciseSec()
@@ -88,29 +88,29 @@ if GetTimePreciseSec == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn register_secure_environment_base(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(GAME_TIME_SECURE_ENVIRONMENT_BASE_LUA)?;
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_secure_environment_base(_lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_secure_environment_base(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(PRECISE_TIME_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(GAME_TIME_BOOTSTRAP_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(GAME_TIME_GET_TIME_FALLBACK_LUA)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn patch(env: &WowLuaEnv) {
     let _ = env.exec(GAME_TIME_CALENDAR_INVITES_LUA);
 }
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn installs_missing_game_time_clock_default() {
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             return;
@@ -147,7 +147,7 @@ mod tests {
     fn installs_missing_game_time_globals() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         // Retail and Forever `time` is the Rust producer, which the bootstrap does not replace.
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         env.exec("time = nil")
             .expect("game time fixture should clear globals");
 
@@ -191,7 +191,7 @@ mod tests {
         assert_eq!(time, "03:14");
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn seeds_missing_pending_calendar_invites() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -207,7 +207,7 @@ mod tests {
         assert_eq!(pending_invites, 0);
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn preserves_existing_pending_calendar_invites() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

@@ -2,7 +2,7 @@
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 mod options;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod vocal_errors;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) use options::HeadlessPlayback;
@@ -11,7 +11,7 @@ pub use options::PlaySoundRequest;
 
 use super::helpers::ensure_namespace;
 use crate::c_api::item_location::read_numeric_item_slot;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::LuaResult;
@@ -20,7 +20,7 @@ use rilua::vm::state::LuaState;
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
     table_set_rust_fn_static(state, namespace, "PlaySound", play_sound)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "PlayItemSound", play_item_sound)?;
     }
     #[cfg(feature = "client-wowforever")]

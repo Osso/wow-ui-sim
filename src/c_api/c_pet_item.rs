@@ -58,7 +58,7 @@ fn catalog() -> &'static HashMap<u32, PetItem> {
 
 /// Base species metadata is independent of the owned journal instance.
 pub(crate) fn species_metadata(species_id: u32) -> Option<&'static PetItem> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
     }
     let mut entries = catalog()

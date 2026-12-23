@@ -3,7 +3,7 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_character_creation_customizations::install(lua)?;
     if matches!(
         ACTIVE,

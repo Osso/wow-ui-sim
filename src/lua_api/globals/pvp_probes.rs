@@ -519,11 +519,11 @@ fn locklist_map_name(map_id: u32) -> Option<&'static str> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_world_pvp_globals(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::reward_packs::register(lua.state_mut())?;
     register_battleground_globals(lua)?;
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
         // Retail PlayerScriptDocumentation.lua:597,616; Forever:718,737.
         LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;

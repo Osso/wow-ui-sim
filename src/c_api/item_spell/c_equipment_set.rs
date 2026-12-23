@@ -14,7 +14,7 @@
 mod retail_relocation;
 
 use crate::c_api::item_location::ItemSlot;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::state::SimState;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -117,7 +117,7 @@ fn snapshot_equipped_items(sim: &mut crate::lua_api::state::SimState) -> SavedIt
         saved.ids.insert(slot, item.item_id);
         saved.locations.insert(slot, i64::from(slot));
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         for &slot in saved.ids.keys() {
             if let Some(identity) =
                 super::item_equip::ensure_identity(sim, ItemSlot::Equipment(slot))
@@ -138,7 +138,7 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
         set.clone()
     };
 
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         return retail_relocation::equip_owned_set(state, &set);
     }
     let mut sim = borrow_state_mut(state)?;
@@ -422,7 +422,8 @@ pub(crate) fn owned_set_availability(
     sim: &SimState,
     set: &EquipmentSet,
 ) -> Option<SetAvailability> {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE
+        .shares_retail_12_api()
         .then(|| classify_saved_instances(sim, set))
 }
 

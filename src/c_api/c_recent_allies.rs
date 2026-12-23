@@ -86,7 +86,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "IsSystemEnabled", is_system_enabled)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "IsSystemSupported", is_system_supported)?;
     }
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
@@ -165,7 +165,7 @@ fn is_recent_ally_pinned(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn supply_pin_expiration(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let expiration = i64::from_stack(state, 2)?;

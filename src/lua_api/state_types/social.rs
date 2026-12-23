@@ -16,14 +16,11 @@ pub struct SocialRestrictionsState {
     /// Supplied receive-chat restriction, independent of mute and send policy.
     pub chat_reception_blocked: bool,
     /// INFERRED (simulator mapping): host field standing in for the R88ap.4 settings byte; writers/events UNKNOWN.
-    #[cfg(any(
-        all(feature = "profile-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub friends_disabled_byte: u8,
     /// The simulator seeds an unrestricted local player; callers can supply either value.
     pub is_squelched: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub is_silenced: bool,
 }
 
@@ -189,7 +186,7 @@ impl Default for PlayerBattleNetInfo {
 }
 
 /// Supplied Battle.net connection gates for Retail/Forever legacy globals.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone, Copy)]
 pub struct BattleNetConnectionState {
     /// INFERRED: false represents the native excluded connection mode.
@@ -198,7 +195,7 @@ pub struct BattleNetConnectionState {
     pub connected: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl Default for BattleNetConnectionState {
     fn default() -> Self {
         Self {
@@ -209,7 +206,7 @@ impl Default for BattleNetConnectionState {
 }
 
 /// Supplied account feature values consumed by Retail/Forever social UI.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct BattleNetAccountFeatures {
     pub friend_tags: bool,
@@ -219,7 +216,7 @@ pub struct BattleNetAccountFeatures {
     pub friends_list_supported: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl Default for BattleNetAccountFeatures {
     fn default() -> Self {
         Self {

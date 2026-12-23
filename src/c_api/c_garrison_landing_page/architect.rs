@@ -19,9 +19,17 @@ use rilua::{LuaResult, Val, runtime_error};
 const WOD_GARRISON: u32 = 2;
 const WOD_FOLLOWER: u32 = 1;
 static STOCK_CATALOG: LazyLock<ArchitectCatalog> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../data/db2/retail-12.1.5.70783/garrison-architect-catalog.json"
-    ))
+    serde_json::from_str(
+        ({
+            #[cfg(not(feature = "client-ptr"))]
+            let data = include_str!(
+                "../../../data/db2/retail-12.1.5.70783/garrison-architect-catalog.json"
+            );
+            #[cfg(feature = "client-ptr")]
+            let data = r#"{"sizes":[],"buildings":[]}"#;
+            data
+        }),
+    )
     .expect("exact-build garrison catalogue must be valid")
 });
 

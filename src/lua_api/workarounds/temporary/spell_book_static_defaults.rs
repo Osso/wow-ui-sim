@@ -67,7 +67,7 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SPELL_BOOK_STATIC_DEFAULTS_LUA)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec(NON_RETAIL_OVERRIDE_ALIAS_LUA)?;
         lua.exec(NON_RETAIL_CALL_PET_INFO_LUA)?;
     }

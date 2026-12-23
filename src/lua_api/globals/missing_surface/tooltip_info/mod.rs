@@ -10,7 +10,7 @@ use crate::lua_api::methods::{
     call_function_state, create_string, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) use builders::empty_untyped_tooltip;
 pub(crate) use builders::{
     build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
@@ -70,7 +70,7 @@ fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     register_spell_aura_unit_methods(state, table_ref)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     register_spell_mount_tooltip_info(state, table_ref)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_pvp_talent_tooltip_info(state, table_ref)?;
     #[cfg(feature = "client-wowforever")]
     register_forever_tooltip_info(state, table_ref)?;
@@ -198,12 +198,12 @@ fn register_spell_mount_tooltip_info(
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_pvp_talent_tooltip_info(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         crate::c_api::c_tooltip_info_pvp_talent::register(state, table_ref)?;
     }
     Ok(())
@@ -292,7 +292,7 @@ pub(crate) use spell::tooltip_for_mount_link;
 
 pub(crate) fn uses_stance_spell_content() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 /// Feed a spell ID through the existing spell payload builder. The identical

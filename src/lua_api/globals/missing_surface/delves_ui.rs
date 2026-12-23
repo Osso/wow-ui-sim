@@ -25,11 +25,11 @@ const TIER_REWARD_CURRENCY: i32 = 1;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const DEFAULT_ITEM_CREATION_CONTEXT: i32 = 0;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const COMPANION_ID: f64 = 4401.0;
 const COMPANION_PDE_ID: f64 = 9101.0;
 const COMPANION_TRAIT_TREE_ID: f64 = 9201.0;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const COMPANION_FACTION_ID: f64 = 2507.0;
 const COMPANION_DISPLAY_ID: f64 = 111999.0;
 const ROLE_NODE_ID: f64 = 9301.0;
@@ -61,12 +61,12 @@ pub(super) fn register_delves_ui_surface(state: &mut LuaState) -> LuaResult<()> 
 
 const METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
     ("GetActiveDelveTier", get_active_delve_tier),
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     (
         "GetCompanionInfoForActivePlayer",
         get_companion_info_for_active_player,
     ),
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     ("GetFactionForCompanion", get_faction_for_companion),
     (
         "GetCreatureDisplayInfoForCompanion",
@@ -136,7 +136,7 @@ fn get_active_delve_tier(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_companion_info_for_active_player(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(COMPANION_ID));
     Ok(1)
@@ -213,9 +213,9 @@ fn get_current_delves_season_number(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_delve_entrance_background_widget_set_id(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let id = crate::lua_api::methods::borrow_state(state)?.delve_entrance_background_widget_set_id;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let id = 5501;
     state.push(Val::Num(f64::from(id)));
     Ok(1)
@@ -263,7 +263,7 @@ fn get_delves_min_required_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_faction_for_companion(state: &mut LuaState) -> LuaResult<u32> {
     let _companion_id = f64::from_stack(state, 1).ok();
     state.push(Val::Num(COMPANION_FACTION_ID));

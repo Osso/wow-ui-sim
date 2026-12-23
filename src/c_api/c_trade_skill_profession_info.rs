@@ -6,7 +6,7 @@
 //! comes from the shared profession catalogue; an unknown skill line yields the
 //! catalogue's empty row (`professionID = 0`), INFERRED from the non-nil return.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::professions::profession_info_table;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::borrow_state;
@@ -15,7 +15,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_TradeSkillUI")?;

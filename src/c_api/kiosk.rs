@@ -90,7 +90,7 @@ fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()
 }
 
 fn register_profile_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         namespace,

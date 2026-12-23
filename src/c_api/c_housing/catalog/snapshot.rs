@@ -207,7 +207,7 @@ pub(super) fn push_ids(state: &mut LuaState, ids: &[HousingCatalogEntryVariantID
     push_sequence(state, ids, push_id)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn push_filter_groups(
     state: &mut LuaState,
     groups: &[super::market_inputs::FilterGroup],
@@ -215,7 +215,7 @@ pub(super) fn push_filter_groups(
     push_sequence(state, groups, push_filter_group);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_filter_group(state: &mut LuaState, group: &super::market_inputs::FilterGroup) -> Val {
     let row = push_table(state);
     set_number(state, row, "groupID", group.group_id);
@@ -225,7 +225,7 @@ fn push_filter_group(state: &mut LuaState, group: &super::market_inputs::FilterG
     row
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_filter_tag(state: &mut LuaState, tag: &super::market_inputs::FilterTag) -> Val {
     let row = push_table(state);
     set_number(state, row, "tagID", tag.tag_id);

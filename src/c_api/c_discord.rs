@@ -60,7 +60,7 @@ fn register_patch_12_1_discord_surface(
     for &(name, method) in DISCORD_METHODS {
         table_set_rust_fn_static(state, discord, name, method)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         register_guild_settings_enum(state)?;
     }
     Ok(())

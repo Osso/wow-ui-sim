@@ -257,7 +257,7 @@ fn unit_power_max(state: &mut LuaState) -> LuaResult<u32> {
 /// `UnitPercentHealthFromGUID(guid)`: health fraction (0..1) of the visible unit with
 /// that GUID; nil when no unit token resolves to it. Original consumer:
 /// Blizzard_GameTooltip GameTooltipUnitHealthBarMixin:UpdateUnitHealth.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_percent_health_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     let unit = guid_unit_token(state, &guid);
@@ -271,7 +271,7 @@ fn unit_percent_health_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn guid_unit_token(state: &LuaState, guid: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     let fixed = ["player", "target", "focus", "mouseover"].map(String::from);
@@ -385,7 +385,7 @@ fn unit_power_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let id = {
         let unit =
             val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
@@ -396,7 +396,7 @@ fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
         )?
         .unwrap_or_default()
     };
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let id = 0;
     state.push(Val::Num(f64::from(id)));
     Ok(1)
@@ -666,7 +666,7 @@ pub(super) fn register_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitHealthPercent", unit_health_percent)?;
     LuaApiMut::register_function(lua, "UnitPower", unit_power)?;
     LuaApiMut::register_function(lua, "UnitPowerMax", unit_power_max)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "UnitPercentHealthFromGUID",

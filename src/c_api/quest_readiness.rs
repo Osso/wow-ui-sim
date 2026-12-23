@@ -193,7 +193,7 @@ pub(crate) fn select_active_dialog(state: &mut LuaState, quest_id: u32) -> LuaRe
 }
 
 // INFERRED: a ready, opted-in quest can open its reward dialog without an NPC.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn show_remote_completion(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     {
@@ -219,7 +219,7 @@ pub(crate) fn has_reward_dialog_context(sim: &SimState, quest_id: i32) -> bool {
     if has_active_npc_quest(sim, quest_id) {
         return true;
     }
-    cfg!(feature = "client-retail")
+    cfg!(feature = "retail-12-1-5")
         && sim.quest_log_entries.readiness.dialog == Some((quest_id, QuestDialogPhase::Rewards))
         && sim
             .quest_log_entries

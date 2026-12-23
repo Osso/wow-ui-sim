@@ -78,9 +78,9 @@ fn is_mouse_over_bounds(
 }
 
 fn can_query_pointer_geometry(frame: &crate::widget::Frame) -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     // INFERRED: ScriptRegions and the unmodified highlight pin need geometry without input flags.
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) || frame.accepts_mouse()
+    ACTIVE.shares_retail_12_api() || frame.accepts_mouse()
 }
 
 pub fn stop_animating(state: &mut LuaState) -> LuaResult<u32> {

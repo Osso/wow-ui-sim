@@ -100,8 +100,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // GarrisonInfoDocumentation.lua:437-446 is byte-identical on Retail and Forever.
@@ -111,7 +111,7 @@ fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
         "IsAtGarrisonMissionNPC",
         is_at_garrison_mission_npc,
     )?;
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     table_set_rust_fn_static(state, namespace, "CloseMissionNPC", close_mission_npc)?;
@@ -244,12 +244,12 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             "SetGarrisonFollowerQualityTable",
             set_follower_quality_table,
         )?;
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(builder);
     }
     let builder = builder.set_function("SetAtGarrisonMissionNPC", set_at_garrison_mission_npc)?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         threats::register_admin(builder)?
             .set_function("SetGarrisonVisitObservation", set_visit_observation)?
             .set_function(

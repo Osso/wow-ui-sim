@@ -182,7 +182,7 @@ pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> 
 // Queue the completion reply so the original popup can install its event handler.
 fn settle_item_buyout(state: &mut LuaState, auction_id: i64, price: i64) -> LuaResult<bool> {
     if borrow_state(state)?.player.money < price {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if crate::client_profile::ACTIVE.uses_retail_model() {
             crate::lua_api::timer_layout::defer_rust_event(
                 state,
                 publish_buyout_insufficient_funds,
@@ -284,7 +284,7 @@ fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i6
             quality,
         }],
     );
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         // INFERRED R88h231: retain the purchase terms without asserting seller disclosure.
         mail.buyer_invoice = Some(BuyerInvoice {
             item_id,

@@ -1,5 +1,5 @@
 use super::{StoreVasGuildFollowInfoInput, StoreVasGuildMasterInfoInput};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::WowLuaEnv;
 use rilua::Val;
 
@@ -10,7 +10,7 @@ pub fn receive_bnet_transfer_validation(
     bnet_guid: String,
     account_guids: Vec<(Vec<u8>, String)>,
 ) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail || !is_current_request(env, sequence)? {
+    if !ACTIVE.uses_retail_model() || !is_current_request(env, sequence)? {
         return Ok(());
     }
     if error_code == 0 {
@@ -26,7 +26,7 @@ pub fn receive_guild_master_info(
     realm_address: u32,
     records: Vec<StoreVasGuildMasterInfoInput>,
 ) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     update_guild_master_info(env, records)?;
@@ -40,7 +40,7 @@ pub fn receive_guild_follow_info(
     env: &WowLuaEnv,
     info: StoreVasGuildFollowInfoInput,
 ) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     update_guild_follow_info(env, info.clone())?;

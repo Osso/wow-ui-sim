@@ -2,11 +2,11 @@
 
 pub use sim_data::items::{ITEM_DB, ItemInfo};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod retail_wardrobe_icons;
 
 pub fn icon_for_item(id: u32) -> Option<u32> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(icon) = retail_wardrobe_icons::icon(id) {
         return Some(icon);
     }
@@ -16,10 +16,10 @@ pub fn icon_for_item(id: u32) -> Option<u32> {
 }
 
 /// Plain Letter: Forever 70707 catalog row; Retail copy item identity is INFERRED (R88h214).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) const PLAIN_LETTER_ID: u32 = 8383;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 static PLAIN_LETTER: ItemInfo = ItemInfo {
     name: "Plain Letter",
     quality: 1,
@@ -101,13 +101,13 @@ pub(crate) fn catalog_ids() -> impl Iterator<Item = u32> {
         .chain(sim_data::profession_item_overrides::item_ids());
     #[cfg(feature = "client-wowforever")]
     let ids = ids.chain(FOREVER_ITEMS.keys().copied());
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let ids = ids.chain(std::iter::once(PLAIN_LETTER_ID));
     ids
 }
 
 pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if id == PLAIN_LETTER_ID {
         return Some(&PLAIN_LETTER);
     }

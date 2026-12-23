@@ -17,7 +17,7 @@ fn can_show(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let rules = &sim.game_rules;
     let value = rules.rules.get(&GameRuleKey::Id(93));
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+    #[cfg(feature = "retail-12-1-5")]
     let is_integer = !rules.non_integer_rule_ids.contains(&93);
     #[cfg(feature = "client-wowforever")]
     let is_integer = value.is_some_and(|value| value.integer_value.is_some());

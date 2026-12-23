@@ -79,7 +79,7 @@ fn get_loot_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return crate::c_api::c_tooltip_info_currency::get_loot_currency(state);
     }
     let index = one_based_index(

@@ -15,10 +15,8 @@ use inferred_selection::by_name;
 pub(crate) use inferred_selection::is_occupied;
 
 // Both registration and the compatibility bootstrap use this publication decision.
-pub(crate) const USE_MODELED_MACRO_GETTERS: bool = matches!(
-    crate::client_profile::ACTIVE,
-    crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::WowForever
-);
+pub(crate) const USE_MODELED_MACRO_GETTERS: bool =
+    crate::client_profile::ACTIVE.shares_retail_12_api();
 
 const MACRO_INFO_SLOTS: usize = 240;
 
@@ -61,7 +59,7 @@ pub(crate) fn macro_counts(rows: &[MacroInfo]) -> (usize, usize) {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn macro_at_one_based_id(rows: &[MacroInfo], id: u32) -> Option<&MacroInfo> {
     let rows = &rows[..rows.len().min(MACRO_INFO_SLOTS)];
     id.checked_sub(1)
@@ -69,7 +67,7 @@ pub(crate) fn macro_at_one_based_id(rows: &[MacroInfo], id: u32) -> Option<&Macr
         .filter(|row| is_occupied(row))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn selected_macro_icon(icon: &str) -> Option<u32> {
     resolved_macro_icon(icon)
 }

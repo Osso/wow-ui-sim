@@ -106,10 +106,10 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(ADVENTURE_JOURNAL_FALLBACKS_LUA)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec(ADVENTURE_GUIDE_HELPER_DEFAULTS_LUA)?;
     }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec(AVAILABILITY_FALLBACK_LUA)?;
     }
     Ok(())
@@ -124,7 +124,7 @@ pub(crate) fn update_for_screen_mode(
         return Ok(());
     }
     // Other profiles keep their bootstrap until their ownership is proven.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(());
     }
     // Retail Game startup loads the original AdventureGuideUtil before consumers.
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn installs_adventure_journal_fallback_shapes_when_missing() {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if crate::client_profile::ACTIVE.uses_retail_model() {
             return;
         }
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -189,7 +189,7 @@ mod tests {
             .expect("adventure journal fallback shape probe should run");
 
         assert_eq!(result, "ok");
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if crate::client_profile::ACTIVE.uses_retail_model() {
             let missing: bool = env
                 .eval("return rawget(AdventureGuideUtil, 'IsAvailable') == nil")
                 .expect("Retail waits for the original Game helper");
@@ -223,8 +223,7 @@ mod tests {
     "#;
 
     fn expected_glue_open_result(game_visited: bool) -> &'static str {
-        let is_retail =
-            crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+        let is_retail = crate::client_profile::ACTIVE.uses_retail_model();
         if is_retail && !game_visited {
             "absent"
         } else {
@@ -242,8 +241,7 @@ mod tests {
         let missing: bool = env
             .eval("return rawget(AdventureGuideUtil, 'IsAvailable') == nil")
             .expect("Game boundary");
-        let is_retail =
-            crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+        let is_retail = crate::client_profile::ACTIVE.uses_retail_model();
         assert_eq!(missing, is_retail);
     }
 

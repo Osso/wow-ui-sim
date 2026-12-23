@@ -78,7 +78,7 @@ impl Default for CursorStorage {
 
 /// Whether this profile uses native cursor behavior for every represented producer.
 pub(crate) fn modeled() -> bool {
-    ACTIVE == ClientProfile::Retail
+    ACTIVE.uses_retail_model()
 }
 
 /// Whether this profile uses native cursor transitions for modeled producers.

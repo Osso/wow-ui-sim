@@ -236,7 +236,7 @@ fn push_nil_event_row(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn query_guild_news(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if !super::guild_info::guild_request_allowed(state, 900.0, true)? {
         return Ok(0);
     }
@@ -501,7 +501,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{borrow_state, create_string};
     let (name, count, details) = {
@@ -527,7 +527,7 @@ fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -> LuaResult<()> {
     use crate::lua_api::methods::{call_function_state, table_get};
     let formatter = table_get(state, Val::Table(state.global), "format");
@@ -540,13 +540,9 @@ fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -
 
 fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInGuild", is_in_guild)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GuildInfo", display_guild_info)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetNumGuildPerks", get_num_guild_perks)?;
         LuaApiMut::register_function(lua, "GetGuildPerkInfo", get_guild_perk_info)?;
         LuaApiMut::register_function(lua, "IsGuildMember", is_guild_member)?;
@@ -575,6 +571,7 @@ fn register_guild_permission_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
@@ -615,11 +612,7 @@ fn register_guild_roster_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildRosterSize", get_guild_roster_size)?;
     LuaApiMut::register_function(lua, "GetGuildRosterMOTD", get_guild_roster_motd)?;
     LuaApiMut::register_function(lua, "GetGuildRosterInfo", get_guild_roster_info)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "InGuildParty", in_guild_party)?;
         LuaApiMut::register_function(lua, "IsInGuildGroup", is_in_guild_group)?;
         LuaApiMut::register_function(lua, "GuildNewsSetSticky", guild_news_set_sticky)?;
