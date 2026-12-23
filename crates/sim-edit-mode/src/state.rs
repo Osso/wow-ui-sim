@@ -210,9 +210,9 @@ impl EditModeCacheState {
         }
     }
 
-    /// The setter compares the raw slot on Forever (VERIFIED item 61b).
-    /// INFERRED: elsewhere it compares the published slot; Q10 and item 56d only
-    /// say that the active layout is a no-op.
+    /// The setter compares the raw slot on Forever (VERIFIED item 61b) and the
+    /// published slot on Retail (VERIFIED item 65). INFERRED: PTR and the Classic
+    /// profiles follow Retail.
     fn compared_slot(&self, context: LayoutContext) -> i32 {
         if self.profile == EditModeProfile::WowForever {
             self.slots(context.gamepad)[spec_slot_for(context.spec_index)]

@@ -799,6 +799,16 @@ fn edit_mode_set_active_layout_publishes_before_it_returns() {
 }
 
 #[test]
+fn edit_mode_set_active_layout_publishes_the_active_layout_of_unset_slots() {
+    // VERIFIED (item 65 Retail, item 56 Forever).
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    enter_world(&env);
+    record_layout_events(&env);
+    let events = layout_events_during(&env, "C_EditMode.SetActiveLayout(1)");
+    assert_eq!(events, "1:0:false");
+}
+
+#[test]
 fn edit_mode_set_active_layout_stores_the_layout_before_world_entry() {
     // VERIFIED (item 56a): a closed gate stops only the event.
     let env = WowLuaEnv::new().expect("create Lua environment");
