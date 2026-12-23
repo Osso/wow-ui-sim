@@ -719,7 +719,7 @@ fn process_automatic(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult
 }
 
 /// The submitted request records local state only; no server response is synthesized.
-pub(super) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+pub(crate) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let item_id = super::parse_item_id_key(state, item)
         .ok_or_else(|| rilua::runtime_error("C_Item.EquipItemByName: expected itemInfo"))?;

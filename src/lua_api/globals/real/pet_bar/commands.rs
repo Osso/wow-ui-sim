@@ -20,9 +20,6 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         ("PetDefensiveMode", retired_reaction),
         ("PetDefensiveAssistMode", defensive_assist),
         ("PetPassiveMode", passive),
-        ("PetAttack", attack),
-        ("PetFollow", follow),
-        ("PetWait", wait),
         ("PetCanBeAbandoned", can_abandon),
         ("PetCanBeDismissed", can_dismiss),
         ("PetHasSpellbook", super::pet_has_action_bar),
@@ -31,6 +28,14 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, *name, *function)?;
     }
+    register_orders(lua)
+}
+
+/// The orders without a reaction. Wrath calls them in `FrameXML/ChatFrame.lua:1337-1356`.
+pub(super) fn register_orders(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "PetAttack", attack)?;
+    LuaApiMut::register_function(lua, "PetFollow", follow)?;
+    LuaApiMut::register_function(lua, "PetWait", wait)?;
     Ok(())
 }
 

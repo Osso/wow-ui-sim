@@ -144,6 +144,9 @@ const PROTECTED: &[&str] = &[
     "TogglePetAutocast",
     "UseAction",
     "UseInventoryItem",
+    // INFERRED from `C_Item.UseItemByName`; only Wrath has a working global.
+    #[cfg(feature = "client-wrath")]
+    "UseItemByName",
 ];
 
 const PROTECTED_MOVEMENT: &[&str] = &[

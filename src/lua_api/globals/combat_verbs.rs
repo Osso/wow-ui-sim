@@ -826,7 +826,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_attack_commands(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AttackTarget", attack_target)?;
     LuaApiMut::register_function(lua, "StopAttack", stop_attack)?;
-    if has_mainline_combat_commands() {
+    // Wrath callers: FrameXML/ChatFrame.lua:1019 and Bindings.xml:590.
+    if has_mainline_combat_commands() || cfg!(feature = "client-wrath") {
         LuaApiMut::register_function(lua, "StartAttack", start_attack)?;
     }
     Ok(())

@@ -368,6 +368,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }
+    #[cfg(feature = "client-wrath")]
+    commands::register_orders(lua)?;
     register_move_to(lua)?;
     register_forever(lua)
 }

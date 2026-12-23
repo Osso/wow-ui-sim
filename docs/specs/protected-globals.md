@@ -16,6 +16,7 @@ Native evidence establishes the diagnostic events and that a refused call return
 - [x] Insecure `SetBinding` executes outside combat, but in combat returns no values, leaves the binding unchanged, and emits `ADDON_ACTION_BLOCKED` with origin and `SetBinding()`.
 - [x] Classic (clean room request 105, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary): a tainted `C_Macro.RunMacroText` call emits `ADDON_ACTION_FORBIDDEN` in and out of combat, before the argument checks, and returns nothing. The Wrath global `RunMacroText` does the same (INFERRED).
 - [x] Classic, same evidence: a tainted `RunMacro` call for a macro that does not exist returns without an event. For a macro that exists it emits `ADDON_ACTION_FORBIDDEN`.
+- [x] Wrath: the global `UseItemByName` has the policy of `C_Item.UseItemByName` (INFERRED).
 - [ ] Apply the same policy to the other registered names in the community list, without publishing missing functions.
 
 ## How it works
@@ -31,6 +32,7 @@ Native evidence establishes the diagnostic events and that a refused call return
 ## Tests asserting this spec
 
 - `tests/spell_macro_verbs.rs`: the macro calls on Classic.
+- `tests/wrath_macro_commands.rs`: `UseItemByName` on Wrath.
 - `tests/protected_globals.rs`: loader-tainted addon, original Blizzard popup consumer, secure calls and combat binding behavior on Retail and PTR.
 
 ## Known gaps (current cycle)
