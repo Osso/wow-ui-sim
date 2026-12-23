@@ -59,18 +59,16 @@ fn load_consumer(app: &App, retail: bool) {
         "fixture XML: {:?}",
         loaded.warnings
     );
-    let name = {
-        let state = env.state().borrow();
-        state.widgets.iter_ids().find_map(|id| {
-            let frame = state.widgets.get(id).unwrap();
-            (frame.widget_type == wow_ui_sim::widget::WidgetType::SimpleHTML)
-                .then(|| frame.name.clone())
-                .flatten()
-        })
-    }
-    .expect("original SimpleHTML child must be instantiated");
-    env.exec(&format!("H1HTML = _G[{name:?}]; assert(H1HTML ~= nil)"))
-        .unwrap();
+    // The Retail region has a parentKey only, so it gets no global name.
+    let child = if retail {
+        "H1FixtureRoot.HtmlText"
+    } else {
+        "ItemTextPageText"
+    };
+    env.exec(&format!(
+        "H1HTML = assert({child}, 'original SimpleHTML child must be instantiated')"
+    ))
+    .unwrap();
     env.exec(
         r#"
         H1FixtureRoot:SetAllPoints(UIParent)
