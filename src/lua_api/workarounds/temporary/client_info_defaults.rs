@@ -152,12 +152,6 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA: &str = r#"
-if GetRealmName == nil then
-  function GetRealmName() return "SimulatedRealm" end
-end
-if GetNormalizedRealmName == nil then
-  function GetNormalizedRealmName() return "SimulatedRealm" end
-end
 if IsExpansionTrial == nil then
   function IsExpansionTrial() return false end
 end
@@ -218,7 +212,7 @@ mod tests {
                 if version ~= "__VERSION__" or build ~= "__BUILD__" or date ~= "__DATE__" or interface ~= __INTERFACE__ then
                   return "build"
                 end
-                if GetRealmName() ~= "SimulatedRealm" or GetNormalizedRealmName() ~= "SimulatedRealm" then return "realm" end
+                if GetRealmName() ~= "SimRealm" or GetNormalizedRealmName() ~= "SimRealm" then return "realm" end
                 if GetRealmID() ~= __REALM_ID__ then return "realm_id" end
                 if GetExpansionLevel() ~= __EXPANSION__ then return "expansion" end
                 if GetUpgradeExpansionLevel() ~= 80 then return "upgrade_expansion" end

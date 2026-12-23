@@ -7,7 +7,6 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-const SIM_REALM: &str = "SimRealm";
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const FACTION_GROUP_FLAG_1: u32 = 1;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -53,11 +52,7 @@ fn get_guild_faction_group(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_realm_name(state: &mut LuaState) -> LuaResult<u32> {
-    let realm = borrow_state(state)?
-        .player
-        .realm_name
-        .clone()
-        .unwrap_or_else(|| "SimulatedRealm".to_string());
+    let realm = borrow_state(state)?.player.realm_or_default().to_owned();
     let realm = create_string(state, &realm);
     state.push(realm);
     Ok(1)
@@ -71,9 +66,7 @@ fn selected_realm_name(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn normalized_realm_name(sim: &crate::lua_api::SimState) -> String {
     sim.player
-        .realm_name
-        .as_deref()
-        .unwrap_or("SimulatedRealm")
+        .realm_or_default()
         .chars()
         .filter(|character| !character.is_whitespace() && *character != '-')
         .collect()
@@ -105,7 +98,7 @@ fn get_player_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
             english_race,
             sim.player.sex,
             sim.player.name.clone(),
-            sim.player.realm_name.clone(),
+            sim.player.realm_or_default().to_owned(),
         )
     };
 
@@ -114,7 +107,7 @@ fn get_player_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     let localized_race = create_string(state, localized_race);
     let english_race = create_string(state, english_race);
     let name = create_string(state, &name);
-    let realm = create_string(state, realm.as_deref().unwrap_or(SIM_REALM));
+    let realm = create_string(state, &realm);
 
     state.push(localized_class);
     state.push(english_class);
@@ -134,10 +127,13 @@ fn unit_name_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     }
     let (name, realm) = {
         let sim = borrow_state(state)?;
-        (sim.player.name.clone(), sim.player.realm_name.clone())
+        (
+            sim.player.name.clone(),
+            sim.player.realm_or_default().to_owned(),
+        )
     };
     let name = create_string(state, &name);
-    let realm = create_string(state, realm.as_deref().unwrap_or(SIM_REALM));
+    let realm = create_string(state, &realm);
     state.push(name);
     state.push(realm);
     Ok(2)
@@ -213,6 +209,21 @@ mod tests {
                  return GetRealmName(), GetNormalizedRealmName(), realm",
             )
             .unwrap();
+        // Forever returns an empty second name for a player without a surname or realm.
+        let full_name_realm = if cfg!(feature = "client-wowforever") {
+            ""
+        } else {
+            "SimRealm"
+        };
+        assert_eq!(
+            defaults,
+            ("SimRealm".into(), "SimRealm".into(), full_name_realm.into())
+        );
+        assert_eq!(
+            env.eval::<String>("return (select(7, GetPlayerInfoByGUID(UnitGUID('player'))))")
+                .unwrap(),
+            "SimRealm"
+        );
         {
             let mut state = env.state().borrow_mut();
             state.player.name = "Wörkspacé".into();

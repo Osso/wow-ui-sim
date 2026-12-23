@@ -15,10 +15,16 @@ Small contracts for events that the simulator sends from its own inputs.
 - [ ] Use the common event dispatch: event callbacks, unit callbacks, and the precall, normal and postcall `OnEvent` scripts of each listener. The old private loops called only the normal script.
 - [ ] A handler error goes to the error handler, and the next listener still receives the event.
 
+### Realm name in payloads and queries
+
+- [ ] A player without a supplied realm has the realm `SimRealm` in `GetRealmName`, `GetNormalizedRealmName`, `SelectedRealmName`, `UnitFullName`, `GetPlayerInfoByGUID`, `UnitNameFromGUID`, the addon message sender and the SavedVariables folder. This is a simulator value.
+- [ ] On Forever, `UnitFullName("player")` returns an empty second value without a surname or a supplied realm.
+
 ## Implementation inventory
 
 - `src/lua_api/globals/admin_collections.rs`: achievement inputs and their event.
 - `src/lua_api/globals/lfg_list.rs::fire_event_with_args`: group finder, trading post and matchmaker events.
+- `src/lua_api/state_types/character_world.rs`: `DEFAULT_REALM_NAME`, `PlayerState::realm_or_default`.
 - `src/lua_api/globals/quest_surface/`: `QUEST_DATA_LOAD_RESULT`, `QUEST_DETAIL`, `QUEST_PROGRESS`, `QUEST_COMPLETE`.
 
 ## Tests asserting this spec
@@ -26,3 +32,4 @@ Small contracts for events that the simulator sends from its own inputs.
 - `tests/achievements_api.rs`: `test_earn_achievement_sets_earned_and_fires_event`, `test_earn_achievement_does_not_fire_duplicate_event`, `repeated_achievement_input_reports_already_earned` (Forever).
 - `tests/quest_async.rs`: `quest_load_result_reports_a_listener_error`, `quest_load_result_reaches_event_callbacks` (Retail, PTR, Forever).
 - `tests/test_premade_groups.rs`: `application_status_reaches_event_callbacks` (Retail, PTR, Forever).
+- `src/lua_api/globals/real/player_identity.rs::supplied_player_realm_reaches_name_and_guid_queries`.

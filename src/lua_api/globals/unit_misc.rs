@@ -7,11 +7,11 @@
 use crate::lua_api::globals::security::secret_values::mark_secret_value;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
 use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
+use crate::lua_api::state_types::DEFAULT_REALM_NAME;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-const SIM_REALM: &str = "SimRealm";
 const UNKNOWN_CREATURE_GUID: &str = "Creature-0000-00000000";
 
 fn unit_name_for(state: &mut LuaState, unit: &str) -> String {
@@ -164,7 +164,7 @@ fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {
         Some(value) => identity_output(state, value, secret),
         None if forever && unit == "player" => identity_output(state, "", secret),
         None if forever => unresolved_forever_non_player_full_name_second(),
-        None => identity_output(state, SIM_REALM, secret),
+        None => identity_output(state, DEFAULT_REALM_NAME, secret),
     };
     state.push(second);
     Ok(2)

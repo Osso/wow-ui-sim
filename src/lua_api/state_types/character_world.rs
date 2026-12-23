@@ -479,7 +479,14 @@ pub struct PlayerState {
     pub vehicle_skin: Option<String>,
 }
 
+/// The realm of a player without a supplied realm.
+pub const DEFAULT_REALM_NAME: &str = "SimRealm";
+
 impl PlayerState {
+    pub(crate) fn realm_or_default(&self) -> &str {
+        self.realm_name.as_deref().unwrap_or(DEFAULT_REALM_NAME)
+    }
+
     pub(crate) fn deliver_mail(&mut self, mail: MailMessage) {
         self.inbox.push(mail);
         self.refresh_pending_mail_senders();
