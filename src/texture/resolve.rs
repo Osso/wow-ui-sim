@@ -4,21 +4,49 @@ use std::path::{Path, PathBuf};
 use super::{TextureData, TextureManager, normalize_wow_path};
 
 #[cfg(feature = "casc")]
+use crate::asset_resolver_config::casc_asset_key;
+#[cfg(feature = "casc")]
 use std::sync::OnceLock;
 
 #[cfg(feature = "casc")]
-static CASC_INITIALIZED: OnceLock<bool> = OnceLock::new();
+static CASC_SOURCE: OnceLock<CascSource> = OnceLock::new();
+
+/// Where the CASC tier reads textures in this process.
+#[cfg(feature = "casc")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CascSource {
+    /// `WOW_SIM_CASC=0`: no install and no extract cache.
+    Disabled,
+    /// No install: files that an earlier run extracted, read-only.
+    ExtractCache,
+    Install,
+}
 
 #[cfg(feature = "casc")]
-fn casc_enabled() -> bool {
-    *CASC_INITIALIZED.get_or_init(|| {
-        // Opt-out: WOW_SIM_CASC=0 disables. Anything else (or unset) enables.
-        if std::env::var("WOW_SIM_CASC").ok().as_deref() == Some("0") {
-            return false;
+impl CascSource {
+    fn select(opt_out: Option<&str>, install_found: impl FnOnce() -> bool) -> Self {
+        if opt_out == Some("0") {
+            Self::Disabled
+        } else if install_found() {
+            Self::Install
+        } else {
+            Self::ExtractCache
         }
-        // Require a discoverable WoW install, otherwise no point trying.
-        asset_resolver::wow_install_path().is_some()
+    }
+}
+
+#[cfg(feature = "casc")]
+fn casc_source() -> CascSource {
+    *CASC_SOURCE.get_or_init(|| {
+        CascSource::select(std::env::var("WOW_SIM_CASC").ok().as_deref(), || {
+            asset_resolver::wow_install_path().is_some()
+        })
     })
+}
+
+#[cfg(feature = "casc")]
+fn casc_extract_root() -> Option<PathBuf> {
+    Some(dirs::cache_dir()?.join("wow-ui-sim/casc-extract"))
 }
 
 #[cfg(feature = "casc")]
@@ -34,14 +62,34 @@ fn blizzard_interface_art_root() -> Option<PathBuf> {
 
 #[cfg(feature = "casc")]
 fn texture_crop_cache_root(normalized_path: &str) -> Option<PathBuf> {
-    let root = persistent_crop_cache_root()?;
-    if !casc_enabled() || strip_addons_prefix(normalized_path).is_some() {
-        return Some(root);
+    if strip_addons_prefix(normalized_path).is_some() {
+        return persistent_crop_cache_root();
     }
+    match casc_source() {
+        CascSource::Disabled => persistent_crop_cache_root(),
+        CascSource::Install => installed_crop_cache_root(normalized_path),
+        // The unscoped crops can come from another version than the cached file.
+        CascSource::ExtractCache if has_cached_extract(normalized_path) => None,
+        CascSource::ExtractCache => persistent_crop_cache_root(),
+    }
+}
+
+#[cfg(feature = "casc")]
+fn has_cached_extract(normalized_path: &str) -> bool {
+    casc_extract_root().is_some_and(|root| {
+        super::cached_extract::candidates(normalized_path, casc_asset_key)
+            .iter()
+            .any(|relative| root.join(relative).is_file())
+    })
+}
+
+#[cfg(feature = "casc")]
+fn installed_crop_cache_root(normalized_path: &str) -> Option<PathBuf> {
+    let root = persistent_crop_cache_root()?;
     let resolver = crate::asset_resolver_config::resolver();
     let fdid = file_data_id_from_path(normalized_path)
         .or_else(|| lookup_texture_asset(resolver, normalized_path).map(|(id, _)| id));
-    match fdid.and_then(crate::asset_resolver_config::casc_asset_key) {
+    match fdid.and_then(casc_asset_key) {
         Some(key) => Some(root.join("by-content").join(key.to_string())),
         None => Some(root),
     }
@@ -54,10 +102,20 @@ fn texture_crop_cache_root(_normalized_path: &str) -> Option<PathBuf> {
 
 #[cfg(feature = "casc")]
 fn try_casc_resolve(manager: &TextureManager, normalized_path: &str) -> Option<PathBuf> {
-    if !casc_enabled() {
-        return None;
+    match casc_source() {
+        CascSource::Disabled => None,
+        CascSource::ExtractCache => super::cached_extract::resolve(
+            manager,
+            &casc_extract_root()?,
+            normalized_path,
+            casc_asset_key,
+        ),
+        CascSource::Install => resolve_from_install(manager, normalized_path),
     }
+}
 
+#[cfg(feature = "casc")]
+fn resolve_from_install(manager: &TextureManager, normalized_path: &str) -> Option<PathBuf> {
     let resolver = crate::asset_resolver_config::resolver();
     if let Some(file_data_id) = file_data_id_from_path(normalized_path) {
         return resolve_file_data_id(manager, resolver, file_data_id);
@@ -72,24 +130,29 @@ fn lookup_texture_asset(
     resolver: &asset_resolver::CascListfileResolver,
     normalized_path: &str,
 ) -> Option<(u32, String)> {
-    // Listfile entries always include the file extension; our normalized paths usually don't.
+    listfile_candidates(normalized_path)
+        .iter()
+        .find_map(|path| lookup_casc_path(resolver, path))
+}
+
+/// Listfile entries always include the file extension; normalized paths usually do not.
+#[cfg(feature = "casc")]
+pub(super) fn listfile_candidates(normalized_path: &str) -> Vec<String> {
     let lower = normalized_path.to_ascii_lowercase();
     let prefixed =
         (!lower.starts_with("interface/")).then(|| format!("Interface/{normalized_path}"));
-    let bases: Vec<String> = std::iter::once(normalized_path.to_string())
+    let extensions = ["blp", "BLP", "tga", "TGA", "ttf", "TTF", "otf", "OTF"];
+    std::iter::once(normalized_path.to_string())
         .chain(prefixed)
-        .collect();
-    let candidates: &[&str] = &["blp", "BLP", "tga", "TGA", "ttf", "TTF", "otf", "OTF"];
-    bases
-        .iter()
-        .flat_map(|b| {
-            std::iter::once(b.clone()).chain(candidates.iter().map(move |ext| format!("{b}.{ext}")))
+        .flat_map(|base| {
+            let with_extension = extensions.map(|extension| format!("{base}.{extension}"));
+            std::iter::once(base).chain(with_extension)
         })
-        .find_map(|p| lookup_casc_path(resolver, &p))
+        .collect()
 }
 
 #[cfg(feature = "casc")]
-fn file_data_id_from_path(normalized_path: &str) -> Option<u32> {
+pub(super) fn file_data_id_from_path(normalized_path: &str) -> Option<u32> {
     let prefix = "filedataid/";
     let id = normalized_path
         .get(..prefix.len())
@@ -117,9 +180,9 @@ fn extract_casc_asset(
     file_data_id: u32,
     relative_path: &str,
 ) -> Option<PathBuf> {
-    let extract_dir = dirs::cache_dir()?.join("wow-ui-sim/casc-extract");
+    let extract_dir = casc_extract_root()?;
     let safe_relative = relative_path.replace('\\', "/");
-    let known = crate::asset_resolver_config::casc_asset_key(file_data_id);
+    let known = casc_asset_key(file_data_id);
     let entry =
         super::extract_cache::AssetCacheEntry::new(&extract_dir, &safe_relative, known).ok()?;
     observe_extract_entry(manager, &extract_dir, &safe_relative, &entry);
@@ -436,10 +499,23 @@ impl TextureManager {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "casc")]
+    use super::CascSource;
     use super::{extract_sub_region, persistent_sub_region_cache_path};
     use crate::texture::TextureData;
     use std::path::Path;
     use std::sync::Arc;
+
+    #[cfg(feature = "casc")]
+    #[test]
+    fn casc_source_uses_the_extract_cache_only_without_an_install() {
+        let select = |opt_out, install| CascSource::select(opt_out, || install);
+        assert_eq!(select(None, true), CascSource::Install);
+        assert_eq!(select(Some("1"), true), CascSource::Install);
+        assert_eq!(select(None, false), CascSource::ExtractCache);
+        assert_eq!(select(Some("0"), true), CascSource::Disabled);
+        assert_eq!(select(Some("0"), false), CascSource::Disabled);
+    }
 
     #[test]
     fn cropped_sub_region_bleeds_edge_rgb_only_into_fully_transparent_padding() {

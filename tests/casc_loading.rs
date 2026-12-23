@@ -40,7 +40,6 @@ const CAMPSITE_ATLAS: &str = "Interface/Collections/UICampCollection.blp";
 #[cfg(feature = "client-retail")]
 const CACHE_CASE: &str = "casc_loading::casc_cache_rejects_stale_texture_and_crop";
 
-#[cfg(feature = "client-retail")]
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
 
@@ -245,4 +244,107 @@ fn casc_resolves_baseline_fonts() {
         arialn, friz_cyr,
         "ARIALN should not use the Cyrillic fallback"
     );
+}
+
+const CACHED_TEXTURE: &str = "Interface\\DialogFrame\\UI-DialogBox-Background";
+const CACHED_TEXTURE_FILE: &str = "interface/dialogframe/ui-dialogbox-background.blp";
+const CACHED_TEXTURE_CASE: &str = "casc_loading::extract_cache_serves_textures_without_an_install";
+const CACHED_TEXTURE_MESSAGE: &str = "No WoW install found; using cached textures";
+
+/// A 4x4 DXT1 texture with one mip.
+fn write_cached_texture(cache: &std::path::Path) -> std::path::PathBuf {
+    const MIP_OFFSET: usize = 148 + 1024;
+    let mut blp = vec![0u8; MIP_OFFSET + 8];
+    blp[..12].copy_from_slice(b"BLP2\x01\0\0\0\x02\0\0\x01");
+    blp[12..16].copy_from_slice(&4u32.to_le_bytes());
+    blp[16..20].copy_from_slice(&4u32.to_le_bytes());
+    blp[20..24].copy_from_slice(&(MIP_OFFSET as u32).to_le_bytes());
+    blp[84..88].copy_from_slice(&8u32.to_le_bytes());
+    let path = cache
+        .join("wow-ui-sim/casc-extract")
+        .join(CACHED_TEXTURE_FILE);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, blp).unwrap();
+    path
+}
+
+fn files_below(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    entries
+        .map(|entry| entry.unwrap().path())
+        .flat_map(|path| {
+            if path.is_dir() {
+                files_below(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
+}
+
+/// Run the child case and return its stderr and the number of persistent crops.
+fn run_cached_texture_case(casc: &str, install: Option<&std::path::Path>) -> (String, usize) {
+    let cache = tempfile::tempdir().unwrap();
+    let texture = write_cached_texture(cache.path());
+    let expected = if casc == "0" { "missing" } else { "found" };
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .args(["--exact", CACHED_TEXTURE_CASE, "--nocapture"])
+        .env("WOW_SIM_CACHED_TEXTURE_FIXTURE", expected)
+        .env("WOW_SIM_CASC", casc)
+        .env("XDG_CACHE_HOME", cache.path())
+        .env("ASSET_RESOLVER_CACHE_DIR", cache.path().join("resolver"));
+    if let Some(install) = install {
+        command.env("WOW_INSTALL_PATH", install);
+    }
+    let output = bounded_process::output(90, &mut command).unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(output.status.success(), "{stderr}");
+    let extract_root = cache.path().join("wow-ui-sim/casc-extract");
+    assert_eq!(files_below(&extract_root), [texture]);
+    let crops = files_below(&cache.path().join("wow-ui-sim/crop-cache")).len();
+    (stderr, crops)
+}
+
+fn assert_cached_texture_fixture(expected: &str) {
+    let mut manager = TextureManager::new();
+    let size = manager
+        .load(CACHED_TEXTURE)
+        .map(|data| (data.width, data.height));
+    let crop = manager
+        .load_sub_region(CACHED_TEXTURE, 0, 0, 2, 2)
+        .map(|data| (data.width, data.height));
+    let found = expected == "found";
+    assert_eq!(size, found.then_some((4, 4)));
+    assert_eq!(crop, found.then_some((2, 2)));
+}
+
+#[test]
+fn extract_cache_serves_textures_without_an_install() {
+    if let Ok(expected) = std::env::var("WOW_SIM_CACHED_TEXTURE_FIXTURE") {
+        return assert_cached_texture_fixture(&expected);
+    }
+    let (stderr, crops) = run_cached_texture_case("0", None);
+    assert!(!stderr.contains(CACHED_TEXTURE_MESSAGE), "{stderr}");
+    assert_eq!(crops, 0);
+
+    let install = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(install.path().join("Data/data")).unwrap();
+    let (stderr, crops) = run_cached_texture_case("1", Some(install.path()));
+    assert!(!stderr.contains(CACHED_TEXTURE_MESSAGE), "{stderr}");
+    assert_eq!(crops, 1, "an install keeps the persistent crop cache");
+
+    if asset_resolver::wow_install_path().is_some() {
+        eprintln!("skipping the no-install case: a WoW install was discovered");
+        return;
+    }
+    let (stderr, crops) = run_cached_texture_case("1", None);
+    assert_eq!(
+        stderr.matches(CACHED_TEXTURE_MESSAGE).count(),
+        1,
+        "{stderr}"
+    );
+    assert_eq!(crops, 0, "crops of an unknown version are not persisted");
 }

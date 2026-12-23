@@ -562,7 +562,7 @@ wow-cli audit-api --gaps --format plan         # Paste-ready markdown checkboxes
 ### Texture Sources (in order of priority)
 
 1. Addon directories — for addon-specific textures shipped under `Interface/AddOns/`.
-2. CASC — the live WoW install discovered by `asset_resolver::wow_install_path()` (default `/syncthing/World of Warcraft`, overridable via `WOW_INSTALL_PATH` or `WOW_DATA_PATH`), resolved via the `asset-resolver` crate using the community listfile. Extracted BLPs are cached under `~/.cache/wow-ui-sim/casc-extract/` keyed by listfile path.
+2. CASC — the live WoW install discovered by `asset_resolver::wow_install_path()` (default `/syncthing/World of Warcraft`, overridable via `WOW_INSTALL_PATH` or `WOW_DATA_PATH`), resolved via the `asset-resolver` crate using the community listfile. Extracted BLPs are cached under `~/.cache/wow-ui-sim/casc-extract/` keyed by listfile path. Without an install, [this cache is read-only](docs/specs/casc-loading.md#texture-resolution).
 
 There is no longer a curated `./textures/` mirror or `~/Projects/wow/Interface` extract — adding a new texture means making sure CASC has it (the listfile is updated upstream by `asset-resolver`).
 

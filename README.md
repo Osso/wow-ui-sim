@@ -66,7 +66,8 @@ one Lua file, a `tests/` folder, and a workflow that calls this action.
 
 ### WoW install location
 
-CASC profiles need a local WoW installation. `wow-sim` and `wow-cli` resolve the install
+CASC profiles need a local WoW installation. Without one, `wow-sim` still uses textures that an
+earlier run extracted to its cache; they can be from another game version. `wow-sim` and `wow-cli` resolve the install
 root for the compiled client profile in this order:
 
 1. CLI override (library callers only; `wow-sim` passes none)
@@ -151,7 +152,7 @@ These are the variables a player normally sets:
 | `WOW_SIM_ADDONS_PATH` | Extra third-party addon root during default discovery. |
 | `WOW_SIM_ADDONS_PATH_EXCLUSIVE` | `1` or `true` makes `WOW_SIM_ADDONS_PATH` the only addon root. |
 
-`WOW_SIM_CASC=0` disables CASC asset loading, for example when game assets are unavailable.
+`WOW_SIM_CASC=0` disables CASC asset loading, including textures that an earlier run extracted.
 
 <details>
 <summary>Development and debugging variables</summary>

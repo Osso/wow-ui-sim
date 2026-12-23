@@ -9,7 +9,7 @@ The simulator reads textures and fonts directly from a live WoW install via the 
 - [ ] `casc` Cargo feature is on by default and pulls in `asset-resolver`.
 - [ ] Building with `--no-default-features` (or `--features ""`) compiles cleanly with no CASC symbols and the loader skips the CASC tier entirely.
 - [ ] `WOW_SIM_CASC=0` at runtime disables the CASC tier without rebuilding (loader behaves as if the feature were off).
-- [ ] When `asset_resolver::wow_install_path()` returns `None` (no env override and no candidate path on disk), the loader does not panic — it just reports a CASC miss and continues.
+- [ ] When `asset_resolver::wow_install_path()` returns `None` (no env override and no candidate path on disk), the loader does not panic. Textures come from the [extract cache](#texture-resolution) when an earlier run extracted them; other CASC reads miss and startup continues.
 - [ ] `WOW_INSTALL_PATH` (install root) and `WOW_DATA_PATH` (`Data/` dir) override discovery; both are validated by checking that `<root>/Data/data` exists before they win. A stored per-product path is the next source; see [install path settings](wow-install-path-settings.md).
 - [ ] wow-ui-sim creates `asset_resolver::CascListfileResolver` with an explicit cache/shared-data location; runtime loading does not set or require `GAME_ENGINE_SHARED_ROOT`.
 
@@ -76,6 +76,7 @@ Static implementation and fixture tests are staged; execution remains pending. T
 - [ ] Lookup probes the bundled simulator listfile first, then the external/community listfile, under each of `<path>`, `<path>.blp`, `<path>.BLP`, `<path>.tga`, `<path>.TGA`, `<path>.ttf`, `<path>.TTF`, `<path>.otf`, `<path>.OTF` and stops at the first hit.
 - [ ] If the selected installed root resolves the FDID, extracted bytes must match its CASC content key. `casc-extract/by-content/<ckey>/<listfile/path>` records that key in the immutable cache entry; a matching entry is reused across builds. Legacy unkeyed files are hashed and promoted only when their bytes match; otherwise re-extract. Persistent crops use the same content-key namespace.
 - [ ] If the installed root is unavailable, report its error once per process and preserve existing unverified extracts and crops rather than treating absence of evidence as known staleness. An unmapped FDID likewise supplies no content key. A first verified extraction preserves a legacy entry when absent; it does not replace evidence of another build. Retire unverified-root reuse when installations such as Forever 70959 reliably have resident root metadata. No CDN acquisition is implied.
+- [ ] Without an install, textures resolve read-only from `casc-extract`; a file that is not there is missing. The version order is fixed: the content key from the newest usable resolution cache of the active product, then the unkeyed copy (the first bytes that any build extracted). The lookup uses the bundled listfile and the literal path, not the external catalog. It creates, promotes and replaces no files, and it does not read or write persistent crops for a texture it finds. The first use logs one line per process, because the bytes can be from another game version. `WOW_SIM_CASC=0` keeps the extract cache off too.
 - [ ] Addon-shipped textures under `Interface/AddOns/<Addon>/...` resolve before CASC is consulted.
 - [ ] Listfile lookup is case-insensitive (`UI-Panel-Button-Up.blp` and `ui-panel-button-up.blp` both resolve to the same fileDataID).
 - [ ] The generated bundled subset keeps ordinary community rows normalized lowercase; `data/listfile-overrides.csv` is authoritative for its normalized path and FDID, preserving slash-normalized canonical casing; generated rows sort by normalized path.
@@ -113,7 +114,8 @@ Static implementation and fixture tests are staged; execution remains pending. T
 
 - `src/asset_resolver_config.rs` — GUI resolution-cache and community-catalog preparation using the active install and product.
 - `src/bin/wow_sim/gui_commands.rs` — GUI startup preparation before `run_iced_ui`
-- `src/texture/resolve.rs` — CASC tier for textures (`casc_enabled`, `casc_extract_dir`, `try_casc_resolve`)
+- `src/texture/resolve.rs` — CASC tier for textures (`casc_source`, `casc_extract_root`, `try_casc_resolve`)
+- `src/texture/cached_extract.rs` — read-only extract-cache lookup without an install
 - `src/render/font.rs` — CASC tier for fonts (`casc_enabled`, `try_casc_font_bytes`) and known core-font encoding-key fallback for CASC cache misses
 - `examples/casc_smoke.rs` — verification harness for textures + fonts
 - `Cargo.toml` — `casc` feature gate (`dep:asset-resolver`, `dep:cascette-client-storage`, `dep:cascette-crypto`), default-on
@@ -130,6 +132,8 @@ Static implementation and fixture tests are staged; execution remains pending. T
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation` — isolated synthetic cold build, warm reuse, two FDID mappings, disabled CASC, missing index entry, corrupt content and invalid install; targeted Era test passes.
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation_ignores_ambient_install` — verifies that an unindexed ambient install does not affect the synthetic regression; targeted Era test passes.
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation_uses_live_install` — `optional-tests`-gated live smoke; its Era run reported the missing selected encoding index as a test failure. A valid-install pass remains unverified.
+- `src/texture/cached_extract.rs::tests` — cached hit, miss without writes, and version order without an install
+- `tests/casc_loading.rs::extract_cache_serves_textures_without_an_install` — disabled, placeholder-install and no-install processes
 - `tests/casc_loading.rs` — integration tests for the CASC tier (skip when `/syncthing/World of Warcraft/Data` is missing or `WOW_SIM_CASC=0`)
 - `examples/casc_smoke.rs` — manual verifier for ad-hoc probes (not run by `cargo test`)
 - `src/render/font.rs::tests::resolves_friz_quadrata` — asserts FRIZQT__ resolves with or without CASC
