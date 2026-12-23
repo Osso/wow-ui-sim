@@ -9,7 +9,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::helpers::ensure_namespace(state, "C_GamePad")?;
     table_set_rust_fn_static(state, namespace, "GetAllDeviceIDs", get_all_device_ids)?;
     table_set_rust_fn_static(state, namespace, "GetDeviceRawState", get_device_raw_state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -35,7 +35,7 @@ fn get_device_raw_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     let requested = crate::lua_bridge::stack_val(state, 1);
     let identity = {
@@ -57,7 +57,7 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn encode_empty_samples(state: &mut LuaState, mapped: Val) {
     use crate::lua_api::methods::table_set_static;
     for (count, array) in [
