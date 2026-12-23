@@ -1,7 +1,8 @@
 //! A secure UI start leaves the Blizzard frame fields secure, with and without
 //! a bundled addon: no simulator code tags them.
 
-mod common;
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
 
