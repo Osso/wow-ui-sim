@@ -392,6 +392,26 @@ fn saved_chat_place_and_size_survive_a_restart() {
     }
 }
 
+/// Two rows of six 45x45 buttons with padding 2 are 280x92; 150% gives 420x138.
+#[test]
+fn saved_action_bar_rows_and_icon_size_survive_a_restart() {
+    test_timeout! {
+        let env = restart_with_saved_layout(r#"
+            local bar = Enum.EditModeActionBarSetting
+            change(Enum.EditModeSystem.ActionBar, Enum.EditModeActionBarSystemIndices.MainBar,
+                { [bar.NumRows] = 2, [bar.IconSize] = 10 }, "CENTER", 100, 50)
+        "#);
+        assert_eq!(place_and_size(&env, "MainActionBar"), "1 CENTER UIParent CENTER 100 50 420x138");
+        env.exec(r#"
+            local first, last = MainActionBarButtonContainer1, MainActionBarButtonContainer12
+            assert(MainActionBar:GetScale() == 1 and first:GetScale() == 1.5)
+            assert(math.abs(first:GetLeft() * 1.5 - MainActionBar:GetLeft()) < 0.1, "first button")
+            assert(math.abs(last:GetRight() * 1.5 - MainActionBar:GetRight()) < 0.1, "last button")
+            assert(math.abs(last:GetTop() * 1.5 - MainActionBar:GetTop()) < 0.1, "second row")
+        "#).expect("the buttons fill the bar");
+    }
+}
+
 fn assert_startup_consumer_layout(env: &WowLuaEnv) {
     env.exec(
         r#"

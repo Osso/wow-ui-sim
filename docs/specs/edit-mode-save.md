@@ -54,6 +54,11 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] A write uses a temporary file and a rename. A part that cannot be saved is reported with its
   path at the save point, and the exit continues.
 
+### Start
+
+- [ ] The place and size of `ChatFrame1`, `MainActionBar` and `CompactPartyFrame` come from the saved
+  layout and Blizzard's layout code. Startup code of the simulator writes neither after Edit Mode.
+
 ### Which sessions
 
 - [ ] Only the GUI session (no subcommand) with SavedVariables enabled writes.
@@ -85,6 +90,7 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 ## Tests asserting this spec
 
 - `tests/edit_mode_save.rs`
+- `tests/edit_mode_cache_startup.rs` — `saved_*_survive_a_restart`
 - `crates/sim-edit-mode/src/state/tests.rs` — `copies_*`, `an_account_copy_*`
 - `crates/sim-gui/src/bin/wow_sim/startup_identity_tests.rs::character_select_button_reuses_production_game_bootstrap`
 - `crates/sim-gui/src/iced_app/app_session_tests.rs::window_close_saves_edit_mode_changes`

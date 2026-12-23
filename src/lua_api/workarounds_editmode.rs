@@ -13,9 +13,6 @@ const SETUP_LAYOUT_INFO_LUA: &str = include_str!("workarounds/editmode/setup_lay
 const APPLY_SYSTEM_ANCHORS_LUA: &str =
     include_str!("workarounds/editmode/apply_system_anchors.lua");
 
-const FIX_ACTION_BAR_NAN_SIZE_LUA: &str =
-    include_str!("workarounds/editmode/fix_action_bar_nan_size.lua");
-
 /// Initialize EditMode layout info and apply system anchors.
 ///
 /// EDIT_MODE_LAYOUTS_UPDATED fires during startup but UpdateLayoutInfo
@@ -36,9 +33,6 @@ pub fn init_edit_mode_layout(env: &WowLuaEnv) {
     });
     log_step(env, "invoke_anchor_changed_hooks", || {
         invoke_anchor_changed_hooks(env);
-    });
-    log_step(env, "fix_action_bar_nan_size", || {
-        fix_action_bar_nan_size(env);
     });
     log_step(env, "fix_action_bar_scale", || {
         fix_action_bar_scale(env);
@@ -131,16 +125,6 @@ pub(crate) fn invoke_anchor_changed_hooks(env: &WowLuaEnv) {
         end
     "#,
     );
-}
-
-/// Fix MainActionBar NaN size after UpdateSystems.
-///
-/// Layout() produces NaN because the bar has no size yet when children try
-/// to resolve anchors relative to it (chicken-and-egg). Compute the bar
-/// size directly from the button grid; saved EditMode anchors are applied
-/// separately and should not be repacked by Blizzard's automatic bar layout.
-fn fix_action_bar_nan_size(env: &WowLuaEnv) {
-    let _ = env.exec(FIX_ACTION_BAR_NAN_SIZE_LUA);
 }
 
 /// Force MainActionBar scale=1 after EditMode initialization.
