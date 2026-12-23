@@ -10,7 +10,6 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stac
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script_binding as get_rilua_script_binding,
     remove_script_binding as remove_rilua_script_binding, set_script as set_rilua_script,
-    set_script_binding as set_rilua_script_binding,
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
@@ -323,18 +322,22 @@ pub(super) fn set_script(state: &mut LuaState) -> LuaResult<u32> {
                 "SetScript: handler for '{handler_name}' must be a function or nil"
             )));
         };
-        let function = rilua::Function::from_gc_ref(function_ref);
-        crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &function)
-            .map_err(|error| runtime_error(error.to_string()))?;
-        set_rilua_script(
-            state,
-            frame_id,
-            &handler_name,
-            Val::Function(function.gc_ref()),
-        );
-        imply_mouse_enabled_for_mouse_handler(state, frame_id, &handler_name)?;
+        install_script(state, frame_id, &handler_name, function_ref)?;
     }
     Ok(0)
+}
+
+fn install_script(
+    state: &mut LuaState,
+    frame_id: u64,
+    handler_name: &str,
+    function_ref: GcRef<rilua::vm::closure::Closure>,
+) -> LuaResult<()> {
+    let function = rilua::Function::from_gc_ref(function_ref);
+    crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &function)
+        .map_err(|error| runtime_error(error.to_string()))?;
+    set_rilua_script(state, frame_id, handler_name, Val::Function(function_ref));
+    imply_mouse_enabled_for_mouse_handler(state, frame_id, handler_name)
 }
 
 pub(super) fn get_script(state: &mut LuaState) -> LuaResult<u32> {
@@ -375,18 +378,21 @@ pub(super) fn hook_script(state: &mut LuaState) -> LuaResult<u32> {
     ensure_script_supported(state, frame_id, &handler_name)?;
     let hook = stack_val(state, 3);
     let binding = binding_args::optional_script_binding_from_stack(state, 4)?;
-    if !matches!(hook, Val::Function(_)) {
+    let Val::Function(hook_ref) = hook else {
         return Err(runtime_error(format!(
             "HookScript: hook for '{handler_name}' must be a function"
         )));
-    }
+    };
     if binding_args::reject_unsupported_hook_binding(state, binding) {
         return Ok(1);
     }
-    let old = get_rilua_script_binding(state, frame_id, &handler_name, binding).unwrap_or(Val::Nil);
-    let chained = binding_args::build_hooked_script(state, frame_id, &handler_name, old, hook)?;
-    set_rilua_script_binding(state, frame_id, &handler_name, binding, chained);
-    imply_mouse_enabled_for_mouse_handler(state, frame_id, &handler_name)?;
+    match get_rilua_script_binding(state, frame_id, &handler_name, binding) {
+        Some(old) => {
+            binding_args::chain_hooked_script(state, frame_id, &handler_name, old, hook);
+            imply_mouse_enabled_for_mouse_handler(state, frame_id, &handler_name)?;
+        }
+        None => install_script(state, frame_id, &handler_name, hook_ref)?,
+    }
     state.push(Val::Bool(true));
     Ok(1)
 }

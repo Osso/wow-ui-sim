@@ -95,7 +95,7 @@ fn run_trade_dialog_cancel_case(env: &WowLuaEnv, partner: &str, show_warning: bo
     let warning: String = env
         .eval("return SecureTransferDialog.WarningText:GetText() or ''")
         .unwrap();
-    env.exec("SecureTransferDialog.Button2:Click()").unwrap();
+    env.exec("SecureTransferDialog.Button2:GetScript('OnClick')(SecureTransferDialog.Button2, 'LeftButton', false)").unwrap();
     assert!(
         !env.eval::<bool>("return SecureTransferDialog:IsShown()")
             .unwrap()
@@ -155,7 +155,7 @@ fn secure_transfer_mail_receive_dialog_credits_selected_message() {
     env.exec("InboxFrame.openMailID = 1").unwrap();
     env.fire_event("SECURE_TRANSFER_CONFIRM_TAKE_MAIL_MONEY")
         .unwrap();
-    env.exec("SecureTransferDialog.Button1:Enable(); SecureTransferDialog.Button1:Click()")
+    env.exec("SecureTransferDialog.Button1:Enable(); SecureTransferDialog.Button1:GetScript('OnClick')(SecureTransferDialog.Button1, 'LeftButton', false)")
         .unwrap();
     let state = env.state();
     let state = state.borrow();
@@ -185,7 +185,7 @@ fn secure_transfer_receive_mail_cancel_preserves_message_money() {
     env.exec("InboxFrame.openMailID = 1").unwrap();
     env.fire_event("SECURE_TRANSFER_CONFIRM_TAKE_MAIL_MONEY")
         .unwrap();
-    env.exec("SecureTransferDialog.Button2:Click()").unwrap();
+    env.exec("SecureTransferDialog.Button2:GetScript('OnClick')(SecureTransferDialog.Button2, 'LeftButton', false)").unwrap();
     let state = env.state();
     let state = state.borrow();
     assert_eq!(state.player.money, balance);

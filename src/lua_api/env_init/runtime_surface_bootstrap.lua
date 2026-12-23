@@ -3,7 +3,8 @@
 -- metatable and no publication-scoped exemption fields on them.
 local classicCombat, forever, vanilla, modeledStoreGlue, modeledStoreCatalog,
   modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
-  retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces = ...
+  retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces,
+  callWithoutTaint = ...
 local strictNamespaces = {}
 if classicCombat then
   strictNamespaces.C_CombatText = true
@@ -1491,6 +1492,26 @@ local function __wow_prepare_global_assignment(key, value)
   end
   return value
 end
+-- The client has these values before any addon runs: creating one on first
+-- read must not give it the reader's taint.
+local function __wow_publish_default_global(t, key)
+  local value = nil
+  if key == "HIGHLIGHT_FONT_COLOR" then
+    value = callWithoutTaint(CreateColor, 1, 1, 1, 1)
+  elseif __wow_is_color_constant_key(key) then
+    value = callWithoutTaint(CreateColor, 1, 1, 1, 1)
+  elseif key == "PLAYER_FACTION_COLOR_HORDE" then
+    value = callWithoutTaint(CreateColor, 1, 0.1, 0.1, 1)
+  elseif key == "PLAYER_FACTION_COLOR_ALLIANCE" then
+    value = callWithoutTaint(CreateColor, 0.2, 0.4, 1, 1)
+  elseif type(key) == "string" and key:match("^ERR_") then
+    value = key
+  end
+  if value ~= nil then
+    callWithoutTaint(rawset, t, key, value)
+  end
+  return value
+end
 __global_mt.__index = function(t, key)
   local value = nil
   if __prev_index ~= nil then
@@ -1511,20 +1532,8 @@ __global_mt.__index = function(t, key)
     return nil
   end
 
-  if key == "HIGHLIGHT_FONT_COLOR" then
-    value = CreateColor(1, 1, 1, 1)
-  elseif __wow_is_color_constant_key(key) then
-    value = CreateColor(1, 1, 1, 1)
-  elseif key == "PLAYER_FACTION_COLOR_HORDE" then
-    value = CreateColor(1, 0.1, 0.1, 1)
-  elseif key == "PLAYER_FACTION_COLOR_ALLIANCE" then
-    value = CreateColor(0.2, 0.4, 1, 1)
-  elseif type(key) == "string" and key:match("^ERR_") then
-    value = key
-  end
-
+  value = __wow_publish_default_global(t, key)
   if value ~= nil then
-    rawset(t, key, value)
     return value
   end
   local isNamespace = type(key) == "string" and key:sub(1, 2) == "C_"

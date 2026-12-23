@@ -9,7 +9,8 @@ use crate::lua_api::methods::{
     sync_child_to_rilua,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    ScriptSource, call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    run_script_entry, run_script_entry_from,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn, table_set_rust_fn_static};
 use crate::widget::WidgetType;
@@ -52,7 +53,7 @@ pub(super) fn set_value_step(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     if let Some(value) = changed {
-        fire_value_changed(state, id, value, Some(false))?;
+        fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
     }
     Ok(0)
 }
@@ -213,7 +214,7 @@ pub fn set_slider_value_from_drag(state: &mut LuaState, id: u64, value: f64) -> 
         apply_slider_value(&mut sim, id, value, obey_step)
     };
     if let Some(value) = changed {
-        fire_value_changed(state, id, value, Some(true))?;
+        fire_value_changed(state, id, value, Some(true), ScriptSource::Stored)?;
     }
     Ok(())
 }
@@ -257,7 +258,13 @@ pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
             };
             if let Some(value) = clamped {
                 let treat_as_mouse_event = val_to_bool(stack_val(state, 3));
-                fire_value_changed(state, id, value, Some(treat_as_mouse_event))?;
+                fire_value_changed(
+                    state,
+                    id,
+                    value,
+                    Some(treat_as_mouse_event),
+                    ScriptSource::CallerOrStored,
+                )?;
             }
         }
         Some(WidgetType::StatusBar) => {
@@ -284,7 +291,7 @@ fn set_statusbar_value(
         }
     };
     if let Some(value) = changed {
-        fire_value_changed(state, id, value, None)?;
+        fire_value_changed(state, id, value, None, ScriptSource::Stored)?;
     }
     Ok(())
 }
@@ -294,6 +301,7 @@ fn fire_value_changed(
     id: u64,
     value: f64,
     treat_as_mouse_event: Option<bool>,
+    source: ScriptSource,
 ) -> LuaResult<()> {
     let handlers = get_scripts_for_dispatch(state, id, "OnValueChanged");
     if handlers.is_empty() {
@@ -305,13 +313,12 @@ fn fire_value_changed(
         Val::Num(value),
         Val::Bool(treat_as_mouse_event.unwrap_or(false)),
     ];
-    let args = if treat_as_mouse_event.is_some() {
-        &args[..]
-    } else {
-        &args[..2]
-    };
+    let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
+    let args = &args[..arg_count];
     for handler in handlers {
-        if let Err(error_msg) = protected_lua_pcall_state(state, handler, args) {
+        if let Err(error_msg) = run_script_entry_from(state, source, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, args)
+        }) {
             call_error_handler_state(state, &error_msg);
         }
     }
@@ -346,7 +353,7 @@ pub(super) fn shared_set_min_max_values(state: &mut LuaState) -> LuaResult<u32> 
             apply_slider_value(&mut sim, id, value, true)
         };
         if let Some(value) = changed {
-            fire_value_changed(state, id, value, Some(false))?;
+            fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
         }
     }
     Ok(0)
@@ -389,7 +396,9 @@ fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) 
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(min), Val::Num(max)];
     for handler in handlers {
-        if let Err(error_msg) = protected_lua_pcall_state(state, handler, &args) {
+        if let Err(error_msg) = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &args)
+        }) {
             call_error_handler_state(state, &error_msg);
         }
     }
@@ -517,7 +526,9 @@ fn fire_scroll_frame_event(
     args: &[Val],
 ) -> LuaResult<()> {
     for handler in get_scripts_for_dispatch(state, frame_id, handler_name) {
-        call_scroll_frame_function(state, frame_id, handler, args)?;
+        run_script_entry(state, &handler, |state, handler| {
+            call_scroll_frame_function(state, frame_id, handler, args)
+        })?;
     }
     Ok(())
 }

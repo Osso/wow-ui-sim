@@ -4,7 +4,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_string_static,
     create_table, frame_ref, table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners};
+use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
 use crate::lua_bridge::FromStack;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -249,7 +249,9 @@ pub(super) fn fire_event_with_args(state: &mut LuaState, event_name: &'static st
         call_args.push(frame);
         call_args.push(create_string_static(state, event_name));
         call_args.extend_from_slice(args);
-        let _ = call_function_state(state, handler, &call_args);
+        let _ = run_script_entry(state, &handler, |state, handler| {
+            call_function_state(state, handler, &call_args)
+        });
     }
 }
 

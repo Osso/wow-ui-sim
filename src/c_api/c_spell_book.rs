@@ -12,7 +12,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_event_listeners, get_scripts_for_dispatch,
-    protected_lua_pcall_state,
+    protected_lua_pcall_state, run_script_entry,
 };
 use crate::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
@@ -684,11 +684,13 @@ fn fire_cursor_changed(state: &mut LuaState) {
             continue;
         };
         for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            if !matches!(handler, Val::Function(_)) {
+            if !matches!(handler.handler, Val::Function(_)) {
                 continue;
             }
             let event_name = create_string(state, "CURSOR_CHANGED");
-            if let Err(error) = protected_lua_pcall_state(state, handler, &[frame, event_name]) {
+            if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+                protected_lua_pcall_state(state, handler, &[frame, event_name])
+            }) {
                 call_error_handler_state(state, &error);
             }
         }

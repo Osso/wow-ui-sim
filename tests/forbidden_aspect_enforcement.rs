@@ -62,8 +62,10 @@ fn untrusted_script_execution_runs_only_secure_handlers_on_restricted_hierarchy(
         "#,
     )
     .unwrap();
-    env.exec("AspectRestricted:Hide(); AspectRestricted:Show(); AspectPlain:Hide(); AspectPlain:Show()")
-        .unwrap();
+    env.exec(
+        "AspectRestricted:Hide(); AspectRestricted:Show(); AspectPlain:Hide(); AspectPlain:Show()",
+    )
+    .unwrap();
     assert_eq!(
         take_log(&env),
         "AspectRestrictedChild:secure,AspectRestricted:secure,AspectPlain:addon,AspectPlain:secure"
@@ -82,7 +84,10 @@ fn untrusted_script_execution_runs_only_secure_handlers_on_restricted_hierarchy(
     events.sort();
     assert_eq!(
         events,
-        ["AspectPlain:addonEvent", "AspectRestrictedSecureEvent:secureEvent"]
+        [
+            "AspectPlain:addonEvent",
+            "AspectRestrictedSecureEvent:secureEvent"
+        ]
     );
 
     let restricted = widget_id(&env, "AspectRestricted");
@@ -90,7 +95,11 @@ fn untrusted_script_execution_runs_only_secure_handlers_on_restricted_hierarchy(
         .unwrap();
     env.fire_script_handler(restricted, "OnEnter", Vec::new())
         .unwrap();
-    assert_eq!(take_log(&env), "", "engine mouse dispatch skips addon handlers");
+    assert_eq!(
+        take_log(&env),
+        "",
+        "engine mouse dispatch skips addon handlers"
+    );
     env.exec(
         r#"
         assert(type(AspectRestricted:GetScript('OnShow')) == 'function',
@@ -198,7 +207,10 @@ fn autofocus_editbox_skips_focus_while_shown_secret_aspect_applies() {
         "#,
     )
     .expect("auto-focus follows visibility unless the Shown secret aspect applies");
-    assert_eq!(take_log(&env), "AutoFocusPlain:gained,AutoFocusSecret:gained");
+    assert_eq!(
+        take_log(&env),
+        "AutoFocusPlain:gained,AutoFocusSecret:gained"
+    );
 }
 
 #[test]
@@ -272,6 +284,51 @@ fn aura_button_aspects_block_addon_handlers_and_input_on_button_and_children() {
                 )
                 .expect("aura button aspects apply to the button and addon-created children");
                 assert_eq!(take_log(env), "");
+            },
+        );
+    });
+}
+
+/// Load an addon whose XML file declares one AuraContainer.
+fn load_aura_container_addon(env: &WowLuaEnv) {
+    let dir = tempfile::tempdir().unwrap();
+    let toc = dir.path().join("AuraXmlAddon.toc");
+    std::fs::write(&toc, "## Title: AuraXmlAddon\nAuras.xml\n").unwrap();
+    std::fs::write(
+        dir.path().join("Auras.xml"),
+        r#"<Ui><AuraContainer name="AddonXmlAuras" parent="UIParent" inherits="CustomAuraContainerTemplate"/></Ui>"#,
+    )
+    .unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+#[test]
+fn addon_xml_aura_container_loads_once_and_without_error() {
+    crate::common::with_timeout(90, || {
+        crate::common::blizzard_addon_harness::with_blizzard_addon_closure(
+            &["Blizzard_AuraContainer"],
+            &[],
+            |env, _| {
+                env.exec(
+                    r#"
+                    AuraContainerLoads = 0
+                    local mixin = assert(__secureenv.AuraContainerPrivateMixin)
+                    local original = mixin.OnLoad_Intrinsic
+                    mixin.OnLoad_Intrinsic = function(...)
+                        AuraContainerLoads = AuraContainerLoads + 1
+                        return original(...)
+                    end
+                    "#,
+                )
+                .unwrap();
+                env.state().borrow_mut().lua_errors.clear();
+                load_aura_container_addon(env);
+                assert_eq!(env.state().borrow().lua_errors.join("\n"), "");
+                let (loads, registered): (i32, bool) = env
+                    .eval("return AuraContainerLoads, AddonXmlAuras:IsEventRegistered('AURA_DATA_PROVIDER_SWITCH')")
+                    .unwrap();
+                assert_eq!(loads, 1);
+                assert!(registered, "OnLoad_Intrinsic registers its event");
             },
         );
     });

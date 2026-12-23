@@ -89,15 +89,6 @@ pub(crate) fn is_addon_installed_handler(state: &mut LuaState, handler: Val) -> 
         || crate::lua_api::script_helpers::chained_handler_is_addon_installed(state, handler)
 }
 
-/// Whether the frame was created in a `useForbiddenObjectTable` scope, i.e. its
-/// Blizzard-bound handlers live in the forbidden partition.
-pub(crate) fn uses_forbidden_object_table(state: &mut LuaState, frame_id: u64) -> bool {
-    let Ok(frame) = crate::lua_api::methods::frame_ref(state, frame_id) else {
-        return false;
-    };
-    table_get(state, frame, "__wowUseForbiddenObjectTable") == Val::Bool(true)
-}
-
 /// HookScript chain gate. A chain mixes handlers installed by different callers,
 /// so each component is checked when it runs.
 pub(crate) fn hook_component_allowed(

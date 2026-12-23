@@ -14,7 +14,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
     table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners};
+use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
 use crate::lua_api::state_types::{LfgApplication, PremadeListing};
 use crate::lua_api::timer_layout;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -46,7 +46,9 @@ pub(crate) fn fire_event_with_args(
         call_args.push(frame);
         call_args.push(event_name_val);
         call_args.extend(args.iter().cloned());
-        let _ = call_function_state(state, handler, &call_args);
+        let _ = run_script_entry(state, &handler, |state, handler| {
+            call_function_state(state, handler, &call_args)
+        });
     }
     Ok(())
 }

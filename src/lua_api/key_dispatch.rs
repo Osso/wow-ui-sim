@@ -17,8 +17,8 @@ mod wrath;
 use std::ops::Range;
 
 use crate::Result;
-use crate::lua_api::methods::{call_function, create_string, frame_ref};
-use crate::lua_api::script_helpers::get_dispatch_script;
+use crate::lua_api::methods::{call_function_state, create_string, frame_ref};
+use crate::lua_api::script_helpers::{get_dispatch_script, run_script_entry};
 use rilua::{LuaApiMut, Val};
 
 use super::env::WowLuaEnv;
@@ -377,7 +377,9 @@ impl WowLuaEnv {
             return Ok(false);
         };
         let frame_arg = frame_ref(lua.state_mut(), widget_id)?;
-        let result = call_function(&mut lua, handler, &[frame_arg])?;
+        let result = run_script_entry(lua.state_mut(), &handler, |state, handler| {
+            call_function_state(state, handler, &[frame_arg])
+        })?;
         Ok(is_truthy(result))
     }
 

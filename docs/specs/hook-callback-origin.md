@@ -1,6 +1,6 @@
 # Hook callback origin
 
-Simulator-owned `HookScript` and `hooksecurefunc` adapters must not acquire the installing addon's taint. They invoke original and hook functions without changing those functions' own origin or the invocation caller's taint.
+Simulator-owned `HookScript` and `hooksecurefunc` adapters must not acquire the installing addon's taint. They do not change the functions' own origin or the invocation caller's taint. `HookScript` runs an untagged hook under the source of its hooker; see [hook taint](hook-taint.md).
 
 ## What it must do
 
