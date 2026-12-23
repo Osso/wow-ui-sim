@@ -23,15 +23,6 @@ enum FileFormat {
 /// Setting byte 34 after the offset.
 const ADD_TO_PREVIOUS: u8 = u8::MAX;
 
-/// How a setting that directly repeats extends its value.
-#[derive(Clone, Copy)]
-enum RepeatedSetting {
-    /// Most significant chunk first.
-    Radix93,
-    /// The n-th repetition adds its chunk times 90^n.
-    Powers90,
-}
-
 impl EditModeProfile {
     /// VERIFIED (items 67, 68). INFERRED: Era and Anniversary follow Mists.
     const fn file_format(self) -> FileFormat {
@@ -48,15 +39,6 @@ impl FileFormat {
         match self {
             Self::Version2 => 2,
             Self::Version5 => 5,
-        }
-    }
-
-    const fn repeated_setting(self) -> RepeatedSetting {
-        match self {
-            // UNKNOWN (item 69): lane 100 Q2 names radix 93 for Retail.
-            Self::Version2 => RepeatedSetting::Radix93,
-            // VERIFIED on PTR (item 67c).
-            Self::Version5 => RepeatedSetting::Powers90,
         }
     }
 }
@@ -129,7 +111,7 @@ pub(crate) fn decode_account_file(text: Option<&str>, profile: EditModeProfile) 
             problem: Some("account settings are missing or damaged".to_owned()),
         };
     }
-    let (layouts, problem) = read_layouts(&mut reader, version, format, ACCOUNT_LAYOUT_TYPE);
+    let (layouts, problem) = read_layouts(&mut reader, version, ACCOUNT_LAYOUT_TYPE);
     ParsedAccount {
         settings,
         layouts,
@@ -185,8 +167,7 @@ fn read_character(
     }
     parsed.problem = slot_problem(complete);
     if complete {
-        (parsed.layouts, parsed.problem) =
-            read_layouts(reader, version, format, CHARACTER_LAYOUT_TYPE);
+        (parsed.layouts, parsed.problem) = read_layouts(reader, version, CHARACTER_LAYOUT_TYPE);
     }
     parsed
 }
@@ -217,12 +198,11 @@ fn slot_problem(complete: bool) -> Option<String> {
 fn read_layouts(
     reader: &mut FileReader<'_>,
     version: i64,
-    format: FileFormat,
     layout_type: f64,
 ) -> (Vec<LayoutRow>, Option<String>) {
     let mut layouts = Vec::new();
     while !reader.is_at_end() {
-        let Some(layout) = read_layout(reader, version, format, layout_type) else {
+        let Some(layout) = read_layout(reader, version, layout_type) else {
             let problem = format!("layout {} is damaged", layouts.len() + 1);
             return (layouts, Some(problem));
         };
@@ -234,12 +214,7 @@ fn read_layouts(
 
 /// `nameLength name [interfaceStyle] systemCount [system]...`. The file, not the
 /// header, gives the layout type.
-fn read_layout(
-    reader: &mut FileReader<'_>,
-    version: i64,
-    format: FileFormat,
-    layout_type: f64,
-) -> Option<LayoutRow> {
+fn read_layout(reader: &mut FileReader<'_>, version: i64, layout_type: f64) -> Option<LayoutRow> {
     let length = reader.read_count()?;
     if !(1..=MAX_NAME_LENGTH).contains(&length) {
         return None;
@@ -248,7 +223,7 @@ fn read_layout(
     let style = read_interface_style(reader, version)?;
     let count = reader.read_count()?;
     let mut systems = (0..count)
-        .map(|_| read_system(reader, version, format))
+        .map(|_| read_system(reader, version))
         .collect::<Option<Vec<_>>>()?;
     // VERIFIED (item 68e): only the system without a valid id is dropped.
     systems.retain(|system| system.field("system") != Some(&EditModeValue::Nil));
@@ -275,18 +250,14 @@ fn read_interface_style(reader: &mut FileReader<'_>, version: i64) -> Option<Edi
 
 /// `system systemIndex isInDefaultPosition anchor (-1 | anchor) settings`.
 /// A token that is not a number reads 0 (VERIFIED item 68e).
-fn read_system(
-    reader: &mut FileReader<'_>,
-    version: i64,
-    format: FileFormat,
-) -> Option<EditModeValue> {
+fn read_system(reader: &mut FileReader<'_>, version: i64) -> Option<EditModeValue> {
     let system = reader.read_int_or_zero()?;
     let index = system_index(reader.read_int_or_zero()?);
     let in_default_position = reader.read_int_or_zero()? != 0;
     let point = reader.read_int_or_zero()?;
     let anchor = read_anchor(reader, point, version)?;
     let second_anchor = read_second_anchor(reader, version)?;
-    let mut settings = decode_settings(reader.read_token()?, format.repeated_setting());
+    let mut settings = decode_settings(reader.read_token()?);
     if version == 0 && system == 13 {
         update_oldest_micro_menu(&mut settings);
     }
@@ -367,19 +338,18 @@ fn frame_point(value: i64) -> EditModeValue {
 }
 
 /// Setting byte 34 adds 90 times its value to the previous setting (VERIFIED on
-/// Retail, lane 100 Q2).
-fn decode_settings(encoded: &str, repeated: RepeatedSetting) -> Vec<(u8, f64)> {
+/// Retail, lane 100 Q2). The n-th direct repetition of a setting adds its value times
+/// 90^n: VERIFIED on PTR (item 67c), INFERRED elsewhere until item 69 (a captured
+/// Retail file has 10 and 1 for settings with the value 100).
+fn decode_settings(encoded: &str) -> Vec<(u8, f64)> {
     let mut settings: Vec<(u8, f64)> = Vec::new();
     let mut weight = 1.0;
     let pairs = encoded.as_bytes().chunks_exact(2).filter_map(setting_pair);
     for (setting, chunk) in pairs {
-        match (settings.last_mut(), repeated) {
-            (Some((_, value)), _) if setting == ADD_TO_PREVIOUS => *value += 90.0 * chunk,
-            (None, _) if setting == ADD_TO_PREVIOUS => {}
-            (Some((last, value)), RepeatedSetting::Radix93) if *last == setting => {
-                *value = *value * 93.0 + chunk;
-            }
-            (Some((last, value)), RepeatedSetting::Powers90) if *last == setting => {
+        match settings.last_mut() {
+            Some((_, value)) if setting == ADD_TO_PREVIOUS => *value += 90.0 * chunk,
+            None if setting == ADD_TO_PREVIOUS => {}
+            Some((last, value)) if *last == setting => {
                 weight *= 90.0;
                 *value += chunk * weight;
             }

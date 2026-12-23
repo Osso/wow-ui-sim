@@ -432,9 +432,8 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
         .expect("read decoded edit mode settings");
     assert_eq!(settings_count, 1);
     assert_eq!(setting, 5);
-    // 10 + 1 * 90 VERIFIED on PTR (item 67c). UNKNOWN (item 69): 10 * 93 + 1 on Retail.
-    let expected = if has_version_five_files() { 100 } else { 931 };
-    assert_eq!(value, expected);
+    // 10 + 1 * 90: VERIFIED on PTR (item 67c), INFERRED elsewhere until item 69.
+    assert_eq!(value, 100);
 }
 
 #[test]

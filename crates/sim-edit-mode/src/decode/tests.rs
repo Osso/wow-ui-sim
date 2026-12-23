@@ -54,10 +54,6 @@ fn anchor(point: &str, relative_point: &str, to: &str, x: f64, y: f64) -> EditMo
     ])
 }
 
-fn settings_of(encoded: &str, profile: EditModeProfile) -> Vec<(u8, f64)> {
-    decode_settings(encoded, profile.file_format().repeated_setting())
-}
-
 #[test]
 fn a_layout_name_has_a_byte_length_and_can_contain_spaces() {
     for profile in PROFILES {
@@ -161,18 +157,34 @@ fn only_the_status_tracking_bar_away_from_its_default_is_hidden() {
 
 #[test]
 fn a_repeated_setting_extends_its_value() {
-    for profile in PROFILES {
-        let (repeated_once, repeated_twice) = if VERSION_FIVE.contains(&profile) {
-            (100.0, 10.0 + 90.0 + 2.0 * 8100.0)
-        } else {
-            (931.0, (10.0 * 93.0 + 1.0) * 93.0 + 2.0)
-        };
-        assert_eq!(settings_of("(-($", profile), [(5, repeated_once)]);
-        assert_eq!(settings_of("(-($(%", profile), [(5, repeated_twice)]);
-        let separate = settings_of("(-#$(%", profile);
-        assert_eq!(separate, [(5, 10.0), (0, 1.0), (5, 2.0)]);
-        assert_eq!(settings_of("#$\"%", profile), [(0, 181.0)]);
-        assert!(settings_of("\"%#!#", profile).is_empty());
+    assert_eq!(decode_settings("(-($"), [(5, 100.0)]);
+    let twice = 10.0 + 90.0 + 2.0 * 8100.0;
+    assert_eq!(decode_settings("(-($(%"), [(5, twice)]);
+    let separate = decode_settings("(-#$(%");
+    assert_eq!(separate, [(5, 10.0), (0, 1.0), (5, 2.0)]);
+    assert_eq!(decode_settings("#$\"%"), [(0, 181.0)]);
+    assert!(decode_settings("\"%#!#").is_empty());
+}
+
+/// Setting 20 of a unit frame is its opacity; the slider of the client goes from 50 to 100.
+#[test]
+fn a_captured_retail_file_has_full_opacity() {
+    let text = include_str!(
+        "../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
+    );
+    let parsed = decode_account_file(Some(text), EditModeProfile::Retail);
+    assert_eq!(parsed.problem, None);
+    assert_eq!(layout_names(&parsed.layouts), ["Ultrawide", "Widescreen"]);
+    for layout in &parsed.layouts {
+        let opacity: Vec<f64> = systems(layout)
+            .iter()
+            .filter(|system| number_field(system, "system") == Some(3.0))
+            .filter_map(|system| system.field("settings").cloned()?.table_values())
+            .flatten()
+            .filter(|setting| number_field(setting, "setting") == Some(20.0))
+            .filter_map(|setting| number_field(&setting, "value"))
+            .collect();
+        assert_eq!(opacity, [100.0; 3]);
     }
 }
 

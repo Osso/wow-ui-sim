@@ -53,7 +53,7 @@ version.
 | Slot from 2 on before version 3 | + 1 | unchanged |
 | `interfaceStyle` | from version 4 on | none |
 | Slot of 2 or more without a layout, after both files are loaded | stays | becomes 0 on Retail, 1 on Mists |
-| Repeated setting | n-th adds `chunk * 90^n` (VERIFIED on PTR) | radix 93, first chunk highest (UNKNOWN, item 69) |
+| Repeated setting | n-th adds `chunk * 90^n` (VERIFIED on PTR) | the same (INFERRED until item 69) |
 
 - Tokens are separated by whitespace and end at the NUL terminator. A file with a newer version is
   skipped; there is no lower limit.
@@ -263,7 +263,9 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] UNKNOWN until clean-room item 69: how a repeated setting extends its value on Retail and Mists.
+- [ ] INFERRED until clean-room item 69: a repeated setting extends its value on Retail and Mists as on
+  PTR. Evidence: the captured Retail file has 21 settings with the chunks 10 and 1. That is 100 with
+  90^n and 931 with radix 93, and the unit frame opacity slider goes from 50 to 100.
 - [ ] Native relation between Forever `customCount` (EM2 setter/ApplyLayoutInfo guard) and
   the manager combined list (`presets + saved rows`) is UNKNOWN; the model preserves the
   base manager-list setter contract.
