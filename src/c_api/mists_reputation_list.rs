@@ -2,7 +2,7 @@
 use super::helpers::set_table_array;
 use crate::global_strings::get_global_string;
 use crate::lua_api::globals::real::reputation_placeholder_rows::{
-    push_header_without_record, push_missing_row,
+    push_header_without_record, push_missing_row, push_row,
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
@@ -383,20 +383,19 @@ fn is_named_other(state: &mut LuaState, row: Val) -> bool {
 
 fn push_faction_info(state: &mut LuaState, row: Val) -> u32 {
     let name = table_get_static(state, row, "name");
-    state.push(name);
     let description = match table_get_static(state, row, "description") {
         Val::Nil | Val::Bool(false) => create_string(state, ""),
         value => value,
     };
-    state.push(description);
-    push_standing(state, row);
-    push_row_flags(state, row);
-    16
+    let mut values = vec![name, description];
+    values.extend(standing_values(state, row));
+    values.extend(row_flags(state, row));
+    push_row(state, &values)
 }
 
 /// `standingID, barMin, barMax, barValue`. A record without reputation is neutral with 0
 /// of 3000.
-fn push_standing(state: &mut LuaState, row: Val) {
+fn standing_values(state: &mut LuaState, row: Val) -> [Val; 4] {
     let standing_id = number_field(state, row, "reaction")
         .or_else(|| number_field(state, row, "standing"))
         .filter(|standing_id| (1.0..=8.0).contains(standing_id))
@@ -412,13 +411,11 @@ fn push_standing(state: &mut LuaState, row: Val) {
     let bar_value = number_field(state, row, "currentStanding")
         .or_else(|| number_field(state, row, "standing"))
         .unwrap_or(0.0);
-    for value in [standing_id, bar_min, bar_max, bar_value] {
-        state.push(Val::Num(value));
-    }
+    [standing_id, bar_min, bar_max, bar_value].map(Val::Num)
 }
 
 /// Results 7 to 16. INFERRED: the names of the last two booleans.
-fn push_row_flags(state: &mut LuaState, row: Val) {
+fn row_flags(state: &mut LuaState, row: Val) -> [Val; 10] {
     let is_header = is_header(state, row);
     // A header record without a reputation slot has no flag that prevents war.
     let can_toggle_at_war = match table_get_static(state, row, "canToggleAtWar") {
@@ -426,24 +423,18 @@ fn push_row_flags(state: &mut LuaState, row: Val) {
         _ => is_header,
     };
     let has_rep = !is_header || boolean_field(state, row, "isHeaderWithRep");
-    let flags = [
-        boolean_field(state, row, "atWarWith"),
-        can_toggle_at_war,
-        is_header,
-        is_collapsed(state, row),
-        has_rep,
-        boolean_field(state, row, "isWatched"),
-        boolean_field(state, row, "isChild"),
-    ];
-    for flag in flags {
-        state.push(Val::Bool(flag));
-    }
-    let faction_id = number_or(state, row, "factionID", 0.0);
-    state.push(Val::Num(faction_id));
-    for key in ["hasBonusRepGain", "canBeLFGBonus"] {
-        let flag = boolean_field(state, row, key);
-        state.push(Val::Bool(flag));
-    }
+    [
+        Val::Bool(boolean_field(state, row, "atWarWith")),
+        Val::Bool(can_toggle_at_war),
+        Val::Bool(is_header),
+        Val::Bool(is_collapsed(state, row)),
+        Val::Bool(has_rep),
+        Val::Bool(boolean_field(state, row, "isWatched")),
+        Val::Bool(boolean_field(state, row, "isChild")),
+        Val::Num(number_or(state, row, "factionID", 0.0)),
+        Val::Bool(boolean_field(state, row, "hasBonusRepGain")),
+        Val::Bool(boolean_field(state, row, "canBeLFGBonus")),
+    ]
 }
 
 /// Change the faction of the row in the first argument, then refresh the frames.
