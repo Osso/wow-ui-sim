@@ -748,6 +748,26 @@ pub use c_ping_texture_kits::{PingDefaultOption, PingDefaultOptions};
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 mod c_cvar_readiness;
 pub mod c_loss_of_control;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod classic_class_trainer;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod classic_professions;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod classic_talents;
 mod combat_audio_enabled;
 pub(crate) mod combat_audio_spec_setting_enum;
 #[cfg(not(feature = "client-wrath"))]

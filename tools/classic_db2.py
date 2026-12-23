@@ -1,0 +1,232 @@
+"""DB2 access and spell-description resolution for the classic data generators.
+
+Tables come from https://wago.tools/db2 for one client build and are kept in a
+cache directory given by the caller.
+"""
+
+import ast
+import csv
+import hashlib
+import operator
+import re
+import urllib.request
+from pathlib import Path
+
+BUILDS = {
+    "era": "1.15.9.70576",
+    "anniversary": "2.5.6.70577",
+    "wrath": "3.4.3.53788",
+    "mists": "5.5.4.70268",
+}
+
+# Clients with the talent trees and class trainers of Vanilla to Wrath.
+TREE_CLIENTS = ("era", "anniversary", "wrath")
+
+csv.field_size_limit(10**8)
+
+
+class Tables:
+    """CSV tables of one build, downloaded on first use."""
+
+    def __init__(self, client, cache):
+        self.client = client
+        self.build = BUILDS[client]
+        self.cache = Path(cache)
+        self.used = {}
+        self._rows = {}
+
+    def rows(self, table):
+        if table not in self._rows:
+            path = self.cache / f"{self.client}-{table}.csv"
+            if not path.exists():
+                url = f"https://wago.tools/db2/{table}/csv?build={self.build}"
+                request = urllib.request.Request(url, headers={"User-Agent": "wow-ui-sim"})
+                self.cache.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(urllib.request.urlopen(request, timeout=600).read())
+            data = path.read_bytes()
+            self.used[table] = hashlib.sha256(data).hexdigest()
+            self._rows[table] = list(csv.DictReader(data.decode("utf-8").splitlines(True)))
+        return self._rows[table]
+
+    def by_id(self, table, key="ID"):
+        return {int(row[key]): row for row in self.rows(table)}
+
+    def header(self, title):
+        lines = [f"# {title}", f"# Client build {self.build}, https://wago.tools/db2"]
+        lines += [f"# {name} sha256 {digest}" for name, digest in sorted(self.used.items())]
+        return lines
+
+
+OPERATORS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+
+
+def arithmetic(expression):
+    """Evaluate the `${...}` arithmetic of a spell description."""
+
+    def walk(node):
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.BinOp):
+            return OPERATORS[type(node.op)](walk(node.left), walk(node.right))
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -walk(node.operand)
+        raise ValueError(expression)
+
+    return walk(ast.parse(expression.strip(), mode="eval").body)
+
+
+def number(value):
+    value = abs(round(value, 2))
+    return str(int(value)) if value == int(value) else str(value)
+
+
+def duration_text(milliseconds):
+    seconds = milliseconds / 1000
+    if seconds >= 3600:
+        return f"{number(seconds / 3600)} hr"
+    if seconds >= 60:
+        return f"{number(seconds / 60)} min"
+    return f"{number(seconds)} sec"
+
+
+def strip_conditionals(text):
+    """Keep the last (unconditional) branch of each `$?cond[a][b]`."""
+    start = text.find("$?")
+    if start < 0:
+        return text
+    position = text.find("[", start)
+    if position < 0:
+        return text
+    branches = []
+    while position >= 0 and position < len(text) and text[position] == "[":
+        depth, end = 0, position
+        while end < len(text):
+            depth += {"[": 1, "]": -1}.get(text[end], 0)
+            if depth == 0:
+                break
+            end += 1
+        branches.append(text[position + 1 : end])
+        position = end + 1
+        chained = re.match(r"\?[^\[]*(?=\[)", text[position:])
+        if chained:
+            position += chained.end()
+    return strip_conditionals(text[:start] + branches[-1] + text[position:])
+
+
+class SpellText:
+    """Resolve spell description tokens from SpellEffect and related tables."""
+
+    TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])([123])?(?![A-Za-z])")
+
+    def __init__(self, tables):
+        self.spells = tables.by_id("Spell")
+        self.durations = tables.by_id("SpellDuration")
+        self.radii = tables.by_id("SpellRadius")
+        self.effects = {}
+        for row in tables.rows("SpellEffect"):
+            if row["DifficultyID"] == "0":
+                key = (int(row["SpellID"]), int(row["EffectIndex"]))
+                self.effects[key] = row
+        self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
+        self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
+
+    def points(self, spell, index):
+        effect = self.effects.get((spell, index))
+        if effect is None:
+            return None
+        base = float(effect["EffectBasePoints"])
+        die = float(effect["EffectDieSides"])
+        return (base + min(die, 1), base + die)
+
+    def duration(self, spell):
+        misc = self.misc.get(spell)
+        row = self.durations.get(int(misc["DurationIndex"])) if misc else None
+        return float(row["Duration"]) if row else None
+
+    def value(self, spell, code, index):
+        """One token value as (number for arithmetic, display text)."""
+        if code in "sm":
+            points = self.points(spell, index)
+            if points is None:
+                return None
+            low, high = points
+            text = number(low) if low == high or code == "m" else f"{number(low)} to {number(high)}"
+            return (abs(low), text)
+        if code == "d":
+            duration = self.duration(spell)
+            return None if duration is None else (duration / 1000, duration_text(duration))
+        if code in "hnux":
+            options = self.options.get(spell)
+            effect = self.effects.get((spell, index))
+            column = {"h": "ProcChance", "n": "ProcCharges", "u": "CumulativeAura"}
+            if code == "x":
+                return self._plain(float(effect["EffectChainTargets"])) if effect else None
+            return self._plain(float(options[column[code]])) if options else None
+        return self.effect_value(spell, code, index)
+
+    def effect_value(self, spell, code, index):
+        effect = self.effects.get((spell, index))
+        if effect is None:
+            return None
+        period = float(effect["EffectAuraPeriod"]) / 1000
+        if code == "b":
+            return self._plain(float(effect["EffectPointsPerResource"]))
+        if code == "t":
+            return self._plain(period) if period else None
+        if code == "a":
+            radius = self.radii.get(int(effect["EffectRadiusIndex_0"]))
+            return self._plain(float(radius["Radius"])) if radius else None
+        if code == "o":
+            duration = self.duration(spell)
+            points = self.points(spell, index)
+            if not period or duration is None or points is None:
+                return None
+            return self._plain(points[0] * duration / 1000 / period)
+        return None
+
+    @staticmethod
+    def _plain(value):
+        return (abs(value), number(value))
+
+    def token(self, spell, match, numeric):
+        sign, factor, other, code, index = match.groups()
+        code = code.lower()
+        found = self.value(int(other or spell), code, int(index or 1) - 1)
+        if found is None:
+            return match.group(0)
+        value, text = found
+        if factor:
+            value = value / int(factor) if sign == "/" else value * int(factor)
+            text = number(value)
+        return str(value) if numeric else text
+
+    def resolve(self, spell, text):
+        def expression(match):
+            body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+            try:
+                return number(arithmetic(body))
+            except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
+                return match.group(0)
+
+        text = strip_conditionals(text)
+        text = re.sub(r"\$\{([^}]*)\}(?:\.\d)?", expression, text)
+        text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
+        text = re.sub(r"(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
+        return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)
+
+    @staticmethod
+    def plural(match):
+        count, between, one, many = match.groups()
+        return f"{count}{between}{one if count == '1' else many}"
+
+    def description(self, spell):
+        row = self.spells.get(spell)
+        if row is None:
+            return ""
+        text = self.resolve(spell, row["Description_lang"]).strip()
+        return text.replace("\r", "").replace("\t", " ").replace("\n", "\\n")

@@ -29,6 +29,38 @@ pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "client-retail")]
 pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) mod classic_craft;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_profession_values;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) mod classic_spellbook;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_trade_skill;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod classic_trade_skill_filters;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_trainer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod client_info;
 pub mod combat_probes;
@@ -158,6 +190,18 @@ pub(crate) mod legacy_guild_selection;
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod legacy_talent_actions;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod legacy_talents;
 pub(crate) mod lfd_deserter;
 #[cfg(feature = "client-retail")]
 pub mod lfd_lock_requests;
@@ -377,8 +421,6 @@ pub mod wrath_spell_slots;
 pub(crate) mod wrath_spellbook;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_queries;
-#[cfg(feature = "client-wrath")]
-pub mod wrath_talent_groups;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_voice;
 pub mod xp_honor_rest;

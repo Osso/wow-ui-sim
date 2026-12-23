@@ -256,6 +256,19 @@ macro_rules! build_empty_sim_state {
                 feature = "client-anniversary"
             ))]
             wrath_legacy: Default::default(),
+            #[cfg(any(
+                feature = "client-wrath",
+                feature = "client-era",
+                feature = "client-anniversary"
+            ))]
+            classic_talents: Default::default(),
+            #[cfg(any(
+                feature = "client-wrath",
+                feature = "client-mists",
+                feature = "client-era",
+                feature = "client-anniversary"
+            ))]
+            classic_professions: Default::default(),
             #[cfg(feature = "client-wowforever")]
             skill_info: Default::default(),
             who_routing: Default::default(),

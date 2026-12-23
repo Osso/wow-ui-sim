@@ -1,0 +1,137 @@
+//! The original ClassTrainerFrame teaches the class spells of the client
+//! tables. Levels and ranks come from those tables; prices are inferred
+//! (twelve copper for each square of the level).
+#![cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Holy Light Rank 2 is a level 6 spell.
+const HOLY_LIGHT_2: u32 = 639;
+const HOLY_LIGHT_2_COST: i64 = 6 * 6 * 12;
+
+fn open_trainer(money: i64) -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.lua_errors.clear();
+        sim.player.money = money;
+    }
+    run(
+        &env,
+        r#"
+        A_Admin.OpenTrainer("Class")
+        assert(ClassTrainerFrame:IsVisible(), "trainer window opens")
+        function serviceIndex(name, rank)
+            for index = 1, GetNumTrainerServices() do
+                local serviceName, subText = GetTrainerServiceInfo(index)
+                if serviceName == name and subText == rank then return index end
+            end
+        end
+        function selectService(name, rank)
+            ClassTrainerFrame.showSkillDetails = 1
+            ClassTrainer_SetSelection(assert(serviceIndex(name, rank), name))
+            ClassTrainerFrame_Update()
+        end
+    "#,
+    );
+    env
+}
+
+fn run(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).expect("trainer script");
+}
+
+fn assert_no_lua_errors(env: &WowLuaEnv) {
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "Lua errors: {errors:?}");
+}
+
+#[test]
+fn trainer_lists_the_class_spells_under_skill_line_headers() {
+    let env = open_trainer(0);
+    run(
+        &env,
+        r#"
+        assert(not IsTradeskillTrainer())
+        local name, _, kind = GetTrainerServiceInfo(1)
+        assert(name == "Holy" and kind == "header", name)
+        assert(select(3, GetTrainerServiceInfo(serviceIndex("Holy Light", "Rank 2"))) == "available")
+        assert(select(3, GetTrainerServiceInfo(serviceIndex("Holy Light", "Rank 3"))) == "unavailable")
+        selectService("Holy Light", "Rank 3")
+        assert(GetTrainerServiceLevelReq(GetTrainerSelectionIndex()) == 14)
+        assert(ClassTrainerSkillRequirements:GetText():find("Holy Light (Rank 2)", 1, true))
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn buying_a_spell_takes_money_and_adds_it_to_the_spellbook() {
+    let env = open_trainer(10_000);
+    run(
+        &env,
+        r#"
+        changed = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("SPELLS_CHANGED")
+        listener:SetScript("OnEvent", function() changed = changed + 1 end)
+        local _, _, _, before = GetSpellTabInfo(1)
+        selectService("Holy Light", "Rank 2")
+        ClassTrainerTrainButton:Click()
+        assert(changed == 1)
+        assert(select(4, GetSpellTabInfo(1)) == before + 1)
+        assert(IsSpellKnown(639))
+        assert(not serviceIndex("Holy Light", "Rank 2"), "used services are hidden")
+        assert(select(3, GetTrainerServiceInfo(serviceIndex("Holy Light", "Rank 3"))) == "available")
+    "#,
+    );
+    let sim = env.state().borrow();
+    assert_eq!(sim.player.money, 10_000 - HOLY_LIGHT_2_COST);
+    assert!(sim.known_spells.contains(&HOLY_LIGHT_2));
+    drop(sim);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn trainer_refuses_a_spell_above_the_money() {
+    let env = open_trainer(0);
+    run(
+        &env,
+        r#"
+        selectService("Holy Light", "Rank 2")
+        BuyTrainerService(GetTrainerSelectionIndex())
+        assert(not IsSpellKnown(639))
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// Vanilla and TBC list the learned spell in the class tab of the spellbook.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn the_spellbook_shows_the_learned_spell() {
+    let env = open_trainer(10_000);
+    run(
+        &env,
+        r#"
+        selectService("Holy Light", "Rank 2")
+        ClassTrainerTrainButton:Click()
+        HideUIPanel(ClassTrainerFrame)
+        ToggleSpellBook("spell")
+        assert(SpellButton1SpellName:GetText() == "Holy Light")
+        local name, rank, spell = GetSpellBookItemName(1, "spell")
+        assert(name == "Holy Light" and rank == "Rank 2" and spell == 639)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        assert(GameTooltip:SetSpellBookItem(1, "spell"))
+        assert(GameTooltipTextLeft1:GetText() == "Holy Light")
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}

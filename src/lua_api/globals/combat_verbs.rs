@@ -563,6 +563,14 @@ fn is_spellbook_book_type(book_type: &str) -> bool {
 }
 
 fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    return super::real::classic_spellbook::spell_in_slot(state, slot);
+    #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+    catalogue_spell_in_slot(state, slot)
+}
+
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     let slot = i32::try_from(slot).ok()?;
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }

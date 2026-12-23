@@ -9,8 +9,8 @@ The Wrath talent panel reads scenario-supplied tabs, rows and prerequisites. The
 - [ ] Derive prerequisite satisfaction from the supplied prerequisite talent rank and preview rank.
 - [ ] Return the comparison's missing-tab and missing-row tuples, and allow a supplied icon to be nil.
 - [ ] Preserve the existing temporary defaults on non-Wrath profiles.
-- [ ] For the default Wrath Paladin, use the 3.4.3.53788 TalentTab and Talent rows in record order, with spell names and numeric icon file IDs. Supplied group data replaces the default catalog.
-- [ ] Treat the unsupplied default talent ranks and points as zero. Apply flags and prerequisites using the 3.3.5a comparison; Classic parity is unverified.
+- [ ] Without supplied group data, use the class catalog and learned ranks of [classic talents](classic-talents.md). Supplied group data replaces the catalog.
+- [ ] Apply flags and prerequisites using the 3.3.5a comparison; Classic parity is unverified.
 
 ## How it works
 
@@ -19,7 +19,7 @@ The Wrath talent panel reads scenario-supplied tabs, rows and prerequisites. The
 ## Implementation inventory
 
 - `src/lua_api/state/support_types.rs`: supplied tab, row and prerequisite records.
-- `src/lua_api/globals/real/wrath_talent_groups.rs`: Wrath legacy query producers.
+- `src/lua_api/globals/real/legacy_talents.rs`: legacy query producers.
 - `src/lua_api/workarounds/temporary/legacy_talent_skill_defaults.rs`: non-Wrath defaults.
 
 ## Tests asserting this spec
@@ -29,12 +29,13 @@ The Wrath talent panel reads scenario-supplied tabs, rows and prerequisites. The
 ## Known gaps (current cycle)
 
 - [ ] Verify the aso 3.3.5a comparison boundaries; inspected and pet catalogs remain unsupplied scenario state.
-- [ ] Talent 1756 prerequisite slot 0 references absent Talent 1409 in the 3.4.3.53788 export; omit it. The 3.3.5a comparison skips unresolved IDs, but Classic parity is unverified.
+- [ ] A prerequisite that names a Talent absent from the export is omitted. The 3.3.5a comparison skips unresolved IDs, but Classic parity is unverified.
 - [ ] Verify the original render path and profile checks.
 
 ## Out of scope
 
-- Talent learning, preview mutations, inspected and pet talent catalogs.
+- Inspected and pet talent catalogs.
+- Learning supplied rows.
 
 ## Sources
 

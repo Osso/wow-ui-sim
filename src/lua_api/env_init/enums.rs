@@ -452,6 +452,10 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
 }
 
 fn register_compat_constant_values(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // Vanilla and TBC talent trees are four columns wide (Talent.ColumnIndex 0..3);
+    // Blizzard_FrameXML/Vanilla/TalentFrameBase.lua:161 sizes its grid from this.
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    lua.exec("Constants.TalentConsts.NumTalentColumns = 4")?;
     lua.exec(COMPAT_CONSTANTS_LUA)?;
     #[cfg(feature = "client-wowforever")]
     lua.exec(

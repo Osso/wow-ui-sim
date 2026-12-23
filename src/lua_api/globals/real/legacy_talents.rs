@@ -1,29 +1,41 @@
+//! Legacy talent globals of the Vanilla, TBC and Wrath talent frames.
+//!
 //! Native 12340 cached talent-group selection (TalentInfo_Scripts.cpp:583–595).
+//! Scenario-supplied Wrath rows replace the catalog of `c_api::classic_talents`.
+use crate::c_api::classic_talents::{self, catalog};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-mod catalog;
-
-pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetActiveTalentGroup", get_active_talent_group)?;
+/// Queries that every legacy talent frame calls. Vanilla and TBC define
+/// `GetTalentInfo`, `GetTalentTabInfo` and `GetActiveTalentGroup` themselves in
+/// Blizzard_DeprecatedSpecialization.
+pub fn register_shared(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumTalentGroups", get_num_talent_groups)?;
-    LuaApiMut::register_function(lua, "GetGlyphSocketInfo", get_glyph_socket_info)?;
-    LuaApiMut::register_function(lua, "GetNumGlyphSockets", get_num_glyph_sockets)?;
     LuaApiMut::register_function(lua, "GetUnspentTalentPoints", get_unspent_talent_points)?;
     LuaApiMut::register_function(lua, "GetNumTalentTabs", get_num_talent_tabs)?;
-    LuaApiMut::register_function(lua, "GetTalentTabInfo", get_talent_tab_info)?;
     LuaApiMut::register_function(lua, "GetNumTalents", get_num_talents)?;
-    LuaApiMut::register_function(lua, "GetTalentInfo", get_talent_info)?;
     LuaApiMut::register_function(lua, "GetTalentPrereqs", get_talent_prereqs)?;
     LuaApiMut::register_function(
         lua,
         "GetGroupPreviewTalentPointsSpent",
         get_group_preview_points,
-    )
+    )?;
+    super::legacy_talent_actions::register(lua)
 }
 
+#[cfg(feature = "client-wrath")]
+pub fn register_wrath(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetActiveTalentGroup", get_active_talent_group)?;
+    LuaApiMut::register_function(lua, "GetGlyphSocketInfo", get_glyph_socket_info)?;
+    LuaApiMut::register_function(lua, "GetNumGlyphSockets", get_num_glyph_sockets)?;
+    LuaApiMut::register_function(lua, "GetTalentTabInfo", get_talent_tab_info)?;
+    LuaApiMut::register_function(lua, "GetTalentInfo", get_talent_info)?;
+    register_shared(lua)
+}
+
+#[cfg(feature = "client-wrath")]
 fn get_active_talent_group(state: &mut LuaState) -> LuaResult<u32> {
     let inspect = string_to_bool(state, stack_val(state, 1));
     let pet = string_to_bool(state, stack_val(state, 2));
@@ -34,7 +46,7 @@ fn get_active_talent_group(state: &mut LuaState) -> LuaResult<u32> {
         } else if pet {
             1
         } else {
-            sim.wrath_legacy.player_talent_group + 1
+            classic_talents::active_group(&sim)
         }
     };
     state.push(Val::Num(group as f64));
@@ -46,17 +58,32 @@ fn get_num_talent_groups(state: &mut LuaState) -> LuaResult<u32> {
     let pet = string_to_bool(state, stack_val(state, 2));
     let count = {
         let sim = borrow_state(state)?;
-        let counts = &sim.wrath_legacy.talent_group_counts;
-        if inspect {
-            counts.inspected
-        } else if pet {
-            u32::from(counts.pet_tab_present && counts.pet_tab_count != 0)
-        } else {
-            counts.player
-        }
+        other_group_count(&sim, inspect, pet)
     };
     state.push(Val::Num(count as f64));
     Ok(1)
+}
+
+#[cfg(feature = "client-wrath")]
+fn other_group_count(sim: &crate::lua_api::state::SimState, inspect: bool, pet: bool) -> u32 {
+    let counts = &sim.wrath_legacy.talent_group_counts;
+    if inspect {
+        counts.inspected
+    } else if pet {
+        u32::from(counts.pet_tab_present && counts.pet_tab_count != 0)
+    } else {
+        classic_talents::group_count(sim)
+    }
+}
+
+/// Vanilla and TBC have no pet talents, and no inspected talents are modeled.
+#[cfg(not(feature = "client-wrath"))]
+fn other_group_count(sim: &crate::lua_api::state::SimState, inspect: bool, pet: bool) -> u32 {
+    if inspect || pet {
+        0
+    } else {
+        classic_talents::group_count(sim)
+    }
 }
 
 // Wrath consumers: Blizzard_GlyphUI.lua:65 and Blizzard_TalentUI.lua:499.
@@ -66,10 +93,11 @@ fn get_num_talent_groups(state: &mut LuaState) -> LuaResult<u32> {
 fn selected_group(state: &LuaState, index: i32) -> LuaResult<u32> {
     match stack_val(state, index) {
         Val::Num(value) => Ok(value as u32),
-        _ => Ok(borrow_state(state)?.wrath_legacy.player_talent_group + 1),
+        _ => Ok(classic_talents::active_group(&*borrow_state(state)?)),
     }
 }
 
+#[cfg(feature = "client-wrath")]
 fn get_glyph_socket_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = match stack_val(state, 1) {
         Val::Num(value) if (1.0..=6.0).contains(&value) => value as u32,
@@ -92,6 +120,7 @@ fn get_glyph_socket_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
+#[cfg(feature = "client-wrath")]
 fn push_glyph_socket_info(state: &mut LuaState, socket: &crate::lua_api::state::WrathGlyphSocket) {
     let has_glyph = socket.glyph_spell_id.is_some();
     state.push(if socket.enabled {
@@ -117,6 +146,7 @@ fn push_glyph_socket_info(state: &mut LuaState, socket: &crate::lua_api::state::
     state.push(icon);
 }
 
+#[cfg(feature = "client-wrath")]
 fn get_num_glyph_sockets(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(6.0));
     Ok(1)
@@ -130,11 +160,7 @@ fn get_unspent_talent_points(state: &mut LuaState) -> LuaResult<u32> {
         0
     } else {
         let group = selected_group(state, 3)?;
-        borrow_state(state)?
-            .wrath_unspent_talent_points
-            .get(&group)
-            .copied()
-            .unwrap_or(0)
+        classic_talents::unspent_points(&*borrow_state(state)?, group)
     };
     state.push(Val::Num(points as f64));
     Ok(1)
@@ -154,11 +180,13 @@ fn one_based_index(state: &LuaState, index: i32) -> LuaResult<Option<u32>> {
     }
 }
 
+#[cfg(feature = "client-wrath")]
 fn push_string(state: &mut LuaState, value: &str) {
     let string = state.gc.intern_string(value.as_bytes());
     state.push(Val::Str(string));
 }
 
+#[cfg(feature = "client-wrath")]
 fn push_optional_string(state: &mut LuaState, value: Option<&str>) {
     match value {
         Some(value) => push_string(state, value),
@@ -174,6 +202,7 @@ fn is_other_unit(state: &LuaState, inspect: i32, pet: i32) -> bool {
     string_to_bool(state, stack_val(state, inspect)) || string_to_bool(state, stack_val(state, pet))
 }
 
+/// The player class tab, unless the scenario supplies this group.
 fn default_tab(
     state: &LuaState,
     group: u32,
@@ -182,16 +211,10 @@ fn default_tab(
     let sim = borrow_state(state)?;
     let supplied = sim.wrath_talent_tabs.keys().any(|(g, _)| *g == group)
         || sim.wrath_talent_rows.keys().any(|(g, _)| *g == group);
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
-        || sim.player.class_index != 2
-        || group != 1
-        || supplied
-    {
+    if supplied || group > classic_talents::group_count(&sim) {
         return Ok(None);
     }
-    Ok(index
-        .checked_sub(1)
-        .and_then(|i| catalog::TABS.get(i as usize)))
+    Ok(catalog::class_tab(classic_talents::class_id(&sim), index))
 }
 
 fn get_num_talent_tabs(state: &mut LuaState) -> LuaResult<u32> {
@@ -199,15 +222,16 @@ fn get_num_talent_tabs(state: &mut LuaState) -> LuaResult<u32> {
         0
     } else {
         let sim = borrow_state(state)?;
-        let group = sim.wrath_legacy.player_talent_group + 1;
+        let group = classic_talents::active_group(&sim);
         let supplied = sim
             .wrath_talent_tabs
             .keys()
             .filter(|(g, _)| *g == group)
             .count();
+        let class_tabs = catalog::class_tabs(classic_talents::class_id(&sim)).count();
         drop(sim);
         if default_tab(state, group, 1)?.is_some() {
-            catalog::TABS.len()
+            class_tabs
         } else {
             supplied
         }
@@ -216,6 +240,7 @@ fn get_num_talent_tabs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wrath")]
 fn get_talent_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     let tab = one_based_index(state, 1)?;
     let group = selected_group(state, 4)?;
@@ -230,11 +255,7 @@ fn get_talent_tab_info(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| default_tab(state, group, index).transpose())
             .transpose()?
         {
-            push_string(state, tab.name);
-            state.push(Val::Num(tab.icon as f64));
-            state.push(Val::Num(0.0));
-            push_string(state, tab.background);
-            state.push(Val::Num(0.0));
+            push_default_tab_info(state, group, tab)?;
             return Ok(5);
         }
     }
@@ -252,13 +273,32 @@ fn get_talent_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(5)
 }
 
+#[cfg(feature = "client-wrath")]
+fn push_default_tab_info(state: &mut LuaState, group: u32, tab: &catalog::Tab) -> LuaResult<()> {
+    use classic_talents::Ranks;
+    let (spent, total) = {
+        let sim = borrow_state(state)?;
+        let talents = &sim.classic_talents;
+        (
+            talents.points_in_tab(group, tab, Ranks::Learned),
+            talents.points_in_tab(group, tab, Ranks::Preview),
+        )
+    };
+    push_string(state, tab.name);
+    state.push(Val::Num(tab.icon as f64));
+    state.push(Val::Num(spent as f64));
+    push_string(state, tab.background);
+    state.push(Val::Num((total - spent) as f64));
+    Ok(())
+}
+
 fn get_num_talents(state: &mut LuaState) -> LuaResult<u32> {
     let tab = one_based_index(state, 1)?;
     let count = if is_other_unit(state, 2, 3) {
         0
     } else {
         let sim = borrow_state(state)?;
-        let group = sim.wrath_legacy.player_talent_group + 1;
+        let group = classic_talents::active_group(&sim);
         let supplied = tab
             .and_then(|tab| sim.wrath_talent_rows.get(&(group, tab)))
             .map_or(0, Vec::len);
@@ -282,33 +322,8 @@ fn supplied_rows(state: &LuaState) -> LuaResult<Vec<crate::lua_api::state::Wrath
         return Ok(Vec::new());
     }
     let group = selected_group(state, 5)?;
-    if let Some(default) = default_tab(state, group, tab)? {
-        return Ok(default
-            .talents
-            .iter()
-            .map(|talent| crate::lua_api::state::WrathTalentRow {
-                name: talent.name.to_string(),
-                icon: None,
-                tier: talent.tier,
-                column: talent.column,
-                rank: 0,
-                max_rank: talent.max_rank,
-                exceptional: talent.exceptional,
-                meets_prereq: true,
-                preview_rank: 0,
-                meets_preview_prereq: true,
-                prerequisites: talent
-                    .prerequisites
-                    .iter()
-                    .map(|&(talent_index, required_rank)| {
-                        crate::lua_api::state::WrathTalentPrerequisite {
-                            talent_index,
-                            required_rank,
-                        }
-                    })
-                    .collect(),
-            })
-            .collect());
+    if default_tab(state, group, tab)?.is_some() {
+        return Ok(classic_talents::rows(&*borrow_state(state)?, group, tab));
     }
     Ok(borrow_state(state)?
         .wrath_talent_rows
@@ -317,6 +332,7 @@ fn supplied_rows(state: &LuaState) -> LuaResult<Vec<crate::lua_api::state::Wrath
         .unwrap_or_default())
 }
 
+#[cfg(feature = "client-wrath")]
 fn get_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = one_based_index(state, 2)?;
     let rows = supplied_rows(state)?;
@@ -394,12 +410,14 @@ fn get_group_preview_points(state: &mut LuaState) -> LuaResult<u32> {
         0
     } else {
         let group = selected_group(state, 2)?;
-        borrow_state(state)?
+        let sim = borrow_state(state)?;
+        let supplied: u32 = sim
             .wrath_talent_tabs
             .iter()
             .filter(|((g, _), _)| *g == group)
             .map(|(_, tab)| tab.preview_points_spent)
-            .sum::<u32>()
+            .sum();
+        supplied + sim.classic_talents.pending_points(group)
     };
     state.push(Val::Num(points as f64));
     Ok(1)

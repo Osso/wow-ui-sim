@@ -180,6 +180,13 @@ fn register_c_specialization_info_talent_info(
             };
         table_set_rust_fn_static(state, t_ref, "GetTalentInfo", talent_info)?;
     }
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    table_set_rust_fn_static(
+        state,
+        t_ref,
+        "GetTalentInfo",
+        super::classic_talents::spec_info::get_talent_info,
+    )?;
     Ok(())
 }
 
@@ -1010,6 +1017,10 @@ fn c_spec_get_specialization_info(state: &mut LuaState) -> LuaResult<u32> {
             None => push_specialization_defaults(state),
         }
         return Ok(10);
+    }
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    if let Some(count) = super::classic_talents::spec_info::push_talent_tab(state)? {
+        return Ok(count);
     }
     let requested_index = match stack_val(state, 1) {
         Val::Num(n) => n as i32,

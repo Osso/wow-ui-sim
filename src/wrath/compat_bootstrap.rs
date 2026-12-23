@@ -20,7 +20,7 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_legacy_lfg::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
-    crate::lua_api::globals::real::wrath_talent_groups::register(lua)?;
+    crate::lua_api::globals::real::legacy_talents::register_wrath(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_minimap_arrows::register(lua)?;
     #[cfg(feature = "client-wrath")]
@@ -32,7 +32,6 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     crate::lua_api::workarounds::wrath_arena_roster::register(lua)?;
     #[cfg(feature = "client-wrath")]
-    crate::lua_api::workarounds::wrath_trade_skill_filters::register(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_auction_catalog::register(lua)?;
     lua.exec(WRATH_COMPAT_BOOTSTRAP_LUA)?;
