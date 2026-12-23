@@ -507,6 +507,11 @@ pub fn get_recipe(recipe_id: i32) -> Option<&'static RecipeEntry> {
 }
 
 /// The modeled legacy recipe hyperlink, shared by the original recipe consumers.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub(crate) fn recipe_chat_link(recipe: &RecipeEntry) -> String {
     format!(
         "|cff71d5ff|Henchant:{}|h[{}]|h|r",
