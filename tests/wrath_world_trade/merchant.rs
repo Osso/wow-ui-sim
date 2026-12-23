@@ -23,6 +23,7 @@ fn merchant_window_lists_prices_and_buys_on_right_click() {
         r#"
         MerchantItem1ItemButton:Click("RightButton")
         assert(GetMoney() == 9975, GetMoney())
+        assert(GetItemCount(159) == 1, "add-ons read the count from the global")
         "#,
     );
     assert_eq!(bag_count(&env, 159), 1, "bought item");

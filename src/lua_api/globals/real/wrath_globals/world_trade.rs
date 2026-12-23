@@ -91,4 +91,5 @@ pub(super) const FUNCTIONS: Functions = &[
 pub(super) const ALIASES: Aliases = &[
     ("AddTradeMoney", "C_TradeInfo", "AddTradeMoney"),
     ("GetCoinIcon", "C_CurrencyInfo", "GetCoinIcon"),
+    ("GetItemCount", "C_Item", "GetItemCount"),
 ];

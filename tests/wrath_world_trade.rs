@@ -29,7 +29,7 @@ fn open_env() -> WowLuaEnv {
     env
 }
 
-/// Items of one kind in the bags. Wrath has no `GetItemCount` global here.
+/// Items of one kind in the bags.
 fn bag_count(env: &WowLuaEnv, item_id: u32) -> i32 {
     let sim = env.state().borrow();
     let stacks = sim
