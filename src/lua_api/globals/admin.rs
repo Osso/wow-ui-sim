@@ -1340,6 +1340,10 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetLastLootRollChoice", get_last_loot_roll_choice)?
         .set_function("StartLootRoll", start_loot_roll)?
         .set_function("EndLootRoll", end_loot_roll)?;
+    #[cfg(feature = "client-wrath")]
+    let b = b
+        .set_function("AddLootMoney", super::admin_encounter::add_loot_money)?
+        .set_function("OpenLoot", super::admin_encounter::open_loot)?;
     register_crafting(b)
 }
 

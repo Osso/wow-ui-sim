@@ -819,6 +819,10 @@ pub enum LootSlot {
         currency_id: i32,
         quantity: i32,
     },
+    /// Money on the corpse, in copper (Wrath loot window).
+    Coin {
+        copper: u64,
+    },
 }
 
 /// An equipped item in an inventory slot.

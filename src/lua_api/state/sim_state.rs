@@ -2061,6 +2061,8 @@ impl SimState {
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
                 | crate::client_profile::ClientProfile::WowForever
+                // Wrath `LootFrame.lua:22-41` hides the button of the cleared index.
+                | crate::client_profile::ClientProfile::Wrath
         ) {
             self.loot_claimed_slots.insert(index);
         } else {

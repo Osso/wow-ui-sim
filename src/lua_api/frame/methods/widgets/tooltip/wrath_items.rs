@@ -48,7 +48,7 @@ fn set_loot_item(state: &mut LuaState) -> LuaResult<u32> {
     show_row(state, |sim, row| {
         match sim.loot_slot_at(position(row)?)? {
             LootSlot::Item(item) => Some(item.item_id),
-            LootSlot::Currency { .. } => None,
+            LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
         }
     })
 }

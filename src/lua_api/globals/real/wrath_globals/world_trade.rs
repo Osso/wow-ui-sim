@@ -1,5 +1,6 @@
 //! Merchant, loot, mail, trade, world map, taxi and stable.
 
+mod loot;
 mod merchant;
 
 use super::{Aliases, Functions};
@@ -10,6 +11,7 @@ use crate::lua_api::globals::real::cursor_presentation::{
 
 pub(super) const FUNCTIONS: Functions = &[
     ("CanMerchantRepair", merchant::can_merchant_repair),
+    ("GetLootSlotInfo", loot::get_loot_slot_info),
     (
         "GetMerchantItemCostInfo",
         merchant::get_merchant_item_cost_info,
@@ -22,6 +24,9 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetRepairAllCost", quote_repair_all),
     ("HideRepairCursor", hide_repair_cursor),
     ("InRepairMode", in_repair_mode),
+    ("LootSlot", loot::loot_slot),
+    ("LootSlotIsCoin", loot::loot_slot_is_coin),
+    ("LootSlotIsItem", loot::loot_slot_is_item),
     ("PickupMerchantItem", merchant::pickup_merchant_item),
     ("RepairAllItems", repair_all),
     ("ShowBuybackSellCursor", show_buyback_sell_cursor),
@@ -36,4 +41,4 @@ pub(super) const FUNCTIONS: Functions = &[
     ("ShowRepairCursor", show_repair_cursor),
 ];
 
-pub(super) const ALIASES: Aliases = &[];
+pub(super) const ALIASES: Aliases = &[("GetCoinIcon", "C_CurrencyInfo", "GetCoinIcon")];

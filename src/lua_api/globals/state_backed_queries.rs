@@ -155,7 +155,11 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
+            // Wrath `LootFrame.lua:341` reads the reasons at 9-11 and the skill at 12.
+            | ClientProfile::Wrath
     ) {
         push_loot_roll_eligibility(state, &info.eligibility);
         return Ok(13);
@@ -268,7 +272,7 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
         LootSlot::Item(item) => items::get_item(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
-        LootSlot::Currency { .. } => None,
+        LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
     };
     let texture = item
         .map(|item| item.icon_file_data_id)
@@ -279,6 +283,7 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
     let quantity = match slot {
         LootSlot::Item(item) => item.stack_count.max(1),
         LootSlot::Currency { quantity, .. } => *quantity,
+        LootSlot::Coin { .. } => 0,
     };
 
     let name = create_string(state, name);
@@ -303,7 +308,7 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
                 .hyperlink
                 .clone()
                 .or_else(|| item_link_for_id(item.item_id)),
-            LootSlot::Currency { .. } => None,
+            LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
         });
     match link {
         Some(link) => {
@@ -322,6 +327,7 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
     };
     let slot_type = match borrow_state(state)?.loot_slot_at(index) {
         Some(LootSlot::Item(_)) => 1.0,
+        Some(LootSlot::Coin { .. }) => 2.0,
         Some(LootSlot::Currency { .. }) => 3.0,
         None => 0.0,
     };
