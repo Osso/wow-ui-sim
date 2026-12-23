@@ -374,12 +374,9 @@ const UNKNOWN_MODIFIED_CLICK: Option<&str> = if cfg!(feature = "client-retail") 
 };
 
 // loader/addon.rs:537 loads selected Bindings XML defaults; Forever
-// Bindings_Camelot.xml:1533 supplies SELFCAST=ALT, not the bare environment.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+// Bindings_Camelot.xml:1533, Bindings_Mists.xml:1603 and Bindings_Vanilla.xml:1465
+// supply SELFCAST=ALT, not the bare environment. Wrath has no such XML file.
+#[cfg(not(feature = "client-wrath"))]
 fn modified_click_env() -> WowLuaEnv {
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &crate::common::blizzard_addon_harness::blizzard_ui_dir(),
@@ -390,11 +387,7 @@ fn modified_click_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(feature = "client-wrath")]
 fn modified_click_env() -> WowLuaEnv {
     env()
 }

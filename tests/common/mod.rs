@@ -426,11 +426,16 @@ pub fn load_game_startup_inventory_with(
     };
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
+    blizzard_addon_harness::register_load_with_followers(env, &ui);
     load_profile_framexml(env);
     for addon in
         discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game)
     {
         before_load(env, &addon);
+        // As in production, a LoadWith follower can be loaded before its own turn.
+        if blizzard_addon_harness::is_addon_loaded(env, &addon.name) {
+            continue;
+        }
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         if addon.name == "Blizzard_EnvironmentCleanup" {
