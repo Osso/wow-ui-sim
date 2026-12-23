@@ -1,5 +1,7 @@
 //! Shared positional macro mutation model and legacy Lua API adapters.
 use super::macro_getters::{ACCOUNT_SLOTS, CHARACTER_SLOTS, is_occupied};
+use super::wrath_globals::macros::icon_at;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::MacroInfo;
 use crate::lua_api::state_types::CursorInfo;
@@ -109,10 +111,17 @@ pub(crate) fn get_macro_index_by_name(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED R88h121: the original icon picker supplies a file data ID or path.
 fn macro_icon_argument(state: &mut LuaState, index: i32) -> LuaResult<String> {
     match stack_val(state, index) {
+        // VERIFIED Wrath Blizzard_MacroUI.lua:339-341: the picker supplies its list index.
+        Val::Num(id) if ACTIVE == ClientProfile::Wrath => icon_at(id)
+            .map(str::to_string)
+            .ok_or_else(|| rilua::runtime_error("macro icon index is out of range")),
         Val::Num(id) if id.is_finite() && id >= 0.0 && id.fract() == 0.0 => Ok(id.to_string()),
         _ => String::from_stack(state, index),
     }
 }
+
+/// `CreateMacro` fills this many slots for a character.
+const CREATED_CHARACTER_SLOTS: usize = 18;
 
 /// Allocates the first unused slot in the simulator's account/character range.
 pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
@@ -124,7 +133,11 @@ pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() {
         return Err(rilua::runtime_error("macro name must not be empty"));
     }
-    let range = if per_character { 120..138 } else { 0..120 };
+    let range = if per_character {
+        ACCOUNT_SLOTS..ACCOUNT_SLOTS + CREATED_CHARACTER_SLOTS
+    } else {
+        0..ACCOUNT_SLOTS
+    };
     let id = {
         let mut sim = borrow_state_mut(state)?;
         let slot = range

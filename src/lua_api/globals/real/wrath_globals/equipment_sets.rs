@@ -1,9 +1,9 @@
 //! Equipment manager of the Wrath character pane, over the `C_EquipmentSet` model.
 //! Wrath names a set by its name or list index; the model uses an ID.
 
+use super::macros::icon_at;
 use super::{Aliases, Functions, flag};
 use crate::lua_api::globals::real::cursor_model;
-use crate::lua_api::globals::real::wrath_spellbook::macro_icons;
 use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, table_get, table_set_num,
     val_to_string,
@@ -20,8 +20,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetEquipmentSetInfo", get_equipment_set_info),
     ("GetEquipmentSetInfoByName", get_equipment_set_info_by_name),
     ("GetEquipmentSetItemIDs", get_equipment_set_item_ids),
-    ("GetMacroIconInfo", get_macro_icon_info),
-    ("GetNumMacroIcons", get_num_macro_icons),
     ("HasWandEquipped", has_wand_equipped),
     ("PickupEquipmentSet", pickup_equipment_set),
     ("PickupEquipmentSetByName", pickup_equipment_set),
@@ -166,28 +164,7 @@ fn icon_argument(state: &mut LuaState) -> LuaResult<Val> {
         let unit = create_string(state, "player");
         return call_function_state(state, function, &[unit, Val::Num(-index)]);
     }
-    Ok(macro_icon(state, index))
-}
-
-fn macro_icon(state: &mut LuaState, index: f64) -> Val {
-    let icon = (index as usize)
-        .checked_sub(1)
-        .and_then(|index| macro_icons().get(index));
-    icon.map_or(Val::Nil, |icon| create_string(state, icon))
-}
-
-fn get_num_macro_icons(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(macro_icons().len() as f64));
-    Ok(1)
-}
-
-fn get_macro_icon_info(state: &mut LuaState) -> LuaResult<u32> {
-    let icon = match stack_val(state, 1) {
-        Val::Num(index) => macro_icon(state, index),
-        _ => Val::Nil,
-    };
-    state.push(icon);
-    Ok(1)
+    Ok(icon_at(index).map_or(Val::Nil, |icon| create_string(state, icon)))
 }
 
 fn delete_equipment_set(state: &mut LuaState) -> LuaResult<u32> {

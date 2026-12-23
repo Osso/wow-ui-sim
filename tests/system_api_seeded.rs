@@ -388,7 +388,12 @@ fn test_c_loss_of_control_returns_seeded_active_event() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+// Wrath reads the macro records: tests/wrath_macro_panel.rs.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+)))]
 #[test]
 fn test_macro_apis_return_seeded_macros() {
     let env = env();

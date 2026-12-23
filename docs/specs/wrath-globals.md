@@ -16,6 +16,7 @@
 - [ ] The equipment manager names a set by name or list index. `SaveEquipmentSet(name, index)` creates or replaces a set; a positive index is a macro icon, a negative index is the item in that slot. `GetEquipmentSetItemIDs(name)` gives 19 values: item ID, 0 for empty, 1 for ignored. `EQUIPMENT_SWAP_FINISHED` gives the set name. VERIFIED consumers: `PaperDollFrame.lua:1116-1127,2203-2220,2463-2475`, `Constants.lua:234-236`.
 - [ ] A set contains locked items while one of its items is on the cursor (INFERRED).
 - [ ] The icon pickers offer the question mark and the icons of the spell catalog. INFERRED: the client has more icons in another order.
+- [ ] `GetNumMacros`, `GetMacroInfo`, `GetMacroBody` and `CursorHasMacro` read the shared macro records and cursor; `GetMacroInfo` gives an icon path. Account macros use slots 1-36 and character macros 37-54. `CreateMacro` and `EditMacro` take the picker index as icon. VERIFIED consumer: `Blizzard_MacroUI.lua:1-2,79,263-345`. The game scenario has three example macros.
 - [ ] Not done: the shared model on this client does not move items between bags and equipment when a set is used.
 
 ## How we count what is left
@@ -25,9 +26,10 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_globals/mod.rs`: registration, `flag`, `flag_argument`, aliases
-- `character.rs`, `equipment_sets.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
+- `character.rs`, `equipment_sets.rs`, `macros.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
 
 ## Tests asserting this spec
 
 - `tests/wrath_option_toggles.rs`
 - `tests/wrath_character_pane.rs`
+- `tests/wrath_macro_panel.rs`

@@ -36,10 +36,14 @@ fn macro_name_lookup_tracks_create_rename_delete_and_slot_reuse() {
 #[test]
 fn macro_name_lookup_preserves_account_and_character_slots() {
     let env = env();
+    if cfg!(feature = "client-wrath") {
+        env.exec("MAX_ACCOUNT_SLOTS_IN_TEST = 36").unwrap();
+    }
     env.exec(
         r#"
         local character = CreateMacro("Character Drink", "icon", "/use water", true)
-        assert(character == 121)
+        -- Wrath Blizzard_MacroUI.lua:1 has 36 account slots, other clients have 120.
+        assert(character == (MAX_ACCOUNT_SLOTS_IN_TEST or 120) + 1)
         assert(GetMacroIndexByName("Character Drink") == character)
         assert(GetMacroIndexByName("") == 0)
         local account = CreateMacro("Account Drink", "icon", "/use water", false)

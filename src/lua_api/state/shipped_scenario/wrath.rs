@@ -6,6 +6,7 @@
 use super::*;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::legacy_skills::Skill;
+use crate::lua_api::globals::real::macro_getters::ACCOUNT_SLOTS;
 use crate::lua_api::globals::real::wrath_currency::{CurrencyCategory, CurrencyToken};
 use crate::lua_api::globals::real::wrath_legacy_state::CompanionMetadata;
 
@@ -67,6 +68,7 @@ impl SimState {
         self.factions = wrath_factions(faction == Some("Horde"));
         self.wrath_currency.categories = wrath_currencies();
         self.seed_wrath_companions();
+        self.macros = wrath_macros();
     }
 
     fn seed_wrath_companions(&mut self) {
@@ -89,6 +91,25 @@ impl SimState {
             legacy.companion_metadata.insert(companion.0, row);
         }
     }
+}
+
+fn wrath_macros() -> Vec<MacroInfo> {
+    let entry = |name: &str, icon: &str, body: &str| MacroInfo {
+        name: name.into(),
+        icon: format!("Interface\\Icons\\{icon}"),
+        body: body.into(),
+    };
+    let mut macros = vec![
+        entry("Raid Beacon", "INV_Misc_QuestionMark", "/rw Stack on star"),
+        entry("Ready", "Ability_Warrior_BattleShout", "/readycheck"),
+    ];
+    macros.resize_with(ACCOUNT_SLOTS, MacroInfo::default);
+    macros.push(entry(
+        "Crusader",
+        "Spell_Holy_CrusaderAura",
+        "/cast Crusader Aura",
+    ));
+    macros
 }
 
 fn companion_metadata(companion: Companion, name: Option<String>) -> CompanionMetadata {
