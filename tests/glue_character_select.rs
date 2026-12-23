@@ -713,7 +713,10 @@ fn queued_upgrade_presence_drives_blizzard_character_select_consumer() {
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
 ))]
 fn free_promotional_upgrade_uses_shared_character_services() {
     let env = WowLuaEnv::new().expect("create Lua environment");

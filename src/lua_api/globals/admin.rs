@@ -389,7 +389,11 @@ fn register_admin_combat(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "player-cast-durations")]
     let builder = register_channel_inputs(builder)?;
     let builder = register_targeting_party(builder)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     let builder = crate::c_api::combat_log_history::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell_deadly_debuff::register_admin(builder)?;
@@ -577,6 +581,8 @@ fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder>
 fn register_admin_location_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::scenario_observations::register_admin(builder)?;
+    #[cfg(collections_api)]
+    let builder = crate::c_api::collection_observation::register_admin(builder)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr

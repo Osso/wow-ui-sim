@@ -16,6 +16,7 @@ pub fn load_timed_game_ui() -> LoadedGameUi {
     let started = Instant::now();
     let env = new_game_env();
     load_game_ui_addons(&env);
+    crate::common::load_startup_bootstraps(&env);
     apply_post_load_workarounds(&env);
     fire_startup_events(&env);
 

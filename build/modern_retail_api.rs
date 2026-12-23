@@ -12,6 +12,7 @@ pub fn emit() {
     println!("cargo:rerun-if-env-changed=CARGO_FEATURE_CLIENT_PTR");
     println!("cargo:rustc-check-cfg=cfg(ptr_forever_api)");
     emit_classic_client_api();
+    emit_collections_api();
     emit_local_channel_api();
     if std::env::var_os("CARGO_FEATURE_RETAIL_12_1_5").is_some()
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
@@ -22,6 +23,24 @@ pub fn emit() {
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
     {
         println!("cargo:rustc-cfg=ptr_forever_api");
+    }
+}
+
+/// Retail, PTR, Forever and Mists run their collections journal on the shared model:
+/// they declare its queries with the same names, arguments and results.
+fn emit_collections_api() {
+    println!("cargo:rustc-check-cfg=cfg(collections_api)");
+    for feature in [
+        "CLIENT_RETAIL",
+        "CLIENT_PTR",
+        "CLIENT_WOWFOREVER",
+        "CLIENT_MISTS",
+    ] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=collections_api");
+        }
     }
 }
 

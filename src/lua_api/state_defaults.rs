@@ -6,7 +6,7 @@ use super::state_types::*;
 use std::collections::HashMap;
 
 pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
-    let e = equipped;
+    let e = EquippedItem::new;
     [
         (1, e(211993)),  // Head: Entombed Seraph's Casque
         (2, e(230637)),  // Neck: Astral Gladiator's Amulet
@@ -28,16 +28,6 @@ pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
     .collect()
 }
 
-fn equipped(item_id: u32) -> EquippedItem {
-    EquippedItem {
-        item_id,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-        applied_transmog: None,
-        owned_identity: None,
-    }
-}
-
 // Authored level-20 Paladin outfit. All item IDs, levels and inventory types
 // were checked in the pinned Item/ItemSparse 70707 exports.
 #[cfg(feature = "client-wowforever")]
@@ -53,7 +43,7 @@ pub(super) fn forever_equipment() -> HashMap<i32, EquippedItem> {
         (17, 2217),
     ]
     .into_iter()
-    .map(|(slot, id)| (slot, equipped(id)))
+    .map(|(slot, id)| (slot, EquippedItem::new(id)))
     .collect()
 }
 
@@ -494,17 +484,38 @@ fn warband_scene_from_seed(seed: &WarbandSceneSeed) -> WarbandSceneData {
     }
 }
 
-/// Default transmog appearances: ~5 per armor slot + weapon slots.
+/// Default transmog appearances: ~5 per armor slot + weapon slots. Retail, PTR and
+/// Forever also get real looks of their build for every weapon type.
 ///
 /// Category IDs from Enum.TransmogCollectionType:
 ///   Head=1, Shoulder=2, Back=3, Chest=4, Shirt=5, Tabard=6, Wrist=7,
 ///   Hands=8, Waist=9, Legs=10, Feet=11, OneHSword=14, Staff=23, Shield=18
 pub(super) fn default_transmog_appearances() -> Vec<TransmogAppearance> {
-    DEFAULT_TRANSMOG_APPEARANCES
+    let authored = DEFAULT_TRANSMOG_APPEARANCES
         .iter()
         .enumerate()
-        .map(transmog_appearance_from_seed)
-        .collect()
+        .map(transmog_appearance_from_seed);
+    #[cfg(modern_retail_api)]
+    let authored = authored.chain(example_weapon_appearances());
+    authored.collect()
+}
+
+/// Authored membership: four of five looks are collected, as in the rows below.
+#[cfg(modern_retail_api)]
+fn example_weapon_appearances() -> impl Iterator<Item = TransmogAppearance> {
+    sim_data_profile::wardrobe::SOURCES
+        .iter()
+        .enumerate()
+        .map(|(index, source)| TransmogAppearance {
+            source_id: source.id,
+            visual_id: source.visual,
+            category_id: source.category,
+            item_id: source.item,
+            is_collected: index % 5 != 4,
+            source_type: source.source_type,
+            item_mod_id: source.modifier,
+            inventory_type: Some(source.inventory_type),
+        })
 }
 
 struct TransmogAppearanceSeed {

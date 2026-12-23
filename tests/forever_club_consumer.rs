@@ -15,6 +15,7 @@ fn load_game_addons(env: &WowLuaEnv) {
         wow_ui_sim::loader::load_addon(&env.loader_env(), &toc)
             .unwrap_or_else(|error| panic!("[load {name}] {error}"));
     }
+    crate::common::load_startup_bootstraps(env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(env, ScreenKind::Game);
 }

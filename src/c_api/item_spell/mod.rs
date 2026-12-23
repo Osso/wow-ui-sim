@@ -18,7 +18,9 @@ pub(crate) use c_equipment_set::{
 };
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;
+mod gem_link_field;
 pub(crate) mod helpers;
+mod item_attachments;
 pub mod item_child;
 mod item_classifiers;
 pub mod item_confirmations;
@@ -29,6 +31,8 @@ mod item_drop_on_unit;
 mod item_effects;
 pub mod item_equip;
 mod item_gem;
+#[cfg(feature = "client-wrath")]
+pub(crate) use item_gem::get_item_gem;
 pub(crate) use item_gem::lookup_gem;
 mod item_guid;
 mod item_pickup;
@@ -37,6 +41,8 @@ mod item_set;
 pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
+#[cfg(feature = "client-mists")]
+pub(crate) use item_type::equip_location_token;
 mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
@@ -52,6 +58,7 @@ use rilua::vm::state::LuaState;
 
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_container::c_container_get_bag_name;
+pub(crate) use c_container::container_item_link;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use c_container::{BAG_SLOT_FLAG_EXCLUDE_JUNK_SELL, bag_slot_flag_is_set};
 pub(crate) use c_container::{
@@ -60,7 +67,7 @@ pub(crate) use c_container::{
 };
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_container::{
-    c_container_id_to_inventory_id, container_bag_item, container_item_link, container_item_look,
+    c_container_id_to_inventory_id, container_bag_item, container_item_look,
     is_container_slot_locked,
 };
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
@@ -76,8 +83,13 @@ pub(crate) use c_item::{
     item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id, push_item_info,
     spell_link_for_id,
 };
+#[cfg(feature = "client-wrath")]
+pub(crate) use gem_link_field::gem_enchantment;
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
+pub(crate) use item_attachments::equipped_from_bag_item;
+#[cfg(feature = "client-wrath")]
+pub(crate) use item_attachments::set_link_gem;
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 

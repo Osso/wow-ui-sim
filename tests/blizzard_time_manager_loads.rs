@@ -23,13 +23,6 @@ fn time_manager_toc() -> PathBuf {
     find_toc_file(&time_manager_dir()).expect("TimeManager TOC resolves")
 }
 
-const ALL_FOUR_SCREENS: &[ScreenKind] = &[
-    ScreenKind::Game,
-    ScreenKind::Login,
-    ScreenKind::CharacterSelect,
-    ScreenKind::CharacterCreate,
-];
-
 const TIME_MANAGER_GLOBAL_FUNCTIONS: &[&str] = &[
     "TimeManager_Toggle",
     "TimeManager_LoadUI",
@@ -84,6 +77,7 @@ fn load_full_game_ui() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
@@ -302,37 +296,23 @@ fn body_resolves_bootstrap_and_profile_entries_with_normalized_slashes() {
 }
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
-fn appears_in_game_discovery_via_blizzard_game_implicit_dependency() {
-    if cfg!(feature = "client-wrath") {
-        let env = WowLuaEnv::new().expect("native TimeManager environment");
-        env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-        crate::common::load_profile_framexml(&env);
-        env.exec(
-            r#"
-            assert(not IsAddOnLoaded("Blizzard_TimeManager"))
-            ToggleTimeManager()
-            assert(IsAddOnLoaded("Blizzard_TimeManager"))
-            assert(TimeManagerFrame:IsShown())
-            ToggleTimeManager()
-            assert(not TimeManagerFrame:IsShown())
+fn toggle_loads_and_shows_the_time_manager() {
+    let env = WowLuaEnv::new().expect("native TimeManager environment");
+    env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
+    crate::common::load_profile_framexml(&env);
+    env.exec(
+        r#"
+        assert(not IsAddOnLoaded("Blizzard_TimeManager"))
+        ToggleTimeManager()
+        assert(IsAddOnLoaded("Blizzard_TimeManager"))
+        assert(TimeManagerFrame:IsShown())
+        ToggleTimeManager()
+        assert(not TimeManagerFrame:IsShown())
         "#,
-        )
-        .expect("12340 TimeManager lazy toggle lifecycle");
-    }
-    for screen in ALL_FOUR_SCREENS {
-        let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), *screen);
-        let found = addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_TimeManager");
-        assert_eq!(
-            found,
-            !cfg!(feature = "client-wrath") && *screen == ScreenKind::Game,
-            "TimeManager should appear only for {screen:?}: Blizzard_Game pulls this LoD addon \
-             through the current implicit startup dependency while AllowLoad: game excludes \
-             glue screens"
-        );
-    }
+    )
+    .expect("12340 TimeManager lazy toggle lifecycle");
 }
 
 #[test]

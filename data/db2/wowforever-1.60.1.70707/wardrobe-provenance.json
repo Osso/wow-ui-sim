@@ -1,0 +1,21 @@
+{
+  "build": "1.60.1.70707",
+  "source": "Wago DB2 CSV",
+  "urls": {
+    "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=1.60.1.70707",
+    "ItemAppearance": "https://wago.tools/db2/ItemAppearance/csv?build=1.60.1.70707",
+    "Item": "https://wago.tools/db2/Item/csv?build=1.60.1.70707",
+    "ItemSparse": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70707"
+  },
+  "sha256": {
+    "ItemModifiedAppearance": "3f3b34a98371d73f3e02ad420cd8091f279800dc9b5a8a005ce77701ea8d8c79",
+    "ItemAppearance": "f4ac5075a8dfffe00b7967ca63d1232d684f625cfceba3a98f5dedbe183a0940",
+    "Item": "8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539",
+    "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359"
+  },
+  "generator": "tools/gen_wardrobe.py",
+  "output": "crates/sim-data-profile/data/wardrobe_wowforever.rs",
+  "output_sha256": "c20095426215a748f0fcfa3515d16e26122b21818ebca24a61c289f34f2a4753",
+  "sources": 357,
+  "regenerate": "python3 tools/gen_wardrobe.py --client wowforever --tables DIRECTORY"
+}

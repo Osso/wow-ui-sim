@@ -196,6 +196,7 @@ fn load_all_addons_except(excluded: Option<&str>) -> WowLuaEnv {
             eprintln!("[load {name}] FAILED: {e}");
         }
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     env
 }

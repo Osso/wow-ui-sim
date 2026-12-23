@@ -1,29 +1,5 @@
 #![cfg(feature = "client-retail")]
-use crate::common::blizzard_ui_dir;
-
-use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::screen::ScreenKind;
-
-#[test]
-fn blizzard_combat_log_is_load_on_demand_startup_publisher() {
-    let ui = blizzard_ui_dir();
-    let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-    let combat_log_position = addons
-        .iter()
-        .position(|(name, _)| name == "Blizzard_CombatLog");
-    let game_position = addons.iter().position(|(name, _)| name == "Blizzard_Game");
-
-    assert!(
-        combat_log_position.is_some(),
-        "Blizzard_CombatLog remains `## LoadOnDemand: 1` but must be discovered to publish \
-         CombatLog_LoadUI before Blizzard_Game startup events"
-    );
-    assert!(
-        combat_log_position < game_position,
-        "Blizzard_CombatLog must load before Blizzard_Game"
-    );
-}
 
 prefork_full_ui_case! {
 fn blizzard_combat_log_is_loaded_via_runtime_loadaddon(env: &WowLuaEnv) {
@@ -38,8 +14,7 @@ fn blizzard_combat_log_is_loaded_via_runtime_loadaddon(env: &WowLuaEnv) {
     assert!(
         already_loaded,
         "Blizzard_CombatLog should be loaded by the time the Game-screen UI is up — \
-         Blizzard_ChatFrameBase issues a runtime `LoadAddOn(\"Blizzard_CombatLog\")` \
-         while wiring up COMBATLOG=ChatFrame2"
+         Blizzard_Game calls `CombatLog_LoadUI()` on PLAYER_LOGIN"
     );
 }
 }

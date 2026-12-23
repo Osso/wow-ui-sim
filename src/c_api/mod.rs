@@ -59,6 +59,8 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
+#[cfg(collections_api)]
+pub(crate) mod collection_observation;
 pub(crate) mod color_conversions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
@@ -74,6 +76,7 @@ pub(crate) mod tooltip_azerite_catalog_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod tooltip_info_retail_epoch_and_forever;
 pub(crate) mod turn_strafe;
+pub(crate) mod wardrobe_items;
 // The pinned TooltipInfoDocumentation.lua:710 declares GetPvpBrawl on Retail,
 // PTR and Forever; the supplied-brawl model is compiled for the same profiles.
 pub(crate) mod c_tooltip_info_possession;
@@ -112,7 +115,7 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
@@ -160,7 +163,7 @@ pub mod action_usability;
 mod addon_messages;
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 mod api_gaps_44_tests;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub(crate) mod applied_item_transmog;
 #[cfg(feature = "aura-instance-enumeration")]
 pub mod aura_duration;
@@ -240,7 +243,11 @@ pub mod c_club;
 pub(crate) mod c_club_finder;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_combat_audio_alert;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub(crate) mod c_combat_log;
 pub mod c_combat_text;
 pub(crate) mod c_commentator;
@@ -286,11 +293,6 @@ pub(crate) mod c_expansion_trial;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) mod c_friend_list_edit;
 pub(crate) mod c_game_rules;
 mod c_garrison_currency;
@@ -435,7 +437,11 @@ pub(crate) mod chat_channel_observations;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod chat_channel_settings;
 pub(crate) mod collection_name_search;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;
@@ -669,7 +675,7 @@ pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
 pub(crate) mod c_timerunning_ui;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 pub(crate) mod c_toy_box_filters;
 pub mod c_toy_box_info;
 #[cfg(any(
@@ -726,6 +732,7 @@ pub(crate) mod duration_clock;
 pub(crate) mod duration_text_binding;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod intl_native;
+pub(crate) mod item_count;
 pub mod item_location;
 pub mod item_spell;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -918,6 +925,8 @@ pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResu
 fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_observation_query_tables(state)?;
+    #[cfg(collections_api)]
+    collection_observation::register(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

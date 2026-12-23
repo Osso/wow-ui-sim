@@ -1,7 +1,6 @@
 //! INFERRED keyed identity and display strings for supplied illusion rows.
-use super::borrow_state;
 use crate::c_api::c_transmog_collection::write_illusion_fields;
-use crate::lua_api::methods::{create_string, create_table};
+use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -61,7 +60,6 @@ fn read_strings(state: &LuaState, id: i64) -> LuaResult<Option<IllusionStrings>>
         return Ok(None);
     }
     Ok(sim
-        .scenario_observations
         .collection_observation
         .illusion_strings
         .get(&id)

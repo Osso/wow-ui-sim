@@ -1,8 +1,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(not(feature = "client-wrath"))]
 const FRIEND_INFO_API: &str = "C_FriendList.GetFriendInfo";
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[cfg(feature = "client-wrath")]
 const FRIEND_INFO_API: &str = "C_FriendList.GetFriendInfoByName";
 
 fn env() -> WowLuaEnv {

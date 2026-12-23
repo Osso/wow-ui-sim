@@ -70,7 +70,8 @@ fn equipped_enchant_spell(
     else {
         return Ok(None);
     };
-    let Ok(index) = ENCHANT_SPELLS.binary_search_by_key(&owned.enchant_id, |entry| entry.0) else {
+    let Ok(index) = ENCHANT_SPELLS.binary_search_by_key(&owned.enchant_id(), |entry| entry.0)
+    else {
         return Ok(None);
     };
     let (_, spell, name) = ENCHANT_SPELLS[index];

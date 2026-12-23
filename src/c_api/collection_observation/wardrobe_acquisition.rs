@@ -1,7 +1,7 @@
 //! Source-keyed acquisition and artifact relationships supplied by the collection host.
-use super::super::{borrow_state, register_methods, set_table_array};
 use crate::c_api::c_transmog_collection::{appearance_sources::read_source_id, read_source_info};
-use crate::lua_api::methods::{create_string, create_table, table_set};
+use crate::c_api::helpers::{register_methods, set_table_array};
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
@@ -43,7 +43,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if !matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Ptr
+        ClientProfile::Retail
+            | ClientProfile::WowForever
+            | ClientProfile::Ptr
+            | ClientProfile::Mists
     ) {
         return Ok(());
     }
@@ -67,7 +70,6 @@ fn read(state: &LuaState) -> LuaResult<Option<Acquisition>> {
         return Ok(None);
     }
     Ok(sim
-        .scenario_observations
         .collection_observation
         .wardrobe_acquisition
         .sources
@@ -105,7 +107,6 @@ fn paired(state: &mut LuaState) -> LuaResult<u32> {
 
 fn fallback_weapon(state: &mut LuaState) -> LuaResult<u32> {
     let source = borrow_state(state)?
-        .scenario_observations
         .collection_observation
         .wardrobe_acquisition
         .fallback_weapon_source_id;

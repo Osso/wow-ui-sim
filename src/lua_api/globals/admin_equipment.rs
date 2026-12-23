@@ -5,6 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+use crate::c_api::classic_bag_slots;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
@@ -174,16 +175,8 @@ fn update_equipped_item(
         &mut st,
         crate::c_api::item_location::ItemSlot::Equipment(slot),
     );
-    let previous = st.player.equipped_items.insert(
-        slot,
-        EquippedItem {
-            item_id,
-            enchant_id: 0,
-            gem_ids: [0, 0, 0],
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
+    let item = EquippedItem::new(item_id);
+    let previous = st.player.equipped_items.insert(slot, item);
     st.equipped_item_tooltip_guids.remove(&slot);
     if previous.as_ref().is_none_or(|item| item.item_id != item_id) {
         st.equipped_item_durability.remove(&slot);
@@ -213,6 +206,13 @@ pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
         &mut st,
         crate::c_api::item_location::ItemSlot::Equipment(slot),
     );
+    // A bag in a bag slot leaves its container too; one with contents stays.
+    if let Some(bag) = classic_bag_slots::bag_of_slot(&st, slot) {
+        classic_bag_slots::take_bag(&mut st, bag);
+        drop(st);
+        super::state_backed_queries::dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
+        return Ok(0);
+    }
     let previous = st.player.equipped_items.remove(&slot);
     st.equipped_item_tooltip_guids.remove(&slot);
     st.equipped_item_durability.remove(&slot);

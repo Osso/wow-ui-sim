@@ -883,7 +883,7 @@ pub struct WorldState {
     pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     pub(crate) toy_box_filters: crate::c_api::c_toy_box_filters::ToyBoxFilters,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) mentorship: crate::c_api::c_player_mentorship::Mentorship,
@@ -967,6 +967,24 @@ pub struct WorldState {
     /// `GetGuildEventInfo`. Newest entries last; the Communities Guild Log
     /// panel iterates from the end. Empty when the player has no guild.
     pub guild_events: Vec<GuildEvent>,
+}
+
+/// `Enum.TransmogSearchType` values with a modeled search.
+#[derive(Clone, Copy, Debug)]
+pub enum TransmogSearch {
+    Items = 1,
+    BaseSets = 2,
+    UsableSets = 3,
+}
+
+impl WorldState {
+    /// The nonblank text of one wardrobe search box.
+    pub fn transmog_search(&self, kind: TransmogSearch) -> Option<&str> {
+        self.transmog_search_text
+            .get(&(kind as i32))
+            .map(String::as_str)
+            .filter(|text| !text.trim().is_empty())
+    }
 }
 
 /// A guild member: display name, optional host-supplied GUID, rank, and online state.

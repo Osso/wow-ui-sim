@@ -612,7 +612,7 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_stubs(tb)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let tb = crate::c_api::journal_collected::register_dragonriding_mounts(tb)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     let tb = crate::c_api::mount_pickup::register(tb)?;
     let t = tb.build();
     set_global_val(lua.state_mut(), "C_MountJournal", t);

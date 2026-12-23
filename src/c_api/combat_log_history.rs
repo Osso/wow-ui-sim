@@ -1,4 +1,4 @@
-//! INFERRED Retail/Forever combat-log history model.
+//! INFERRED Retail/Forever/Mists combat-log history model.
 //!
 //! It preserves the temporary fixture's Lua-visible traversal, settings state and return shapes.
 //! Host code supplies history explicitly; the simulator invents no combat events.
@@ -7,7 +7,6 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -89,21 +88,26 @@ impl CombatLogHistory {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !(crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists)
+    {
         return Ok(());
     }
     register_combat_log_namespace(state)?;
     register_secure_namespace(state)?;
     register_internal_namespace(state)?;
-    register_history_commands(state)?;
-    register_lua_helpers(state)
+    register_history_commands(state)
 }
 
 fn register_combat_log_namespace(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_CombatLog")?;
-    table_set_rust_fn_static(state, namespace, "GetEntryCount", entry_count)?;
-    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_index)?;
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if has_public_cursor() {
+        register_public_cursor(state, namespace)?;
+    } else {
+        table_set_rust_fn_static(state, namespace, "GetEntryCount", entry_count)?;
+        table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_index)?;
+    }
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)?;
     }
     table_set_rust_fn_static(
@@ -120,6 +124,22 @@ fn register_combat_log_namespace(state: &mut LuaState) -> LuaResult<()> {
         filtered_events_enabled,
     )?;
     register_settings_writers(state, namespace)
+}
+
+/// Mists CombatLogDocumentation.lua declares the cursor in public `C_CombatLog`;
+/// its Blizzard_CombatLog.lua replays the history from there.
+fn has_public_cursor() -> bool {
+    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+}
+
+fn register_public_cursor(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetEntryCount", filtered_entry_count)?;
+    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_info)?;
+    table_set_rust_fn_static(state, namespace, "SeekToNewestEntry", seek_newest)?;
+    table_set_rust_fn_static(state, namespace, "SeekToPreviousEntry", seek_previous)
 }
 
 fn register_settings_writers(
@@ -153,12 +173,23 @@ fn secure_namespace(
     }
 }
 
+/// The namespace whose event filters select the records of the cursor.
+fn filter_namespace(
+    state: &mut LuaState,
+) -> LuaResult<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
+    if has_public_cursor() {
+        super::ensure_namespace(state, "C_CombatLog")
+    } else {
+        secure_namespace(state)
+    }
+}
+
 // Both pinned CombatLogSecureDocumentation.lua files declare these members at
 // lines 21, 36, 45, 54, 70, 86 and 102. Filter writers live in c_combat_log.rs.
 fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
     let namespace = secure_namespace(state)?;
     let members: &[(&str, rilua::RustFn)] = &[
-        ("GetEntryCount", |s| call_secure(s, secure_entry_count)),
+        ("GetEntryCount", |s| call_secure(s, filtered_entry_count)),
         ("GetCurrentEntryInfo", |s| {
             call_secure(s, current_entry_info)
         }),
@@ -209,28 +240,20 @@ fn register_history_commands(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "RefilterEntries", refilter_entries)
 }
 
-fn register_lua_helpers(state: &mut LuaState) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        state,
-        "__wow_combat_log_set_current_entry",
-        set_current_entry,
-    )?;
-    LuaApiMut::register_function(state, "__wow_combat_log_advance_entry", advance_entry)?;
-    Ok(())
-}
-
 fn entry_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.combat_log_history.entry_count();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
-fn secure_entry_count(state: &mut LuaState) -> LuaResult<u32> {
-    if !crate::client_profile::is_active_retail_12_1_5() || ignore_filter(state)? {
+fn filtered_entry_count(state: &mut LuaState) -> LuaResult<u32> {
+    let counts_matches = crate::client_profile::is_active_retail_12_1_5() || has_public_cursor();
+    if !counts_matches || ignore_filter(state)? {
         return entry_count(state);
     }
-    // R88h206: when the filter list is usable, native counts matching records.
-    let namespace = secure_namespace(state)?;
+    // R88h206: when the filter list is usable, native Retail counts matching records.
+    // INFERRED for Mists, which declares the same `ignoreFilter` argument.
+    let namespace = filter_namespace(state)?;
     let filters = filters::read_filters(state, namespace)?;
     let count = borrow_state(state)?
         .combat_log_history
@@ -250,7 +273,8 @@ fn current_entry_index(state: &mut LuaState) -> LuaResult<u32> {
 
 fn current_entry_info(state: &mut LuaState) -> LuaResult<u32> {
     // R88h169: Retail returns no values when the current entry pointer is absent.
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    // INFERRED for Mists: Blizzard_CombatLog.lua:604 reads the first value as validity.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         let has_entry = borrow_state(state)?
             .combat_log_history
             .current_entry_values()
@@ -295,7 +319,7 @@ fn should_show_current_entry(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn should_show_secure_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let namespace = secure_namespace(state)?;
+    let namespace = filter_namespace(state)?;
     let filters = filters::read_filters(state, namespace)?;
     push_entry_visibility(state, &filters)
 }
@@ -333,7 +357,7 @@ fn seek_backward(state: &mut LuaState, end: usize, skip: usize) -> LuaResult<u32
     let filters = if ignore_filter(state)? {
         Vec::new()
     } else {
-        let namespace = secure_namespace(state)?;
+        let namespace = filter_namespace(state)?;
         filters::read_filters(state, namespace)?
     };
     let success = borrow_state_mut(state)?
@@ -367,25 +391,6 @@ fn clear_entries(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.combat_log_history.clear();
     dispatch_event_now(state, "COMBAT_LOG_ENTRIES_CLEARED", &[])?;
     Ok(0)
-}
-
-fn set_current_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let value = i64::from_stack(state, 1)?.max(0);
-    borrow_state_mut(state)?.combat_log_history.current_entry = value;
-    Ok(0)
-}
-
-fn advance_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let step = i64::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.combat_log_history.current_entry = sim
-        .combat_log_history
-        .current_entry
-        .saturating_add(step)
-        .max(0);
-    drop(sim);
-    state.push(Val::Bool(true));
-    Ok(1)
 }
 
 fn set_retention_time(state: &mut LuaState) -> LuaResult<u32> {

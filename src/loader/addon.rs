@@ -996,9 +996,6 @@ fn should_load_addon_file(
     if skips_loaded_dependency_xml(env, ctx, pass, file_rel) {
         return false;
     }
-    if should_skip_addon_file(toc, file_rel) {
-        return false;
-    }
     if pass.skips_explicit_environment() && toc.file_use_secure_env(index).is_some() {
         return false;
     }
@@ -1349,24 +1346,6 @@ fn is_secure_replay_dependency(env: &LoaderEnv<'_>, folder_name: &str) -> bool {
         }
     }
     false
-}
-
-pub(super) fn should_skip_addon_file(toc: &TocFile, file_rel: &Path) -> bool {
-    is_mists_collections_wardrobe_file(toc, file_rel)
-}
-
-fn is_mists_collections_wardrobe_file(toc: &TocFile, file_rel: &Path) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
-        return false;
-    }
-    if toc.name != "Blizzard_Collections" {
-        return false;
-    }
-
-    file_rel
-        .to_string_lossy()
-        .replace('\\', "/")
-        .contains("Wardrobe")
 }
 
 fn load_addon_file(

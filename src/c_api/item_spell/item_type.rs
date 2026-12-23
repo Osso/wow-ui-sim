@@ -45,6 +45,12 @@ const TOKENS: [&str; 35] = [
     "INDEX_EQUIPABLESPELL_WEAPON_TYPE",
 ];
 
+/// Equip-location token of an `Enum.InventoryType` value.
+#[cfg(feature = "client-mists")]
+pub(crate) fn equip_location_token(inventory_type: i32) -> &'static str {
+    TOKENS[inventory_type as usize]
+}
+
 fn equal_name(left: &str, right: &str) -> bool {
     left.to_lowercase() == right.to_lowercase()
 }

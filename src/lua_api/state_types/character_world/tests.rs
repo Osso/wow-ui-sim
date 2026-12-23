@@ -49,7 +49,12 @@ fn seeded_world_populates_collections_and_seed_fields() {
 fn transmog_default_appearances_populated() {
     let world = seeded_world_state();
     // 12 slots × 5 appearances each, plus 2 shirts and 1 tabard.
-    assert_eq!(world.transmog_appearances.len(), 63);
+    let authored = 63;
+    #[cfg(modern_retail_api)]
+    let expected = authored + sim_data_profile::wardrobe::SOURCES.len();
+    #[cfg(not(modern_retail_api))]
+    let expected = authored;
+    assert_eq!(world.transmog_appearances.len(), expected);
 
     // Each armor slot has 4 collected + 1 uncollected
     let head: Vec<_> = world
@@ -61,13 +66,39 @@ fn transmog_default_appearances_populated() {
     assert_eq!(head.iter().filter(|a| a.is_collected).count(), 4);
     assert_eq!(head.iter().filter(|a| !a.is_collected).count(), 1);
 
-    // Source IDs are unique and sequential
+    // Source IDs are unique, also between the authored and the generated rows
     let source_ids: HashSet<i32> = world
         .transmog_appearances
         .iter()
         .map(|a| a.source_id)
         .collect();
-    assert_eq!(source_ids.len(), 63, "All source IDs should be unique");
+    assert_eq!(
+        source_ids.len(),
+        expected,
+        "All source IDs should be unique"
+    );
+}
+
+/// `Enum.TransmogCollectionType` 12 (Wand) to 27 (Crossbow): the wardrobe opens the
+/// first type that a weapon slot accepts, so none may be empty.
+#[cfg(modern_retail_api)]
+#[test]
+fn every_weapon_type_has_collected_and_missing_looks() {
+    let world = seeded_world_state();
+    for category in 12..=27 {
+        let looks = |collected| {
+            world
+                .transmog_appearances
+                .iter()
+                .filter(|row| row.category_id == category && row.is_collected == collected)
+                .count()
+        };
+        assert!(
+            looks(true) > 0,
+            "weapon type {category} has collected looks"
+        );
+        assert!(looks(false) > 0, "weapon type {category} has missing looks");
+    }
 }
 
 #[test]

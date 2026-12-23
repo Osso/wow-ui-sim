@@ -1,12 +1,13 @@
 //! Explicit set catalog and slot-source membership used by outfit imports.
 
 use crate::c_api::crafting_input::read_array;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
     table_set_num,
 };
+use crate::lua_api::state_types::character_world::TransmogSearch;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -448,7 +449,7 @@ fn set_class_filter(state: &mut LuaState) -> LuaResult<u32> {
         let previous = sim.transmog_sets.class_filter.replace(class);
         previous.unwrap_or(sim.player.class_index) != class
     };
-    if changed && ACTIVE.uses_retail_model() {
+    if changed && (ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::Mists) {
         // INFERRED R88h243: the original Wardrobe invalidates its set list on this event.
         // TransmogSharedDocumentation.lua:72–81 defines TransmogSearchType.BaseSets.
         const BASE_SETS: f64 = 2.0;
@@ -650,8 +651,10 @@ pub(super) fn get_all_sets(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_base_sets(state: &mut LuaState) -> LuaResult<u32> {
     let entries = {
         let sim = borrow_state(state)?;
+        let search = sim.world.transmog_search(TransmogSearch::BaseSets);
         sim.transmog_sets
             .visible_base_sets()
+            .filter(|entry| matches_search(entry, search))
             .cloned()
             .collect::<Vec<_>>()
     };
@@ -728,7 +731,7 @@ pub(super) fn is_base_set_collected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", collections_api))]
 pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     let set_id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
@@ -759,7 +762,7 @@ pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", collections_api))]
 fn build_slot_source(
     state: &mut LuaState,
     id: i64,
@@ -812,20 +815,14 @@ pub(super) fn get_all_set_appearances(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_available(state: &mut LuaState) -> LuaResult<u32> {
     let entries = {
         let sim = borrow_state(state)?;
+        // The search box of the transmog window lists these sets. GetUsableSets
+        // finds the applied set, so it ignores the search.
+        let search = sim.world.transmog_search(TransmogSearch::UsableSets);
         sim.transmog_sets
             .entries
             .iter()
-            .filter(|entry| {
-                let collection_filter = if entry.collected { 1 } else { 2 };
-                let content_filter = if entry.is_pvp { 4 } else { 3 };
-                let checked = |index| {
-                    sim.transmog_set_filters
-                        .get(&index)
-                        .copied()
-                        .unwrap_or(true)
-                };
-                is_available(entry) && checked(collection_filter) && checked(content_filter)
-            })
+            .filter(|entry| matches_search(entry, search))
+            .filter(|entry| is_available(entry) && set_filters_allow(&sim, entry))
             .cloned()
             .collect::<Vec<_>>()
     };
@@ -839,6 +836,14 @@ pub(super) fn get_available(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(array);
     Ok(1)
+}
+
+fn set_filters_allow(sim: &crate::lua_api::SimState, entry: &TransmogSetInfo) -> bool {
+    let collection_filter = if entry.collected { 1 } else { 2 };
+    let content_filter = if entry.is_pvp { 4 } else { 3 };
+    [collection_filter, content_filter]
+        .iter()
+        .all(|index| sim.transmog_set_filters.get(index).copied().unwrap_or(true))
 }
 
 fn is_available(entry: &TransmogSetInfo) -> bool {
@@ -943,6 +948,22 @@ pub(super) fn get_variants(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: the set search compares the texts that a list row shows.
+fn matches_search(entry: &TransmogSetInfo, search: Option<&str>) -> bool {
+    let Some(search) = search else {
+        return true;
+    };
+    let needle = search.to_lowercase();
+    [
+        Some(&entry.name),
+        entry.label.as_ref(),
+        entry.description.as_ref(),
+    ]
+    .into_iter()
+    .flatten()
+    .any(|text| text.to_lowercase().contains(&needle))
+}
+
 fn is_base_set(entry: &TransmogSetInfo) -> bool {
     entry
         .base_set_id
@@ -966,8 +987,10 @@ pub(super) fn has_usable_sets(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn filtered_base_set_counts(state: &mut LuaState) -> LuaResult<u32> {
     let (collected, total) = {
         let sim = borrow_state(state)?;
+        let search = sim.world.transmog_search(TransmogSearch::BaseSets);
         sim.transmog_sets
             .visible_base_sets()
+            .filter(|entry| matches_search(entry, search))
             .fold((0, 0), |(collected, total), entry| {
                 (collected + usize::from(entry.collected), total + 1)
             })

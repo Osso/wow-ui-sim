@@ -23,6 +23,7 @@ fn startup(consumers: &[(&str, &str)]) -> WowLuaEnv {
     for (name, toc) in addons {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|e| panic!("load {name}: {e}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env

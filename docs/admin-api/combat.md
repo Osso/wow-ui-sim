@@ -186,7 +186,7 @@ A_Admin.SetItemCooldown(19001, 0) -- clear
 
 ### A_Admin.SetCombatLogEntries(entries)
 
-Replaces the host-supplied combat-log history of the Retail and WoW Forever
+Replaces the host-supplied combat-log history of the Retail, WoW Forever and Mists
 model (`src/c_api/combat_log_history.rs`). The simulator invents no combat
 events; this is the only input of that history.
 
@@ -196,7 +196,8 @@ events; this is the only input of that history.
 - The current entry resets to the newest entry.
 - **Affects:** `C_CombatLog.GetEntryCount`, `C_CombatLogSecure.GetCurrentEventInfo`,
   `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry` and,
-  on WoW Forever, `C_CombatLogInternal.GetCurrentEventInfo`.
+  on WoW Forever, `C_CombatLogInternal.GetCurrentEventInfo`. On Mists these
+  functions are in public `C_CombatLog`.
 
 ```lua
 A_Admin.SetCombatLogEntries({
