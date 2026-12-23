@@ -86,7 +86,8 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Four or eight coordinates. An argument that is not a number reads as 0.
 /// VERIFIED on Retail 70688 and Forever 70707 (clean-room items 50 and 74).
-/// INFERRED: five to seven arguments use the first four.
+/// INFERRED: five to seven arguments use the first four. UNKNOWN: the native result for zero to
+/// three arguments; the model ignores the call.
 fn read_tex_coords(state: &LuaState) -> LuaResult<Vec<f32>> {
     let given = state.top.saturating_sub(state.base).saturating_sub(1);
     let count = match given {
