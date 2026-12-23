@@ -4,6 +4,7 @@
 
 pub mod catalog;
 pub mod list;
+pub mod trainer;
 
 use crate::c_api::crafting_execution::{add_output_item, consume_item_stacks, free_bag0_slot};
 use crate::lua_api::state::SimState;
@@ -38,6 +39,11 @@ pub struct ClassicProfessionState {
     /// Profession of the craft window (Vanilla and TBC enchanting).
     pub craft_line: Option<u32>,
     pub craft: Window,
+    /// Recipes that a trainer taught.
+    pub learned: BTreeSet<u32>,
+    pub trainer: trainer::TrainerWindow,
+    #[cfg(not(feature = "client-wrath"))]
+    pub trainer_filters: trainer::ShownTypes,
 }
 
 impl ClassicProfessionState {
@@ -47,6 +53,14 @@ impl ClassicProfessionState {
 
     pub fn max_rank(&self) -> u32 {
         MAX_RANK
+    }
+
+    pub fn knows(&self, recipe: &Recipe) -> bool {
+        !recipe.from_trainer || self.learned.contains(&recipe.spell)
+    }
+
+    pub fn known_recipes(&self, skill_line: u32) -> impl Iterator<Item = &'static Recipe> {
+        catalog::recipes(skill_line).filter(|recipe| self.knows(recipe))
     }
 }
 

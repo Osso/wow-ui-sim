@@ -1,6 +1,6 @@
 # Classic professions
 
-The trade skill window of Era, Anniversary and Wrath, and the craft window of Era and Anniversary, list the known recipes and create items.
+The trade skill window of Era, Anniversary and Wrath, and the craft window of Era and Anniversary, list the known recipes and create items. The profession trainer teaches more recipes.
 
 ## What it must do
 
@@ -14,19 +14,27 @@ The trade skill window of Era, Anniversary and Wrath, and the craft window of Er
 - [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
 - [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>".
 
+### Trainer
+
+- [ ] `A_Admin.OpenTrainer(profession)` opens the trainer frame for Blacksmithing (default) or Enchanting: `TRAINER_SHOW` on Wrath, the player interaction on Era and Anniversary.
+- [ ] List the recipes with a grey rank up to 130 that the character does not know, under item subclass headers that collapse and expand. A recipe requires its yellow rank minus 30 and costs ten copper for each required point.
+- [ ] Show each service as available, unavailable or used, and filter by these types. Used services start hidden.
+- [ ] `BuyTrainerService` of an available, affordable service takes the money, adds the recipe to its window and sends `PLAYER_MONEY` and `TRAINER_UPDATE`. Otherwise change nothing.
+
 ## Evidence
 
 - VERIFIED: the window calls and return orders (`Blizzard_TradeSkillUI` and `Blizzard_CraftUI` of each client).
 - VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70576, Anniversary 2.5.6.70577 and Wrath 3.4.3.53788 (`tools/gen_classic_professions.py`).
 - INFERRED: the difficulty boundaries between yellow and grey, the header order and the skill gain of one point for each orange craft.
+- INFERRED: the trainer selection, skill requirement and price. Trainer lists are server data; the client tables do not have them.
 - UNKNOWN: native event order of a craft, and the native error text for a missing tool.
 
 ## Implementation inventory
 
 - `data/professions/<client>.tsv`, `tools/gen_classic_professions.py`
-- `src/c_api/classic_professions/`: catalog, list rows, crafting
-- `src/lua_api/globals/real/classic_trade_skill.rs`, `classic_trade_skill_filters.rs`, `classic_craft.rs`, `classic_profession_values.rs`
-- `src/lua_api/frame/methods/widgets/tooltip/craft.rs`
+- `src/c_api/classic_professions/`: catalog, list rows, crafting, trainer
+- `src/lua_api/globals/real/classic_trade_skill.rs`, `classic_trade_skill_filters.rs`, `classic_craft.rs`, `classic_trainer.rs`, `classic_profession_values.rs`
+- `src/lua_api/frame/methods/widgets/tooltip/profession.rs`
 
 ## Tests asserting this spec
 
@@ -35,7 +43,8 @@ The trade skill window of Era, Anniversary and Wrath, and the craft window of Er
 
 ## Out of scope
 
-- Learning recipes, skill above 150, other professions, specializations.
+- Class and pet trainers, recipes from items, skill above 150, other professions, specializations.
+- The trainer greeting and the NPC name and portrait.
 - Cast time and repeat: each request completes at once.
 - A target item for an enchantment: it only uses its reagents.
 - Spell focus objects: an anvil is always near.

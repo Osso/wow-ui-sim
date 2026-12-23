@@ -271,11 +271,14 @@ fn get_recipe_link(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-anniversary")]
 fn get_slots(state: &mut LuaState) -> LuaResult<u32> {
-    let slots = borrow_state(state)?
-        .classic_professions
-        .craft_line
-        .map(list::enchant_slots)
-        .unwrap_or_default();
+    let slots = {
+        let sim = borrow_state(state)?;
+        let professions = &sim.classic_professions;
+        professions
+            .craft_line
+            .map(|line| list::enchant_slots(professions, line))
+            .unwrap_or_default()
+    };
     for slot in &slots {
         push_text(state, slot);
     }

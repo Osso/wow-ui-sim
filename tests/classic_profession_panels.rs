@@ -239,3 +239,96 @@ fn enchanting_opens_the_trade_skill_window_and_enchants() {
     assert_eq!(carried(&env, STRANGE_DUST), 0);
     assert_no_lua_errors(&env);
 }
+
+/// The profession trainer, with `money` copper and `selectService(name)`.
+fn open_trainer(env: &WowLuaEnv, money: i64) {
+    env.state().borrow_mut().player.money = money;
+    run(
+        env,
+        r#"
+        A_Admin.OpenTrainer("Blacksmithing")
+        assert(ClassTrainerFrame:IsVisible(), "trainer window opens")
+        function selectService(name)
+            for index = 1, GetNumTrainerServices() do
+                if GetTrainerServiceInfo(index) == name then
+                    ClassTrainerFrame.showSkillDetails = 1
+                    ClassTrainer_SetSelection(index)
+                    ClassTrainerFrame_Update()
+                    return
+                end
+            end
+            error("no trainer service " .. name)
+        end
+    "#,
+    );
+}
+
+#[test]
+fn trainer_teaches_a_recipe_for_money() {
+    let env = open_window(BLACKSMITHING_SPELL, &[]);
+    run(&env, "recipes = GetNumTradeSkills()");
+    open_trainer(&env, 10_000);
+    run(
+        &env,
+        r#"
+        selectService("Runed Copper Belt")
+        assert(ClassTrainerSkillName:GetText() == "Runed Copper Belt")
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetTrainerService(GetTrainerSelectionIndex())
+        assert(GameTooltipTextLeft1:GetText() == "Runed Copper Belt")
+        ClassTrainerTrainButton:Click()
+        for index = 1, GetNumTrainerServices() do
+            assert(GetTrainerServiceInfo(index) ~= "Runed Copper Belt", "learned services are hidden")
+        end
+        HideUIPanel(ClassTrainerFrame)
+        CastSpellByID(2018)
+        assert(GetNumTradeSkills() == recipes + 1, "the recipe is known")
+        tradeRow("Runed Copper Belt")
+    "#,
+    );
+    // Required skill 80 at ten copper each.
+    assert_eq!(env.state().borrow().player.money, 10_000 - 800);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn trainer_refuses_a_service_above_the_skill_or_the_money() {
+    let env = open_window(BLACKSMITHING_SPELL, &[]);
+    open_trainer(&env, 0);
+    run(
+        &env,
+        r#"
+        selectService("Rough Bronze Boots")
+        assert(ClassTrainerSkillRequirements:GetText():find("95", 1, true))
+        assert(not ClassTrainerTrainButton:IsEnabled())
+        selectService("Runed Copper Belt")
+        assert(not ClassTrainerTrainButton:IsEnabled(), "no money")
+        BuyTrainerService(GetTrainerSelectionIndex())
+        selectService("Runed Copper Belt")
+    "#,
+    );
+    assert_eq!(env.state().borrow().player.money, 0);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn trainer_headers_collapse_and_expand() {
+    let env = open_window(BLACKSMITHING_SPELL, &[]);
+    open_trainer(&env, 10_000);
+    run(
+        &env,
+        r#"
+        local rows = GetNumTrainerServices()
+        local name, _, kind = GetTrainerServiceInfo(1)
+        assert(name and kind == "header")
+        ClassTrainerCollapseAllButton:Click()
+        assert(GetNumTrainerServices() < rows)
+        for index = 1, GetNumTrainerServices() do
+            assert(select(3, GetTrainerServiceInfo(index)) == "header")
+        end
+        ClassTrainerCollapseAllButton:Click()
+        assert(GetNumTrainerServices() == rows)
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}

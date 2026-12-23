@@ -88,7 +88,10 @@ fn register_window_globals(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    crate::lua_api::globals::real::classic_trade_skill::register(state)?;
+    {
+        crate::lua_api::globals::real::classic_trade_skill::register(state)?;
+        crate::lua_api::globals::real::classic_trainer::register(state)?;
+    }
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     crate::lua_api::globals::real::classic_craft::register(state)?;
     let _ = state;

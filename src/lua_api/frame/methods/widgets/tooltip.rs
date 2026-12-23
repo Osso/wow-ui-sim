@@ -2,11 +2,15 @@
 
 mod attachments;
 mod content;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-mod craft;
 mod line_data;
 mod line_frames;
 mod owner;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod profession;
 mod sizing;
 pub(crate) mod text_markup;
 pub(crate) use attachments::release_tooltip_attachments;
@@ -16,11 +20,15 @@ pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_sh
 mod wrath;
 
 use self::content::*;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-use self::craft::*;
 use self::line_data::*;
 use self::line_frames::*;
 use self::owner::*;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+use self::profession::*;
 use crate::lua_bridge::table_set_rust_fn;
 use rilua::LuaResult;
 use rilua::vm::gc::arena::GcRef;
@@ -78,6 +86,12 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetInboxItem", set_inbox_item),
     ("SetSendMailItem", set_send_mail_item),
     ("SetTradeSkillItem", set_trade_skill_item),
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    ("SetTrainerService", set_trainer_service),
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     ("SetCraftSpell", set_craft_spell),
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]

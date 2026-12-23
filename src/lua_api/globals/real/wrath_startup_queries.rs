@@ -186,7 +186,10 @@ fn set_trainer_filter(state: &mut LuaState) -> LuaResult<u32> {
     let index = trainer_filter_index(state)?;
     // Original Wrath dropdown supplies numeric 0/1, not Lua truthiness (0 is true).
     let shown = i32::from_stack(state, 2)? != 0;
-    borrow_state_mut(state)?.wrath_trainer_filters[index] = shown;
+    if borrow_state(state)?.wrath_trainer_filters[index] != shown {
+        borrow_state_mut(state)?.wrath_trainer_filters[index] = shown;
+        dispatch_event_now(state, "TRAINER_UPDATE", &[])?;
+    }
     Ok(0)
 }
 

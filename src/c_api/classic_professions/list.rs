@@ -1,7 +1,7 @@
 //! The rows of a profession window: headers, then the recipes under them.
 
 use super::catalog::{self, Recipe};
-use super::{Window, available};
+use super::{ClassicProfessionState, Window, available};
 use crate::lua_api::state::SimState;
 use std::collections::BTreeMap;
 
@@ -27,6 +27,19 @@ impl List {
             Row::Recipe(recipe) => Some(recipe),
             Row::Header { .. } => None,
         }
+    }
+
+    /// Names of the header at `index`, or of every header for index zero.
+    pub fn header_names(&self, index: i32) -> Vec<String> {
+        self.rows
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| index == 0 || *position as i32 + 1 == index)
+            .filter_map(|(_, row)| match row {
+                Row::Header { name, .. } => Some(name.clone()),
+                Row::Recipe(_) => None,
+            })
+            .collect()
     }
 
     /// One-based index of the first visible recipe, or zero.
@@ -83,12 +96,12 @@ fn sorted_names(names: impl Iterator<Item = &'static str>) -> Vec<&'static str> 
     names
 }
 
-pub fn subclass_names(skill_line: u32) -> Vec<&'static str> {
-    sorted_names(catalog::recipes(skill_line).map(header_name))
+pub fn subclass_names(state: &ClassicProfessionState, skill_line: u32) -> Vec<&'static str> {
+    sorted_names(state.known_recipes(skill_line).map(header_name))
 }
 
-pub fn slot_names(skill_line: u32) -> Vec<&'static str> {
-    sorted_names(catalog::recipes(skill_line).filter_map(slot_name))
+pub fn slot_names(state: &ClassicProfessionState, skill_line: u32) -> Vec<&'static str> {
+    sorted_names(state.known_recipes(skill_line).filter_map(slot_name))
 }
 
 fn selected<'a>(names: &[&'a str], index: usize) -> Option<&'a str> {
@@ -112,8 +125,8 @@ pub fn enchant_slot(recipe: &Recipe) -> Option<&'static str> {
     )
 }
 
-pub fn enchant_slots(skill_line: u32) -> Vec<&'static str> {
-    sorted_names(catalog::recipes(skill_line).filter_map(enchant_slot))
+pub fn enchant_slots(state: &ClassicProfessionState, skill_line: u32) -> Vec<&'static str> {
+    sorted_names(state.known_recipes(skill_line).filter_map(enchant_slot))
 }
 
 /// Filters that both windows share.
@@ -132,9 +145,10 @@ fn groups(
     skill_line: u32,
 ) -> BTreeMap<&'static str, Vec<&'static Recipe>> {
     let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
-    let subclasses = subclass_names(skill_line);
-    let slots = slot_names(skill_line);
-    let recipes = catalog::recipes(skill_line).filter(|recipe| {
+    let professions = &sim.classic_professions;
+    let subclasses = subclass_names(professions, skill_line);
+    let slots = slot_names(professions, skill_line);
+    let recipes = professions.known_recipes(skill_line).filter(|recipe| {
         selected(&subclasses, window.subclass).is_none_or(|wanted| header_name(recipe) == wanted)
             && selected(&slots, window.slot).is_none_or(|wanted| slot_name(recipe) == Some(wanted))
             && matches(sim, window, recipe)
@@ -161,25 +175,32 @@ pub fn with_headers(sim: &SimState, window: &Window, skill_line: u32) -> List {
             rows.extend(recipes.into_iter().map(Row::Recipe));
         }
     }
-    append_hidden(rows, skill_line)
+    append_hidden(rows, sim.classic_professions.known_recipes(skill_line))
 }
 
 /// Craft rows: one list without headers, orange first.
 pub fn flat(sim: &SimState, window: &Window, skill_line: u32) -> List {
-    let slots = enchant_slots(skill_line);
-    let mut recipes: Vec<_> = catalog::recipes(skill_line)
+    let professions = &sim.classic_professions;
+    let slots = enchant_slots(professions, skill_line);
+    let mut recipes: Vec<_> = professions
+        .known_recipes(skill_line)
         .filter(|recipe| {
             selected(&slots, window.slot).is_none_or(|wanted| enchant_slot(recipe) == Some(wanted))
                 && matches(sim, window, recipe)
         })
         .collect();
     recipes.sort_by_key(|recipe| (std::cmp::Reverse(recipe.yellow), recipe.name));
-    append_hidden(recipes.into_iter().map(Row::Recipe).collect(), skill_line)
+    let rows = recipes.into_iter().map(Row::Recipe).collect();
+    append_hidden(rows, professions.known_recipes(skill_line))
 }
 
-fn append_hidden(mut rows: Vec<Row>, skill_line: u32) -> List {
+/// Put the recipes of `all` that have no visible row after the visible rows.
+pub(super) fn append_hidden(
+    mut rows: Vec<Row>,
+    all: impl Iterator<Item = &'static Recipe>,
+) -> List {
     let shown = rows.len();
-    let hidden: Vec<_> = catalog::recipes(skill_line)
+    let hidden: Vec<_> = all
         .filter(|recipe| {
             !rows
                 .iter()

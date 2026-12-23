@@ -1,8 +1,13 @@
-//! `SetCraftSpell` and `SetCraftItem`: tooltips of the Vanilla and TBC CraftFrame.
+//! Tooltips of the Vanilla and TBC CraftFrame (`SetCraftSpell`, `SetCraftItem`)
+//! and of the profession trainer (`SetTrainerService`).
 
-use super::content::{apply_tooltip_lines, fire_tooltip_script, set_item_tooltip};
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+use super::content::set_item_tooltip;
+use super::content::{apply_tooltip_lines, fire_tooltip_script};
 use crate::c_api::classic_professions::catalog::Recipe;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::classic_craft::recipe_at;
+use crate::lua_api::globals::real::classic_trainer;
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
@@ -18,15 +23,25 @@ fn index_arg(state: &LuaState, position: i32) -> i32 {
     }
 }
 
+pub(super) fn set_trainer_service(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    if let Some(recipe) = classic_trainer::recipe_at(state, index_arg(state, 2))? {
+        show_recipe(state, tooltip_id, recipe)?;
+    }
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(super) fn set_craft_spell(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     if let Some(recipe) = recipe_at(state, index_arg(state, 2))? {
-        show_enchantment(state, tooltip_id, recipe)?;
+        show_recipe(state, tooltip_id, recipe)?;
     }
     Ok(0)
 }
 
 /// `(index)` is the crafted item; `(index, reagent)` is one reagent.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let Some(recipe) = recipe_at(state, index_arg(state, 2))? else {
@@ -41,13 +56,13 @@ pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
     };
     match item {
         Some(item) => set_item_tooltip(state, tooltip_id, item)?,
-        None => show_enchantment(state, tooltip_id, recipe)?,
+        None => show_recipe(state, tooltip_id, recipe)?,
     }
     Ok(0)
 }
 
-/// An enchantment has no item: show its name and description.
-fn show_enchantment(state: &mut LuaState, tooltip_id: u64, recipe: &Recipe) -> LuaResult<()> {
+/// The recipe itself: its name and description.
+fn show_recipe(state: &mut LuaState, tooltip_id: u64, recipe: &Recipe) -> LuaResult<()> {
     let lines = vec![
         line(recipe.name, (1.0, 1.0, 1.0), false),
         line(recipe.description, DESCRIPTION_COLOR, true),

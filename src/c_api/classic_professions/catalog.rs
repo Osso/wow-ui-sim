@@ -1,4 +1,4 @@
-//! Recipes the character knows, generated from the client's DB2 tables.
+//! Recipes the character knows or a trainer teaches, from the client's DB2 tables.
 
 use crate::c_api::classic_talents::catalog::{number, text};
 use std::collections::HashMap;
@@ -41,6 +41,8 @@ pub struct Recipe {
     /// `(item ID, count)`.
     pub reagents: Vec<(u32, u32)>,
     pub description: &'static str,
+    /// Known only after a trainer taught it.
+    pub from_trainer: bool,
 }
 
 #[derive(Default)]
@@ -83,7 +85,10 @@ fn parse(table: &'static str) -> Catalog {
                 let item = parse_item(&mut fields);
                 catalog.items.insert(item.id, item);
             }
-            Some("R") => catalog.recipes.push(parse_recipe(&mut fields)),
+            Some(kind @ ("R" | "T")) => {
+                let recipe = parse_recipe(&mut fields, kind == "T");
+                catalog.recipes.push(recipe);
+            }
             _ => {}
         }
     }
@@ -102,7 +107,7 @@ fn parse_item(fields: &mut std::str::Split<'static, char>) -> Item {
     }
 }
 
-fn parse_recipe(fields: &mut std::str::Split<'static, char>) -> Recipe {
+fn parse_recipe(fields: &mut std::str::Split<'static, char>, from_trainer: bool) -> Recipe {
     Recipe {
         spell: number(text(fields)),
         skill_line: number(text(fields)),
@@ -125,5 +130,6 @@ fn parse_recipe(fields: &mut std::str::Split<'static, char>) -> Recipe {
             .map(|(item, count)| (number(item), number(count)))
             .collect(),
         description: text(fields),
+        from_trainer,
     }
 }

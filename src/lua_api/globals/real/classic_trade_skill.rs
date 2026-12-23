@@ -302,16 +302,7 @@ fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
     let Some(list) = current_list(state)? else {
         return Ok(0);
     };
-    let names: Vec<String> = list
-        .rows
-        .iter()
-        .enumerate()
-        .filter(|(position, _)| index == 0 || *position as i32 + 1 == index)
-        .filter_map(|(_, row)| match row {
-            Row::Header { name, .. } => Some(name.clone()),
-            Row::Recipe(_) => None,
-        })
-        .collect();
+    let names = list.header_names(index);
     update_window(state, |window| {
         for name in names {
             if collapsed {

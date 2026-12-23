@@ -50,6 +50,12 @@ pub(crate) mod classic_trade_skill;
     feature = "client-anniversary"
 ))]
 mod classic_trade_skill_filters;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_trainer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod client_info;
 pub mod combat_probes;

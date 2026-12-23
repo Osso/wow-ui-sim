@@ -19,7 +19,6 @@ pub(super) fn int_arg(state: &LuaState, index: i32) -> i32 {
 }
 
 /// Frames pass `1`/`nil` for checkboxes, so zero counts as set.
-#[cfg(not(feature = "client-era"))]
 pub(super) fn flag_arg(state: &LuaState, index: i32) -> bool {
     !matches!(stack_val(state, index), Val::Nil | Val::Bool(false))
 }

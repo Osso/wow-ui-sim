@@ -53,14 +53,16 @@ fn get_sub_classes(state: &mut LuaState) -> LuaResult<u32> {
     let Some(line) = open_line(state)? else {
         return before_window::empty_catalog(state);
     };
-    push_names(state, &list::subclass_names(line))
+    let names = list::subclass_names(&borrow_state(state)?.classic_professions, line);
+    push_names(state, &names)
 }
 
 fn get_inv_slots(state: &mut LuaState) -> LuaResult<u32> {
     let Some(line) = open_line(state)? else {
         return before_window::empty_catalog(state);
     };
-    push_names(state, &list::slot_names(line))
+    let names = list::slot_names(&borrow_state(state)?.classic_professions, line);
+    push_names(state, &names)
 }
 
 /// Index zero asks whether everything shows.
