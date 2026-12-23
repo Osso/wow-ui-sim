@@ -946,10 +946,17 @@ fn recover_call_state(
     })
 }
 
-/// VERIFIED (F2/F5): call a hook protected after scoping its taint to its own
-/// Lua closure tag or the post-original caller source, then restore callers.
-pub(crate) fn call_script_hook_protected(state: &mut LuaState, hook: Val, args: &[Val]) {
+/// VERIFIED (F5; request 80, Q2): call a hook protected under its own Lua
+/// closure tag, else the source of its hooker, else the source left by the
+/// original script. Then restore the callers.
+pub(crate) fn call_script_hook_protected(
+    state: &mut LuaState,
+    hook: Val,
+    hooker: Option<String>,
+    args: &[Val],
+) {
     let hook_taint = crate::lua_api::taint::tagged_lua_closure_taint(state, hook)
+        .or(hooker)
         .or_else(|| crate::lua_api::taint::current_stack_taint(state));
     let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
     if let Some(frame) = state.call_stack.get_mut(state.ci) {

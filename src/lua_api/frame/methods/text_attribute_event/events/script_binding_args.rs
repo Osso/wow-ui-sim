@@ -1,8 +1,9 @@
 use crate::lua_api::frame::methods::forbidden_aspects::hook_component_allowed;
-use crate::lua_api::methods::call_function_state;
+use crate::lua_api::methods::{call_function_state, val_to_string};
 use crate::lua_api::script_helpers::{
-    ScriptBinding, call_script_hook_protected, current_rust_args, is_layout_script_handler,
-    new_rust_script_closure, rust_closure_upvalues,
+    ScriptBinding, call_script_hook_protected, current_rust_args, get_script_taint,
+    is_layout_script_handler, new_rust_script_closure, rust_closure_upvalues,
+    set_script_binding_with_taint,
 };
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -34,27 +35,49 @@ fn parse_script_binding(raw: f64) -> LuaResult<ScriptBinding> {
     )))
 }
 
-/// VERIFIED (F2/F5): each level calls the previous handler unprotected then
-/// its own hook protected. The forbidden-aspect gate applies per component.
-pub(super) fn build_hooked_script(
+/// Replace an existing script by a composite that also runs `hook`.
+///
+/// VERIFIED (request 80, Q2; PTR and Mists too): the entry keeps the source of
+/// the original script, and the composite keeps the source of the hooker.
+pub(super) fn chain_hooked_script(
     state: &mut LuaState,
     frame_id: u64,
     handler_name: &str,
     old: Val,
     hook: Val,
-) -> LuaResult<Val> {
+) {
+    let source = get_script_taint(state, frame_id, handler_name, ScriptBinding::Normal);
+    let composite = build_hooked_script(state, frame_id, handler_name, old, hook);
+    set_script_binding_with_taint(
+        state,
+        frame_id,
+        handler_name,
+        ScriptBinding::Normal,
+        composite,
+        source.as_deref(),
+    );
+}
+
+/// VERIFIED (F2/F5): each level calls the previous handler unprotected then
+/// its own hook protected. The forbidden-aspect gate applies per component.
+fn build_hooked_script(
+    state: &mut LuaState,
+    frame_id: u64,
+    handler_name: &str,
+    old: Val,
+    hook: Val,
+) -> Val {
+    let hooker = crate::lua_api::taint::current_stack_taint(state).map_or(Val::Nil, |taint| {
+        Val::Str(state.gc.intern_string(taint.as_bytes()))
+    });
     let upvalues = vec![
         old,
         hook,
         Val::Num(frame_id as f64),
         Val::Bool(is_layout_script_handler(handler_name)),
+        hooker,
     ];
-    Ok(new_rust_script_closure(
-        state,
-        call_hooked_script,
-        "HookScriptComposite",
-        upvalues,
-    ))
+    new_rust_script_closure(state, call_hooked_script, "HookScriptComposite", upvalues)
 }
 
 fn call_hooked_script(state: &mut LuaState) -> LuaResult<u32> {
@@ -65,11 +88,12 @@ fn call_hooked_script(state: &mut LuaState) -> LuaResult<u32> {
     };
     let layout = matches!(upvalues[3], Val::Bool(true));
     let args = current_rust_args(state);
-    if old != Val::Nil && hook_component_allowed(state, frame_id as u64, layout, old)? {
+    if hook_component_allowed(state, frame_id as u64, layout, old)? {
         call_function_state(state, old, &args)?;
     }
     if hook_component_allowed(state, frame_id as u64, layout, hook)? {
-        call_script_hook_protected(state, hook, &args);
+        let hooker = val_to_string(state, upvalues[4]);
+        call_script_hook_protected(state, hook, hooker, &args);
     }
     Ok(0)
 }

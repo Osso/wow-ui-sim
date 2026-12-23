@@ -101,3 +101,44 @@ fn untagged_function_installed_by_an_addon_runs_under_that_addon() {
     .unwrap();
     assert_eq!(seen(&env, "shared"), "secure", "no old source remains");
 }
+
+#[test]
+fn hook_runs_under_its_hooker_and_the_original_keeps_its_source() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local frame = CreateFrame('Frame')
+        frame:Hide()
+        frame:SetScript('OnShow', function() record('original') end)
+        local sharedHook = function() record('addonHook') end
+        as_addon('HookingAddon', function() frame:HookScript('OnShow', sharedHook) end)
+        frame:HookScript('OnShow', function() record('secureHook') end)
+        as_addon('CallerAddon', function() frame:Show() end)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(seen(&env, "original"), "secure");
+    assert_eq!(seen(&env, "addonHook"), "HookingAddon");
+    assert_eq!(seen(&env, "secureHook"), "secure", "hook source leaked");
+    assert_eq!(seen(&env, "after"), "CallerAddon");
+}
+
+#[test]
+fn hook_without_a_script_is_a_plain_installation() {
+    let env = env_with_helpers();
+    let (returned, same): (bool, bool) = env
+        .eval(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame:Hide()
+            local hook = function() record('hook') end
+            local returned
+            as_addon('HookingAddon', function() returned = frame:HookScript('OnShow', hook) end)
+            frame:Show()
+            return returned, frame:GetScript('OnShow') == hook
+            "#,
+        )
+        .unwrap();
+    assert!(returned && same);
+    assert_eq!(seen(&env, "hook"), "HookingAddon");
+}
