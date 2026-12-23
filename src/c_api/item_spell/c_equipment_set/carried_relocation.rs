@@ -1,4 +1,5 @@
-//! Wrath moves the items of a set between the carried bags and the equipment slots.
+//! All clients except Retail move the items of a set between the carried bags and the
+//! equipment slots.
 //! All moves are planned first: without space for each removed item, nothing moves.
 
 use super::retail_relocation::{ChangedSlots, equip_from_source, publish_changes};
@@ -6,6 +7,7 @@ use super::{EquipmentSet, finish_set};
 use crate::c_api::container_inventory::equipped_cursor_payload;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{global_val, item_upgrade_eligibility};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::state::SimState;
@@ -14,11 +16,19 @@ use rilua::vm::state::LuaState;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 
-/// Slots of `GetEquipmentSetItemIDs`; the bag slots are not a part of a set.
+/// The equipment slots; the bag slots are not a part of a set.
 const SET_SLOTS: RangeInclusive<i32> = 1..=19;
 const CARRIED_BAGS: RangeInclusive<i32> = 0..=4;
 
 type BagSlot = (i32, i32);
+/// Item ID, and the owned instance on the client that saves it.
+type ItemCopy = (u32, Option<u64>);
+
+/// Forever saves instances (R88h218). The other clients here save item IDs.
+fn item_copy(item_id: u32, identity: Option<u64>) -> ItemCopy {
+    let identity = identity.filter(|_| ACTIVE == ClientProfile::WowForever);
+    (item_id, identity)
+}
 
 enum Move {
     Equip { source: ItemSlot, slot: i32 },
@@ -27,10 +37,23 @@ enum Move {
 
 struct BagsFull;
 
+/// Global strings of the errors: bags full, saved item missing.
+const ERROR_TEXTS: [&str; 2] = if cfg!(feature = "client-wrath") {
+    [
+        "EQUIPMENT_MANAGER_BAGS_FULL",
+        "EQUIPMENT_MANAGER_MISSING_ITEM",
+    ]
+} else {
+    [
+        "ERR_EQUIPMENT_MANAGER_BAGS_FULL",
+        "ERR_EQUIPMENT_MANAGER_MISSING_ITEM_S",
+    ]
+};
+
 pub(super) fn equip_carried_set(state: &mut LuaState, set: &EquipmentSet) -> LuaResult<bool> {
     let plan = Plan::for_set(&borrow_state(state)?, set);
     let Ok(plan) = plan else {
-        publish_error(state, "EQUIPMENT_MANAGER_BAGS_FULL", &set.name)?;
+        publish_error(state, ERROR_TEXTS[0], &set.name)?;
         return Ok(false);
     };
     let changes = {
@@ -43,26 +66,35 @@ pub(super) fn equip_carried_set(state: &mut LuaState, set: &EquipmentSet) -> Lua
     let unit = create_string(state, "player");
     dispatch_event_now(state, "UNIT_INVENTORY_CHANGED", &[unit])?;
     if plan.has_missing_item {
-        publish_error(state, "EQUIPMENT_MANAGER_MISSING_ITEM", &set.name)?;
+        publish_error(state, ERROR_TEXTS[1], &set.name)?;
     }
     Ok(true)
 }
 
 /// INFERRED: no Lua file reads the missing-item text, so the client sends it itself. The
-/// 12340 event carries the text only.
-fn publish_error(state: &mut LuaState, global: &str, set_name: &str) -> LuaResult<()> {
-    let format = global_val(state, global);
+/// 12340 event carries the text only; the later clients put the error number before it.
+fn publish_error(state: &mut LuaState, text_global: &str, set_name: &str) -> LuaResult<()> {
+    let format = global_val(state, text_global);
     let text = val_to_string(state, format).unwrap_or_default();
     let message = create_string(state, &text.replacen("%s", set_name, 1));
-    dispatch_event_now(state, "UI_ERROR_MESSAGE", &[message])
+    if ACTIVE == ClientProfile::Wrath {
+        return dispatch_event_now(state, "UI_ERROR_MESSAGE", &[message]);
+    }
+    let code = global_val(state, &format!("LE_GAME_{text_global}"));
+    dispatch_event_now(state, "UI_ERROR_MESSAGE", &[code, message])
 }
 
-/// The item IDs by location as they are after the planned moves.
+fn is_managed(set: &EquipmentSet, slot: i32) -> bool {
+    SET_SLOTS.contains(&slot) && !set.ignored_slots.contains(&slot)
+}
+
+/// The items by location as they are after the planned moves.
 struct Plan<'a> {
     set: &'a EquipmentSet,
     general_bags: BTreeSet<i32>,
-    worn: BTreeMap<i32, u32>,
-    carried: BTreeMap<BagSlot, u32>,
+    saved: BTreeMap<i32, ItemCopy>,
+    worn: BTreeMap<i32, ItemCopy>,
+    carried: BTreeMap<BagSlot, ItemCopy>,
     free: BTreeSet<BagSlot>,
     moves: Vec<Move>,
     has_missing_item: bool,
@@ -71,12 +103,7 @@ struct Plan<'a> {
 impl<'a> Plan<'a> {
     fn for_set(sim: &SimState, set: &'a EquipmentSet) -> Result<Self, BagsFull> {
         let mut plan = Self::current(sim, set);
-        let saved: BTreeMap<i32, u32> = set
-            .item_ids
-            .iter()
-            .map(|(&slot, &item)| (slot, item))
-            .filter(|(slot, _)| plan.is_managed(*slot))
-            .collect();
+        let saved = plan.saved.clone();
         // Bag items first: they leave the slots that worn items must move to.
         for (&slot, &item) in &saved {
             if plan.find_carried(item).is_some() {
@@ -88,7 +115,7 @@ impl<'a> Plan<'a> {
         }
         let worn: Vec<i32> = plan.worn.keys().copied().collect();
         for slot in worn {
-            if plan.is_managed(slot) && !saved.contains_key(&slot) {
+            if is_managed(set, slot) && !saved.contains_key(&slot) {
                 plan.stow(slot)?;
             }
         }
@@ -98,6 +125,17 @@ impl<'a> Plan<'a> {
     fn current(sim: &SimState, set: &'a EquipmentSet) -> Self {
         Self {
             set,
+            saved: set
+                .item_ids
+                .iter()
+                .filter(|(slot, _)| is_managed(set, **slot))
+                .map(|(&slot, &item)| {
+                    (
+                        slot,
+                        item_copy(item, set.item_identities.get(&slot).copied()),
+                    )
+                })
+                .collect(),
             general_bags: CARRIED_BAGS
                 .filter(|bag| sim.bag_info.get(bag).is_some_and(|info| info.family == 0))
                 .collect(),
@@ -105,25 +143,25 @@ impl<'a> Plan<'a> {
                 .player
                 .equipped_items
                 .iter()
-                .map(|(&slot, item)| (slot, item.item_id))
+                .map(|(&slot, item)| (slot, item_copy(item.item_id, item.owned_identity)))
                 .collect(),
             carried: sim
                 .bag_items
                 .iter()
                 .filter(|((bag, _), item)| CARRIED_BAGS.contains(bag) && item.stack_count == 1)
-                .map(|(&location, item)| (location, item.item_id))
+                .map(|(&location, item)| (location, item_copy(item.item_id, item.owned_identity)))
                 .collect(),
-            free: sim.inventory().free_general_bag_slots().collect(),
+            free: sim
+                .inventory()
+                .free_general_bag_slots()
+                .filter(|(bag, _)| CARRIED_BAGS.contains(bag))
+                .collect(),
             moves: Vec::new(),
             has_missing_item: false,
         }
     }
 
-    fn is_managed(&self, slot: i32) -> bool {
-        SET_SLOTS.contains(&slot) && !self.set.ignored_slots.contains(&slot)
-    }
-
-    fn find_carried(&self, item: u32) -> Option<BagSlot> {
+    fn find_carried(&self, item: ItemCopy) -> Option<BagSlot> {
         self.carried
             .iter()
             .find(|&(_, &carried)| carried == item)
@@ -131,20 +169,20 @@ impl<'a> Plan<'a> {
     }
 
     /// A worn copy that its own slot does not need.
-    fn find_worn(&self, item: u32) -> Option<i32> {
+    fn find_worn(&self, item: ItemCopy) -> Option<i32> {
         self.worn
             .iter()
             .find(|&(&slot, &worn)| {
-                worn == item && self.is_managed(slot) && !self.saves(slot, item)
+                worn == item && is_managed(self.set, slot) && !self.saves(slot, item)
             })
             .map(|(&slot, _)| slot)
     }
 
-    fn saves(&self, slot: i32, item: u32) -> bool {
-        self.set.item_ids.get(&slot) == Some(&item)
+    fn saves(&self, slot: i32, item: ItemCopy) -> bool {
+        self.saved.get(&slot) == Some(&item)
     }
 
-    fn equip(&mut self, slot: i32, item: u32) -> Result<(), BagsFull> {
+    fn equip(&mut self, slot: i32, item: ItemCopy) -> Result<(), BagsFull> {
         if self.worn.get(&slot) == Some(&item) {
             return Ok(());
         }
@@ -160,7 +198,12 @@ impl<'a> Plan<'a> {
 
     /// The old item goes to the bag slot that the new item leaves. A profession bag
     /// cannot take it.
-    fn equip_from_bag(&mut self, slot: i32, item: u32, source: BagSlot) -> Result<(), BagsFull> {
+    fn equip_from_bag(
+        &mut self,
+        slot: i32,
+        item: ItemCopy,
+        source: BagSlot,
+    ) -> Result<(), BagsFull> {
         let general = self.general_bags.contains(&source.0);
         if !general {
             self.stow(slot)?;
@@ -179,7 +222,7 @@ impl<'a> Plan<'a> {
     }
 
     /// Two worn items change places only if the set saves both there.
-    fn equip_from_slot(&mut self, slot: i32, item: u32, source: i32) -> Result<(), BagsFull> {
+    fn equip_from_slot(&mut self, slot: i32, item: ItemCopy, source: i32) -> Result<(), BagsFull> {
         let old = self.worn.get(&slot).copied();
         if old.is_some_and(|old| !self.saves(source, old)) {
             self.stow(slot)?;

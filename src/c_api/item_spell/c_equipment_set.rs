@@ -11,8 +11,8 @@
 //! set is invisible. Without (2) firing, the pane never refreshes
 //! even if state changes.
 
+mod carried_relocation;
 mod retail_relocation;
-mod wrath_relocation;
 
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -30,7 +30,7 @@ use crate::lua_api::script_helpers::{
 };
 #[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::state_types::CharacterStats;
-use crate::lua_api::state_types::{CursorInfo, EquipmentSet, EquippedItem};
+use crate::lua_api::state_types::{CursorInfo, EquipmentSet};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -142,13 +142,7 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
     if ACTIVE == ClientProfile::Retail {
         return retail_relocation::equip_owned_set(state, &set);
     }
-    if ACTIVE == ClientProfile::Wrath {
-        return wrath_relocation::equip_carried_set(state, &set);
-    }
-    let mut sim = borrow_state_mut(state)?;
-    apply_saved_slots(&mut sim, &set);
-    finish_set(&mut sim, set_id);
-    Ok(true)
+    carried_relocation::equip_carried_set(state, &set)
 }
 
 fn finish_set(sim: &mut SimState, set_id: i32) {
@@ -164,46 +158,6 @@ fn finish_set(sim: &mut SimState, set_id: i32) {
             CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
     }
     sim.equipment_manager.last_used_set_id = Some(set_id);
-}
-
-fn apply_saved_slots(sim: &mut SimState, set: &EquipmentSet) {
-    let slots_to_update: HashSet<i32> = sim
-        .player
-        .equipped_items
-        .keys()
-        .chain(set.item_ids.keys())
-        .copied()
-        .filter(|slot| !set.ignored_slots.contains(slot))
-        .collect();
-    for slot in slots_to_update {
-        apply_saved_slot(sim, set, slot);
-    }
-}
-
-fn apply_saved_slot(sim: &mut SimState, set: &EquipmentSet, slot: i32) {
-    // Do not replace an unchanged saved owned copy with a template-only item.
-    if set.item_identities.get(&slot).is_some_and(|id| {
-        super::item_equip::identity_at(sim, ItemSlot::Equipment(slot)) == Some(*id)
-    }) {
-        return;
-    }
-    match set.item_ids.get(&slot) {
-        Some(item_id) => {
-            sim.player.equipped_items.insert(
-                slot,
-                EquippedItem {
-                    item_id: *item_id,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                    owned_identity: None,
-                },
-            );
-        }
-        None => {
-            sim.player.equipped_items.remove(&slot);
-        }
-    }
 }
 
 // ── mutation surface ────────────────────────────────────────────────

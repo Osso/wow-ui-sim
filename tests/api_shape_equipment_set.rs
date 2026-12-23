@@ -62,19 +62,17 @@ fn assert_original_equipment_consumer(env: &WowLuaEnv, selected: &str) {
 
 fn seed_saved_equipment_fixture(env: &WowLuaEnv) {
     env.state().borrow_mut().player.equipped_items.clear();
-    env.exec(&format!("local retailOwnedSets = {}\n{SAVED_EQUIPMENT_FIXTURE}", ACTIVE == ClientProfile::Retail)).unwrap();
+    env.exec(SAVED_EQUIPMENT_FIXTURE).unwrap();
 }
 
-// R88h237: Retail set entries identify owned instances. Move them into
-// distinct bag slots before replacing equipment with a supplied item.
+// A set equips only items that the player carries. Move each worn item into
+// a distinct bag slot before replacing equipment with a supplied item.
 const SAVED_EQUIPMENT_FIXTURE: &str = r#"
     A_Admin.ClearBags()
     function replaceFixtureHead(itemID, bagSlot)
-        if retailOwnedSets then
-            PickupInventoryItem(1)
-            C_Container.PickupContainerItem(0, bagSlot)
-            assert(GetCursorInfo() == nil and C_Container.GetContainerItemID(0, bagSlot))
-        end
+        PickupInventoryItem(1)
+        C_Container.PickupContainerItem(0, bagSlot)
+        assert(GetCursorInfo() == nil and C_Container.GetContainerItemID(0, bagSlot))
         A_Admin.EquipItem(1, itemID)
     end
     A_Admin.EquipItem(1, 211995)

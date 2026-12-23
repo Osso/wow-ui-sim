@@ -43,23 +43,10 @@ fn get_equipment_set_info_returns_saved_set_summary() {
 #[test]
 fn use_equipment_set_updates_equipped_inventory_items() {
     let env = support::env();
-    if cfg!(any(feature = "client-retail", feature = "client-wrath")) {
-        env.exec(SAVED_EQUIPMENT_TRANSFER).unwrap();
-        return;
-    }
-    let equipped_id: i64 = env
-        .eval(
-            "C_EquipmentSet.CreateEquipmentSet('Default Gear', ''); \
-             local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear'); \
-             A_Admin.EquipItem(1, 229181); \
-             C_EquipmentSet.UseEquipmentSet(setID); \
-             return GetInventoryItemID('player', 1)",
-        )
-        .unwrap();
-    assert_eq!(equipped_id, 211993);
+    env.exec(SAVED_EQUIPMENT_TRANSFER).unwrap();
 }
 
-/// These clients equip the saved copy that the player carries. Wrath has no `C_Container`
+/// A set equips the saved copy that the player carries. Wrath has no `C_Container`
 /// in its own API.
 const SAVED_EQUIPMENT_TRANSFER: &str = r#"
     local container = GetContainerItemID and PickupContainerItem and _G or C_Container
