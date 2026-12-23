@@ -59,7 +59,7 @@ Pure resolver tests cover path/dependency requirements; actual-rilua unit tests 
 - `crates/sim-addon-source/src/` — file identity, logical path and direct-dependency resolver, load attempts and prototype-identity caller provenance.
 - `src/lua_api/addon_modules.rs` — completed values, GC roots, and direct Rust Forever `require` and PTR/Forever `import` installation seam; ACTIVE gates publication and completion tracking.
 - `src/lua_api/env.rs` — per-VM module metadata; module values and source closures are rooted in the Lua registry.
-- `src/lua_api/mod.rs` — declares `addon_modules`; internal VM context re-export used by the shared registry on every profile; it does not publish Lua globals.
+- `src/lua_api/mod.rs` — declares `addon_modules`; internal VM context re-export used by `addon_modules` on every profile; it does not publish Lua globals.
 - `src/loader/lua_file.rs` — registers compiled-file provenance and publishes the existing execution helper's first return only after success.
 - `src/loader/addon.rs` — loads files from the selected TOC source rather than substituting a same-named repository-local file.
 - `src/lua_api/env_init/mod.rs` — installs PTR/Forever imports before secure-environment copying and preserves non-Forever `require` sandbox behavior.
