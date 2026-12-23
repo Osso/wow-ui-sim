@@ -8,7 +8,7 @@ use super::builders::{
 };
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
-use crate::spell_cast_times::{HAS_CLIENT_TABLE, cast_time_ms};
+use crate::spell_cast_times::cast_time_ms;
 use crate::spells;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -165,7 +165,7 @@ fn read_spell_tooltip_input(
         .cloned()
         .unwrap_or_default();
     let is_supplied = input.cast_ms.is_some() || input.alternate_cast_text.is_some();
-    if HAS_CLIENT_TABLE && !is_supplied {
+    if !is_supplied {
         input.cast_ms = Some(cast_time_ms(spell_id));
     }
     input

@@ -353,7 +353,7 @@ const TOOLTIP_WIDTH: &str = r#"
     for _, id in ipairs({133,19750}) do
         hover(id)
         local width = GameTooltip:GetWidth()
-        local line = GameTooltipTextLeft2
+        local line = GameTooltipTextLeft3 -- after the name and the cast time
         assert(width > GameTooltipTextLeft1:GetUnboundedStringWidth()*1.5 and width < 400, 'wrong tooltip width: '..width)
         assert(line:GetStringHeight() > 0 and GameTooltip:GetHeight() < 150, 'description wrap is not readable')
     end
@@ -383,7 +383,10 @@ const FIREBALL_EFFECTS: &str = r#"
 
 #[test]
 fn original_multi_account_friend_hover_displays_supplied_character() {
-    for (name, product, icon) in [("Lightbringer", "WoW", 374212), ("Silverhand", "D3", 536090)] {
+    for (name, product, icon) in [
+        ("Lightbringer", "WoW", 374212),
+        ("Silverhand", "D3", 536090),
+    ] {
         let env = replay_env();
         {
             let mut sim = env.state().borrow_mut();
@@ -392,7 +395,10 @@ fn original_multi_account_friend_hover_displays_supplied_character() {
             account.client_program = product.into();
             account.is_online = true;
         }
-        env.exec(&format!("{SETUP} local EXPECTED_FRIEND, EXPECTED_ICON = '{name}', '{icon}'\n{FRIEND_HOVER}")).unwrap();
+        env.exec(&format!(
+            "{SETUP} local EXPECTED_FRIEND, EXPECTED_ICON = '{name}', '{icon}'\n{FRIEND_HOVER}"
+        ))
+        .unwrap();
     }
 }
 

@@ -1,7 +1,6 @@
 //! R81 Retail 70688: VERIFIED outer composition; host inputs stand in for UNKNOWN helpers.
 use wow_ui_sim::c_api::spell_tooltip::SpellTooltipInput;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::spell_cast_times::HAS_CLIENT_TABLE;
 
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
@@ -112,15 +111,15 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
         },
     );
     // R81 Q2 zero/empty bullet: zero override has no replacement; empty buffers add no text.
-    // The client table of the Classic clients gives the cast time of Flash of Light.
-    let line_count = if HAS_CLIENT_TABLE { 4 } else { 3 };
-    env.exec(&format!(
+    // The client table gives the cast time of Flash of Light.
+    env.exec(
         r#"
         local t = C_TooltipInfo.GetSpellByID(19750)
         assert(t.lines[2].leftText == 'range only' and t.lines[2].rightText == nil)
-        assert(#t.lines == {line_count})
-    "#
-    ))
+        assert(t.lines[3].leftText == format(SPELL_CAST_TIME_SEC, 1.5))
+        assert(#t.lines == 4)
+    "#,
+    )
     .unwrap();
 }
 
@@ -153,8 +152,8 @@ fn r81_spell_cast_uses_localized_threshold_and_explicit_alternate() {
                 ..Default::default()
             },
         );
-        let has_table_time = HAS_CLIENT_TABLE && ms.is_none();
-        let line_count = if has_table_time { 3 } else { 2 };
+        // Without an input the client table gives the time.
+        let line_count = if ms.is_none() { 3 } else { 2 };
         env.exec(&format!(
             "assert(#C_TooltipInfo.GetSpellByID(19750).lines == {line_count}, 'no guessed alternate')"
         ))

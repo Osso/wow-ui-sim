@@ -5,23 +5,29 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## What it must do
 
-- [x] Wrath, Mists, Era and Anniversary: the cast time of a spell comes from the
-  client tables. A spell without a cast time is instant.
+- [x] All clients: the cast time of a spell comes from the client tables. A spell
+  without a cast time is instant.
 - [x] A cast with a time sends `UNIT_SPELLCAST_START`, fills `UnitCastingInfo` for
   that time and shows the original cast bar. At the end it sends
   `UNIT_SPELLCAST_STOP` and `UNIT_SPELLCAST_SUCCEEDED`.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
-- [x] Classic spell tooltips show the time. An instant spell gets no row: the rule that
+- [x] Spell tooltips show the time. An instant spell gets no row: the rule that
   selects `SPELL_CAST_TIME_INSTANT` or `SPELL_CAST_TIME_INSTANT_NO_MANA` is UNKNOWN.
 - [x] `CastSpellByName` with a name and no rank casts the highest known rank
   (INFERRED); `Name(Rank 2)` casts that rank. Mists has no ranks.
 - [x] A name that no catalogue has starts a cast of 1.5 seconds (simulator default).
+- [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
+  is built at startup.
 
 ## Sources
 
 - VERIFIED, `SpellMisc.CastingTimeIndex` and `SpellCastTimes.Base` of the client
   build named in each file of `data/cast_times/`
-  (`tools/gen_classic_cast_times.py`, difficulty 0).
+  (`tools/gen_cast_times.py`, difficulty 0).
+- Retail 12.1.5.70783 (1278 rows), PTR 12.1.7.70493 (1278 rows) and Forever
+  1.60.1.70707 (72 rows) have rows only for the spells of the simulator catalogue
+  (`src/spells.rs`). Regenerate the table when a spell enters the catalogue. The
+  Classic tables have all spells.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
 - Haste, talents and forms do not change the time. The native rule for
@@ -34,10 +40,10 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
   a negative base (hunter shots), have no row and stay instant. No class spell
   has a `PerLevel` time.
-- [ ] Retail, PTR and Forever know the time of three spells only: 19750 (1.5 seconds),
-  82326 (2.5 seconds) and 7328 (10 seconds). All other catalogue spells there are instant,
-  and `C_Spell.GetSpellInfo` gives `castTime` 0 for them, also for a spell that has a cast
-  time in the real client (Frostbolt). There is no generated table for these clients.
+- [ ] Forever: the shared catalogue has spells that the Forever tables do not have
+  (Holy Light 82326). They are instant there.
+- [ ] Retail, PTR and Forever: a channeled spell with a cast time (Mind Control 605)
+  makes only the cast part when Lua casts it.
 
 ## Channels on Classic: data and consumers
 
@@ -67,4 +73,4 @@ No code reads `data/channel_times/` now. The event order waits for native eviden
 
 ## Tests asserting this spec
 
-- `tests/classic_cast_times.rs`, `tests/c_spell_probes.rs`
+- `tests/classic_cast_times.rs`, `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`

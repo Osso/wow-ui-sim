@@ -594,11 +594,7 @@ fn test_set_spell_by_id_shows_cast_time() {
         .lines
         .iter()
         .any(|line| line.left_text.contains("sec cast"));
-    assert_eq!(
-        has_cast_line,
-        wow_ui_sim::spell_cast_times::HAS_CLIENT_TABLE,
-        "without an input only a client table gives the time"
-    );
+    assert!(has_cast_line, "the client table gives the time");
 }
 
 #[test]

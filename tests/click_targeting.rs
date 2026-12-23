@@ -408,6 +408,15 @@ fn click_binding_profile_round_trips_and_reset_restores_interactions() {
     "#).expect("profile queries, edits, and reset should share modeled state");
 }
 
+/// A second heal with a cast time: Holy Light, or Healing Wave on Forever,
+/// whose tables have no spell 82326.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RIGHT_CLICK_HEAL: u32 = if cfg!(feature = "client-wowforever") {
+    331
+} else {
+    82326
+};
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const SECURE_CLICK_SPELL_BINDING: &str = r#"
     A_Admin.SetPartySize(2)
@@ -416,7 +425,7 @@ const SECURE_CLICK_SPELL_BINDING: &str = r#"
     TargetUnit('player')
     C_ClickBindings.SetProfileByInfo({
         {type = Enum.ClickBindingType.Spell, actionID = 19750, button = 'LeftButton', modifiers = 0},
-        {type = Enum.ClickBindingType.Spell, actionID = 82326, button = 'RightButton', modifiers = 0},
+        {type = Enum.ClickBindingType.Spell, actionID = RIGHT_CLICK_HEAL, button = 'RightButton', modifiers = 0},
     })
     function CastFromBoundUnit(token, mouseButton)
         local frame = CreateFrame('Button', nil, UIParent, 'SecureUnitButtonTemplate')
@@ -427,6 +436,13 @@ const SECURE_CLICK_SPELL_BINDING: &str = r#"
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn bind_click_spells(env: &WowLuaEnv) {
+    env.exec(&format!("RIGHT_CLICK_HEAL = {RIGHT_CLICK_HEAL}"))
+        .unwrap();
+    env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
     use common::blizzard_addon_harness::with_blizzard_addon_closure;
@@ -435,7 +451,7 @@ fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
             &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
             &[],
             |env, _| {
-                env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+                bind_click_spells(env);
                 env.exec(&format!("CastFromBoundUnit('{unit}', '{button}')"))
                     .unwrap();
                 env.state().borrow().casting.as_ref().and_then(|cast| {
@@ -450,7 +466,7 @@ fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
         observed,
         [
             Some((19750, "Healer".into())),
-            Some((82326, "Defender".into()))
+            Some((RIGHT_CLICK_HEAL, "Defender".into()))
         ]
     );
 }
@@ -463,7 +479,7 @@ fn original_click_bound_heal_keeps_its_recipient_after_target_change() {
         &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
         &[],
         |env, _| {
-            env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+            bind_click_spells(env);
             env.exec(
                 "A_Admin.SetPartyMemberHealth(1, 15000, 100000); \
                   A_Admin.SetPartyMemberHealth(2, 15000, 100000); \
