@@ -203,6 +203,12 @@ protected_input_test!(
     "EnableGamePadStick",
     "IsGamePadStickEnabled"
 );
+// No Lua of the Mists, Era and Anniversary UI calls the round-layout or roleset methods.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 protected_input_test!(
     protected_input_round_layout,
     "SetRoundLayoutToNearestPixel",
@@ -316,6 +322,11 @@ fn protected_transition_cooldown() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn protected_transition_rolesets() {
     assert_protected_transition(
@@ -470,6 +481,11 @@ fn protected_transition_cooldown_clear() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn protected_transition_roleset_add() {
     assert_protected_transition(
@@ -484,6 +500,11 @@ fn protected_transition_roleset_add() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn protected_transition_roleset_remove() {
     assert_protected_transition(

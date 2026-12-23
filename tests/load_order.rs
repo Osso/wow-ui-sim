@@ -233,6 +233,11 @@ fn startup_kind(
 /// good reason (e.g. new addon added, wow-ui-source updated, dependency changed).
 ///
 /// To regenerate: `cargo test --test integration load_order::dump_load_order -- --ignored --nocapture`
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_blizzard_addon_load_order_snapshot() {
     test_timeout! {
@@ -550,6 +555,12 @@ fn test_paperdoll_onload_exists_for_bag_buttons() {
 }
 
 /// Bootstrap-only discovery must not fully load a dependency until its owner is explicitly loaded.
+// No TOC of these clients has a `[Bootstrap]` file.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn bootstrap_owner_dependency_waits_for_full_load() {
     use wow_ui_sim::loader::{
