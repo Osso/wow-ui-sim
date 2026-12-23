@@ -1692,12 +1692,8 @@ pub struct SimState {
     pub social_friends: Vec<SocialFriend>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub friend_list_manager_available: bool,
-    /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    /// INFERRED host-supplied ignore rows of the FriendsFrame.
+    #[cfg(not(feature = "client-ptr"))]
     pub social_ignores: Vec<String>,
     /// Supplied ignored character GUIDs; not derived from the name projection.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1706,18 +1702,10 @@ pub struct SimState {
     #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
     /// Selected ignore identity; None means no supplied selection.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(not(feature = "client-ptr"))]
     pub selected_social_ignore: Option<String>,
     /// Friend name chosen by `C_FriendList.SetSelectedFriend`.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(not(feature = "client-ptr"))]
     pub selected_social_friend: Option<String>,
     /// Selected Battle.net block identity; None means no supplied selection.
     #[cfg(any(modern_retail_api, feature = "client-wrath"))]

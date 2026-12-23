@@ -324,11 +324,7 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-wowforever"
     ))]
     c_api::c_friend_list::current::register(state)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(not(feature = "client-ptr"))]
     {
         c_api::c_friend_list::selected_ignore::register(state)?;
         c_api::c_friend_list_edit::register(state)?;

@@ -1372,27 +1372,15 @@ macro_rules! build_empty_sim_state {
             social_friends: default_social_friends(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             friend_list_manager_available: true,
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-wowforever",
-                feature = "client-wrath"
-            ))]
+            #[cfg(not(feature = "client-ptr"))]
             social_ignores: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignored_guids: HashSet::new(),
             #[cfg(any(modern_retail_api, feature = "client-wrath"))]
             bnet_blocked_entries: Vec::new(),
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-wowforever",
-                feature = "client-wrath"
-            ))]
+            #[cfg(not(feature = "client-ptr"))]
             selected_social_ignore: None,
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-wowforever",
-                feature = "client-wrath"
-            ))]
+            #[cfg(not(feature = "client-ptr"))]
             selected_social_friend: None,
             #[cfg(any(modern_retail_api, feature = "client-wrath"))]
             selected_bnet_block: None,

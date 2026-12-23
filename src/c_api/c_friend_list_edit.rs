@@ -1,4 +1,4 @@
-//! Retail 12.1.5 / Forever 1.60.1 FriendListDocumentation.lua friend and
+//! Retail, Forever, Mists, Era and Anniversary FriendListDocumentation.lua friend and
 //! ignore list edits over `SimState.social_friends` / `social_ignores`.
 //!
 //! INFERRED R88g9 (native evidence pending): the server accepts each request

@@ -109,17 +109,9 @@ fn get_num_online_friends(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(not(feature = "client-ptr"))]
     let count = borrow_state(state)?.social_ignores.len().min(50);
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
+    #[cfg(feature = "client-ptr")]
     let count = 0;
     state.push(Val::Num(count as f64));
     Ok(1)
@@ -127,17 +119,9 @@ fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
+    #[cfg(feature = "client-ptr")]
     let _ = index;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(not(feature = "client-ptr"))]
     let name = {
         let ignores = &borrow_state(state)?.social_ignores;
         index
@@ -145,11 +129,7 @@ fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| usize::try_from(index).ok())
             .and_then(|index| ignores.get(index).cloned())
     };
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
+    #[cfg(feature = "client-ptr")]
     let name: Option<String> = None;
     let value = name.map_or_else(|| Val::Nil, |name| create_string(state, &name));
     state.push(value);
