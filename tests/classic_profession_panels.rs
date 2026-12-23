@@ -1,0 +1,241 @@
+//! The original trade skill and craft windows of the client list the known
+//! recipes and create items from the bags. Recipes are the DB2 rows of each
+//! client for Blacksmithing and Enchanting.
+#![cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::BagItem;
+
+const BLACKSMITHING_SPELL: u32 = 2018;
+const ENCHANTING_SPELL: u32 = 7411;
+const BLACKSMITH_HAMMER: u32 = 5956;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+const RUNED_COPPER_ROD: u32 = 6218;
+const COPPER_BAR: u32 = 2840;
+const FINE_THREAD: u32 = 2321;
+const ROUGH_GRINDING_STONE: u32 = 3470;
+const RUNED_COPPER_PANTS: u32 = 3473;
+const STRANGE_DUST: u32 = 10940;
+/// Reagents of Runed Copper Pants, an orange recipe at skill 80.
+const PANTS_REAGENTS: [(u32, i32); 3] =
+    [(COPPER_BAR, 8), (FINE_THREAD, 2), (ROUGH_GRINDING_STONE, 3)];
+/// Known Blacksmithing recipes and their item subclasses.
+const BLACKSMITHING_RECIPES: u32 = if cfg!(feature = "client-era") { 22 } else { 20 };
+const BLACKSMITHING_HEADERS: u32 = if cfg!(feature = "client-era") { 6 } else { 7 };
+const BLACKSMITHING_ROWS: u32 = BLACKSMITHING_RECIPES + BLACKSMITHING_HEADERS;
+
+fn open_window(spell: u32, bags: &[(u32, i32)]) -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.lua_errors.clear();
+        sim.bag_items.clear();
+        for (slot, &(item_id, stack_count)) in (1..).zip(bags) {
+            sim.bag_items.insert((0, slot), stack(item_id, stack_count));
+        }
+    }
+    run(&env, &format!("CastSpellByID({spell})"));
+    env
+}
+
+fn stack(item_id: u32, stack_count: i32) -> BagItem {
+    BagItem {
+        item_id,
+        stack_count,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    }
+}
+
+fn carried(env: &WowLuaEnv, item_id: u32) -> i32 {
+    let sim = env.state().borrow();
+    sim.bag_items
+        .values()
+        .filter(|slot| slot.item_id == item_id)
+        .map(|slot| slot.stack_count)
+        .sum()
+}
+
+/// Run Lua with `tradeRow(name)` and `craftRow(name)` row lookups.
+fn run(env: &WowLuaEnv, lua: &str) {
+    let helpers = r#"
+        local function tradeRow(name)
+            for index = 1, GetNumTradeSkills() do
+                if GetTradeSkillInfo(index) == name then return index end
+            end
+            error("no trade skill row " .. name)
+        end
+        local function craftRow(name)
+            for index = 1, GetNumCrafts() do
+                if GetCraftInfo(index) == name then return index end
+            end
+            error("no craft row " .. name)
+        end
+    "#;
+    env.exec(&format!("{helpers}\n{lua}"))
+        .unwrap_or_else(|error| panic!("{error}"));
+}
+
+fn assert_no_lua_errors(env: &WowLuaEnv) {
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+#[test]
+fn blacksmithing_lists_the_known_recipes_under_subclass_headers() {
+    let env = open_window(BLACKSMITHING_SPELL, &[]);
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(TradeSkillFrame:IsVisible(), "trade skill window opens")
+            assert(TradeSkillFrameTitleText:GetText():find("Blacksmithing", 1, true))
+            assert(TradeSkillRankFrameSkillRank:GetText() == "80/150")
+            assert(GetNumTradeSkills() == {BLACKSMITHING_ROWS}, GetNumTradeSkills())
+            local name, kind = GetTradeSkillInfo(1)
+            assert(name == "Axe" and kind == "header")
+            assert(TradeSkillSkill1:GetText():find("Axe", 1, true))
+            assert(GetTradeSkillInfo(2) == "Copper Battle Axe")
+
+            TradeSkillCollapseAllButton:Click()
+            assert(GetNumTradeSkills() == {BLACKSMITHING_HEADERS}, GetNumTradeSkills())
+            TradeSkillCollapseAllButton:Click()
+            assert(GetNumTradeSkills() == {BLACKSMITHING_ROWS})
+        "#
+        ),
+    );
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn creating_an_orange_item_uses_reagents_and_raises_the_skill() {
+    let mut bags = PANTS_REAGENTS.to_vec();
+    bags.push((BLACKSMITH_HAMMER, 1));
+    let env = open_window(BLACKSMITHING_SPELL, &bags);
+    run(
+        &env,
+        r#"
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        for _, event in ipairs({ "BAG_UPDATE", "SKILL_LINES_CHANGED" }) do
+            watcher:RegisterEvent(event)
+        end
+        watcher:SetScript("OnEvent", function(_, event) events[event] = true end)
+
+        TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
+        assert(TradeSkillSkillName:GetText() == "Runed Copper Pants")
+        TradeSkillCreateButton:Click()
+
+        assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")
+        assert(events.BAG_UPDATE and events.SKILL_LINES_CHANGED)
+    "#,
+    );
+    assert_eq!(carried(&env, RUNED_COPPER_PANTS), 1);
+    assert_eq!(carried(&env, COPPER_BAR), 0);
+    assert_eq!(carried(&env, FINE_THREAD), 0);
+    assert_eq!(carried(&env, BLACKSMITH_HAMMER), 1);
+    assert_no_lua_errors(&env);
+}
+
+/// Only the Vanilla recipes name the Blacksmith Hammer as a tool.
+#[cfg(feature = "client-era")]
+#[test]
+fn creating_without_the_tool_reports_it_and_keeps_the_reagents() {
+    let env = open_window(BLACKSMITHING_SPELL, &PANTS_REAGENTS);
+    run(
+        &env,
+        r#"
+        local message
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("UI_ERROR_MESSAGE")
+        watcher:SetScript("OnEvent", function(_, _, _, text) message = text end)
+
+        TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
+        TradeSkillCreateButton:Click()
+        assert(message == "Requires Blacksmith Hammer", tostring(message))
+    "#,
+    );
+    assert_eq!(carried(&env, COPPER_BAR), 8);
+    assert_eq!(carried(&env, RUNED_COPPER_PANTS), 0);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn trade_skill_tooltips_show_the_product_and_its_reagents() {
+    let env = open_window(BLACKSMITHING_SPELL, &[]);
+    run(
+        &env,
+        r#"
+        TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetTradeSkillItem(TradeSkillFrame.selectedSkill)
+        assert(GameTooltipTextLeft1:GetText() == "Runed Copper Pants")
+        GameTooltip:SetTradeSkillItem(TradeSkillFrame.selectedSkill, 1)
+        assert(GameTooltipTextLeft1:GetText() == "Copper Bar")
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// Vanilla and TBC show enchanting in the CraftFrame.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn enchanting_opens_the_craft_window_and_enchants() {
+    const ENCHANTMENTS: u32 = if cfg!(feature = "client-era") { 10 } else { 8 };
+    let env = open_window(
+        ENCHANTING_SPELL,
+        &[(STRANGE_DUST, 3), (RUNED_COPPER_ROD, 1)],
+    );
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(CraftFrame:IsVisible(), "craft window opens")
+            assert(CraftFrameTitleText:GetText() == "Enchanting")
+            assert(CraftRankFrameSkillRank:GetText() == "80/150")
+            assert(GetNumCrafts() == {ENCHANTMENTS}, GetNumCrafts())
+
+            CraftFrame_SetSelection(craftRow("Enchant Bracer - Minor Stamina"))
+            assert(CraftName:GetText() == "Enchant Bracer - Minor Stamina")
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetCraftSpell(GetCraftSelectionIndex())
+            assert(GameTooltipTextLeft1:GetText() == "Enchant Bracer - Minor Stamina")
+            GameTooltip:SetCraftItem(GetCraftSelectionIndex(), 1)
+            assert(GameTooltipTextLeft1:GetText() == "Strange Dust")
+
+            CraftCreateButton:Click()
+            assert(CraftRankFrameSkillRank:GetText() == "81/150")
+        "#
+        ),
+    );
+    assert_eq!(carried(&env, STRANGE_DUST), 0);
+    assert_no_lua_errors(&env);
+}
+
+/// Wrath shows enchanting in the TradeSkillFrame.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn enchanting_opens_the_trade_skill_window_and_enchants() {
+    let env = open_window(ENCHANTING_SPELL, &[(STRANGE_DUST, 3)]);
+    run(
+        &env,
+        r#"
+        assert(TradeSkillFrame:IsVisible(), "trade skill window opens")
+        assert(TradeSkillFrameTitleText:GetText():find("Enchanting", 1, true))
+        TradeSkillFrame_SetSelection(tradeRow("Enchant Bracer - Minor Stamina"))
+        TradeSkillCreateButton:Click()
+        assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")
+    "#,
+    );
+    assert_eq!(carried(&env, STRANGE_DUST), 0);
+    assert_no_lua_errors(&env);
+}

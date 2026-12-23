@@ -372,6 +372,12 @@ pub struct SimState {
         feature = "client-anniversary"
     ))]
     pub classic_talents: crate::c_api::classic_talents::ClassicTalentState,
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    pub classic_professions: crate::c_api::classic_professions::ClassicProfessionState,
     #[cfg(feature = "client-wowforever")]
     pub skill_info: crate::c_api::c_skill_info::SkillInfoState,
     pub who_routing: crate::c_api::who_routing::WhoRouting,

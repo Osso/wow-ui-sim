@@ -35,7 +35,7 @@ Wrath-only APIs used by unchanged 3.3.5a LoD addons. Native static evidence: lap
 - `src/lua_api/globals/real/wrath_legacy_state.rs`: supplied zero-based player/inspect indices, independently mutable from fixtures.
 - `src/wrath/compat_bootstrap.rs`: Wrath-only registration.
 - `src/lua_api/globals/real/wrath_legacy.rs`: native math alias publication before original consumer chunks.
-- `src/lua_api/workarounds/temporary/wrath_trade_skill_filters.rs`: native fresh-empty catalog/mask reads and reset validation; typed cached masks start at the established sentinel and subclass rebuild preserves inventory state.
+- `src/lua_api/workarounds/temporary/wrath_trade_skill_filters.rs`: native fresh-empty catalog/mask reads and reset validation; typed cached masks start at the established sentinel and subclass rebuild preserves inventory state. These answer only before a profession window was opened; see [classic professions](classic-professions.md).
 - `src/lua_api/workarounds/temporary/wrath_arena_roster.rs`: native no-team branch until membership/query lifecycle exists. Reuses existing Wrath numeric-string parser.
 - `src/lua_api/globals/real/wrath_calendar.rs`: localized event/repeat label catalogs, cached context and read-only invite query using the existing GetTime monotonic clock.
 - `src/lua_api/globals/real/wrath_minimap_arrows.rs`: parent validation and lazy child ownership.

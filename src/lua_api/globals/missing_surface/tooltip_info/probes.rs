@@ -355,11 +355,34 @@ pub(super) fn c_tooltip_get_recipe_result_item_for_order(state: &mut LuaState) -
 pub(super) fn c_tooltip_get_trade_skill_item(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
     let reagent_index = Option::<i32>::from_stack(state, 2)?;
-    let tooltip = trade_skill_item_id(recipe_id, reagent_index)
+    let tooltip = trade_skill_tooltip_item(state, recipe_id, reagent_index)?
         .map(|item_id| tooltip_for_item_id(state, item_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
     state.push(tooltip);
     Ok(1)
+}
+
+/// Vanilla, TBC and Wrath pass a TradeSkillFrame row, not a recipe ID.
+fn trade_skill_tooltip_item(
+    state: &LuaState,
+    index: i32,
+    reagent: Option<i32>,
+) -> LuaResult<Option<u32>> {
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    return crate::lua_api::globals::real::classic_trade_skill::tooltip_item(state, index, reagent);
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
+    {
+        let _ = state;
+        Ok(trade_skill_item_id(index, reagent))
+    }
 }
 
 pub(super) fn c_tooltip_get_trade_player_item(state: &mut LuaState) -> LuaResult<u32> {

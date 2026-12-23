@@ -2,6 +2,8 @@
 
 mod attachments;
 mod content;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+mod craft;
 mod line_data;
 mod line_frames;
 mod owner;
@@ -14,6 +16,8 @@ pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_sh
 mod wrath;
 
 use self::content::*;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+use self::craft::*;
 use self::line_data::*;
 use self::line_frames::*;
 use self::owner::*;
@@ -74,6 +78,10 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetInboxItem", set_inbox_item),
     ("SetSendMailItem", set_send_mail_item),
     ("SetTradeSkillItem", set_trade_skill_item),
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    ("SetCraftSpell", set_craft_spell),
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    ("SetCraftItem", set_craft_item),
     ("SetUnitBuff", set_unit_buff),
     (
         "SetUnitBuffByAuraInstanceID",

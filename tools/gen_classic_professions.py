@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Generate data/professions/<client>.tsv: the recipes the simulated character knows.
+
+Usage: python3 tools/gen_classic_professions.py CACHE_DIR
+
+The character has Blacksmithing and Enchanting at SKILL_RANK. It knows every
+recipe of those skills that needs no higher rank, turns grey at
+MAX_TRIVIAL_LOW or earlier at the latest and is not taught by an item.
+
+A `P` row is a profession: skill line ID and name. An `I` row is an item: ID,
+name, icon, quality, item level, inventory type, subclass name. An `R` row is a
+recipe: spell ID, skill line, yellow rank, grey rank, name, icon, created item
+(0 for an enchantment), minimum made, maximum made, spell focus, tool item IDs,
+`item:count` reagents, description.
+"""
+
+import sys
+from pathlib import Path
+
+from classic_db2 import BUILDS, SpellText, Tables
+
+OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
+SKILL_LINES = (164, 333)
+SKILL_RANK = 80
+MAX_TRIVIAL_LOW = 100
+CREATE_ITEM = "24"
+ENCHANT_ITEM = ("53", "54")
+TAUGHT_BY_ITEM = "6"
+# Items at or above this ID are Season of Discovery additions.
+FIRST_SEASONAL_ITEM = 200000
+
+
+class Recipes:
+    def __init__(self, tables):
+        self.tables = tables
+        self.text = SpellText(tables)
+        self.reagents = {int(r["SpellID"]): r for r in tables.rows("SpellReagents")}
+        self.names = {int(r["ID"]): r["Name_lang"] for r in tables.rows("SpellName")}
+        self.taught = {
+            int(r["SpellID"]) for r in tables.rows("ItemEffect") if r["TriggerType"] == TAUGHT_BY_ITEM
+        }
+        self.totems = {int(r["SpellID"]): r for r in tables.rows("SpellTotems")}
+        focus = tables.by_id("SpellFocusObject")
+        self.focus = {
+            int(r["SpellID"]): focus[int(r["RequiresSpellFocus"])]["Name_lang"]
+            for r in tables.rows("SpellCastingRequirements")
+            if int(r["RequiresSpellFocus"]) in focus
+        }
+
+    def effect(self, spell):
+        for index in range(3):
+            row = self.text.effects.get((spell, index))
+            if row and row["Effect"] in (CREATE_ITEM, *ENCHANT_ITEM):
+                return index, row
+        return None
+
+    def known(self, ability):
+        spell = int(ability["Spell"])
+        found = self.effect(spell)
+        if found is None or spell not in self.reagents or spell in self.taught:
+            return False
+        if int(found[1]["EffectItemType"]) >= FIRST_SEASONAL_ITEM:
+            return False
+        return (
+            int(ability["MinSkillLineRank"]) <= SKILL_RANK
+            and int(ability["TrivialSkillLineRankLow"]) <= MAX_TRIVIAL_LOW
+        )
+
+    def reagent_list(self, spell):
+        row = self.reagents[spell]
+        pairs = ((row[f"Reagent_{n}"], row[f"ReagentCount_{n}"]) for n in range(8))
+        return [(int(item), int(count)) for item, count in pairs if int(item) > 0]
+
+    def tools(self, spell):
+        row = self.totems.get(spell)
+        if row is None:
+            return []
+        return [int(row[f"Totem_{n}"]) for n in range(2) if int(row[f"Totem_{n}"]) > 0]
+
+    def row(self, ability):
+        spell = int(ability["Spell"])
+        index, effect = self.effect(spell)
+        item = int(effect["EffectItemType"]) if effect["Effect"] == CREATE_ITEM else 0
+        low, high = self.text.points(spell, index) if item else (0, 0)
+        misc = self.text.misc.get(spell)
+        fields = [
+            spell,
+            ability["SkillLine"],
+            ability["TrivialSkillLineRankLow"],
+            ability["TrivialSkillLineRankHigh"],
+            self.names[spell],
+            misc["SpellIconFileDataID"] if misc else 0,
+            item,
+            int(low),
+            int(high),
+            self.focus.get(spell, ""),
+            ",".join(str(tool) for tool in self.tools(spell)),
+            ",".join(f"{item}:{count}" for item, count in self.reagent_list(spell)),
+            self.text.description(spell),
+        ]
+        return "\t".join(["R", *map(str, fields)])
+
+
+def item_rows(tables, item_ids):
+    sparse = tables.by_id("ItemSparse")
+    items = tables.by_id("Item")
+    subclasses = {
+        (r["ClassID"], r["SubClassID"]): r["DisplayName_lang"] for r in tables.rows("ItemSubClass")
+    }
+    for item_id in sorted(item_ids):
+        text, item = sparse[item_id], items[item_id]
+        fields = [
+            item_id,
+            text["Display_lang"],
+            item["IconFileDataID"],
+            text["OverallQualityID"],
+            text["ItemLevel"],
+            item["InventoryType"],
+            subclasses[(item["ClassID"], item["SubclassID"])],
+        ]
+        yield "\t".join(["I", *map(str, fields)])
+
+
+def generate(client, cache):
+    tables = Tables(client, cache)
+    recipes = Recipes(tables)
+    skills = tables.by_id("SkillLine")
+    known = sorted(
+        (
+            row
+            for row in tables.rows("SkillLineAbility")
+            if int(row["SkillLine"]) in SKILL_LINES and recipes.known(row)
+        ),
+        key=lambda row: (int(row["SkillLine"]), -int(row["TrivialSkillLineRankLow"]), int(row["Spell"])),
+    )
+    item_ids = set()
+    for row in known:
+        spell = int(row["Spell"])
+        created = int(recipes.effect(spell)[1]["EffectItemType"])
+        item_ids.update([created] if recipes.effect(spell)[1]["Effect"] == CREATE_ITEM else [])
+        item_ids.update(item for item, _ in recipes.reagent_list(spell))
+        item_ids.update(recipes.tools(spell))
+    body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_LINES]
+    body += item_rows(tables, item_ids)
+    body += [recipes.row(row) for row in known]
+    header = tables.header("Known profession recipes of the simulated character")
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    (OUTPUT / f"{client}.tsv").write_text("\n".join(header + body) + "\n")
+    print(client, len(known), "recipes", len(item_ids), "items")
+
+
+if __name__ == "__main__":
+    for name in BUILDS:
+        generate(name, sys.argv[1])

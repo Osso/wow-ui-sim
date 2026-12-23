@@ -1,0 +1,79 @@
+//! `SetCraftSpell` and `SetCraftItem`: tooltips of the Vanilla and TBC CraftFrame.
+
+use super::content::{apply_tooltip_lines, fire_tooltip_script, set_item_tooltip};
+use crate::c_api::classic_professions::catalog::Recipe;
+use crate::lua_api::globals::real::classic_craft::recipe_at;
+use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
+use crate::lua_api::tooltip::TooltipLine;
+use crate::lua_bridge::stack_val;
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+const DESCRIPTION_COLOR: (f32, f32, f32) = (1.0, 0.82, 0.0);
+
+fn index_arg(state: &LuaState, position: i32) -> i32 {
+    match stack_val(state, position) {
+        Val::Num(value) => value as i32,
+        _ => 0,
+    }
+}
+
+pub(super) fn set_craft_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    if let Some(recipe) = recipe_at(state, index_arg(state, 2))? {
+        show_enchantment(state, tooltip_id, recipe)?;
+    }
+    Ok(0)
+}
+
+/// `(index)` is the crafted item; `(index, reagent)` is one reagent.
+pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let Some(recipe) = recipe_at(state, index_arg(state, 2))? else {
+        return Ok(0);
+    };
+    let reagent = usize::try_from(index_arg(state, 3))
+        .ok()
+        .and_then(|position| position.checked_sub(1));
+    let item = match reagent {
+        Some(position) => recipe.reagents.get(position).map(|&(item, _)| item),
+        None => Some(recipe.item).filter(|&item| item != 0),
+    };
+    match item {
+        Some(item) => set_item_tooltip(state, tooltip_id, item)?,
+        None => show_enchantment(state, tooltip_id, recipe)?,
+    }
+    Ok(0)
+}
+
+/// An enchantment has no item: show its name and description.
+fn show_enchantment(state: &mut LuaState, tooltip_id: u64, recipe: &Recipe) -> LuaResult<()> {
+    let lines = vec![
+        line(recipe.name, (1.0, 1.0, 1.0), false),
+        line(recipe.description, DESCRIPTION_COLOR, true),
+    ];
+    apply_tooltip_lines(
+        &mut *borrow_state_mut(state)?,
+        tooltip_id,
+        lines,
+        None,
+        Some(recipe.spell),
+        true,
+    );
+    fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
+    Ok(())
+}
+
+fn line(text: &str, color: (f32, f32, f32), wrap: bool) -> TooltipLine {
+    TooltipLine {
+        left_text: text.to_string(),
+        left_color: color,
+        left_segments: Vec::new(),
+        right_text: None,
+        right_color: color,
+        right_segments: Vec::new(),
+        wrap,
+        texture: None,
+        inset: 0.0,
+    }
+}

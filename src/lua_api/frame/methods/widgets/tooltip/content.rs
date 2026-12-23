@@ -91,7 +91,7 @@ fn tooltip_allows_showing_without_lines(state: &LuaState, tooltip_id: u64) -> Lu
         .unwrap_or(false))
 }
 
-fn apply_tooltip_lines(
+pub(super) fn apply_tooltip_lines(
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
@@ -280,6 +280,20 @@ fn shapeshift_tooltip_data(state: &mut LuaState, slot: usize) -> LuaResult<Optio
         .shapeshift_forms
         .get(zero_based)
         .map(|form| (form.name.clone(), form.spell_id)))
+}
+
+/// The `SetItemByID` content for an item the caller resolved.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(super) fn set_item_tooltip(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    item_id: u32,
+) -> LuaResult<()> {
+    let item = [Val::Num(f64::from(item_id))];
+    if populate_tooltip_from_method(state, tooltip_id, "GetItemByID", &item, None)? {
+        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
+    }
+    Ok(())
 }
 
 pub(super) fn set_item_by_id(state: &mut LuaState) -> LuaResult<u32> {

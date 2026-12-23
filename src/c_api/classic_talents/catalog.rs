@@ -80,12 +80,13 @@ fn parse(table: &'static str) -> Vec<Tab> {
     tabs
 }
 
-fn text<'a>(fields: &mut std::str::Split<'a, char>) -> &'a str {
-    fields.next().expect("generated talent column")
+/// Next column of a generated table row.
+pub(crate) fn text<'a>(fields: &mut std::str::Split<'a, char>) -> &'a str {
+    fields.next().expect("generated table column")
 }
 
-fn number(value: &str) -> u32 {
-    value.parse().expect("generated talent number")
+pub(crate) fn number(value: &str) -> u32 {
+    value.parse().expect("generated table number")
 }
 
 fn parse_tab(fields: &mut std::str::Split<'static, char>) -> Tab {

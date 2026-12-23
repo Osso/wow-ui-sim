@@ -30,6 +30,26 @@ pub(crate) mod camera_fov_defaults;
 pub(crate) mod channel_invites;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod chat_type_index;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) mod classic_craft;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_profession_values;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_trade_skill;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod classic_trade_skill_filters;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod client_info;
 pub mod combat_probes;
