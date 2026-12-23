@@ -53,14 +53,6 @@ fn register_profile_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaRes
             game_mode_display::current_display,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        table_set_rust_fn(
-            state,
-            table,
-            "IsPersonalResourceDisplayEnabled",
-            crate::c_api::game_rules_personal_resource::is_enabled,
-        )?;
-    }
     if ACTIVE == ClientProfile::WowForever {
         table_set_rust_fn_static(state, table, "IsHardcoreActive", is_hardcore_active)?;
         table_set_rust_fn_static(state, table, "IsSelfFoundAllowed", is_self_found_allowed)?;
@@ -71,6 +63,10 @@ fn register_profile_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaRes
 fn register_documented_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     let entries: &[(&'static str, rilua::RustFn)] = &[
         ("IsStandard", game_mode::is_standard),
+        (
+            "IsPersonalResourceDisplayEnabled",
+            crate::c_api::game_rules_personal_resource::is_enabled,
+        ),
         (
             "GetGameRuleAsFrameStrata",
             crate::c_api::game_rules_strata::query,

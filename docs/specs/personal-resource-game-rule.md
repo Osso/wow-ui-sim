@@ -2,11 +2,15 @@
 
 ## What it must do
 
-- [ ] Retail and Forever `C_GameRules.IsPersonalResourceDisplayEnabled()` return one boolean: false when `PersonalResourceDisplayDisabled` is true (Retail rule 129); otherwise the effective `nameplateShowSelf` setting controls the result.
+- [ ] Retail, PTR, Forever, Mists, Era and Anniversary `C_GameRules.IsPersonalResourceDisplayEnabled()` return one boolean: false when `PersonalResourceDisplayDisabled` is true (Retail rule 129); otherwise the effective `nameplateShowSelf` setting controls the result.
 - [ ] A missing disabling rule is false. Ordered nonzero numeric rule values are true; zero and NaN are false. An absent setting uses the recovered cached default false.
 - [ ] The original personal-resource frame reflects the decision in `UpdateShownState`. Its Edit Mode startup update completes and applies the authored bar heights.
 
+- [ ] Wrath has no such function: its generated documentation does not have it (**VERIFIED**).
+
 ## Best-guess basis
+
+**VERIFIED:** the generated `GameRulesDocumentation.lua` of the six clients above declares the function, and their `Blizzard_PersonalResourceDisplay.lua` calls it. **INFERRED:** PTR and the Classic clients use the Retail decision.
 
 Retail `Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua:231` declares the boolean and identifies the CVar. `Blizzard_PersonalResourceDisplay/Blizzard_PersonalResourceDisplay.lua:176` consumes it. The WM23-rules build 70688 handoff provides the local game-rule/CVar decision and conditional emulation of boolean publication; no live-client result is claimed.
 
@@ -15,11 +19,11 @@ Forever 1.60.1.70707 `GameRulesDocumentation.lua:258–265` declares the same bo
 ## Implementation inventory
 
 - `src/c_api/game_rules_personal_resource.rs`: decision over the existing game-rule and CVar state.
-- `src/c_api/c_game_rules/register.rs`: Retail and Forever registration.
+- `src/c_api/c_game_rules/register.rs`: registration on every client but Wrath.
 
 ## Tests asserting this spec
 
-- `tests/personal_resource_game_rule.rs`: original frame visibility through CVar and rule transitions.
+- `tests/personal_resource_game_rule.rs`: predicate on each client; original Retail frame visibility through CVar and rule transitions.
 - `tests/personal_resource_display_fill.rs`: original startup geometry and emitted fills with changing health and power on Retail and Forever.
 
 ## Known gaps
