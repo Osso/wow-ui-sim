@@ -115,7 +115,8 @@ fn layout_context(state: &mut LuaState) -> LuaResult<LayoutContext> {
 }
 
 /// CharacterlessLogin. It hides Character layouts and stops every save. Only a nonzero
-/// value is active on every client (VERIFIED item 70).
+/// value is active: VERIFIED on Retail, PTR, Mists and Forever (item 70), INFERRED on Era,
+/// Anniversary and Wrath.
 pub(crate) fn game_rule_14_active(state: &mut LuaState) -> bool {
     let key = super::c_game_rules::key_from_id(state, 14);
     borrow_state(state).is_ok_and(|sim| {

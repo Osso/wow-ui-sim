@@ -1072,7 +1072,7 @@ fn assert_rule_14_zero_hides_nothing(env: &WowLuaEnv) {
 
 #[test]
 fn edit_mode_get_layouts_hides_character_layouts_with_rule_14() {
-    // VERIFIED (item 70a), with a nonzero value on every client.
+    // VERIFIED (item 70a) on Retail, PTR, Mists and Forever; INFERRED on the other clients.
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_mixed_buckets(&env);
     assert_eq!(layout_names(&env), "Acct,Char", "Account rows first");
