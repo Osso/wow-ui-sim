@@ -11,9 +11,9 @@ use serde::Deserialize;
 #[derive(Debug, Default)]
 pub(crate) struct RatingObservations {
     inspected: HashMap<String, HashMap<u32, GameRecord>>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     shuffle: Option<SpecStats>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     blitz: Option<SpecStats>,
 }
 
@@ -34,7 +34,7 @@ const RATED_BG: u32 = 4;
 const SOLO_SHUFFLE: u32 = 7;
 const BG_BLITZ: u32 = 9;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Clone, Copy, Debug)]
 struct SpecStats {
     weekly_spec: u32,
@@ -43,7 +43,7 @@ struct SpecStats {
     season_count: u32,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn register_personal(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -73,7 +73,7 @@ pub(crate) fn register_inspected(
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetInspectRatings", supply_inspected)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = builder.set_function("SetRatedPvpSpecStats", supply_stats)?;
     Ok(builder)
 }
@@ -95,7 +95,7 @@ fn supply_inspected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn supply_stats(state: &mut LuaState) -> LuaResult<u32> {
     let shuffle = read_stats(state, 1)?;
     let blitz = read_stats(state, 5)?;
@@ -105,7 +105,7 @@ fn supply_stats(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_stats(state: &mut LuaState, index: i32) -> LuaResult<Option<SpecStats>> {
     let Some(weekly_spec) = Option::<u32>::from_stack(state, index)? else {
         return Ok(None);
@@ -169,7 +169,7 @@ fn push_match(state: &mut LuaState, row: GameRecord) -> LuaResult<u32> {
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn shuffle_stats(state: &mut LuaState) -> LuaResult<u32> {
     let row = borrow_state(state)?.pvp_ratings.shuffle;
     push_stats(
@@ -180,7 +180,7 @@ fn shuffle_stats(state: &mut LuaState) -> LuaResult<u32> {
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn blitz_stats(state: &mut LuaState) -> LuaResult<u32> {
     let row = borrow_state(state)?.pvp_ratings.blitz;
     push_stats(
@@ -191,7 +191,7 @@ fn blitz_stats(state: &mut LuaState) -> LuaResult<u32> {
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_stats(
     state: &mut LuaState,
     row: Option<SpecStats>,

@@ -61,7 +61,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::rating_observations::register_personal(state, ns)?;
     super::skirmish::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetHonorRewardInfo", get_honor_reward_info)?;
@@ -83,14 +83,10 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::war_mode::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::rating_observations::register_admin(builder)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let builder = if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
+        let builder = if crate::client_profile::ACTIVE.shares_retail_12_api() {
             let builder = super::rated_rewards::register_admin(builder)?;
             super::rated_season::register_admin(builder)?
         } else {

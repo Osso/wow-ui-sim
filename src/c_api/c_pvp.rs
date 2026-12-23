@@ -11,7 +11,7 @@ pub mod match_observations;
 mod outdoor_wait_state;
 mod rated_rewards;
 mod rated_season;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod rating_observations;
 pub mod reward_cache;
 pub(crate) mod skirmish;
@@ -261,7 +261,7 @@ fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u
 }
 
 /// INFERRED request submission; the server outcome remains host-supplied.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_api::state::BattlefieldStatus;
