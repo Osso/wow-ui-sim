@@ -67,6 +67,10 @@ Rules:
 
 VERIFIED (source only): TOC rules in `src/toc/mod.rs` enable regional file expansion for PTR and Forever and variable-bearing metadata rejection only for PTR, subject to the [TOC contract](../../specs/toc-regional-text-locale.md#metadata). These rules do not select a Retail API epoch for Forever or change flavor and game-type selection.
 
+## Enum tables
+
+Mists, Era and Anniversary take `Enum` from generated client data; the other profiles use the shared tables in `src/lua_api/globals/enum_data/`. See [Classic enums](../../specs/classic-enums.md).
+
 ## Runtime Cache
 
 Wrath instead uses `data/blizzard-ui-builds/wrath.json` and a separate validated local snapshot; only snapshot absence permits downloading the exact pinned Gethe archive. Invalid existing snapshots fail unchanged. Its 382-entry manifest includes `FrameXML/…`, copied to the profile’s sibling `FrameXML` tree; other entries remain AddOns-relative. Provenance and completion publish only after successful copying. No CASC UI-source fallback or asset-product retargeting is allowed. See the [owning Wrath source contract](../../specs/client-profiles.md#separate-pinned-wrath-source-restoration) for component versus full-startup/native proof limits; the guard remains.
