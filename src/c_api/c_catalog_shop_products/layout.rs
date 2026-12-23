@@ -32,6 +32,7 @@ pub(super) fn register(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     ) {
         table_set_rust_fn_static(
             state,

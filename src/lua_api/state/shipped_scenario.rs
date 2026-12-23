@@ -38,6 +38,8 @@ impl SimState {
         }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
+        #[cfg(feature = "client-mists")]
+        self.seed_scenario_catalog_shop();
         self.seed_scenario_mail();
     }
 
@@ -160,7 +162,7 @@ impl SimState {
         crate::c_api::c_content_tracking::seed_scenario_achievement_catalog(self);
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
     fn seed_scenario_catalog_shop(&mut self) {
         use crate::c_api::c_catalog_shop_products::CatalogShopSectionInfo;
         let catalog = &mut self.catalog_shop_products;
@@ -721,7 +723,7 @@ fn scenario_mail_attachment(item_id: u32, count: i32) -> MailAttachment {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn seed_featured_catalog_product(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
 ) -> i32 {
@@ -742,7 +744,7 @@ fn seed_featured_catalog_product(
     PRODUCT_ID
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn seed_featured_bundle_children(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
     bundle_id: i32,
@@ -768,7 +770,7 @@ fn seed_featured_bundle_children(
     catalog.bundle_children.insert(bundle_id, children);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn seed_bundle_mount(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
     id: i32,
@@ -798,7 +800,7 @@ fn seed_bundle_mount(
     catalog.displays.insert(id, display);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn featured_product_info(id: i32) -> crate::c_api::c_catalog_shop_products::CatalogShopProductInfo {
     use crate::c_api::c_catalog_shop_products::CatalogShopProductInfo;
     CatalogShopProductInfo {

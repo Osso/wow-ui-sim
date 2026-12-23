@@ -43,7 +43,10 @@ impl CatalogShopProducts {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+    ) {
         table_set_rust_fn_static(
             state,
             namespace,
