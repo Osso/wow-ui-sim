@@ -1296,13 +1296,24 @@ fn original_pet_card_owned_and_species_tradability() {
     ] {
         let id = {
             let mut sim = env.state().borrow_mut();
-            sim.world.pets.iter_mut().find(|pet| pet.species_id == 40).unwrap().journal_species_flags = Some(16);
+            sim.world
+                .pets
+                .iter_mut()
+                .find(|pet| pet.species_id == 40)
+                .unwrap()
+                .journal_species_flags = Some(16);
             let pet = &mut sim.world.pets[0];
             pet.journal_species_flags = Some(species_flags);
-            pet.journal_owned_flags = Some(PetJournalOwnedFlags {instance_flags, secondary_species_id: secondary});
+            pet.journal_owned_flags = Some(PetJournalOwnedFlags {
+                instance_flags,
+                secondary_species_id: secondary,
+            });
             pet.pet_id.clone()
         };
-        env.exec(&format!("local id, ownedTrade, unique = {id:?}, {tradable}, {unique}; {PET_TRADABILITY}")).unwrap();
+        env.exec(&format!(
+            "local id, ownedTrade, unique = {id:?}, {tradable}, {unique}; {PET_TRADABILITY}"
+        ))
+        .unwrap();
     }
 }
 
@@ -1320,7 +1331,8 @@ const PET_TRADABILITY: &str = r#"
 fn original_lfg_reward_hover_reads_supplied_encounters() {
     use wow_ui_sim::lua_api::state::LfgProposalState;
     let env = load_achievement_ui_consumer();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))").unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))")
+        .unwrap();
     env.state().borrow_mut().lfg_active_proposal = Some(LfgProposalState {
         category: 1,
         dungeon_id: 2604,
@@ -1329,19 +1341,31 @@ fn original_lfg_reward_hover_reads_supplied_encounters() {
     for (killed, mask) in [(true, 4), (true, 8), (false, 0)] {
         {
             let mut sim = env.state().borrow_mut();
-            sim.lfg_proposal_encounters.insert(2604, supplied_reward_encounters(killed));
+            sim.lfg_proposal_encounters
+                .insert(2604, supplied_reward_encounters(killed));
             sim.lfg_encounter_masks.insert(2604, (mask, vec![4, 8]));
         }
-        env.exec(&format!("local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}")).unwrap();
+        env.exec(&format!(
+            "local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}"
+        ))
+        .unwrap();
     }
 }
 
 #[cfg(feature = "client-retail")]
-fn supplied_reward_encounters(killed: bool) -> Vec<wow_ui_sim::lua_api::state::LfgProposalEncounter> {
+fn supplied_reward_encounters(
+    killed: bool,
+) -> Vec<wow_ui_sim::lua_api::state::LfgProposalEncounter> {
     use wow_ui_sim::lua_api::state::LfgProposalEncounter;
     vec![
-        LfgProposalEncounter { name: "Supplied Zulu".into(), killed },
-        LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
+        LfgProposalEncounter {
+            name: "Supplied Zulu".into(),
+            killed,
+        },
+        LfgProposalEncounter {
+            name: "Supplied Alpha".into(),
+            killed: false,
+        },
     ]
 }
 
@@ -1401,21 +1425,33 @@ const FOREVER_LISTING_COUNTS: &str = r#"
 fn achievement_original_guild_reputation_row_follows_supplied_requirement() {
     use wow_ui_sim::lua_api::state::AchievementGuildRep;
     let env = load_achievement_ui_consumer();
-    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))"#).unwrap();
+    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))"#)
+        .unwrap();
     for (has_rep, rep_level) in [(false, 5), (true, 7)] {
-        env.state().borrow_mut().achievement_guild_rep.insert(6, AchievementGuildRep {
-            requires_rep: true, has_rep, rep_level: Some(rep_level),
-        });
+        env.state().borrow_mut().achievement_guild_rep.insert(
+            6,
+            AchievementGuildRep {
+                requires_rep: true,
+                has_rep,
+                rep_level: Some(rep_level),
+            },
+        );
         let script = include_str!("fixtures/keep_models_77/guild-reputation.lua");
-        env.exec(&format!("local has_rep, rep_level = {has_rep}, {rep_level}\n{script}")).unwrap();
+        env.exec(&format!(
+            "local has_rep, rep_level = {has_rep}, {rep_level}\n{script}"
+        ))
+        .unwrap();
     }
     env.state().borrow_mut().achievement_guild_rep.clear();
-    env.exec(r#"
+    env.exec(
+        r#"
         local objectives = AchievementFrameAchievementsObjectives
         objectives:Clear()
         objectives.completed = false
         AchievementObjectives_DisplayCriteria(objectives, 6)
         assert(not objectives.RepCriteria:IsShown())
         assert(select('#', GetAchievementGuildRep(6)) == 1, 'absent requirement returns one false')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
