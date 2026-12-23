@@ -925,18 +925,15 @@ mod tests {
     fn race_flag_parses_alone_and_with_class_and_spec() {
         let args = Args::try_parse_from(["wow-sim", "dump-tree"]).unwrap();
         assert!(args.race.is_none());
+        let mut with_class = vec!["wow-sim", "--class", "Mage", "--race", "NightElf"];
+        // Wrath, Era and Anniversary reject --spec.
+        if class_spec::profile_supports_spec(wow_ui_sim::client_profile::ACTIVE) {
+            with_class.extend(["--spec", MAGE_SPEC]);
+        }
+        with_class.push("dump-tree");
         for argv in [
             vec!["wow-sim", "--race", "Orc", "dump-tree"],
-            vec![
-                "wow-sim",
-                "--class",
-                "Mage",
-                "--spec",
-                MAGE_SPEC,
-                "--race",
-                "NightElf",
-                "dump-tree",
-            ],
+            with_class,
             vec!["wow-sim", "--race", "4", "dump-tree"],
         ] {
             let args = Args::try_parse_from(argv).unwrap();
