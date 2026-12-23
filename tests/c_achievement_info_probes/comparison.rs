@@ -172,12 +172,22 @@ fn get_comparison_category_num_achievements_counts_seeded_earned() {
     {
         let mut state = env.state().borrow_mut();
         state.achievement_comparison_unit = Some("party1".into());
-        let ids = if cfg!(feature = "client-wowforever") { [63981,63982] } else { [6,7] };
+        let ids = if cfg!(feature = "client-wowforever") {
+            [63981, 63982]
+        } else {
+            [6, 7]
+        };
         state.achievement_comparison_data.earned.extend(ids);
     }
-    let category = if cfg!(feature = "client-wowforever") { 15580 } else { 92 };
+    let category = if cfg!(feature = "client-wowforever") {
+        15580
+    } else {
+        92
+    };
     let general_completed: i32 = env
-        .eval(&format!("return GetComparisonCategoryNumAchievements({category})"))
+        .eval(&format!(
+            "return GetComparisonCategoryNumAchievements({category})"
+        ))
         .unwrap();
     assert_eq!(general_completed, 2);
 }
