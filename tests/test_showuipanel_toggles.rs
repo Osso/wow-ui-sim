@@ -146,7 +146,7 @@ fn show_ui_panel_displaces_previous_occupant() {
 fn player_spells_panel_replaces_character_frame() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
             env.exec(r#"
                 ShowUIPanel(CharacterFrame)
                 assert(CharacterFrame:IsShown())
@@ -181,7 +181,7 @@ fn player_spells_panel_replaces_character_frame() {
 fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
             env.exec(r#"
                 ToggleSpellBook(BOOKTYPE_SPELL)
                 assert(SpellBookFrame:IsShown() and SpellBookFrame.bookType == BOOKTYPE_SPELL)
@@ -220,6 +220,11 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
     }
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn toggle_player_spells_frame_opens_and_closes_talent_panel() {
     test_timeout! {
@@ -905,6 +910,11 @@ fn toggle_guild_frame_opens_and_closes_communities_panel() {
 
 // Forever Blizzard_GroupFinder.toc:10 excludes camelot.
 group_finder_ui_fixture! {
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn toggle_lfd_parent_frame_opens_and_closes_group_finder_panel() {
     test_timeout! {
@@ -1125,9 +1135,12 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
             A_Admin.ClearInbox()
             A_Admin.AddMail("Thrall", "Unread Orders", "Meet me in Orgrimmar.")
 
-            local loaded, reason = C_AddOns.LoadAddOn("Blizzard_MailFrame")
-            if not loaded then
-                return "mail_load_failed:" .. tostring(reason)
+            -- Mists, Era and Anniversary: MailFrame is part of Blizzard_UIPanels_Game.
+            if not MailFrame then
+                local loaded, reason = C_AddOns.LoadAddOn("Blizzard_MailFrame")
+                if not loaded then
+                    return "mail_load_failed:" .. tostring(reason)
+                end
             end
 
             if not A_Admin.OpenMailbox or not A_Admin.CloseMailbox then
@@ -1292,7 +1305,7 @@ fn assert_housing_dashboard_empty_state(env: &WowLuaEnv) {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn housing_dashboard_loads_and_opens_panel() {
     test_timeout! {
