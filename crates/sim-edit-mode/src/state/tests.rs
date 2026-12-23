@@ -139,7 +139,7 @@ fn saved(profile: EditModeProfile, rows: &[(&str, f64)]) -> EditModeCacheState {
         .iter()
         .map(|&(name, kind)| row_value(name, kind))
         .collect();
-    cache.save_layouts(save_info(rows));
+    cache.save_layouts(save_info(rows), false);
     cache
 }
 
@@ -177,7 +177,7 @@ fn hidden_character_deletion_comparisons(n: usize) -> usize {
     let mut visible = layout_rows(&cache.published_layouts(context(0)));
     visible.remove(0);
     assert_eq!(visible.len(), n, "only Account rows are visible");
-    cache.save_layouts(save_info(visible));
+    cache.save_layouts(save_info(visible), false);
     reset_equality_comparisons();
     assert!(cache.delete_layout(4.0, false));
     let published = cache.published_layouts(context(0));
@@ -430,7 +430,7 @@ fn a_row_saved_with_an_interface_style_uses_it() {
             ("layoutType", EditModeValue::Number(ACCOUNT)),
             ("interfaceStyle", EditModeValue::Number(1.0)),
         ]);
-        cache.save_layouts(save_info(vec![row]));
+        cache.save_layouts(save_info(vec![row]), false);
         cache.set_active_layout(4.0, gamepad(0));
         assert_eq!(active_in(&cache, gamepad(0)), 4.0, "{profile:?}");
     }
@@ -474,7 +474,7 @@ fn save_orders_integer_rows_and_drops_presets_and_other_keys() {
         ),
         (key(1.0), row_value("first", ACCOUNT)),
     ]);
-    cache.save_layouts(EditModeValue::object([("layouts", rows)]));
+    cache.save_layouts(EditModeValue::object([("layouts", rows)]), false);
     let published = cache.published_layouts(context(0));
     assert_eq!(names(&layout_rows(&published)), ["first", "last"]);
 }
@@ -484,10 +484,10 @@ fn save_orders_integer_rows_and_drops_presets_and_other_keys() {
 fn save_does_not_apply_the_active_layout_and_clears_missing_layouts() {
     let mut cache = saved(EditModeProfile::Retail, &[("A", ACCOUNT)]);
     cache.set_active_layout(2.0, context(0));
-    cache.save_layouts(EditModeValue::object([(
-        "activeLayout",
-        EditModeValue::Number(1.0),
-    )]));
+    cache.save_layouts(
+        EditModeValue::object([("activeLayout", EditModeValue::Number(1.0))]),
+        false,
+    );
     assert_eq!(active(&cache, 0), 2.0);
     assert!(cache.layouts.is_empty());
 }
@@ -514,7 +514,7 @@ fn saved_rows_keep_their_byte_only_for_an_equal_value() {
                 spec_byte: 1.0,
             },
         ];
-        cache.save_layouts(save_info(vec![after]));
+        cache.save_layouts(save_info(vec![after]), false);
         assert_eq!(cache.layouts[0].spec_byte, byte, "saved");
         assert!(cache.delete_layout(4.0, false));
         assert_eq!(cache.layouts[0].spec_byte, byte, "deleted");
@@ -567,6 +567,40 @@ fn deletion_shifts_the_slots_after_the_row() {
     assert!(cache.delete_layout(3.0, false));
     assert_eq!(cache.character_slots, [0, 2, 3, 1, UNSET_SLOT]);
     assert_eq!([0, 1, 3].map(|slot| active(&cache, slot)), [1.0, 3.0, 2.0]);
+}
+
+/// The save, then the call of Blizzard's manager for one more or one less Account row.
+#[test]
+fn a_save_keeps_hidden_character_rows_and_their_slots() {
+    for profile in PROFILES {
+        let first = profile.preset_count();
+        let mut cache = saved(profile, &[("A", ACCOUNT), ("C", CHARACTER)]);
+        cache.set_active_layout(first + 2.0, with_rule_14(0));
+        let rows = |names: &[&str]| names.iter().map(|name| row_value(name, ACCOUNT)).collect();
+
+        cache.save_layouts(save_info(rows(&["A", "B"])), false);
+        assert!(cache.accept_added_layout(first + 2.0, false, context(0)));
+        let published = cache.published_layouts(with_rule_14(0));
+        assert_eq!(names(&layout_rows(&published)), ["A", "B", "C"]);
+        assert_eq!(active_in(&cache, with_rule_14(0)), first + 3.0);
+
+        cache.save_layouts(save_info(rows(&["B"])), false);
+        assert!(cache.delete_layout(first + 1.0, false));
+        let published = cache.published_layouts(with_rule_14(0));
+        assert_eq!(names(&layout_rows(&published)), ["B", "C"]);
+        assert_eq!(active_in(&cache, with_rule_14(0)), first + 2.0);
+    }
+}
+
+#[test]
+fn a_save_replaces_the_character_rows_that_lua_knows() {
+    let stored = [("C", CHARACTER), ("D", CHARACTER)];
+    for (rule_14, expected) in [(false, vec!["C", "D"]), (true, vec!["C"])] {
+        let mut cache = saved(EditModeProfile::Retail, &stored);
+        cache.save_layouts(save_info(vec![row_value("C", CHARACTER)]), rule_14);
+        let published = cache.published_layouts(with_rule_14(0));
+        assert_eq!(names(&layout_rows(&published)), expected, "{rule_14}");
+    }
 }
 
 #[test]

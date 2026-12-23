@@ -121,6 +121,9 @@ version.
     save preserves the surviving `Acct` row's byte; and deleting either equal Account in mixed
     storage preserves the surviving Account's byte (including byte 0 when the later equal row
     is deleted).
+    `SaveLayouts` without rule 14 keeps the stored Character rows, because the caller cannot see
+    them; a saved Character row replaces the stored one of the same name. UNKNOWN: what the
+    client does with them. `SaveLayouts` itself moves no slot.
     `OnLayoutDeleted` sets a slot that selects the deleted layout to 0 and shifts higher slots
     by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1 (VERIFIED item 56e).
 - **Client differences** are data in `crates/sim-edit-mode/src/selection.rs`. Mists values are

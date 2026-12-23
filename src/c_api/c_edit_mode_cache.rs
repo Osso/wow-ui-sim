@@ -136,7 +136,10 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let input = copy_lua_value(state, input)?;
-    borrow_state_mut(state)?.edit_mode_cache.save_layouts(input);
+    let rule_14 = game_rule_14_active(state);
+    borrow_state_mut(state)?
+        .edit_mode_cache
+        .save_layouts(input, rule_14);
     Ok(0)
 }
 

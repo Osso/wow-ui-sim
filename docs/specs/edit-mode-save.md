@@ -44,6 +44,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] Every client with Edit Mode takes that value again after the first `EDIT_MODE_LAYOUTS_UPDATED`, because
   Blizzard's reconcile step can save imported layouts there. This is a deliberate difference: the
   native client saves the reconciled layouts at logout.
+- [ ] A save of the account layouts, also by the reconcile step, keeps the Character layouts that
+  `GetLayouts` hides without game rule 14, and the slots that select them.
 - [ ] A write uses a temporary file and a rename. A part that cannot be saved is reported with its
   path at the save point, and the exit continues.
 

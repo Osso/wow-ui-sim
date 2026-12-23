@@ -14,6 +14,7 @@ mod copies;
 #[cfg(test)]
 mod tests;
 
+use copies::is_character_row;
 pub use copies::{EditModeAccountCopy, EditModeCharacterCopy};
 
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
@@ -198,8 +199,8 @@ impl EditModeCacheState {
     /// Returns false when the index was not a custom layout before the deletion.
     pub fn delete_layout(&mut self, deleted: f64, rule_14: bool) -> bool {
         let presets = self.preset_count();
-        // The manager saves before this call, so one more row existed.
-        let end = presets + self.layouts.len() as i32 + 1;
+        // The manager saves before this call, so one more row was visible.
+        let end = self.slot_count(rule_14) + 1;
         let Some(deleted) = lua_index_to_slot(deleted).filter(|slot| (presets..end).contains(slot))
         else {
             return false;
@@ -409,9 +410,27 @@ impl EditModeCacheState {
     }
 }
 
+/// The stored Character rows without a saved Character row of the same name.
+fn character_rows_not_in(stored: &[LayoutRow], saved: &[EditModeValue]) -> Vec<LayoutRow> {
+    let saved_names: Vec<_> = saved
+        .iter()
+        .filter(|value| value.layout_type() == Some(CHARACTER_LAYOUT_TYPE))
+        .map(|value| value.field("layoutName"))
+        .collect();
+    stored
+        .iter()
+        .filter(|row| is_character_row(row))
+        .filter(|row| !saved_names.contains(&row.value.field("layoutName")))
+        .cloned()
+        .collect()
+}
+
 impl EditModeCacheState {
     /// VERIFIED (item 56e): `activeLayout` of the saved table is not applied.
-    pub fn save_layouts(&mut self, save_info: EditModeValue) {
+    /// UNKNOWN: what the client does with the Character rows that `GetLayouts` hides
+    /// without game rule 14. The caller cannot send them back, so they stay here. The
+    /// slots do not move: OnLayoutAdded and OnLayoutDeleted follow and shift them.
+    pub fn save_layouts(&mut self, save_info: EditModeValue, rule_14: bool) {
         let values = save_info
             .field("layouts")
             .cloned()
@@ -423,16 +442,22 @@ impl EditModeCacheState {
             .collect();
         let previous = std::mem::take(&mut self.layouts);
         let bytes = match_spec_bytes(&previous, &saved);
-        if saved.len() < previous.len() {
-            self.pre_save_rows = previous;
+        let hidden = if rule_14 {
+            Vec::new()
         } else {
-            self.pre_save_rows.clear();
-        }
+            character_rows_not_in(&previous, &saved)
+        };
         self.layouts = saved
             .into_iter()
             .zip(bytes)
             .map(|(value, spec_byte)| LayoutRow { value, spec_byte })
+            .chain(hidden)
             .collect();
+        if self.layouts.len() < previous.len() {
+            self.pre_save_rows = previous;
+        } else {
+            self.pre_save_rows.clear();
+        }
     }
 
     /// Preserve a surviving row occurrence across DeleteLayout: the shipped

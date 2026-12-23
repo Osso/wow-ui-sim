@@ -62,6 +62,12 @@ impl Session {
             .expect("read the layouts")
     }
 
+    /// Like `layouts`, with the Character layouts that game rule 14 publishes.
+    fn all_layouts(&self) -> String {
+        self.run("A_Admin.SetGameRule('CharacterlessLogin', 1)");
+        self.layouts()
+    }
+
     fn grid_spacing(&self) -> f64 {
         self.env
             .eval(
@@ -89,6 +95,24 @@ fn character_file(slots: &str) -> String {
     } else {
         format!("2 {slots}\0")
     }
+}
+
+/// The same file with the Character layout `Hero`.
+fn character_file_with_layout(slots: &str) -> String {
+    let style = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        "0 "
+    } else {
+        ""
+    };
+    let file = character_file(slots);
+    format!("{} 4 Hero {style}0\0", file.trim_end_matches('\0'))
+}
+
+fn preset_count(root: &Path) -> i32 {
+    Session::start(root, EditModeStorage::Off)
+        .env
+        .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
+        .expect("read the preset count")
 }
 
 fn write_wtf(root: &Path, account: &str, character: &str) {
@@ -157,10 +181,7 @@ fn a_session_without_changes_creates_no_file() {
 #[test]
 fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
     let root = tempfile::tempdir().unwrap();
-    let presets: usize = Session::start(root.path(), EditModeStorage::Off)
-        .env
-        .eval::<i32>("return Enum.EditModePresetLayoutsMeta.NumValues")
-        .unwrap() as usize;
+    let presets = preset_count(root.path());
     write_wtf(
         root.path(),
         "2 0 1 A 0 1 B 0\0",
@@ -177,7 +198,32 @@ fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
     let character: serde_json::Value = serde_json::from_slice(&character).unwrap();
     assert_eq!(character["slots"], serde_json::json!([0, -1, -1, -1, -1]));
     let session = Session::start(root.path(), EditModeStorage::ReadWrite);
-    assert_eq!(session.layouts(), format!("B:{}", 1 - presets as i32));
+    assert_eq!(session.layouts(), format!("B:{}", 1 - presets));
+}
+
+#[test]
+fn hidden_character_layouts_and_their_slot_survive_account_saves() {
+    let root = tempfile::tempdir().unwrap();
+    let hero = preset_count(root.path()) + 2;
+    let character = character_file_with_layout(&format!("{hero} -1 -1 -1 -1"));
+    write_wtf(root.path(), "2 0 1 A 0 1 B 0\0", &character);
+    for (change, expected) in [
+        ("", "A,B,Hero:3"),
+        (
+            "SaveNamed('A', 'B', 'New') C_EditMode.OnLayoutAdded(FIRST + 2, false, false)",
+            "A,B,New,Hero:4",
+        ),
+        (
+            "SaveNamed('B', 'New') C_EditMode.OnLayoutDeleted(FIRST)",
+            "B,New,Hero:3",
+        ),
+    ] {
+        let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+        session.run(&format!("FIRST = {FIRST_SAVED} {change}"));
+        session.close();
+        let session = Session::start(root.path(), EditModeStorage::ReadOnly);
+        assert_eq!(session.all_layouts(), expected);
+    }
 }
 
 #[test]
@@ -296,7 +342,9 @@ fn only_a_writing_session_saves_and_only_enabled_storage_reads() {
 #[test]
 fn startup_reconciliation_is_no_change_but_a_later_change_is_saved() {
     let root = tempfile::tempdir().unwrap();
-    write_wtf(root.path(), "2 0 3 Old 0\0", &character_file("0 0 0 0 0"));
+    let hero = preset_count(root.path()) + 1;
+    let character = character_file_with_layout(&format!("{hero} -1 -1 -1 -1"));
+    write_wtf(root.path(), "2 0 3 Old 0\0", &character);
     let start = || {
         let session = Session::start(root.path(), EditModeStorage::ReadWrite);
         session.run(
@@ -318,8 +366,10 @@ fn startup_reconciliation_is_no_change_but_a_later_change_is_saved() {
     assert_no_copies(root.path());
 
     let session = start();
-    session.run("SaveNamed('Reconciled', 'New')");
+    session.run(&format!(
+        "SaveNamed('Reconciled', 'New') C_EditMode.OnLayoutAdded({FIRST_SAVED} + 1, false, false)"
+    ));
     session.close();
     let session = Session::start(root.path(), EditModeStorage::ReadOnly);
-    assert!(session.layouts().starts_with("Reconciled,New:"));
+    assert_eq!(session.all_layouts(), "Reconciled,New,Hero:3");
 }
