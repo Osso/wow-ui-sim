@@ -8,6 +8,7 @@ mod quest_actions;
 mod quest_log;
 mod quest_rewards;
 mod quest_timers;
+pub(crate) mod roster_events;
 mod social_quest;
 mod world_trade;
 
