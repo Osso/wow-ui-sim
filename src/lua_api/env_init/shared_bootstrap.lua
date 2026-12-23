@@ -1003,11 +1003,12 @@ local function installSecureHookWrapper(object, key, hookId)
   end
   __wow_hooksecurefunc_wrapper_ids[wrapper] = hookId
   -- A hook keeps the tag of the key that it replaces; this store is secure and
-  -- would clear it.
-  local secure, source = issecurevariable(object, key)
-  object[key] = wrapper
+  -- would clear it. A named view stores into its frame, which holds the tags.
+  local target = __wow_named_forbidden_views[object] or object
+  local secure, source = issecurevariable(target, key)
+  target[key] = wrapper
   if not secure then
-    __sim_mark_slot_taint(object, key, source)
+    __sim_mark_slot_taint(target, key, source)
   end
 end
 

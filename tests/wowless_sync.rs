@@ -709,6 +709,23 @@ mod forbidden_view_regressions {
             "#)
             .unwrap();
     }
+
+    #[test]
+    fn hook_on_a_named_view_keeps_the_frame_tag() {
+        forbidden_checkout()
+            .exec(
+                r#"
+                local view = SyncForbiddenCheckout
+                local function install() view.Hooked = function() end end
+                debug.setobjecttaint(install, 'ViewWriter')
+                install()
+                hooksecurefunc(view, 'Hooked', function() end)
+                local secure, source = issecurevariable(view:GetObjectTable(), 'Hooked')
+                assert(not secure and source == 'ViewWriter', 'hook lost the frame tag')
+            "#,
+            )
+            .unwrap();
+    }
 }
 
 #[cfg(any(
