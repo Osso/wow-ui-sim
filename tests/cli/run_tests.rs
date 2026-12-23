@@ -85,11 +85,13 @@ fn copy_current_cvars(data: &Path) {
     std::fs::write(storage.join("cvars.json"), bytes).expect("copy current CVars byte-for-byte");
 }
 
-/// Prints one line: the bundled addons ran and are usable, the old addon did not run.
+/// Prints one line: the bundled addons ran and are usable, the old addon did not
+/// run, and no addon tainted a global that Blizzard code reads.
 const BUNDLED_ADDONS_PROBE: &str = r#"
 print('BUNDLED', C_AddOns.IsAddOnLoaded('Admin'), C_AddOns.IsAddOnLoaded('SimCommands'),
     SlashCmdList.ADMIN ~= nil, SimCommands ~= nil and SimCommands:IsShown(),
-    C_AddOns.IsAddOnLoaded('OutOfDateFixture'), OutOfDateFixtureRan)
+    C_AddOns.IsAddOnLoaded('OutOfDateFixture'), OutOfDateFixtureRan,
+    (issecurevariable('SlashCmdList')))
 "#;
 
 fn write_out_of_date_addon(addons: &Path) {
@@ -132,7 +134,7 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
     .expect("run bounded default start");
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
-        stdout.contains("BUNDLED\ttrue\ttrue\ttrue\ttrue\tfalse\tnil\n"),
+        stdout.contains("BUNDLED\ttrue\ttrue\ttrue\ttrue\tfalse\tnil\ttrue\n"),
         "{stdout}"
     );
     assert!(output.status.success(), "lua-errors is not empty: {stdout}");

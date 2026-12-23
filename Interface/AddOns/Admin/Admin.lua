@@ -20,8 +20,6 @@ local function Err(msg)
     print("[Admin] |cffff4444Error:|r " .. msg)
 end
 
-SlashCmdList = SlashCmdList or {}
-
 local function NormalizeTrackedRecipeBucket(bucket)
     local cleaned = {}
     local seen = {}
