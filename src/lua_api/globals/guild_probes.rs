@@ -259,7 +259,9 @@ fn can_view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetNumGuildMembers()` — retail returns (total, online, onlineAndMobile).
+/// `GetNumGuildMembers()` returns (total, online). VERIFIED on Retail and
+/// Forever (clean-room 98), INFERRED on PTR. The classic clients keep a third
+/// online-and-mobile count; their native return count is UNKNOWN.
 fn get_num_guild_members(state: &mut LuaState) -> LuaResult<u32> {
     let (total, online) = {
         let sim = borrow_state(state)?;
@@ -274,6 +276,13 @@ fn get_num_guild_members(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(total));
     state.push(Val::Num(online));
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        return Ok(2);
+    }
     state.push(Val::Num(0.0));
     Ok(3)
 }
@@ -429,10 +438,18 @@ fn push_roster_row_values(state: &mut LuaState, row: &RosterRow) {
     state.push(Val::Num(row.level)); // 4: level
     state.push(class_label); // 5: class
     state.push(empty); // 6: zone
-    state.push(empty); // 7: note
-    state.push(empty); // 8: officernote
+    let note = create_string(state, &row.note);
+    let officer_note = create_string(state, &row.officer_note);
+    state.push(note); // 7: note
+    state.push(officer_note); // 8: officernote
     state.push(Val::Bool(row.online)); // 9: online
-    state.push(Val::Num(0.0)); // 10: status
+    // Wrath status is the AFK or DND text; empty shows "Online" (FriendsFrame.lua).
+    let status = if cfg!(feature = "client-wrath") {
+        empty
+    } else {
+        Val::Num(0.0)
+    };
+    state.push(status); // 10: status
     state.push(class_file); // 11: classFileName
     state.push(Val::Num(0.0)); // 12: achievementPoints
     state.push(Val::Num(0.0)); // 13: achievementRank
@@ -461,6 +478,8 @@ struct RosterRow {
     level: f64,
     class_label: &'static str,
     class_file: &'static str,
+    note: String,
+    officer_note: String,
     online: bool,
     guid: Option<String>,
 }
@@ -474,7 +493,11 @@ fn build_roster_row(st: &crate::lua_api::state::SimState, zero_based: usize) -> 
         .map(|r| r.name.clone())
         .unwrap_or_else(|| "Member".into());
     let (class_label, class_file) = player_class_info(st.player.class_index);
+    let notes = st.world.guild_member_notes.get(&member.name).cloned();
+    let notes = notes.unwrap_or_default();
     Some(RosterRow {
+        note: notes.public,
+        officer_note: notes.officer,
         name: member.name.clone(),
         rank_name,
         rank_index: member.rank_index as f64 - 1.0,
@@ -570,8 +593,16 @@ fn register_guild_permission_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
     LuaApiMut::register_function(lua, "CanGuildRemove", can_guild_remove)?;
     LuaApiMut::register_function(lua, "CanEditPublicNote", can_edit_public_note)?;
     LuaApiMut::register_function(lua, "CanEditMOTD", can_edit_motd)?;
-    // Retail Blizzard_Calendar.lua:2215 and 4181 consume this legacy global.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    // Retail Blizzard_Calendar.lua:2215 and 4181 and the Classic and Wrath
+    // Blizzard_Calendar.lua consume this legacy global.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+            | crate::client_profile::ClientProfile::Wrath
+    ) {
         LuaApiMut::register_function(
             lua,
             "CanEditGuildEvent",

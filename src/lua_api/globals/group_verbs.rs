@@ -19,7 +19,6 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_api::parse_party_index;
@@ -32,10 +31,7 @@ const DEFAULT_INVITE_HEALTH: i32 = 100_000;
 const DEFAULT_INVITE_POWER: i32 = 10_000;
 
 pub(crate) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
+    borrow_state_mut(state)?.events.push_unique(name);
     Ok(())
 }
 
@@ -103,10 +99,15 @@ fn decline_group(_state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     let mut st = borrow_state_mut(state)?;
     st.party_members.clear();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     st.raid_assignments.clear();
     st.player_raid_subgroup = None;
     st.party_group_active = false;
+    st.party_is_raid = None;
     st.party_leader_index = None;
     st.is_party_lfg = false;
     st.party_lfg_slot = None;
@@ -115,11 +116,10 @@ pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
         st.party_lfg_observations = Default::default();
     }
     st.everyone_assistant = false;
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
+    st.party_assistants.clear();
     #[cfg(feature = "retail-12-0-7")]
-    {
-        st.party_assistants.clear();
-        st.party_assistant_exclusions.clear();
-    }
+    st.party_assistant_exclusions.clear();
     Ok(())
 }
 

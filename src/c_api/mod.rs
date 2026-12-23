@@ -32,6 +32,7 @@ pub mod c_lore_text;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
+pub(crate) mod c_reforge;
 #[cfg(feature = "client-wowforever")]
 pub mod c_skill_info;
 pub(crate) mod c_tooltip_comparison;
@@ -95,6 +96,7 @@ pub(crate) mod c_tooltip_info_totem;
 pub(crate) mod c_tooltip_info_weekly;
 pub mod chr_select_screen_data;
 pub(crate) mod class_catalog;
+pub(crate) mod classic_bag_slots;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
@@ -294,7 +296,7 @@ pub(crate) mod c_expansion_trial;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-ptr"))]
 pub(crate) mod c_friend_list_edit;
 pub(crate) mod c_game_rules;
 mod c_garrison_currency;
@@ -557,7 +559,8 @@ pub(crate) mod c_tooltip_info_spell_mount;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "client-wrath"
 ))]
 pub(crate) mod c_trade_info;
 pub(crate) mod c_trade_skill_cooldown;
@@ -577,7 +580,11 @@ pub(crate) mod mists_r88ai;
 pub(crate) mod mists_reputation_list;
 pub(crate) mod reputation_admin;
 pub mod reputation_model;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 pub(crate) mod secure_transfer;
 #[cfg(modern_retail_api)]
 pub mod spell_reagent_inventory;
@@ -733,10 +740,13 @@ pub mod item_spell;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub mod merchant_repair;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -759,6 +769,26 @@ pub use c_ping_texture_kits::{PingDefaultOption, PingDefaultOptions};
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 mod c_cvar_readiness;
 pub mod c_loss_of_control;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod classic_class_trainer;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod classic_professions;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod classic_talents;
 mod combat_audio_enabled;
 pub(crate) mod combat_audio_spec_setting_enum;
 #[cfg(not(feature = "client-wrath"))]

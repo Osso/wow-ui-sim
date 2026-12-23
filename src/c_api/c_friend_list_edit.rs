@@ -1,4 +1,4 @@
-//! Retail 12.1.5 / Forever 1.60.1 FriendListDocumentation.lua friend and
+//! Retail, Forever, Mists, Era and Anniversary FriendListDocumentation.lua friend and
 //! ignore list edits over `SimState.social_friends` / `social_ignores`.
 //!
 //! INFERRED R88g9 (native evidence pending): the server accepts each request
@@ -72,13 +72,13 @@ fn index_argument(state: &mut LuaState, index: i32) -> LuaResult<Option<usize>> 
     Ok(usize::try_from(number - 1).ok())
 }
 
-fn friend_position(sim: &SimState, name: &str) -> Option<usize> {
+pub(crate) fn friend_position(sim: &SimState, name: &str) -> Option<usize> {
     sim.social_friends
         .iter()
         .position(|friend| friend.name.eq_ignore_ascii_case(name))
 }
 
-fn friend_name_at(sim: &SimState, slot: Option<usize>) -> Option<String> {
+pub(crate) fn friend_name_at(sim: &SimState, slot: Option<usize>) -> Option<String> {
     friends_in_display_order(&sim.social_friends)
         .get(slot?)
         .map(|friend| friend.name.clone())
@@ -96,14 +96,14 @@ fn offline_friend(name: String, note: String) -> SocialFriend {
     }
 }
 
-fn insert_friend(sim: &mut SimState, name: String, note: String) {
+pub(crate) fn insert_friend(sim: &mut SimState, name: String, note: String) {
     if friend_position(sim, &name).is_none() {
         sim.social_friends.push(offline_friend(name, note));
         sim.events.push_simple("FRIENDLIST_UPDATE");
     }
 }
 
-fn delete_friend(sim: &mut SimState, name: &str) -> bool {
+pub(crate) fn delete_friend(sim: &mut SimState, name: &str) -> bool {
     let Some(position) = friend_position(sim, name) else {
         return false;
     };
@@ -152,12 +152,17 @@ fn set_friend_notes_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let slot = index_argument(state, 1)?;
     let note = string_argument(state, 2)?.unwrap_or_default();
     let mut sim = borrow_state_mut(state)?;
-    let position = friend_name_at(&sim, slot).and_then(|name| friend_position(&sim, &name));
-    if let Some(position) = position {
+    if let Some(name) = friend_name_at(&sim, slot) {
+        set_friend_note(&mut sim, &name, note);
+    }
+    Ok(0)
+}
+
+pub(crate) fn set_friend_note(sim: &mut SimState, name: &str, note: String) {
+    if let Some(position) = friend_position(sim, name) {
         sim.social_friends[position].note = note;
         sim.events.push_simple("FRIENDLIST_UPDATE");
     }
-    Ok(0)
 }
 
 fn get_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
@@ -180,13 +185,13 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn ignore_position(sim: &SimState, name: &str) -> Option<usize> {
+pub(crate) fn ignore_position(sim: &SimState, name: &str) -> Option<usize> {
     sim.social_ignores
         .iter()
         .position(|ignored| ignored.eq_ignore_ascii_case(name))
 }
 
-fn insert_ignore(sim: &mut SimState, name: String) -> bool {
+pub(crate) fn insert_ignore(sim: &mut SimState, name: String) -> bool {
     if ignore_position(sim, &name).is_some() {
         return false;
     }
@@ -195,7 +200,7 @@ fn insert_ignore(sim: &mut SimState, name: String) -> bool {
     true
 }
 
-fn delete_ignore(sim: &mut SimState, slot: Option<usize>) -> bool {
+pub(crate) fn delete_ignore(sim: &mut SimState, slot: Option<usize>) -> bool {
     let Some(slot) = slot.filter(|slot| *slot < sim.social_ignores.len()) else {
         return false;
     };

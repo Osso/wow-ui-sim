@@ -3,8 +3,8 @@
 use crate::common::blizzard_addon_harness::{
     load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
 };
+use crate::common::event_log;
 use crate::common::panel_fixtures::{blizzard_ui_dir, load_panel_addons};
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{ArchaeologyArtifact, ArchaeologyRace, SelectedArtifact};
 use wow_ui_sim::startup::settle_headless_startup;
@@ -23,8 +23,14 @@ fn archaeology_solve_button_click_solves_selected_artifact() {
     env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
+    event_log::install(&env);
     click_solve_button(&env);
 
+    assert_artifact_progress_cleared(&env);
+    assert_completion_event_delivered(&env);
+}
+
+fn assert_artifact_progress_cleared(env: &WowLuaEnv) {
     let state = env.state();
     let sim = state.borrow();
     let selected = sim
@@ -40,7 +46,6 @@ fn archaeology_solve_button_click_solves_selected_artifact() {
         selected.adjust_progress, 0,
         "`SolveArtifact` must clear adjusted progress after the SOLVE button click"
     );
-    assert_completion_event_was_queued(&sim.events);
 }
 
 fn seed_solvable_artifact(env: &WowLuaEnv) {
@@ -82,14 +87,16 @@ fn click_solve_button(env: &WowLuaEnv) {
     .expect("artifact-page SOLVE button click must run cleanly");
 }
 
-fn assert_completion_event_was_queued(events: &wow_ui_sim::event::EventQueue) {
-    let event = events
-        .pending()
+fn assert_completion_event_delivered(env: &WowLuaEnv) {
+    env.process_timers().expect("deliver the solve reply");
+    let delivered = event_log::take(env);
+    let completions: Vec<_> = delivered
         .iter()
-        .find(|event| event.name == "RESEARCH_ARTIFACT_COMPLETE")
-        .expect("SOLVE button click must queue RESEARCH_ARTIFACT_COMPLETE");
-    assert!(
-        matches!(&event.args[0], EventArg::String(name) if name == ARTIFACT_NAME),
-        "RESEARCH_ARTIFACT_COMPLETE must carry the solved artifact name"
+        .filter(|line| line.starts_with("RESEARCH_ARTIFACT_COMPLETE|"))
+        .collect();
+    assert_eq!(
+        completions,
+        [&format!("RESEARCH_ARTIFACT_COMPLETE|{ARTIFACT_NAME}")],
+        "SOLVE button click must deliver the solved artifact name once"
     );
 }

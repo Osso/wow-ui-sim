@@ -1,7 +1,14 @@
 mod c_container;
 mod c_currency;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod classic_item_catalog;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) use c_currency::build_currency_link;
+#[cfg(feature = "client-wrath")]
+pub(crate) use c_currency::coin_text;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;
 pub(crate) use c_currency::{read_backpack_currency_entry, read_currency_list_entry};
@@ -22,6 +29,7 @@ mod item_drop_on_unit;
 mod item_effects;
 pub mod item_equip;
 mod item_gem;
+pub(crate) use item_gem::lookup_gem;
 mod item_guid;
 mod item_pickup;
 pub mod item_range;
@@ -52,13 +60,17 @@ pub(crate) use c_container::{
     c_container_get_container_item_cooldown, c_container_get_item_durability,
     c_container_get_item_id, c_container_get_item_link, c_container_get_num_slots,
 };
+#[cfg(feature = "client-wrath")]
+pub(crate) use c_container::{
+    c_container_id_to_inventory_id, container_bag_item, container_item_link, container_item_look,
+    is_container_slot_locked,
+};
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_item::item_id_by_name;
 pub(crate) use c_item::location_item;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use c_item::{
     c_item_get_item_id, c_item_is_consumable_item, c_item_is_equippable_item,
@@ -82,6 +94,8 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     super::item_set_bonuses::register(state)?;
     c_container::register_c_item_upgrade(state)?;
     super::item_upgrade_eligibility::register(state)?;
+    super::c_reforge::register(state)?;
+    cursor_slot_compatibility::register_classic(state)?;
     c_container::register_c_container(state)?;
     c_currency::register_c_currency_info(state)?;
     c_equipment_set::register_c_equipment_set(state)?;

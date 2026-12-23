@@ -225,7 +225,7 @@ fn get_craft_reagent_item_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_craft_recipe_link(state: &mut LuaState) -> LuaResult<u32> {
     let craft_index = i32::from_stack(state, 1)?;
-    let link = legacy_craft_recipe(craft_index).map(legacy_recipe_link);
+    let link = legacy_craft_recipe(craft_index).map(profession_data::recipe_chat_link);
     match link {
         Some(link) => {
             let link = create_string(state, &link);
@@ -324,11 +324,4 @@ fn reagent_icon(icon: Option<u32>) -> u32 {
 
 fn reagent_quantity(reagent: Option<&profession_data::ReagentSlot>) -> i32 {
     reagent.map(|reagent| reagent.quantity).unwrap_or(0)
-}
-
-fn legacy_recipe_link(recipe: &profession_data::RecipeEntry) -> String {
-    format!(
-        "|cff71d5ff|Henchant:{}|h[{}]|h|r",
-        recipe.recipe_id, recipe.name
-    )
 }

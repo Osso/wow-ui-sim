@@ -5,6 +5,8 @@ mod prefork_full_ui_preload;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 const GUILD_NEWS_CONSUMER_SCRIPT: &str = r#"
     A_Admin.SetManualClock(10)
     local news = CommunitiesFrame.GuildDetailsFrame.News
@@ -48,16 +50,6 @@ fn open_guild_info(env: &WowLuaEnv) {
 fn close_communities(env: &WowLuaEnv) {
     env.exec("ToggleCommunitiesFrame()")
         .expect("the Communities panel should close through its toggle path");
-}
-
-fn queued_roster_updates(env: &WowLuaEnv) -> usize {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .filter(|event| event.name == "GUILD_ROSTER_UPDATE")
-        .count()
 }
 
 fn open_guild_perks(env: &WowLuaEnv) {
@@ -303,14 +295,15 @@ fn retail_guild_roster_uses_member_snapshot_columns() {
 fn communities_guild_info_open_throttles_roster_request() {
     let env = load_communities();
     env.exec("A_Admin.SetManualClock(10)").unwrap();
-    let before = queued_roster_updates(&env);
+    env.process_timers().unwrap();
+    event_log::install(&env);
     open_guild_info(&env);
     close_communities(&env);
     open_guild_info(&env);
     env.exec("A_Admin.AdvanceTime(10)").unwrap();
     close_communities(&env);
     open_guild_info(&env);
-    assert_eq!(queued_roster_updates(&env) - before, 2);
+    assert_eq!(event_log::count_after_pass(&env, "GUILD_ROSTER_UPDATE"), 2);
 }
 
 #[test]

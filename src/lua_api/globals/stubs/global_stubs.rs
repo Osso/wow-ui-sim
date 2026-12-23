@@ -4,9 +4,7 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 
 use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
-use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 
 use super::{
     is_nil_global, set_global_fn, stub_false, stub_nil, stub_repair_all_cost, stub_true, stub_zero,
@@ -253,11 +251,10 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     // GetRestrictedAccountData is SimState-backed in real/xp_honor_rest.rs.
     ("GetClassicExpansionLevel", stub_current_expansion_level),
     ("ClassicExpansionAtLeast", stub_classic_expansion_at_least),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
     #[cfg(not(feature = "client-retail"))]
-    ("GetServerExpansionLevel", stub_current_expansion_level),
+    ("GetServerExpansionLevel", stub_server_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
     ("GetRepairAllCost", stub_repair_all_cost),
     // Transmog wardrobe needs `IsUnitModelReadyForUI("player")` to return
@@ -275,13 +272,21 @@ fn stub_current_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
     Ok(1)
 }
 
+/// The server runs the expansion of the client, so that ReputationFrame.lua sees an
+/// owned current expansion. Forever keeps its earlier compatibility value.
+#[cfg(not(feature = "client-retail"))]
+fn stub_server_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let level = crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL;
+    state.push(rilua::Val::Num(f64::from(level)));
+    Ok(1)
+}
+
 fn stub_classic_expansion_at_least(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let level = f64::from_stack(state, 1).unwrap_or(0.0);
     state.push(rilua::Val::Bool(CLASSIC_EXPANSION_LEVEL >= level));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn classic_expansion_at_most(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let level = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let rilua::Val::Num(level) = level else {

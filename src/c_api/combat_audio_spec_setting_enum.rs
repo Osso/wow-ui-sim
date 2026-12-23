@@ -1,9 +1,9 @@
 //! Cached profile data for `Enum.CombatAudioAlertSpecSetting`.
 //!
-//! Retail 12.1.5.70783, PTR 12.1.7.70493, Forever 1.60.1.70707, and
-//! Era/Anniversary 1.15.9.70003 document the same nine members in
-//! `CombatAudioAlertSharedDocumentation.lua`. Mists uses its existing native
-//! publisher. Wrath has no cached declaration and stays unpublished.
+//! Retail 12.1.5.70783, PTR 12.1.7.70493 and Forever 1.60.1.70707 document the
+//! same nine members in `CombatAudioAlertSharedDocumentation.lua`. Mists, Era and
+//! Anniversary take the enum from their generated tables. Wrath has no cached
+//! declaration and stays unpublished.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_table, table_set};
@@ -29,11 +29,11 @@ const NUM_VALUES: i32 = 9;
 fn publishes_cached_enum_for_active_profile() -> bool {
     match ACTIVE {
         ClientProfile::Retail => cfg!(feature = "client-retail"),
-        ClientProfile::Ptr
-        | ClientProfile::WowForever
+        ClientProfile::Ptr | ClientProfile::WowForever => true,
+        ClientProfile::Wrath
+        | ClientProfile::Mists
         | ClientProfile::Era
-        | ClientProfile::Anniversary => true,
-        ClientProfile::Wrath | ClientProfile::Mists => false,
+        | ClientProfile::Anniversary => false,
     }
 }
 

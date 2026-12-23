@@ -354,10 +354,7 @@ fn supply_guild_bank_permissions(
     permissions: GuildBankRankPermissions,
     can_repair: bool,
 ) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        sim.guild_bank_withdraw_money_remaining = permissions.money_per_day;
-    }
+    sim.guild_bank_withdraw_money_remaining = permissions.money_per_day;
     sim.world.guild_selected_rank = rank;
     sim.guild_bank_can_repair = can_repair;
     sim.world

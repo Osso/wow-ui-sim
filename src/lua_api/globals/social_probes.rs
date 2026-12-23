@@ -51,6 +51,11 @@ fn get_title_name(state: &mut LuaState) -> LuaResult<u32> {
         Some(name) => {
             let val = create_string(state, &name);
             state.push(val);
+            if cfg!(feature = "client-wrath") {
+                // PaperDollFrame.lua:2608 passes every return to strtrim, whose second
+                // argument is the set of letters to remove.
+                return Ok(1);
+            }
             state.push(Val::Bool(true));
         }
         None => {
@@ -74,7 +79,12 @@ fn is_title_known(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         title_known(&sim, index)
     };
-    state.push(Val::Bool(known));
+    // Wrath PaperDollFrame.lua:2605 compares the result with 0.
+    state.push(if cfg!(feature = "client-wrath") {
+        Val::Num(f64::from(u8::from(known)))
+    } else {
+        Val::Bool(known)
+    });
     Ok(1)
 }
 

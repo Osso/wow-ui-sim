@@ -468,6 +468,18 @@ fn threat_warning_enabled_by_default() -> bool {
     ))
 }
 
+/// Server, client display and account expansion. Forever keeps a compatibility value.
+fn client_expansion_level() -> f64 {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => 11.0,
+        ClientProfile::WowForever => 10.0,
+        ClientProfile::Mists => 4.0,
+        ClientProfile::Wrath => 2.0,
+        ClientProfile::Era | ClientProfile::Anniversary => 0.0,
+    }
+}
+
 const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
             local detailedStatus = select(2, UnitDetailedThreatSituation("player", "target"))
             return UnitTrialBankedLevels("player"),
@@ -489,10 +501,11 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
     let result: (f64, f64, f64, f64, f64, f64, bool, bool, f64, f64, f64) =
         env.eval(STARTUP_EXPANSION_AND_THREAT_PROBE).unwrap();
     assert_eq!(result.0, 0.0);
-    let (display, cap) = if cfg!(feature = "client-retail") {
-        (11.0, 90.0)
+    let display = client_expansion_level();
+    let cap = if cfg!(feature = "client-retail") {
+        90.0
     } else {
-        (10.0, 80.0)
+        80.0
     };
     assert_eq!(result.1, display);
     assert_eq!(result.2, display);

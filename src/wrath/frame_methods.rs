@@ -13,14 +13,11 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(feature = "client-wrath")]
+    super::backdrop::register(state, mt)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_backdrop_color_stubs(state, mt)?;
     table_set_rust_fn_static(state, mt, "IgnoreDepth", ignore_depth)?;
-    table_set_rust_fn_static(state, mt, "SetBackdropColor", set_backdrop_color)?;
-    table_set_rust_fn_static(
-        state,
-        mt,
-        "SetBackdropBorderColor",
-        set_backdrop_border_color,
-    )?;
     table_set_rust_fn_static(
         state,
         mt,
@@ -38,14 +35,27 @@ fn ignore_depth(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Wrath had `SetBackdropBorderColor` directly on Frame; retail moved it to
-/// `BackdropTemplateMixin`. No-op stub — real backdrop rendering is out of scope.
+/// The later Classic clients moved backdrops to `BackdropTemplateMixin`. Addons
+/// written for Wrath still call these on a plain frame.
+#[cfg(not(feature = "client-wrath"))]
+fn register_backdrop_color_stubs(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, mt, "SetBackdropColor", set_backdrop_color)?;
+    table_set_rust_fn_static(
+        state,
+        mt,
+        "SetBackdropBorderColor",
+        set_backdrop_border_color,
+    )
+}
+
+/// No-op stub.
+#[cfg(not(feature = "client-wrath"))]
 fn set_backdrop_border_color(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Wrath had `SetBackdropColor` directly on Frame; same migration as the
-/// border-color counterpart. No-op stub.
+/// No-op stub.
+#[cfg(not(feature = "client-wrath"))]
 fn set_backdrop_color(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }

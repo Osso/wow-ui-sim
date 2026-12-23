@@ -57,6 +57,8 @@ fn mists_auction_house_supports_browse_bid_post_and_cancel() {
             A_Admin.ClearAuctionBids()
             A_Admin.ClearOwnedAuctions()
             A_Admin.ClearBags()
+            -- Bids and deposits are paid from the character's money.
+            A_Admin.SetMoney(100000)
 
             A_Admin.AddAuctionBrowseResult(6948, 1, 2500, 1, false, 7001)
             A_Admin.AddBagItem(0, 1, 6948, 1)
@@ -91,9 +93,13 @@ fn mists_auction_house_supports_browse_bid_post_and_cancel() {
                 error("browse buyout=" .. tostring(buyoutPrice))
             end
 
+            -- A buyout ends the listing and mails the item; it leaves no bid.
             PlaceAuctionBid("list", 1, buyoutPrice)
-            if C_AuctionHouse.GetNumBids() ~= 1 then
-                error("bid count=" .. tostring(C_AuctionHouse.GetNumBids()))
+            if GetNumAuctionItems("list") ~= 0 or GetNumAuctionItems("bidder") ~= 0 then
+                error("buyout left a listing or a bid")
+            end
+            if GetMoney() ~= 97500 or GetInboxNumItems() ~= 1 then
+                error("buyout money/mail=" .. GetMoney() .. "/" .. GetInboxNumItems())
             end
 
             PickupContainerItem(0, 1)
@@ -116,11 +122,11 @@ fn mists_auction_house_supports_browse_bid_post_and_cancel() {
             if not canCancel then
                 error("posted auction cannot cancel")
             end
+            -- A cancelled auction leaves the list and its item returns by mail.
+            -- (saleStatus 1 means sold: Blizzard_AuctionUI.lua owner rows.)
             CancelAuction(1)
-            local _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, saleStatus =
-                GetAuctionItemInfo("owner", 1)
-            if saleStatus ~= 1 then
-                error("cancel saleStatus=" .. tostring(saleStatus))
+            if GetNumAuctionItems("owner") ~= 0 or GetInboxNumItems() ~= 2 then
+                error("cancel rows/mail=" .. GetNumAuctionItems("owner") .. "/" .. GetInboxNumItems())
             end
             "#,
     );

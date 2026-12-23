@@ -2,17 +2,16 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
 fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+    event_log::count_after_pass(env, name) > 0
 }
 
 // ── GuildInvite ───────────────────────────────────────────────────────────────
@@ -33,7 +32,8 @@ fn guild_invite_appends_member_at_lowest_rank_and_fires_roster() {
         "rank index must be at least 1 (Guild Master)"
     );
     drop(st);
-    assert!(fired(&env, "GUILD_ROSTER_UPDATE"));
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["GUILD_ROSTER_UPDATE|false"]);
 }
 
 #[test]
@@ -148,7 +148,8 @@ fn guild_set_motd_writes_world_field_and_fires_motd() {
     let st = env.state().borrow();
     assert_eq!(st.world.guild_motd, "Weekly raid Tuesday!");
     drop(st);
-    assert!(fired(&env, "GUILD_MOTD"));
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["GUILD_MOTD|Weekly raid Tuesday!"]);
 }
 
 #[test]
@@ -195,15 +196,7 @@ fn c_guild_info_guild_roster_drops_repeated_requests_until_ten_seconds() {
         "#,
     )
     .unwrap();
-    let roster_events = env
-        .state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .filter(|event| event.name == "GUILD_ROSTER_UPDATE")
-        .count();
-    assert_eq!(roster_events, 2);
+    assert_eq!(event_log::count_after_pass(&env, "GUILD_ROSTER_UPDATE"), 2);
 }
 
 #[test]

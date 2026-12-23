@@ -303,6 +303,8 @@ pub struct FontStringXml {
     pub color: Option<ColorXml>,
     #[serde(rename = "Shadow")]
     pub shadow: Option<ShadowXml>,
+    #[serde(rename = "Animations")]
+    pub animations: Option<AnimationsXml>,
     #[serde(rename = "Scripts")]
     pub scripts: Option<ScriptsXml>,
     #[serde(rename = "KeyValues")]

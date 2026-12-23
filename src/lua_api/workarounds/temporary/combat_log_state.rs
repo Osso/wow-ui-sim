@@ -378,6 +378,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let model_combat_log_history = matches!(ACTIVE, Retail | WowForever | Mists);
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
+    // Mists answers an empty history from the model.
     let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
     let legacy_object_match = !model_combat_log_history;
     let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr | Mists);

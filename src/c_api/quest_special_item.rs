@@ -190,7 +190,7 @@ fn quest_record_data_callback(
     if mode != CALLBACK_MODE_READY || !success {
         return;
     }
-    queue_quest_log_update(sim);
+    sim.events.push_unique("QUEST_LOG_UPDATE");
     if sim
         .quest_log_entries
         .quest_special_item_inputs
@@ -199,18 +199,6 @@ fn quest_record_data_callback(
     {
         queue_quest_autocomplete(sim, quest_id);
     }
-}
-
-fn queue_quest_log_update(sim: &mut SimState) {
-    if sim
-        .events
-        .pending()
-        .iter()
-        .any(|event| event.name == "QUEST_LOG_UPDATE")
-    {
-        return;
-    }
-    sim.events.push_simple("QUEST_LOG_UPDATE");
 }
 
 fn queue_quest_autocomplete(sim: &mut SimState, quest_id: i32) {

@@ -161,10 +161,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetAvailableLocaleInfo",
         get_available_locale_info,
     )?;
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             state.global,

@@ -43,11 +43,11 @@ pub(crate) fn matching_count(sim: &SimState, reagent_id: i32) -> i64 {
 
 fn admitted_root(bag: i32, mask: u32) -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    // INFERRED applicability; Forever's existing Enum.BagIndex bank tabs end at23.
-    let last_bank = if ACTIVE == ClientProfile::WowForever {
-        23
-    } else {
-        16
+    // The last bank index of `Enum.BagIndex` of the client. INFERRED applicability.
+    let last_bank = match ACTIVE {
+        ClientProfile::WowForever => 23,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => 17,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Wrath => 16,
     };
     (0..=5).contains(&bag) || (mask & 32 != 0 && (6..=last_bank).contains(&bag))
 }

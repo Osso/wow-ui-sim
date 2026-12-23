@@ -11,7 +11,7 @@
 //! - `DeclineResurrect()`     — clear `pending_resurrect` silently.
 //! - `RetrieveCorpse()`       — when `corpse_available`, clear the flag,
 //!                                revive the player, fire `PLAYER_ALIVE`
-//!                                + `CORPSE_IN_RANGE` (false-edge).
+//!                                + `CORPSE_OUT_OF_RANGE`.
 //! - `ResurrectGetOfferer()`  — return `pending_resurrect` or nil.
 //!
 //! Admin tests seed the pending slots directly on SimState and push the
@@ -99,7 +99,8 @@ fn decline_resurrect(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `RetrieveCorpse()` — when a corpse is available, clear the flag,
-/// revive the player, fire `PLAYER_ALIVE` + `CORPSE_IN_RANGE` (false).
+/// revive the player, fire `PLAYER_ALIVE` + `CORPSE_OUT_OF_RANGE`, whose
+/// handler hides the recover-corpse popup.
 fn retrieve_corpse(state: &mut LuaState) -> LuaResult<u32> {
     let retrieved = {
         let mut st = borrow_state_mut(state)?;
@@ -113,7 +114,7 @@ fn retrieve_corpse(state: &mut LuaState) -> LuaResult<u32> {
     };
     if let Some(was_ghost) = retrieved {
         push_revival_event(state, was_ghost)?;
-        push_event(state, "CORPSE_IN_RANGE")?;
+        push_event(state, "CORPSE_OUT_OF_RANGE")?;
     }
     Ok(0)
 }

@@ -11,11 +11,3 @@ if type(C_Housing) == "table" and rawget(C_Housing, "GetPlayerOwnedHouses") == n
     end
 end
 "#;
-
-pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE == ClientProfile::Ptr {
-        lua.exec(OWNED_HOUSE_REQUESTS_LUA)?;
-    }
-    Ok(())
-}

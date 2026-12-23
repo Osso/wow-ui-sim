@@ -4,7 +4,8 @@ pub use super::auction_house::{
     AuctionBrowseResult, AuctionItemClassFilter, AuctionReplicateItem, AuctionRowInfo,
     AuctionSellQuote, AuctionSellQuoteKind, AuctionSortSpec, BidAuction, BrowseQuery,
     CommodityPurchaseQuote, CommoditySearchResultInfo, CommoditySearchResults, ItemSearchKey,
-    ItemSearchResultInfo, ItemSearchResults, OwnedAuction,
+    ItemSearchResultInfo, ItemSearchResults, LegacyAuctionCategory, LegacyAuctionQuery,
+    LegacyAuctionSort, LegacyAuctionState, OwnedAuction,
 };
 pub use sim_inventory::{AppliedTransmog, BagItem};
 
@@ -818,6 +819,10 @@ pub enum LootSlot {
     Currency {
         currency_id: i32,
         quantity: i32,
+    },
+    /// Money on the corpse, in copper (Wrath loot window).
+    Coin {
+        copper: u64,
     },
 }
 

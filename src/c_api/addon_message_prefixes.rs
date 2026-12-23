@@ -23,6 +23,10 @@ pub(crate) struct AddonMessagePrefixes {
 }
 
 impl AddonMessagePrefixes {
+    pub(crate) fn is_registered(&self, prefix: &[u8]) -> bool {
+        self.prefixes.iter().any(|known| known == prefix)
+    }
+
     fn register(&mut self, prefix: Vec<u8>) -> u32 {
         if prefix.is_empty() || prefix.len() > PREFIX_BYTE_LIMIT {
             return INVALID_PREFIX;
@@ -92,8 +96,7 @@ fn is_prefix_registered(state: &mut LuaState) -> LuaResult<u32> {
     let prefix = read_prefix(state)?;
     let registered = borrow_state(state)?
         .addon_message_prefixes
-        .prefixes
-        .contains(&prefix);
+        .is_registered(&prefix);
     state.push(Val::Bool(registered));
     Ok(1)
 }

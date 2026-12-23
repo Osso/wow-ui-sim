@@ -3,17 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
-fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
-}
+use crate::common::event_log;
 
-fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
 // ── InitiateTrade ─────────────────────────────────────────────────────────────
@@ -26,7 +21,7 @@ fn initiate_trade_opens_slot_and_fires_trade_show() {
     let trade = st.active_trade.as_ref().expect("trade must be open");
     assert_eq!(trade.target, "Jaina");
     drop(st);
-    assert!(fired(&env, "TRADE_SHOW"));
+    assert_eq!(event_log::count_after_pass(&env, "TRADE_SHOW"), 1);
 }
 
 #[test]
@@ -60,7 +55,7 @@ fn accept_trade_flags_player_accepted_and_fires_accept_update() {
     let trade = st.active_trade.as_ref().expect("trade still open");
     assert!(trade.player_accepted);
     drop(st);
-    assert!(fired(&env, "TRADE_ACCEPT_UPDATE"));
+    assert_eq!(event_log::count_after_pass(&env, "TRADE_ACCEPT_UPDATE"), 1);
 }
 
 #[test]
@@ -78,14 +73,14 @@ fn accept_trade_finalizes_when_both_sides_accepted() {
     let st = env.state().borrow();
     assert!(st.active_trade.is_none(), "trade must finalize");
     drop(st);
-    assert!(fired(&env, "TRADE_CLOSED"));
+    assert_eq!(event_log::count_after_pass(&env, "TRADE_CLOSED"), 1);
 }
 
 #[test]
 fn accept_trade_without_open_trade_is_noop() {
     let env = env();
     env.exec("AcceptTrade()").unwrap();
-    assert!(!fired(&env, "TRADE_ACCEPT_UPDATE"));
+    assert_eq!(event_log::count_after_pass(&env, "TRADE_ACCEPT_UPDATE"), 0);
 }
 
 // ── CancelTrade ───────────────────────────────────────────────────────────────
@@ -101,7 +96,7 @@ fn cancel_trade_clears_slot_and_fires_closed() {
     let st = env.state().borrow();
     assert!(st.active_trade.is_none());
     drop(st);
-    assert!(fired(&env, "TRADE_CLOSED"));
+    assert_eq!(event_log::count_after_pass(&env, "TRADE_CLOSED"), 1);
 }
 
 // ── SetTradeCurrency ──────────────────────────────────────────────────────────

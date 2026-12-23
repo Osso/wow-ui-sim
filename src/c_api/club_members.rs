@@ -43,14 +43,14 @@ fn register_invitation_and_validation(
     state: &mut LuaState,
     table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     table_set_rust_fn_static(
         state,
         table,
         "GetInvitationsForSelf",
         super::club_self_invitations::get_invitations_for_self,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table, "ValidateText", validate_text)?;
     }
     Ok(())
@@ -90,8 +90,8 @@ pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
 }
 
 fn supports_member_display_fields() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    ACTIVE.shares_retail_12_api()
 }
 
 // Retail ClubDocumentation.lua:1822–1838 and R88h120's selected original

@@ -1,6 +1,6 @@
 //! INFERRED local invitation edits on the calendar draft.
 use super::{CalendarInviteRecord, editable_access::can_edit, editable_reads::read_invite_index};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -23,7 +23,7 @@ pub(super) fn register(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder
             .set_function("SetCalendarEventInvites", supply_invites)?
             .set_function("SetCalendarActionPending", supply_pending)?
@@ -148,6 +148,15 @@ fn set_status(state: &mut LuaState) -> LuaResult<u32> {
             "EventSetInviteStatus: unsupported invite status",
         ));
     }
+    change_status(state, index, status)
+}
+
+/// Set the zero-based status of an invite that is not the creator.
+pub(super) fn change_status(
+    state: &mut LuaState,
+    index: Option<usize>,
+    status: i32,
+) -> LuaResult<u32> {
     edit_invite(state, index, |row| row.invite_status = Some(status))
 }
 

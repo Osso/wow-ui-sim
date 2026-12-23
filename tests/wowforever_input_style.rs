@@ -43,7 +43,6 @@ fn forever_is_using_gamepad_reads_existing_style_not_capability_or_frame_flags()
 
 #[test]
 fn forever_is_using_gamepad_is_current_during_existing_transition_callbacks() {
-    use rilua::Val;
     use wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle;
 
     let env = WowLuaEnv::new().unwrap();
@@ -58,15 +57,9 @@ fn forever_is_using_gamepad_is_current_during_existing_transition_callbacks() {
         "#,
     )
     .unwrap();
-    for (style, new, old) in [
-        (InputInterfaceStyle::Gamepad, 1.0, 0.0),
-        (InputInterfaceStyle::Mkb, 0.0, 1.0),
-    ] {
+    for style in [InputInterfaceStyle::Gamepad, InputInterfaceStyle::Mkb] {
         env.state().borrow_mut().set_input_interface_style(style);
-        let queued = env.state().borrow_mut().events.drain();
-        assert_eq!(queued.len(), 1);
-        env.fire_event_with_args(&queued[0].name, &[Val::Num(new), Val::Num(old)])
-            .unwrap();
+        env.process_timers().unwrap();
     }
     env.exec("assert(#inputObservations == 2); assert(inputObservations[1] == true); assert(inputObservations[2] == false)")
         .unwrap();
@@ -103,9 +96,7 @@ fn forever_input_style_initializes_vendor_callbacks() {
 
 #[test]
 fn forever_input_style_dispatches_vendor_transitions_and_isolates_environments() {
-    use rilua::Val;
     use wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle;
-    use wow_ui_sim::event::EventArg;
     let env = WowLuaEnv::new().unwrap();
     let other = WowLuaEnv::new().unwrap();
     load_input_util(&env);
@@ -128,18 +119,7 @@ fn forever_input_style_dispatches_vendor_transitions_and_isolates_environments()
     env.state()
         .borrow_mut()
         .set_input_interface_style(InputInterfaceStyle::Gamepad);
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(events.len(), 1);
-    assert_eq!(events[0].name, "INPUT_DEVICE_INTERFACE_TRANSITION");
-    let args: Vec<Val> = events[0]
-        .args
-        .iter()
-        .map(|arg| match arg {
-            EventArg::Number(value) => Val::Num(*value),
-            _ => panic!("expected numeric style payload"),
-        })
-        .collect();
-    env.fire_event_with_args(&events[0].name, &args).unwrap();
+    env.process_timers().unwrap();
     env.exec("assert(#calls == 4); local order = table.concat(calls, ','); assert(order == 'leave,setup,enter,payload' or order == 'payload,leave,setup,enter')").unwrap();
     assert_eq!(
         other

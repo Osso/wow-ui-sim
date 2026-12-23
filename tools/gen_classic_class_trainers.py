@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Generate data/class_trainers/<client>.tsv from the client's DB2 tables.
+
+Usage: python3 tools/gen_classic_class_trainers.py CACHE_DIR
+
+One row is one spell that a class trainer teaches: class ID, spell ID, required
+level, required spell (0 for none), `talent` when that spell is a talent, race
+mask, skill line name, icon, name, rank text and description. Prices are not in
+the client tables.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+from classic_db2 import TREE_CLIENTS, SpellText, Tables
+
+OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
+MAX_LEVEL = {"era": 60, "anniversary": 70, "wrath": 80}
+CLASS_CATEGORY = "7"
+# Season of Discovery content of the Era tables.
+SEASONAL_LINES = {"Engraving", "Runes"}
+FIRST_SEASONAL_SPELL = 100000
+
+
+def talent_spells(tables):
+    return {int(t[f"SpellRank_{i}"]) for t in tables.rows("Talent") for i in range(9)} - {0}
+
+
+def class_abilities(tables):
+    """(class ID, spell ID) to (SkillLineAbility row, skill line name)."""
+    lines = tables.by_id("SkillLine")
+    abilities = {}
+    for row in tables.rows("SkillLineAbility"):
+        line = lines.get(int(row["SkillLine"]), {})
+        name = line.get("DisplayName_lang")
+        spell = int(row["Spell"])
+        if line.get("CategoryID") != CLASS_CATEGORY or name in SEASONAL_LINES:
+            continue
+        if spell >= FIRST_SEASONAL_SPELL:
+            continue
+        mask = int(row["ClassMask"])
+        for class_id in range(1, 12):
+            if mask & (1 << (class_id - 1)):
+                abilities[class_id, spell] = (row, name)
+    return abilities
+
+
+def without_stats(text):
+    """Values that scale with character stats or server variables are unknown."""
+    text = re.sub(r"\$\{[^}]*\}(?:\.\d)?", "?", text)
+    return re.sub(r"\$<\w+>|\$\??\w+", "?", text)
+
+
+def rank_of(subtext):
+    match = re.fullmatch(r"Rank (\d+)", subtext)
+    return int(match.group(1)) if match else 0
+
+
+class Catalog:
+    def __init__(self, tables):
+        self.tables = tables
+        self.text = SpellText(tables)
+        self.names = tables.by_id("SpellName")
+        self.levels = {int(r["SpellID"]): r for r in tables.rows("SpellLevels") if r["DifficultyID"] == "0"}
+        self.misc = self.text.misc
+        self.talents = talent_spells(tables)
+        self.abilities = class_abilities(tables)
+        self.ranks = {}
+        for class_id, spell in sorted(self.abilities):
+            key = (class_id, self.name(spell), rank_of(self.subtext(spell)))
+            self.ranks.setdefault(key, spell)
+
+    def name(self, spell):
+        return self.names.get(spell, {}).get("Name_lang", "")
+
+    def subtext(self, spell):
+        return self.text.spells.get(spell, {}).get("NameSubtext_lang", "")
+
+    def level(self, spell):
+        row = self.levels.get(spell, {})
+        return int(row.get("SpellLevel") or 0) or int(row.get("BaseLevel") or 0)
+
+    def previous(self, class_id, spell, row):
+        rank = rank_of(self.subtext(spell))
+        by_name = self.ranks.get((class_id, self.name(spell), rank - 1), 0) if rank > 1 else 0
+        return int(row["SupercedesSpell"]) or by_name
+
+    def teaches(self, spell, row):
+        return (
+            row["AcquireMethod"] == "0"
+            and spell not in self.talents
+            and 1 < self.level(spell) <= MAX_LEVEL[self.tables.client]
+            and self.name(spell)
+            and self.text.description(spell)
+            and spell in self.misc
+        )
+
+    def row(self, class_id, spell):
+        ability, line = self.abilities[class_id, spell]
+        previous = self.previous(class_id, spell, ability)
+        talent = previous in self.talents
+        if not talent and self.level(previous) <= 1:
+            previous = 0  # a starting spell
+        race = int(ability.get("RaceMask_0", ability.get("RaceMask", 0)))
+        fields = [class_id, spell, self.level(spell), previous, "talent" if talent else "",
+                  max(race, 0), line, self.misc[spell]["SpellIconFileDataID"], self.name(spell),
+                  self.subtext(spell), without_stats(self.text.description(spell))]
+        return "\t".join(map(str, fields))
+
+
+def generate(client, cache):
+    tables = Tables(client, cache)
+    catalog = Catalog(tables)
+    rows = [catalog.row(*key) for key, (row, _) in sorted(catalog.abilities.items()) if catalog.teaches(key[1], row)]
+    header = tables.header(f"Class trainer spells of the {client} client")
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    (OUTPUT / f"{client}.tsv").write_text("\n".join(header + rows) + "\n")
+    print(client, len(rows), "rows")
+
+
+if __name__ == "__main__":
+    for client in TREE_CLIENTS:
+        generate(client, sys.argv[1])

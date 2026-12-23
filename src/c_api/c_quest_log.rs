@@ -1,12 +1,16 @@
 //! Quest queries projected from explicitly supplied simulator state.
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 use super::helpers::read_untainted_signed32_argument;
 #[cfg(feature = "client-wowforever")]
 use super::helpers::set_table_array;
 use super::helpers::{ensure_namespace, validate_supplied_relation_id};
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 use crate::lua_api::methods::borrow_state_mut;
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::create_table_with_capacity;
@@ -14,14 +18,22 @@ use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, val_to_string,
 };
 use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 use std::time::Duration;
 
 pub mod actions;
@@ -56,12 +68,12 @@ const QUEST_LOG_HEADER_TITLE: &str = if cfg!(feature = "client-wowforever") {
 } else {
     "Khaz Algar"
 };
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 const SET_QUEST_TIMER_ERROR: &str =
     "A_Admin.SetQuestTimer: expected questID and nonnegative seconds or nil";
 
-/// One timer supplied for Forever's original quest-timer consumer.
-#[cfg(feature = "client-wowforever")]
+/// One timer supplied for the Forever and Wrath quest-timer consumers.
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 #[derive(Debug, Clone)]
 pub struct QuestTimer {
     pub quest_id: i32,
@@ -71,13 +83,15 @@ pub struct QuestTimer {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = share::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
-    let builder = builder.set_function("SetQuestTimer", set_quest_timer)?;
-    Ok(builder)
+    share::register_admin(builder)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
+pub(crate) fn register_timer_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetQuestTimer", set_quest_timer)
+}
+
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 fn set_quest_timer(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = read_untainted_signed32_argument(
         state,
@@ -99,7 +113,7 @@ fn set_quest_timer(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 fn store_quest_timer(
     state: &LuaState,
     quest_id: i32,
@@ -125,7 +139,7 @@ fn store_quest_timer(
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 fn read_supplied_timer(state: &mut LuaState) -> LuaResult<Option<f64>> {
     let value = stack_val(state, 2);
     if matches!(value, Val::Nil) {
@@ -134,7 +148,7 @@ fn read_supplied_timer(state: &mut LuaState) -> LuaResult<Option<f64>> {
     read_timer_seconds(value).map(Some)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 fn read_timer_seconds(value: Val) -> LuaResult<f64> {
     let Val::Num(seconds) = value else {
         return Err(runtime_error(SET_QUEST_TIMER_ERROR));
@@ -436,6 +450,14 @@ pub(crate) fn classify_quest_log_index(
     }
     let quest_index = regular_index - 1;
     (quest_index < log.entries.len()).then_some(QuestLogIndexKind::Quest(quest_index))
+}
+
+/// 1-based log row of an active quest, after the header rows.
+pub(crate) fn quest_log_row(log: &QuestLogState, quest_id: i32) -> Option<usize> {
+    log.entries
+        .iter()
+        .position(|row| row.quest_id == quest_id)
+        .map(|index| index + log.campaign_headers.visible_count() + 2)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -775,10 +797,32 @@ fn quest_can_have_war_mode_bonus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_unit_on_quest(state: &mut LuaState) -> LuaResult<u32> {
+/// The player is on every active quest; a party member only on supplied ones.
+pub(crate) fn unit_is_on_quest(
+    sim: &crate::lua_api::state::SimState,
+    unit: &str,
+    quest_id: i32,
+) -> bool {
     use crate::lua_api::globals::unit_misc::{
         existing_guid_for_unit, guid_for_unit, party_guid_for_index,
     };
+
+    let log = &sim.quest_log_entries;
+    let Some(guid) = existing_guid_for_unit(sim, unit).filter(|_| sim.party_group_active) else {
+        return false;
+    };
+    if guid == guid_for_unit(sim, "player") {
+        return log.entries.iter().any(|entry| entry.quest_id == quest_id);
+    }
+    let in_party = (0..sim.party_members.len()).any(|index| party_guid_for_index(index) == guid);
+    in_party
+        && log
+            .party_quest_ids
+            .get(&guid)
+            .is_some_and(|quests| quests.contains(&quest_id))
+}
+
+fn is_unit_on_quest(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::val_to_string;
 
     let unit = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
@@ -787,34 +831,11 @@ fn is_unit_on_quest(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(number) => number.to_string(),
         _ => return Err(rilua::runtime_error("IsUnitOnQuest requires a unit")),
     };
-    let identity = {
-        let sim = borrow_state(state)?;
-        existing_guid_for_unit(&sim, &unit)
-    };
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     let quest_id = validate_supplied_relation_id(value, "IsUnitOnQuest requires a questID")?;
-    let on_quest = {
-        let sim = borrow_state(state)?;
-        let log = &sim.quest_log_entries;
-        match (identity, quest_id.filter(|id| *id > 0)) {
-            (Some(guid), Some(quest_id)) if sim.party_group_active => {
-                if guid == guid_for_unit(&sim, "player") {
-                    log.entries.iter().any(|entry| entry.quest_id == quest_id)
-                } else if sim
-                    .party_members
-                    .iter()
-                    .enumerate()
-                    .any(|(index, _)| party_guid_for_index(index) == guid)
-                {
-                    log.party_quest_ids
-                        .get(&guid)
-                        .is_some_and(|quests| quests.contains(&quest_id))
-                } else {
-                    false
-                }
-            }
-            _ => false,
-        }
+    let on_quest = match quest_id.filter(|id| *id > 0) {
+        Some(quest_id) => unit_is_on_quest(&*borrow_state(state)?, &unit, quest_id),
+        None => false,
     };
     state.push(Val::Bool(on_quest));
     Ok(1)

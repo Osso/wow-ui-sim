@@ -1,11 +1,42 @@
 SimCommands = {}
 SimCommands.commands = {}
 
-function SimCommands:Register(name, description, action, category)
+-- `needs` maps a WOW_PROJECT_* constant name to the APIs that the client's own
+-- UI calls for this command and the simulator does not provide there yet.
+local CLASSIC_PROJECTS = { "WOW_PROJECT_CLASSIC", "WOW_PROJECT_WRATH_CLASSIC", "WOW_PROJECT_MISTS_CLASSIC" }
+
+local function ClientProject()
+    -- The simulator's Wrath client sets no project ID and no project constants.
+    if not WOW_PROJECT_ID then return "WOW_PROJECT_WRATH_CLASSIC" end
+    for _, project in ipairs(CLASSIC_PROJECTS) do
+        if _G[project] == WOW_PROJECT_ID then return project end
+    end
+end
+
+local function FindMissingAPI(needs)
+    for _, api in ipairs(needs[ClientProject() or ""] or {}) do
+        local value = _G
+        for part in api:gmatch("[^.]+") do value = value and value[part] end
+        if not value then return api end
+    end
+end
+
+local function ReportMissingAPI(name, action, needs)
+    return function()
+        local api = FindMissingAPI(needs)
+        if api then
+            print("[SimCommands] " .. name .. " is not available on this client: the simulator lacks " .. api .. ".")
+            return
+        end
+        action()
+    end
+end
+
+function SimCommands:Register(name, description, action, category, needs)
     table.insert(self.commands, {
         name = name,
         description = description or "",
-        action = action,
+        action = needs and ReportMissingAPI(name, action, needs) or action,
         category = category or "General",
     })
 end

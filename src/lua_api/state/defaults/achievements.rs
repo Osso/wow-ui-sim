@@ -8,6 +8,10 @@ pub(in crate::lua_api::state) fn default_achievements() -> HashMap<i32, Achievem
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         return forever_challenge_records();
     }
+    #[cfg(feature = "client-wrath")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return crate::lua_api::globals::real::wrath_achievements::CATALOG.records();
+    }
     extend_retail_achievements(classic_seed_achievements())
 }
 

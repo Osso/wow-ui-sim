@@ -24,7 +24,12 @@ fn get_num_quest_log_entries_matches_c_quest_log_method() {
             "#,
         )
         .unwrap();
-    assert_eq!(top_entries + 1, c_entries);
+    if cfg!(feature = "client-wrath") {
+        // Wrath `QuestLog_Update` draws `isHeader` rows: one for each of the three seeded zones.
+        assert_eq!(top_entries, top_quests + 3);
+    } else {
+        assert_eq!(top_entries + 1, c_entries);
+    }
     assert_eq!(top_quests, c_quests);
     assert!(
         top_entries > 0,
@@ -145,7 +150,9 @@ fn get_quest_log_time_left_nil_when_selected_quest_is_not_world_quest() {
 fn get_quest_log_time_left_returns_one_nil_without_a_retail_timer_model() {
     let env = env();
     let (count, is_nil): (i32, bool) = env
-        .eval("local n = select('#', GetQuestLogTimeLeft()); return n, GetQuestLogTimeLeft() == nil")
+        .eval(
+            "local n = select('#', GetQuestLogTimeLeft()); return n, GetQuestLogTimeLeft() == nil",
+        )
         .unwrap();
     assert_eq!(count, 1);
     assert!(is_nil);

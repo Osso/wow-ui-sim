@@ -109,7 +109,18 @@ fn test_get_inventory_slot_info_bag_slots() {
 }
 
 fn expected_first_bag_slot() -> i32 {
-    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) { 29 } else { 20 }
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        29
+    } else if cfg!(feature = "client-wrath") {
+        20
+    } else {
+        // FrameXML `CONTAINER_BAG_OFFSET = 30`; clean-room VERIFIED on Mists.
+        31
+    }
 }
 
 #[test]
@@ -134,16 +145,32 @@ fn test_get_inventory_slot_info_bag_slot_texture() {
 #[test]
 fn test_get_inventory_item_texture_bag_slots() {
     let env = env();
-    let tex: String = env
-        .eval(r#"return GetInventoryItemTexture("player", C_Container.ContainerIDToInventoryID(5))"#)
+    // Container 5 is the reagent bag of the modern clients and an empty bank bag
+    // slot of the classic ones, whose buttons draw their own texture on nil.
+    let modern = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let tex: Option<String> = env
+        .eval(r#"return GetInventoryItemTexture("player", (C_Container.ContainerIDToInventoryID(5)))"#)
         .unwrap();
-    assert!(tex.contains("INV_Misc_Bag_08"));
-    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) {
-        env.exec(r#"
+    assert_eq!(
+        tex.map(|path| path.contains("INV_Misc_Bag_08")),
+        modern.then_some(true)
+    );
+    env.exec(
+        "assert(GetInventoryItemID('player', (C_Container.ContainerIDToInventoryID(1))) == 4500)",
+    )
+    .unwrap();
+    if modern {
+        env.exec(
+            r#"
             local slot = C_Container.ContainerIDToInventoryID(1)
-            assert(GetInventoryItemID('player',slot)==4500)
             assert(GetInventoryItemTexture('player',slot)==C_Item.GetItemIconByID(4500))
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     }
     let has_tex: bool = env
         .eval(r#"return GetInventoryItemTexture("player", 1) ~= nil"#)

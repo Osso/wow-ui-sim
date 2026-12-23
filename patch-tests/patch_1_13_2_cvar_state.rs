@@ -6,7 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn current_era_cvar_reads_follow_explicit_storage_transitions() {
     assert_eq!(ACTIVE, ClientProfile::Era);
-    assert_eq!(ACTIVE_INTERFACE_VERSION, 11507);
+    assert_eq!(ACTIVE_INTERFACE_VERSION, 11509);
     let env = WowLuaEnv::new().expect("own bare Era env without loaded UI/cache");
     let types: (String, String, String) = env
         .eval("return type(rawget(_G,'SetCVar')), type(rawget(_G,'GetCVar')), type(rawget(_G,'GetCVarBool'))")

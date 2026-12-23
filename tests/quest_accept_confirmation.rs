@@ -3,6 +3,8 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 const QUEST_ID: u32 = 80002;
 
 fn create_confirmation_env() -> WowLuaEnv {
@@ -36,6 +38,7 @@ fn create_confirmation_env() -> WowLuaEnv {
         "#,
     )
     .expect("seed actual gossip input and register real frame listeners");
+    event_log::install(&env);
     env
 }
 
@@ -63,14 +66,8 @@ fn request_confirmation(env: &WowLuaEnv) {
     .expect("request confirmation using explicit name/title and existing pending ID");
 }
 
-fn queued_event_count(env: &WowLuaEnv, name: &str) -> usize {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .filter(|event| event.name == name)
-        .count()
+fn delivered_event_count(env: &WowLuaEnv, name: &str) -> usize {
+    event_log::count_after_pass(env, name)
 }
 
 #[test]
@@ -81,7 +78,7 @@ fn selected_offer_without_confirmation_emits_detail_but_no_prompt() {
     let counts: (i32, i32) = env.eval("return detailCount, promptCount").unwrap();
     assert_eq!(counts, (1, 0));
     assert_eq!(env.state().borrow().quest_log, before_log);
-    assert_eq!(queued_event_count(&env, "QUEST_ACCEPT_CONFIRM"), 0);
+    assert_eq!(delivered_event_count(&env, "QUEST_ACCEPT_CONFIRM"), 0);
 }
 
 #[test]
@@ -89,7 +86,7 @@ fn explicit_input_publishes_three_arguments_synchronously_without_accepting() {
     let env = create_confirmation_env();
     select_offer(&env);
     let before_log = env.state().borrow().quest_log.clone();
-    let before_accepted = queued_event_count(&env, "QUEST_ACCEPTED");
+    let before_accepted = delivered_event_count(&env, "QUEST_ACCEPTED");
     request_confirmation(&env);
     assert_eq!(env.eval::<i32>("return promptCount").unwrap(), 1);
     let state = env.state().borrow();
@@ -102,7 +99,10 @@ fn explicit_input_publishes_three_arguments_synchronously_without_accepting() {
     );
     assert_eq!(state.quest_log, before_log);
     drop(state);
-    assert_eq!(queued_event_count(&env, "QUEST_ACCEPTED"), before_accepted);
+    assert_eq!(
+        delivered_event_count(&env, "QUEST_ACCEPTED"),
+        before_accepted
+    );
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn accept_inside_real_prompt_listener_consumes_offer_without_reprompting() {
         "fixture quest must be new"
     );
     expected_log.push(QUEST_ID);
-    let before_accepted = queued_event_count(&env, "QUEST_ACCEPTED");
+    let before_accepted = delivered_event_count(&env, "QUEST_ACCEPTED");
     env.exec("acceptDuringPrompt = true").unwrap();
     request_confirmation(&env);
     let state = env.state().borrow();
@@ -123,7 +123,7 @@ fn accept_inside_real_prompt_listener_consumes_offer_without_reprompting() {
     assert_eq!(state.quest_log, expected_log);
     drop(state);
     assert_eq!(
-        queued_event_count(&env, "QUEST_ACCEPTED"),
+        delivered_event_count(&env, "QUEST_ACCEPTED"),
         before_accepted + 1
     );
     assert_eq!(env.eval::<i32>("return promptCount").unwrap(), 1);
@@ -132,7 +132,7 @@ fn accept_inside_real_prompt_listener_consumes_offer_without_reprompting() {
         .expect("second acceptance with no pending offer is inert");
     assert_eq!(env.state().borrow().quest_log, expected_log);
     assert_eq!(
-        queued_event_count(&env, "QUEST_ACCEPTED"),
+        delivered_event_count(&env, "QUEST_ACCEPTED"),
         before_accepted + 1
     );
     assert_eq!(env.eval::<i32>("return promptCount").unwrap(), 1);
@@ -143,18 +143,21 @@ fn closing_quest_frame_clears_offer_without_accepting_or_reprompting() {
     let env = create_confirmation_env();
     select_offer(&env);
     let before_log = env.state().borrow().quest_log.clone();
-    let before_accepted = queued_event_count(&env, "QUEST_ACCEPTED");
-    let before_finished = queued_event_count(&env, "QUEST_FINISHED");
+    let before_accepted = delivered_event_count(&env, "QUEST_ACCEPTED");
+    let before_finished = delivered_event_count(&env, "QUEST_FINISHED");
     request_confirmation(&env);
     env.exec("CloseQuestFrame()")
         .expect("existing close path clears offer");
     assert!(env.state().borrow().pending_quest_offer.is_none());
     assert_eq!(env.state().borrow().quest_log, before_log);
     assert_eq!(
-        queued_event_count(&env, "QUEST_FINISHED"),
+        delivered_event_count(&env, "QUEST_FINISHED"),
         before_finished + 1
     );
-    assert_eq!(queued_event_count(&env, "QUEST_ACCEPTED"), before_accepted);
+    assert_eq!(
+        delivered_event_count(&env, "QUEST_ACCEPTED"),
+        before_accepted
+    );
     assert_eq!(env.eval::<i32>("return promptCount").unwrap(), 1);
     request_confirmation(&env);
     assert_eq!(env.eval::<i32>("return promptCount").unwrap(), 1);
@@ -165,10 +168,10 @@ fn confirmation_input_without_pending_offer_is_explicit_simulator_noop() {
     let env = create_confirmation_env();
     assert!(env.state().borrow().pending_quest_offer.is_none());
     let before_log = env.state().borrow().quest_log.clone();
-    let before_events = env.state().borrow().events.pending().len();
+    env.state().borrow_mut().events.drain();
     request_confirmation(&env);
     assert_eq!(env.eval::<i32>("return promptCount").unwrap(), 0);
     assert!(env.state().borrow().pending_quest_offer.is_none());
     assert_eq!(env.state().borrow().quest_log, before_log);
-    assert_eq!(env.state().borrow().events.pending().len(), before_events);
+    assert!(env.state().borrow().events.is_empty());
 }

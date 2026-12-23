@@ -6,6 +6,7 @@ Era/Anniversary/Wrath public history queries must not turn an empty cursor into 
 
 - [x] Empty `C_CombatLog.GetCurrentEntryInfo()` returns no values (therefore nil in the original validity check), regardless of the stored cursor number.
 - [x] Empty `SeekToNewestEntry` and `SeekToPreviousEntry` return false. Cached `Blizzard_APIDocumentationGenerated/CombatLogDocumentation.lua:109-137` declares boolean validity for both seek methods.
+- [ ] Mists: the loaded `Blizzard_CombatLog` completes an empty refilter and its quick buttons run without a Lua error. VERIFIED: its `CombatLogDocumentation.lua` declares both seek methods. Mists answers from the [shared history model](combat-log-history-state.md), not from this fixture.
 - [x] Original Vanilla UIParent PLAYER_LOGIN loads the real CombatLog and completes its empty refilter without passing nil event to `strsub`.
 - [ ] Preserve non-admitted profiles' existing public scalar contract and secure fixture behavior; no populated replay contract is selected.
 - [x] Wrath's original login and three lua-errors update ticks must not format an empty cursor as an event; explicit refilter clears stale messages, completes, and removes its OnUpdate callback.
@@ -22,6 +23,7 @@ Era/Anniversary/Wrath public history queries must not turn an empty cursor into 
 
 ## Tests asserting this spec
 
+- `tests/classic_combatlog_mists_panel.rs`: Mists load, empty refilter and quick buttons.
 - `tests/classic_combatlog_startup.rs`: Era/Anniversary original cache/TOC startup and startup events; empty query, stale cursor 37, original refilter completion and OnUpdate removal.
 - `tests/wrath_unmasked_combatlog.rs`: Wrath's separate original FrameXML TOC, addon discovery, login and deferred refilter ticks; same shared empty validity, stale cursor, original refilter output/completion and legacy advance.
 

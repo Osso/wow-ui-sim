@@ -167,7 +167,7 @@ pub(crate) fn set_social_blocked_entry(state: &mut LuaState) -> rilua::LuaResult
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-ptr"))]
 pub(crate) mod selected_ignore {
     use crate::c_api::helpers::ensure_namespace;
     use crate::lua_api::methods::{borrow_state, borrow_state_mut};

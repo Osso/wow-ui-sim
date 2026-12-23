@@ -6,6 +6,7 @@ VERIFIED: Retail and Forever `LFGInfoDocumentation.lua:26–43` declare separate
 
 - [ ] INFERRED: Group Finder and Dungeon Finder read independent localized service denials. Each response carries a Boolean and a string.
 - [ ] INFERRED: The Dungeon Finder button displays the supplied denial. Changing one service does not change active queues.
+- [ ] INFERRED: PTR starts with the Mainline premade Group Finder style, because PTR `Blizzard_Game/Shared/Game.lua:75–88` opens no Group Finder for the Disabled style.
 
 INFERRED: `A_Admin.SetFinderAccess(groupAllowed, groupReason, dungeonAllowed, dungeonReason)` supplies both decisions. Initial Retail and Forever state uses `true, ""` as the simulator stock response, not a native observation. This input does not change active queues or compute server policy.
 

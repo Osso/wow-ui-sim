@@ -189,7 +189,10 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
 }
 
 fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
-    let has_taxi_panel = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let has_taxi_panel = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Wrath | ClientProfile::WowForever
+    );
     if has_taxi_panel && interaction_type == TAXI_NODE_INTERACTION {
         return Some("TAXIMAP_CLOSED");
     }

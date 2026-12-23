@@ -154,8 +154,9 @@ const BLIZZARD_ADDONS: &[&str] = &[
 ];
 
 fn load_click_surface_addons(env: &WowLuaEnv) {
-    if cfg!(feature = "client-wowforever") {
-        // The focused list omits Forever dependencies of the world map and Edit Mode.
+    if cfg!(any(feature = "client-wowforever", feature = "client-ptr")) {
+        // The focused list omits Forever and PTR 12.1.7 dependencies of the world
+        // map, panel manager and Edit Mode (e.g. Blizzard_Menu).
         common::load_game_startup_inventory(env);
         env.sync_addon_names_to_lua();
         env.apply_post_load_workarounds();

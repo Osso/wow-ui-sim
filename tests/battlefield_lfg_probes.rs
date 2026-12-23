@@ -94,7 +94,9 @@ fn get_num_battleground_entries_one_when_queued() {
 fn get_num_battleground_types_reports_seeded_battlegrounds() {
     let env = env();
     let n: i32 = env.eval("return GetNumBattlegroundTypes()").unwrap();
-    assert_eq!(n, 6);
+    // Wrath lists Alterac Valley, Strand of the Ancients and Isle of Conquest
+    // (vendor PVPBattlegroundFrame.lua textures 1, 9, 30), not Silvershard Mines.
+    assert_eq!(n, if cfg!(feature = "client-wrath") { 8 } else { 6 });
 }
 
 // ── GetLFGDungeonInfo / Mode / NumEncounters ──────────────────────────────────

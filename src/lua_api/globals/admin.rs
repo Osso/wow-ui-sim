@@ -71,11 +71,10 @@ use super::admin_equipment::{
     set_spell_hit_modifier,
 };
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
-use super::admin_interactions::{close_mailbox, open_mailbox};
+use super::admin_interactions::{close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use super::admin_interactions::{
-    open_chromie_time, open_contribution_collector, open_guild_bank, open_guild_rename,
-    open_world_map_interaction,
+    open_chromie_time, open_contribution_collector, open_guild_rename, open_world_map_interaction,
 };
 use super::admin_mail::{add_mail, clear_inbox, set_inbox_count, set_stationery_catalog};
 use super::admin_movement::{set_falling, set_flying, set_mounted, set_moving, set_swimming};
@@ -171,7 +170,11 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let builder = super::real::player_actions::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::guild_membership::register_admin(builder)?;
@@ -205,10 +208,12 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
+    #[cfg(feature = "client-wrath")]
+    let builder = super::channel_verbs::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder
         .set_function(
@@ -229,7 +234,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     ))]
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -254,8 +260,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::global_observations::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
     let builder = super::real::unit_power_bars::register_admin(builder)?;
-    let builder = super::real::sound_drivers::register_admin(builder)?;
-    super::real::guild_bank_logs::register_admin(builder)
+    super::real::sound_drivers::register_admin(builder)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -357,7 +362,11 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_spell_book::register_level_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::target_spell::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     let builder = crate::c_api::secure_transfer::register_admin(builder)?;
     let builder = crate::c_api::c_pet_battles::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -517,8 +526,8 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_major_factions::register_admin(builder)?;
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
     let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
+    let builder = crate::c_api::c_reforge::register_admin(builder)?;
     crate::c_api::reputation_admin::register_admin(builder)
 }
 
@@ -675,6 +684,8 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
+    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
+    let builder = crate::c_api::c_quest_log::register_timer_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_class_trial::register_admin(builder)?;
@@ -1130,6 +1141,7 @@ fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetInspectTransmog",
         crate::c_api::c_transmog_collection::set_inspect_transmog,
     )?;
+    let b = super::real::guild_bank_logs::register_admin(b)?;
     b.set_function("AddGuildBankTab", add_guild_bank_tab)?
         .set_function("ClearGuildBankTabs", clear_guild_bank_tabs)?
         .set_function("SetGuildBankTabCost", set_guild_bank_tab_cost)?
@@ -1154,7 +1166,24 @@ fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_inventory_and_mail(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_action_bars_and_bags(b)?;
     let b = register_mail_admin(b)?;
+    let b = register_classic_bank_admin(b)?;
     register_auction_house_admin(b)
+}
+
+/// NPC frames that only the Mists `UIParent.lua` opens.
+fn register_mists_openers(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
+        return Ok(builder);
+    }
+    builder.set_function("OpenItemUpgrade", open_item_upgrade)
+}
+
+/// The modern clients open their bank through `C_Bank` and its own admin calls.
+fn register_classic_bank_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::lua_api::state::classic_bag_layout::layout().is_none() {
+        return Ok(b);
+    }
+    b.set_function("OpenBank", super::real::classic_bank::open_bank_frame)
 }
 
 fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
@@ -1163,10 +1192,11 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b
         .set_function("OpenGuildRename", open_guild_rename)?
-        .set_function("OpenGuildBank", open_guild_bank)?
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
         .set_function("OpenContributionCollector", open_contribution_collector)?;
-    b.set_function("SetPossessBarVisible", set_possess_bar_visible)?
+    let b = register_mists_openers(b)?;
+    b.set_function("OpenGuildBank", open_guild_bank)?
+        .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?
         .set_function(
             "SetActionRepeatActive",
@@ -1327,10 +1357,25 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::interaction_dialogs::register_admin(b)?;
     #[cfg(feature = "player-requests")]
     let b = super::real::player_requests::register_admin(b)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let b = super::real::merchant_offer_cost::register_admin(b)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let b = super::real::merchant_purchases::register_admin(b)?;
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    let b = super::real::classic_trainer::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
         .set_function("SimulateBossKill", simulate_boss_kill)?
         .set_function("AddLootItem", add_loot_item)?
@@ -1338,6 +1383,14 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetLastLootRollChoice", get_last_loot_roll_choice)?
         .set_function("StartLootRoll", start_loot_roll)?
         .set_function("EndLootRoll", end_loot_roll)?;
+    #[cfg(feature = "client-wrath")]
+    let b = b
+        .set_function("AddLootMoney", super::admin_encounter::add_loot_money)?
+        .set_function("OpenLoot", super::admin_encounter::open_loot)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_trade::register_admin(b)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_globals::register_stable_admin(b)?;
     register_crafting(b)
 }
 
@@ -1399,7 +1452,16 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
         publish_class_bar_updates(state)?;
     }
+    notify_wrath_spells_changed(state)?;
     Ok(0)
+}
+
+/// INFERRED: a host change of class, race or level refreshes an open Wrath spellbook.
+fn notify_wrath_spells_changed(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    }
+    Ok(())
 }
 
 fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
@@ -1414,7 +1476,12 @@ fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
 
 fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_index = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.race_index = race_index as usize;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.player.race_index = race_index as usize;
+        sim.learn_wrath_class_spells();
+    }
+    notify_wrath_spells_changed(state)?;
     Ok(0)
 }
 
@@ -1454,8 +1521,10 @@ fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
         let previous = std::mem::replace(&mut sim.player.level, level);
         #[cfg(feature = "client-wowforever")]
         sim.update_class_stances();
+        sim.learn_wrath_class_spells();
         previous
     };
+    notify_wrath_spells_changed(state)?;
     if ACTIVE == ClientProfile::WowForever {
         publish_forever_level_refresh(state, previous, level)?;
     }

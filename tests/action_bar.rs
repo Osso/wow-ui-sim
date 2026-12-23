@@ -526,6 +526,8 @@ fn status_manager_shows_reputation(env: &WowLuaEnv) -> bool {
     .expect("read selected status manager output")
 }
 
+// Wrath has no Edit Mode and no Blizzard_SharedXMLBase for this addon list.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn edit_mode_layout_update_reads_the_minimap_position_without_an_error() {
     let env = env_with_action_bar();

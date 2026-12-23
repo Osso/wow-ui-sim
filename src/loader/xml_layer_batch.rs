@@ -190,14 +190,7 @@ fn append_layer_block<'a>(
     let sub = layer.texture_sub_level.unwrap_or(0);
     for element in &layer.elements {
         if let xml::LayerElement::FontString(fs) = element {
-            append_single_fontstring(
-                fs,
-                context.parent_ref,
-                context.name_parent,
-                level,
-                sub,
-                batch,
-            );
+            append_single_fontstring(fs, context, level, sub, batch);
             timing.fontstring_count += 1;
         } else if crate::client_profile::HAS_VECTOR_GRAPHICS
             && let xml::LayerElement::VectorGraphics(graphics) = element
@@ -252,8 +245,7 @@ fn resolve_vector_template<'a>(
 
 fn append_single_fontstring(
     fs: &xml::FontStringXml,
-    parent_ref: &str,
-    name_parent: &str,
+    context: &LayerLoadContext<'_, '_>,
     level: &str,
     sub: i32,
     batch: &mut LayerBatch<'_>,
@@ -261,12 +253,12 @@ fn append_single_fontstring(
     if let (Some(name), Some(true)) = (fs.name.as_ref(), fs.is_virtual) {
         xml::register_font_string_template(name, fs.clone());
     }
-    let name = resolve_region_name(fs.name.as_deref(), name_parent, "__fs_");
-    let text = resolve_fontstring_text(fs.text.as_deref());
+    let name = resolve_region_name(fs.name.as_deref(), context.name_parent, "__fs_");
+    let text = resolve_fontstring_text(context.env, fs.text.as_deref());
     let code = build_fontstring_lua(
         fs,
-        parent_ref,
-        name_parent,
+        context.parent_ref,
+        context.name_parent,
         level,
         sub,
         name.as_deref(),

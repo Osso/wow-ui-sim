@@ -28,7 +28,6 @@
 //! Retail world observations drive spatial nearest selection. Order-only
 //! enemy and party input remains separate; empty candidate sets leave selection unchanged.
 
-use crate::event::Event;
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_ref};
 use crate::lua_api::script_helpers::{
@@ -161,20 +160,12 @@ fn party_member_to_target_info(m: &PartyMember, guid: String) -> TargetInfo {
 // ── Event helpers ─────────────────────────────────────────────────────────────
 
 fn push_target_changed(state: &mut LuaState) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "PLAYER_TARGET_CHANGED".to_string(),
-        args: Vec::new(),
-    });
     fire_event_now(state, "PLAYER_TARGET_CHANGED", &[]);
     sync_target_frame_visibility(state)?;
     Ok(())
 }
 
 fn push_focus_changed(state: &mut LuaState) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "PLAYER_FOCUS_CHANGED".to_string(),
-        args: Vec::new(),
-    });
     fire_event_now(state, "PLAYER_FOCUS_CHANGED", &[]);
     Ok(())
 }
@@ -414,10 +405,6 @@ pub fn set_raid_target(state: &mut LuaState) -> LuaResult<u32> {
             icons.insert(target.guid, icon);
         }
     }
-    borrow_state_mut(state)?.events.push(Event {
-        name: "RAID_TARGET_UPDATE".to_string(),
-        args: Vec::new(),
-    });
     fire_event_now(state, "RAID_TARGET_UPDATE", &[]);
     Ok(0)
 }

@@ -14,9 +14,9 @@ These concrete host inputs are chosen fixtures, not native catalog/acquisition e
 
 ### Current snapshot and shared rating lookup
 
-- [x] Under `retail-12-0-5`, the three getters read existing `CharacterStats` fields at indices21 avoidance,17 lifesteal,13 speed. No duplicate percentage fields or input struct.
+- [x] Under `retail-12-0-5`, the three getters read existing `CharacterStats` fields at indices21 avoidance,17 lifesteal,14 speed (`CR_SPEED = 14`, [indices](combat-rating-indices.md); 13 before 2026-12-23). No duplicate percentage fields or input struct.
 - [x] **INFERRED:** percentage results equal `max(current_rating / 180, 0)`. These three cases are explicit in the ratio helper rather than classified as unknown indices.
-- [x] `GetCombatRating(21/17/13)` exposes raw ratings, including negatives; `GetCombatRatingBonus` exposes matching clamped percentages from the same snapshot. These supporting queries earn no additional row424/426 credit.
+- [x] `GetCombatRating(21/17/14)` exposes raw ratings, including negatives; `GetCombatRatingBonus` exposes matching clamped percentages from the same snapshot. These supporting queries earn no additional row424/426 credit.
 - [x] Live host replacement of one typed field changes only its corresponding outputs. Default/explicit zero follows a demonstrated nonzero transition; independent environments do not share fields or restriction state.
 - [x] Queries leave the rating snapshot and restriction input unchanged. Existing crit9 and unknown999 controls retain current behavior, including the existing explicit-value helper's unknown-index180 conversion.
 

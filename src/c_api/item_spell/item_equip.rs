@@ -390,7 +390,7 @@ fn equipped_bag_matches(sim: &SimState, bag: i32, item_id: u32) -> Option<ItemSl
 
 /// Backpack and carried bags in order; each bag precedes its contents.
 pub(super) fn find_carried_item(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
-    for bag in 0..=5 {
+    for bag in 0..=sim_inventory::LAST_CARRIED_BAG_ID {
         if let Some(slot) = equipped_bag_matches(sim, bag, item_id) {
             return Some(slot);
         }

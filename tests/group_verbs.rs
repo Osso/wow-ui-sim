@@ -2,17 +2,24 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
-fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+/// Wrath reports a roster change with its own two events.
+fn roster_changed(env: &WowLuaEnv) -> bool {
+    let count = |name| event_log::count_after_pass(env, name);
+    if cfg!(feature = "client-wrath") {
+        count("PARTY_MEMBERS_CHANGED") == 1
+            && count("RAID_ROSTER_UPDATE") == 1
+            && count("GROUP_ROSTER_UPDATE") == 0
+    } else {
+        count("GROUP_ROSTER_UPDATE") > 0
+    }
 }
 
 // ── InviteToGroup ─────────────────────────────────────────────────────────────
@@ -30,7 +37,7 @@ fn invite_to_group_appends_member_and_flags_active() {
     );
     assert!(st.party_group_active);
     drop(st);
-    assert!(fired(&env, "GROUP_ROSTER_UPDATE"));
+    assert!(roster_changed(&env));
 }
 
 #[test]
@@ -49,18 +56,17 @@ fn accept_group_flags_active_and_fires_roster() {
     env.state().borrow_mut().party_group_active = false;
     env.exec("AcceptGroup()").unwrap();
     assert!(env.state().borrow().party_group_active);
-    assert!(fired(&env, "GROUP_ROSTER_UPDATE"));
+    assert!(roster_changed(&env));
 }
 
 #[test]
 fn decline_group_is_silent_noop() {
     let env = env();
-    let before_count = env.state().borrow().events.pending().len();
     env.exec("DeclineGroup()").unwrap();
-    let after_count = env.state().borrow().events.pending().len();
-    assert_eq!(
-        after_count, before_count,
-        "DeclineGroup must not queue events"
+    env.process_timers().unwrap();
+    assert!(
+        event_log::take(&env).is_empty(),
+        "DeclineGroup must not send events"
     );
 }
 
@@ -97,7 +103,7 @@ fn leave_party_clears_roster_and_fires_event() {
     }
     drop(st);
     if had_members {
-        assert!(fired(&env, "GROUP_ROSTER_UPDATE"));
+        assert!(roster_changed(&env));
     }
 }
 
@@ -120,7 +126,7 @@ fn remove_from_party_by_name_succeeds() {
     assert_eq!(st.party_members.len(), before - 1);
     assert!(st.party_members.iter().all(|m| m.name != first_name));
     drop(st);
-    assert!(fired(&env, "GROUP_ROSTER_UPDATE"));
+    assert!(roster_changed(&env));
 }
 
 #[test]
@@ -167,8 +173,10 @@ fn uninvite_unit_by_name_removes_matching_member() {
     env.exec(&format!(r#"UninviteUnit("{second_name}")"#))
         .unwrap();
     #[cfg(feature = "retail-12-0-7")]
-    env.exec(&format!(r#"assert(rawget(_G, "UninviteUnit") == nil); C_PartyInfo.UninviteUnit("{second_name}")"#))
-        .unwrap();
+    env.exec(&format!(
+        r#"assert(rawget(_G, "UninviteUnit") == nil); C_PartyInfo.UninviteUnit("{second_name}")"#
+    ))
+    .unwrap();
     assert!(
         env.state()
             .borrow()
@@ -212,5 +220,8 @@ fn ready_check_fires_event() {
         )
         .unwrap();
 
-    assert!(delivered, "ReadyCheck should synchronously deliver READY_CHECK");
+    assert!(
+        delivered,
+        "ReadyCheck should synchronously deliver READY_CHECK"
+    );
 }

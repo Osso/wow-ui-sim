@@ -11,9 +11,20 @@ const CHARACTER_BANK_TAB_IDS: std::ops::RangeInclusive<i32> = 6..=11;
 const RETAIL_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 12..=16;
 const FOREVER_CHARACTER_TABS: std::ops::RangeInclusive<i32> = 6..=14;
 const FOREVER_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 15..=23;
-const LEGACY_FIRST_BAG_SLOT: i32 = 20;
+/// `CONTAINER_BAG_OFFSET + 1` of each client's FrameXML; Mists 5.5.4 VERIFIED 31.
+const LEGACY_FIRST_BAG_SLOT: i32 = if cfg!(feature = "client-wrath") {
+    20
+} else {
+    31
+};
 const FIRST_CARRIED_BAG_ID: i32 = 1;
-const LAST_CARRIED_BAG_ID: i32 = 5;
+/// Bag 5 is the reagent bag of the modern clients; on the others it is the first
+/// bank bag.
+pub const LAST_CARRIED_BAG_ID: i32 = if uses_distinct_profession_slots() {
+    5
+} else {
+    4
+};
 
 pub const fn uses_distinct_profession_slots() -> bool {
     cfg!(any(
@@ -33,14 +44,10 @@ pub const fn named_bag_slot(index: i32) -> i32 {
 }
 
 pub const fn carried_bag_inventory_slot(bag: i32) -> Option<i32> {
-    if uses_distinct_profession_slots() {
-        if bag >= FIRST_CARRIED_BAG_ID && bag <= LAST_CARRIED_BAG_ID {
-            Some(named_bag_slot(bag - FIRST_CARRIED_BAG_ID))
-        } else {
-            None
-        }
+    if bag >= FIRST_CARRIED_BAG_ID && bag <= LAST_CARRIED_BAG_ID {
+        Some(named_bag_slot(bag - FIRST_CARRIED_BAG_ID))
     } else {
-        Some(LEGACY_FIRST_BAG_SLOT + bag)
+        None
     }
 }
 
@@ -48,7 +55,7 @@ pub fn is_named_bag_slot(slot: i32) -> bool {
     let last = if uses_distinct_profession_slots() {
         named_bag_slot(4)
     } else {
-        25
+        named_bag_slot(5)
     };
     (named_bag_slot(0)..=last).contains(&slot)
 }
@@ -123,7 +130,7 @@ pub struct ItemSocketProjectionRow {
     pub gem_item_id: Option<u32>,
 }
 
-// Carried bags (0..=5) always use metadata, never purchased bank tabs.
+// Carried bags always use metadata, never purchased bank tabs.
 fn free_general_bag_slots<'a>(
     bag_items: &'a HashMap<(i32, i32), BagItem>,
     bag_info: &'a HashMap<i32, BagInfo>,
@@ -458,18 +465,26 @@ mod tests {
     #[test]
     fn legacy_profile_uses_legacy_slots() {
         assert!(!uses_distinct_profession_slots());
-        assert_eq!(named_bag_slot(0), 20);
-        assert_eq!(named_bag_slot(4), 24);
-        assert_eq!(carried_bag_inventory_slot(0), Some(20));
-        assert_eq!(carried_bag_inventory_slot(5), Some(25));
-        assert!(is_named_bag_slot(20));
-        assert!(is_named_bag_slot(25));
-        assert!(!is_named_bag_slot(19));
-        assert!(!is_named_bag_slot(26));
+        let first = if cfg!(feature = "client-wrath") {
+            20
+        } else {
+            31
+        };
+        assert_eq!(named_bag_slot(0), first);
+        assert_eq!(named_bag_slot(4), first + 4);
+        // Bag 1 is `GetInventorySlotInfo("Bag0Slot")`, the first named bag slot.
+        assert_eq!(carried_bag_inventory_slot(0), None);
+        assert_eq!(carried_bag_inventory_slot(1), Some(first));
+        assert_eq!(carried_bag_inventory_slot(4), Some(first + 3));
+        assert_eq!(carried_bag_inventory_slot(5), None);
+        assert!(is_named_bag_slot(first));
+        assert!(is_named_bag_slot(first + 5));
+        assert!(!is_named_bag_slot(first - 1));
+        assert!(!is_named_bag_slot(first + 6));
         let bags = BagInfo::default_bags();
         assert_eq!(bags[&0].name.as_deref(), Some("Backpack"));
-        assert_eq!(bags[&-4].inventory_slot, Some(16));
-        assert_eq!(bags[&1].inventory_slot, Some(21));
+        assert_eq!(bags[&-4].inventory_slot, None);
+        assert_eq!(bags[&1].inventory_slot, Some(first));
         assert_eq!(bags[&5].num_slots, 0);
     }
 

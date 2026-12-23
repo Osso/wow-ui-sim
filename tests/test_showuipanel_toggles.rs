@@ -234,11 +234,11 @@ fn toggle_player_spells_frame_opens_and_closes_talent_panel() {
                 assert(not PlayerTalentFrame:IsShown(), "native talent panel should close")
                 assert(GetNumTalentTabs() == 3)
                 local name, icon, _, background = GetTalentTabInfo(1)
-                assert(name == 'Retribution' and icon == 135873 and background == 'PaladinCombat')
+                assert(name == 'Holy' and icon == 135920 and background == 'PaladinHoly')
                 local talent, talentIcon, tier, column, _, maximum = GetTalentInfo(1, 1)
-                assert(talent == 'Improved Blessing of Might' and talentIcon == 135906)
-                assert(tier == 2 and column == 3 and maximum == 2)
-                assert(GetNumTalents(1) == 26 and GetNumTalents(2) == 26)
+                assert(talent == 'Spiritual Focus' and talentIcon == 135736)
+                assert(tier == 1 and column == 2 and maximum == 5)
+                assert(GetNumTalents(1) == 26 and GetNumTalents(3) == 26)
             "#).expect("native talent lazy loader and toggle");
             return;
         }
@@ -724,8 +724,11 @@ fn wrath_trade_skill_initial_selection_is_empty() {
         env.exec(
             r#"
             assert(GetTradeSkillSelectionIndex() == 0, "initial selection")
-            SelectTradeSkill(1)
-            assert(GetTradeSkillSelectionIndex() == 1, "selection changes")
+            SelectTradeSkill(2)
+            assert(GetTradeSkillSelectionIndex() == 0, "no rows before a window opens")
+            assert(C_TradeSkillUI.OpenTradeSkill(164))
+            SelectTradeSkill(3)
+            assert(GetTradeSkillSelectionIndex() == 3, "selection changes")
         "#,
         )
         .expect("initial selection is empty and changes");
@@ -737,13 +740,9 @@ fn open_trade_skill_opens_blacksmithing_panel() {
     test_timeout! {
         let env = setup_env();
         if cfg!(feature = "client-wrath") {
-            // Proves native TRADE_SKILL_SHOW consumption after supplying profession state.
-            // OpenTradeSkill's ProfessionsFrame-only producer remains a separate finding.
-            env.exec("assert(C_TradeSkillUI.OpenTradeSkill(164))")
-                .expect("supply selected Blacksmithing model state");
             common::panel_fixtures::clear_recorded_lua_errors(&env);
-            env.fire_event("TRADE_SKILL_SHOW")
-                .expect("dispatch native trade-skill interaction event");
+            env.exec("assert(C_TradeSkillUI.OpenTradeSkill(164))")
+                .expect("open the Blacksmithing window");
             let errors = common::panel_fixtures::recorded_lua_errors(&env);
             assert!(errors.is_empty(), "native TRADE_SKILL_SHOW errors: {errors:?}");
             env.exec(r#"
@@ -751,9 +750,9 @@ fn open_trade_skill_opens_blacksmithing_panel() {
                 assert(GetTradeSkillLine() == "Blacksmithing", "selected profession identity")
                 local count = GetNumTradeSkills()
                 TradeSkillCollapseAllButton:Click()
-                assert(GetNumTradeSkills() == count, "collapse without headers keeps recipes")
+                assert(GetNumTradeSkills() == 7, "collapse leaves the subclass headers")
                 TradeSkillCollapseAllButton:Click()
-                assert(GetNumTradeSkills() == count, "expand without headers keeps recipes")
+                assert(GetNumTradeSkills() == count, "expand restores the recipes")
                 for _, index in ipairs({0, -2147483648}) do
                     local name, difficulty, count, expanded, verb = GetTradeSkillInfo(index)
                     assert(name == nil and difficulty == nil and count == 0 and expanded == nil and verb == nil, "invalid info")
@@ -770,10 +769,10 @@ fn open_trade_skill_opens_blacksmithing_panel() {
                 SelectTradeSkill(1)
                 SelectTradeSkill(-2147483648)
                 assert(GetTradeSkillSelectionIndex() == 0, "minimum index clears selection")
-                TradeSkillFrame_SetSelection(1)
-                assert(GetTradeSkillSelectionIndex() == 1, "first selection")
                 TradeSkillFrame_SetSelection(2)
-                assert(GetTradeSkillSelectionIndex() == 2, "second selection")
+                assert(GetTradeSkillSelectionIndex() == 2, "first selection")
+                TradeSkillFrame_SetSelection(3)
+                assert(GetTradeSkillSelectionIndex() == 3, "second selection")
                 filter_events = 0
                 filter_listener = CreateFrame("Frame")
                 filter_listener:RegisterEvent("TRADE_SKILL_FILTER_UPDATE")
@@ -782,8 +781,8 @@ fn open_trade_skill_opens_blacksmithing_panel() {
             "#).expect("native trade-skill event consumer opens Blacksmithing");
             env.fire_on_update(0.016).expect("flush first filter edit");
             env.exec(r#"
-                assert(GetNumTradeSkills() == 1, "first filter count")
-                assert(GetTradeSkillInfo(1) == "Rough Sharpening Stone", "first filter result")
+                assert(GetNumTradeSkills() == 2, "first filter count")
+                assert(GetTradeSkillInfo(2) == "Rough Sharpening Stone", "first filter result")
                 assert(filter_events == 1, "changed filter emits event")
                 SetTradeSkillItemNameFilter("rOuGh ShArPeNiNg StOnE")
                 assert(filter_events == 1, "unchanged filter emits no event")
@@ -811,7 +810,17 @@ fn open_trade_skill_opens_blacksmithing_panel() {
             return;
         }
 
-        let result: String = env.eval(r#"
+        // The Classic clients ship Blizzard_TradeSkillUI and no ProfessionsFrame.
+        let frame = if cfg!(any(
+            feature = "client-era",
+            feature = "client-anniversary",
+            feature = "client-mists"
+        )) {
+            "TradeSkillFrame"
+        } else {
+            "ProfessionsFrame"
+        };
+        let script = r#"
             if not C_TradeSkillUI or not C_TradeSkillUI.OpenTradeSkill then
                 return "missing_open_trade_skill"
             end
@@ -821,16 +830,18 @@ fn open_trade_skill_opens_blacksmithing_panel() {
                 return "opened=" .. tostring(opened)
             end
 
-            if not ProfessionsFrame or not ProfessionsFrame:IsShown() then
-                return "professions_frame_not_shown"
+            if not FRAME or not FRAME:IsShown() then
+                return "frame_not_shown"
             end
 
             return "ok"
-        "#).unwrap();
+        "#
+        .replace("FRAME", frame);
+        let result: String = env.eval(&script).unwrap();
         assert_eq!(
             result,
             "ok",
-            "C_TradeSkillUI.OpenTradeSkill(164) should open the professions frame: {result}"
+            "C_TradeSkillUI.OpenTradeSkill(164) should open {frame}: {result}"
         );
     }
 }

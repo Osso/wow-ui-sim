@@ -109,9 +109,9 @@ fn get_num_online_friends(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-ptr"))]
     let count = borrow_state(state)?.social_ignores.len().min(50);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(feature = "client-ptr")]
     let count = 0;
     state.push(Val::Num(count as f64));
     Ok(1)
@@ -119,9 +119,9 @@ fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(feature = "client-ptr")]
     let _ = index;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-ptr"))]
     let name = {
         let ignores = &borrow_state(state)?.social_ignores;
         index
@@ -129,7 +129,7 @@ fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| usize::try_from(index).ok())
             .and_then(|index| ignores.get(index).cloned())
     };
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(feature = "client-ptr")]
     let name: Option<String> = None;
     let value = name.map_or_else(|| Val::Nil, |name| create_string(state, &name));
     state.push(value);
@@ -244,6 +244,26 @@ fn set_who_to_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// 3.3.5 `GetWhoInfo`: name, guild, level, race, class, zone, classFileName.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn get_who_info_tuple(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let Some(row) = who_row_by_index(state, index)? else {
+        return Ok(0);
+    };
+    let file_name = row.class_name.to_uppercase().replace(' ', "");
+    for text in [row.name, row.full_guild_name] {
+        let value = create_string(state, text);
+        state.push(value);
+    }
+    state.push(Val::Num(f64::from(row.level)));
+    for text in [row.race_str, row.class_name, row.area, file_name.as_str()] {
+        let value = create_string(state, text);
+        state.push(value);
+    }
+    Ok(7)
+}
+
 /// Who rows in the order set by the last `C_FriendList.SortWho`.
 fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static FriendListRow>> {
     let Some(zero_based) = index.checked_sub(1).and_then(|i| usize::try_from(i).ok()) else {
@@ -262,7 +282,11 @@ fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static F
 
 fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static FriendListRow> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let query = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever).then(|| {
+    let query = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Wrath
+    )
+    .then(|| {
         sim.who_routing
             .ui_query
             .as_deref()

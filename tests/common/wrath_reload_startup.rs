@@ -8,6 +8,7 @@ pub fn assert_startup_readiness(ready: [bool; 2]) {
     env.state().borrow_mut().account_cvar_chunks_ready = ready;
     env.exec(r#"
         SetCVar('timeMgrAlarmEnabled', '1')
+        SetCVar('showClock', '0') -- the clock option loads TimeManagerFrame too
         ReloadStartupEvents = {}
         ReloadSyntheticAddons = 0
         local observer = CreateFrame('Frame')

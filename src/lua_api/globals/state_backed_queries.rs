@@ -96,6 +96,12 @@ pub(crate) fn dispatch_event_now(
 }
 
 fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) -> LuaResult<()> {
+    #[cfg(feature = "client-wrath")]
+    if event_name == "QUEST_LOG_UPDATE" {
+        borrow_state_mut(state)?
+            .quest_log_entries
+            .prune_manual_watches();
+    }
     crate::c_api::restricted_actions::apply_host_event(state, event_name)?;
     crate::c_api::c_trade_skill_filter::schedule_after_bag_update(state, event_name)?;
     #[cfg(feature = "retail-12-0-5")]
@@ -110,6 +116,10 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
     for widget_id in listeners {
         dispatch_unit_event_callbacks(state, widget_id, event_name, args);
         dispatch_named_event_handlers(state, widget_id, event_name, args)?;
+    }
+    #[cfg(feature = "client-wrath")]
+    for follower in super::real::wrath_globals::roster_events::followers(event_name) {
+        dispatch_event_clean(state, follower, &[])?;
     }
     Ok(())
 }
@@ -160,9 +170,26 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
         push_loot_roll_eligibility(state, &info.eligibility);
         return Ok(13);
     }
+    if cfg!(feature = "client-wrath") {
+        push_wrath_loot_roll_reasons(state, &info.eligibility);
+        return Ok(12);
+    }
     state.push(Val::Num(info.eligibility.disenchant_skill_required as f64));
     state.push(Val::Num(info.item_level as f64));
     Ok(10)
+}
+
+/// 3.3.5 `LootFrame.lua:339` reads three ineligibility reasons and the enchanting skill.
+/// A roll type without a supplied reason gets the `LOOT_ROLL_INELIGIBLE_REASON` that names it.
+fn push_wrath_loot_roll_reasons(state: &mut LuaState, eligibility: &LootRollEligibility) {
+    for (reason, default) in [
+        (eligibility.reason_need, 1),
+        (eligibility.reason_greed, 2),
+        (eligibility.reason_disenchant, 3),
+    ] {
+        state.push(Val::Num(f64::from(reason.unwrap_or(default))));
+    }
+    state.push(Val::Num(f64::from(eligibility.disenchant_skill_required)));
 }
 
 fn push_loot_roll_item_fields(state: &mut LuaState, info: &LootRollInfo) {
@@ -268,7 +295,7 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
         LootSlot::Item(item) => items::get_item(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
-        LootSlot::Currency { .. } => None,
+        LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
     };
     let texture = item
         .map(|item| item.icon_file_data_id)
@@ -279,6 +306,7 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
     let quantity = match slot {
         LootSlot::Item(item) => item.stack_count.max(1),
         LootSlot::Currency { quantity, .. } => *quantity,
+        LootSlot::Coin { .. } => 0,
     };
 
     let name = create_string(state, name);
@@ -303,7 +331,7 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
                 .hyperlink
                 .clone()
                 .or_else(|| item_link_for_id(item.item_id)),
-            LootSlot::Currency { .. } => None,
+            LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
         });
     match link {
         Some(link) => {
@@ -322,6 +350,7 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
     };
     let slot_type = match borrow_state(state)?.loot_slot_at(index) {
         Some(LootSlot::Item(_)) => 1.0,
+        Some(LootSlot::Coin { .. }) => 2.0,
         Some(LootSlot::Currency { .. }) => 3.0,
         None => 0.0,
     };

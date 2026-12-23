@@ -1,0 +1,1028 @@
+{
+ "build": "mists-5.5.4.71089",
+ "classes": [
+  {
+   "class_id": 0,
+   "name": "Consumable"
+  },
+  {
+   "class_id": 1,
+   "name": "Container"
+  },
+  {
+   "class_id": 2,
+   "name": "Weapon"
+  },
+  {
+   "class_id": 3,
+   "name": "Gem"
+  },
+  {
+   "class_id": 4,
+   "name": "Armor"
+  },
+  {
+   "class_id": 5,
+   "name": "Reagent"
+  },
+  {
+   "class_id": 6,
+   "name": "Projectile"
+  },
+  {
+   "class_id": 7,
+   "name": "Trade Goods"
+  },
+  {
+   "class_id": 8,
+   "name": "Generic(OBSOLETE)"
+  },
+  {
+   "class_id": 9,
+   "name": "Recipe"
+  },
+  {
+   "class_id": 10,
+   "name": "Money(OBSOLETE)"
+  },
+  {
+   "class_id": 11,
+   "name": "Quiver"
+  },
+  {
+   "class_id": 12,
+   "name": "Quest"
+  },
+  {
+   "class_id": 13,
+   "name": "Key"
+  },
+  {
+   "class_id": 14,
+   "name": "Permanent(OBSOLETE)"
+  },
+  {
+   "class_id": 15,
+   "name": "Miscellaneous"
+  },
+  {
+   "class_id": 16,
+   "name": "Glyph"
+  },
+  {
+   "class_id": 17,
+   "name": "Battle Pets"
+  },
+  {
+   "class_id": 18,
+   "name": "WoW Token"
+  }
+ ],
+ "subclasses": [
+  {
+   "class_id": 0,
+   "subclass_id": 0,
+   "name": "Consumable",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 5,
+   "name": "Food & Drink",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 1,
+   "name": "Potion",
+   "auction_order": 1,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 2,
+   "name": "Elixir",
+   "auction_order": 2,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 3,
+   "name": "Flask",
+   "auction_order": 3,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 7,
+   "name": "Bandage",
+   "auction_order": 4,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 6,
+   "name": "Item Enhancement",
+   "auction_order": 5,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 4,
+   "name": "Scroll",
+   "auction_order": 6,
+   "display_flags": 1
+  },
+  {
+   "class_id": 0,
+   "subclass_id": 8,
+   "name": "Other",
+   "auction_order": 7,
+   "display_flags": 1
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 0,
+   "name": "Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 1,
+   "name": "Soul Bag",
+   "auction_order": 0,
+   "display_flags": 6
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 2,
+   "name": "Herb Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 3,
+   "name": "Enchanting Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 4,
+   "name": "Engineering Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 5,
+   "name": "Gem Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 6,
+   "name": "Mining Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 7,
+   "name": "Leatherworking Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 8,
+   "name": "Inscription Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 9,
+   "name": "Tackle Box",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 1,
+   "subclass_id": 10,
+   "name": "Cooking Bag",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 0,
+   "name": "One-Handed Axes",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 1,
+   "name": "Two-Handed Axes",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 2,
+   "name": "Bows",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 3,
+   "name": "Guns",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 4,
+   "name": "One-Handed Maces",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 5,
+   "name": "Two-Handed Maces",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 6,
+   "name": "Polearms",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 7,
+   "name": "One-Handed Swords",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 8,
+   "name": "Two-Handed Swords",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 9,
+   "name": "Obsolete",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 10,
+   "name": "Staves",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 11,
+   "name": "One-Handed Exotics",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 12,
+   "name": "Two-Handed Exotics",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 13,
+   "name": "Fist Weapons",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 14,
+   "name": "Miscellaneous",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 15,
+   "name": "Daggers",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 16,
+   "name": "Thrown",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 17,
+   "name": "Spears",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 18,
+   "name": "Crossbows",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 19,
+   "name": "Wands",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 2,
+   "subclass_id": 20,
+   "name": "Fishing Poles",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 0,
+   "name": "Red",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 1,
+   "name": "Blue",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 2,
+   "name": "Yellow",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 3,
+   "name": "Purple",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 4,
+   "name": "Green",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 5,
+   "name": "Orange",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 6,
+   "name": "Meta",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 7,
+   "name": "Simple",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 8,
+   "name": "Prismatic",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 9,
+   "name": "Crystal of Fear",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 3,
+   "subclass_id": 10,
+   "name": "Cogwheel",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 0,
+   "name": "Miscellaneous",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 1,
+   "name": "Cloth",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 2,
+   "name": "Leather",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 3,
+   "name": "Mail",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 4,
+   "name": "Plate",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 5,
+   "name": "Cosmetic",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 6,
+   "name": "Shields",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 7,
+   "name": "Librams",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 8,
+   "name": "Idols",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 9,
+   "name": "Totems",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 10,
+   "name": "Sigils",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 4,
+   "subclass_id": 11,
+   "name": "Relic",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 5,
+   "subclass_id": 0,
+   "name": "Reagent",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 6,
+   "subclass_id": 0,
+   "name": "Wand(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 6,
+   "subclass_id": 1,
+   "name": "Bolt(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 6,
+   "subclass_id": 2,
+   "name": "Arrow",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 6,
+   "subclass_id": 3,
+   "name": "Bullet",
+   "auction_order": 0,
+   "display_flags": 2
+  },
+  {
+   "class_id": 6,
+   "subclass_id": 4,
+   "name": "Thrown(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 0,
+   "name": "Trade Goods",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 10,
+   "name": "Elemental",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 15,
+   "name": "Weapon Enchantment - Obsolete",
+   "auction_order": 0,
+   "display_flags": 3
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 5,
+   "name": "Cloth",
+   "auction_order": 1,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 6,
+   "name": "Leather",
+   "auction_order": 2,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 7,
+   "name": "Metal & Stone",
+   "auction_order": 3,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 8,
+   "name": "Cooking",
+   "auction_order": 4,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 9,
+   "name": "Herb",
+   "auction_order": 5,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 12,
+   "name": "Enchanting",
+   "auction_order": 6,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 4,
+   "name": "Jewelcrafting",
+   "auction_order": 7,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 1,
+   "name": "Parts",
+   "auction_order": 8,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 3,
+   "name": "Devices",
+   "auction_order": 9,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 2,
+   "name": "Explosives",
+   "auction_order": 10,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 13,
+   "name": "Materials",
+   "auction_order": 11,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 11,
+   "name": "Other",
+   "auction_order": 12,
+   "display_flags": 1
+  },
+  {
+   "class_id": 7,
+   "subclass_id": 14,
+   "name": "Item Enchantment",
+   "auction_order": 13,
+   "display_flags": 1
+  },
+  {
+   "class_id": 8,
+   "subclass_id": 0,
+   "name": "Generic(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 0,
+   "name": "Book",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 1,
+   "name": "Leatherworking",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 2,
+   "name": "Tailoring",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 3,
+   "name": "Engineering",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 4,
+   "name": "Blacksmithing",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 5,
+   "name": "Cooking",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 6,
+   "name": "Alchemy",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 7,
+   "name": "First Aid",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 8,
+   "name": "Enchanting",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 9,
+   "name": "Fishing",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 10,
+   "name": "Jewelcrafting",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 9,
+   "subclass_id": 11,
+   "name": "Inscription",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 10,
+   "subclass_id": 0,
+   "name": "Money(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 11,
+   "subclass_id": 0,
+   "name": "Quiver(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 7
+  },
+  {
+   "class_id": 11,
+   "subclass_id": 1,
+   "name": "Quiver(OBSOLETE)",
+   "auction_order": 0,
+   "display_flags": 7
+  },
+  {
+   "class_id": 11,
+   "subclass_id": 2,
+   "name": "Quiver",
+   "auction_order": 0,
+   "display_flags": 6
+  },
+  {
+   "class_id": 11,
+   "subclass_id": 3,
+   "name": "Ammo Pouch",
+   "auction_order": 0,
+   "display_flags": 6
+  },
+  {
+   "class_id": 12,
+   "subclass_id": 0,
+   "name": "Quest",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 13,
+   "subclass_id": 0,
+   "name": "Key",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 13,
+   "subclass_id": 1,
+   "name": "Lockpick",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 14,
+   "subclass_id": 0,
+   "name": "Permanent",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 15,
+   "subclass_id": 0,
+   "name": "Junk",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 15,
+   "subclass_id": 1,
+   "name": "Reagent",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 15,
+   "subclass_id": 2,
+   "name": "Companion Pets",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 15,
+   "subclass_id": 3,
+   "name": "Holiday",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 15,
+   "subclass_id": 4,
+   "name": "Other",
+   "auction_order": 0,
+   "display_flags": 1
+  },
+  {
+   "class_id": 15,
+   "subclass_id": 5,
+   "name": "Mount",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 1,
+   "name": "Warrior",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 2,
+   "name": "Paladin",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 3,
+   "name": "Hunter",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 4,
+   "name": "Rogue",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 5,
+   "name": "Priest",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 7,
+   "name": "Shaman",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 8,
+   "name": "Mage",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 9,
+   "name": "Warlock",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 11,
+   "name": "Druid",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 6,
+   "name": "Death Knight",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 10,
+   "name": "Monk",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 0,
+   "name": "Humanoid",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 1,
+   "name": "Dragonkin",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 2,
+   "name": "Flying",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 3,
+   "name": "Undead",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 4,
+   "name": "Critter",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 5,
+   "name": "Magic",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 6,
+   "name": "Elemental",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 7,
+   "name": "Beast",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 8,
+   "name": "Aquatic",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 17,
+   "subclass_id": 9,
+   "name": "Mechanical",
+   "auction_order": 0,
+   "display_flags": 0
+  }
+ ]
+}

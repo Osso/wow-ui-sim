@@ -96,7 +96,8 @@ fn select_option(state: &mut LuaState, key: fn(&GossipOption) -> u32) -> LuaResu
     Ok(0)
 }
 
-fn submit_selection(
+/// Record a selection, or give the confirmation the option still needs.
+pub(crate) fn submit_selection(
     state: &LuaState,
     input: u32,
     key: fn(&GossipOption) -> u32,

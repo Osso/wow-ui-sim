@@ -1,5 +1,6 @@
 //! C_MountJournal namespace.
 
+use crate::lua_api::client_events;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
@@ -392,19 +393,19 @@ fn update_mount_filters(
     let before = displayed_mount_ids(&sim);
     change(&mut sim.world.mount_filters);
     let changed = before != displayed_mount_ids(&sim);
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if changed && ACTIVE == ClientProfile::Retail {
-        sim.events.push_simple("MOUNT_JOURNAL_SEARCH_UPDATED");
-    }
     drop(sim);
-    if changed && ACTIVE == ClientProfile::WowForever {
-        crate::lua_api::script_helpers::fire_named_event_state(
-            state,
-            "MOUNT_JOURNAL_SEARCH_UPDATED",
-            &[],
-        );
+    if changed {
+        signal_search_updated(state)?;
     }
     Ok(0)
+}
+
+/// The retail-line journal refreshes its list during the call that changed it.
+fn signal_search_updated(state: &mut LuaState) -> LuaResult<()> {
+    if modeled_mount_filters() {
+        client_events::signal(state, "MOUNT_JOURNAL_SEARCH_UPDATED", &[])?;
+    }
+    Ok(())
 }
 
 fn displayed_mount_ids(st: &crate::lua_api::state::SimState) -> Vec<u32> {
@@ -595,23 +596,13 @@ fn mount_set_search(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_default()
         .trim()
         .to_lowercase();
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let mut sim = borrow_state_mut(state)?;
     let before = displayed_mount_ids(&sim);
     sim.world.mount_search_text = search_text;
-    if before == displayed_mount_ids(&sim) {
-        return Ok(0);
-    }
-    if ACTIVE == ClientProfile::Retail {
-        sim.events.push_simple("MOUNT_JOURNAL_SEARCH_UPDATED");
-    }
+    let changed = before != displayed_mount_ids(&sim);
     drop(sim);
-    if ACTIVE == ClientProfile::WowForever {
-        crate::lua_api::script_helpers::fire_named_event_state(
-            state,
-            "MOUNT_JOURNAL_SEARCH_UPDATED",
-            &[],
-        );
+    if changed {
+        signal_search_updated(state)?;
     }
     Ok(0)
 }

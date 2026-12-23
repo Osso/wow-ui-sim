@@ -7,6 +7,9 @@ use crate::lua_api::globals::enum_data::{
 use rilua::LuaApiMut;
 use rilua::Val;
 
+mod generated;
+pub(super) use generated::seal as seal_generated_enums;
+
 const MISSING_ENUMS_LUA: &str = include_str!("../globals/enum_data/missing_enums.lua");
 const COMPAT_ENUMS_LUA: &str = include_str!("../globals/enum_data/compat_enums.lua");
 const RETAIL_12_0_0_ENUM_OVERRIDES_LUA: &str = r#"
@@ -206,6 +209,24 @@ Enum.PingSetTargetStateMeta = {
 const MISSING_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/missing_constants.lua");
 const CONSTANTS_VALUES_LUA: &str = include_str!("../globals/enum_data/constants_values.lua");
 const COMPAT_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/compat_constants.lua");
+// Era and Anniversary `PetConstantsDocumentation.lua:172-190`: the file reads these
+// constants while it declares them.
+const PRE_WRATH_PET_CONSTANTS_LUA: &str = r#"
+Constants.PetConsts_PreWrath = {
+    NUM_PET_SLOTS_THAT_NEED_LEARNED_SPELL = 1,
+    MAX_SUMMONABLE_HUNTER_PETS = 1,
+    MAX_STABLE_SLOTS = 2,
+    EXTRA_PET_STABLE_SLOT = -1,
+    STABLED_PETS_FIRST_SLOT_INDEX = 1,
+    NUM_PET_SLOTS_HUNTER = 3,
+    NUM_PET_SLOTS_DEATHKNIGHT = 0,
+    DEATHKNIGHT_PET_CREATURE_ID = 0,
+    NUM_PET_SLOTS_MAGE = 1,
+    NUM_PET_SLOTS_WARLOCK = 25,
+    MAX_NUM_PET_SLOTS = 25,
+    PET_MAX_LEVEL_DIFFERENCE = 70,
+}
+"#;
 // R88n.10 verifies these native-installed Retail values in both environments. Evidence: pr46-49-decomp-answers.md, sections R88n.10.
 const NATIVE_CONSTANTS_LUA: &str = r#"
 Constants = Constants or {}
@@ -224,8 +245,7 @@ LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 "#;
 
 pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    register_enum_data(lua)?;
-    register_enum_compatibility(lua)?;
+    register_client_enums(lua)?;
     register_profile_enum_values(lua)?;
     register_native_constants(lua)?;
     register_base_constants(lua)?;
@@ -235,6 +255,16 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     publish_retail_account_store_constants(lua)?;
 
     Ok(())
+}
+
+/// Mists, Era and Anniversary take `Enum` from generated data; the other clients
+/// from the shared tables.
+fn register_client_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if generated::active() {
+        return generated::publish(lua);
+    }
+    register_enum_data(lua)?;
+    register_enum_compatibility(lua)
 }
 
 fn register_enum_data(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -427,10 +457,33 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
     lua.exec(
         "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
     )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        lua.exec(PRE_WRATH_PET_CONSTANTS_LUA)?;
+    }
+    register_classic_bank_constants(lua)
+}
+
+/// The vendor `Classic/Constants.lua` builds `NUM_BANK*` from these two.
+fn register_classic_bank_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let Some(layout) = crate::lua_api::state::classic_bag_layout::layout() else {
+        return Ok(());
+    };
+    lua.exec(&format!(
+        "Constants.InventoryConstants.NumGenericBankSlots = {}
+         Constants.InventoryConstants.NumBankBagSlots = {}",
+        layout.bank_slots, layout.bank_bag_slots
+    ))?;
     Ok(())
 }
 
 fn register_compat_constant_values(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // Vanilla and TBC talent trees are four columns wide (Talent.ColumnIndex 0..3);
+    // Blizzard_FrameXML/Vanilla/TalentFrameBase.lua:161 sizes its grid from this.
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    lua.exec("Constants.TalentConsts.NumTalentColumns = 4")?;
     lua.exec(COMPAT_CONSTANTS_LUA)?;
     #[cfg(feature = "client-wowforever")]
     lua.exec(

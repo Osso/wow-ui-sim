@@ -25,13 +25,13 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
             get_war_mode_reward_bonus,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_controls(state, ns)?;
     }
     Ok(())
 }
 
-// Retail and Forever PvpInfoDocumentation.lua:11,76,91,1125,1216,1265.
+// Retail, PTR and Forever PvpInfoDocumentation.lua:11,76,91,1125,1216,1265.
 fn register_controls(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [
         ("ArePvpTalentsUnlocked", talents_unlocked as rilua::RustFn),
