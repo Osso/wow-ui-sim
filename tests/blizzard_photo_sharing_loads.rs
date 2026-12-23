@@ -385,7 +385,7 @@ fn blizzard_photo_sharing_browser_popup_global_keeps_outer_frame(env: &WowLuaEnv
 
     // The XML names both a top-level Frame and its nested Browser child
     // "PhotoSharingBrowserPopup". The outer frame is named first and keeps the
-    // global (clean-room items 57 and 60).
+    // global (clean-room item 63).
     let ownership: (bool, String, bool, bool) = env
         .eval(
             r#"

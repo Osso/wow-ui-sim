@@ -582,8 +582,9 @@ fn publish_global_replacement_if_placeholder(
     Ok(())
 }
 
-/// Native named-frame publication keeps an existing non-nil global (VERIFIED Retail and
-/// Forever, clean-room item 60). Keep the widget-name index on the frame that owns the name.
+/// Whether an earlier frame keeps the global name
+/// (`ClientProfile::first_named_frame_keeps_global`). Keep the widget-name index on the
+/// frame that owns the name.
 fn should_preserve_existing_frame_name(
     state: &mut LuaState,
     name: &Option<String>,
@@ -601,7 +602,7 @@ fn should_preserve_existing_frame_name(
     if existing_is_placeholder {
         return Ok(false);
     }
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !crate::client_profile::ACTIVE.first_named_frame_keeps_global() {
         return Ok(false);
     }
     Ok(public_name_destination_is_occupied(state, name))

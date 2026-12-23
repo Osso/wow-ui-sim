@@ -4,7 +4,7 @@ Named frame creation in `src/lua_api/globals/create_frame/helpers_shared.rs` dis
 
 ## What it must do
 
-- [ ] Two explicit creations with the same name produce distinct handles; the global name points to the latest ordinary frame without hiding, detaching, or transferring children from the first.
+- [ ] Two explicit creations with the same name produce distinct handles. The global name stays on the first ordinary frame on Retail, Forever and PTR and moves to the latest one on the other profiles ([labels](anonymous-xml-frames.md)). The second creation does not hide or detach the first frame or transfer its children.
 - [ ] Each explicit frame retains its own parent, children, fields, dimensions, and shown state, including duplicates under different parents.
 - [ ] The first authored definition replacing a simulator bootstrap placeholder retires the stand-in and migrates its children; a subsequent explicit duplicate does not repeat that migration.
 - [ ] Existing `UIParent`/`WorldFrame` global-binding preservation remains unchanged.
@@ -26,7 +26,7 @@ Named frame creation in `src/lua_api/globals/create_frame/helpers_shared.rs` dis
 
 - `tests/frame_creation/named_duplicates.rs` — explicit duplicate lifetimes, Rust parent/child edges, two-parent visibility, actual bootstrap replacement, root bindings, and native AuraContainer slots; included in existing `frame_creation` integration module.
 - `src/loader/tests/global_frame_access.rs` — placeholder migration through the addon loading boundary; prior explicit-frame retirement assertion corrected to use the actual HelpFrame stand-in.
-- `tests/globals_legacy.rs` — existing fresh identity, latest global binding, and independent fields.
+- `tests/globals_legacy.rs` — fresh identity, the global binding of the profile, and independent fields.
 
 ## Known gaps (current cycle)
 

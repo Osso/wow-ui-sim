@@ -195,6 +195,13 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// A second frame with the same name does not take the global. VERIFIED on
+    /// Retail and Forever (clean-room item 60). INFERRED: PTR follows Retail (same
+    /// client line). The Classic profiles publish the latest frame (UNKNOWN natively).
+    pub const fn first_named_frame_keeps_global(self) -> bool {
+        matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
+    }
+
     /// Wowless-pass W1/W4 gates with native evidence on Retail and Forever
     /// only (cleanroom-answer-1/-2). PTR keeps its base behavior, including
     /// nil-member diagnostics, until profile evidence is supplied.
