@@ -264,7 +264,7 @@ end
 /// Classic clients have `GetCurrentCinematicSummary` (their `MovieFrame.lua`
 /// calls it) although their interface numbers are lower than 12.0.5.
 /// Wrath 3.3.5a has no such function.
-#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn has_cinematic_summary() -> bool {
     use crate::client_profile::{ACTIVE, CLIENT_INTERFACE, ClientProfile};
     match ACTIVE {

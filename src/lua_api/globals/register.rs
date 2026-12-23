@@ -347,7 +347,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
         super::real::death_release::register_all(lua)?;
     }
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]

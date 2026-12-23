@@ -274,7 +274,7 @@ fn stub_current_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
 
 /// The server runs the expansion of the client, so that ReputationFrame.lua sees an
 /// owned current expansion. Forever keeps its earlier compatibility value.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn stub_server_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let level = crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL;
     state.push(rilua::Val::Num(f64::from(level)));

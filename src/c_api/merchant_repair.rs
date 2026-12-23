@@ -37,7 +37,7 @@ pub struct RepairPricing {
     pub discount: Option<RepairDiscount>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
