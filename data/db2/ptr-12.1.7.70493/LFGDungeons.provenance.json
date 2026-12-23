@@ -1,0 +1,13 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "locale": "enUS",
+  "sources": {
+    "LFGDungeons": {
+      "url": "https://wago.tools/db2/LFGDungeons/csv?build=12.1.7.70493",
+      "sha256": "b219be78070a401a787bb1f366040f417e2df312a9be3b64b50c065c0ad44124"
+    }
+  },
+  "output": "LFGDungeons-queue-flags.tsv",
+  "output_sha256": "779b37f4a481a99ad4750116c97d313faa570fe825312308b01e22a338e5f520"
+}
