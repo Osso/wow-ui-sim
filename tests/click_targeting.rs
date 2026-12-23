@@ -652,7 +652,7 @@ fn click_party_member_frame(env: &WowLuaEnv) {
                 end
             end
 
-            -- Wrath FrameXML/PartyMemberFrame.xml names the frames and has no PartyFrame.
+            -- Wrath FrameXML/PartyFrame.xml names the frames and has no PartyFrame.
             if not PartyFrame then
                 member = PartyMemberFrame1
             end
