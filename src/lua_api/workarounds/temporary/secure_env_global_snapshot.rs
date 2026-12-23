@@ -74,7 +74,21 @@ pub(crate) fn refresh_missing_globals_for_secure_addon(state: &mut LuaState) -> 
     }
     let chunk = LuaApiMut::load(state, REFRESH_MISSING_GLOBALS_IN_SECUREENV_LUA)?;
     crate::lua_api::methods::call_function_state(state, Val::Function(chunk.gc_ref()), &[])?;
-    Ok(())
+    omit_unverified_forever_global(state)
+}
+
+/// UNKNOWN (request 78): the native Forever environments of `CreateFrameWithOptions`. Until the
+/// answer only the normal environment has it.
+fn omit_unverified_forever_global(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    crate::lua_api::globals::security::set_secure_env_key_state(
+        state,
+        "CreateFrameWithOptions",
+        Val::Nil,
+    )
 }
 
 /// Copy the ordinary globals into secureenv unless the active profile has the
@@ -87,5 +101,5 @@ pub(crate) fn copy_globals_into_secureenv_without_publication_evidence(
     }
     let chunk = LuaApiMut::load(lua, COPY_GLOBALS_INTO_SECUREENV_LUA)?;
     lua.call_function(&chunk, &[])?;
-    Ok(())
+    omit_unverified_forever_global(lua.state_mut())
 }

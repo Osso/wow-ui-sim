@@ -1,4 +1,4 @@
-//! PTR options adapter. Lifecycle and validation assumptions: docs/specs/create-frame-with-options.md.
+//! `CreateFrameWithOptions` adapter for Retail, PTR and Forever. Lifecycle and validation assumptions: docs/specs/create-frame-with-options.md.
 use super::helpers::table_get_str;
 use super::{
     CreateFrameArgs, InitialFrameFlags, create_frame_from_args, resolve_runtime_widget_type,

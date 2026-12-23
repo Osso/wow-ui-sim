@@ -1,7 +1,6 @@
 //! Options-constructor behavior; lifecycle/validation choices are simulator assumptions.
 use crate::lua_api::WowLuaEnv;
 
-#[cfg(feature = "retail-12-1-5")]
 const OPTIONS_TRACED_CONTENT: &str = r#"
             <Frames>
                 <Frame><Scripts>
@@ -17,7 +16,6 @@ const OPTIONS_TRACED_CONTENT: &str = r#"
             </Scripts>
 "#;
 
-#[cfg(feature = "retail-12-1-5")]
 fn options_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
@@ -55,7 +53,6 @@ fn options_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_identity_and_types() {
     let env = options_env();
@@ -79,7 +76,6 @@ fn create_frame_options_identity_and_types() {
     "#).unwrap();
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_template_order_and_lifecycle() {
     let env = options_env();
@@ -106,9 +102,8 @@ fn create_frame_options_template_order_and_lifecycle() {
     .unwrap();
 }
 
-/// VERIFIED on Retail, INFERRED on PTR (item 77): false and nil leave the visibility to the
+/// VERIFIED on Retail, INFERRED on PTR and Forever (item 77): false and nil leave the visibility to the
 /// templates.
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_hidden_false_leaves_visibility_to_the_template() {
     let env = options_env();
@@ -137,7 +132,6 @@ fn create_frame_options_hidden_false_leaves_visibility_to_the_template() {
 }
 
 /// INFERRED (item 77.3): the option hides the frame after all templates and before OnLoad.
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_hidden_true_hides_the_children_of_a_shown_template() {
     let env = options_env();
@@ -153,7 +147,6 @@ fn create_frame_options_hidden_true_hides_the_children_of_a_shown_template() {
     .unwrap();
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_under_hidden_parent_sends_no_on_show() {
     let env = options_env();
@@ -171,7 +164,6 @@ fn create_frame_options_under_hidden_parent_sends_no_on_show() {
     .unwrap();
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_rejects_malformed_fields_before_creation() {
     let env = options_env();
@@ -198,7 +190,16 @@ fn create_frame_options_rejects_malformed_fields_before_creation() {
     "#).unwrap();
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+/// The native environments of the Forever function are UNKNOWN (request 78).
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_create_frame_options_exists_only_in_the_normal_environment() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"assert(rawget(__secureenv, "CreateFrameWithOptions") == nil)"#)
+        .unwrap();
+}
+
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn create_frame_options_preserves_retail_absence_and_positional_api() {
     let env = WowLuaEnv::new().unwrap();

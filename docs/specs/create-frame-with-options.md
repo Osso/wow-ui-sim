@@ -6,7 +6,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 
 ### Declared surface
 
-- [x] Publish the constructor only with `retail-12-1-5`; keep earlier retail absent. `CreateFrameOptions` describes an argument, not a Lua global table.
+- [x] Publish the constructor only with `retail-12-1-5` and on Forever; keep earlier retail absent. `CreateFrameOptions` describes an argument, not a Lua global table.
 - [x] Require `frameType`; accept optional `name`, frame `parent`, ordered string-array `inherits`, and numeric `id`; return the created frame.
 - [x] Read only `frameType`, `name`, `parent`, `inherits`, `id`, `forbidden` and `hidden` (the Retail parser has no other key, VERIFIED). `hidden` and `forbidden` default to false. Reuse positional construction without changing its argument behavior.
 
@@ -15,7 +15,8 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 - [ ] VERIFIED on Retail: `hidden=false` and an omitted `hidden` are the same. They add no attribute and do not show the frame. A frame from a hidden template stays hidden, and it and its children get no OnShow until `Show()`.
 - [ ] VERIFIED on Retail: `hidden=true` applies after all inherited templates, as the `hidden="true"` of an own node.
 - [ ] INFERRED on Retail: over a shown template the children get OnLoad, OnShow and OnHide before the frame's OnLoad. The frame gets no OnShow and no OnHide.
-- Native Forever has the same creator path. VERIFIED: the call into the creator; INFERRED: the points above. The model does not publish the function there.
+- [ ] Forever 1.60.1 publishes the same function (its generated declaration is identical). VERIFIED: the call into the shared creator; INFERRED: the three points above. The frame's own OnShow uses the path of the Forever `CreateFrame`.
+- [ ] On Forever only the normal environment has the function. UNKNOWN: whether the secure environment and the glue screens have it.
 - UNKNOWN: the effect of `forbidden`, and the point where `id` applies.
 
 ### Simulator assumptions — not native lifecycle evidence
@@ -45,7 +46,8 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 
 ## Implementation inventory
 
-- `src/lua_api/globals/create_frame/options.rs` — PTR argument decoding and validation.
+- `src/lua_api/globals/create_frame/options.rs` — argument decoding and validation.
+- `src/lua_api/workarounds/temporary/secure_env_global_snapshot.rs` — keeps the function out of the Forever secure environment.
 - `src/lua_api/globals/create_frame/mod.rs` — shared allocation adapter, options flags and initial show dispatch.
 - `src/lua_api/globals/create_frame/template_chain.rs` — applies `hidden=true` after the template nodes, and `forbidden` again before the template OnLoad.
 

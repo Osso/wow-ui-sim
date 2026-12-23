@@ -11,7 +11,7 @@ mod dropdown_api;
 mod dropdown_children;
 mod helpers;
 pub mod helpers_shared;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod options;
 mod simple_window;
 mod template_chain;
@@ -160,7 +160,8 @@ struct InitialFrameFlags {
 
 impl InitialFrameFlags {
     /// `hidden = true` is the `hidden="true"` of an own node after all templates. False and nil
-    /// add nothing, so the templates decide. VERIFIED on Retail, INFERRED on PTR (item 77).
+    /// add nothing, so the templates decide. VERIFIED on Retail, INFERRED on PTR and
+    /// Forever (item 77).
     fn apply_hidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
         use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
         if !self.hidden {
@@ -279,16 +280,15 @@ fn dispatch_runtime_initial_show(
     has_options: bool,
     public_creation: bool,
 ) -> LuaResult<()> {
-    if has_options {
-        fire_options_initial_on_show(state, frame_id)?;
-    } else if public_creation
-        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-    {
-        crate::lua_api::frame::methods::core_state::visibility::dispatch_initial_visibility(
-            state, frame_id,
-        )?;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::lua_api::frame::methods::core_state::visibility::dispatch_initial_visibility;
+    match (ACTIVE, has_options) {
+        (ClientProfile::WowForever, _) if public_creation => {
+            dispatch_initial_visibility(state, frame_id)
+        }
+        (ClientProfile::WowForever, _) | (_, false) => Ok(()),
+        (_, true) => fire_options_initial_on_show(state, frame_id),
     }
-    Ok(())
 }
 
 fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
@@ -549,7 +549,7 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         super::real::widget_metatables::frame_metatable,
     )?;
     // Other profiles keep the Lua helper (UNKNOWN natively).
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "CreateFrameWithOptions",
