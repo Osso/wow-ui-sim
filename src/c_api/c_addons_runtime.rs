@@ -6,7 +6,6 @@ use crate::toc::TocFile;
 use rilua::vm::state::LuaState;
 use std::collections::{HashMap, HashSet};
 use std::io;
-use std::path::PathBuf;
 use std::rc::Rc;
 
 pub(super) fn load_runtime_addon(state: &mut LuaState, addon_name: &str) -> Result<(), LoadError> {
@@ -62,10 +61,8 @@ fn load_runtime_addon_with_dependencies(
             .unwrap_or(0),
     );
     crate::loader::trace_load_addon(origin, format!("begin {addon_name}"));
-    let (toc_path, toc, screen) =
-        read_runtime_addon_toc(&loader_env.toc_cache(), state, addon_name, origin)?;
+    let (toc, screen) = read_runtime_addon_toc(&loader_env.toc_cache(), state, addon_name, origin)?;
     let loading_guard = crate::loader::begin_addon_load(loader_env, addon_name, &toc)?;
-    apply_mists_runtime_preload(loader_env, &toc, &toc_path, origin)?;
     load_runtime_addon_dependencies(state, loader_env, addon_name, &toc, screen, origin)?;
     let mut result =
         load_runtime_addon_files_and_mark(state, loader_env, addon_name, &toc, origin)?;
@@ -167,7 +164,7 @@ fn read_runtime_addon_toc(
     state: &LuaState,
     addon_name: &str,
     origin: crate::loader::LoadAddonTraceOrigin,
-) -> Result<(PathBuf, Rc<TocFile>, ScreenKind), LoadError> {
+) -> Result<(Rc<TocFile>, ScreenKind), LoadError> {
     let toc_path = super::find_runtime_addon_toc_ignoring_screen(state, addon_name)
         .ok_or_else(|| missing_runtime_addon_error(addon_name))?;
     crate::loader::trace_load_addon(origin, format!("toc {}", toc_path.display()));
@@ -178,7 +175,7 @@ fn read_runtime_addon_toc(
     if !toc.allows_screen(screen) {
         return Err(LoadError::WrongActiveInterface);
     }
-    Ok((toc_path, toc, screen))
+    Ok((toc, screen))
 }
 
 fn load_runtime_addon_dependencies(
@@ -285,32 +282,6 @@ fn route_finalized_runtime_addon_diagnostics(
     } else {
         state.runtime_addon_diagnostics.extend(diagnostics);
     }
-}
-
-#[cfg(feature = "client-mists")]
-fn apply_mists_runtime_preload(
-    loader_env: &LoaderEnv<'_>,
-    toc: &crate::toc::TocFile,
-    toc_path: &std::path::Path,
-    origin: crate::loader::LoadAddonTraceOrigin,
-) -> Result<(), LoadError> {
-    if let Some(result) =
-        crate::mists::character_frame_preload::ensure_before_addon(loader_env, toc, toc_path)?
-    {
-        crate::loader::trace_load_result_diagnostics(origin, &result.name, &result);
-        retain_runtime_load_warning(loader_env, &result.name, &result);
-    }
-    Ok(())
-}
-
-#[cfg(not(feature = "client-mists"))]
-fn apply_mists_runtime_preload(
-    _loader_env: &LoaderEnv<'_>,
-    _toc: &crate::toc::TocFile,
-    _toc_path: &std::path::Path,
-    _origin: crate::loader::LoadAddonTraceOrigin,
-) -> Result<(), LoadError> {
-    Ok(())
 }
 
 fn load_runtime_addon_files(

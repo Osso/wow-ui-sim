@@ -19,6 +19,8 @@ The first object that publishes a name keeps the global. A later texture, mask, 
 - Generated XML code gets the functions behind the special-texture methods as native arguments (`XmlLuaArgs::bind_special_texture_method`).
 - Animation groups, animations and control points keep their earlier publication; their native rule is UNKNOWN on Mists.
 
+- Bootstrap tables that took a vendor name were removed: `UIFrameManager` (all clients), `ContainerFrameContainer` (all except Retail, which had none), and on Mists `UIWidgetManager`, `ChatAlertFrame`, `MiniMapTrackingBackground`, `MiniMapTrackingIcon` and the `CharacterFrame` preload. `bootstrap_leaves_vendor_xml_names_vacant` checks the main ones.
+
 ## Coverage
 
 - `duplicate_named_textures_keep_first_global_binding`: siblings and the anchor to the first texture.

@@ -4,7 +4,7 @@ Named frame creation in `src/lua_api/globals/create_frame/helpers_shared.rs` dis
 
 ## What it must do
 
-- [ ] Two explicit creations with the same name produce distinct handles. The global name stays on the first ordinary frame on Retail, Forever and PTR and moves to the latest one on the other profiles ([labels](anonymous-xml-frames.md)). The second creation does not hide or detach the first frame or transfer its children.
+- [ ] Two explicit creations with the same name produce distinct handles. The global name stays on the first ordinary frame on every client ([labels](anonymous-xml-frames.md)). The second creation does not hide or detach the first frame or transfer its children.
 - [ ] Each explicit frame retains its own parent, children, fields, dimensions, and shown state, including duplicates under different parents.
 - [ ] The first authored definition replacing a simulator bootstrap placeholder retires the stand-in and migrates its children; a subsequent explicit duplicate does not repeat that migration.
 - [ ] Existing `UIParent`/`WorldFrame` global-binding preservation remains unchanged.

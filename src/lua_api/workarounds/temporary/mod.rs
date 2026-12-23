@@ -295,7 +295,6 @@ pub(crate) mod transmog_outfit_slot_defaults;
 ))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
-pub(crate) mod ui_frame_manager_defaults;
 pub(crate) mod uiparent_managed_frame_mixin;
 pub(crate) mod uiparent_onupdate_worklists;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

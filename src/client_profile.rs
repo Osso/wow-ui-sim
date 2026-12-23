@@ -195,13 +195,6 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
-    /// A second frame with the same name does not take the global. VERIFIED on
-    /// Retail and Forever (clean-room item 60). INFERRED: PTR follows Retail (same
-    /// client line). The Classic profiles publish the latest frame (UNKNOWN natively).
-    pub const fn first_named_frame_keeps_global(self) -> bool {
-        matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
-    }
-
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)

@@ -13,7 +13,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - [ ] VERIFIED: a successful `SetAtlas` replaces slice state with the atlas metadata. VERIFIED on Forever only: `SetAtlas(nil)` keeps slice state; Retail follows it (INFERRED).
 - [ ] VERIFIED: `SetRotation(radians[, point])` turns the drawn vertices counter-clockwise about the normalized `point` (default 0.5, 0.5; y up). UVs, `GetRect` and `GetSize` stay. The shape is not cut at the original rect.
 - [ ] INFERRED: masks and clipping parents cut the rotated shape. `RotateTextures(radians, x, y)` uses x and y as the pivot of each texture.
-- [ ] VERIFIED: `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.
+- [ ] VERIFIED (`true, true` also on PTR and Mists, clean-room item 66d): `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.
 - [ ] VERIFIED: `SetAtlas` keeps the current wrap modes, except for given modes and axes that the atlas tiles.
 - [ ] INFERRED: outside 0..1, REPEAT tiles, MIRROR tiles with every second repeat reversed, and the other modes hold the edge pixel. A texture never shows pixels of another image.
 - [x] `SetTextureSliceMode` values follow `UITextureSliceMode`: Stretched is 0, Tiled is 1. The default is Stretched.

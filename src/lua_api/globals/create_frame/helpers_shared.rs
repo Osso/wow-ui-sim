@@ -574,9 +574,7 @@ fn publish_global_replacement_if_placeholder(
     Ok(())
 }
 
-/// Whether an earlier frame keeps the global name
-/// (`ClientProfile::first_named_frame_keeps_global`). Keep the widget-name index on the
-/// frame that owns the name.
+/// Whether the widget-name index and the global stay on an earlier object.
 fn should_preserve_existing_frame_name(
     state: &mut LuaState,
     name: &Option<String>,
@@ -589,9 +587,6 @@ fn should_preserve_existing_frame_name(
         return Ok(existing_id.is_some());
     }
     if existing_is_placeholder {
-        return Ok(false);
-    }
-    if !crate::client_profile::ACTIVE.first_named_frame_keeps_global() {
         return Ok(false);
     }
     global_owns_name(state, name)

@@ -1,21 +1,8 @@
-use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-/// `NameOwner(first, second)` returns the frame that the global name must hold.
-fn env_with_name_owner() -> WowLuaEnv {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(if ACTIVE.first_named_frame_keeps_global() {
-        "function NameOwner(first, _) return first end"
-    } else {
-        "function NameOwner(_, second) return second end"
-    })
-    .unwrap();
-    env
-}
 
 #[test]
 fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
-    let env = env_with_name_owner();
+    let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         DuplicateHost = CreateFrame('Frame', nil, UIParent)
@@ -36,7 +23,7 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
         r#"
         DuplicateSecond = CreateFrame('Frame', 'DuplicateExplicit', DuplicateHost)
         assert(DuplicateFirst ~= DuplicateSecond)
-        assert(DuplicateExplicit == NameOwner(DuplicateFirst, DuplicateSecond), 'name owner')
+        assert(DuplicateExplicit == DuplicateFirst, 'the first frame keeps the name')
         assert(DuplicateSecond:GetName() == 'DuplicateExplicit')
         assert(DuplicateFirst:GetParent() == DuplicateHost, 'first parent lost')
         assert(DuplicateChild:GetParent() == DuplicateFirst, 'first child migrated')
@@ -48,6 +35,10 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
     )
     .unwrap();
     let state = env.state().borrow();
+    assert_eq!(
+        state.widgets.get_id_by_name("DuplicateExplicit"),
+        Some(first_id)
+    );
     let child_id = state
         .widgets
         .get_id_by_name("DuplicateExplicitChild")
@@ -57,15 +48,6 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
     assert!(host.children.contains(&first_id));
     let second_id = *host.children.iter().find(|id| **id != first_id).unwrap();
     let second = state.widgets.get(second_id).unwrap();
-    let name_owner = if ACTIVE.first_named_frame_keeps_global() {
-        first_id
-    } else {
-        second_id
-    };
-    assert_eq!(
-        state.widgets.get_id_by_name("DuplicateExplicit"),
-        Some(name_owner)
-    );
     assert_eq!(first.parent_id, second.parent_id);
     assert!(first.visible);
     assert_eq!(first.children, vec![child_id]);
@@ -78,7 +60,7 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
 
 #[test]
 fn duplicate_explicit_frames_under_different_parents_keep_hidden_state() {
-    let env = env_with_name_owner();
+    let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local parent1 = CreateFrame('Frame', nil, UIParent)
@@ -93,7 +75,7 @@ fn duplicate_explicit_frames_under_different_parents_keep_hidden_state() {
         assert(parent1:GetNumChildren() == 1 and parent2:GetNumChildren() == 1)
         first:Show()
         assert(first:IsVisible() and child:IsVisible())
-        assert(DuplicateDifferentParents == NameOwner(first, second))
+        assert(DuplicateDifferentParents == first)
     "#,
     )
     .unwrap();
@@ -101,7 +83,7 @@ fn duplicate_explicit_frames_under_different_parents_keep_hidden_state() {
 
 #[test]
 fn bootstrap_placeholders_migrate_children_only_on_first_definition() {
-    let env = env_with_name_owner();
+    let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         -- GameTooltip is built in Rust; HelpFrame is a Lua bootstrap placeholder.
@@ -117,7 +99,7 @@ fn bootstrap_placeholders_migrate_children_only_on_first_definition() {
             local duplicate = CreateFrame(kind, name, UIParent)
             assert(definition:IsShown() and definition:GetParent() == UIParent)
             assert(child:GetParent() == definition, name .. ' explicit child migrated')
-            assert(duplicate ~= definition and _G[name] == NameOwner(definition, duplicate))
+            assert(duplicate ~= definition and _G[name] == definition)
         end
     "#,
     )
@@ -176,4 +158,38 @@ fn duplicate_native_aura_containers_keep_player_and_target_slots() {
             assert(slots[unit]:GetParent() == container, 'aura slot migrated to other unit')
         end
     "#).unwrap();
+}
+
+#[test]
+fn named_frame_keeps_existing_non_frame_globals() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for label, value in pairs({Table = {}, Text = "text", False = false}) do
+            local name = "ExistingFrame" .. label
+            _G[name] = value
+            local frame = CreateFrame("Frame", name)
+            assert(_G[name] == value, name .. " was replaced")
+            assert(frame:GetName() == name)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// A plain table with one of these names would keep the vendor object out of its global.
+#[test]
+fn bootstrap_leaves_vendor_xml_names_vacant() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({
+            "ChatAlertFrame", "ContainerFrameContainer", "MiniMapTrackingBackground",
+            "UIFrameManager", "UIWidgetManager",
+        }) do
+            assert(rawget(_G, name) == nil, name .. " is occupied before the vendor XML loads")
+        end
+    "#,
+    )
+    .unwrap();
 }

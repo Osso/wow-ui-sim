@@ -18,7 +18,7 @@ Baganator's currency panel expected `TokenFramePopup`, but `Blizzard_TokenUI` fa
 
 Keep item taxonomy changes behind the `client-mists` feature with Mists-specific overrides rather than changing the shared item tables. The overrides cover the Classic/Mists labels exercised by Syndicator while preserving default-profile labels.
 
-For TokenUI, create only the minimal hidden `CharacterFrame` and tab anchors before `Blizzard_UIPanels_Game` or `Blizzard_TokenUI` load. The post-load container-frame token tracker patch also ensures `BackpackTokenFrame` exists and reconnects `ContainerFrameSettingsManager.TokenTracker` after TokenUI has loaded.
+The Mists cache now contains `Blizzard_CharacterFrame/Cata/CharacterFrame.xml`, which creates `CharacterFrame` and its four tabs before both addons load, so the former preload of these names was removed. The post-load container-frame token tracker patch also ensures `BackpackTokenFrame` exists and reconnects `ContainerFrameSettingsManager.TokenTracker` after TokenUI has loaded.
 
 ### Verification
 
@@ -32,7 +32,6 @@ Focused coverage includes Mists item-label tests and the TokenUI integration tes
 ## Sources
 
 - [helpers.rs](../../src/c_api/item_spell/helpers.rs) — Mists-specific item class and subclass overrides
-- [character_frame_preload.rs](../../src/mists/character_frame_preload.rs) — minimal Mists CharacterFrame bootstrap
 - [container_frame_token_tracker.rs](../../src/lua_api/workarounds/temporary/container_frame_token_tracker.rs) — BackpackTokenFrame and token tracker recovery
 
 ## See Also
