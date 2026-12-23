@@ -137,7 +137,7 @@ fn assert_cleared_queue_rows(env: &WowLuaEnv) {
 fn empty_category_fallback_is_retail_and_forever_only() {
     let env = env();
     let stock = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     let unsupplied: bool = env

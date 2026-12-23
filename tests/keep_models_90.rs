@@ -31,18 +31,16 @@ fn original_panel_displays_pending_paragon_reward() {
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
     supply_rewards(&env);
-    let supply = if cfg!(feature = "client-ptr") {
-        "local function supply(rows) __wow_reputation_state.factions = rows end"
-    } else {
-        "local supply = A_Admin.SetReputationFactions"
-    };
-    env.exec(&[supply, r#"
+    env.exec(
+        r#"
             local function row(id, name)
                 return {factionID=id, name=name, description=name, reaction=8,
                     currentReactionThreshold=42000, nextReactionThreshold=43000, currentStanding=42500}
             end
-            supply({row(2590,'Council of Dornogal'), row(47,'Ironforge')})
-        "#].join("\n")).unwrap();
+            A_Admin.SetReputationFactions({row(2590,'Council of Dornogal'), row(47,'Ironforge')})
+        "#,
+    )
+    .unwrap();
     env.exec(include_str!("fixtures/reputation/paragon.lua"))
         .unwrap();
     check_catalog_without_reward(&env);

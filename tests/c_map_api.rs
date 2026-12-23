@@ -1233,7 +1233,7 @@ fn test_get_calendar_time_from_microsecond_epoch_is_bounded() {
         .unwrap();
 
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         assert_eq!((year, month, day, hour, minute), (2023, 11, 14, 22, 19));

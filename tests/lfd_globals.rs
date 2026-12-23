@@ -67,7 +67,16 @@ fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
             end
             if enabled[1202] then return "follower=" .. tostring(enabled[1202]) end
             return "ok"
-            "#.replace("ARA_KARA_ID", if cfg!(feature = "client-retail") { "2604" } else { "1201" }).as_str(),
+            "#
+            .replace(
+                "ARA_KARA_ID",
+                if cfg!(feature = "retail-12-1-5") {
+                    "2604"
+                } else {
+                    "1201"
+                },
+            )
+            .as_str(),
         )
         .unwrap();
     assert_eq!(
@@ -406,7 +415,11 @@ fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
     #[cfg(feature = "client-wowforever")]
     supply_three_encounters(&env);
     env.exec(&proposal_test_input(PROPOSAL_JOIN)).unwrap();
-    assert_eq!(env.process_timers().unwrap(), 1, "zero-delay LFG pop should fire exactly one timer");
+    assert_eq!(
+        env.process_timers().unwrap(),
+        1,
+        "zero-delay LFG pop should fire exactly one timer"
+    );
     let result: String = env.eval(&proposal_test_input(PROPOSAL_TRANSITION)).unwrap();
     assert_eq!(result, "ok", "LFG proposal transition: {result}");
 }
@@ -426,14 +439,17 @@ fn supply_three_encounters(env: &WowLuaEnv) {
 }
 
 fn proposal_test_input(script: &str) -> String {
-    let (id, texture, inactive) = if cfg!(feature = "client-retail") {
+    let (id, texture, inactive) = if cfg!(feature = "retail-12-1-5") {
         ("2604", "nil", "nil")
     } else if cfg!(feature = "client-wowforever") {
         ("1203", "nil", "false")
     } else {
         ("1203", "\"\"", "false")
     };
-    script.replace("PROPOSAL_ID", id).replace("PROPOSAL_TEXTURE", texture).replace("PROPOSAL_INACTIVE", inactive)
+    script
+        .replace("PROPOSAL_ID", id)
+        .replace("PROPOSAL_TEXTURE", texture)
+        .replace("PROPOSAL_INACTIVE", inactive)
 }
 
 const PROPOSAL_JOIN: &str = r#"

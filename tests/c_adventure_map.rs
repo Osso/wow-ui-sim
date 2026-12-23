@@ -254,10 +254,16 @@ fn get_map_inset_info_returns_no_values_for_non_positive_index() {
 fn get_map_inset_info_returns_descriptor_values() {
     let env = WowLuaEnv::new().expect("env");
     env.state().borrow_mut().adventure_map.insets = Some(vec![sample_inset()]);
-    let native_tuple = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let native_tuple = cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    ));
     let expected_count = if native_tuple { 9 } else { 8 };
     let expected_tiles = if native_tuple { 12 } else { 8 };
-    env.exec(&format!("local expectedCount, expectedTiles={expected_count},{expected_tiles}; {INSET_DESCRIPTOR}")).unwrap();
+    env.exec(&format!(
+        "local expectedCount, expectedTiles={expected_count},{expected_tiles}; {INSET_DESCRIPTOR}"
+    ))
+    .unwrap();
 }
 
 const INSET_DESCRIPTOR: &str = r#"

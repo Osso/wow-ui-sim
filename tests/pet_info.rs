@@ -156,7 +156,7 @@ const PET_ACTION_PASSIVE_MAPPINGS: &str = r#"
 #[test]
 fn pet_journal_ability_list_table_has_level_entries_and_info() {
     let env = env();
-    let expected_count = if cfg!(feature = "client-retail") {
+    let expected_count = if cfg!(feature = "retail-12-1-5") {
         6
     } else {
         3

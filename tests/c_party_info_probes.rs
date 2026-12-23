@@ -172,11 +172,11 @@ fn get_active_categories_home_when_grouped() {
 
 // ── GetInviteConfirmationInfo ─────────────────────────────────────────────────
 
-/// Retail/Forever publish the modeled global (fb72bce3a2; R88y `_G` row) and
+/// Retail/PTR/Forever publish the modeled global (fb72bce3a2; R88y `_G` row) and
 /// retired the C_PartyInfo placeholder; other profiles keep the placeholder.
 fn invite_confirmation_info_function() -> &'static str {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         "GetInviteConfirmationInfo"

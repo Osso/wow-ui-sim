@@ -38,7 +38,7 @@ fn get_num_pets_default_roster_matches_profile() {
         )
         .unwrap();
     let expected = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         0

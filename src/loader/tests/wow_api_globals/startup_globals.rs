@@ -7,7 +7,7 @@ use super::super::*;
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
     let modeled_error_height = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     env.exec(&format!(

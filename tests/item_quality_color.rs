@@ -18,10 +18,13 @@ fn item_quality_color_reads_current_globals() {
 // Native ordinary RGB publication: Retail 70688, Forever 70707.
 fn install_quality_channels(env: &WowLuaEnv) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let modern = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
     env.exec("qualityBytes = {}").unwrap();
     for byte in 0..=255 {
-        let channel = if ACTIVE == ClientProfile::Retail {
+        let channel = if ACTIVE == ClientProfile::Retail | ClientProfile::Ptr {
             f64::from(byte as f32 * (1.0_f32 / 255.0))
         } else {
             f64::from(byte as f32 / 255.0)

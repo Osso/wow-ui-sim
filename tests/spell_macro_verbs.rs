@@ -108,7 +108,7 @@ fn pickup_pvp_talent_marks_pvp_true() {
 fn pickup_pet_action_uses_profile_slot_identity() {
     let env = env();
     let uses_slot_spell = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     if uses_slot_spell {

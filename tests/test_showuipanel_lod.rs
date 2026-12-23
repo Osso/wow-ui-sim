@@ -53,7 +53,7 @@ fn load_wrath_macro_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv) -> bool {
 
 fn expected_macro_selection() -> (&'static str, &'static str) {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         ("MacroAlpha", "/say alpha")

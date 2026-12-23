@@ -71,7 +71,7 @@ fn transmog_outfit_catalog_inputs_sets_filter_and_stage_collected_sources() {
 #[test]
 fn transmog_outfit_catalog_inputs_pickup_sets_cursor_and_clear_works() {
     // Retail projects cursor mode 21 as "outfit" (WM46).
-    let kind = if cfg!(feature = "client-retail") {
+    let kind = if cfg!(feature = "retail-12-1-5") {
         "outfit"
     } else {
         "transmogoutfit"

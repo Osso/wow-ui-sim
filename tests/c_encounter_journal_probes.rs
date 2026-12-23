@@ -125,7 +125,7 @@ fn test_get_instance_info_unknown_returns_nothing() {
 fn test_get_instance_info_links_current_dungeons_to_lfd_ids() {
     let env = env();
     // R88h254 verifies Retail normal Ara-Kara ID 2604.
-    let ara_kara_id = if cfg!(feature = "client-retail") {
+    let ara_kara_id = if cfg!(feature = "retail-12-1-5") {
         2604
     } else {
         1201

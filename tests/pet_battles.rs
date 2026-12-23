@@ -529,7 +529,7 @@ fn pet_battles_actions_and_queue_state_are_mutable() {
 fn assert_attack_modifier(env: &WowLuaEnv) {
     // Main #1968: selected chart uses Elemental -> Mechanical; legacy unchanged.
     let defender = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         10

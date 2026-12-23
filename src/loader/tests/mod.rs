@@ -569,7 +569,7 @@ fn test_is_mouse_over_false_when_mouse_position_unknown() {
 fn test_is_mouse_over_uses_geometry_independent_of_mouse_enabled() {
     let env = WowLuaEnv::new().unwrap();
     let geometry_only = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     env.exec(&format!(

@@ -193,7 +193,7 @@ fn namespace_documented_profile_surface() {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
     let modeled_quest = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     let modeled_lobby = modeled_quest;

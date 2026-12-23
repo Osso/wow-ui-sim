@@ -14,8 +14,11 @@ fn can_player_use_lfd_returns_true_by_default() {
     let (can_use, failure_reason): (bool, Option<String>) =
         env.eval("return C_LFGInfo.CanPlayerUseLFD()").unwrap();
     assert!(can_use, "CanPlayerUseLFD should return true by default");
-    let expected = cfg!(any(feature = "client-retail", feature = "client-wowforever"))
-        .then_some("");
+    let expected = cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    ))
+    .then_some("");
     assert_eq!(failure_reason.as_deref(), expected);
 }
 
@@ -29,8 +32,11 @@ fn can_player_use_group_finder_returns_true_by_default() {
         can_use,
         "CanPlayerUseGroupFinder gates the LFG micro menu button"
     );
-    let expected = cfg!(any(feature = "client-retail", feature = "client-wowforever"))
-        .then_some("");
+    let expected = cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    ))
+    .then_some("");
     assert_eq!(failure_reason.as_deref(), expected);
 }
 
@@ -47,9 +53,15 @@ fn get_lfg_category_info_returns_dungeons_for_category_2() {
 #[test]
 fn get_lfg_category_info_returns_raids_for_category_3() {
     let env = env();
-    let raid_id = if cfg!(feature = "client-wowforever") { 114 } else { 3 };
+    let raid_id = if cfg!(feature = "client-wowforever") {
+        114
+    } else {
+        3
+    };
     let (name, order): (String, i32) = env
-        .eval(&format!("local info = C_LFGInfo.GetLFGCategoryInfo({raid_id}) return info.name, info.order"))
+        .eval(&format!(
+            "local info = C_LFGInfo.GetLFGCategoryInfo({raid_id}) return info.name, info.order"
+        ))
         .unwrap();
     assert_eq!(name, "Raids");
     assert_eq!(order, 2);

@@ -445,11 +445,11 @@ fn player_is_timerunning_returns_false() {
     assert!(!t);
 }
 
-/// Retail and Forever read Classic's cap from the Rust client model
+/// Retail, PTR and Forever read Classic's cap from the Rust client model
 /// (d1bdbb7f54, EXPANSION_LEVEL_CAPS (0, 60)).
 fn expansion_zero_max_level() -> f64 {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         60.0
@@ -458,12 +458,12 @@ fn expansion_zero_max_level() -> f64 {
     }
 }
 
-/// Retail/Forever model IsThreatWarningEnabled from the threatWarning CVar
+/// Retail/PTR/Forever model IsThreatWarningEnabled from the threatWarning CVar
 /// (default 2: group or instance) and the default party fixture is a group
 /// (b929905c1d, INFERRED R88dz). Other profiles keep the disabled stub.
 fn threat_warning_enabled_by_default() -> bool {
     cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ))
 }
@@ -584,7 +584,7 @@ fn startup_color_and_event_toast_globals_are_seeded() {
 
 fn expected_toast_override() -> &'static str {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         "absent"

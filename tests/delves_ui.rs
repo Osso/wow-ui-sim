@@ -106,7 +106,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn delves_ui_entrance_methods_use_seeded_tier_state() {
     let env = env();
-    let expected_set = if cfg!(feature = "client-retail") {
+    let expected_set = if cfg!(feature = "retail-12-1-5") {
         1114
     } else {
         5501

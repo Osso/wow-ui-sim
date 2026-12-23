@@ -191,7 +191,7 @@ fn pet_counts(state: &mut LuaState) -> LuaResult<u32> {
 #[test]
 fn pet_creature_counts_share_existing_journal_collection() {
     // Retail 70783 BattlePetSpecies-pet-icon-subset.csv: Pocopoc is 3247, not 2403.
-    let species = if cfg!(feature = "retail-12-1-5") {
+    let species = if cfg!(feature = "client-retail") {
         3247
     } else {
         2403
