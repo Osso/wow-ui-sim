@@ -793,7 +793,6 @@ macro_rules! build_empty_sim_state {
             raid_list_status: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             instance_abandon_vote: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             party_is_raid: None,
             home_subgroup_roster: None,
             instance_subgroup_roster: None,

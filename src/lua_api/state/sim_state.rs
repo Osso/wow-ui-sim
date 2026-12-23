@@ -955,8 +955,7 @@ pub struct SimState {
     pub(crate) raid_list_status: crate::c_api::c_party_info::raid_list::RaidListStatus,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) instance_abandon_vote: crate::c_api::c_party_info::InstanceAbandonVoteState,
-    /// INFERRED Retail/Forever group-kind input; None keeps the roster-size heuristic.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    /// INFERRED group-kind input; None keeps the roster-size heuristic.
     pub party_is_raid: Option<bool>,
     /// INFERRED (simulator mapping): owner roster inputs are empty until supplied.
     pub home_subgroup_roster: Option<SubgroupOwnerRoster>,
