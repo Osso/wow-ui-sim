@@ -70,10 +70,10 @@ Exhaustive human-readable status inventory for the local 12.1 FrameXML API snaps
 | `ConfirmLootRollDialog_Show` | best-effort | VERIFIED (runtime): Full PTR loading confirms ConfirmLootRollDialog_Show callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
 | `ConfirmTalentWipeDialog_Show` | best-effort | VERIFIED (runtime): Full PTR loading confirms ConfirmTalentWipeDialog_Show callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
 | `ContributionCollectionFrame_LoadUI` | best-effort | VERIFIED (runtime): Full PTR loading confirms ContributionCollectionFrame_LoadUI callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
-| `CooldownManagerLayout_GetGroupBuffVisualAlerts` | best-effort | Delegates to existing C_UnitAuras group-buff preference state; focused 12.1 bridge test. |
-| `CooldownManagerLayout_GetHiddenGroupBuffs` | best-effort | Delegates to existing C_UnitAuras group-buff preference state; focused 12.1 bridge test. |
-| `CooldownManagerLayout_SetGroupBuffVisualAlerts` | best-effort | Delegates to existing C_UnitAuras group-buff preference state; focused 12.1 bridge test. |
-| `CooldownManagerLayout_SetHiddenGroupBuffs` | best-effort | Delegates to existing C_UnitAuras group-buff preference state; focused 12.1 bridge test. |
+| `CooldownManagerLayout_GetGroupBuffVisualAlerts` | best-effort | PTR vendor source defines it: Blizzard_CooldownViewer/CooldownViewerSettingsLayoutManager.lua:81. The compat bridge is deleted. |
+| `CooldownManagerLayout_GetHiddenGroupBuffs` | best-effort | PTR vendor source defines it: Blizzard_CooldownViewer/CooldownViewerSettingsLayoutManager.lua:73. The compat bridge is deleted. |
+| `CooldownManagerLayout_SetGroupBuffVisualAlerts` | best-effort | PTR vendor source defines it: Blizzard_CooldownViewer/CooldownViewerSettingsLayoutManager.lua:85. The compat bridge is deleted. |
+| `CooldownManagerLayout_SetHiddenGroupBuffs` | best-effort | PTR vendor source defines it: Blizzard_CooldownViewer/CooldownViewerSettingsLayoutManager.lua:77. The compat bridge is deleted. |
 | `CooldownViewer_MarkAuraCacheDirty` | best-effort | VERIFIED (runtime): Full PTR loading confirms CooldownViewer_MarkAuraCacheDirty callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
 | `CooldownViewerContextMenu_AddAlertEntryButton` | best-effort | VERIFIED (runtime): Full PTR loading confirms CooldownViewerContextMenu_AddAlertEntryButton callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
 | `CooldownViewerContextMenu_AddNewAlertButton` | best-effort | VERIFIED (runtime): Full PTR loading confirms CooldownViewerContextMenu_AddNewAlertButton callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |

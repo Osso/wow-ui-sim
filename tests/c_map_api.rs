@@ -180,12 +180,15 @@ fn test_map_util_finds_unseeded_continent_parent() {
 #[test]
 fn test_get_map_info_respects_profile_specific_unknown_map_behavior() {
     let env = env();
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         let (known, unknown_is_nil): (bool, bool) = env
             .eval("return type(C_Map.GetMapInfo(1)) == 'table', C_Map.GetMapInfo(9999) == nil")
             .unwrap();
         assert!(known, "known map lookup is the positive control");
-        assert!(unknown_is_nil, "unknown Retail maps have no UiMap record");
+        assert!(
+            unknown_is_nil,
+            "unknown maps have no UiMap record in the Retail model"
+        );
         return;
     }
 

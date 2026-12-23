@@ -56,7 +56,6 @@ evidence). No decomp answer covers the rows on Ptr.
 `tests/keep_models_88.rs`:
 `group_buff_settings_round_trip_copies`,
 `group_buff_setters_notify_listeners` (Retail/Forever),
-`group_buff_ptr_round_trips_whole_tables` (Ptr),
 `group_buff_absent_on_mists_wrath_era_anniversary`.
 `src/loader/tests/wow_api_globals/startup_globals.rs`:
 `test_patch_12_1_group_buff_bridges` (Ptr).
