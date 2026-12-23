@@ -6,6 +6,7 @@
 //! The shown map is `wrath_legacy.selected_map`: continent -1 is the cosmic map,
 //! 0 the world map, and zone 0 a continent map.
 
+pub(super) mod quests;
 mod zones;
 
 use super::super::flag;

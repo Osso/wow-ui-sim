@@ -46,6 +46,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetPetFoodTypes", stable::get_pet_food_types),
     ("GetPetTalentTree", stable::get_pet_talent_tree),
     ("GetPlayerMapPosition", world_map::get_player_map_position),
+    (
+        "GetQuestWorldMapAreaID",
+        world_map::quests::get_quest_world_map_area_id,
+    ),
     ("GetRepairAllCost", quote_repair_all),
     ("GetSelectedStablePet", stable::get_selected_stable_pet),
     ("GetStablePetFoodTypes", stable::get_stable_pet_food_types),
@@ -61,6 +65,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ("PickupStablePet", stable::pickup_stable_pet),
     ("PickupTradeMoney", pickup_trade_money),
     ("ProcessMapClick", world_map::process_map_click),
+    (
+        "QuestPOIGetIconInfo",
+        world_map::quests::quest_poi_get_icon_info,
+    ),
     ("RepairAllItems", repair_all),
     ("SetMapByID", world_map::set_map_by_id),
     ("SetMapToCurrentZone", world_map::set_map_to_current_zone),
