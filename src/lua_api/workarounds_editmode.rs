@@ -166,7 +166,6 @@ pub fn patch_edit_mode_manager(env: &WowLuaEnv) {
     patch_apply_system_anchor_nil_guard(env);
     fix_set_point_override_3arg(env);
     guard_action_bar_limits(env);
-    patch_default_anchor(env);
     patch_enter_exit_edit_mode(env);
 }
 
@@ -249,24 +248,6 @@ end
 /// the existing manager frame.
 fn guard_action_bar_limits(env: &WowLuaEnv) {
     let _ = env.exec(GUARD_ACTION_BAR_LIMITS_LUA);
-}
-
-/// Provide a fallback GetDefaultAnchor for frames that query it.
-fn patch_default_anchor(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if not EditModeManagerFrame then return end
-        function EditModeManagerFrame:GetDefaultAnchor(frame)
-            return {
-                point = "TOPRIGHT",
-                relativeTo = UIParent,
-                relativePoint = "TOPRIGHT",
-                offsetX = -205,
-                offsetY = -13,
-            }
-        end
-    "#,
-    );
 }
 
 const PATCH_ENTER_EXIT_EDIT_MODE_LUA: &str =

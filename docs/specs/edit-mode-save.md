@@ -58,6 +58,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 
 - [ ] The place and size of `ChatFrame1`, `MainActionBar` and `CompactPartyFrame` come from the saved
   layout and Blizzard's layout code. Startup code of the simulator writes neither after Edit Mode.
+- [ ] With a saved layout, a system in its default position keeps the place that Blizzard's
+  `EditModeManagerFrame:GetDefaultAnchor` reads from the default preset of the client.
 
 ### Which sessions
 

@@ -412,6 +412,13 @@ fn saved_action_bar_rows_and_icon_size_survive_a_restart() {
     }
 }
 
+/// `anchorInfo` of the main bar in the Modern preset. Retail and PTR center the row of 562 on
+/// MAIN_ACTION_BAR_OFFSET_X; Forever takes the place itself (Camelot constants).
+#[cfg(not(feature = "client-wowforever"))]
+const DEFAULT_MAIN_BAR: &str = "1 BOTTOMLEFT UIParent BOTTOM -281 45 562x45";
+#[cfg(feature = "client-wowforever")]
+const DEFAULT_MAIN_BAR: &str = "1 BOTTOMRIGHT MicroMenuContainer BOTTOMLEFT -4.5 -4 562x45";
+
 /// Five members of 120x56 below the title of 14, and PartyFrame with 2 more on each side.
 #[test]
 fn saved_raid_style_party_size_survives_a_restart() {
@@ -428,6 +435,10 @@ fn saved_raid_style_party_size_survives_a_restart() {
         assert_eq!(read_size("CompactPartyFrameMember1"), "120x56");
         assert_eq!(read_size("CompactPartyFrame"), "120x294");
         assert_eq!(read_size("PartyFrame"), "124x296");
+        assert_eq!(place_and_size(&env, "MainActionBar"), DEFAULT_MAIN_BAR);
+        #[cfg(feature = "client-wowforever")]
+        env.exec("assert(StanceBar:IsShown() and select(4, StanceBar:GetPoint(1)) == BOTTOM_ACTION_BAR_DEFAULT_OFFSET_X)")
+            .expect("the stance bar has the indent of the preset");
         env.exec("A_Admin.SetPartySize(2) A_Admin.FireEvent('GROUP_ROSTER_UPDATE')")
             .expect("two members leave");
         wow_ui_sim::startup::run_extra_update_ticks(&env, 1);
