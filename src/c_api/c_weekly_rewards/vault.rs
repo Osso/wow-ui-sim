@@ -1,6 +1,6 @@
 //! INFERRED Great Vault season and interaction model; numeric season data
 //! comes from the host rather than invented reward scaling tables.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -29,7 +29,7 @@ pub struct VaultSeason {
 
 impl VaultSeason {
     /// INFERRED scenario catalogue from the selected 70688 activity-tier CSV rows.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) fn seed_dungeon_tiers(&mut self) {
         self.tiers = [(254, 2), (255, 23), (256, 8)]
             .into_iter()
@@ -100,7 +100,7 @@ struct ExampleLinks {
 }
 
 fn enabled() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 // Both declarations: WeeklyRewardsDocumentation.lua:11,39,58,84,100,117,
