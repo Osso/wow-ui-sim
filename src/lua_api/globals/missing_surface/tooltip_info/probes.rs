@@ -546,7 +546,6 @@ pub(super) fn c_tooltip_get_minimap_mouseover(state: &mut LuaState) -> LuaResult
 
 pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = match current_item_upgrade_location(state) {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         Some(slot @ crate::c_api::item_location::ItemSlot::Bag(bag, index)) => {
             let level =
                 crate::c_api::item_upgrade_preview::preview_level(&*borrow_state(state)?, slot);

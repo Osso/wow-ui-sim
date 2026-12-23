@@ -51,6 +51,17 @@ pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The Mists `UIParent.lua` loads and shows `Blizzard_ItemUpgradeUI` from
+/// `ITEM_UPGRADE_MASTER_OPENED`.
+pub(super) fn open_item_upgrade(state: &mut LuaState) -> LuaResult<u32> {
+    let upgrader = player_interaction_type("ItemUpgrade");
+    borrow_state_mut(state)?
+        .active_player_interactions
+        .insert(upgrader);
+    fire_named_event_state(state, "ITEM_UPGRADE_MASTER_OPENED", &[]);
+    Ok(0)
+}
+
 /// The map-table interaction registered by the original
 /// `Blizzard_UIPanels_Game/Mainline/WorldMapFrame.lua:1-7` (`WorldMap`).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

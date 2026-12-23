@@ -71,7 +71,7 @@ use super::admin_equipment::{
     set_spell_hit_modifier,
 };
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
-use super::admin_interactions::{close_mailbox, open_guild_bank, open_mailbox};
+use super::admin_interactions::{close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use super::admin_interactions::{
     open_chromie_time, open_contribution_collector, open_guild_rename, open_world_map_interaction,
@@ -511,7 +511,6 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_major_factions::register_admin(builder)?;
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
     let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
     crate::c_api::reputation_admin::register_admin(builder)
 }
@@ -1150,6 +1149,14 @@ fn register_inventory_and_mail(b: TableBuilder) -> LuaResult<TableBuilder> {
     register_auction_house_admin(b)
 }
 
+/// NPC frames that only the Mists `UIParent.lua` opens.
+fn register_mists_openers(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
+        return Ok(builder);
+    }
+    builder.set_function("OpenItemUpgrade", open_item_upgrade)
+}
+
 fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b.set_function("SetPossessActionSlot", set_possess_action_slot)?;
@@ -1158,6 +1165,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("OpenGuildRename", open_guild_rename)?
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
         .set_function("OpenContributionCollector", open_contribution_collector)?;
+    let b = register_mists_openers(b)?;
     b.set_function("OpenGuildBank", open_guild_bank)?
         .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?

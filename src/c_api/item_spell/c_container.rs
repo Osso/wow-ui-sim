@@ -24,14 +24,12 @@ pub(crate) fn register_c_item_upgrade(state: &mut LuaState) -> LuaResult<()> {
         c_item_upgrade_set_location,
     )?;
     table_set_rust_fn_static(state, table_ref, "ClearItemUpgrade", c_item_upgrade_clear)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
+    if crate::c_api::item_upgrade_preview::is_supported() {
         register_modern_item_upgrade(state, table_ref)?;
     }
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_modern_item_upgrade(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     crate::c_api::item_upgrade_preview::register(state)?;
     table_set_rust_fn_static(state, ns, "CloseItemUpgrade", c_item_upgrade_close)?;
@@ -43,7 +41,6 @@ fn register_modern_item_upgrade(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn select_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::{c_cursor, item_location::ItemSlot, item_upgrade_eligibility};
     let slot = item_upgrade_eligibility::eligible_cursor_slot(&*borrow_state(state)?);
@@ -69,14 +66,9 @@ fn select_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<u32
 }
 
 fn store_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        let slot = crate::c_api::item_location::read_numeric_item_slot(state, location);
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        crate::c_api::item_upgrade_preview::select_item(&mut sim, slot);
-    }
-    let storage = global_table(state, "__item_upgrade_state");
-    table_set_static(state, storage, "location", location);
+    let slot = crate::c_api::item_location::read_numeric_item_slot(state, location);
+    let mut sim = borrow_state_mut(state)?;
+    crate::c_api::item_upgrade_preview::select_item(&mut sim, slot);
     Ok(())
 }
 
@@ -88,11 +80,7 @@ fn c_item_upgrade_clear(state: &mut LuaState) -> LuaResult<u32> {
 fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: ItemUpgradeDocumentation.lua declares the synchronous event;
     // the original ItemUpgradeMixin OnEvent refreshes the selected preview.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::c_api::item_upgrade_preview::is_supported() {
         crate::lua_api::globals::state_backed_queries::dispatch_event_now(
             state,
             "ITEM_UPGRADE_MASTER_SET_ITEM",
@@ -102,7 +90,6 @@ fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn c_item_upgrade_close(state: &mut LuaState) -> LuaResult<u32> {
     store_upgrade_location(state, Val::Nil)?;
     crate::c_api::c_player_interaction_manager::clear_interaction_type(state, 53)?;

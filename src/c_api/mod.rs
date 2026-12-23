@@ -722,7 +722,6 @@ pub mod item_spell;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

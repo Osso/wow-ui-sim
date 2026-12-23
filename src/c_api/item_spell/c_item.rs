@@ -1214,7 +1214,6 @@ fn c_item_get_detailed_item_level_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_item_get_current_item_level(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if let Some(slot) = crate::c_api::item_location::read_numeric_item_slot(state, input) {
         let level = crate::c_api::item_upgrade_preview::owned_level(&*borrow_state(state)?, slot);
         if let Some(level) = level {

@@ -952,7 +952,6 @@ macro_rules! build_empty_sim_state {
             cursor_storage: Default::default(),
             container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             item_upgrade_previews: Default::default(),
             r88s_inventory_inputs: Default::default(),
             loading_addon_index: $runtime.loading_addon_index,

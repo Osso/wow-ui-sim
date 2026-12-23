@@ -1,9 +1,12 @@
 //! Supplied owned-item upgrade previews and free bag-item preview transitions.
 use super::item_location::ItemSlot;
 use super::item_spell::item_equip::{ensure_identity, find_identity_slot, identity_at};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
+use rilua::vm::table::Table;
 use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -27,6 +30,14 @@ pub(crate) struct ItemUpgradePreviews {
     supplied: HashMap<u32, UpgradePreview>,
     advanced: HashMap<u64, UpgradePreview>,
     selected: Option<u64>,
+}
+
+/// Clients whose vendor UI reads `C_ItemUpgrade` previews.
+pub(crate) fn is_supported() -> bool {
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+    )
 }
 
 pub(crate) fn select_item(sim: &mut SimState, slot: Option<ItemSlot>) {
@@ -67,11 +78,22 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, handler) in [
         ("GetItemUpgradeItemInfo", item_info as RustFn),
         ("GetItemHyperlink", hyperlink),
-        ("IsItemBound", is_bound),
         ("UpgradeItem", upgrade),
-        ("GetItemUpgradeCurrentLevel", current_level),
         ("GetNumItemUpgradeEffects", effect_count),
         ("GetItemUpgradeEffect", effect),
+    ] {
+        table_set_rust_fn_static(state, ns, name, handler)?;
+    }
+    if ACTIVE != ClientProfile::Mists {
+        register_retail_queries(state, ns)?;
+    }
+    Ok(())
+}
+
+fn register_retail_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    for (name, handler) in [
+        ("IsItemBound", is_bound as RustFn),
+        ("GetItemUpgradeCurrentLevel", current_level),
         ("GetItemUpgradePvpItemLevelDeltaValues", pvp_levels),
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
@@ -80,7 +102,27 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetItemUpgradePreview", supply)
+    if !is_supported() {
+        return Ok(builder);
+    }
+    let builder = builder.set_function("SetItemUpgradePreview", supply)?;
+    if ACTIVE != ClientProfile::Mists {
+        return Ok(builder);
+    }
+    builder.set_function("SetCurrencyQuantity", supply_currency_quantity)
+}
+
+/// The Justice or Valor a Mists character holds to pay for upgrades.
+fn supply_currency_quantity(state: &mut LuaState) -> LuaResult<u32> {
+    let currency_id = i32::from_stack(state, 1)?;
+    let quantity = u32::from_stack(state, 2)?;
+    let quantity = i32::try_from(quantity).map_err(|_| runtime_error("quantity is too large"))?;
+    borrow_state_mut(state)?
+        .currency_info
+        .get_mut(&currency_id)
+        .ok_or_else(|| runtime_error("unknown currency ID"))?
+        .quantity = quantity;
+    Ok(0)
 }
 
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
@@ -188,8 +230,9 @@ fn is_bound(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: a supplied, free and eligible transition advances the preview.
-// A paid or unknown-cost request fails without mutating the host item.
+// INFERRED: a supplied, eligible transition advances the preview. Retail only
+// completes free ranks; Mists charges the currencies of each rank. A failed
+// request mutates nothing.
 fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
     let count = Option::<u32>::from_stack(state, 1)?.unwrap_or(1);
     let location = super::item_spell::current_item_upgrade_location(state);
@@ -201,6 +244,9 @@ fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
     };
     let completed = advance_owned_preview(&mut *borrow_state_mut(state)?, slot, count);
     if completed {
+        if ACTIVE == ClientProfile::Mists {
+            dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
+        }
         dispatch_event_now(state, "ITEM_UPGRADE_MASTER_UPDATE", &[])?;
         dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
     } else {
@@ -216,7 +262,12 @@ fn advance_owned_preview(sim: &mut SimState, slot: ItemSlot, count: u32) -> bool
     let Some(mut preview) = preview_for_slot(sim, slot).cloned() else {
         return false;
     };
-    if !advance_free_preview(&mut preview, count) {
+    let advanced = if ACTIVE == ClientProfile::Mists {
+        advance_paid_preview(sim, &mut preview, count)
+    } else {
+        advance_free_preview(&mut preview, count)
+    };
+    if !advanced {
         return false;
     }
     sim.item_upgrade_previews.advanced.insert(identity, preview);
@@ -273,5 +324,76 @@ fn advance_free_preview(preview: &mut UpgradePreview, count: u32) -> bool {
                 serde_json::json!(delta.saturating_sub(u64::from(increment)));
         }
     }
+    true
+}
+
+/// The ranks a Mists purchase would add and their total price.
+struct PaidRanks {
+    target: u64,
+    levels: u32,
+    costs: HashMap<i32, i64>,
+}
+
+// Mists rows are absolute: row `currUpgrade` is the current rank
+// (`Blizzard_ItemUpgradeUI.lua` `ItemUpgradeFrame_GetUpgradeInfo`).
+fn paid_ranks(info: &serde_json::Value, count: usize) -> Option<PaidRanks> {
+    let rank = usize::try_from(info["currUpgrade"].as_u64()?).ok()?;
+    let target = rank.checked_add(count)?;
+    if count == 0 || target as u64 > info["maxUpgrade"].as_u64()? {
+        return None;
+    }
+    let mut ranks = PaidRanks {
+        target: target as u64,
+        levels: 0,
+        costs: HashMap::new(),
+    };
+    for row in info["upgradeLevelInfos"]
+        .as_array()?
+        .get(rank + 1..=target)?
+    {
+        add_rank(&mut ranks, row)?;
+    }
+    Some(ranks)
+}
+
+fn add_rank(ranks: &mut PaidRanks, row: &serde_json::Value) -> Option<()> {
+    let increment = u32::try_from(row["itemLevelIncrement"].as_u64()?).ok()?;
+    ranks.levels = ranks.levels.checked_add(increment)?;
+    for cost in row["currencyCostsToUpgrade"].as_array()? {
+        let id = i32::try_from(cost["currencyID"].as_i64()?).ok()?;
+        let amount = u32::try_from(cost["cost"].as_u64()?).ok()?;
+        *ranks.costs.entry(id).or_default() += i64::from(amount);
+    }
+    Some(())
+}
+
+fn charge_currencies(sim: &mut SimState, costs: &HashMap<i32, i64>) -> bool {
+    let affordable = costs.iter().all(|(id, cost)| {
+        let held = sim.currency_info.get(id);
+        held.is_some_and(|currency| i64::from(currency.quantity) >= *cost)
+    });
+    if !affordable {
+        return false;
+    }
+    for (id, cost) in costs {
+        if let Some(currency) = sim.currency_info.get_mut(id) {
+            currency.quantity -= *cost as i32;
+        }
+    }
+    true
+}
+
+fn advance_paid_preview(sim: &mut SimState, preview: &mut UpgradePreview, count: u32) -> bool {
+    let Some(ranks) = paid_ranks(&preview.info, count as usize) else {
+        return false;
+    };
+    let Some(level) = preview.current_item_level.checked_add(ranks.levels) else {
+        return false;
+    };
+    if !charge_currencies(sim, &ranks.costs) {
+        return false;
+    }
+    preview.current_item_level = level;
+    preview.info["currUpgrade"] = serde_json::json!(ranks.target);
     true
 }
