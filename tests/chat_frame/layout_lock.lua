@@ -198,6 +198,9 @@ if not approx(scrollToBottom:GetAlpha(), 0, 0.01) then
     return "scroll_to_bottom_alpha=" .. tostring(scrollToBottom:GetAlpha())
 end
 
+if chat.oldAlpha ~= DEFAULT_CHATFRAME_ALPHA then
+    return "chat_old_alpha=" .. tostring(chat.oldAlpha)
+end
 if scrollBar:GetNumPoints() ~= 2 then
     return "scrollbar_points=" .. tostring(scrollBar:GetNumPoints())
 end

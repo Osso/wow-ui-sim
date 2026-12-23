@@ -649,7 +649,6 @@ pub fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {
 }
 
 fn normalize_headless_frame_positions(env: &WowLuaEnv) {
-    crate::lua_api::chat_init::normalize_chat_editbox_width(env, false);
     let _ = env.exec(
         r#"
         if PlayerCastingBarFrame then
