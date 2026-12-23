@@ -254,7 +254,7 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
     #[cfg(not(feature = "client-retail"))]
-    ("GetServerExpansionLevel", stub_current_expansion_level),
+    ("GetServerExpansionLevel", stub_server_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
     ("GetRepairAllCost", stub_repair_all_cost),
     // Transmog wardrobe needs `IsUnitModelReadyForUI("player")` to return
@@ -269,6 +269,15 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
 
 fn stub_current_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
     state.push(rilua::Val::Num(CLASSIC_EXPANSION_LEVEL));
+    Ok(1)
+}
+
+/// The server runs the expansion of the client, so that ReputationFrame.lua sees an
+/// owned current expansion. Forever keeps its earlier compatibility value.
+#[cfg(not(feature = "client-retail"))]
+fn stub_server_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let level = crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL;
+    state.push(rilua::Val::Num(f64::from(level)));
     Ok(1)
 }
 

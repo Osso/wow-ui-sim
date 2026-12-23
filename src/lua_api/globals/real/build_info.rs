@@ -101,6 +101,18 @@ mod tests {
         assert_eq!(values, expected_expansion());
     }
 
+    /// `ReputationFrame.lua` offers "Show Legacy Reputations" only if both are equal.
+    /// Forever keeps its earlier server value.
+    #[cfg(not(feature = "client-wowforever"))]
+    #[test]
+    fn the_player_owns_the_expansion_of_the_server() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let levels: (i32, i32) = env
+            .eval("return GetExpansionLevel(), GetServerExpansionLevel()")
+            .unwrap();
+        assert_eq!(levels.0, levels.1);
+    }
+
     #[test]
     fn only_the_ptr_is_a_test_build() {
         let env = crate::lua_api::WowLuaEnv::new().unwrap();
