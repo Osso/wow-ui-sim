@@ -185,14 +185,20 @@ fn wrath_carried_gems_project_supplied_item_link() {
 fn seed_two_bag_observations(env: &WowLuaEnv) {
     seed_bag_observations(env);
     let mut state = env.state().borrow_mut();
-    let second = state.bag_items.get_mut(&(1, 2)).expect("second carried ring");
+    let second = state
+        .bag_items
+        .get_mut(&(1, 2))
+        .expect("second carried ring");
     second.item_id = 49812;
     // The gems 40113 and 40114.
     second.hyperlink = Some("|Hitem:49812:0:3520:3521:0:0|h[Ring]|h".into());
     second.durability = Some((42, 91));
     state.item_cooldowns.insert(
         49812,
-        wow_ui_sim::lua_api::state::SpellCooldownState { start: 19.0, duration: 47.0 },
+        wow_ui_sim::lua_api::state::SpellCooldownState {
+            start: 19.0,
+            duration: 47.0,
+        },
     );
 }
 

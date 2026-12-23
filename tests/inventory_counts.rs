@@ -55,7 +55,11 @@ fn captured_bag(num_slots: i32, inventory_slot: Option<i32>) -> BagInfo {
 
 type DefaultBagQueries = (i32, i32, i32, i32, i32, String, i32);
 fn modern_bag_slots() -> bool {
-    cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))
 }
 
 /// Bank capacity, bank bag slot count, and the inventory slots of containers 3
