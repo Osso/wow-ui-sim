@@ -326,43 +326,69 @@ fn start_saving_session(root: &Path) -> (WowLuaEnv, Option<SavedVariablesManager
     (env, Some(manager))
 }
 
-const SAVE_MOVED_CHAT_LUA: &str = r#"
+const OPEN_NEW_LAYOUT_LUA: &str = r#"
+    ShowUIPanel(EditModeManagerFrame)
     local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
-    local sizes = {
-        [Enum.EditModeChatFrameSetting.WidthHundreds] = 5,
-        [Enum.EditModeChatFrameSetting.WidthTensAndOnes] = 12,
-        [Enum.EditModeChatFrameSetting.HeightHundreds] = 2,
-        [Enum.EditModeChatFrameSetting.HeightTensAndOnes] = 34,
-    }
-    for _, system in ipairs(layout.systems) do
-        if system.system == Enum.EditModeSystem.ChatFrame then
-            system.isInDefaultPosition = false
-            system.anchorInfo.offsetX, system.anchorInfo.offsetY = 300, 400
-            for _, row in ipairs(system.settings) do row.value = sizes[row.setting] end
+    local function change(system, index, values, point, x, y)
+        for _, info in ipairs(layout.systems) do
+            if info.system == system and info.systemIndex == index then
+                for _, row in ipairs(info.settings) do row.value = values[row.setting] or row.value end
+                if point then
+                    info.isInDefaultPosition = false
+                    info.anchorInfo = { point = point, relativeTo = "UIParent", relativePoint = point,
+                        offsetX = x, offsetY = y }
+                end
+            end
         end
     end
-    EditModeManagerFrame:MakeNewLayout(layout, Enum.EditModeLayoutType.Account, "Moved chat", false)
 "#;
+const SAVE_NEW_LAYOUT_LUA: &str = r#"
+    EditModeManagerFrame:MakeNewLayout(layout, Enum.EditModeLayoutType.Account, "Changed", false)
+"#;
+
+/// Save a layout with the original manager, close the session and start again.
+fn restart_with_saved_layout(changes: &str) -> WowLuaEnv {
+    let root = tempfile::tempdir().expect("isolated storage");
+    let (mut env, mut manager) = start_saving_session(root.path());
+    env.exec(&format!(
+        "{OPEN_NEW_LAYOUT_LUA}{changes}{SAVE_NEW_LAYOUT_LUA}"
+    ))
+    .expect("save the layout with the original manager");
+    env.finalize_session(&mut manager)
+        .expect("close the session");
+    drop(env);
+
+    let (env, _manager) = start_saving_session(root.path());
+    wow_ui_sim::startup::run_extra_update_ticks(&env, 3);
+    env.exec("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Changed')")
+        .expect("the saved layout is active");
+    env
+}
+
+/// Anchor and size of a frame that has one anchor.
+fn place_and_size(env: &WowLuaEnv, frame: &str) -> String {
+    env.eval(&format!(
+        r#"
+        local frame = {frame}
+        local point, relative, relativePoint, x, y = frame:GetPoint(1)
+        return ("%d %s %s %s %g %g %gx%g"):format(frame:GetNumPoints(), point, relative:GetName(),
+            relativePoint, x, y, frame:GetWidth(), frame:GetHeight())
+        "#
+    ))
+    .expect("read place and size")
+}
 
 #[test]
 fn saved_chat_place_and_size_survive_a_restart() {
     test_timeout! {
-        let root = tempfile::tempdir().expect("isolated storage");
-        let (mut env, mut manager) = start_saving_session(root.path());
-        env.exec(SAVE_MOVED_CHAT_LUA).expect("save the layout with the original manager");
-        env.finalize_session(&mut manager).expect("close the session");
-        drop(env);
-
-        let (env, _manager) = start_saving_session(root.path());
-        let chat: String = env.eval(r#"
-            local point, relative, relativePoint, x, y = ChatFrame1:GetPoint(1)
-            return table.concat({
-                EditModeManagerFrame:GetActiveLayoutInfo().layoutName, ChatFrame1:GetNumPoints(),
-                point, relative:GetName(), relativePoint, x, y,
-                ChatFrame1:GetWidth(), ChatFrame1:GetHeight(),
-            }, " ")
-        "#).expect("read the chat frame");
-        assert_eq!(chat, "Moved chat 1 BOTTOMLEFT UIParent BOTTOMLEFT 300 400 512 234");
+        let env = restart_with_saved_layout(r#"
+            local chat = Enum.EditModeChatFrameSetting
+            change(Enum.EditModeSystem.ChatFrame, nil, {
+                [chat.WidthHundreds] = 5, [chat.WidthTensAndOnes] = 12,
+                [chat.HeightHundreds] = 2, [chat.HeightTensAndOnes] = 34,
+            }, "BOTTOMLEFT", 300, 400)
+        "#);
+        assert_eq!(place_and_size(&env, "ChatFrame1"), "1 BOTTOMLEFT UIParent BOTTOMLEFT 300 400 512x234");
     }
 }
 
