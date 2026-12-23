@@ -8,8 +8,10 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [x] Wrath, Mists, Era and Anniversary: the cast time of a spell comes from the
   client tables. A spell without a cast time is instant.
 - [x] A cast with a time sends `UNIT_SPELLCAST_START`, fills `UnitCastingInfo` for
-  that time and shows the original cast bar. At the end it sends
-  `UNIT_SPELLCAST_STOP` and `UNIT_SPELLCAST_SUCCEEDED`.
+  that time and shows the original cast bar. At the end the Classic clients send
+  `UNIT_SPELLCAST_SUCCEEDED`, then `UNIT_SPELLCAST_STOP`, with the GUID of START (clean room
+  request 106, item 6; the server order is INFERRED). Retail, PTR and Forever send STOP first;
+  their native order is UNKNOWN.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
 - [x] Classic spell tooltips show the time. An instant spell gets no row: the rule that
   selects `SPELL_CAST_TIME_INSTANT` or `SPELL_CAST_TIME_INSTANT_NO_MANA` is UNKNOWN.

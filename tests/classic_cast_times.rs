@@ -122,7 +122,7 @@ fn a_spell_name_casts_the_highest_known_rank_in_the_original_bar() {
         &env,
         r#"
         assert(not bar.casting and not UnitCastingInfo("player"), "the cast ends")
-        assert(table.concat(events, ",") == "START,STOP,SUCCEEDED", table.concat(events, ","))
+        assert(table.concat(events, ",") == "START,SUCCEEDED,STOP", table.concat(events, ","))
     "#,
     );
 }

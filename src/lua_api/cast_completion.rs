@@ -35,7 +35,15 @@ fn extract_completed_cast(
     take_completed_cast(state).map(|cast| (cast.cast_id, cast.spell_id))
 }
 
-/// Fire UNIT_SPELLCAST_STOP and UNIT_SPELLCAST_SUCCEEDED events.
+/// The end events of a completed cast. The Classic order is INFERRED from Mists (clean room
+/// request 106, item 6). The order of Retail, PTR and Forever is not traced.
+const COMPLETION_EVENTS: [&str; 2] = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    ["UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED"]
+} else {
+    ["UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP"]
+};
+
+/// Fire `COMPLETION_EVENTS` with the identity of the cast.
 pub(crate) fn fire_cast_complete_events(
     env: &crate::lua_api::WowLuaEnv,
     cast_id: u32,
@@ -47,8 +55,9 @@ pub(crate) fn fire_cast_complete_events(
         spell_id,
         |text| env.lua_string(text),
     );
-    let _ = env.fire_event_with_args("UNIT_SPELLCAST_STOP", &args);
-    let _ = env.fire_event_with_args("UNIT_SPELLCAST_SUCCEEDED", &args);
+    for event in COMPLETION_EVENTS {
+        let _ = env.fire_event_with_args(event, &args);
+    }
     if crate::lua_api::globals::profession_data::get_recipe(spell_id as i32).is_some() {
         let _ = env.fire_event_with_args("UPDATE_TRADESKILL_CAST_STOPPED", &[Val::Bool(false)]);
     }
