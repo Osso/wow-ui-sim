@@ -3,6 +3,7 @@
 mod loot;
 mod mail;
 mod merchant;
+mod stable;
 mod world_map;
 
 use super::{Aliases, Functions};
@@ -13,10 +14,14 @@ use crate::lua_api::globals::real::cursor_presentation::{
 };
 use crate::lua_api::globals::real::wrath_trade::{accept_trade, set_trade_money};
 
+pub(crate) use stable::register_admin as register_stable_admin;
+
 pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
+    ("BuyStableSlot", stable::buy_stable_slot),
     ("CanMerchantRepair", merchant::can_merchant_repair),
     ("CancelTradeAccept", cancel_trade_accept),
+    ("ClickStablePet", stable::click_stable_pet),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
@@ -35,15 +40,25 @@ pub(super) const FUNCTIONS: Functions = &[
         merchant::get_merchant_item_cost_item,
     ),
     ("GetMerchantItemInfo", merchant::get_merchant_item_info),
+    ("GetNextStableSlotCost", stable::get_next_stable_slot_cost),
+    ("GetNumStablePets", stable::get_num_stable_pets),
+    ("GetNumStableSlots", stable::get_num_stable_slots),
+    ("GetPetFoodTypes", stable::get_pet_food_types),
+    ("GetPetTalentTree", stable::get_pet_talent_tree),
     ("GetPlayerMapPosition", world_map::get_player_map_position),
     ("GetRepairAllCost", quote_repair_all),
+    ("GetSelectedStablePet", stable::get_selected_stable_pet),
+    ("GetStablePetFoodTypes", stable::get_stable_pet_food_types),
+    ("GetStablePetInfo", stable::get_stable_pet_info),
     ("HideRepairCursor", hide_repair_cursor),
     ("InRepairMode", in_repair_mode),
+    ("IsAtStableMaster", stable::is_at_stable_master),
     ("IsZoomOutAvailable", world_map::is_zoom_out_available),
     ("LootSlot", loot::loot_slot),
     ("LootSlotIsCoin", loot::loot_slot_is_coin),
     ("LootSlotIsItem", loot::loot_slot_is_item),
     ("PickupMerchantItem", merchant::pickup_merchant_item),
+    ("PickupStablePet", stable::pickup_stable_pet),
     ("PickupTradeMoney", pickup_trade_money),
     ("ProcessMapClick", world_map::process_map_click),
     ("RepairAllItems", repair_all),

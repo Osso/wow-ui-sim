@@ -10,6 +10,7 @@ mod world_trade;
 use crate::lua_api::methods::table_get;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+pub(crate) use world_trade::register_stable_admin;
 
 /// Global name and its Wrath reader.
 type Functions = &'static [(&'static str, RustFn)];

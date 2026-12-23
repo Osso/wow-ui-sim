@@ -224,6 +224,12 @@ if GetZonePVPInfo == nil then
   end
 end
 
+-- The paperdoll is a 3D pet model. Model rendering is a permanent gap.
+if SetPetStablePaperdoll == nil then
+  function SetPetStablePaperdoll()
+  end
+end
+
 if HasPetUI == nil then
   function HasPetUI()
     return false, false

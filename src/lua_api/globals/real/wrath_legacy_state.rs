@@ -152,6 +152,11 @@ pub struct WrathLegacyState {
     pub skills: Vec<Skill>,
     /// Zero denotes no selection; otherwise one-based into skills.
     pub selected_skill: usize,
+    /// Stable slots bought, 0 to 4.
+    #[cfg(feature = "client-wrath")]
+    pub stable_slots: u32,
+    #[cfg(feature = "client-wrath")]
+    pub selected_stable_pet: Option<u32>,
     /// Explicit legacy (continent, zone) key; not a retail uiMapID.
     pub selected_map: (i32, i32),
     pub landmarks: HashMap<(i32, i32), Vec<Landmark>>,
