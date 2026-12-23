@@ -8,6 +8,7 @@
 - [ ] `ShowingCloak()` and `ShowingHelm()` give 1 or nil. `ShowCloak(value)` and `ShowHelm(value)` accept "1" and "0"; "0" hides the item. VERIFIED consumer: `InterfaceOptionsPanels.xml:588-606`. INFERRED: "0" hides, because the option panel passes it for "off".
 - [ ] A change fires `PLAYER_FLAGS_CHANGED` with "player". INFERRED from the consumer at `InterfaceOptionsPanels.xml:601`.
 - [ ] `CheckButton:SetChecked` accepts the strings "1", "true", "0" and "false" on Wrath. VERIFIED consumers: `InterfaceOptionsPanels.xml:589,628`, `SpellBookFrame.lua:405-412`. Other clients keep their behavior.
+- [ ] `UnitDefense(unit)` gives the skill and a modifier of 0; the model has no defense rating. `GetCombatRating` uses the numbers of `PaperDollFrame.lua:9-33`: crit 9-11, haste 18-20. Hit (6-8) is 0. VERIFIED numbers. `GetMaxCombatRatingBonus` gives 33 (INFERRED resilience cap).
 
 ## How we count what is left
 
@@ -21,3 +22,4 @@
 ## Tests asserting this spec
 
 - `tests/wrath_option_toggles.rs`
+- `tests/wrath_character_pane.rs`
