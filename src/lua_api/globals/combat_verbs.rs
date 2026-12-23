@@ -483,15 +483,13 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
 }
 
 fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && dispatch_placed_macro(state, slot)?
-    {
+    if dispatch_placed_macro(state, slot)? {
         return Ok(true);
     }
     dispatch_nonmacro_action_slot(state, slot)
 }
 
-// INFERRED (R88h234): use the existing macro-body executor. The tooltip is independent.
+// INFERRED (R88h234 on Retail, all clients): use the existing macro-body executor. The tooltip is independent.
 fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     let body = {
         let sim = borrow_state(state)?;

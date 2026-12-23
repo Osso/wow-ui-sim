@@ -133,6 +133,85 @@ fn click_line_clicks_the_named_button() {
     );
 }
 
+/// Creates the macro `Stored` and a button whose `macro` attribute names it.
+const STORED_MACRO: &str = r#"
+    stored = CreateMacro("Stored", "INV_Misc_QuestionMark", "/target player\n/stopmacro\n/cleartarget")
+    storedButton = CreateFrame("Button", "StoredMacroButton", UIParent,
+        "SecureActionButtonTemplate")
+    storedButton:SetAttribute("type", "macro")
+    storedButton:SetAttribute("macro", "Stored")
+"#;
+
+#[test]
+fn a_macro_button_runs_a_stored_macro_until_stopmacro() {
+    let env = macro_env();
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        for _, macro in ipairs({ stored, "Stored" }) do
+            lines = {}
+            ClearTarget()
+            storedButton:SetAttribute("macro", macro)
+            storedButton:Click("LeftButton")
+            assert(#errors == 0, errors[1])
+            assert(UnitIsUnit("target", "player"))
+            assert(#lines == 2 and lines[2] == "/stopmacro", #lines)
+        end
+        "#,
+    );
+}
+
+/// INFERRED: `/stopmacro` ends only the macro that has the line.
+#[test]
+fn a_click_line_runs_another_macro_and_then_continues() {
+    let env = macro_env();
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        ClearTarget()
+        click("/click StoredMacroButton\n/focus player\n/stopmacro\n/clearfocus")
+        assert(UnitIsUnit("target", "player") and UnitIsUnit("focus", "player"))
+        "#,
+    );
+}
+
+#[test]
+fn a_macro_on_an_action_slot_runs_its_body() {
+    let env = macro_env();
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        ClearTarget()
+        PickupMacro(stored)
+        PlaceAction(1)
+        ClearCursor()
+        UseAction(1)
+        assert(#errors == 0, errors[1])
+        assert(UnitIsUnit("target", "player") and #lines == 2)
+        "#,
+    );
+}
+
+#[test]
+fn a_tainted_caller_does_not_run_a_stored_macro() {
+    let env = macro_env();
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        ClearTarget()
+        debug.setstacktaint("StoredMacroAddon")
+        RunMacro("Stored", "LeftButton")
+        debug.setstacktaint(nil)
+        assert(#lines == 0 and not UnitExists("target"))
+        assert(#refused == 1 and refused[1] == "StoredMacroAddon:RunMacro()", refused[1])
+        "#,
+    );
+}
+
 #[test]
 fn pet_and_party_target_lines_reach_the_shared_models() {
     let env = macro_env();

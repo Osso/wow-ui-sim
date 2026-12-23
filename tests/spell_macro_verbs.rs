@@ -185,6 +185,41 @@ fn run_macro_out_of_range_is_noop() {
     assert!(env.state().borrow().running_macro.is_none());
 }
 
+/// The simulator's own `/target` runs here: this environment has no Blizzard chat code.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn run_macro_runs_the_body_by_index_name_and_action_slot() {
+    let env = env();
+    {
+        let mut st = env.state().borrow_mut();
+        st.macros.push(MacroInfo::default());
+        st.macros.push(MacroInfo {
+            name: "Self".into(),
+            icon: "i".into(),
+            body: "#showtooltip\n/target player".into(),
+        });
+        st.action_macros.insert(5, 2);
+    }
+    env.exec(
+        r#"
+        for _, call in ipairs({
+            function() RunMacro(2) end,
+            function() RunMacro("Self", "LeftButton") end,
+            function() UseAction(5) end,
+        }) do
+            ClearTarget()
+            call()
+            assert(UnitIsUnit("target", "player"))
+        end
+        ClearTarget()
+        RunMacro(1)
+        RunMacro("self")
+        assert(not UnitExists("target"), "an empty slot and another name run nothing")
+        "#,
+    )
+    .unwrap();
+}
+
 // ── StopMacro ─────────────────────────────────────────────────────────────────
 
 #[test]

@@ -8,9 +8,9 @@
 //! - `PickupPvpTalent(talentId)`   — cursor = Talent(talentId, pvp=true)
 //! - `PickupPetAction(slot)`       — Retail transfers supplied pet action records.
 //! - `PickupMacro(index)`          — cursor = Macro(macro_index)
-//! - `RunMacro(index_or_name)`     — set `running_macro` to the resolved
-//!                                     slot index. Silent no-op for unknown.
-//! - `StopMacro()`                 — clears `running_macro`.
+//! - `RunMacro(index_or_name)`     — record the slot in `running_macro` and
+//!                                     run its body. Silent no-op for unknown.
+//! - `StopMacro()`                 — skip the later lines of this macro.
 //! - `EditMacro(index_or_name, name?, icon?, body?)` — update macro
 //!                                     name / icon / body in-place. Auto-
 //!                                     grows the macro table when passing
@@ -154,26 +154,33 @@ fn pickup_macro(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `RunMacro(index_or_name)` — flip `running_macro` to the resolved slot. A tainted caller is
-/// refused only for a macro that exists (clean room request 105, VERIFIED on Mists).
+/// `RunMacro(index_or_name)` — run the body of the resolved slot. `RunMacroText` uses the same
+/// executor (WM47, VERIFIED on Retail). A tainted caller is refused only for a macro that exists
+/// (clean room request 105, VERIFIED on Mists), so the body starts without taint.
 fn run_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macros = borrow_state_mut(state)?.macros.clone();
+    let macros = borrow_state(state)?.macros.clone();
     let Some(zero_based) = resolve_macro_slot(state, 1, &macros) else {
         return Ok(0);
     };
-    let exists = macros
+    let Some(entry) = macros
         .get(zero_based)
-        .is_some_and(|entry| !entry.name.is_empty());
-    if !exists || protected_call_refused(state, "RunMacro", false)? {
+        .filter(|entry| !entry.name.is_empty())
+    else {
+        return Ok(0);
+    };
+    if protected_call_refused(state, "RunMacro", false)? {
         return Ok(0);
     }
     borrow_state_mut(state)?.running_macro = Some((zero_based + 1) as u32);
+    execute_macro_text(state, &entry.body)?;
     Ok(0)
 }
 
-/// `StopMacro()` — clear `running_macro`.
+/// `StopMacro()` — clear `running_macro` and end the innermost macro that runs.
 fn stop_macro(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.running_macro = None;
+    let mut sim = borrow_state_mut(state)?;
+    sim.running_macro = None;
+    sim.macro_stop_requested = true;
     Ok(0)
 }
 
@@ -217,9 +224,21 @@ fn run_macro_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Run each line until `StopMacro`. INFERRED: a macro that a line starts, for example with
+/// `/click`, has its own stop request.
 pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<()> {
+    let outer_request = std::mem::take(&mut borrow_state_mut(state)?.macro_stop_requested);
+    let result = run_macro_lines(state, text);
+    borrow_state_mut(state)?.macro_stop_requested = outer_request;
+    result
+}
+
+fn run_macro_lines(state: &mut LuaState, text: &str) -> LuaResult<()> {
     for line in text.lines() {
         run_macro_text_line(state, line)?;
+        if borrow_state(state)?.macro_stop_requested {
+            break;
+        }
     }
     Ok(())
 }

@@ -2,16 +2,24 @@
 
 - [x] VERIFIED (W24, Retail 70688): `C_Macro.SetMacroExecuteLineCallback` accepts a function, replacing the previous callback. Nil and other non-functions raise `Usage: C_Macro.SetMacroExecuteLineCallback(callback)`. INFERRED: success returns no values.
 - [x] VERIFIED (W27 supersedes W24): line dispatch calls the installed function once with one line string. Skip empty lines and lines starting with `#` or `-`. Discard errors and continue with the next line. Do not replay the command in Rust.
-- [x] INFERRED: `C_Macro.RunMacroText` uses this path. `RunMacro`, callback result semantics and the no-callback path are UNKNOWN and unchanged.
+- [x] INFERRED: `C_Macro.RunMacroText` uses this path. Callback result semantics and the no-callback path are UNKNOWN and unchanged.
 - [x] VERIFIED (Retail UI): `Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua` captures and removes the setter, then installs its edit-box callback on `PLAYER_ENTERING_WORLD`. Keep it alive across collection until replacement.
 - [x] Keep [Forever](forever-gaps33.md) behavior: nil clears, and the callback replaces native dispatch. No change to PTR, Mists, Era and Anniversary.
+
+## Stored macros, all clients
+
+- [ ] `RunMacro(index or name)` runs the stored body with the same executor as `RunMacroText` (WM47, VERIFIED on Retail; INFERRED on the other clients). Vendor caller: the `macro` attribute of a secure button.
+- [ ] A tainted caller is refused before the first line: see [protected calls](protected-globals.md). Thus the body starts without taint (INFERRED).
+- [ ] A macro on an action slot runs its body on each client (INFERRED from the Retail rule R88h234).
+- [ ] `StopMacro` skips the later lines. INFERRED: a macro that a `/click` line starts has its own stop, so the outer macro continues.
+- Known gap: Mists, Era, Anniversary and PTR have no `C_Macro.SetMacroExecuteLineCallback` on this branch. There, a macro runs only the few commands of the simulator (`/target`, `/focus`, `/cast`), not `/click` or `/stopmacro`. `111ff1ab07` adds the setter on Mists, Era and Anniversary.
+- Known gap: the `button` argument does not reach `[button:N]` conditions.
 
 ## Wrath
 
 - [ ] The client sends `EXECUTE_CHAT_LINE(line)` once for each macro line. VERIFIED consumer: `MacroEditBox` in `FrameXML/ChatFrame.lua:2467-2480`, which runs the slash command. The simulator has no Wrath command model of its own.
 - [ ] INFERRED from the Retail rule: an empty line and a line that starts with `#` or `-` send no event.
 - [ ] VERIFIED from `ChatFrame.lua:4105`: an unknown command in a macro shows no help text, because `MacroEditBox` has no chat frame. The same command in `ChatFrame1EditBox` shows it. Neither gives a Lua error.
-- Known gap: `RunMacro` records the running macro but does not run its body.
 
 Tests: `tests/wrath_macro_commands.rs` with the original button, chat code and slash commands.
 
