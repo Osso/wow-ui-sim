@@ -66,6 +66,7 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
   character part and is saved. A later start can then select a different layout or the default.
 - INFERRED native limit too: deleting an account layout shifts the slots of the current character
   only. The file of another character can then select a different layout.
+- Two GUI sessions with the same character do not see each other: the last save of a part replaces it.
 - Changes after the last save point are lost when the process is killed.
 
 ## Implementation inventory
