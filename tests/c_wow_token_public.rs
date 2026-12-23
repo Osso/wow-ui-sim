@@ -201,3 +201,14 @@ fn is_auctionable_wow_token_false_for_other_item_ids() {
         .unwrap();
     assert!(!ok);
 }
+
+/// `Blizzard_AuctionUI/Classic/Blizzard_AuctionUI.lua:1887-1888` passes the nil item of
+/// an empty sell slot.
+#[test]
+fn is_auctionable_wow_token_false_for_nil() {
+    let env = WowLuaEnv::new().unwrap();
+    let ok: bool = env
+        .eval("return C_WowTokenPublic.IsAuctionableWowToken(nil)")
+        .unwrap();
+    assert!(!ok);
+}
