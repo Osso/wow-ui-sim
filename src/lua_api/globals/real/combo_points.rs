@@ -41,9 +41,9 @@ pub(crate) fn bind_player_combo_points(sim: &mut SimState) {
     };
 }
 
-/// Send the events that the vendor ComboFrame of each target-bound Classic client listens to.
+/// Send the events that the vendor UI of each target-bound Classic client listens to.
 /// Every power input sends them, because it can also move an equal count to another target.
-/// INFERRED: the maximum comes before the count.
+/// INFERRED: the maximum comes before the count, and the frequent event before the update.
 pub(crate) fn dispatch_combo_point_events(
     state: &mut LuaState,
     max_changed: bool,
@@ -59,7 +59,9 @@ pub(crate) fn dispatch_combo_point_events(
             if max_changed {
                 dispatch_combo_power_event(state, "UNIT_MAXPOWER")?;
             }
-            dispatch_combo_power_event(state, "UNIT_POWER_FREQUENT")
+            dispatch_combo_power_event(state, "UNIT_POWER_FREQUENT")?;
+            // Blizzard_CombatText/Shared/CombatText.lua:77-91.
+            dispatch_combo_power_event(state, "UNIT_POWER_UPDATE")
         }
         _ => Ok(()),
     }
