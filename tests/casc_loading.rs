@@ -326,12 +326,13 @@ fn extract_cache_serves_textures_without_an_install() {
     if let Ok(expected) = std::env::var("WOW_SIM_CACHED_TEXTURE_FIXTURE") {
         return assert_cached_texture_fixture(&expected);
     }
-    let (stderr, crops) = run_cached_texture_case("0", None);
+    // An install without textures: a real one can hold the texture as a loose file.
+    let install = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(install.path().join("Data/data")).unwrap();
+    let (stderr, crops) = run_cached_texture_case("0", Some(install.path()));
     assert!(!stderr.contains(CACHED_TEXTURE_MESSAGE), "{stderr}");
     assert_eq!(crops, 0);
 
-    let install = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(install.path().join("Data/data")).unwrap();
     let (stderr, crops) = run_cached_texture_case("1", Some(install.path()));
     assert!(!stderr.contains(CACHED_TEXTURE_MESSAGE), "{stderr}");
     assert_eq!(crops, 1, "an install keeps the persistent crop cache");
