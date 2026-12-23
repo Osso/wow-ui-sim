@@ -950,9 +950,10 @@ fn test_unit_channel_info() {
 }
 
 // ============================================================================
-// GetWeaponEnchantInfo
+// GetWeaponEnchantInfo (Wrath: tests/wrath_weapon_enchants.rs)
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_weapon_enchant_info() {
     let env = env();
@@ -965,6 +966,7 @@ fn test_get_weapon_enchant_info() {
     assert_eq!(mh_id, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_weapon_enchant_info_offhand() {
     let env = env();
