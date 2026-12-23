@@ -35,3 +35,46 @@ fn trade_skill_window_lists_the_current_tier_under_headers() {
     let errors = env.state().borrow().lua_errors.clone();
     assert!(errors.is_empty(), "Lua errors: {errors:?}");
 }
+
+/// The two checkboxes of the filter menu (`Mists/Blizzard_TradeSkillUI.lua:135-142`)
+/// toggle through their getters. At rank 80 six of the twenty recipes are grey.
+#[test]
+fn filter_menu_hides_grey_recipes_and_recipes_without_materials() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().lua_errors.clear();
+    env.exec(
+        r#"
+        CastSpellByID(2018)
+        local function recipes()
+            local shown, grey = 0, 0
+            for index = 1, GetNumTradeSkills() do
+                local _, kind = GetTradeSkillInfo(index)
+                if kind ~= "header" then shown = shown + 1 end
+                if kind == "trivial" then grey = grey + 1 end
+            end
+            return shown, grey
+        end
+        local function expect(shown, grey)
+            local gotShown, gotGrey = recipes()
+            assert(gotShown == shown and gotGrey == grey, gotShown .. "/" .. gotGrey)
+        end
+        expect(20, 6)
+        assert(GetOnlyShowSkillUps() == false and GetOnlyShowMakeable() == false)
+        TradeSkillOnlyShowSkillUps(not GetOnlyShowSkillUps())
+        assert(GetOnlyShowSkillUps() == true)
+        expect(14, 0)
+        TradeSkillOnlyShowSkillUps(not GetOnlyShowSkillUps())
+        expect(20, 6)
+        TradeSkillOnlyShowMakeable(not GetOnlyShowMakeable())
+        assert(GetOnlyShowMakeable() == true)
+        expect(0, 0)
+        TradeSkillOnlyShowMakeable(not GetOnlyShowMakeable())
+        expect(20, 6)
+        assert(IsTradeSkillLinked() == false)
+        assert(GetTradeSkillListLink():find("[Blacksmithing]", 1, true))
+    "#,
+    )
+    .expect("trade skill filter menu");
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "Lua errors: {errors:?}");
+}
