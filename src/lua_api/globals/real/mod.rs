@@ -105,7 +105,11 @@ pub(crate) mod forever_difficulty_info;
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod game_message_info;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod glancing;
@@ -240,7 +244,11 @@ pub(crate) mod merchant_offer_cost;
     feature = "client-wrath"
 ))]
 pub(crate) mod merchant_purchases;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod merchant_repair;
 mod merchant_requirements;
 #[cfg(feature = "client-mists")]

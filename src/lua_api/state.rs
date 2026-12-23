@@ -850,7 +850,11 @@ macro_rules! build_empty_sim_state {
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             game_message_info: crate::lua_api::globals::real::game_message_info::default_rows(),
             #[cfg(feature = "client-wowforever")]
             vocal_error_sound_kits: Default::default(),

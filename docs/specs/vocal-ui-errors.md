@@ -4,6 +4,7 @@ Retail's original `UIErrorsFrame` selects a vocal error or ordinary sound kit fr
 
 ## What it must do
 
+- [ ] Publish `GetGameMessageInfo` on Mists, Era and Anniversary too (`Classic/UIErrorsFrame.lua:142`), without seeded rows.
 - [ ] `A_Admin.SetGameMessageInfo(index, errorName[, soundKitID[, voiceID]])` supplies one row. Nil `errorName` removes it. `GetGameMessageInfo` returns three values for a supplied row or zero for a missing row. No native message-to-voice associations are assumed.
 - [x] Resolve the vocal selector with player race and class. INFERRED ordering: exact class before the class-zero row; the first and second columns are used for male and female. Do not substitute another race or request kit zero.
 - [x] When error speech is disabled, still display the original message without requesting a vocal kit.
