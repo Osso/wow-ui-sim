@@ -47,6 +47,7 @@
 - [ ] Keep the Era and Anniversary bags rectangle failing until the native `IsKeyRingEnabled` result is known; do not use simulator-observed rectangles.
 
 - [ ] INFERRED: `watchFrameWidth` is "0" by default on 12340, so `WatchFrame` is 204 wide (`WatchFrame.lua:1324-1327`). The 3.4.0 CVar list gives default 0, and the vendor file starts with 204 (`WatchFrame.lua:4`, `WatchFrame.xml:146`). `src/cvars.rs` sets it for Wrath only.
+- [ ] INFERRED: `trackerFilter` is "7" by default on 12340. The 3.4.0 CVar list gives 7 (achievements 1, completed quests 2, remote zones 4: `WatchFrame.lua:53-55`). VERIFIED: the vendor code does arithmetic on the value (`WatchFrame.lua:280,1438-1441`), so an absent value is wrong. The initial 0 at `WatchFrame.lua:58` is replaced at VARIABLES_LOADED.
 - [ ] INFERRED: `fullSizeFocusFrame` is off by default on 12340, so FocusFrame has scale 0.75. The simulator has no such CVar either; an absent CVar selects the same scale.
 
 ## Out of scope

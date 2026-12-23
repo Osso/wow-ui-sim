@@ -506,6 +506,9 @@ fn insert_wrath_legacy_cvars(
         // FrameXML/WatchFrame.lua:4 and :57 start with the same settings.
         ("watchFrameWidth", "0"),
         ("trackerSorting", "0"),
+        // INFERRED for 12340 from the same list. WatchFrame.lua:1438-1441 does
+        // arithmetic on the value, so nil is wrong; 7 shows all tracked entries.
+        ("trackerFilter", "7"),
     ] {
         defaults.insert(name.to_lowercase(), value.to_owned());
         original_names.insert(name.to_lowercase(), name.to_owned());
@@ -1177,11 +1180,14 @@ mod tests {
 
     #[cfg(feature = "client-wrath")]
     #[test]
-    fn wrath_objectives_tracker_cvars_default_to_zero() {
+    fn wrath_vendor_cvars_have_defaults() {
         let storage = CVarStorage::new();
-        for name in ["watchFrameWidth", "trackerSorting"] {
-            assert_eq!(storage.get(name).as_deref(), Some("0"), "{name}");
-            assert_eq!(storage.get_default(name).as_deref(), Some("0"), "{name}");
+        for (name, value) in [
+            ("watchFrameWidth", "0"),
+            ("trackerSorting", "0"),
+            ("trackerFilter", "7"),
+        ] {
+            assert_eq!(storage.get_default(name).as_deref(), Some(value), "{name}");
         }
     }
 
