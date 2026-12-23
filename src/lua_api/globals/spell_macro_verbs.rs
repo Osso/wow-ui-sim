@@ -23,6 +23,7 @@ use crate::lua_api::globals::real::macro_mutations::stack_string;
 use crate::lua_api::globals::real::macro_mutations::{
     create_macro, delete_macro, edit_macro, get_macro_index_by_name, resolve_macro_slot,
 };
+use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
 };
@@ -153,13 +154,17 @@ fn pickup_macro(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `RunMacro(index_or_name)` — flip `running_macro` to the resolved slot.
+/// `RunMacro(index_or_name)` — flip `running_macro` to the resolved slot. A tainted caller is
+/// refused only for a macro that exists (clean room request 105, VERIFIED on Mists).
 fn run_macro(state: &mut LuaState) -> LuaResult<u32> {
     let macros = borrow_state_mut(state)?.macros.clone();
     let Some(zero_based) = resolve_macro_slot(state, 1, &macros) else {
         return Ok(0);
     };
-    if zero_based >= macros.len() {
+    let exists = macros
+        .get(zero_based)
+        .is_some_and(|entry| !entry.name.is_empty());
+    if !exists || protected_call_refused(state, "RunMacro", false)? {
         return Ok(0);
     }
     borrow_state_mut(state)?.running_macro = Some((zero_based + 1) as u32);

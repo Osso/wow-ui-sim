@@ -53,6 +53,13 @@ const PROTECTED: &[&str] = &[
     "C_Item.ConfirmNoRefundOnUse",
     "C_Item.UseItemByName",
     "C_ItemUpgrade.UpgradeItem",
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    "C_Macro.RunMacroText",
     #[cfg(not(feature = "client-retail"))]
     "C_MountJournal.ApplyMountEquipment",
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -95,6 +102,13 @@ const PROTECTED: &[&str] = &[
     "PlaceRaidMarker",
     "PortGraveyard",
     "Quit",
+    // Classic checks after the macro lookup, in `spell_macro_verbs::run_macro`.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     "RunMacro",
     "RunMacroText",
     "SetMoveEnabled",

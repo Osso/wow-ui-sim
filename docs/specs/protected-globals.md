@@ -14,6 +14,8 @@ Native evidence establishes the diagnostic events and that a refused call return
 - [x] Insecure `Logout` and `Quit` emit `ADDON_ACTION_FORBIDDEN`, return normally and leave session state unchanged; secure calls retain their transitions.
 - [x] Insecure direct and callback-mediated `securecall` invocations cannot launder protected calls.
 - [x] Insecure `SetBinding` executes outside combat, but in combat returns no values, leaves the binding unchanged, and emits `ADDON_ACTION_BLOCKED` with origin and `SetBinding()`.
+- [x] Classic (clean room request 105, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary): a tainted `C_Macro.RunMacroText` call emits `ADDON_ACTION_FORBIDDEN` in and out of combat, before the argument checks, and returns nothing. The Wrath global `RunMacroText` does the same (INFERRED).
+- [x] Classic, same evidence: a tainted `RunMacro` call for a macro that does not exist returns without an event. For a macro that exists it emits `ADDON_ACTION_FORBIDDEN`.
 - [ ] Apply the same policy to the other registered names in the community list, without publishing missing functions.
 
 ## How it works
@@ -28,10 +30,13 @@ Native evidence establishes the diagnostic events and that a refused call return
 
 ## Tests asserting this spec
 
+- `tests/spell_macro_verbs.rs`: the macro calls on Classic.
 - `tests/protected_globals.rs`: loader-tainted addon, original Blizzard popup consumer, secure calls and combat binding behavior on Retail and PTR.
 
 ## Known gaps (current cycle)
 
+- [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
+- [ ] Retail, PTR and Forever do not refuse a tainted `C_Macro.RunMacroText`; request 105 did not read those clients.
 - [ ] Exact native protection membership and event payload text remain unknown.
 - [ ] Protection lists can differ between client builds and profiles; the community list is not native proof for each build.
 - [ ] Test the remaining registered names and profile-specific exposure.
