@@ -73,11 +73,12 @@ fn search_text_keeps_only_matching_names() {
 #[test]
 fn bid_shows_on_the_bids_tab() {
     run(r#"
-        BrowseSearchButton:Click()
-        PlaceAuctionBid("list", 1, 500)
-        assert(GetMoney() == 99500, GetMoney())
+        A_Admin.ClearAuctionBids()
+        A_Admin.AddAuctionBid(201, 159, 1, 20, 400, 5000, 4, 86400, nil)
         AuctionFrameTab2:Click()
         assert(GetNumAuctionItems("bidder") == 1)
+        PlaceAuctionBid("bidder", 1, 500)
+        assert(GetMoney() == 99500, GetMoney())
         assert(BidButton1Name:GetText() == "Refreshing Spring Water", BidButton1Name:GetText())
         assert(BidButton1.bidAmount == 500)
         assert(BidButton1BidStatus:GetText():find(HIGH_BIDDER, 1, true))
