@@ -8,8 +8,8 @@
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
 //! - `CanMerchant()`               — `SimState.merchant_frame_open`.
 //! - `CanInspect(unit, showError?)` — unit resolves to a player-like entity.
-//! - `NotifyInspect(unit)`         — signal `INSPECT_READY` with the unit's
-//!                                   GUID at the next timer boundary.
+//! - `NotifyInspect(unit)`         — queue `INSPECT_READY` with the unit's
+//!                                   GUID.
 //! - `GetInventoryItemID/Link/Texture/Quality/Count` — player equipment
 //!   queries plus bag-slot texture fallbacks.
 
@@ -18,11 +18,9 @@ use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_i
 use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::SimState;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::CursorInfo;
-use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -140,29 +138,6 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         name: "INSPECT_READY".to_string(),
         args: vec![EventArg::String(guid)],
     });
-    drop(sim);
-    defer_rust_event(state, deliver_inspect_ready, "INSPECT_READY")?;
-    Ok(0)
-}
-
-/// Signal the queued `INSPECT_READY` replies at the next timer boundary; the
-/// native reply is asynchronous and nothing else drains the event queue.
-fn deliver_inspect_ready(state: &mut LuaState) -> LuaResult<u32> {
-    let mut replies = Vec::new();
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let queued = sim.events.drain();
-        for event in queued {
-            match (event.name.as_str(), event.args.first()) {
-                ("INSPECT_READY", Some(EventArg::String(guid))) => replies.push(guid.clone()),
-                _ => sim.events.push(event),
-            }
-        }
-    }
-    for guid in replies {
-        let guid = create_string(state, &guid);
-        dispatch_event_now(state, "INSPECT_READY", &[guid])?;
-    }
     Ok(0)
 }
 

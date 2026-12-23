@@ -9,7 +9,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/inventory_probes.rs`: `NotifyInspect` and its deferred reply.
+- `src/lua_api/globals/inventory_probes.rs`: `NotifyInspect` queues the reply; `src/lua_api/client_events.rs` delivers it ([event delivery](../event-system.md)).
 - `src/lua_api/globals/real/mists_inspect_pvp.rs`, `src/c_api/c_pvp/rating_observations.rs`
 - `src/lua_api/globals/template/direct.rs`: `$parent` anchor resolution.
 - `src/lua_api/globals/create_frame/template_chain/runtime.rs`: inline layer order.
