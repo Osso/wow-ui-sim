@@ -7,6 +7,9 @@ use crate::lua_api::globals::enum_data::{
 use rilua::LuaApiMut;
 use rilua::Val;
 
+mod generated;
+pub(super) use generated::seal as seal_generated_enums;
+
 const MISSING_ENUMS_LUA: &str = include_str!("../globals/enum_data/missing_enums.lua");
 const COMPAT_ENUMS_LUA: &str = include_str!("../globals/enum_data/compat_enums.lua");
 const RETAIL_12_0_0_ENUM_OVERRIDES_LUA: &str = r#"
@@ -224,8 +227,7 @@ LE_WORLD_ELAPSED_TIMER_TYPE_PROVING_GROUND = nil
 "#;
 
 pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    register_enum_data(lua)?;
-    register_enum_compatibility(lua)?;
+    register_client_enums(lua)?;
     register_profile_enum_values(lua)?;
     register_native_constants(lua)?;
     register_base_constants(lua)?;
@@ -235,6 +237,16 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     publish_retail_account_store_constants(lua)?;
 
     Ok(())
+}
+
+/// Mists, Era and Anniversary take `Enum` from generated data; the other clients
+/// from the shared tables.
+fn register_client_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if generated::active() {
+        return generated::publish(lua);
+    }
+    register_enum_data(lua)?;
+    register_enum_compatibility(lua)
 }
 
 fn register_enum_data(lua: &mut rilua::Lua) -> crate::Result<()> {

@@ -259,6 +259,12 @@ fn test_reset_talents_allows_re_setting_ranks() {
     assert_eq!(ranks, 1);
 }
 
+// `Enum.LoadConfigResult` is absent from the Classic documentation.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_trait_config_mapping_tracks_active_loadout() {
     let env = env();

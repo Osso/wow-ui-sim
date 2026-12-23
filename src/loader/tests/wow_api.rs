@@ -23,6 +23,12 @@ fn test_enum_bag_index_backpack_slots() {
     let _: i32 = env.eval("return Enum.BagIndex.ReagentBag").unwrap();
 }
 
+// Mists, Era and Anniversary have `BankBag_*` in place of `CharacterBankTab_*`.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_enum_bag_index_retail_bank_slots() {
     let env = WowLuaEnv::new().unwrap();
