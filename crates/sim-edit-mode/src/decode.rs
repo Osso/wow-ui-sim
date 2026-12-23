@@ -336,7 +336,8 @@ fn frame_point(value: i64) -> EditModeValue {
 
 /// Setting byte 34 adds 90 times its value to the previous setting (VERIFIED on
 /// Retail, lane 100 Q2). The n-th direct repetition of a setting adds its value times
-/// 90^n; a later repetition replaces the value (VERIFIED item 69).
+/// 90^n (VERIFIED item 69). A later repetition replaces the value: VERIFIED on Forever,
+/// INFERRED elsewhere (item 69).
 fn decode_settings(encoded: &str) -> Vec<(u8, f64)> {
     let mut settings: Vec<(u8, f64)> = Vec::new();
     let mut weight = 1.0;

@@ -114,17 +114,13 @@ fn layout_context(state: &mut LuaState) -> LuaResult<LayoutContext> {
     })
 }
 
-/// CharacterlessLogin. It hides Character layouts and stops every save (VERIFIED item 70).
+/// CharacterlessLogin. It hides Character layouts and stops every save. Only a nonzero
+/// value is active on every client (VERIFIED item 70).
 pub(crate) fn game_rule_14_active(state: &mut LuaState) -> bool {
-    // Match C_GameRules.IsGameRuleActive on each profile: Forever tests
-    // the stored value; other profiles treat presence as active.
-    use super::c_game_rules::{key_from_id, uses_numeric_rule_activation};
-    let key = key_from_id(state, 14);
+    let key = super::c_game_rules::key_from_id(state, 14);
     borrow_state(state).is_ok_and(|sim| {
-        key.is_some_and(|key| {
-            sim.game_rules
-                .rule_is_active(&key, uses_numeric_rule_activation())
-        })
+        sim.game_rules
+            .numeric_rule_is_active_by_id(14, key.as_ref())
     })
 }
 
