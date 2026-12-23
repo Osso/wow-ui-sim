@@ -21,6 +21,8 @@ const VERSATILITY_DAMAGE_TAKEN_RATING_INDEX: i32 = 29;
 const SPEED_RATING_INDEX: i32 = 13;
 const LIFESTEAL_RATING_INDEX: i32 = 17;
 const AVOIDANCE_RATING_INDEX: i32 = 21;
+#[cfg(feature = "client-wrath")]
+const WRATH_ARMOR_PENETRATION_RATING_INDEX: i32 = 25;
 
 const CRIT_RATING_PER_PERCENT: f64 = 180.0;
 const HASTE_RATING_PER_PERCENT: f64 = 170.0;
@@ -180,7 +182,16 @@ fn get_armor_penetration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+/// Wrath derives the percentage from the armor penetration rating.
+#[cfg(feature = "client-wrath")]
+fn get_armor_penetration_from_rating(state: &mut LuaState) -> LuaResult<u32> {
+    let rating = combat_rating_for(state, WRATH_ARMOR_PENETRATION_RATING_INDEX);
+    let percent = rating_bonus_for_value(WRATH_ARMOR_PENETRATION_RATING_INDEX, rating as f64);
+    state.push(Val::Num(percent));
+    Ok(1)
+}
+
+#[cfg(any(modern_retail_api, feature = "client-wrath"))]
 fn get_spell_penetration(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.spell_penetration;
     state.push(Val::Num(value));
@@ -405,6 +416,15 @@ fn get_unit_mana_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
+/// INFERRED 3.3.5 formula: the first 50 Spirit and the Spirit above 50 each have
+/// a coefficient per class and level (OCTRegenHP, RegenHPPerSpt). Wrath models
+/// no Spirit (`UnitStat(unit, 5)` is 0), so the rate is 0 for every coefficient.
+#[cfg(feature = "client-wrath")]
+fn get_unit_health_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(0.0));
+    Ok(1)
+}
+
 const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("GetCombatRating", get_combat_rating),
     ("GetCombatRatingBonus", get_combat_rating_bonus),
@@ -427,8 +447,15 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("GetHaste", get_haste),
     ("GetMeleeHaste", get_melee_haste),
     ("GetRangedHaste", get_ranged_haste),
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     ("GetSpellPenetration", get_spell_penetration),
+    #[cfg(feature = "client-wrath")]
+    ("GetArmorPenetration", get_armor_penetration_from_rating),
+    #[cfg(feature = "client-wrath")]
+    (
+        "GetUnitHealthRegenRateFromSpirit",
+        get_unit_health_regen_rate_from_spirit,
+    ),
     #[cfg(modern_retail_api)]
     ("GetOverrideAPBySpellPower", get_override_ap_by_spell_power),
     #[cfg(modern_retail_api)]

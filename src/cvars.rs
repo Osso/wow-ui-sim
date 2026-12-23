@@ -509,6 +509,10 @@ fn insert_wrath_legacy_cvars(
         // INFERRED for 12340 from the same list. WatchFrame.lua:1438-1441 does
         // arithmetic on the value, so nil is wrong; 7 shows all tracked entries.
         ("trackerFilter", "7"),
+        // PaperDollFrame.lua:163-173 selects the columns for the class when the
+        // value is empty.
+        ("playerStatLeftDropdown", ""),
+        ("playerStatRightDropdown", ""),
     ] {
         defaults.insert(name.to_lowercase(), value.to_owned());
         original_names.insert(name.to_lowercase(), name.to_owned());
@@ -1186,6 +1190,8 @@ mod tests {
             ("watchFrameWidth", "0"),
             ("trackerSorting", "0"),
             ("trackerFilter", "7"),
+            ("playerStatLeftDropdown", ""),
+            ("playerStatRightDropdown", ""),
         ] {
             assert_eq!(storage.get_default(name).as_deref(), Some(value), "{name}");
         }
