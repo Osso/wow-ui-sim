@@ -1,19 +1,13 @@
-// keep-models-88 narrowed: Rust models stay only on the Retail and
-// Forever profiles base already covered. Every other profile (Ptr,
-// Mists, Wrath, Era, Anniversary) keeps base publication and behavior.
+// keep-models-88: the Rust models serve Retail, PTR and Forever. Mists,
+// Wrath, Era and Anniversary keep base publication and behavior.
 //
-// 1. Merchant filter — Rust trio + `GetMerchantItemID` only on
-//    Retail/Forever (base gate). Ptr keeps the Lua-local pair plus
-//    the inferred reset; Mists/Wrath/Era/Anniversary keep the
-//    Lua-local pair and publish no `GetMerchantItemID`.
-// 2. Gossip POI — Rust getters and `A_Admin.SetGossipPoi` only on
-//    Retail/Forever (base gate). Other profiles keep the base Lua
-//    nil default. `inBattleMap` is always a boolean: base fabricated
-//    `false` as the admin default (INFERRED); an explicit 8th admin
-//    argument overrides it.
-// 3. Group-buff settings — Rust model only on Retail/Forever (base
-//    gate). Ptr keeps base Lua-local whole-table storage, so mixed
-//    keyed and array tables round-trip unchanged.
+// 1. Merchant filter — Rust trio + `GetMerchantItemID`; the Classic
+//    profiles keep the Lua-local pair and publish no `GetMerchantItemID`.
+// 2. Gossip POI — Rust getters and `A_Admin.SetGossipPoi`; the Classic
+//    profiles keep the base Lua nil default. `inBattleMap` is always a
+//    boolean: base fabricated `false` as the admin default (INFERRED); an
+//    explicit 8th admin argument overrides it.
+// 3. Group-buff settings — Rust model.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -21,9 +15,9 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// Retail/Forever: distinct filter values round-trip and the reset
+/// Retail/PTR/Forever: distinct filter values round-trip and the reset
 /// restores the class-filter value 2 used by `MerchantFrame_OnShow`.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
     let env = env();
@@ -38,28 +32,6 @@ fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
         assert(GetMerchantFilter() == 2)
         SetMerchantFilter(nil)
         assert(GetMerchantFilter() == 0)
-        "#,
-    )
-    .unwrap();
-}
-
-/// Ptr keeps base behavior: the Lua-local pair round-trips and the
-/// inferred reset publishes (VERIFIED base `merchant_filter_state`).
-#[cfg(feature = "client-ptr")]
-#[test]
-fn merchant_filter_ptr_keeps_base_lua_local_pair_and_reset() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(GetMerchantFilter() == 0)
-        SetMerchantFilter(3)
-        assert(GetMerchantFilter() == 3)
-        assert(type(ResetSetMerchantFilter) == "function")
-        ResetSetMerchantFilter()
-        assert(GetMerchantFilter() == 2)
-        SetMerchantFilter(nil)
-        assert(GetMerchantFilter() == 0)
-        assert(GetMerchantItemID == nil)
         "#,
     )
     .unwrap();
@@ -90,8 +62,8 @@ fn merchant_filter_lua_local_pair_on_classic_profiles() {
     .unwrap();
 }
 
-/// Retail/Forever: the trio must be the Rust producer, not Lua.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// Retail/PTR/Forever: the trio must be the Rust producer, not Lua.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn merchant_filter_getter_is_rust_producer() {
     let env = env();
@@ -108,12 +80,12 @@ fn merchant_filter_getter_is_rust_producer() {
     .unwrap();
 }
 
-/// Retail/Forever with an extended cost: after the BoE filter only
+/// Retail/PTR/Forever with an extended cost: after the BoE filter only
 /// 1728 (raw slot 2) is visible, so list, item ID, affordability,
 /// the merchant-cost tooltip, and the merchant-item tooltip at
 /// visible index 1 all select raw slot 2 — never the raw first
 /// offer 6948.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn merchant_filtered_index_agrees_for_extended_cost() {
     let env = env();
@@ -145,9 +117,9 @@ fn merchant_filtered_index_agrees_for_extended_cost() {
     .unwrap();
 }
 
-/// Retail/Forever: a supplied POI reads back by map ID; an unsupplied
+/// Retail/PTR/Forever: a supplied POI reads back by map ID; an unsupplied
 /// map returns one nil. Distinct values reject constants.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn gossip_poi_lookup_returns_supplied_poi() {
     let env = env();
@@ -167,8 +139,8 @@ fn gossip_poi_lookup_returns_supplied_poi() {
     .unwrap();
 }
 
-/// Retail/Forever: POI getters must be the Rust producer.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// Retail/PTR/Forever: POI getters must be the Rust producer.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn gossip_poi_getters_are_rust_producers() {
     let env = env();
@@ -183,10 +155,10 @@ fn gossip_poi_getters_are_rust_producers() {
     .unwrap();
 }
 
-/// Retail/Forever: `inBattleMap` is always a boolean. The 7-arg admin
+/// Retail/PTR/Forever: `inBattleMap` is always a boolean. The 7-arg admin
 /// call keeps the base default `false` (INFERRED documented default);
 /// an explicit 8th argument overrides it.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn gossip_poi_in_battle_map_is_always_boolean() {
     let env = env();
@@ -221,9 +193,9 @@ fn gossip_poi_keeps_base_nil_default_off_retail_forever() {
     .unwrap();
 }
 
-/// Retail/Forever: distinct alert rows and hidden IDs round-trip
+/// Retail/PTR/Forever: distinct alert rows and hidden IDs round-trip
 /// copy-in/copy-out; distinct inputs reject constant producers.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn group_buff_settings_round_trip_copies() {
     let env = env();
@@ -252,9 +224,9 @@ fn group_buff_settings_round_trip_copies() {
     .unwrap();
 }
 
-/// Retail/Forever: the setters dispatch the change events the
+/// Retail/PTR/Forever: the setters dispatch the change events the
 /// selected AuraUtil consumer listens for.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn group_buff_setters_notify_listeners() {
     let env = env();
@@ -276,29 +248,6 @@ fn group_buff_setters_notify_listeners() {
         assert(seenAlerts ~= nil and seenAlerts[1].spellID == 1459)
         assert(seenAlerts[1].visualValue == 3)
         assert(seenHidden ~= nil and seenHidden[1] == 1459)
-        "#,
-    )
-    .unwrap();
-}
-
-/// Ptr keeps base whole-table Lua storage: mixed keyed and array
-/// tables round-trip unchanged through the delegates and getters
-/// (`test_patch_12_1_group_buff_bridges` shape).
-#[cfg(feature = "client-ptr")]
-#[test]
-fn group_buff_ptr_round_trips_whole_tables() {
-    let env = env();
-    env.exec(
-        r#"
-        CooldownManagerLayout_SetGroupBuffVisualAlerts({ [789] = true })
-        local alerts = CooldownManagerLayout_GetGroupBuffVisualAlerts()
-        assert(alerts[789] == true, "keyed alert lost: " .. tostring(alerts[789]));
-        CooldownManagerLayout_SetHiddenGroupBuffs({ [987] = true })
-        assert(CooldownManagerLayout_GetHiddenGroupBuffs()[987] == true)
-        local mixed = { [555] = true, { spellID = 1459, visualValue = 2 } }
-        C_UnitAuras.SetGroupBuffVisualAlerts(mixed)
-        local round = C_UnitAuras.GetGroupBuffVisualAlerts()
-        assert(round == mixed and round[555] == true and round[1].spellID == 1459)
         "#,
     )
     .unwrap();

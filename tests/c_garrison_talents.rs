@@ -10,7 +10,7 @@
 //! (`GetGarrisonTalentCostString`).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 use wow_ui_sim::lua_api::state::{GarrisonTalentCurrencyCostInfo, GarrisonTalentInfo};
 
 fn env() -> WowLuaEnv {
@@ -18,7 +18,7 @@ fn env() -> WowLuaEnv {
 }
 
 fn seed_two_talents(env: &WowLuaEnv) {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let mut sim = env.state().borrow_mut();
         sim.garrison_talents
@@ -29,11 +29,11 @@ fn seed_two_talents(env: &WowLuaEnv) {
             .insert(202, ascendant_echo_talent());
         sim.garrison_talents.unlock_world_quests.insert(202, 67890);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     env.exec(r#"A_Admin.SetGarrisonTalentProgress([[{"observedAt":0,"talents":{},"unlockWorldQuests":{"202":67890}}]])"#).unwrap();
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn bolster_bastion_talent() -> GarrisonTalentInfo {
     GarrisonTalentInfo {
         id: 201,
@@ -57,7 +57,7 @@ fn bolster_bastion_talent() -> GarrisonTalentInfo {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn ascendant_echo_talent() -> GarrisonTalentInfo {
     GarrisonTalentInfo {
         id: 202,
@@ -81,7 +81,7 @@ fn ascendant_echo_talent() -> GarrisonTalentInfo {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn currency_cost(currency_type: i64, currency_quantity: i64) -> GarrisonTalentCurrencyCostInfo {
     GarrisonTalentCurrencyCostInfo {
         currency_type,

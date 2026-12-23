@@ -22,8 +22,7 @@ use rilua::{LuaResult, Val, runtime_error};
 const INVALID: i32 = 0;
 const MIN_VALID_SCREEN_COORDINATE: f64 = 1.0 / 4_194_304.0;
 
-/// The supplied-target model applies to Retail and Forever only; PTR keeps its
-/// prior registrations (nearest-party token in Rust, the rest from the Lua shim).
+/// The supplied-target model applies to Retail, PTR and Forever.
 fn models_navigation_targets() -> bool {
     ACTIVE.shares_retail_12_api()
 }

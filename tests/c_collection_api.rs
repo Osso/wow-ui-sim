@@ -82,9 +82,9 @@ fn test_pet_journal_get_num_collected_info() {
 #[test]
 fn test_pet_journal_empty_loadout_slot_has_nil_pet_id() {
     let env = env();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let expected_locked = "true";
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let expected_locked = "false";
     let result: String = env
         .eval(

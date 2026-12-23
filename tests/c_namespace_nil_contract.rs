@@ -35,7 +35,7 @@ fn unknown_c_members_remain_nil_without_mutating_namespace() {
     .expect("unknown C members must remain nil; explicit registrations must survive");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn secure_transfer_shim_cancel_increments_count() {
     let env = WowLuaEnv::new().expect("Lua environment");
