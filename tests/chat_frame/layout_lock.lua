@@ -210,7 +210,8 @@ end
 if not has_point(scrollBar, "BOTTOMLEFT", scrollToBottom, "TOPLEFT", 0, 2, 0.1) then
     return "scrollbar_bottom_anchor_mismatch"
 end
-if not approx(scrollRect.w, 23, 0.1) then
+-- Retail, PTR and Forever: MinimalScrollBar.xml:16 is 8 wide.
+if not approx(scrollRect.w, 8, 0.1) then
     return "scrollbar_width=" .. tostring(scrollRect.w)
 end
 if not approx(scrollRect.h, 145, 0.1) then
@@ -229,7 +230,9 @@ end
 if not has_point(editBox, "RIGHT", scrollBar, "RIGHT", 8, 0, 0.1) then
     return "editbox_right_anchor_mismatch"
 end
-if not approx(editRect.w, 466, 0.1) or not approx(editRect.h, 32, 0.1) then
+-- 5 + 430 + 8 + 8: from 5 left of the chat to 8 right of the ScrollBar
+-- (FloatingChatFrame.xml RIGHT anchor: Retail:544, PTR:561, Forever:559).
+if not approx(editRect.w, 451, 0.1) or not approx(editRect.h, 32, 0.1) then
     return "editbox_size=" .. tostring(editRect.w) .. "x" .. tostring(editRect.h)
 end
 if not approx(editRect.l, chatRect.l - 5, 0.1) then
