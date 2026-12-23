@@ -9,6 +9,8 @@ fn ptr_original_consumers_register_documented_events() {
     for (_, toc) in wow_ui_sim::loader::discover_blizzard_addons(&ui) {
         wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     }
+    let trainer = wow_ui_sim::loader::find_toc_file(&ui.join("Blizzard_TrainerUI")).unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &trainer).unwrap();
     for (frame, event) in [
         (
             "ActionBarButtonActionCombatRangeCheckFrame",

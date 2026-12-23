@@ -723,7 +723,6 @@ fn apply_blizzard_post_load_patches(
         "Blizzard_UIParent" => patch_uiparent_managed_frame_mixin(env, result),
         "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
         "Blizzard_SharedMapDataProviders" => patch_unit_position_frame_mixin(env, result),
-        "Blizzard_UIPanels_Game" => patch_quest_log_mixin(env, result),
         "Blizzard_FrameXMLUtil" => {
             crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
         }
@@ -803,12 +802,6 @@ fn patch_unit_position_frame_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult)
             "patch UnitPositionFrameMixin",
             &e,
         );
-    }
-}
-
-fn patch_quest_log_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_quest_log_mixin(env) {
-        push_patch_warning(result, "Blizzard_UIPanels_Game", "patch QuestLogMixin", &e);
     }
 }
 

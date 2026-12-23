@@ -14,6 +14,7 @@ fn tainted_admin_dispatch_preserves_blizzard_and_addon_handler_ownership() {
             "Blizzard_AuraContainer",
             "Blizzard_QuickJoin",
             "Blizzard_RaidUI",
+            "Blizzard_WorldMap",
         ],
         &[],
     );

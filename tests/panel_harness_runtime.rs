@@ -2,7 +2,6 @@ use crate::common;
 use crate::common::event_log;
 
 use std::path::PathBuf;
-use wow_ui_sim::loader::StartupAddonLoadKind;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn blizzard_ui_dir() -> PathBuf {
@@ -15,19 +14,6 @@ fn load_runtime_addon(env: &WowLuaEnv, addon_name: &str) {
         .eval(&format!("return C_AddOns.LoadAddOn({addon_name:?})"))
         .expect("runtime addon load should return");
     assert!(loaded, "{addon_name} should load: {reason:?}");
-}
-
-/// Start the panel UI with Blizzard_AchievementUI not loaded, as its TOC declares
-/// (`LoadOnDemand: 1`). The simulator starts this addon in full, but these tests load it.
-fn load_panel_harness(env: &WowLuaEnv) {
-    common::load_game_startup_inventory_with(env, |_, addon| {
-        if addon.name == "Blizzard_AchievementUI" {
-            addon.kind = StartupAddonLoadKind::BootstrapOnly;
-        }
-    });
-    env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
-    common::panel_fixtures::fire_startup_events(env);
 }
 
 /// Pinned Blizzard_EncounterJournal/Blizzard_EncounterJournal.toc:7 allows only
@@ -55,7 +41,7 @@ fn load_achievement_ui_consumer() -> WowLuaEnv {
     wow_ui_sim::xml::register_intrinsic_templates();
     env.exec("A_Admin.SetAchievementEarned(6, true)")
         .expect("earned achievement input should be accepted");
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     env
 }
 
@@ -235,7 +221,7 @@ fn achievement_addon_reports_runtime_load_reason() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let (loaded, reason, frame_exists): (bool, Option<String>, bool) = env
         .eval(
@@ -276,7 +262,7 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
     let error_handling_env = WowLuaEnv::new().expect("Failed to create Lua environment");
     error_handling_env.set_screen_size(1024.0, 768.0);
     error_handling_env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&error_handling_env);
+    common::panel_fixtures::start_panel_ui(&error_handling_env);
 
     let (error_handling_loaded, error_handling_is_loaded): (bool, bool) = error_handling_env
         .eval(
@@ -298,7 +284,7 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
     let raw_env = WowLuaEnv::new().expect("Failed to create Lua environment");
     raw_env.set_screen_size(1024.0, 768.0);
     raw_env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&raw_env);
+    common::panel_fixtures::start_panel_ui(&raw_env);
 
     let (raw_loaded, raw_is_loaded): (bool, bool) = raw_env
         .eval(
@@ -353,7 +339,7 @@ fn mount_filter_native_initial_and_reset_consumer() {
     .unwrap();
     env.set_screen_size(1024.0, 768.0);
     common::panel_fixtures::seed_addon_search_paths(&env);
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     env.exec(MOUNT_FILTER_LOGIN_AND_RESET).unwrap();
 }
 
@@ -363,7 +349,7 @@ fn mount_filter_reset_consumer_restores_defaults() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     env.exec(
         r#"
         assert(C_AddOns.LoadAddOn("Blizzard_Collections"))
@@ -441,7 +427,7 @@ fn collections_addon_load_creates_collections_journal() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let (loaded, reason, frame_exists): (bool, Option<String>, bool) = env
         .eval(
@@ -471,7 +457,7 @@ fn encounter_journal_addon_load_creates_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     load_runtime_addon(&env, "Blizzard_EncounterJournal");
 
@@ -496,7 +482,7 @@ fn compact_unit_frame_runtime_template_keeps_over_heal_absorb_glow_child() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let has_glow: bool = env
         .eval(
@@ -521,7 +507,7 @@ fn deprecated_arena_match_frame_keeps_over_heal_absorb_glow_named_from_ancestor(
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     load_runtime_addon(&env, "Blizzard_Deprecated_ArenaUI");
 
     let has_glow: bool = env
@@ -550,7 +536,7 @@ fn group_members_pin_acquire_keeps_data_provider_on_pin() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     load_runtime_addon(&env, "Blizzard_BattlefieldMap");
 
     let probe: String = env
@@ -605,7 +591,7 @@ fn achievement_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     if cfg!(feature = "client-wowforever") {
         // Pinned Blizzard_AchievementUI/Camelot/Blizzard_AchievementUI.lua:13
@@ -754,7 +740,7 @@ fn collections_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let toggle_type: String = env
         .eval(r#"return type(ToggleCollectionsJournal)"#)
@@ -785,7 +771,7 @@ fn encounter_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     env.exec("ToggleEncounterJournal()")
         .expect("ToggleEncounterJournal should execute");
@@ -812,7 +798,7 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let dungeon_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
     env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
@@ -840,7 +826,7 @@ fn encounter_journal_display_dungeon_instance_does_not_recurse() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     if forever_without_encounter_journal(&env) {
         return;
@@ -881,7 +867,7 @@ fn encounter_journal_journeys_frame_seeds_current_major_factions_without_tww_lea
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     env.exec("ToggleEncounterJournal()")
         .expect("ToggleEncounterJournal should execute");
@@ -958,7 +944,7 @@ fn mail_frame_runtime_load_skips_glue_only_dependency() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let (loaded, reason, mail_frame, unit_popup_shared, glue_xml): (
         bool,

@@ -172,7 +172,8 @@ and normal-bootstrap preservation tests remain pending on this change; Retail
 also repeats the actual original ownership closure.
 
 Coordinator #717 confirms B(c) has no existing native evidence. Classify
-temporary/quest_log_mixin.rs:11-42 NATIVE and leave it unchanged, no RED. Its
+temporary/quest_log_mixin.rs:11-42 NATIVE and leave it unchanged, no RED (removed
+later: QuestMapFrame registers no event that fires before Blizzard_WorldMap loads). Its
 exact lifecycle question above is assigned to pending R88; no duplicate query
 or further lifecycle investigation is required in this slice. B(d) remains KEEP.
 

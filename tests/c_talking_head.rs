@@ -66,6 +66,7 @@ fn original_blizzard_talking_head_and_splash_consumers_use_the_model() {
             "Blizzard_FrameXML",
             "Blizzard_SplashFrame",
             "Blizzard_ObjectiveTracker",
+            "Blizzard_WorldMap",
         ],
         &[],
         |env, loaded| {

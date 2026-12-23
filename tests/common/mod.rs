@@ -415,10 +415,10 @@ pub fn load_game_startup_inventory(env: &WowLuaEnv) {
     load_game_startup_inventory_with(env, |_, _| {});
 }
 
-/// `before_load` runs before each addon and can change its load kind.
+/// `before_load` runs before each addon.
 pub fn load_game_startup_inventory_with(
     env: &WowLuaEnv,
-    mut before_load: impl FnMut(&WowLuaEnv, &mut wow_ui_sim::loader::StartupAddon),
+    mut before_load: impl FnMut(&WowLuaEnv, &wow_ui_sim::loader::StartupAddon),
 ) {
     use wow_ui_sim::loader::{
         StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
@@ -427,17 +427,16 @@ pub fn load_game_startup_inventory_with(
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     load_profile_framexml(env);
-    for mut addon in
+    for addon in
         discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game)
     {
-        before_load(env, &mut addon);
+        before_load(env, &addon);
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         if addon.name == "Blizzard_EnvironmentCleanup" {
             env.restore_post_cleanup_globals();
         }
         // As production does (wow_sim/addon_loading.rs) where the loader does not.
-        // AchievementUI creates its category buttons on this event.
         if addon.kind == StartupAddonLoadKind::Full && !uses_verified_load_with_semantics() {
             fire_original_addon_loaded(env, &addon.name);
         }

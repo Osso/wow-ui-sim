@@ -181,19 +181,7 @@ fn implicit_blizzard_startup_dependencies() -> HashMap<String, Vec<String>> {
             "Blizzard_RaidUI".to_string(),
             vec!["Blizzard_RaidFrame".to_string()],
         ),
-        ("Blizzard_MacroUI".to_string(), vec![]),
-        ("Blizzard_TrainerUI".to_string(), vec![]),
-        ("Blizzard_AchievementUI".to_string(), vec![]),
-        ("Blizzard_Transmog".to_string(), vec![]),
-        ("Blizzard_ArdenwealdGardening".to_string(), vec![]),
     ]);
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    ) {
-        dependencies.remove("Blizzard_Transmog");
-    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // The selected glue feedback scripts hook CharCustomizeFrame during load.
         // Its CharacterCreate owner attaches it before visibility callbacks run,

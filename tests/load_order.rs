@@ -6,7 +6,10 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
+use wow_ui_sim::loader::{
+    StartupAddonLoadKind, discover_blizzard_addons, discover_blizzard_startup_addons_for_screen,
+    load_addon,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 post_wrath_ui_fixture! {
@@ -163,23 +166,64 @@ fn test_startup_publishers_load_before_consumers() {
             );
         }
 
-        for publisher in [
-            "Blizzard_MacroUI",
-            "Blizzard_TrainerUI",
-            "Blizzard_AchievementUI",
-        ] {
-            assert!(
-                names.contains(&publisher),
-                "standalone startup publisher {publisher} should be discovered"
-            );
-        }
-
         assert!(
             names.contains(&"Deprecated_PaperDoll"),
             "built-in non-LoD Deprecated_PaperDoll is a Game startup addon"
         );
     }
 }
+}
+
+/// The client starts only the `[Bootstrap]` files of these load-on-demand addons. TOCs
+/// without such files do not start: there UIParent.lua defines the functions that load them.
+#[test]
+fn load_on_demand_panels_start_only_their_bootstrap_files() {
+    use wow_ui_sim::loader::find_toc_file;
+    use wow_ui_sim::screen::ScreenKind;
+    use wow_ui_sim::toc::TocFile;
+
+    let ui = blizzard_ui_dir();
+    for name in [
+        "Blizzard_AchievementUI",
+        "Blizzard_ArdenwealdGardening",
+        "Blizzard_MacroUI",
+        "Blizzard_TrainerUI",
+        "Blizzard_Transmog",
+    ] {
+        let has_bootstrap = find_toc_file(&ui.join(name)).is_some_and(|path| {
+            let toc = TocFile::from_file(&path).expect("selected TOC parses");
+            assert!(toc.is_load_on_demand(), "{name}");
+            toc.has_bootstrap_files()
+        });
+        let game_kind = has_bootstrap.then_some(StartupAddonLoadKind::BootstrapOnly);
+        assert_eq!(
+            startup_kind(&ui, ScreenKind::Game, name),
+            game_kind,
+            "{name}"
+        );
+        for screen in [
+            ScreenKind::Login,
+            ScreenKind::CharacterSelect,
+            ScreenKind::CharacterCreate,
+        ] {
+            assert_eq!(
+                startup_kind(&ui, screen, name),
+                None,
+                "{name} on {screen:?}"
+            );
+        }
+    }
+}
+
+fn startup_kind(
+    ui: &std::path::Path,
+    screen: wow_ui_sim::screen::ScreenKind,
+    name: &str,
+) -> Option<StartupAddonLoadKind> {
+    discover_blizzard_startup_addons_for_screen(ui, screen)
+        .into_iter()
+        .find(|addon| addon.name == name)
+        .map(|addon| addon.kind)
 }
 
 /// Snapshot of the full resolved Blizzard addon load order.
@@ -197,7 +241,7 @@ fn test_blizzard_addon_load_order_snapshot() {
         let names: Vec<&str> = addons.iter().map(|(n, _)| n.as_str()).collect();
 
         if cfg!(feature = "client-wrath") {
-            assert_eq!(names, ["Blizzard_AchievementUI", "Blizzard_MacroUI", "Blizzard_RaidUI", "Blizzard_TokenUI", "Blizzard_TrainerUI"]);
+            assert_eq!(names, ["Blizzard_RaidUI", "Blizzard_TokenUI"]);
             let toc = common::native_framexml_toc();
             assert_eq!(toc.metadata.get("Interface").map(String::as_str), Some("30300"));
             assert!(toc.files.first().is_some_and(|file| file == std::path::Path::new("GlobalStrings.lua")));
@@ -307,7 +351,6 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_SecureTransferUI",
             "Blizzard_WowTokenUI",
             "Blizzard_AccountStore",
-            "Blizzard_AchievementUI",
             "Blizzard_OverrideActionBar",
             "Blizzard_ActionBarController",
             "Blizzard_ActionStatus",
@@ -315,7 +358,6 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_AddOnList",
             "Blizzard_AddOnPerformance",
             "Blizzard_AnimatedShine",
-            "Blizzard_ArdenwealdGardening",
             "Blizzard_SocialToast",
             "Blizzard_SocialUIShared",
             "Blizzard_BNet",
@@ -389,7 +431,6 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_Tutorials",
             "Blizzard_HousingTutorials",
             "Blizzard_IME",
-            "Blizzard_MacroUI",
             "Blizzard_MailFrame",
             "Blizzard_MainMenuBarBagButtons",
             "Blizzard_MajorFactions",
@@ -421,9 +462,7 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_StableUI",
             "Blizzard_Subtitles",
             "Blizzard_TokenUI",
-            "Blizzard_TrainerUI",
             "Blizzard_TransformManipulator",
-            "Blizzard_Transmog",
             "Blizzard_UIParent",
             "Blizzard_WeeklyRewardsUtil",
             "Blizzard_WorldMap",
@@ -455,7 +494,7 @@ fn forever_fixture_orders_selected_required_publishers_before_consumers() {
             .enumerate()
             .map(|(index, name)| (name, index))
             .collect();
-    assert_eq!(positions.len(), 211);
+    assert_eq!(positions.len(), 206);
     for (&name, &position) in &positions {
         let path = wow_ui_sim::loader::find_toc_file(&ui.join(name))
             .unwrap_or_else(|| panic!("fixture addon {name} must have a selected TOC"));
