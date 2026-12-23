@@ -559,6 +559,12 @@ fn write_frame_entries(
         .into_iter()
         .enumerate()
         .map(|(index, value)| (Val::Num((index + 1) as f64), value));
+    // This runs in the caller's frame, not in a Mixin call of its own: a tag
+    // read from a field must end with the loop.
+    let own_taint = state
+        .call_stack
+        .get(state.ci)
+        .and_then(|call| call.taint.clone());
     for (key, value) in array_entries.chain(hash_entries) {
         rilua::api::taint_from_slot(state, source_ref, key);
         if let Some(table) = state.gc.tables.get_mut(frame_ref) {
@@ -566,6 +572,7 @@ fn write_frame_entries(
         }
         rilua::api::taint_stored_slot(state, frame_ref, key);
     }
+    crate::lua_api::taint::set_frame_taint(state, own_taint.as_deref());
     state.gc.barrier_back(frame_ref);
 }
 

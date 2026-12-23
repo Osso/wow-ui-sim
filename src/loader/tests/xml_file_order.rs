@@ -221,3 +221,35 @@ fn button_texture_slot_follows_the_child_on_load() {
         "the slot exists only after the whole load",
     );
 }
+
+#[test]
+fn tagged_mixin_field_does_not_taint_the_rest_of_a_secure_load() {
+    let t = load_test_xml(
+        "file-order-mixin-taint",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>
+                OrderTaintedMixin = {}
+                local function addon() OrderTaintedMixin.Ping = function() end end
+                debug.setobjecttaint(addon, 'OrderAddon')
+                addon()
+            </Script>
+            <Frame name="OrderTaintHost" parent="UIParent">
+                <Frames>
+                    <Frame parentKey="Leaf" mixin="OrderTaintedMixin"/>
+                </Frames>
+            </Frame>
+            <Script>OrderAfterMixin = 1</Script>
+        </Ui>
+        "#,
+    );
+
+    t.assert_lua_true(
+        "not issecurevariable(OrderTaintHost.Leaf, 'Ping')",
+        "the field keeps the addon tag",
+    );
+    t.assert_lua_true(
+        "issecurevariable('OrderAfterMixin')",
+        "the later chunk of the load stays secure",
+    );
+}
