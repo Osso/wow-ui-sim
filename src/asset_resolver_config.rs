@@ -29,10 +29,36 @@ pub(crate) fn casc_asset_key(fdid: u32) -> Option<cascette_crypto::ContentKey> {
 #[cfg(feature = "casc")]
 fn open_texture_resolution_cache() -> Option<asset_resolver::casc_cache::CascResolutionCache> {
     configure_casc_product_env();
-    let install = asset_resolver::wow_install_path()?;
+    let Some(install) = asset_resolver::wow_install_path() else {
+        let product = std::env::var_os("WOW_PRODUCT")?;
+        return newest_resolution_cache(&cache_root().join("casc").join(product));
+    };
     asset_resolver::casc_resolver::open_resolution_cache_for_install(install)
         .map_err(|error| eprintln!("CASC texture content-key validation unavailable; preserving existing bytes: {error}"))
         .ok()
+}
+
+/// Without an install the active build is unknown; the newest usable build of
+/// the product stands in for it. Opening is read-only and skips stale caches.
+#[cfg(feature = "casc")]
+fn newest_resolution_cache(
+    product_dir: &std::path::Path,
+) -> Option<asset_resolver::casc_cache::CascResolutionCache> {
+    let mut builds: Vec<_> = std::fs::read_dir(product_dir)
+        .ok()?
+        .filter_map(|entry| {
+            let dir = entry.ok()?.path();
+            let modified = std::fs::metadata(dir.join("resolution.sqlite"))
+                .and_then(|metadata| metadata.modified())
+                .ok()?;
+            Some((modified, dir))
+        })
+        .collect();
+    builds.sort_unstable();
+    builds
+        .iter()
+        .rev()
+        .find_map(|(_, dir)| asset_resolver::casc_cache::CascResolutionCache::open(dir).ok())
 }
 
 #[cfg(feature = "casc")]
@@ -283,6 +309,20 @@ mod tests {
             first_modified,
             "warm preparation reuses the cache"
         );
+        assert_newest_usable_build_is_selected(cache_dir.parent().unwrap());
+    }
+
+    fn assert_newest_usable_build_is_selected(product_dir: &Path) {
+        let unusable = product_dir.join("newer-incomplete-build");
+        std::fs::create_dir(&unusable).unwrap();
+        std::fs::write(unusable.join("resolution.sqlite"), b"").unwrap();
+        let cache = super::newest_resolution_cache(product_dir).expect("usable build");
+        let expected = gui_casc_cache::expected_resolutions()[0];
+        assert_eq!(
+            cache.resolve_fdid(gui_casc_cache::FIRST_FDID),
+            Some((expected.content_key, expected.encoding_key))
+        );
+        assert!(super::newest_resolution_cache(&product_dir.join("absent")).is_none());
     }
 
     fn run_gui_cache_test(mode: &str, install: &Path, catalog: &Path, disabled: bool) {

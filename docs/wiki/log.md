@@ -1,3 +1,7 @@
+## [2026-12-22] implementation | Cached textures without an install
+
+Documented the [read-only extract-cache lookup](systems/casc-asset-cache.md#without-an-install).
+
 ## [2026-12-22] investigation | Edit Mode unset layout
 
 Updated [EditMode Layout](investigations/editmode-layout.md): file slots are 0-based, an unset layout reads 1, and the October reading of file value 2 is superseded.
