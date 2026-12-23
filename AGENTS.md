@@ -172,7 +172,7 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 
 ### Method/Property Lookup on Frame Tables
 
-`env_init/frames.rs` builds the base method index without `__*` keys. `methods/frame_metatable.rs` caches per-widget clones, filtering named scroll/message methods, StatusBar's `SetStatusBarAtlas`, and file-dimension getters on non-Textures. WorldFrame uses a distinct cache key because its object-type name is Frame; its clone preserves all other base methods. `attach_frame_metatable` makes that index participate in lookup and enumeration. VertexColor endpoints instead live directly on its frame table, installed by `CreateAnimation` before templates. No `is_method_allowed` registry exists. Diagnose nil methods using the attached index AND instance fields; shared registration does not prove all-type dispatch.
+`env_init/frames.rs` builds the base method index without `__*` keys. `methods/frame_metatable.rs` caches per-widget clones, filtering named scroll/message methods, StatusBar's `SetStatusBarAtlas`, and file-dimension getters on non-Textures. Browser navigation methods stay only on Browser, and `SetFocus` only on EditBox, Browser and Checkout. WorldFrame uses a distinct cache key because its object-type name is Frame; its clone preserves all other base methods. `attach_frame_metatable` makes that index participate in lookup and enumeration. VertexColor endpoints instead live directly on its frame table, installed by `CreateAnimation` before templates. No `is_method_allowed` registry exists. Diagnose nil methods using the attached index AND instance fields; shared registration does not prove all-type dispatch.
 
 ### Frame Representation and Debug Fields
 
