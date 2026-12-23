@@ -105,6 +105,8 @@ fn register_bootstrap_client_globals(
     super::real::instance_legacy::register_all(lua)?;
     #[cfg(feature = "client-ptr")]
     super::real::ptr_party_lfg_backfill::register_all(lua)?;
+    #[cfg(feature = "client-ptr")]
+    super::real::global_observations::register_ptr_queries(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     super::real::chat_type_index::register_all(lua)?;

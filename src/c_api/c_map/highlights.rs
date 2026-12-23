@@ -30,11 +30,11 @@ pub(crate) struct Pulse {
 // MapDocumentation.lua:264–286 (Retail/Forever); :213 (classic prior surface).
 pub(super) fn register(state: &mut LuaState, table: super::LuaTableRef) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::Wrath) {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     table_set_rust_fn_static(state, table, "GetMapHighlightInfoAtPosition", query)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table, "GetMapHighlightPulseInfo", pulse)?;
     }
     Ok(())

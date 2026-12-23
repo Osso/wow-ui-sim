@@ -167,11 +167,7 @@ fn register_c_specialization_info_talent_info(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let talent_info =
             if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
                 super::forever_talents::get_talent_info

@@ -1,6 +1,6 @@
 # Housing scenario inputs
 
-Retail scenarios can supply the player-owned house list used by `C_Housing.GetPlayerOwnedHouses`:
+Retail and PTR scenarios can supply the player-owned house list used by `C_Housing.GetPlayerOwnedHouses`:
 
 ```lua
 A_Admin.SetPlayerOwnedHouses({
@@ -20,7 +20,7 @@ This is supplied scenario state, not an ownership service or a claim about live 
 
 ## House Finder scenarios
 
-Retail tests can supply the House Finder neighborhood list and each neighborhood's map, texture, faction-match result, and plot records:
+Retail and PTR tests can supply the House Finder neighborhood list and each neighborhood's map, texture, faction-match result, and plot records:
 
 ```lua
 A_Admin.SetHouseFinderNeighborhoods({

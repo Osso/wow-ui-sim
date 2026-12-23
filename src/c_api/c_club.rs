@@ -24,8 +24,8 @@ const INVITATION_CANDIDATES_USAGE: &str = "Usage: local candidates = C_Club.GetI
 const DEFAULT_COMMUNITY_AVATAR_FILE_ID: f64 = 134400.0;
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        let builder = if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.shares_retail_12_api() {
+        let builder = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
             builder.set_function("SetClubAvatar", set_club_avatar)?
         } else {
             builder
@@ -85,11 +85,11 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
         )?;
     }
     register_friend_request_methods(state, table_ref)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         super::club_changes::register(state, table_ref)?;
         super::club_tickets::register(state, table_ref)?;
         super::club_settings::register(state, table_ref)?;
-        if ACTIVE == ClientProfile::Retail {
+        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
             table_set_rust_fn_static(state, table_ref, "GetAvatarIdList", get_avatar_ids)?;
         }
         table_set_rust_fn_static(state, table_ref, "SetAvatarTexture", set_avatar_texture)?;
@@ -216,7 +216,7 @@ fn register_club_privilege_methods(state: &mut LuaState, table_ref: GcRef<Table>
     )?;
     table_set_rust_fn_static(state, table_ref, "GetClubLimits", c_club_get_club_limits)?;
     table_set_rust_fn_static(state, table_ref, "IsEnabled", c_club_is_enabled)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table_ref, "IsAccountMuted", c_club_is_account_muted)?;
         table_set_rust_fn_static(
             state,
@@ -258,7 +258,7 @@ fn register_club_stream_focus_methods(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
         table_set_rust_fn_static(state, table_ref, "UnfocusStream", unfocus_stream)?;
         // Retail/Forever ClubDocumentation.lua:323-326,1171-1180.

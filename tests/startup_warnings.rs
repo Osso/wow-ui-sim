@@ -233,15 +233,24 @@ fn load_blizzard_addon_with_foundations(
     let mut loading = HashSet::new();
     let mut loaded = HashSet::new();
     let mut warnings = Vec::new();
-    load_blizzard_addon_recursive(
-        env,
-        addons,
-        addon_name,
-        true,
-        &mut loading,
-        &mut loaded,
-        &mut warnings,
-    );
+    // Only the requested addon pulls in foundations. A dependency that did so
+    // would load later foundations before an unfinished earlier one.
+    let roots = startup_warning_foundations(addon_name)
+        .into_iter()
+        .filter(|foundation| addons.contains_key(*foundation))
+        .map(|foundation| (foundation, false))
+        .chain([(addon_name, true)]);
+    for (root, required) in roots {
+        load_blizzard_addon_recursive(
+            env,
+            addons,
+            root,
+            required,
+            &mut loading,
+            &mut loaded,
+            &mut warnings,
+        );
+    }
     warnings
 }
 
@@ -267,7 +276,6 @@ fn load_blizzard_addon_recursive(
         return;
     };
     let toc = parse_blizzard_addon_toc(addon_name, toc_path);
-    load_startup_warning_foundations(env, addons, addon_name, loading, loaded, warnings);
     load_toc_dependencies(env, addons, addon_name, &toc, loading, loaded, warnings);
     warnings.extend(load_blizzard_addon_warnings(env, addon_name, toc_path));
 
@@ -313,23 +321,6 @@ fn load_blizzard_addon_warnings(env: &WowLuaEnv, addon_name: &str, toc_path: &Pa
 fn parse_blizzard_addon_toc(addon_name: &str, toc_path: &Path) -> TocFile {
     TocFile::from_file(toc_path)
         .unwrap_or_else(|error| panic!("{addon_name} TOC should parse: {error}"))
-}
-
-fn load_startup_warning_foundations(
-    env: &WowLuaEnv,
-    addons: &HashMap<String, PathBuf>,
-    addon_name: &str,
-    loading: &mut HashSet<String>,
-    loaded: &mut HashSet<String>,
-    warnings: &mut Vec<String>,
-) {
-    for foundation in startup_warning_foundations(addon_name) {
-        if foundation != addon_name && addons.contains_key(foundation) {
-            load_blizzard_addon_recursive(
-                env, addons, foundation, false, loading, loaded, warnings,
-            );
-        }
-    }
 }
 
 fn load_toc_dependencies(

@@ -1,4 +1,7 @@
-//! Retail and Forever secure-transfer API model.
+//! Retail, PTR and Forever secure-transfer API model.
+//!
+//! PTR 12.1.7 `SecureTransferDocumentation.lua` declares Forever's mail and RMT
+//! members plus `GetVCPurchaseProductID`; Retail 12.1.5 declares `GetMailInfo`.
 //!
 //! Trade and outgoing-mail getters read the simulator's active trade and mail
 //! compose state. Their mapping from native secure-transfer state is INFERRED
@@ -19,11 +22,15 @@ pub struct SecureTransferInputs {
     pub housing_purchase_cost: Option<f64>,
     pub housing_purchase_quantity: Option<f64>,
     pub housing_vc_purchase_product_id: Option<f64>,
+    /// PTR: the product of a virtual-currency purchase confirmation.
+    pub vc_purchase_product_id: Option<f64>,
 }
 
 const PROFILE_ENABLED: bool = matches!(
     crate::client_profile::ACTIVE,
-    crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::WowForever
+    crate::client_profile::ClientProfile::Retail
+        | crate::client_profile::ClientProfile::Ptr
+        | crate::client_profile::ClientProfile::WowForever
 );
 
 #[derive(Clone, Copy)]
@@ -52,11 +59,21 @@ fn register_members(state: &mut LuaState, target: RegistrationTarget) -> LuaResu
         return Ok(());
     }
     register_shared_members(state, target)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        register_retail_mail_member(state, target)
-    } else {
-        register_forever_mail_members(state, target)
+    match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::Retail => register_retail_mail_member(state, target),
+        crate::client_profile::ClientProfile::Ptr => register_ptr_members(state, target),
+        _ => register_split_mail_members(state, target),
     }
+}
+
+fn register_ptr_members(state: &mut LuaState, target: RegistrationTarget) -> LuaResult<()> {
+    register_split_mail_members(state, target)?;
+    register_member(
+        state,
+        target,
+        "GetVCPurchaseProductID",
+        get_vc_purchase_product_id,
+    )
 }
 
 fn register_shared_members(state: &mut LuaState, target: RegistrationTarget) -> LuaResult<()> {
@@ -87,10 +104,7 @@ fn register_retail_mail_member(state: &mut LuaState, target: RegistrationTarget)
     register_member(state, target, "GetMailInfo", get_mail_send_info)
 }
 
-fn register_forever_mail_members(
-    state: &mut LuaState,
-    target: RegistrationTarget,
-) -> LuaResult<()> {
+fn register_split_mail_members(state: &mut LuaState, target: RegistrationTarget) -> LuaResult<()> {
     for (name, function) in [
         ("GetMailSendInfo", get_mail_send_info as rilua::RustFn),
         ("GetMailReceiveInfo", get_mail_receive_info),
@@ -224,6 +238,12 @@ fn get_housing_vc_purchase_product_id(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
+fn get_vc_purchase_product_id(state: &mut LuaState) -> LuaResult<u32> {
+    push_housing_input(state, "purchase product ID", |input| {
+        input.vc_purchase_product_id
+    })
+}
+
 fn push_housing_input(
     state: &mut LuaState,
     field: &str,
@@ -319,4 +339,31 @@ fn call_host_global(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     }
     call_function_state(state, function, &[])?;
     Ok(0)
+}
+
+#[cfg(all(test, feature = "client-ptr"))]
+mod tests {
+    use crate::lua_api::WowLuaEnv;
+
+    // PTR 12.1.7 SecureTransferDocumentation.lua and Blizzard_SecureTransferUI.lua.
+    const PTR_CONTRACT: &str = r#"
+        assert(C_SecureTransfer.GetMailInfo == nil)
+        CreateFrame("EditBox", "SendMailNameEditBox"):SetText("Alt")
+        assert(C_SecureTransfer.GetMailSendInfo().target == "Alt")
+        assert(C_SecureTransfer.ShouldShowTradeOfferWarning() == false)
+        A_Admin.SetSecureTransferTradeOfferWarning(true)
+        assert(C_SecureTransfer.ShouldShowTradeOfferWarning() == true)
+        assert(C_TradeInfo.ShouldShowTradeOfferWarning() == true)
+        assert(C_SecureTransfer.ShouldShowTradeRMTWarning() == false)
+        for _, name in ipairs({ "GetMailReceiveInfo", "GetVCPurchaseProductID", "TakeMailMoney" }) do
+            assert(type(C_SecureTransfer[name]) == "function", name)
+        end
+    "#;
+
+    #[test]
+    fn ptr_publishes_the_documented_members_over_simulator_state() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(PTR_CONTRACT)
+            .expect("PTR secure transfer contract");
+    }
 }

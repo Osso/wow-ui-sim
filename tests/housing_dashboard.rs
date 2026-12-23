@@ -650,7 +650,7 @@ fn house_finder_empty_and_single_neighborhood() {
 }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 const OPEN_CATALOG: &str = r#"
 assert(C_AddOns.LoadAddOn("Blizzard_HousingTutorials"))
 assert(C_AddOns.LoadAddOn("Blizzard_HousingDashboard"))
@@ -662,6 +662,15 @@ local all = Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID
 assert(categories.categoryFramesByID[all]:IsVisible())
 assert(categories.categoryFramesByID[all]:IsActive())
 "#;
+
+post_wrath_ui_fixture! {
+#[cfg(feature = "client-ptr")]
+#[test]
+fn catalog_dashboard_default_all_category() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(OPEN_CATALOG).unwrap();
+}
+}
 
 post_wrath_ui_fixture! {
 #[cfg(feature = "client-retail")]

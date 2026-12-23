@@ -332,9 +332,9 @@ macro_rules! build_empty_sim_state {
             forever_difficulty_info: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             pending_owned_house_replies: VecDeque::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
             pet_journal_search: Default::default(),
@@ -1539,9 +1539,11 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             pickup_trade_money_restricted: false,
-            #[cfg(feature = "client-ptr")]
-            trade_offer_warning: false,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever"
+            ))]
             secure_transfer: None,
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,

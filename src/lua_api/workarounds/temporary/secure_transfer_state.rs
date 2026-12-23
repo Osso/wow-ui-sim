@@ -119,25 +119,12 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        return Ok(());
-    }
     lua.exec(SECURE_TRANSFER_STATE_LUA)?;
-    // Retail and Forever expose plain tables without a diagnostic metatable.
-    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        lua.exec(SECURE_TRANSFER_DIAGNOSTIC_LUA)?;
-    }
+    lua.exec(SECURE_TRANSFER_DIAGNOSTIC_LUA)?;
     Ok(())
 }
 
-#[cfg(all(
-    test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
-))]
+#[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
@@ -150,8 +137,7 @@ mod tests {
                 r#"
                 C_SecureTransfer._state.mailInfo = { target = "Alt", sendMoney = "123" }
                 C_SecureTransfer._state.tradePartner = "Merchant"
-                C_TradeInfo._state = C_TradeInfo._state or {}
-                C_TradeInfo._state.shouldShowTradeOfferWarning = true
+                C_SecureTransfer._state.shouldShowTradeOfferWarning = true
                 C_SecureTransfer._state.housingPurchaseCost = "4500"
                 C_SecureTransfer._state.housingPurchaseQuantity = "3"
                 C_SecureTransfer._state.housingVCPurchaseProductID = "77"
