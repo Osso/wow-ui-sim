@@ -56,6 +56,7 @@ fn close_events_come_once() {
 #[test]
 fn roster_events_come_once_for_each_group_change() {
     let env = logged_env();
+    run(&env, "A_Admin.SetPartySize(0)");
     let group = "A_Admin.SetPartySize(3)";
     assert_eq!(deliveries(&env, group, "PARTY_MEMBERS_CHANGED"), 1);
     let raid = "ConvertToRaid()";
