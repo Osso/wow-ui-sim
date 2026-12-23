@@ -1,5 +1,7 @@
-//! Attribute and parent-key stub methods.
+//! Methods that report whether the caller can change frame attributes.
 
+use crate::lua_api::frame::methods::methods_helpers::can_change_attribute_for;
+use crate::lua_api::methods::frame_id_from_stack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -12,6 +14,8 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
 }
 
 pub fn can_change_attribute(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
+    let id = frame_id_from_stack(state, 1)?;
+    let allowed = can_change_attribute_for(state, id);
+    state.push(Val::Bool(allowed));
     Ok(1)
 }

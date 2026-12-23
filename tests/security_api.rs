@@ -144,7 +144,8 @@ fn test_securecmdoptionparse_single_option() {
 #[test]
 fn secure_cmd_option_empty_input_returns_two_values() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local function check(...)
             assert(select('#', ...) == 2)
             local value, unit = ...
@@ -152,7 +153,9 @@ fn secure_cmd_option_empty_input_returns_two_values() {
         end
         check(SecureCmdOptionParse(''))
         check(SecureCmdOptionParse(' '))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
@@ -714,6 +717,43 @@ fn test_can_change_protected_state_allows_secure_and_out_of_combat_calls() {
         insecure_out_of_combat,
         "insecure callers should be allowed outside combat"
     );
+}
+
+#[test]
+fn test_can_change_attribute_matches_set_attribute() {
+    let env = env();
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame", "AttributeParent", UIParent)
+        CreateFrame("Frame", "AttributeProtected", parent)
+        CreateFrame("Frame", "AttributePlain", UIParent)
+        A_Admin.SetFrameProtected("AttributeProtected", true)
+
+        function AttributeAnswers(value)
+            local answers = {}
+            for _, frame in ipairs({ AttributePlain, AttributeProtected, AttributeParent }) do
+                local answer = frame:CanChangeAttribute()
+                frame:SetAttribute("probe", value)
+                frame:SetAttributeNoHandler("quiet", value)
+                assert((frame:GetAttribute("probe") == value) == answer)
+                assert((frame:GetAttribute("quiet") == value) == answer)
+                answers[#answers + 1] = tostring(answer)
+            end
+            return table.concat(answers, ",")
+        end
+        "#,
+    )
+    .unwrap();
+    let answers = |code: &str| -> String { env.eval(code).unwrap() };
+
+    let secure_in_combat = answers("A_Admin.SetInCombat(true); return AttributeAnswers(1)");
+    let tainted_in_combat = answers("forceinsecure(); return AttributeAnswers(2)");
+    let tainted_after_combat =
+        answers("A_Admin.SetInCombat(false); forceinsecure(); return AttributeAnswers(3)");
+
+    assert_eq!(secure_in_combat, "true,true,true");
+    assert_eq!(tainted_in_combat, "true,false,false");
+    assert_eq!(tainted_after_combat, "true,true,true");
 }
 
 // ============================================================================

@@ -63,6 +63,13 @@ pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
     !sim.in_combat_lockdown() || !frame_blocks_protected_state(&sim.widgets, id)
 }
 
+/// The one decision behind `SetAttribute`, `SetAttributeNoHandler` and
+/// `CanChangeAttribute`: only lockdown on a protected frame refuses a tainted
+/// caller (VERIFIED on Mists, clean-room 103).
+pub fn can_change_attribute_for(state: &mut LuaState, id: u64) -> bool {
+    can_change_protected_state_for(state, id)
+}
+
 pub fn frame_blocks_protected_state(widgets: &WidgetRegistry, id: u64) -> bool {
     frame_is_protected(widgets, id)
         || frame_has_protected_descendant(widgets, id)
