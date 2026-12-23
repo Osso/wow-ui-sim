@@ -72,10 +72,25 @@ fn setup_env() -> WowLuaEnv {
         return env;
     }
 
+    if common::panel_fixtures::load_production_panel_ui(&env) {
+        return env;
+    }
+
+    load_panel_addons(&env);
+
+    env.apply_post_load_workarounds();
+    env.exec(r#"CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }"#)
+        .expect("character subframe fixture should restore cleanup-pruned constant");
+    fire_startup_events(&env);
+    env
+}
+
+/// Partial panel UI without the world map.
+fn load_panel_addons(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
     for name in PANEL_ADDONS {
         if *name == "Blizzard_UIParentPanelManager" {
-            common::panel_fixtures::load_retail_catalog_shop(&env, &ui);
+            common::panel_fixtures::load_retail_catalog_shop(env, &ui);
         }
         // Retail's pinned manifest uses unsuffixed TOCs for several panel dependencies.
         let Some(toc_path) = wow_ui_sim::loader::find_toc_file(&ui.join(name)) else {
@@ -85,12 +100,6 @@ fn setup_env() -> WowLuaEnv {
             eprintln!("[load {name}] FAILED: {e}");
         }
     }
-
-    env.apply_post_load_workarounds();
-    env.exec(r#"CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }"#)
-        .expect("character subframe fixture should restore cleanup-pruned constant");
-    fire_startup_events(&env);
-    env
 }
 
 fn fire_startup_events(env: &WowLuaEnv) {
@@ -730,10 +739,6 @@ fn registered_ui_panel_closes_with_escape_stack() {
 fn escape_key_closes_character_frame_before_game_menu() {
     test_timeout! {
         let env = setup_env();
-        if !cfg!(feature = "client-wrath") {
-            env.exec(r#"CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }"#)
-                .expect("modern character subframe fixture");
-        }
         let panel_state: String = env.eval(r#"
             if HelpFrame:IsShown() then
                 return "help_frame_placeholder_shown"
@@ -831,18 +836,7 @@ fn startup_without_world_map_does_not_error_in_quest_map_refresh() {
             state.addon_base_paths = vec![blizzard_ui_dir()];
         }
 
-        let ui = blizzard_ui_dir();
-        for name in PANEL_ADDONS {
-            if *name == "Blizzard_UIParentPanelManager" {
-                common::panel_fixtures::load_retail_catalog_shop(&env, &ui);
-            }
-            let Some(toc_path) = wow_ui_sim::loader::find_toc_file(&ui.join(name)) else {
-                continue;
-            };
-            if let Err(e) = load_addon(&env.loader_env(), &toc_path) {
-                eprintln!("[load {name}] FAILED: {e}");
-            }
-        }
+        load_panel_addons(&env);
 
         env.apply_post_load_workarounds();
         install_test_error_handler(&env);

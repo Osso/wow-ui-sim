@@ -94,12 +94,8 @@ fn setup_env() -> WowLuaEnv {
         return env;
     }
 
-    if uses_production_startup() {
-        load_production_startup(&env);
-        env.apply_post_load_workarounds();
-        fire_startup_events(&env);
-        let errors = common::panel_fixtures::recorded_lua_errors(&env);
-        assert!(errors.is_empty(), "panel startup errors: {errors:#?}");
+    if common::panel_fixtures::load_production_panel_ui(&env) {
+        assert_production_startup_owners();
         return env;
     }
 
@@ -112,13 +108,7 @@ fn setup_env() -> WowLuaEnv {
     env
 }
 
-/// No TOC declares Blizzard_AuraContainer or Blizzard_MainMenuBarBagButtons as
-/// a dependency, so a dependency closure omits them and TargetFrame fails to load.
-fn uses_production_startup() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-}
-
-fn load_production_startup(env: &WowLuaEnv) {
+fn assert_production_startup_owners() {
     let startup = discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
     assert_bootstrap_owner(&startup, "Blizzard_AchievementUI");
     if ACTIVE == ClientProfile::Retail {
@@ -127,8 +117,6 @@ fn load_production_startup(env: &WowLuaEnv) {
         // Forever's Camelot toggle calls ToggleLegacyChallenges from this bootstrap.
         assert_bootstrap_owner(&startup, "Blizzard_LegacySystem");
     }
-    common::load_game_startup_inventory(env);
-    env.sync_addon_names_to_lua();
 }
 
 fn assert_bootstrap_owner(startup: &[StartupAddon], owner: &str) {
