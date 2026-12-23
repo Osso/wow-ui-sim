@@ -204,8 +204,7 @@ fn set_active_layout_accepts_only_new_indices_in_the_visible_list() {
     for profile in PROFILES {
         let presets = profile.preset_count();
         let mut cache = saved(profile, &[("A", ACCOUNT), ("C", CHARACTER)]);
-        // Unset reads 1, so 1 is the active index already.
-        for index in [-1.0, 0.0, 1.0, 1.5, f64::NAN, f64::INFINITY, presets + 2.0] {
+        for index in [-1.0, 0.0, 1.5, f64::NAN, f64::INFINITY, presets + 2.0] {
             cache.set_active_layout(index, context(1));
             assert_eq!(
                 cache.character_slots, [UNSET_SLOT; 5],
@@ -220,6 +219,24 @@ fn set_active_layout_accepts_only_new_indices_in_the_visible_list() {
         let mut expected = [first_saved; 5];
         expected[1] = first_saved + 1;
         assert_eq!(cache.character_slots, expected);
+    }
+}
+
+/// An unset slot reads 1. Forever compares the raw slot, so selecting 1 writes
+/// it (VERIFIED item 61b). INFERRED: the other profiles compare the published
+/// value, so 1 is already active (Q10 and item 56d do not name the value).
+#[test]
+fn set_active_layout_one_is_new_for_unset_slots_only_on_forever() {
+    for profile in PROFILES {
+        let mut cache = EditModeCacheState::new(profile);
+        cache.set_active_layout(1.0, context(1));
+        let slot = if profile == EditModeProfile::WowForever {
+            0
+        } else {
+            UNSET_SLOT
+        };
+        assert_eq!(cache.character_slots, [slot; 5], "{profile:?}");
+        assert_eq!(active(&cache, 1), 1.0, "{profile:?}");
     }
 }
 
