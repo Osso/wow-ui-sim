@@ -34,9 +34,6 @@ pub fn init_edit_mode_layout(env: &WowLuaEnv) {
     log_step(env, "invoke_anchor_changed_hooks", || {
         invoke_anchor_changed_hooks(env);
     });
-    log_step(env, "fix_action_bar_scale", || {
-        fix_action_bar_scale(env);
-    });
 }
 
 /// Re-run the normal player-frame anchor path after startup events settle.
@@ -123,15 +120,6 @@ pub(crate) fn invoke_anchor_changed_hooks(env: &WowLuaEnv) {
                 force
             )
         end
-    "#,
-    );
-}
-
-/// Force MainActionBar scale=1 after EditMode initialization.
-fn fix_action_bar_scale(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if MainActionBar then MainActionBar:SetScale(1) end
     "#,
     );
 }
