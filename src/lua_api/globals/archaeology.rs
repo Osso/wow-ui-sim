@@ -46,6 +46,10 @@
 //!   into `state.archaeology.last_close_request` so tests can assert it
 //!   ran; otherwise a no-op.
 //!
+//! Dig site:
+//! - `CanScanResearchSite() → bool` — true while the player stands on a dig site.
+//!   `ArchaeologyProgressBar.lua` hides the progress bar when it turns false.
+//!
 //! Without `GetArchaeologyInfo` the addon errors out at
 //! `Blizzard_ArchaeologyUI.lua:102` during `OnLoad` and `ArchaeologyFrame`
 //! becomes a half-initialized table.
@@ -389,6 +393,28 @@ fn close_research(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn can_scan_research_site(state: &mut LuaState) -> LuaResult<u32> {
+    let on_dig_site = borrow_state(state)?.archaeology.on_dig_site;
+    state.push(Val::Bool(on_dig_site));
+    Ok(1)
+}
+
+/// `A_Admin.SetOnDigSite(onDigSite)`.
+pub(super) fn admin_set_on_dig_site(state: &mut LuaState) -> LuaResult<u32> {
+    let on_dig_site = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.archaeology.on_dig_site = on_dig_site;
+    Ok(0)
+}
+
+/// Added in 5.4.0. INFERRED from the wiki's client list: the other Classic clients do not have it.
+fn has_dig_site_query() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    !matches!(
+        ACTIVE,
+        ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
+    )
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetArchaeologyInfo", get_archaeology_info)?;
     LuaApiMut::register_function(lua, "GetNumArchaeologyRaces", get_num_archaeology_races)?;
@@ -421,5 +447,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     LuaApiMut::register_function(lua, "CloseResearch", close_research)?;
+    if has_dig_site_query() {
+        LuaApiMut::register_function(lua, "CanScanResearchSite", can_scan_research_site)?;
+    }
     Ok(())
 }

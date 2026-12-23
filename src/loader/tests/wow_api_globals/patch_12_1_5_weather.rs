@@ -44,6 +44,7 @@ fn patch_12_1_5_weather_explicit_event_observes_state() {
         local calls = 0
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("WEATHER_CHANGED")
+        assert(frame:IsEventRegistered("WEATHER_CHANGED"))
         frame:SetScript("OnEvent", function(_, event, ...)
             assert(event == "WEATHER_CHANGED" and select('#', ...) == 0)
             local weather = C_Weather.GetCurrentWeather()
