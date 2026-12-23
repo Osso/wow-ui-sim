@@ -11,8 +11,8 @@ use rilua::vm::table::Table;
 
 pub(super) fn register_browser(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "NavigateHome", navigate)?;
-    // The 11.2.0 page lists NavigateTo as removed, but current retail
-    // Blizzard_PhotoSharingBrowser.lua:66,73 still calls it; keep it published.
+    // Not a native method in the Retail 70688 and Forever 70707 images (supplier
+    // UNKNOWN), but Blizzard_PhotoSharingBrowser.lua:66 calls it on a Browser.
     table_set_rust_fn_static(state, mt, "NavigateTo", navigate)?;
     Ok(())
 }
