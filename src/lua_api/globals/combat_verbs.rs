@@ -9,8 +9,6 @@
 //! - `CastSpell(slot, bookType)`      — legacy spellbook signature
 //! - `CastSpellByID(id [, unit])`     — starts/executes the spell
 //! - `CastSpellByName(name [, unit])` — resolves and starts/executes the spell
-//! - `ClickSpecialAbility(index)`     — index 1 => Auto Attack toggle,
-//!   2 => Extra Attack marker
 //! - `SpellTargetUnit(unit)`  — no-op when no cast pending; consumes the
 //!   pending cast target when one exists
 //! - `SpellIsTargeting()`     — false until the sim models spell targeting
@@ -54,7 +52,6 @@ const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
 const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
-const EXTRA_ATTACK_NAME: &str = "Extra Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 const DEFAULT_GCD_SECONDS: f64 = 1.5;
 
@@ -594,30 +591,6 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `ClickSpecialAbility(index)` — 1 = auto-attack toggle, 2 = extra attack,
-/// other indices are silent no-ops.
-fn click_special_ability(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(index) = stack_u32(state, 1) else {
-        return Ok(0);
-    };
-    match index {
-        1 => {
-            let _ = start_cast(state, 0, AUTO_ATTACK_NAME, DEFAULT_ICON, f64::INFINITY);
-        }
-        2 => {
-            let _ = start_cast(
-                state,
-                0,
-                EXTRA_ATTACK_NAME,
-                DEFAULT_ICON,
-                DEFAULT_CAST_DURATION,
-            );
-        }
-        _ => {}
-    }
-    Ok(0)
-}
-
 /// `SpellTargetUnit(unit)` — consume the pending cast target when a cast
 /// is in flight. Silent no-op otherwise, matching retail behaviour where
 /// `SpellTargetUnit` is only meaningful for a pending spell.
@@ -805,7 +778,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "MultiActionButtonUp", multi_action_button_up)?;
     LuaApiMut::register_function(lua, "ExtraActionButtonKey", extra_action_button_key)?;
     LuaApiMut::register_function(lua, "TryUseActionButton", try_use_action_button)?;
-    LuaApiMut::register_function(lua, "ClickSpecialAbility", click_special_ability)?;
     LuaApiMut::register_function(lua, "SpellTargetUnit", spell_target_unit)?;
     LuaApiMut::register_function(lua, "SpellIsTargeting", spell_is_targeting)?;
     register_spell_target_queries(lua)?;
