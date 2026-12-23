@@ -500,21 +500,26 @@ pub(super) fn default_transmog_appearances() -> Vec<TransmogAppearance> {
     authored.collect()
 }
 
-/// Authored membership: four of five looks are collected, as in the rows below.
+/// Authored membership: four of five looks of each weapon type are collected, as in
+/// the rows below.
 #[cfg(modern_retail_api)]
 fn example_weapon_appearances() -> impl Iterator<Item = TransmogAppearance> {
+    let mut looks_of_type = std::collections::HashMap::<i32, usize>::new();
     sim_data_profile::wardrobe::SOURCES
         .iter()
-        .enumerate()
-        .map(|(index, source)| TransmogAppearance {
-            source_id: source.id,
-            visual_id: source.visual,
-            category_id: source.category,
-            item_id: source.item,
-            is_collected: index % 5 != 4,
-            source_type: source.source_type,
-            item_mod_id: source.modifier,
-            inventory_type: Some(source.inventory_type),
+        .map(move |source| {
+            let look = looks_of_type.entry(source.category).or_default();
+            *look += 1;
+            TransmogAppearance {
+                source_id: source.id,
+                visual_id: source.visual,
+                category_id: source.category,
+                item_id: source.item,
+                is_collected: !look.is_multiple_of(5),
+                source_type: source.source_type,
+                item_mod_id: source.modifier,
+                inventory_type: Some(source.inventory_type),
+            }
         })
 }
 

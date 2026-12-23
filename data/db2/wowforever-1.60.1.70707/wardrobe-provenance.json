@@ -1,6 +1,7 @@
 {
   "build": "1.60.1.70707",
   "source": "Wago DB2 CSV",
+  "retrieved": "2026-12-23",
   "urls": {
     "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=1.60.1.70707",
     "ItemAppearance": "https://wago.tools/db2/ItemAppearance/csv?build=1.60.1.70707",
@@ -15,7 +16,7 @@
   },
   "generator": "tools/gen_wardrobe.py",
   "output": "crates/sim-data-profile/data/wardrobe_wowforever.rs",
-  "output_sha256": "c20095426215a748f0fcfa3515d16e26122b21818ebca24a61c289f34f2a4753",
+  "output_sha256": "eaa60878e5f12add741a37f70ff6650e860dff25a8646b15ea38445df0c4f4ae",
   "sources": 357,
   "regenerate": "python3 tools/gen_wardrobe.py --client wowforever --tables DIRECTORY"
 }

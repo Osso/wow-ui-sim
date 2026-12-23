@@ -1,6 +1,7 @@
 {
   "build": "5.5.4.70268",
   "source": "Wago DB2 CSV",
+  "retrieved": "2026-12-23",
   "urls": {
     "TransmogSet": "https://wago.tools/db2/TransmogSet/csv?build=5.5.4.70268",
     "TransmogSetItem": "https://wago.tools/db2/TransmogSetItem/csv?build=5.5.4.70268",
