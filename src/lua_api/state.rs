@@ -1368,11 +1368,15 @@ macro_rules! build_empty_sim_state {
             social_friends: default_social_friends(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             friend_list_manager_available: true,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             social_ignores: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignored_guids: HashSet::new(),
-            #[cfg(modern_retail_api)]
+            #[cfg(any(modern_retail_api, feature = "client-wrath"))]
             bnet_blocked_entries: Vec::new(),
             #[cfg(any(
                 feature = "client-retail",
@@ -1535,6 +1539,8 @@ macro_rules! build_empty_sim_state {
             pending_chat_channel_invites: HashSet::new(),
             #[cfg(local_channel_api)]
             selected_display_channel: None,
+            #[cfg(local_channel_api)]
+            chat_display_headers: Vec::new(),
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
@@ -1552,7 +1558,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(
                 feature = "client-retail",
                 feature = "client-ptr",
-                feature = "client-wowforever"
+                feature = "client-wowforever",
+                feature = "client-wrath"
             ))]
             pickup_trade_money_restricted: false,
             #[cfg(any(

@@ -1,45 +1,21 @@
 //! Retail trade state supplied by the host; PTR 12.1.7 `TradeInfoDocumentation.lua` is identical.
 //! INFERRED (R88co): Forever's selected family TradeFrame uses this API surface.
 
-use super::helpers::ensure_namespace;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::CursorInfo;
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::Val;
-use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
 use rilua::{LuaResult, runtime_error};
+
+#[cfg(not(feature = "client-wrath"))]
+mod namespace;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) use namespace::register;
 
 const MAX_MONEY_AMOUNT: f64 = 9_007_199_254_740_991.0;
 const CURSOR_MONEY_LIMIT: u64 = 100_000_000_000;
-
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        return Ok(());
-    }
-
-    let trade_info = ensure_namespace(state, "C_TradeInfo")?;
-    table_set_rust_fn_static(state, trade_info, "PickupTradeMoney", pickup_trade_money)?;
-    register_warning_getters(state, trade_info)
-}
-
-fn register_warning_getters(state: &mut LuaState, trade_info: GcRef<Table>) -> LuaResult<()> {
-    // VERIFIED — the Retail getters read the same client-local warning value.
-    // INFERRED (R88co) — C_TradeInfo shares C_SecureTransfer's Rust warning input.
-    table_set_rust_fn_static(
-        state,
-        trade_info,
-        "ShouldShowTradeOfferWarning",
-        super::secure_transfer::should_show_trade_offer_warning,
-    )
-}
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function(

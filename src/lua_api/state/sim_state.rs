@@ -1689,13 +1689,17 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub friend_list_manager_available: bool,
     /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub social_ignores: Vec<String>,
     /// Supplied ignored character GUIDs; not derived from the name projection.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
     /// Selected ignore identity; None means no supplied selection.
     #[cfg(any(
@@ -1869,6 +1873,9 @@ pub struct SimState {
     pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(local_channel_api)]
     pub(crate) selected_display_channel: Option<String>,
+    #[cfg(local_channel_api)]
+    pub(crate) chat_display_headers:
+        Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,
@@ -1891,7 +1898,8 @@ pub struct SimState {
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     ))]
     pub pickup_trade_money_restricted: bool,
     /// INFERRED secure transfer housing quote, supplied only when a quote exists.

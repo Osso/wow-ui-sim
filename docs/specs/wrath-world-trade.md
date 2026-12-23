@@ -27,6 +27,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 - [ ] `A_Admin.SetTradeTargetItem`, `SetTradeTargetMoney` and `AcceptTradeAsTarget` supply the partner.
 - [ ] When both accept, items and money move and `TRADE_CLOSED` closes the window. A cancel returns the offer.
 - [ ] An incoming offer that does not fit the bags moves nothing and shows `ERR_INV_FULL`. INFERRED.
+- [ ] `PickupTradeMoney` and `CancelTradeAccept` are globals only; Wrath has no `C_TradeInfo` table. The money code is the shared `c_trade_info` module.
 
 ### World map
 - [ ] The map opens on the player's zone, zooms out to continent, world and cosmic maps, and a click opens the zone at that point.
@@ -34,6 +35,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 - [ ] `GetCurrentMapAreaID` is the `WorldMapArea` ID plus 1. INFERRED.
 - [ ] Where zone rectangles overlap, a click takes the most central one. INFERRED.
 - [ ] Only the player has a position.
+- [ ] Zone rectangles come from the Retail `UiMapAssignment` rows. INFERRED equal for the Wrath zones.
 - [ ] A quest with a modeled area has an icon on its zone map.
 
 ### Taxi

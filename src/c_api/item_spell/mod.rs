@@ -1,7 +1,11 @@
 mod c_container;
 mod c_currency;
 pub(crate) mod classic_item_catalog;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) use c_currency::build_currency_link;
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_currency::coin_text;

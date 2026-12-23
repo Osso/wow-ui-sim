@@ -71,9 +71,6 @@ pub(crate) struct Observations {
     bulletin: Option<bulletin::Bulletin>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_timerunning_players: std::collections::HashSet<String>,
-    #[cfg(local_channel_api)]
-    pub(crate) chat_display_headers:
-        Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,

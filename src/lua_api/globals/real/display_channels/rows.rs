@@ -33,11 +33,7 @@ impl DisplayRow<'_> {
 }
 
 fn section_rows(sim: &SimState, group: bool) -> impl Iterator<Item = DisplayRow<'_>> {
-    let headers = sim
-        .scenario_observations
-        .chat_display_headers
-        .iter()
-        .map(DisplayRow::Header);
+    let headers = sim.chat_display_headers.iter().map(DisplayRow::Header);
     let joined = sim
         .chat_channels
         .iter()
@@ -178,9 +174,7 @@ fn set_display_headers(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let headers = serde_json::from_str(&json)
         .map_err(|err| runtime_error(format!("invalid chat display headers: {err}")))?;
-    borrow_state_mut(state)?
-        .scenario_observations
-        .chat_display_headers = headers;
+    borrow_state_mut(state)?.chat_display_headers = headers;
     Ok(0)
 }
 

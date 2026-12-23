@@ -5,7 +5,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 /// Supplied pricing keys; their native derivation is UNKNOWN (R88h214).
 #[derive(Clone, Copy, Debug)]
@@ -39,6 +39,7 @@ pub struct RepairPricing {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    use rilua::LuaApiMut;
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
     LuaApiMut::register_function(lua, "RepairAllItems", repair_all)
 }

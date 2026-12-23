@@ -277,7 +277,7 @@ pub struct MovementState {
     pub steering: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
     pub walking: bool,
     pub sitting: bool,
     pub mounted: bool,
