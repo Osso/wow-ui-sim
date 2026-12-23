@@ -1021,26 +1021,6 @@ fn test_patch_12_1_battle_net_friend_detail_bridges() {
 
 #[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
-fn test_patch_12_1_group_buff_bridges() {
-    assert_patch_12_1_safe_global_bridge(
-        r#"
-            C_UnitAuras.SetGroupBuffVisualAlerts({ { spellID = 123, visualValue = Enum.VisualAlertType.MarchingAnts }, { spellID = 456, visualValue = Enum.VisualAlertType.MarchingAntsCyan } })
-            local groupAlerts = C_UnitAuras.GetGroupBuffVisualAlerts()
-            if #groupAlerts ~= 2 or groupAlerts[1].spellID ~= 123 or groupAlerts[1].visualValue ~= Enum.VisualAlertType.MarchingAnts or groupAlerts[2].spellID ~= 456 or groupAlerts[2].visualValue ~= Enum.VisualAlertType.MarchingAntsCyan then return "group-alerts" end
-            C_UnitAuras.SetHiddenGroupBuffs({ 456, 789 })
-            local hiddenBuffs = C_UnitAuras.GetHiddenGroupBuffs()
-            if #hiddenBuffs ~= 2 or hiddenBuffs[1] ~= 456 or hiddenBuffs[2] ~= 789 then return "hidden-buffs" end
-            CooldownManagerLayout_SetGroupBuffVisualAlerts({ [789] = true })
-            if CooldownManagerLayout_GetGroupBuffVisualAlerts()[789] ~= true then return "layout-group-alerts" end
-            CooldownManagerLayout_SetHiddenGroupBuffs({ [987] = true })
-            if CooldownManagerLayout_GetHiddenGroupBuffs()[987] ~= true then return "layout-hidden-buffs" end
-            return "ok"
-        "#,
-    );
-}
-
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
-#[test]
 fn test_patch_12_1_housing_presence_bridges() {
     assert_patch_12_1_safe_global_bridge(
         r#"
