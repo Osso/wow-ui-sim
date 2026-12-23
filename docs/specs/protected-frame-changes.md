@@ -34,6 +34,12 @@ All of this is INFERRED; native behavior is UNKNOWN (clean-room 103):
   grant made outside every script is dropped.
 - It returns nothing.
 
+Limit (INFERRED; native behavior UNKNOWN): the permission stays open until the
+outermost script returns, also when `initialConfigFunction` raises an error. An
+addon script that causes a header update in combat, for example through an event
+that fires synchronously, can then set attributes on the new child until that
+script returns.
+
 ## Evidence
 
 - VERIFIED on Mists 5.5.4.70631 (clean-room 103): the decision above, and that
