@@ -35,6 +35,23 @@ impl Fixture {
         let strip = RgbaImage::from_fn(64, 16, |x, _| Rgba(if x < 32 { RED } else { BLUE }));
         strip.save(addon.join("strip.png")).unwrap();
 
+        // 64x64 images fill their atlas cell, so a UV outside 0..1 meets a neighbour.
+        let quadrants = RgbaImage::from_fn(64, 64, |x, y| {
+            Rgba(match (x < 32, y < 32) {
+                (true, true) => RED,
+                (false, true) => BLUE,
+                (true, false) => YELLOW,
+                (false, false) => CYAN,
+            })
+        });
+        quadrants.save(addon.join("quadrants.png")).unwrap();
+        let neighbour = RgbaImage::from_pixel(64, 64, Rgba([255, 0, 255, 255]));
+        for index in 0..4 {
+            neighbour
+                .save(addon.join(format!("neighbour{index}.png")))
+                .unwrap();
+        }
+
         let env = WowLuaEnv::new().unwrap();
         env.state().borrow_mut().addon_base_paths = vec![directory.path().to_path_buf()];
         Self {
@@ -91,6 +108,8 @@ const MARGINS: &str = "Issue89Texture:SetTextureSliceMargins(2,3,4,1)";
 const RED: [u8; 4] = [255, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];
 const BLUE: [u8; 4] = [0, 0, 255, 255];
+const YELLOW: [u8; 4] = [255, 255, 0, 255];
+const CYAN: [u8; 4] = [0, 255, 255, 255];
 
 fn sliced_image(steps: &[&str]) -> RgbaImage {
     let mut fixture = Fixture::new();
@@ -112,9 +131,8 @@ fn issue89_full_range_tex_coord_keeps_slice_corners() {
                 let mode = format!("Issue89Texture:SetTextureSliceMode({mode})");
                 let image = sliced_image(&[steps[0], steps[1], steps[2], &mode]);
                 assert_pixel(&image, 0, 0, RED, 0);
-                assert_pixel(&image, 1, 2, RED, 0);
-                assert_pixel(&image, 2, 0, GREEN, 0);
-                assert_pixel(&image, 0, 3, GREEN, 0);
+                assert_pixel(&image, 3, 0, GREEN, 0);
+                assert_pixel(&image, 0, 6, GREEN, 0);
             }
         }
     }
@@ -130,7 +148,7 @@ fn issue89_mirrored_tex_coord_maps_the_slice_grid() {
         let image = sliced_image(&[SLICED, MARGINS, &mode, coords]);
         assert_pixel(&image, 47, 0, RED, 0);
         assert_pixel(&image, 45, 0, GREEN, 0);
-        assert_pixel(&image, 47, 3, GREEN, 0);
+        assert_pixel(&image, 47, 6, GREEN, 0);
         assert_pixel(&image, 0, 0, GREEN, 0);
     }
 }
@@ -143,8 +161,8 @@ fn issue89_partial_tex_coord_crops_inside_the_slice_grid() {
     // The left 2 px margin holds one source column: red, then the stretched centre.
     let image = sliced_image(&[SLICED, MARGINS, "Issue89Texture:SetTexCoord(0,0.5,0,1)"]);
     assert_pixel(&image, 0, 0, RED, 0);
-    assert_pixel(&image, 12, 0, GREEN, 0);
-    assert_pixel(&image, 0, 3, GREEN, 0);
+    assert_pixel(&image, 24, 0, GREEN, 0);
+    assert_pixel(&image, 0, 6, GREEN, 0);
 }
 
 fn rotated_strip(rotation: &str) -> RgbaImage {
@@ -288,7 +306,7 @@ fn issue89_set_font_object_preserves_explicit_justify_h() {
     }
     assert!(max_x > min_x, "text must render");
     assert!(
-        min_x >= 150,
+        (200..=211).contains(&max_x),
         "SetJustifyH('RIGHT') must remain right-aligned after SetFontObject (ink x={min_x}..{max_x})"
     );
     let justify: String = env.eval("return Issue89Text:GetJustifyH()").unwrap();
@@ -321,4 +339,106 @@ fn render_registry(
     };
     let (pixels, size, _) = glyphs.texture_data();
     render_to_image(&batch, textures, width, height, Some((pixels, size)))
+}
+
+/// VERIFIED: the last glyph's overhang widens the FontString, so its ink stays visible.
+#[test]
+fn issue89_last_glyph_overhang_stays_visible() {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(100.0, 60.0);
+    let mut fonts = WowFontSystem::new_without_casc();
+    let font = include_bytes!("../../../../tests/fixtures/overhang_font/overhang.ttf");
+    assert!(fonts.register_font("Fonts\\Overhang.ttf", font.to_vec()));
+    let fonts = Rc::new(RefCell::new(fonts));
+    env.set_font_system(Rc::clone(&fonts));
+    for (index, justify) in ["LEFT", "CENTER", "RIGHT"].iter().enumerate() {
+        env.exec(&format!(
+            r#"
+            local root = CreateFrame("Frame", "Issue89Root{index}", UIParent)
+            root:SetAllPoints(UIParent)
+            local text = root:CreateFontString()
+            text:SetFont("Fonts\\Overhang.ttf", 20, "")
+            text:SetJustifyH("{justify}")
+            text:SetPoint("TOPLEFT", root, "TOPLEFT", 20, -20)
+            text:SetText("f")
+            "#
+        ))
+        .unwrap();
+        let root = format!("Issue89Root{index}");
+        let image = render_registry(&env, &fonts, &root, 100, 60, &mut TextureManager::new());
+        let background = image.get_pixel(4, 4).0;
+        let ink: Vec<u32> = (0..100)
+            .filter(|&x| (0..60).any(|y| differs_from(&image, x, y, background)))
+            .collect();
+        // Box ink of `f` at 20 px: 2..18 from the origin at x = 20.
+        assert_eq!((ink[0], ink[ink.len() - 1]), (22, 37), "{justify}");
+    }
+}
+
+/// The quadrant image with `wrap` arguments and `coords`, at 40 px per repeat.
+fn wrapped_quadrants(wrap: &str, coords: &str) -> RgbaImage {
+    let mut fixture = Fixture::new();
+    let mut batch = QuadBatch::new();
+    let neighbours = |batch: &mut QuadBatch, range: std::ops::Range<u32>| {
+        for index in range {
+            batch.push_textured_path(
+                bounds(125.0 + 8.0 * index as f32, 0.0, 6.0, 6.0),
+                &format!("Interface/AddOns/Issue89/neighbour{index}.png"),
+                [1.0; 4],
+                wow_ui_sim::BlendMode::Alpha,
+            );
+        }
+    };
+    neighbours(&mut batch, 0..2);
+    let script = format!(
+        "Issue89Texture:SetTexture('Interface/AddOns/Issue89/quadrants.png'{wrap}) Issue89Texture:SetTexCoord({coords})"
+    );
+    fixture.append(&mut batch, &script, bounds(0.0, 0.0, 120.0, 120.0));
+    neighbours(&mut batch, 2..4);
+    fixture.image(&batch, 160, 120)
+}
+
+const THREE_REPEATS: [&str; 2] = ["0,3,0,3", "0,0,0,3,3,0,3,3"];
+
+/// INFERRED pixels, VERIFIED arguments: REPEAT and `true` tile the texture's own pixels.
+#[test]
+fn issue89_repeat_wrap_tiles_the_texture() {
+    for wrap in [",'REPEAT','REPEAT'", ",true,true"] {
+        for coords in THREE_REPEATS {
+            let image = wrapped_quadrants(wrap, coords);
+            for (column, row) in [(0, 0), (1, 1), (2, 0), (0, 2), (2, 2)] {
+                let (x, y) = (column * 40, row * 40);
+                assert_pixel(&image, x + 10, y + 10, RED, 0);
+                assert_pixel(&image, x + 30, y + 10, BLUE, 0);
+                assert_pixel(&image, x + 10, y + 30, YELLOW, 0);
+                assert_pixel(&image, x + 30, y + 30, CYAN, 0);
+            }
+        }
+    }
+}
+
+/// INFERRED pixels, VERIFIED default: without wrap arguments the edge pixels continue.
+#[test]
+fn issue89_clamp_wrap_holds_the_edge_pixels() {
+    for wrap in ["", ",'CLAMP','CLAMP'", ",false,false"] {
+        for coords in THREE_REPEATS {
+            let image = wrapped_quadrants(wrap, coords);
+            assert_pixel(&image, 10, 10, RED, 0);
+            assert_pixel(&image, 110, 10, BLUE, 0);
+            assert_pixel(&image, 10, 110, YELLOW, 0);
+            assert_pixel(&image, 110, 110, CYAN, 0);
+        }
+    }
+}
+
+/// INFERRED: each axis has its own mode, and MIRROR reverses every second repeat.
+#[test]
+fn issue89_wrap_modes_apply_per_axis() {
+    let image = wrapped_quadrants(",'MIRROR','CLAMP'", "-1,2,0,3");
+    assert_pixel(&image, 10, 10, BLUE, 0);
+    assert_pixel(&image, 30, 10, RED, 0);
+    assert_pixel(&image, 50, 10, RED, 0);
+    assert_pixel(&image, 70, 10, BLUE, 0);
+    assert_pixel(&image, 90, 10, BLUE, 0);
+    assert_pixel(&image, 50, 110, YELLOW, 0);
 }

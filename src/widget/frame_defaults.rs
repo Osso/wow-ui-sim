@@ -159,6 +159,7 @@ macro_rules! frame_defaults {
                 region_order: next_region_order(),
                 disabled_draw_layers: BTreeSet::new(),
                 horiz_tile: false,
+                wrap_modes: Default::default(),
                 vert_tile: false,
                 tex_coords: None,
                 tex_coords_quad: None,

@@ -1,6 +1,7 @@
 use iced::Rectangle;
 
 use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
+use wow_ui_sim::widget::WrapMode;
 
 /// Clip deformed texture triangles without changing their interpolation or diagonal.
 pub(in crate::iced_app) fn clip_deformed_texture(
@@ -55,11 +56,20 @@ fn clip_triangle(batch: &mut QuadBatch, triangle: &[u32], edges: &[(usize, f32, 
     }
 }
 
+/// Axes 0 and 1 are the screen position, 2 and 3 the texture coordinates.
+fn coordinate(v: &QuadVertex, axis: usize) -> f32 {
+    if axis < 2 {
+        v.position[axis]
+    } else {
+        v.tex_coords[axis - 2]
+    }
+}
+
 fn inside(v: &QuadVertex, (axis, limit, greater): (usize, f32, bool)) -> bool {
     if greater {
-        v.position[axis] >= limit
+        coordinate(v, axis) >= limit
     } else {
-        v.position[axis] <= limit
+        coordinate(v, axis) <= limit
     }
 }
 
@@ -72,8 +82,8 @@ fn clip_polygon(points: &[QuadVertex], edge: (usize, f32, bool)) -> Vec<QuadVert
     for &current in points {
         if inside(&previous, edge) != inside(&current, edge) {
             let (axis, limit, _) = edge;
-            let fraction = (limit - previous.position[axis])
-                / (current.position[axis] - previous.position[axis]);
+            let start = coordinate(&previous, axis);
+            let fraction = (limit - start) / (coordinate(&current, axis) - start);
             result.push(interpolate_vertex(previous, current, fraction));
         }
         if inside(&current, edge) {
@@ -115,6 +125,119 @@ fn extend_texture_request(requests: &mut Vec<TextureRequest>, source: u32, start
         let mut copy = request.with_vertex_start(start);
         copy.vertex_count = 4;
         requests.push(copy);
+    }
+}
+
+/// Part of a texture coordinate axis, and the linear map that brings it into 0..1.
+struct UvSpan {
+    low: f32,
+    high: f32,
+    scale: f32,
+    offset: f32,
+}
+
+impl UvSpan {
+    fn map(&self, value: f32) -> f32 {
+        (value * self.scale + self.offset).clamp(0.0, 1.0)
+    }
+}
+
+/// Repeats beyond this count per axis are smaller than a pixel on any screen.
+const MAX_UV_REPEATS: f32 = 4096.0;
+
+fn uv_spans(values: [f32; 3], mode: WrapMode) -> Vec<UvSpan> {
+    let low = values.into_iter().fold(f32::INFINITY, f32::min);
+    let high = values.into_iter().fold(f32::NEG_INFINITY, f32::max);
+    let span = |low, high, scale, offset| UvSpan {
+        low,
+        high,
+        scale,
+        offset,
+    };
+    if !matches!(mode, WrapMode::Repeat | WrapMode::Mirror) {
+        let edges = [
+            (low < 0.0).then(|| span(low, 0.0, 0.0, 0.0)),
+            (low <= 1.0 && high >= 0.0).then(|| span(0.0, 1.0, 1.0, 0.0)),
+            (high > 1.0).then(|| span(1.0, high, 0.0, 1.0)),
+        ];
+        return edges.into_iter().flatten().collect();
+    }
+    if high - low > MAX_UV_REPEATS {
+        let scale = 1.0 / (high - low);
+        return vec![span(low, high, scale, -low * scale)];
+    }
+    let first = low.floor() as i32;
+    let last = (high.ceil() as i32).max(first + 1);
+    (first..last)
+        .map(|cell| {
+            let start = cell as f32;
+            if mode == WrapMode::Mirror && cell.rem_euclid(2) == 1 {
+                span(start, start + 1.0, -1.0, start + 1.0)
+            } else {
+                span(start, start + 1.0, 1.0, -start)
+            }
+        })
+        .collect()
+}
+
+const UV_TOLERANCE: f32 = 0.0001;
+
+pub(in crate::iced_app) fn uv_outside_unit(value: f32) -> bool {
+    !(-UV_TOLERANCE..=1.0 + UV_TOLERANCE).contains(&value)
+}
+
+/// Split triangles whose UVs leave 0..1, so that no piece samples outside its
+/// own texture. INFERRED: REPEAT and MIRROR tile, the clamp modes hold the edge.
+pub(in crate::iced_app) fn wrap_texture_uvs(
+    batch: &mut QuadBatch,
+    start: usize,
+    modes: [WrapMode; 2],
+) {
+    let leaves_unit = |vertex: &QuadVertex| vertex.tex_coords.into_iter().any(uv_outside_unit);
+    if !batch.vertices[start..].iter().any(leaves_unit) {
+        return;
+    }
+    let Some(index_start) = batch.indices.iter().position(|&i| i as usize >= start) else {
+        return;
+    };
+    let indices = batch.indices.split_off(index_start);
+    for triangle in indices.as_chunks::<3>().0 {
+        let vertices = triangle.map(|index| batch.vertices[index as usize]);
+        if vertices.iter().any(leaves_unit) {
+            wrap_triangle(batch, triangle[0], vertices, modes);
+        } else {
+            batch.indices.extend_from_slice(triangle);
+        }
+    }
+}
+
+fn wrap_triangle(
+    batch: &mut QuadBatch,
+    source: u32,
+    vertices: [QuadVertex; 3],
+    modes: [WrapMode; 2],
+) {
+    let [columns, rows] =
+        [0, 1].map(|axis| uv_spans(vertices.map(|vertex| vertex.tex_coords[axis]), modes[axis]));
+    for column in &columns {
+        for row in &rows {
+            let edges = [
+                (2, column.low, true),
+                (2, column.high, false),
+                (3, row.low, true),
+                (3, row.high, false),
+            ];
+            let mut polygon = edges.iter().fold(vertices.to_vec(), |points, &edge| {
+                clip_polygon(&points, edge)
+            });
+            for vertex in &mut polygon {
+                let [u, v] = vertex.tex_coords;
+                vertex.tex_coords = [column.map(u), row.map(v)];
+            }
+            for i in 1..polygon.len().saturating_sub(1) {
+                append_clipped_triangle(batch, source, [polygon[0], polygon[i], polygon[i + 1]]);
+            }
+        }
     }
 }
 

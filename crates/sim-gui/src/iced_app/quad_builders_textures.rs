@@ -13,6 +13,7 @@ use super::super::slice_render::{
 };
 use super::super::statusbar::StatusBarFill;
 use super::super::tiling::{emit_tiled_texture, has_uv_repeat};
+use super::clipping::{uv_outside_unit, wrap_texture_uvs};
 
 const TEXTURE_SLICE_MODE_STRETCHED: i32 = 0;
 const TEXTURE_SLICE_MODE_TILED: i32 = 1;
@@ -44,10 +45,15 @@ pub(crate) fn build_texture_quads(
     }
 }
 
-/// Whether the quads of a texture can leave their axis-aligned rect.
+/// Whether a texture can draw triangles that are not axis-aligned rects:
+/// after rotation, vertex offsets or the split at wrapped UVs.
 pub(crate) fn texture_is_deformed(frame: &Frame) -> bool {
+    let wrapped = || {
+        let uvs = region_uv_quad(frame);
+        uvs.into_iter().flatten().any(uv_outside_unit) && !has_uv_repeat(frame)
+    };
     frame.widget_type == WidgetType::Texture
-        && (frame.rotation != 0.0 || frame.vertex_offsets.is_some())
+        && (frame.rotation != 0.0 || frame.vertex_offsets.is_some() || wrapped())
 }
 
 /// Turn the drawn vertices about the normalized pivot. The native formula is
@@ -129,6 +135,7 @@ fn emit_texture_geometry(
     };
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
+    wrap_texture_uvs(batch, vertex_start, f.wrap_modes);
     if f.desaturated {
         apply_desaturate_flag(batch, vertex_start);
     }
@@ -1632,6 +1639,8 @@ mod tests {
     fn uv_repeat_texcoords_emit_tiled_quads_without_tile_flags() {
         let mut batch = QuadBatch::new();
         let mut frame = Frame::new(WidgetType::Texture, None, None);
+        // VERIFIED: an omitted wrap argument selects CLAMP, so REPEAT is explicit.
+        frame.wrap_modes = [wow_ui_sim::widget::WrapMode::Repeat; 2];
         frame.texture = Some(r"Interface\AddOns\Details\images\background".to_string());
         frame.tex_coords = Some((0.0, 2.109, 0.0, 0.872));
         frame.tex_coords_quad = Some([0.0, 0.0, 0.0, 0.872, 2.109, 0.0, 2.109, 0.872]);

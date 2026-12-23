@@ -13,6 +13,9 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - [ ] VERIFIED: a successful `SetAtlas` replaces slice state with the atlas metadata. VERIFIED on Forever only: `SetAtlas(nil)` keeps slice state; Retail follows it (INFERRED).
 - [ ] VERIFIED: `SetRotation(radians[, point])` turns the drawn vertices counter-clockwise about the normalized `point` (default 0.5, 0.5; y up). UVs, `GetRect` and `GetSize` stay. The shape is not cut at the original rect.
 - [ ] INFERRED: masks and clipping parents cut the rotated shape. `RotateTextures(radians, x, y)` uses x and y as the pivot of each texture.
+- [ ] VERIFIED: `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.
+- [ ] VERIFIED: `SetAtlas` keeps the current wrap modes, except for given modes and axes that the atlas tiles.
+- [ ] INFERRED: outside 0..1, REPEAT tiles, MIRROR tiles with every second repeat reversed, and the other modes hold the edge pixel. A texture never shows pixels of another image.
 - [x] `SetTextureSliceMode` values follow `UITextureSliceMode`: Stretched is 0, Tiled is 1. The default is Stretched.
 - [x] `OnGamePadButtonDown` and `OnGamePadButtonUp` register on Frame and Button for profiles whose pinned UI.xsd declares them. Registration does not create a gamepad input source.
 
@@ -35,6 +38,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs` — slicing with full, mirrored and partial texture coordinates.
 - `tests/texture_rotation_state.rs` — rect, size and coordinates after `SetRotation`.
+- `tests/texture_wrap_modes.rs` — wrap modes after `SetTexture` and `SetAtlas`.
 - `tests/texture_slice_state.rs` — slice getters after `SetTexCoord` and `SetAtlas`, and the coordinate range error.
 - `src/iced_app/issue52_render_tests.rs` — colour, image-gradient, slice-corner, tiled-edge/centre, changed-source-dimension and clear-slice headless PNG cases.
 - `src/render/headless_colour_tests.rs` — solid, image, half-alpha and additive GPU readback.
@@ -50,6 +54,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 
 - No invented gamepad input dispatch. No simulator button-event source is established.
 - INFERRED: pinned docs do not define behavior for invalid/negative margins or a source/destination with no positive center. The simulator leaves these cases on the normal texture-rendering path; native behavior remains a decomp question.
+- The filter argument, the black and white border of the CLAMPTO modes, and `resetTexCoords` of `SetAtlas` have no effect. XML `hWrapMode` and `vWrapMode` REPEAT still set the tile flags.
 - `SetRotation` on a MaskTexture or a FontString does not change pixels. The animation `Rotation` stores its angle only.
 - UNKNOWN: native edge sampling of sliced textures. Invalid slice modes and status-bar fills combined with manual slicing remain unmodeled. Atlas metadata uses its logical entry dimensions; native parity for uncommon atlas/margin combinations and UI-scale behavior is unverified.
 - No vendor changes or performance-driven changes to Blizzard Lua.

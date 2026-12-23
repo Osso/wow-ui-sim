@@ -305,6 +305,8 @@ pub struct FrameCold {
     pub disabled_draw_layers: BTreeSet<DrawLayer>,
     /// Tile texture horizontally.
     pub horiz_tile: bool,
+    /// Horizontal and vertical wrap modes for UVs outside 0..1.
+    pub wrap_modes: [super::WrapMode; 2],
     /// Tile texture vertically.
     pub vert_tile: bool,
     /// Texture coordinates (left, right, top, bottom) — final UV coords used for rendering.
