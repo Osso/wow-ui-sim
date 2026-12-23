@@ -15,7 +15,31 @@ if strchar == nil and string ~= nil then strchar = string.char end
 if strbyte == nil and string ~= nil then strbyte = string.byte end
 if strrep == nil and string ~= nil then strrep = string.rep end
 if strrev == nil and string ~= nil then strrev = string.reverse end
-if mod == nil and math ~= nil then mod = math.fmod end
+-- Lua 4 math globals: angles are in degrees. Later clients define them in
+-- Blizzard_SharedXMLBase/Compat.lua; 3.x has them natively (INFERRED: its UI
+-- calls `sin(elapsed*360)` and puts all of them in RestrictedEnvironment.lua).
+abs = abs or math.abs
+acos = acos or function(x) return math.deg(math.acos(x)) end
+asin = asin or function(x) return math.deg(math.asin(x)) end
+atan = atan or function(x) return math.deg(math.atan(x)) end
+atan2 = atan2 or function(y, x) return math.deg(math.atan2(y, x)) end
+ceil = ceil or math.ceil
+cos = cos or function(x) return math.cos(math.rad(x)) end
+deg = deg or math.deg
+exp = exp or math.exp
+floor = floor or math.floor
+frexp = frexp or math.frexp
+ldexp = ldexp or math.ldexp
+log = log or math.log
+log10 = log10 or math.log10
+max = max or math.max
+min = min or math.min
+mod = mod or math.fmod
+rad = rad or math.rad
+random = random or math.random
+sin = sin or function(x) return math.sin(math.rad(x)) end
+sqrt = sqrt or math.sqrt
+tan = tan or function(x) return math.tan(math.rad(x)) end
 if rawget(_G, "PI") == nil then PI = math.pi end
 
 -- strjoin and strsplit are registered from Rust (utility_system_spell).

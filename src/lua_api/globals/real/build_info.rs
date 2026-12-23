@@ -107,4 +107,19 @@ mod tests {
         let test_build: bool = env.eval("return IsTestBuild()").unwrap();
         assert_eq!(test_build, ACTIVE == ClientProfile::Ptr);
     }
+
+    /// Every client has the degree-based math globals: Wrath natively, the
+    /// others through Blizzard_SharedXMLBase/Compat.lua after it loads.
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn wrath_math_globals_use_degrees() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let values: String = env
+            .eval(
+                "return string.format('%.3f %.3f %.3f %.0f %.0f %.0f %.0f', \
+                 sin(30), cos(60), tan(45), asin(1), acos(0), atan(1), atan2(1, 0))",
+            )
+            .unwrap();
+        assert_eq!(values, "0.500 0.500 1.000 90 90 45 90");
+    }
 }
