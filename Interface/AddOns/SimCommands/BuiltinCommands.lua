@@ -1,16 +1,23 @@
 -- Built-in commands for the SimCommands palette.
 
+local MAILBOX_APIS = { "C_Engraving.GetEngravingModeEnabled", "GetBackpackCurrencyInfo" }
+local BANK_APIS = { "BankButtonIDToInvSlotID" }
+local GUILD_BANK_APIS = {
+    "GetGuildBankMoney", "GetGuildBankWithdrawMoney", "GetGuildTabardFileNames", "QueryGuildBankTab",
+}
+local QUEST_GOSSIP_APIS = { "C_GossipInfo.GetNumAvailableQuests" }
+
 SimCommands:Register("Open Mailbox", "Open simulated mailbox interaction", function()
     A_Admin.OpenMailbox()
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_CLASSIC = MAILBOX_APIS })
 
 SimCommands:Register("Open Bank", "Fire BANKFRAME_OPENED event", function()
     FireEvent("BANKFRAME_OPENED")
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_CLASSIC = BANK_APIS, WOW_PROJECT_WRATH_CLASSIC = BANK_APIS })
 
 SimCommands:Register("Open Merchant", "Fire MERCHANT_SHOW event", function()
     FireEvent("MERCHANT_SHOW")
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_WRATH_CLASSIC = { "CanMerchantRepair" } })
 
 SimCommands:Register("Talk to Quest NPC", "Open old single-quest gossip dialog", function()
     if A_Admin and A_Admin.OpenQuestNpc then
@@ -18,7 +25,7 @@ SimCommands:Register("Talk to Quest NPC", "Open old single-quest gossip dialog",
     else
         print("[SimCommands] Quest NPC admin API unavailable.")
     end
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_CLASSIC = QUEST_GOSSIP_APIS, WOW_PROJECT_MISTS_CLASSIC = QUEST_GOSSIP_APIS })
 
 SimCommands:Register("Talk to Multi-Quest NPC", "Open quest gossip with completed, incomplete, and reward quests", function()
     if A_Admin and A_Admin.OpenMultiQuestNpc then
@@ -26,11 +33,11 @@ SimCommands:Register("Talk to Multi-Quest NPC", "Open quest gossip with complete
     else
         print("[SimCommands] Multi-quest NPC admin API unavailable.")
     end
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_MISTS_CLASSIC = { "GetQuestBackgroundMaterial" } })
 
 SimCommands:Register("Open Guild Bank", "Fire GUILDBANKFRAME_OPENED event", function()
     FireEvent("GUILDBANKFRAME_OPENED")
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_WRATH_CLASSIC = GUILD_BANK_APIS })
 
 local function ResolveProfessionSkillLineID(professionEnumID, fallbackSkillLineID)
     if C_TradeSkillUI and C_TradeSkillUI.GetProfessionSkillLineID and professionEnumID then
@@ -66,7 +73,7 @@ local BLACKSMITHING_PROFESSION_ENUM_ID = (Enum and Enum.Profession and Enum.Prof
 
 SimCommands:Register("Open Blacksmithing", "Open the Blacksmithing profession panel", function()
     OpenProfessionPanel("Blacksmithing", BLACKSMITHING_PROFESSION_ENUM_ID, 164)
-end, "UI Panels")
+end, "UI Panels", { WOW_PROJECT_CLASSIC = { "GetTradeSkillSelectionIndex" } })
 
 SimCommands:Register("Add Gold", "Add gold to player (enter amount in gold)", function()
     SimCommands:Prompt("Enter gold amount:", function(text)
