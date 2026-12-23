@@ -186,11 +186,7 @@ pub(crate) fn seeded_event_indices() -> HashMap<i32, CalendarEventIndexInfo> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_modeled_calendar_surface(state)?;
     }
     register_calendar_day_event_queries(state)

@@ -84,7 +84,9 @@ fn read_day_event_selectors(state: &LuaState) -> LuaResult<[f64; 3]> {
     let names = ["monthOffset", "monthDay", "index"];
     // INFERRED (R88h237): stock Retail links supply all three fields as decimal
     // strings. Do not relax the existing strict form for mixed inputs or counts.
-    if ACTIVE == ClientProfile::Retail && values.iter().all(|value| matches!(value, Val::Str(_))) {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
+        && values.iter().all(|value| matches!(value, Val::Str(_)))
+    {
         return parse_link_selectors(state, values, names);
     }
     validate_numbers(values, "GetDayEvent", names)
