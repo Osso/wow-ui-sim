@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
+use crate::client_profile::{DEFAULT_MAX_PLAYER_LEVEL, capped_character_level};
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
@@ -334,11 +334,7 @@ impl Default for MovementSpeeds {
 
 /// Level of the seeded paladin: 70, or the level cap of a client that ends below
 /// it (Era and Anniversary, 60).
-const SEEDED_PLAYER_LEVEL: i32 = if DEFAULT_MAX_PLAYER_LEVEL < 70 {
-    DEFAULT_MAX_PLAYER_LEVEL
-} else {
-    70
-};
+const SEEDED_PLAYER_LEVEL: i32 = capped_character_level(70);
 
 /// Player character state: identity, combat, power, health, buffs, spec.
 ///

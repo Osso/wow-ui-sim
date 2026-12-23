@@ -107,6 +107,15 @@ pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
     ClientProfile::Era | ClientProfile::Anniversary => 60,
 };
 
+/// Character level of a seeded row, lowered to the cap of the active client.
+pub(crate) const fn capped_character_level(level: i32) -> i32 {
+    if level > DEFAULT_MAX_PLAYER_LEVEL {
+        DEFAULT_MAX_PLAYER_LEVEL
+    } else {
+        level
+    }
+}
+
 /// Pinned Classic FrameXMLBase caps; Retail and PTR also supply the last two expansion caps.
 pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
     (0, 60),

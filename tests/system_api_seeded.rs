@@ -253,7 +253,7 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
         if not info.connected then
             return "friend_should_be_online"
         end
-        if info.level ~= 70 then
+        if info.level ~= math.min(70, GetMaxPlayerLevel()) then
             return "level=" .. tostring(info.level)
         end
         if info.className ~= "Paladin" then

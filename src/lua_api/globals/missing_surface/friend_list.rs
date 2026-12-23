@@ -8,6 +8,7 @@ use super::ensure_namespace;
 use crate::c_api::c_friend_list::{
     build_friend_info_table, friends_in_display_order, show_friends,
 };
+use crate::client_profile::capped_character_level;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_api::state::SocialFriend;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -30,7 +31,7 @@ struct FriendListRow {
 const FRIEND_LIST_ROWS: &[FriendListRow] = &[
     FriendListRow {
         name: "Alyth",
-        level: 80,
+        level: capped_character_level(80),
         area: "Stormwind City",
         class_name: "Paladin",
         class_id: 2,
@@ -41,7 +42,7 @@ const FRIEND_LIST_ROWS: &[FriendListRow] = &[
     },
     FriendListRow {
         name: "Brennor",
-        level: 80,
+        level: capped_character_level(80),
         area: "Duskwood",
         class_name: "Warrior",
         class_id: 1,

@@ -22,7 +22,7 @@ fn friend_list_get_who_info_returns_seeded_who_rows() {
             if info.fullName ~= "Alyth" then
                 return "expected_seeded_full_name"
             end
-            if info.level ~= 80 then
+            if info.level ~= math.min(80, GetMaxPlayerLevel()) then
                 return "expected_seeded_level"
             end
             if info.classStr ~= "Paladin" or info.filename ~= "PALADIN" then
