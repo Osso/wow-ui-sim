@@ -1221,6 +1221,13 @@ pub struct SimState {
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
+    /// Count per anchor key expression whose target did not exist when the
+    /// anchor was set, so it waits for a late lookup. Native drops such an
+    /// anchor; a client profile must show none before the drop rule lands.
+    pub deferred_anchor_keys: std::collections::BTreeMap<String, u32>,
+    /// Count per template `relativeKey` with a missing target that anchored
+    /// to the parent instead.
+    pub anchor_parent_fallbacks: std::collections::BTreeMap<String, u32>,
     /// INFERRED: configured error origin height for this Lua environment.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) error_callstack_height: Option<f64>,

@@ -736,6 +736,9 @@ fn apply_set_point(
     id: u64,
     request: SetPointRequest,
 ) -> LuaResult<u32> {
+    if let Some(key) = request.pending_key.as_ref() {
+        *sim.deferred_anchor_keys.entry(key.clone()).or_default() += 1;
+    }
     let modern = crate::client_profile::ACTIVE.uses_wowless_pass_geometry();
     if !modern {
         reindex_legacy_point_dependency(sim, id, &request);

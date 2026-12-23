@@ -7,7 +7,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-use crate::lua_api::methods::val_to_string;
+use crate::lua_api::methods::{registry_get, val_to_string};
 
 use super::register_if_missing;
 use super::secret_values::{mark_secret_value, table_is_secret, value_is_secret_shallow};
@@ -87,6 +87,7 @@ pub(super) fn issecurevariable_override(state: &mut LuaState) -> LuaResult<u32> 
     };
 
     let taint = slot_taint_for_key(state, table_ref, key_val)
+        .or_else(|| named_view_slot_taint_for_key(state, table_ref, key_val))
         .or_else(|| global_shadow_slot_taint_for_key(state, table_ref, key_val));
     Ok(push_variable_security(state, taint))
 }
@@ -127,6 +128,31 @@ fn slot_taint_for_key(
         }
         _ => None,
     }
+}
+
+/// The frame behind a named forbidden view. The view stores into the frame, so
+/// the frame's table holds the field tags.
+pub(crate) fn named_view_target(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<Table>,
+) -> Option<rilua::vm::gc::arena::GcRef<Table>> {
+    let Val::Table(views_ref) = registry_get(state, "__wow_named_forbidden_views") else {
+        return None;
+    };
+    let views = state.gc.tables.get(views_ref)?;
+    match views.get(Val::Table(table_ref), &state.gc.string_arena) {
+        Val::Table(target) => Some(target),
+        _ => None,
+    }
+}
+
+fn named_view_slot_taint_for_key(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<Table>,
+    key_val: Val,
+) -> Option<String> {
+    let target = named_view_target(state, table_ref)?;
+    slot_taint_for_key(state, target, key_val)
 }
 
 fn global_shadow_slot_taint_for_key(

@@ -350,11 +350,7 @@ impl FrameXml {
         mut visit: impl FnMut(&FrameXml, &'static str) -> Result<(), E>,
     ) -> Result<(), E> {
         for child in &self.children {
-            if let FrameChildElement::Frames(frames) = child {
-                visit_frames_section(frames, &mut visit)?;
-            } else if let Some((frame, tag)) = standalone_frame_child_tag(child) {
-                visit(frame, tag)?;
-            }
+            child.try_for_each_frame(&mut visit)?;
         }
         Ok(())
     }
@@ -599,6 +595,20 @@ fn standalone_frame_child_tag(child: &FrameChildElement) -> Option<(&FrameXml, &
 }
 
 impl FrameChildElement {
+    /// Visit the frames that this one section declares: the content of a
+    /// `<Frames>` section, or a frame element written without the wrapper.
+    pub fn try_for_each_frame<E>(
+        &self,
+        visit: &mut impl FnMut(&FrameXml, &'static str) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if let FrameChildElement::Frames(frames) = self {
+            visit_frames_section(frames, visit)?;
+        } else if let Some((frame, tag)) = standalone_frame_child_tag(self) {
+            visit(frame, tag)?;
+        }
+        Ok(())
+    }
+
     pub fn standalone_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
         standalone_frame_child_tag!(self)
     }

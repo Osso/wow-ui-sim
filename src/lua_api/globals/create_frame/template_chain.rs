@@ -71,8 +71,11 @@ pub(crate) fn apply_child_object_template(
 ) -> LuaResult<()> {
     let chain = crate::xml::get_template_chain(name);
     for entry in chain.iter() {
-        apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
-        apply_template_key_values(state, child_id, entry.frame.all_key_values());
+        with_template_source(state, entry, |state| {
+            apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
+            apply_template_key_values(state, child_id, entry.frame.all_key_values());
+            Ok(())
+        })?;
     }
     Ok(())
 }
@@ -153,9 +156,11 @@ fn apply_runtime_template_chain_impl(
     apply_template_parent_links(state, frame_id, &chain)?;
     apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
-    apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
+    // Button textures, animations and bar textures follow all entries, and
+    // the key repair needs the regions of every entry.
+    apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     apply_options_hidden(state, frame_id, overrides)?;
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
@@ -195,7 +200,7 @@ fn apply_options_hidden(
     }
 }
 
-/// Apply the layout properties and child frames of each template node before the
+/// Apply the layout, regions and child frames of each template node before the
 /// next node, as the native client does.
 fn apply_template_nodes(
     state: &mut LuaState,
@@ -208,6 +213,11 @@ fn apply_template_nodes(
     let anchor_node = chain
         .iter()
         .rposition(|entry| entry.frame.anchors().is_some());
+    // One ButtonText region, made with the first entry that declares one, so
+    // that the regions of later entries can anchor to it.
+    let text_entry = chain
+        .iter()
+        .position(|entry| entry.frame.button_text().is_some());
     for (index, entry) in chain.iter().enumerate() {
         runtime::apply_template_node_layout(
             state,
@@ -217,28 +227,50 @@ fn apply_template_nodes(
             frame_name,
             anchor_node == Some(index),
         )?;
-        with_template_source(state, entry, |state| {
-            create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)
+        // Taken before the regions: a slot draws below the regions of its own
+        // entry and above those of earlier entries.
+        let slot_order = crate::widget::next_region_order();
+        let source = template_source(state, entry)?;
+        with_source(state, source.as_deref(), |state| {
+            let layer_source = Some(source.as_deref());
+            create_template_node(
+                state,
+                state_rc,
+                frame_id,
+                frame_name,
+                &entry.frame,
+                layer_source,
+            )?;
+            runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame, slot_order)
         })?;
+        if text_entry == Some(index) {
+            runtime::create_chain_button_text(state, frame_id, frame_name, chain)?;
+        }
     }
     Ok(())
 }
 
-fn create_template_node_children(
+fn create_template_node(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame_name: &str,
     node: &crate::xml::FrameXml,
+    layer_source: Option<Option<&str>>,
 ) -> LuaResult<()> {
+    let lookup_name = frame_lookup_name(state, frame_id);
+    let node_frame = runtime::NodeFrame {
+        id: frame_id,
+        lookup_name: &lookup_name,
+        subst_parent: frame_name,
+    };
     let mut deferred_on_loads = Vec::new();
-    runtime::create_template_child_frames(
+    runtime::create_template_node_content(
         state,
         state_rc,
-        frame_id,
-        frame_name,
-        frame_name,
+        node_frame,
         node,
+        layer_source,
         &mut deferred_on_loads,
     )?;
     fire_deferred_child_on_loads(state, &deferred_on_loads)
@@ -276,15 +308,32 @@ fn apply_runtime_template_loader_effects(
 // Chain application
 // ---------------------------------------------------------------------------
 
+/// The innermost template with a parentKey declares it under its own source.
+fn declare_template_parent_key(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+) -> LuaResult<()> {
+    let declared = chain.iter().rev().find_map(|entry| {
+        let parent_key = entry.frame.parent_key.as_deref()?;
+        Some((entry, parent_key))
+    });
+    let Some((entry, parent_key)) = declared else {
+        return Ok(());
+    };
+    with_template_source(state, entry, |state| {
+        crate::lua_api::globals::template::declare_parent_key(
+            state, parent_id, parent_key, frame_id,
+        )
+    })
+}
+
 fn apply_template_parent_links(
     state: &mut LuaState,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
-    let template_parent_key = chain
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.parent_key.as_deref());
     let template_parent_array = chain
         .iter()
         .rev()
@@ -295,11 +344,7 @@ fn apply_template_parent_links(
     let Some(parent_id) = parent_id else {
         return Ok(());
     };
-    if let Some(parent_key) = template_parent_key {
-        crate::lua_api::globals::template::assign_parent_key(
-            state, parent_id, parent_key, frame_id,
-        )?;
-    }
+    declare_template_parent_key(state, parent_id, frame_id, chain)?;
     if let Some(parent_array) = template_parent_array {
         append_parent_array_entry(state, parent_id, parent_array, frame_id);
     }
@@ -337,7 +382,6 @@ fn apply_template_entry_data(
     frame_id: u64,
     entry: &crate::xml::TemplateEntry,
 ) -> LuaResult<()> {
-    runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)?;
     apply_template_partition_marker(state, frame_id, &entry.frame);
     apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
     let previous_local_source = install_template_local_source(state, entry.local_source);

@@ -227,6 +227,17 @@ Removed/stale paths that older docs may mention:
 
 A Lua closure takes the source that is current when it is created, and addon XML loads under the addon name. Simulator code that creates closures or default values on demand (forbidden views, missing `ERR_*`, `*_COLOR`, `Constants.*`) does it through the private secure call (`env_init/bootstrap.rs::with_secure_call`).
 
+## Table field tags
+
+The tag of a slot is set at the store; values carry none. Contract and known gaps: [table field taint](../../specs/table-field-taint.md).
+
+- VM store (`SetTable`, `SetGlobal`): the taint of the current call frame.
+- `rawset` and native stores (`rilua::api::taint_stored_slot`): the innermost taint of the stack.
+- A store without taint clears an old tag, only when the whole stack is secure.
+- `env_init/frames.rs::frame_newindex` uses `taint_newindex_store`: the taint of the frame that assigned.
+- Generated XML chunks get the closure stamp of the load source (`loader_env.rs::stamp_load_source`); Rust loader parentKeys use `declare_parent_key`.
+- Simulator code that writes a Blizzard field on demand does it through `securecall`, so it does not take an addon's source.
+
 ## See Also
 
 - [[lua-api]] — Lua-facing compatibility surfaces and modeled boundaries

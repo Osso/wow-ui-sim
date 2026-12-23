@@ -20,6 +20,16 @@ use std::rc::Rc;
 
 use super::state::SimState;
 
+/// A generated chunk does the work of the client's native loader, so its stores
+/// take the source of the load.
+fn stamp_load_source(state: &mut LuaState, chunk: &Function) -> Result<()> {
+    let Some(source) = rilua::api::stack_taint_origin(state).map(str::to_owned) else {
+        return Ok(());
+    };
+    crate::lua_api::taint::stamp_addon_taint_state(state, chunk, &source)
+        .map_err(|error| crate::Error::Other(error.to_string()))
+}
+
 pub(crate) enum GeneratedChunkArg {
     String(String),
     Number(f64),
@@ -159,6 +169,7 @@ impl<'a> LoaderEnv<'a> {
             if use_loading_environment {
                 self.apply_generated_chunk_environment(state, &func)?;
             }
+            stamp_load_source(state, &func)?;
             crate::lua_api::script_helpers::call_void_function_state(
                 state,
                 Val::Function(func.gc_ref()),
@@ -185,6 +196,7 @@ impl<'a> LoaderEnv<'a> {
             let source = format!("{locals}{code}");
             let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
+            stamp_load_source(state, &func)?;
             let values = Self::generated_values(state, args, evaluate)?;
             call_function_state_multi(state, Val::Function(func.gc_ref()), &values)
                 .map_err(|error| crate::Error::Other(error.to_string()))

@@ -423,7 +423,7 @@ fn copy_secure_mixin_entries_into_frame(
         .into_iter()
         .map(|(key, value)| (key, secure_mixin_applied_value(state, source, key, value)))
         .collect();
-    write_frame_entries(state, frame_ref, array_values, hash_entries);
+    write_frame_entries(state, frame_ref, source_ref, array_values, hash_entries);
 }
 
 fn secure_mixin_applied_value(state: &mut LuaState, source: Val, key: Val, value: Val) -> Val {
@@ -543,24 +543,36 @@ fn copy_table_entries_into_frame(
         .map(|table| table.array_slice().to_vec())
         .unwrap_or_default();
     let hash_entries = collect_filtered_hash_entries(state, source_ref);
-    write_frame_entries(state, frame_ref, array_values, hash_entries);
+    write_frame_entries(state, frame_ref, source_ref, array_values, hash_entries);
 }
 
+/// The store of an XML `mixin=`: as the client's Mixin, each field takes the
+/// tag of the running source, and a tagged source field spreads its tag.
 fn write_frame_entries(
     state: &mut LuaState,
     frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
     array_values: Vec<Val>,
     hash_entries: Vec<(Val, Val)>,
 ) {
-    if let Some(fields_table) = state.gc.tables.get_mut(frame_ref) {
-        for (index, value) in array_values.into_iter().enumerate() {
-            let _ =
-                fields_table.raw_set(Val::Num((index + 1) as f64), value, &state.gc.string_arena);
+    let array_entries = array_values
+        .into_iter()
+        .enumerate()
+        .map(|(index, value)| (Val::Num((index + 1) as f64), value));
+    // This runs in the caller's frame, not in a Mixin call of its own: a tag
+    // read from a field must end with the loop.
+    let own_taint = state
+        .call_stack
+        .get(state.ci)
+        .and_then(|call| call.taint.clone());
+    for (key, value) in array_entries.chain(hash_entries) {
+        rilua::api::taint_from_slot(state, source_ref, key);
+        if let Some(table) = state.gc.tables.get_mut(frame_ref) {
+            let _ = table.raw_set(key, value, &state.gc.string_arena);
         }
-        for (key, value) in hash_entries {
-            let _ = fields_table.raw_set(key, value, &state.gc.string_arena);
-        }
+        rilua::api::taint_stored_slot(state, frame_ref, key);
     }
+    crate::lua_api::taint::set_frame_taint(state, own_taint.as_deref());
     state.gc.barrier_back(frame_ref);
 }
 
