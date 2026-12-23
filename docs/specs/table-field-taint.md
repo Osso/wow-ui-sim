@@ -7,8 +7,9 @@ The client copies the tag of the stored value into the slot. The simulator has n
 ## What it must do
 
 - [ ] A frame has no store behaviour of its own: a new field takes the tag of the same store into a plain table. VERIFIED on PTR and Mists that the frame metatable has no `__newindex`; INFERRED on Retail; INFERRED on the other clients.
-- [ ] A tainted store tags the slot, also for a new key, an overwrite, a nil write and `rawset`. VERIFIED for `rawset` on Retail, PTR, Mists and Forever. INFERRED for a literal constant such as `frame.k = 1`: whether the constant has the addon tag is UNKNOWN (request 89, Q3).
-- [ ] A store without taint clears the tag of the slot. VERIFIED on Retail, PTR, Mists and Forever for `rawset`; INFERRED on the other clients.
+- [ ] A store of a tagged value tags the slot, for a new and an existing key. VERIFIED for `rawset` on Retail, PTR, Mists and Forever.
+- [ ] A tainted store tags the slot, also for a new key, an overwrite, a nil write and `rawset`: INFERRED, the value that the writer makes has its source. For a literal constant such as `frame.k = 1` the tag of the value is UNKNOWN (request 89, Q3).
+- [ ] A store of a value without a tag clears the tag of the slot. VERIFIED for `rawset` on Retail, PTR and Mists; INFERRED on the other clients.
 - [ ] A read of a tagged slot taints the reader.
 - [ ] `Mixin` and `CreateFromMixins` write with `rawset` under the source of the caller; a tagged source field spreads its tag to the later fields. VERIFIED loop on Retail, PTR and Mists; the spread is INFERRED, as is all of this on the other clients.
 - [ ] A named forbidden view stores into its frame: `issecurevariable` gives the same answer for the view and for `GetObjectTable()`. INFERRED on Retail and PTR; UNKNOWN on Forever. Mists has one table and no `GetObjectTable` (VERIFIED).
