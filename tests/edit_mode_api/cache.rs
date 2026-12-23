@@ -660,10 +660,10 @@ fn edit_mode_set_active_layout_reads_back_each_layout() {
         .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
         .expect("read preset count");
     for index in 1..=presets + 1 {
+        env.exec(&format!("C_EditMode.SetActiveLayout({index})"))
+            .expect("select the layout");
         let active: i32 = env
-            .eval(&format!(
-                "C_EditMode.SetActiveLayout({index}) return C_EditMode.GetLayouts().activeLayout"
-            ))
+            .eval("return C_EditMode.GetLayouts().activeLayout")
             .expect("read back the active layout");
         let expected = if is_forever() && index == 3 { 1 } else { index };
         assert_eq!(active, expected);
@@ -739,6 +739,99 @@ fn edit_mode_deleted_layout_clears_and_shifts_in_range_slots() {
 }
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+/// Records `active:layouts:reconcile` for each published layout event.
+fn record_layout_events(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        LayoutEvents = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('EDIT_MODE_LAYOUTS_UPDATED')
+        listener:SetScript('OnEvent', function(_, _, info, reconcile)
+            assert(info.activeLayout == C_EditMode.GetLayouts().activeLayout)
+            table.insert(LayoutEvents,
+                info.activeLayout .. ':' .. #info.layouts .. ':' .. tostring(reconcile))
+        end)
+        "#,
+    )
+    .expect("record layout events");
+}
+
+/// Runs `code` and returns the events published before it returned.
+fn layout_events_during(env: &WowLuaEnv, code: &str) -> String {
+    env.exec(&format!("table.wipe(LayoutEvents); {code}"))
+        .expect("run Edit Mode call");
+    env.eval("return table.concat(LayoutEvents, ' ')")
+        .expect("read layout events")
+}
+
+#[test]
+fn edit_mode_set_active_layout_publishes_before_it_returns() {
+    // VERIFIED (items 56a, b, d).
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    save_one_layout(&env);
+    record_layout_events(&env);
+    let closed = layout_events_during(&env, "C_EditMode.SetActiveLayout(2)");
+    assert_eq!(closed, "", "no event before world entry");
+    env.state().borrow_mut().in_world = true;
+    for (index, expected) in [
+        (1, "1:1:false"),
+        (1, "1:1:false"),
+        (2, "2:1:false"),
+        (0, "2:1:false"),
+        (99, "2:1:false"),
+    ] {
+        let events = layout_events_during(&env, &format!("C_EditMode.SetActiveLayout({index})"));
+        assert_eq!(events, expected, "index {index}");
+    }
+    let rejected = layout_events_during(
+        &env,
+        "for _, index in ipairs({ -1, 2 ^ 32, math.huge }) do \
+         assert(not pcall(C_EditMode.SetActiveLayout, index)) end",
+    );
+    assert_eq!(rejected, "", "argument errors publish nothing");
+}
+
+#[test]
+fn edit_mode_set_active_layout_stores_the_layout_before_world_entry() {
+    // VERIFIED (item 56a): a closed gate stops only the event.
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    let active: i32 = env
+        .eval("C_EditMode.SetActiveLayout(2); return C_EditMode.GetLayouts().activeLayout")
+        .expect("read the stored layout");
+    assert_eq!(active, 2);
+}
+
+#[test]
+fn edit_mode_layout_changes_publish_one_event_each() {
+    // VERIFIED (items 56e, f).
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.state().borrow_mut().in_world = true;
+    record_layout_events(&env);
+    let silent = layout_events_during(
+        &env,
+        "C_EditMode.SaveLayouts({ layouts = { { layoutName = 'A', \
+         layoutType = Enum.EditModeLayoutType.Account, systems = {} } } }) A_Admin.SetSpec(2)",
+    );
+    assert_eq!(
+        silent, "",
+        "saving and a specialization change publish nothing"
+    );
+    let first = "Enum.EditModePresetLayoutsMeta.NumValues + 1";
+    for (call, expected) in [
+        (
+            format!("C_EditMode.OnLayoutAdded({first}, false, false)"),
+            "1:1:false",
+        ),
+        (
+            format!("C_EditMode.OnLayoutAdded({first}, false, true)"),
+            "1:1:true",
+        ),
+        (format!("C_EditMode.OnLayoutDeleted({first})"), "1:1:false"),
+    ] {
+        assert_eq!(layout_events_during(&env, &call), expected, "{call}");
+    }
+}
+
 fn save_named_layouts(env: &WowLuaEnv, names: &[&str], active: i32) {
     let rows = names
         .iter()
@@ -1235,8 +1328,10 @@ fn edit_mode_forever_first_saved_slot_checks_the_row_style() {
         .expect("read a gamepad row without the gamepad interface");
     assert_eq!(active, 1);
     select_gamepad_interface(&env);
+    env.exec("C_EditMode.SetActiveLayout(4)")
+        .expect("select the gamepad row");
     let active: i32 = env
-        .eval("C_EditMode.SetActiveLayout(4) return C_EditMode.GetLayouts().activeLayout")
+        .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read the first saved layout");
     assert_eq!(active, 4);
 }

@@ -4,7 +4,7 @@ Current Retail/PTR startup must preserve the active-layout index supplied by the
 
 ## What it must do
 
-- [x] Retail Save accepts the original combined layout table without storing its preset entries as custom layouts. `OnLayoutAdded` activates the added combined-list index only if the original manager requests activation; a pending different selection stays active. A local `EDIT_MODE_LAYOUTS_UPDATED` publishes the custom list and the active index to the unchanged manager. The event's simulator timing and reconcile flag are INFERRED (R88h154). See `EditModeManagerDocumentation.lua:79–109,135–146` and `EditModeManagerConstantsDocumentation.lua:490`.
+- [x] Retail Save accepts the original combined layout table without storing its preset entries as custom layouts. `OnLayoutAdded` activates the added combined-list index only if the original manager requests activation; a pending different selection stays active. A local `EDIT_MODE_LAYOUTS_UPDATED` publishes the custom list and the active index to the unchanged manager. The event is synchronous and its reconcile flag is set for imported layouts (VERIFIED item 56e). See `EditModeManagerDocumentation.lua:79–109,135–146` and `EditModeManagerConstantsDocumentation.lua:490`.
 - [ ] Camelot uses the same Save and activation contract through its original dropdown. `EditModeManagerDocumentation.lua:88` declares `OnLayoutAdded`; `EditModeManagerConstantsDocumentation.lua:518` declares the preset layout type. `tests/forever_visible_ui_9.rs::original_edit_mode_save_activates_two_layouts` supplies two custom layouts.
 - The original Retail dropdown regression test is `tests/retail_visible_ui_9.rs::original_edit_mode_save_activates_each_new_layout`.
 

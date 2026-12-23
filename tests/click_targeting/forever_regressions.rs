@@ -87,7 +87,8 @@ fn blizzard_target_player_aura_updates_keep_count_region() {
                 local button
                 for i = 1, container:GetNumChildren() do
                     local child = select(i, container:GetChildren())
-                    if child and child:GetObjectType() == 'AuraButton' then
+                    -- AuraButton is an XML intrinsic, so its object type is Button.
+                    if child and child:GetObjectType() == 'Button' then
                         button = child
                         break
                     end
