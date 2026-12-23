@@ -1,5 +1,5 @@
 //! Explicit host endgame-edit policy, without invented native eligibility thresholds.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -50,7 +50,7 @@ fn register_listing_requirements(
     ] {
         table_set_rust_fn_static(state, ns, name, method)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, ns, "IsCurrentlyApplying", currently_applying)?;
     }
     Ok(())
@@ -65,7 +65,7 @@ pub struct ListingRequirements {
 }
 
 fn enabled() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
