@@ -95,7 +95,8 @@ fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
 }
 
 pub(super) fn close_mailbox(state: &mut LuaState) -> LuaResult<u32> {
-    super::mail_verbs::close_open_mailbox(state)?;
+    use crate::c_api::c_player_interaction_manager::{MAIL_INTERACTION, clear_interaction_type};
+    clear_interaction_type(state, MAIL_INTERACTION)?;
     Ok(0)
 }
 

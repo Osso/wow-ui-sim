@@ -289,3 +289,84 @@ fn close_mail_ends_an_open_mailbox_once_and_keeps_the_inbox() {
     assert_eq!(event_log::take(&env), [MAILBOX_CLOSE_EVENT]);
     assert_eq!(env.state().borrow().player.inbox.len(), 2);
 }
+
+/// Attach two items to a letter. The close event records if the letter still has them.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const OPEN_LETTER_WITH_ITEMS: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 117, 2)
+    A_Admin.OpenMailbox()
+    C_Container.PickupContainerItem(0, 1)
+    ClickSendMailItemButton(1)
+    SetSendMailMoney(50)
+    assert(HasSendMailItem(1))
+    closes = {}
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+    frame:SetScript("OnEvent", function()
+        closes[#closes + 1] = HasSendMailItem(1)
+        CloseMail()
+    end)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CLEAR_MAIL_INTERACTION: &str =
+    "C_PlayerInteractionManager.ClearInteraction(Enum.PlayerInteractionType.MailInfo)";
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_letter_is_empty_after_one_close(env: &WowLuaEnv) {
+    env.exec("assert(#closes == 1 and closes[1] == false)")
+        .unwrap();
+    let state = env.state().borrow();
+    assert!(state.player.send_mail_items.iter().all(Option::is_none));
+    assert_eq!(state.player.send_mail_money, 0);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn each_mailbox_close_unlocks_the_letter_items() {
+    for close in [CLEAR_MAIL_INTERACTION, "CloseMail()"] {
+        let env = env();
+        env.exec(OPEN_LETTER_WITH_ITEMS).unwrap();
+        env.exec("assert(C_Container.GetContainerItemInfo(0, 1).isLocked)")
+            .unwrap();
+        env.exec(close).unwrap();
+        assert_letter_is_empty_after_one_close(&env);
+        env.exec(
+            "local item = C_Container.GetContainerItemInfo(0, 1)
+             assert(item.itemID == 117 and item.stackCount == 2 and not item.isLocked)",
+        )
+        .unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn each_mailbox_close_returns_the_letter_items() {
+    for close in [CLEAR_MAIL_INTERACTION, "CloseMail()"] {
+        let env = env();
+        env.exec(OPEN_LETTER_WITH_ITEMS).unwrap();
+        env.exec("assert(C_Item.GetItemCount(117) == 0)").unwrap();
+        env.exec(close).unwrap();
+        assert_letter_is_empty_after_one_close(&env);
+        env.exec("assert(C_Item.GetItemCount(117) == 2)").unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn each_mailbox_close_cancels_open_all_once() {
+    for close in [CLEAR_MAIL_INTERACTION, "CloseMail()"] {
+        let env = env();
+        env.exec("A_Admin.OpenMailbox() C_Mail.SetOpeningAll(true)")
+            .unwrap();
+        event_log::install(&env);
+        env.exec(close).unwrap();
+        env.exec("CloseMail()").unwrap();
+        assert_eq!(
+            event_log::take(&env),
+            ["MAIL_OPEN_ALL_CANCELED", MAILBOX_CLOSE_EVENT]
+        );
+        assert!(!env.state().borrow().player.opening_all_mail);
+    }
+}

@@ -175,6 +175,9 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
         .active_player_interactions
         .remove(&interaction_type);
     if was_active {
+        if interaction_type == MAIL_INTERACTION {
+            crate::lua_api::globals::mail_verbs::cancel_mail_work(state)?;
+        }
         if let Some(event) = close_event_for_interaction(interaction_type) {
             fire_named_event_state(state, event, &[]);
         }

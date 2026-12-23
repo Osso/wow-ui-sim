@@ -502,28 +502,22 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `CloseMail()` does nothing without an open mailbox. VERIFIED for Retail, Forever, PTR and
 /// Mists; INFERRED for Wrath, Era and Anniversary.
+/// INFERRED: the vendor `OnHide` calls `CloseMail` from the close event and gets no second event.
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
-    close_open_mailbox(state)?;
+    use crate::c_api::c_player_interaction_manager::{MAIL_INTERACTION, clear_interaction_type};
+    clear_interaction_type(state, MAIL_INTERACTION)?;
     Ok(0)
 }
 
-/// End the mailbox interaction: return the draft, stop Open All, then send the close event.
-/// INFERRED: the vendor `OnHide` calls `CloseMail` from that event and gets no second event.
-pub(super) fn close_open_mailbox(state: &mut LuaState) -> LuaResult<()> {
-    use crate::c_api::c_player_interaction_manager::{MAIL_INTERACTION, clear_interaction_type};
-    let open = borrow_state(state)?
-        .active_player_interactions
-        .contains(&MAIL_INTERACTION);
-    if !open {
-        return Ok(());
-    }
+/// Return the draft and stop Open All. Each close of the mailbox does this before its event.
+pub(crate) fn cancel_mail_work(state: &mut LuaState) -> LuaResult<()> {
     if retail_draft_uses_selection_locks() {
         clear_send_mail(state)?;
     } else if ACTIVE == ClientProfile::WowForever {
         cancel_forever_draft(state)?;
         cancel_forever_open_all(state)?;
     }
-    clear_interaction_type(state, MAIL_INTERACTION)
+    Ok(())
 }
 
 fn cancel_forever_open_all(state: &mut LuaState) -> LuaResult<()> {

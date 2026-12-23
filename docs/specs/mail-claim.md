@@ -27,6 +27,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 ## Close
 
 - [ ] `CloseMail()` does nothing without an open mailbox, also on a second call. VERIFIED: Retail, Forever, PTR and Mists. INFERRED: Wrath, Era and Anniversary.
+- [ ] `CloseMail()` and `C_PlayerInteractionManager.ClearInteraction(MailInfo)` use one close path. Before the event, Retail clears the draft and its item lock; Forever returns the draft items to the bags and cancels Open All.
 - [ ] A real close ends the `MailInfo` interaction and sends `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(17)`. INFERRED from the tabard close; the vendor `PlayerInteractionFrameManager` hides the frame from it.
 - [ ] On Wrath a real close sends `MAIL_CLOSED`. VERIFIED: `FrameXML/MailFrame.lua:30,79` is the only vendor file that listens to it. INFERRED: Retail, Forever and PTR never send it. On Mists a real close can send it (INFERRED); no vendor file reads it there, so the simulator does not send it. UNKNOWN: Era and Anniversary.
 - [ ] INFERRED: a `CloseMail()` call from the close event sends no second event.
