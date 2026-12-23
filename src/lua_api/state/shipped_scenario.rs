@@ -727,6 +727,7 @@ fn scenario_mail_attachment(item_id: u32, count: i32) -> MailAttachment {
         item_id,
         count,
         quality: item.quality.into(),
+        owned_item: None,
     }
 }
 

@@ -115,6 +115,7 @@ fn parse_mail_items(state: &mut LuaState, value: Val) -> Vec<MailAttachment> {
                 item_id,
                 count,
                 quality,
+                owned_item: None,
             })
         })
         .collect()

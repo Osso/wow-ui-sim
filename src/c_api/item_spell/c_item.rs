@@ -76,11 +76,12 @@ pub(crate) fn parse_item_id_key(state: &LuaState, value: Val) -> Option<u32> {
     parse_item_id_from_val(state, value).map(|id| id as u32)
 }
 
+/// Payload fields after the item ID: enchant, four gems, suffix, unique ID, level, ...
+pub(crate) const DEFAULT_LINK_FIELDS: [i64; 18] =
+    [0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
 pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
-    item_link_with_fields(
-        item_id,
-        &[0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    )
+    item_link_with_fields(item_id, &DEFAULT_LINK_FIELDS)
 }
 
 /// Shared item-link formatter with explicit, unnamed payload fields.
@@ -88,6 +89,14 @@ pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
 /// fields are supplied as zero, not invented level/spec/bonus values.
 pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<String> {
     let item = items::get_item(item_id)?;
+    let payload = item_link_payload(item_id, fields);
+    Some(format!(
+        "|cnIQ{}:|Hitem:{}|h[{}]|h|r",
+        item.quality, payload, item.name
+    ))
+}
+
+pub(crate) fn item_link_payload(item_id: u32, fields: &[i64]) -> String {
     let mut payload = item_id.to_string();
     for field in fields {
         payload.push(':');
@@ -95,10 +104,7 @@ pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<Stri
             payload.push_str(&field.to_string());
         }
     }
-    Some(format!(
-        "|cnIQ{}:|Hitem:{}|h[{}]|h|r",
-        item.quality, payload, item.name
-    ))
+    payload
 }
 
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
@@ -822,7 +828,8 @@ pub(crate) fn resolve_equipped_location_item(
         .map(|item| {
             let link = bag
                 .filter(|bag| bag.item_id == Some(item.item_id))
-                .and_then(|bag| bag.hyperlink.clone());
+                .and_then(|bag| bag.hyperlink.clone())
+                .or_else(|| super::attached_item_link(item));
             (item.item_id, link)
         })
         .or_else(|| bag.and_then(|bag| bag.item_id.map(|id| (id, bag.hyperlink.clone()))))

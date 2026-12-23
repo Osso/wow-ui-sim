@@ -239,7 +239,11 @@ fn buy_out(sim: &mut SimState, list: &str, row: &LegacyRow) {
     sim.auction_bids
         .retain(|bid| i64::from(bid.auction_id) != row.auction_id);
     sim.auction_index.remove(&row.auction_id);
-    mail_item(sim, "Auction won", row.item_id as u32, row.quantity);
+    mail_item(
+        sim,
+        "Auction won",
+        auction_attachment(row.item_id as u32, row.quantity),
+    );
 }
 
 fn record_bid(sim: &mut SimState, row: &LegacyRow, amount: i64) {
@@ -267,15 +271,18 @@ fn record_bid(sim: &mut SimState, row: &LegacyRow, amount: i64) {
     }
 }
 
-fn mail_item(sim: &mut SimState, subject: &str, item_id: u32, count: i32) {
-    let id = sim.player.next_mail_id;
-    sim.player.next_mail_id = id.saturating_add(1);
-    let quality = items::get_item(item_id).map_or(0, |item| i32::from(item.quality));
-    let attachment = MailAttachment {
+fn auction_attachment(item_id: u32, count: i32) -> MailAttachment {
+    MailAttachment {
         item_id,
         count,
-        quality,
-    };
+        quality: items::get_item(item_id).map_or(0, |item| i32::from(item.quality)),
+        owned_item: None,
+    }
+}
+
+fn mail_item(sim: &mut SimState, subject: &str, attachment: MailAttachment) {
+    let id = sim.player.next_mail_id;
+    sim.player.next_mail_id = id.saturating_add(1);
     let mail = crate::lua_api::globals::admin::build_mail(
         id,
         "Auction House".into(),
@@ -318,10 +325,12 @@ fn withdraw_listing(sim: &mut SimState, index: i64) -> bool {
     let removed = sim.auction_owned.remove(row.source);
     sim.auction_index.remove(&row.auction_id);
     let posted = sim.auction_posted_items.remove(&removed.auction_id);
-    let (item_id, count) = posted.map_or((row.item_id as u32, row.quantity), |item| {
-        (item.item_id, item.stack_count)
-    });
-    mail_item(sim, "Auction cancelled", item_id, count);
+    let mut attachment = auction_attachment(row.item_id as u32, row.quantity);
+    if let Some(item) = posted {
+        attachment = auction_attachment(item.item_id, item.stack_count);
+        attachment.owned_item = Some(item);
+    }
+    mail_item(sim, "Auction cancelled", attachment);
     true
 }
 

@@ -430,6 +430,9 @@ fn settle_priced_attachment(
 }
 
 fn bag_item_from_attachment(attachment: &MailAttachment) -> BagItem {
+    if let Some(item) = &attachment.owned_item {
+        return item.clone();
+    }
     BagItem {
         item_id: attachment.item_id,
         stack_count: attachment.count,

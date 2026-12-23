@@ -15,6 +15,7 @@ pub(crate) use c_equipment_set::{
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;
 pub(crate) mod helpers;
+mod item_attachments;
 pub mod item_child;
 mod item_classifiers;
 pub mod item_confirmations;
@@ -48,6 +49,7 @@ use rilua::vm::state::LuaState;
 
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_container::c_container_get_bag_name;
+pub(crate) use c_container::container_item_link;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use c_container::{BAG_SLOT_FLAG_EXCLUDE_JUNK_SELL, bag_slot_flag_is_set};
 pub(crate) use c_container::{
@@ -56,7 +58,7 @@ pub(crate) use c_container::{
 };
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_container::{
-    c_container_id_to_inventory_id, container_bag_item, container_item_link, container_item_look,
+    c_container_id_to_inventory_id, container_bag_item, container_item_look,
     is_container_slot_locked,
 };
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
@@ -74,6 +76,9 @@ pub(crate) use c_item::{
 };
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
+#[cfg(feature = "client-wrath")]
+pub(crate) use item_attachments::set_bag_item_gem;
+pub(crate) use item_attachments::{attached_item_link, equipped_from_bag_item};
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 

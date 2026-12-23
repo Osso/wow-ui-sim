@@ -15,7 +15,9 @@
 
 use super::missing_surface::item_link_for_id;
 use crate::c_api::classic_bag_slots;
-use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_item};
+use crate::c_api::item_spell::{
+    attached_item_link, c_item_is_consumable_item, c_item_is_equippable_item,
+};
 use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::SimState;
@@ -264,7 +266,7 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The link that a bank item, key or equipped bag carries with it.
+/// The link that a bank item, key, equipped bag, enchanted or gemmed item carries.
 fn captured_inventory_link(sim: &SimState, slot: i32, item_id: u32) -> Option<String> {
     if let Some(item) = classic_bag_slots::mirrored_item(sim, slot) {
         return item.hyperlink.clone();
@@ -273,6 +275,7 @@ fn captured_inventory_link(sim: &SimState, slot: i32, item_id: u32) -> Option<St
         .values()
         .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(item_id))
         .and_then(|bag| bag.hyperlink.clone())
+        .or_else(|| attached_item_link(sim.player.equipped_items.get(&slot)?))
 }
 
 fn get_inventory_item_broken(state: &mut LuaState) -> LuaResult<u32> {

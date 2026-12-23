@@ -725,6 +725,18 @@ pub struct MailAttachment {
     pub item_id: u32,
     pub count: i32,
     pub quality: i32,
+    /// The sent item with its link, durability and identity; supplied mail has none.
+    pub owned_item: Option<BagItem>,
+}
+
+impl MailAttachment {
+    pub(crate) fn link(&self) -> Option<String> {
+        use crate::c_api::item_spell::{container_item_link, item_link_for_id};
+        match &self.owned_item {
+            Some(item) => container_item_link(item),
+            None => item_link_for_id(self.item_id),
+        }
+    }
 }
 
 /// An outgoing draft owns the held item until it is sent or picked back up.
@@ -741,6 +753,7 @@ impl MailDraftAttachment {
             item_id: self.item.item_id,
             count: self.item.stack_count,
             quality: self.quality,
+            owned_item: Some(self.item.clone()),
         }
     }
 }

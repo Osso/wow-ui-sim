@@ -204,21 +204,39 @@ fn set_gem(
     let row = index as usize - 1;
     match target {
         Target::Equipment(slot) => set_equipped_gem(sim, slot, row, gem),
-        Target::Bag(bag, slot) => {
-            let identity = sim
-                .bag_items
-                .get(&(bag, slot))
-                .and_then(|item| item.owned_identity);
-            let rows = identity.and_then(|id| sim.item_tooltip_socket_projections.get_mut(&id));
-            let socket = rows.and_then(|rows| rows.get_mut(row));
-            socket
-                .map(|socket| socket.gem_item_id = Some(gem))
-                .is_some()
-        }
+        Target::Bag(bag, slot) => set_bag_gem(sim, (bag, slot), row, gem),
     }
 }
 
+/// The panel reads the socket rows; the link keeps the gem when the item is worn.
+fn set_bag_gem(
+    sim: &mut crate::lua_api::state::SimState,
+    slot: (i32, i32),
+    row: usize,
+    gem: u32,
+) -> bool {
+    let Some(item) = sim.bag_items.get(&slot) else {
+        return false;
+    };
+    let (item_id, identity) = (item.item_id, item.owned_identity);
+    let rows = identity.and_then(|id| sim.item_tooltip_socket_projections.get_mut(&id));
+    let Some(socket) = rows.and_then(|rows| rows.get_mut(row)) else {
+        return false;
+    };
+    socket.gem_item_id = Some(gem);
+    let position = gem_position(sim, item_id, row);
+    if let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) {
+        crate::c_api::item_spell::set_bag_item_gem(item, position, gem);
+    }
+    true
+}
+
 /// Panel rows are the item's nonzero socket types in order.
+fn gem_position(sim: &crate::lua_api::state::SimState, item_id: u32, row: usize) -> Option<usize> {
+    let types = sim.item_info(item_id)?.socket_types;
+    (0..types.len()).filter(|&at| types[at] != 0).nth(row)
+}
+
 fn set_equipped_gem(
     sim: &mut crate::lua_api::state::SimState,
     slot: i32,
@@ -233,10 +251,7 @@ fn set_equipped_gem(
     else {
         return false;
     };
-    let Some(types) = sim.item_info(item_id).map(|item| item.socket_types) else {
-        return false;
-    };
-    let position = (0..types.len()).filter(|&at| types[at] != 0).nth(row);
+    let position = gem_position(sim, item_id, row);
     let equipped = sim.player.equipped_items.get_mut(&slot);
     match (position, equipped) {
         (Some(position), Some(equipped)) => {

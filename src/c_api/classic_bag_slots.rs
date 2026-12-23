@@ -12,7 +12,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::classic_bag_layout::{
     BANK_BAG_CONTAINER, BANK_CONTAINER, FIRST_BANK_BAG, KEYRING_CONTAINER, layout,
 };
-use crate::lua_api::state::{CursorItemOrigin, EquippedItem, SimState};
+use crate::lua_api::state::{CursorItemOrigin, SimState};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
@@ -94,6 +94,7 @@ fn take_bag(sim: &mut SimState, bag: i32) -> Option<BagItem> {
 
 fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
     let name = items::get_item(item.item_id).map(|row| row.name.to_owned());
+    let equipped = crate::c_api::item_spell::equipped_from_bag_item(&item);
     if let Some(info) = sim.bag_info.get_mut(&bag) {
         info.num_slots = bag_capacity(item.item_id).unwrap_or(0);
         info.item_id = Some(item.item_id);
@@ -101,13 +102,6 @@ fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
         info.hyperlink = item.hyperlink;
         info.owned_identity = item.owned_identity;
         if let Some(slot) = info.inventory_slot {
-            let equipped = EquippedItem {
-                item_id: item.item_id,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: item.applied_transmog,
-                owned_identity: item.owned_identity,
-            };
             sim.player.equipped_items.insert(slot, equipped);
         }
     }

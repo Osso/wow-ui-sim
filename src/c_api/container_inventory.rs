@@ -476,16 +476,8 @@ fn equip_bag_payload(sim: &mut SimState, slot: i32, item: BagItem) {
     {
         bag.owned_identity = item.owned_identity;
     }
-    sim.player.equipped_items.insert(
-        slot,
-        EquippedItem {
-            item_id: item.item_id,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: item.applied_transmog,
-            owned_identity: item.owned_identity,
-        },
-    );
+    let equipped = crate::c_api::item_spell::equipped_from_bag_item(&item);
+    sim.player.equipped_items.insert(slot, equipped);
 }
 
 fn publish_equipment_swap(
@@ -526,7 +518,7 @@ pub(crate) fn equipped_cursor_payload(
     BagItem {
         item_id: item.item_id,
         stack_count: 1,
-        hyperlink: None,
+        hyperlink: crate::c_api::item_spell::attached_item_link(&item),
         durability,
         applied_transmog: item.applied_transmog,
         owned_identity: item.owned_identity,

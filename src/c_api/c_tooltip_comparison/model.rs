@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
-use crate::c_api::item_spell::item_link_for_id;
+use crate::c_api::item_spell::{attached_item_link, item_link_for_id};
 use crate::c_api::item_tooltip::ItemTooltipStat;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
@@ -143,7 +143,7 @@ fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
     if !comparison_slots(sim, info.inventory_type).contains(&slot) {
         return None;
     }
-    let link = item_link_for_id(equipped.item_id)?;
+    let link = attached_item_link(equipped).or_else(|| item_link_for_id(equipped.item_id))?;
     // Retail's original comparison manager prefers a GUID over the hyperlink.
     // Use the owned token where the upgraded presentation differs from the catalog.
     let guid = equipped.owned_identity.and_then(|id| {
