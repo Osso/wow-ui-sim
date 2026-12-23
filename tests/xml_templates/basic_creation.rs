@@ -597,7 +597,9 @@ fn test_create_frame_from_xml_inline_self_field_method_with_number_arg_runs() {
     let alpha: f64 = env
         .eval("return XmlInlineSelfFieldNumberFrame.texture:GetAlpha()")
         .unwrap();
-    assert_eq!(alpha, 0.5);
+    // Texture alpha is one byte (docs/specs/texture-scalar-alpha.md): 0.5 stores 128.
+    let stored_byte = 128.0 * f32::from_bits(0x3b80_8081);
+    assert_eq!(alpha, f64::from(stored_byte));
 }
 
 #[test]
