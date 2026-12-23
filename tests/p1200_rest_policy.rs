@@ -1,6 +1,8 @@
 #![cfg(feature = "rest-policy-flags")]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 #[test]
 fn p1200_rest_policy_defaults() {
     let env = WowLuaEnv::new().unwrap();
@@ -55,9 +57,9 @@ fn close_pet_stables_closes_and_reports_once() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().pet_stables_open = true;
     env.state().borrow_mut().events.drain();
+    event_log::install(&env);
     env.exec("C_StableInfo.ClosePetStables(); assert(not C_StableInfo.IsAtPetStable())")
         .unwrap();
-    let events = env.state().borrow_mut().events.drain();
-    let names: Vec<&str> = events.iter().map(|event| event.name.as_str()).collect();
-    assert_eq!(names, vec!["PET_STABLE_CLOSED"]);
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["PET_STABLE_CLOSED"]);
 }

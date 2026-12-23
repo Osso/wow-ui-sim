@@ -2,6 +2,7 @@
 
 use std::process::Command;
 
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[path = "common/bounded_process.rs"]
@@ -61,15 +62,13 @@ fn merchant_repair_requires_open_and_configured_capability() {
         assert!(state.merchant_frame_open);
         assert_eq!(state.merchant_items, vec![6948, 117]);
     }
+    event_log::install(&env);
     env.exec("CloseMerchant()").unwrap();
+    assert_eq!(event_log::take(&env), ["MERCHANT_CLOSED"]);
     env.exec(CLOSED_QUERY).unwrap();
     let state = env.state().borrow();
     assert!(state.merchant_repair_capable);
     assert_eq!(state.merchant_items, vec![6948, 117]);
-    assert_eq!(
-        state.events.pending().last().unwrap().name,
-        "MERCHANT_CLOSED"
-    );
 }
 
 #[test]

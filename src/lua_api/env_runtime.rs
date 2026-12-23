@@ -378,6 +378,7 @@ impl WowLuaEnv {
                 self.lua.borrow_mut().state_mut(),
             )?)
         } else {
+            super::client_events::deliver_queued(self.lua.borrow_mut().state_mut())?;
             Ok(self.process_regular_timers())
         }
     }

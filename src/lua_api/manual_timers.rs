@@ -7,6 +7,7 @@ use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
 pub(crate) fn drain(state: &mut LuaState) -> LuaResult<usize> {
+    super::client_events::deliver_queued(state)?;
     let eligible: HashSet<u64> = borrow_state_mut(state)?
         .rilua_timers
         .iter()

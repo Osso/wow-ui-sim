@@ -190,7 +190,7 @@ fn send_report_player(state: &mut LuaState) -> LuaResult<u32> {
         report
     };
 
-    queue_report_result(state, &report.report_type);
+    queue_report_result(state, &report.report_type)?;
     Ok(0)
 }
 
@@ -256,18 +256,31 @@ fn send_report(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn queue_report_result(state: &mut LuaState, report_type: &str) {
-    let mut sim = match borrow_state_mut(state) {
-        Ok(sim) => sim,
-        Err(_) => return,
+/// The server's later reply. A type without an `Enum.ReportType` value gets none.
+fn queue_report_result(state: &mut LuaState, report_type: &str) -> LuaResult<()> {
+    if let Some(report_type) = report_type_argument(report_type) {
+        borrow_state_mut(state)?.events.push(Event {
+            name: "REPORT_PLAYER_RESULT".to_string(),
+            args: vec![EventArg::Number(0.0), report_type],
+        });
+    }
+    Ok(())
+}
+
+/// Clients with API documentation send `Enum.ReportType`. Wrath has none, so it
+/// keeps the caller's string. INFERRED: the meaning of the three Blizzard
+/// `PLAYER_REPORT_TYPE_*` strings (InWorld, Pet, BattlePet).
+fn report_type_argument(report_type: &str) -> Option<EventArg> {
+    if ACTIVE == ClientProfile::Wrath {
+        return Some(EventArg::String(report_type.to_string()));
+    }
+    let value = match report_type {
+        "cheater" => 1,
+        "badpetname" => 9,
+        "badbattlepetname" => 10,
+        _ => return None,
     };
-    sim.events.push(Event {
-        name: "REPORT_PLAYER_RESULT".to_string(),
-        args: vec![
-            EventArg::Number(0.0),
-            EventArg::String(report_type.to_string()),
-        ],
-    });
+    Some(EventArg::Number(value.into()))
 }
 
 #[derive(Debug, Default)]

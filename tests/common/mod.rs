@@ -13,6 +13,7 @@ pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
 mod event_helpers;
+pub mod event_log;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
 pub mod lua_error_assertions;

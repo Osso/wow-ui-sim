@@ -9,9 +9,10 @@
 //! `vendor/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated/AnimaDiversionUIDocumentation.lua`;
 //! the simulator backs them with `SimState.anima_diversion`.
 
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AnimaDiversionCostInfo, AnimaDiversionNodeInfo};
+
+use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
@@ -195,51 +196,39 @@ fn get_anima_diversion_nodes_returns_full_node_shape() {
 fn open_anima_diversion_ui_fires_anima_diversion_open_with_frame_info() {
     let env = env();
     seed_two_node_diversion(&env);
-    env.exec("C_AnimaDiversion.OpenAnimaDiversionUI()").unwrap();
+    env.exec(
+        r#"
+        Opened = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('ANIMA_DIVERSION_OPEN')
+        frame:SetScript('OnEvent', function(_, _, ...)
+            assert(select('#', ...) == 1, 'one AnimaDiversionFrameInfo argument')
+            local info = ...
+            Opened[#Opened + 1] = info.textureKit .. '|' .. info.title .. '|' .. info.mapID
+        end)
+        C_AnimaDiversion.OpenAnimaDiversionUI()
+        "#,
+    )
+    .unwrap();
 
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(
-        events.len(),
-        1,
-        "OpenAnimaDiversionUI must fire exactly one ANIMA_DIVERSION_OPEN event"
-    );
-    let event = &events[0];
-    assert_eq!(event.name, "ANIMA_DIVERSION_OPEN");
-    assert_eq!(
-        event.args.len(),
-        3,
-        "AnimaDiversionFrameInfo carries textureKit, title, mapID — three positional args"
-    );
-    assert!(
-        matches!(event.args[0], EventArg::String(ref kit) if kit == "kyrian"),
-        "first arg is the texture kit"
-    );
-    assert!(
-        matches!(event.args[1], EventArg::String(ref title) if title == "Forge of Bolstering"),
-        "second arg is the dialog title"
-    );
-    assert!(
-        matches!(event.args[2], EventArg::Number(map_id) if (map_id - 1543.0).abs() < f64::EPSILON),
-        "third arg is the map id"
-    );
+    let opened: String = env.eval("return table.concat(Opened, ',')").unwrap();
+    assert_eq!(opened, "kyrian|Forge of Bolstering|1543");
 }
 
 #[test]
 fn close_ui_fires_anima_diversion_close_event() {
     let env = env();
+    event_log::install(&env);
     env.exec("C_AnimaDiversion.CloseUI()").unwrap();
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(events.len(), 1);
-    assert_eq!(events[0].name, "ANIMA_DIVERSION_CLOSE");
-    assert!(
-        events[0].args.is_empty(),
-        "ANIMA_DIVERSION_CLOSE has no payload per the official doc"
-    );
+    env.process_timers().unwrap();
+    // ANIMA_DIVERSION_CLOSE has no payload per the official doc.
+    assert_eq!(event_log::take(&env), ["ANIMA_DIVERSION_CLOSE"]);
 }
 
 #[test]
 fn select_anima_node_records_request_and_fires_talent_updated() {
     let env = env();
+    event_log::install(&env);
     env.exec("C_AnimaDiversion.SelectAnimaNode(102, true)")
         .unwrap();
 
@@ -256,11 +245,9 @@ fn select_anima_node_records_request_and_fires_talent_updated() {
     );
     drop(sim);
 
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(events.len(), 1);
-    assert_eq!(events[0].name, "ANIMA_DIVERSION_TALENT_UPDATED");
-    assert!(matches!(events[0].args[0], EventArg::Number(id) if (id - 102.0).abs() < f64::EPSILON),);
-    assert!(matches!(events[0].args[1], EventArg::Boolean(true)));
+    env.process_timers().unwrap();
+    // The official doc declares no payload.
+    assert_eq!(event_log::take(&env), ["ANIMA_DIVERSION_TALENT_UPDATED"]);
 }
 
 #[test]

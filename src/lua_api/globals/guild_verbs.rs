@@ -17,21 +17,14 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
+use crate::event::{Event, EventArg};
+use crate::lua_api::globals::guild_info::queue_roster_update;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state_types::GuildMember;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
-
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
-}
 
 fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
     Option::<String>::from_stack(state, index)
@@ -64,7 +57,7 @@ pub(crate) fn guild_invite(state: &mut LuaState) -> LuaResult<u32> {
         });
         st.world.guild_num_members = st.world.guild_num_members.saturating_add(1);
     }
-    push_event(state, "GUILD_ROSTER_UPDATE")?;
+    queue_roster_update(&mut *borrow_state_mut(state)?);
     Ok(0)
 }
 
@@ -85,7 +78,7 @@ pub(crate) fn guild_uninvite(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     if removed {
-        push_event(state, "GUILD_ROSTER_UPDATE")?;
+        queue_roster_update(&mut *borrow_state_mut(state)?);
     }
     Ok(0)
 }
@@ -108,7 +101,7 @@ pub(crate) fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
         st.world.guild_club_id = None;
         st.world.guild_is_officer = false;
     }
-    push_event(state, "GUILD_ROSTER_UPDATE")?;
+    queue_roster_update(&mut *borrow_state_mut(state)?);
     Ok(0)
 }
 
@@ -130,7 +123,7 @@ pub(crate) fn guild_promote(state: &mut LuaState) -> LuaResult<u32> {
         true
     };
     if promoted {
-        push_event(state, "GUILD_ROSTER_UPDATE")?;
+        queue_roster_update(&mut *borrow_state_mut(state)?);
     }
     Ok(0)
 }
@@ -139,14 +132,18 @@ pub(crate) fn guild_promote(state: &mut LuaState) -> LuaResult<u32> {
 /// even on identical text (matches retail: server round-trip always fires).
 fn guild_set_motd(state: &mut LuaState) -> LuaResult<u32> {
     let text = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    borrow_state_mut(state)?.world.guild_motd = text;
-    push_event(state, "GUILD_MOTD")?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.world.guild_motd = text.clone();
+    sim.events.push(Event {
+        name: "GUILD_MOTD".to_string(),
+        args: vec![EventArg::String(text)],
+    });
     Ok(0)
 }
 
 /// `RequestGuildRoster()` — server refresh signal.
 fn request_guild_roster(state: &mut LuaState) -> LuaResult<u32> {
-    push_event(state, "GUILD_ROSTER_UPDATE")?;
+    queue_roster_update(&mut *borrow_state_mut(state)?);
     Ok(0)
 }
 

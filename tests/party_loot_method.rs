@@ -14,7 +14,8 @@ fn loot_env() -> WowLuaEnv {
         LootNotifications = 0
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('PARTY_LOOT_METHOD_CHANGED')
-        listener:SetScript('OnEvent', function()
+        listener:SetScript('OnEvent', function(_, _, ...)
+            assert(select('#', ...) == 0, 'bounded change event carries no payload')
             LootNotifications = LootNotifications + 1
             LootObservedNumeric = C_PartyInfo.GetLootMethod()
             LootObservedLegacy = GetLootMethod()
@@ -56,20 +57,15 @@ fn assert_seeded_master(env: &WowLuaEnv) {
 }
 
 fn assert_change_events(env: &WowLuaEnv, expected: usize) {
-    let events = env.state().borrow_mut().events.drain();
+    let count = || env.eval::<usize>("return LootNotifications").unwrap();
+    let before = count();
+    env.process_timers().expect("deliver queued loot changes");
     assert_eq!(
-        events.len(),
+        count() - before,
         expected,
-        "only requested loot changes queue events"
+        "only requested loot changes send events"
     );
-    for event in events {
-        assert_eq!(event.name, "PARTY_LOOT_METHOD_CHANGED");
-        assert!(
-            event.args.is_empty(),
-            "bounded change event carries no payload"
-        );
-        env.fire_event(&event.name)
-            .expect("dispatch queued loot change");
+    if expected > 0 {
         env.exec(
             r#"
             assert(LootObservedNumeric == C_PartyInfo.GetLootMethod())

@@ -34,6 +34,7 @@
 use super::guild_verbs::{guild_invite, guild_leave, guild_promote, guild_uninvite};
 use super::state_backed_queries::dispatch_event_now;
 use crate::event::{Event, EventArg};
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_num, table_set_static,
 };
@@ -90,11 +91,17 @@ pub fn guild_roster(state: &mut LuaState) -> LuaResult<u32> {
     if !guild_request_allowed(state, 10.0, false)? {
         return Ok(0);
     }
-    borrow_state_mut(state)?.events.push(Event {
-        name: "GUILD_ROSTER_UPDATE".to_string(),
-        args: Vec::new(),
-    });
+    queue_roster_update(&mut *borrow_state_mut(state)?);
     Ok(0)
+}
+
+/// Queue the roster reply. `canRequestRosterUpdate` is false because the model's
+/// roster is current: vendor handlers request the roster again when it is true.
+pub(crate) fn queue_roster_update(sim: &mut SimState) {
+    sim.events.push(Event {
+        name: "GUILD_ROSTER_UPDATE".to_string(),
+        args: vec![EventArg::Boolean(false)],
+    });
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -248,10 +255,7 @@ pub fn set_info_text(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
         st.world.guild_info_text = text;
-        st.events.push(Event {
-            name: "GUILD_ROSTER_UPDATE".to_string(),
-            args: Vec::new(),
-        });
+        queue_roster_update(&mut st);
     }
     Ok(0)
 }

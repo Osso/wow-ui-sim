@@ -3,8 +3,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    event_log::install(&env);
+    env
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -15,7 +19,8 @@ mod selected_game_ui;
 #[test]
 fn original_leave_instance_button_observes_supplied_party_policy() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_CompactRaidFrames"]);
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPartySize(2)
         CompactRaidFrameManager:Show()
         local button = CompactRaidFrameManagerLeaveInstanceGroupButton
@@ -26,26 +31,29 @@ fn original_leave_instance_button_observes_supplied_party_policy() {
         assert(C_PartyInfo.AllowedToDoPartyConversion(true))
         assert(not C_PartyInfo.AllowedToDoPartyConversion(false))
         assert(C_PartyInfo.IsPartyInJailersTower())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec("assert(CompactRaidFrameManagerLeaveInstanceGroupButton:GetText() == INSTANCE_WALK_IN_LEAVE)").unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPartyPolicyFlags(false, true, false, false)
         assert(not C_PartyInfo.AllowedToDoPartyConversion(true))
         assert(C_PartyInfo.AllowedToDoPartyConversion(false))
         assert(not C_PartyInfo.IsPartyInJailersTower())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("assert(CompactRaidFrameManagerLeaveInstanceGroupButton:GetText() == INSTANCE_PARTY_LEAVE)").unwrap();
+    env.exec(
+        "assert(CompactRaidFrameManagerLeaveInstanceGroupButton:GetText() == INSTANCE_PARTY_LEAVE)",
+    )
+    .unwrap();
 }
 
 fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+    event_log::count_after_pass(env, name) > 0
 }
 
 // ── GetActiveGroupType ────────────────────────────────────────────────────────
@@ -167,7 +175,10 @@ fn get_active_categories_home_when_grouped() {
 /// Retail/Forever publish the modeled global (fb72bce3a2; R88y `_G` row) and
 /// retired the C_PartyInfo placeholder; other profiles keep the placeholder.
 fn invite_confirmation_info_function() -> &'static str {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         "GetInviteConfirmationInfo"
     } else {
         "C_PartyInfo.GetInviteConfirmationInfo"

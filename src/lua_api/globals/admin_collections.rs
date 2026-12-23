@@ -261,12 +261,6 @@ fn record_achievement_earned(sim: &mut crate::lua_api::state::SimState, id: i32)
 }
 
 fn fire_achievement_earned(state: &mut LuaState, achievement_id: i32) {
-    if let Ok(mut sim) = borrow_state_mut(state) {
-        sim.events.push(Event {
-            name: "ACHIEVEMENT_EARNED".to_string(),
-            args: vec![EventArg::Number(achievement_id as f64)],
-        });
-    }
     let listeners = borrow_state(state)
         .map(|sim| sim.widgets.get_event_listeners("ACHIEVEMENT_EARNED"))
         .unwrap_or_default();

@@ -70,6 +70,13 @@ impl EventQueue {
         });
     }
 
+    /// Queue `name` without arguments unless it is already waiting.
+    pub fn push_unique(&mut self, name: &str) {
+        if !self.pending.iter().any(|event| event.name == name) {
+            self.push_simple(name);
+        }
+    }
+
     pub fn drain(&mut self) -> Vec<Event> {
         std::mem::take(&mut self.pending)
     }

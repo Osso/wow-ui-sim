@@ -10,35 +10,42 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
+use crate::lua_api::client_events;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
+/// Signal at the call, and only when translation started or stopped.
+fn notify_translation(state: &mut LuaState, before: bool, after: bool) -> LuaResult<()> {
+    if before == after {
+        return Ok(());
+    }
+    let event = if after {
+        "PLAYER_STARTED_MOVING"
+    } else {
+        "PLAYER_STOPPED_MOVING"
+    };
+    client_events::signal(state, event, &[])
+}
+
+fn set_moving(state: &mut LuaState, moving: bool) -> LuaResult<u32> {
+    let before = std::mem::replace(&mut borrow_state_mut(state)?.player.movement.moving, moving);
+    notify_translation(state, before, moving)?;
+    Ok(0)
 }
 
 fn start_translation(state: &mut LuaState) -> LuaResult<u32> {
     if cfg!(feature = "client-retail") {
         return change_translation(state, |movement| movement.manual_moving = true);
     }
-    borrow_state_mut(state)?.player.movement.moving = true;
-    push_event(state, "PLAYER_STARTED_MOVING")?;
-    Ok(0)
+    set_moving(state, true)
 }
 
 fn stop_translation(state: &mut LuaState) -> LuaResult<u32> {
     if cfg!(feature = "client-retail") {
         return change_translation(state, |movement| movement.manual_moving = false);
     }
-    borrow_state_mut(state)?.player.movement.moving = false;
-    push_event(state, "PLAYER_STOPPED_MOVING")?;
-    Ok(0)
+    set_moving(state, false)
 }
 
 // INFERRED: preserve independent held/latching movement commands; notify only
@@ -55,14 +62,7 @@ fn change_translation(
         movement.refresh_translation();
         (before, movement.moving)
     };
-    if before != after {
-        let event = if after {
-            "PLAYER_STARTED_MOVING"
-        } else {
-            "PLAYER_STOPPED_MOVING"
-        };
-        push_event(state, event)?;
-    }
+    notify_translation(state, before, after)?;
     Ok(0)
 }
 

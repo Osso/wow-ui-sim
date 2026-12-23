@@ -9,7 +9,6 @@
 //! - `RequestPartyLootMethod()`    → fires `PARTY_LOOT_METHOD_CHANGED`
 //!   so listeners re-poll on demand.
 
-use crate::event::Event;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -53,10 +52,9 @@ fn get_opt_out_of_loot(state: &mut LuaState) -> LuaResult<u32> {
 /// The sim already holds authoritative state, so we just replay the
 /// event for listeners.
 fn request_party_loot_method(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "PARTY_LOOT_METHOD_CHANGED".to_string(),
-        args: Vec::new(),
-    });
+    borrow_state_mut(state)?
+        .events
+        .push_unique("PARTY_LOOT_METHOD_CHANGED");
     Ok(0)
 }
 

@@ -35,7 +35,7 @@ pub enum EventArg {
 
 ### EventQueue
 
-A simple `Vec<Event>` with push/drain semantics (line 28-71). Used by `SimState` to buffer events before dispatch, though in practice most events are fired directly via `fire_event()` / `fire_event_with_args()` rather than queued.
+A `Vec<Event>` in `SimState::events` for events that a listener must not receive during the call that caused them.
 
 ```rust
 pub struct EventQueue {
@@ -43,7 +43,29 @@ pub struct EventQueue {
 }
 ```
 
-Methods: `push()`, `push_simple()`, `drain()`, `is_empty()`.
+Methods: `push()`, `push_simple()`, `push_unique()` (no second copy of a waiting argument-less event), `drain()`, `pending()`, `is_empty()`.
+
+### Sending an event
+
+**File:** `src/lua_api/client_events.rs`
+
+A producer has two choices. It never uses both for one event.
+
+| Case | Producer | Delivery |
+|------|----------|----------|
+| Local change that the client reports during the call (close a window, start movement, change a setting) | `signal` / `signal_rooted` | Before the call returns |
+| Stands for a later server reply, or the producer holds only `SimState` | push into `SimState::events` | `deliver_queued`, at the start of the next timer pass, oldest first |
+
+- A timer pass is `process_timers`, and `A_Admin.AdvanceTime` with a manual clock. Queued events arrive before the due timers of that pass.
+- Delivery takes the events that were queued before it began. An event that a listener queues waits for the next pass, so one pass always ends.
+- A client receives only events that it knows: unknown names are dropped, and `MAINLINE_ONLY` names are not sent on Classic clients.
+- Wrath gets `PARTY_MEMBERS_CHANGED` and `RAID_ROSTER_UPDATE` for `GROUP_ROSTER_UPDATE`, and `INSPECT_TALENT_READY` for `INSPECT_READY`, without payload.
+- A UI reload empties the queue.
+- Replies with a modelled latency use `timer_layout::defer_rust_event` instead.
+
+A listener that requests the same reply again from its own handler gets one event per pass without end. Payloads that tell the listener not to do so (`GUILD_ROSTER_UPDATE` `canRequestRosterUpdate=false`) prevent this; `tests/event_delivery.rs` checks that Retail startup reaches an empty queue.
+
+Tests observe delivery with a real listener (`tests/common/event_log.rs`). `pending()` proves only that a producer queued an event.
 
 ### Predefined Event Constants
 
@@ -444,7 +466,7 @@ The iced app drives the tick via `handle_process_timers()`:
 1. Update FPS counter
 2. Run any pending `--exec-lua` code
 3. Clear the render dirty flag
-4. Process C_Timer callbacks (`process_timers()`)
+4. Deliver queued events, then process C_Timer callbacks (`process_timers()`)
 5. Fire OnUpdate with elapsed time since last tick
 6. Check if widgets changed and invalidate the render cache
 

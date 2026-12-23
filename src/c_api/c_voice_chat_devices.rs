@@ -3,7 +3,7 @@
 //! nilable `VoiceAudioDevice` table result. No device enumeration or transport.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::event::Event;
+use crate::lua_api::client_events;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
@@ -121,26 +121,32 @@ fn select_device(devices: &mut Option<Vec<VoiceAudioDevice>>, id: &str) -> bool 
 
 fn set_input_device(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    if select_device(&mut sim.voice_chat.input_devices, &id) {
-        sim.cvars.set("VoiceInputDevice", &id);
-        sim.events.push(Event {
-            name: "VOICE_CHAT_ACTIVE_INPUT_DEVICE_UPDATED".into(),
-            args: Vec::new(),
-        });
+    let selected = {
+        let mut sim = borrow_state_mut(state)?;
+        let selected = select_device(&mut sim.voice_chat.input_devices, &id);
+        if selected {
+            sim.cvars.set("VoiceInputDevice", &id);
+        }
+        selected
+    };
+    if selected {
+        client_events::signal(state, "VOICE_CHAT_ACTIVE_INPUT_DEVICE_UPDATED", &[])?;
     }
     Ok(0)
 }
 
 fn set_output_device(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    if select_device(&mut sim.voice_chat.output_devices, &id) {
-        sim.cvars.set("VoiceOutputDevice", &id);
-        sim.events.push(Event {
-            name: "VOICE_CHAT_ACTIVE_OUTPUT_DEVICE_UPDATED".into(),
-            args: Vec::new(),
-        });
+    let selected = {
+        let mut sim = borrow_state_mut(state)?;
+        let selected = select_device(&mut sim.voice_chat.output_devices, &id);
+        if selected {
+            sim.cvars.set("VoiceOutputDevice", &id);
+        }
+        selected
+    };
+    if selected {
+        client_events::signal(state, "VOICE_CHAT_ACTIVE_OUTPUT_DEVICE_UPDATED", &[])?;
     }
     Ok(0)
 }

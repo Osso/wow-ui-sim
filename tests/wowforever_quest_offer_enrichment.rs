@@ -5,6 +5,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{GossipQuestRow, QuestLogEntry};
 
+use crate::common::event_log;
+
 const SUPPLY_RUN_ID: u32 = 80002;
 const SUPPLY_RUN_MAP_ID: i32 = 37;
 const CUSTOM_OFFER_ID: u32 = 456793;
@@ -12,17 +14,13 @@ const CUSTOM_TITLE: &str = "Authored custom supply offer";
 const CUSTOM_LEVEL: i32 = 27;
 
 fn create_offer_env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("PRECONDITION: create isolated Forever environment")
+    let env = WowLuaEnv::new().expect("PRECONDITION: create isolated Forever environment");
+    event_log::install(&env);
+    env
 }
 
 fn accepted_event_count(env: &WowLuaEnv) -> usize {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .filter(|event| event.name == "QUEST_ACCEPTED")
-        .count()
+    event_log::count_after_pass(env, "QUEST_ACCEPTED")
 }
 
 fn assert_offer_absent(env: &WowLuaEnv, quest_id: u32) {

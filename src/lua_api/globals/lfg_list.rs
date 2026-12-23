@@ -9,7 +9,6 @@ mod counts;
 
 pub use counts::{admin_set_applicant_counts, admin_set_application_counts};
 
-use crate::event::Event;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
     table_set,
@@ -30,10 +29,6 @@ pub(crate) fn fire_event_with_args(
     event_name: &str,
     args: Vec<Val>,
 ) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: event_name.to_string(),
-        args: Vec::new(),
-    });
     for widget_id in get_event_listeners(state, event_name) {
         let Some(handler) = get_dispatch_script(state, widget_id, "OnEvent") else {
             continue;

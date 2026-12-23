@@ -1,6 +1,6 @@
 #![cfg(feature = "client-wowforever")]
 
-use wow_ui_sim::{event::EventArg, lua_api::WowLuaEnv};
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn with_game(test: impl FnOnce(&WowLuaEnv) + Send + 'static) {
     crate::common::with_timeout(120, move || {
@@ -18,23 +18,10 @@ fn with_game(test: impl FnOnce(&WowLuaEnv) + Send + 'static) {
 
 fn dispatch_queued(env: &WowLuaEnv) {
     for _ in 0..16 {
-        let events = env.state().borrow_mut().events.drain();
-        if events.is_empty() {
+        if env.state().borrow().events.is_empty() {
             return;
         }
-        for event in events {
-            let args: Vec<_> = event
-                .args
-                .iter()
-                .map(|arg| match arg {
-                    EventArg::Number(n) => rilua::Val::Num(*n),
-                    EventArg::Boolean(b) => rilua::Val::Bool(*b),
-                    EventArg::String(s) => env.lua_string(s),
-                    EventArg::Nil => rilua::Val::Nil,
-                })
-                .collect();
-            env.fire_event_with_args(&event.name, &args).unwrap();
-        }
+        env.process_timers().unwrap();
     }
     panic!("game event queue did not quiesce");
 }
