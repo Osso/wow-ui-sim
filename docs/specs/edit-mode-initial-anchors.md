@@ -1,6 +1,6 @@
 # Edit Mode startup layout
 
-The vendor manager applies the active Edit Mode layout on `EDIT_MODE_LAYOUTS_UPDATED`. The simulator supplies `C_EditMode` data and the event, and writes no layout itself.
+The vendor manager applies the active Edit Mode layout on `EDIT_MODE_LAYOUTS_UPDATED`. The simulator supplies `C_EditMode` data and the event, writes no layout itself and does not change the source of `EditModeManager.lua`.
 
 ## What it must do
 
