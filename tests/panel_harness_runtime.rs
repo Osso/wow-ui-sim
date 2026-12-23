@@ -5,6 +5,8 @@ use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
+use crate::common::event_log;
+
 // Keep startup order explicit; let the loader select each profile's TOC.
 const PANEL_HARNESS_ADDONS: &[&str] = &[
     "Blizzard_SharedXMLBase",
@@ -1029,44 +1031,20 @@ fn encounter_journal_journeys_frame_seeds_current_major_factions_without_tww_lea
 fn mount_filter_events_follow_displayed_list_changes() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec("C_MountJournal.SetDefaultFilters()").unwrap();
-    env.state().borrow_mut().events.drain();
-    env.exec("C_MountJournal.SetCollectedFilterSetting(1, false)")
-        .unwrap();
-    let events = env.state().borrow_mut().events.drain();
+    event_log::install(&env);
+    let search_events_of = |code: &str| {
+        env.exec(code).unwrap();
+        event_log::take(&env)
+            .into_iter()
+            .filter(|event| event == "MOUNT_JOURNAL_SEARCH_UPDATED")
+            .count()
+    };
+    let hide_collected = "C_MountJournal.SetCollectedFilterSetting(1, false)";
+    assert_eq!(search_events_of(hide_collected), 1);
+    assert_eq!(search_events_of(hide_collected), 0);
+    assert_eq!(search_events_of("C_MountJournal.SetDefaultFilters()"), 1);
     assert_eq!(
-        events
-            .iter()
-            .filter(|event| event.name == "MOUNT_JOURNAL_SEARCH_UPDATED")
-            .count(),
-        1
-    );
-    env.exec("C_MountJournal.SetCollectedFilterSetting(1, false)")
-        .unwrap();
-    assert!(
-        env.state()
-            .borrow()
-            .events
-            .pending()
-            .iter()
-            .all(|event| event.name != "MOUNT_JOURNAL_SEARCH_UPDATED")
-    );
-    env.exec("C_MountJournal.SetDefaultFilters()").unwrap();
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(
-        events
-            .iter()
-            .filter(|event| event.name == "MOUNT_JOURNAL_SEARCH_UPDATED")
-            .count(),
-        1
-    );
-    env.exec("C_MountJournal.SetSearch('not-a-real-mount-name')")
-        .unwrap();
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(
-        events
-            .iter()
-            .filter(|event| event.name == "MOUNT_JOURNAL_SEARCH_UPDATED")
-            .count(),
+        search_events_of("C_MountJournal.SetSearch('not-a-real-mount-name')"),
         1
     );
 }
