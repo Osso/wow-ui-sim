@@ -184,6 +184,7 @@ macro_rules! frame_defaults {
                 fog_of_war_ui_map_id: None,
                 minimap_mask_texture: None,
                 minimap_icon_texture: None,
+                minimap_icon_scale: 1.0,
                 minimap_player_texture: None,
                 minimap_poi_arrow_texture: None,
                 minimap_corpse_poi_arrow_texture: None,
