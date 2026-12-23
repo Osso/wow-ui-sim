@@ -102,18 +102,22 @@ fn test_combat_rating_crit_positive() {
 #[test]
 fn test_combat_rating_haste_positive() {
     let env = env();
-    // Wrath PaperDollFrame.lua: CR_HIT_MELEE is 6, CR_HASTE_MELEE is 18.
-    let index = if cfg!(feature = "client-wrath") {
-        18
-    } else {
-        6
-    };
-    let haste: i32 = env
-        .eval(&format!("return GetCombatRating({index})"))
-        .unwrap();
-    assert!(haste > 0, "haste rating={haste}");
+    // PaperDollFrame.lua of each client: CR_HIT_MELEE is 6, CR_HASTE_MELEE to _SPELL 18-20.
+    let haste: [i32; 4] = [6, 18, 19, 20].map(|index| {
+        env.eval(&format!("return GetCombatRating({index})"))
+            .unwrap()
+    });
+    assert_eq!(haste[0], 0, "the model has no hit rating");
+    assert!(haste[1] > 0, "haste rating={haste:?}");
+    assert!(haste[1] == haste[2] && haste[1] == haste[3], "{haste:?}");
 }
 
+/// The TBC and Wrath files have no `CR_MASTERY`.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_combat_rating_mastery_positive() {
     let env = env();
@@ -121,10 +125,17 @@ fn test_combat_rating_mastery_positive() {
     assert!(mastery > 0, "mastery rating={mastery}");
 }
 
+/// Only the Mainline and Camelot files have `CR_VERSATILITY_DAMAGE_DONE`.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_combat_rating_versatility_positive() {
     let env = env();
-    let vers: i32 = env.eval("return GetCombatRating(14)").unwrap();
+    let vers: i32 = env.eval("return GetCombatRating(29)").unwrap();
     assert!(vers > 0, "vers rating={vers}");
 }
 
@@ -155,6 +166,12 @@ fn test_get_haste_positive() {
     assert!(haste > 0.0, "haste={haste}");
 }
 
+/// The TBC and Wrath files have no `CR_MASTERY`.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_get_mastery_effect_two_values() {
     let env = env();

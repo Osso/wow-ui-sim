@@ -4,6 +4,7 @@
 mod retail_inputs;
 
 use crate::c_api::c_secrets::push_stat_number;
+use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(modern_retail_api)]
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::borrow_state;
@@ -13,115 +14,151 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-const CRIT_RATING_INDEX: i32 = 9;
-// Wrath PaperDollFrame.lua: CR_HIT_MELEE is 6 and CR_HASTE_MELEE is 18.
-const HASTE_RATING_INDEX: i32 = if cfg!(feature = "client-wrath") {
-    18
-} else {
-    6
+/// The rating that a `CR_*` index names. The simulator has one crit and one haste rating
+/// for melee, ranged and spells.
+#[derive(Clone, Copy)]
+enum Rating {
+    Crit,
+    Haste,
+    Mastery,
+    Versatility,
+    Speed,
+    Lifesteal,
+    Avoidance,
+}
+
+type RatingTable = &'static [(i32, Rating)];
+
+/// `CR_*` of `TBC/PaperDollFrame.lua` and of the Wrath `PaperDollFrame.lua`. The model has
+/// no value for their other constants (hit, defense, weapon skill). INFERRED for Era: its
+/// `Vanilla/PaperDollFrame.lua` has no constants.
+const TBC_WRATH_RATINGS: RatingTable = &[
+    (9, Rating::Crit),
+    (10, Rating::Crit),
+    (11, Rating::Crit),
+    (18, Rating::Haste),
+    (19, Rating::Haste),
+    (20, Rating::Haste),
+];
+
+/// `CR_*` of `Cata/PaperDollFrame.lua`, which Mists loads.
+const MISTS_RATINGS: RatingTable = &[
+    (9, Rating::Crit),
+    (10, Rating::Crit),
+    (11, Rating::Crit),
+    (14, Rating::Speed),
+    (17, Rating::Lifesteal),
+    (18, Rating::Haste),
+    (19, Rating::Haste),
+    (20, Rating::Haste),
+    (21, Rating::Avoidance),
+    (26, Rating::Mastery),
+];
+
+/// `CR_*` of `Mainline/PaperDollFrame.lua` (Retail, PTR) and `Camelot/PaperDollFrame.lua`
+/// (Forever).
+const MAINLINE_RATINGS: RatingTable = &[
+    (9, Rating::Crit),
+    (10, Rating::Crit),
+    (11, Rating::Crit),
+    (14, Rating::Speed),
+    (17, Rating::Lifesteal),
+    (18, Rating::Haste),
+    (19, Rating::Haste),
+    (20, Rating::Haste),
+    (21, Rating::Avoidance),
+    (26, Rating::Mastery),
+    (29, Rating::Versatility),
+    (31, Rating::Versatility),
+];
+
+const RATINGS: RatingTable = match ACTIVE {
+    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Wrath => TBC_WRATH_RATINGS,
+    ClientProfile::Mists => MISTS_RATINGS,
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => MAINLINE_RATINGS,
 };
-const MASTERY_RATING_INDEX: i32 = 26;
-const VERSATILITY_DAMAGE_RATING_INDEX: i32 = 14;
-const VERSATILITY_DAMAGE_TAKEN_RATING_INDEX: i32 = 29;
-const SPEED_RATING_INDEX: i32 = 13;
-const LIFESTEAL_RATING_INDEX: i32 = 17;
-const AVOIDANCE_RATING_INDEX: i32 = 21;
-#[cfg(feature = "client-wrath")]
-const WRATH_ARMOR_PENETRATION_RATING_INDEX: i32 = 25;
 
 const CRIT_RATING_PER_PERCENT: f64 = 180.0;
 const HASTE_RATING_PER_PERCENT: f64 = 170.0;
 const MASTERY_RATING_PER_PERCENT: f64 = 130.0;
 const VERSATILITY_RATING_PER_PERCENT: f64 = 205.0;
 // GUESS: existing common conversion, not native-verified or user-selected.
-const TERTIARY_RATING_PER_PERCENT: f64 = 180.0;
-const TERTIARY_RATING_INPUTS_ENABLED: bool = cfg!(feature = "retail-12-0-5");
+const OTHER_RATING_PER_PERCENT: f64 = 180.0;
 
-fn combat_rating_for(state: &mut LuaState, rating_index: i32) -> i32 {
-    let Ok(sim) = borrow_state(state) else {
-        return 0;
-    };
-    match rating_index {
-        SPEED_RATING_INDEX if TERTIARY_RATING_INPUTS_ENABLED => sim.player.stats.speed_rating,
-        LIFESTEAL_RATING_INDEX if TERTIARY_RATING_INPUTS_ENABLED => sim.player.stats.leech_rating,
-        AVOIDANCE_RATING_INDEX if TERTIARY_RATING_INPUTS_ENABLED => {
-            sim.player.stats.avoidance_rating
+impl Rating {
+    fn at(index: i32) -> Option<Self> {
+        RATINGS
+            .iter()
+            .find(|&&(rating_index, _)| rating_index == index)
+            .map(|&(_, rating)| rating)
+    }
+
+    fn value(self, stats: &CharacterStats) -> i32 {
+        match self {
+            Self::Crit => stats.crit_rating,
+            Self::Haste => stats.haste_rating,
+            Self::Mastery => stats.mastery_rating,
+            Self::Versatility => stats.versatility_rating,
+            Self::Speed => stats.speed_rating,
+            Self::Lifesteal => stats.leech_rating,
+            Self::Avoidance => stats.avoidance_rating,
         }
-        CRIT_RATING_INDEX => sim.player.stats.crit_rating,
-        HASTE_RATING_INDEX => sim.player.stats.haste_rating,
-        MASTERY_RATING_INDEX => sim.player.stats.mastery_rating,
-        VERSATILITY_DAMAGE_RATING_INDEX | VERSATILITY_DAMAGE_TAKEN_RATING_INDEX => {
-            sim.player.stats.versatility_rating
+    }
+
+    fn percent(self, stats: &CharacterStats) -> f64 {
+        match self {
+            Self::Crit => stats.crit_pct(),
+            Self::Haste => stats.haste_pct(),
+            Self::Mastery => stats.mastery_pct(),
+            Self::Versatility => stats.versatility_pct(),
+            Self::Speed | Self::Lifesteal | Self::Avoidance => {
+                percent_for_value(Some(self), f64::from(self.value(stats)))
+            }
         }
-        _ => 0,
     }
 }
 
-fn rating_bonus_for_value(rating_index: i32, rating_value: f64) -> f64 {
-    let divisor = match rating_index {
-        SPEED_RATING_INDEX | LIFESTEAL_RATING_INDEX | AVOIDANCE_RATING_INDEX => {
-            TERTIARY_RATING_PER_PERCENT
+fn percent_for_value(rating: Option<Rating>, value: f64) -> f64 {
+    let divisor = match rating {
+        Some(Rating::Crit) => CRIT_RATING_PER_PERCENT,
+        Some(Rating::Haste) => HASTE_RATING_PER_PERCENT,
+        Some(Rating::Mastery) => MASTERY_RATING_PER_PERCENT,
+        Some(Rating::Versatility) => VERSATILITY_RATING_PER_PERCENT,
+        Some(Rating::Speed | Rating::Lifesteal | Rating::Avoidance) | None => {
+            OTHER_RATING_PER_PERCENT
         }
-        CRIT_RATING_INDEX => CRIT_RATING_PER_PERCENT,
-        HASTE_RATING_INDEX => HASTE_RATING_PER_PERCENT,
-        MASTERY_RATING_INDEX => MASTERY_RATING_PER_PERCENT,
-        VERSATILITY_DAMAGE_RATING_INDEX | VERSATILITY_DAMAGE_TAKEN_RATING_INDEX => {
-            VERSATILITY_RATING_PER_PERCENT
-        }
-        _ => 180.0,
     };
-    (rating_value / divisor).max(0.0)
-}
-
-/// The simulator has one crit rating and one haste rating. Wrath has one of each for
-/// melee, ranged and spells.
-fn read_rating_index(state: &mut LuaState) -> LuaResult<i32> {
-    let index = i32::from_stack(state, 1)?;
-    Ok(match index {
-        10 | 11 if cfg!(feature = "client-wrath") => CRIT_RATING_INDEX,
-        19 | 20 if cfg!(feature = "client-wrath") => HASTE_RATING_INDEX,
-        _ => index,
-    })
+    (value / divisor).max(0.0)
 }
 
 fn get_combat_rating(state: &mut LuaState) -> LuaResult<u32> {
-    let rating_index = read_rating_index(state)?;
-    let rating = combat_rating_for(state, rating_index);
-    push_stat_number(state, rating as f64)?;
+    let rating = Rating::at(i32::from_stack(state, 1)?);
+    let value = {
+        let sim = borrow_state(state)?;
+        rating.map_or(0, |rating| rating.value(&sim.player.stats))
+    };
+    push_stat_number(state, f64::from(value))?;
+    Ok(1)
+}
+
+fn push_rating_percent(state: &mut LuaState, rating: Option<Rating>) -> LuaResult<u32> {
+    let percent = {
+        let sim = borrow_state(state)?;
+        rating.map_or(0.0, |rating| rating.percent(&sim.player.stats))
+    };
+    push_stat_number(state, percent)?;
     Ok(1)
 }
 
 fn get_combat_rating_bonus(state: &mut LuaState) -> LuaResult<u32> {
-    let rating_index = read_rating_index(state)?;
-    let bonus = if TERTIARY_RATING_INPUTS_ENABLED
-        && matches!(
-            rating_index,
-            SPEED_RATING_INDEX | LIFESTEAL_RATING_INDEX | AVOIDANCE_RATING_INDEX
-        ) {
-        let rating = combat_rating_for(state, rating_index);
-        rating_bonus_for_value(rating_index, rating as f64)
-    } else {
-        let Ok(sim) = borrow_state(state) else {
-            return Ok(0);
-        };
-        match rating_index {
-            CRIT_RATING_INDEX => sim.player.stats.crit_pct(),
-            HASTE_RATING_INDEX => sim.player.stats.haste_pct(),
-            MASTERY_RATING_INDEX => sim.player.stats.mastery_pct(),
-            VERSATILITY_DAMAGE_RATING_INDEX | VERSATILITY_DAMAGE_TAKEN_RATING_INDEX => {
-                sim.player.stats.versatility_pct()
-            }
-            _ => 0.0,
-        }
-    };
-    push_stat_number(state, bonus)?;
-    Ok(1)
+    let rating = Rating::at(i32::from_stack(state, 1)?);
+    push_rating_percent(state, rating)
 }
 
 fn get_combat_rating_bonus_for_value(state: &mut LuaState) -> LuaResult<u32> {
-    let rating_index = i32::from_stack(state, 1)?;
-    let rating_value = f64::from_stack(state, 2)?;
-    state.push(Val::Num(rating_bonus_for_value(rating_index, rating_value)));
+    let rating = Rating::at(i32::from_stack(state, 1)?);
+    let value = f64::from_stack(state, 2)?;
+    state.push(Val::Num(percent_for_value(rating, value)));
     Ok(1)
 }
 
@@ -198,13 +235,13 @@ fn get_armor_penetration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wrath")]
+const CR_ARMOR_PENETRATION: i32 = 25;
+
 /// Wrath derives the percentage from the armor penetration rating.
 #[cfg(feature = "client-wrath")]
 fn get_armor_penetration_from_rating(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = combat_rating_for(state, WRATH_ARMOR_PENETRATION_RATING_INDEX);
-    let percent = rating_bonus_for_value(WRATH_ARMOR_PENETRATION_RATING_INDEX, rating as f64);
-    state.push(Val::Num(percent));
-    Ok(1)
+    push_rating_percent(state, Rating::at(CR_ARMOR_PENETRATION))
 }
 
 #[cfg(any(modern_retail_api, feature = "client-wrath"))]
@@ -386,27 +423,15 @@ fn get_zero_percent(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_speed(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = combat_rating_for(state, SPEED_RATING_INDEX) as f64;
-    push_stat_number(state, rating_bonus_for_value(SPEED_RATING_INDEX, rating))?;
-    Ok(1)
+    push_rating_percent(state, Some(Rating::Speed))
 }
 
 fn get_lifesteal(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = combat_rating_for(state, LIFESTEAL_RATING_INDEX) as f64;
-    push_stat_number(
-        state,
-        rating_bonus_for_value(LIFESTEAL_RATING_INDEX, rating),
-    )?;
-    Ok(1)
+    push_rating_percent(state, Some(Rating::Lifesteal))
 }
 
 fn get_avoidance(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = combat_rating_for(state, AVOIDANCE_RATING_INDEX) as f64;
-    push_stat_number(
-        state,
-        rating_bonus_for_value(AVOIDANCE_RATING_INDEX, rating),
-    )?;
-    Ok(1)
+    push_rating_percent(state, Some(Rating::Avoidance))
 }
 
 fn get_mana_regen(state: &mut LuaState) -> LuaResult<u32> {
@@ -522,11 +547,7 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever 70707 PlayerScriptDocumentation.lua:660-668 and WM99.
     #[cfg(modern_retail_api)]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         LuaApiMut::register_function(lua, "GetRangedHitModifier", get_ranged_hit_modifier)?;
         LuaApiMut::register_function(lua, "GetArmorPenetration", get_armor_penetration)?;
         LuaApiMut::register_function(lua, "GetOffhandHitModifier", get_offhand_hit_modifier)?;
