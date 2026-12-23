@@ -655,6 +655,28 @@ pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Report a `MaskedTexture` whose `childKey` names no texture.
+pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let mask_id = frame_id_from_stack(state, 1)?;
+    let key = String::from_stack(state, 2)?;
+    let sim = borrow_state(state)?;
+    let mask = sim.widgets.get(mask_id);
+    let owner = mask
+        .and_then(|mask| mask.parent_id)
+        .and_then(|id| sim.widgets.get(id));
+    let label = |frame: Option<&crate::widget::Frame>| {
+        frame
+            .and_then(|frame| frame.name.clone().or_else(|| frame.parent_key.clone()))
+            .unwrap_or_else(|| "unnamed".into())
+    };
+    tracing::warn!(
+        "mask texture '{}' of frame '{}': childKey '{key}' names no texture",
+        label(mask),
+        label(owner)
+    );
+    Ok(0)
+}
+
 fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) {
     if texture
         .mask_textures

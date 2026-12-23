@@ -375,6 +375,19 @@ fn resolve_relative_key(key: &str, parent_expr: &str) -> String {
     }
 }
 
+/// Resolve the `childKey` of a `MaskedTexture` into a Lua expression.
+///
+/// The key starts at `parent`, the frame that owns the mask, so its first
+/// `$parent` is the parent of that frame: `$parent.GlowSheen.Sheen` of the mask
+/// frame `GlowMasks` is a sibling of `GlowMasks` in Blizzard_ItemUpgradeUI.xml.
+pub(super) fn resolve_masked_texture_key(key: &str) -> String {
+    if strip_parent_prefix(key).is_some() {
+        resolve_relative_key(key, "parent:GetParent()")
+    } else {
+        resolve_relative_key(&format!("$parent.{key}"), "parent")
+    }
+}
+
 /// Resolve a single dot-separated segment of a relativeKey expression.
 ///
 /// `$parent` / `$Parent` / `$parentKey` → navigate to parent.
@@ -391,10 +404,10 @@ fn resolve_segment(segment: &str, parent_expr: &str, expr: &mut String) {
             *expr = format!("{expr}:GetParent()");
         }
         if !suffix.is_empty() {
-            *expr = format!("{expr}[\"{suffix}\"]");
+            *expr = format!("{expr}[\"{}\"]", escape_lua_string(suffix));
         }
     } else if !segment.is_empty() {
-        *expr = format!("{expr}[\"{segment}\"]");
+        *expr = format!("{expr}[\"{}\"]", escape_lua_string(segment));
     }
 }
 

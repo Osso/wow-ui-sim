@@ -56,6 +56,13 @@ impl XmlLuaArgs {
         self.bind_native_function("__publishRegion", regions::publish_region_for_xml)
     }
 
+    pub fn bind_unresolved_mask_warning(&mut self) -> String {
+        self.bind_native_function(
+            "__warnUnresolvedMask",
+            regions::warn_unresolved_mask_for_xml,
+        )
+    }
+
     fn bind_native_function(&mut self, key: &'static str, function: RustFn) -> String {
         let is_bound = self.values.iter().any(
             |arg| matches!(arg, GeneratedChunkArg::NativeFunction { key: bound, .. } if *bound == key),

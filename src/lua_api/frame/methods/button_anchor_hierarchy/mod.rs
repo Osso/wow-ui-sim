@@ -20,6 +20,7 @@ mod textures;
 pub use buttons::refresh_button_font;
 pub(crate) use hierarchy::{
     apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
+    warn_unresolved_mask_for_xml,
 };
 pub(crate) use shared::publish_region_for_xml;
 
