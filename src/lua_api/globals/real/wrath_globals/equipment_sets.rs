@@ -205,7 +205,7 @@ fn pickup_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn has_wand_equipped(state: &mut LuaState) -> LuaResult<u32> {
-    let equipped = is_wand_equipped(&borrow_state(state)?);
+    let equipped = is_wand_equipped(&*borrow_state(state)?);
     state.push(flag(equipped));
     Ok(1)
 }

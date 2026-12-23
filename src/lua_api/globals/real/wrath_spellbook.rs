@@ -45,14 +45,14 @@ fn update_spells(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_num_spell_tabs(state: &mut LuaState) -> LuaResult<u32> {
-    let count = book_tabs(&borrow_state(state)?).len();
+    let count = book_tabs(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 pub(super) fn get_spell_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = numeric_argument(state, 1).ok_or_else(tab_usage_error)? as i32;
-    let tabs = book_tabs(&borrow_state(state)?);
+    let tabs = book_tabs(&*borrow_state(state)?);
     let position = usize::try_from(index)
         .ok()
         .and_then(|index| index.checked_sub(1))

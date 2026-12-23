@@ -91,7 +91,7 @@ fn change_faction(
 }
 
 fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
-    let count = visible_rows(&borrow_state(state)?).len();
+    let count = visible_rows(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
