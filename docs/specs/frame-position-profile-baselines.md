@@ -46,7 +46,7 @@
 - [x] Record residual per-profile failures and native-input questions in the untracked lane report.
 - [ ] Keep the Era and Anniversary bags rectangle failing until the native `IsKeyRingEnabled` result is known; do not use simulator-observed rectangles.
 
-- [ ] Keep the Wrath `objective_tracker` case failing until `watchFrameWidth` has a default. VERIFIED: the simulator has no such CVar in `src/cvars.yaml`, and `WatchFrame_SetWidth` (`WatchFrame.lua:1324-1331`) selects 306 for every value except "0"; the stock run gives 306. The 3.4.0 CVar list gives default 0; the 12340 default is INFERRED from it and from the initial width 204 (`WatchFrame.lua:4`, `WatchFrame.xml:146`).
+- [ ] INFERRED: `watchFrameWidth` is "0" by default on 12340, so `WatchFrame` is 204 wide (`WatchFrame.lua:1324-1327`). The 3.4.0 CVar list gives default 0, and the vendor file starts with 204 (`WatchFrame.lua:4`, `WatchFrame.xml:146`). `src/cvars.rs` sets it for Wrath only.
 - [ ] INFERRED: `fullSizeFocusFrame` is off by default on 12340, so FocusFrame has scale 0.75. The simulator has no such CVar either; an absent CVar selects the same scale.
 
 ## Out of scope

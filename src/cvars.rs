@@ -497,12 +497,19 @@ fn insert_wrath_legacy_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    // Blizzard Wrath FrameXML/InterfaceOptionsFrame.lua:319 UI default.
-    defaults.insert("targetoftargetmode".into(), "5".into());
-    original_names.insert("targetoftargetmode".into(), "targetOfTargetMode".into());
-    // User-approved Wrath simulator policy (2026-10-17), not a native default.
-    defaults.insert("basemip".into(), "0".into());
-    original_names.insert("basemip".into(), "BaseMip".into());
+    for (name, value) in [
+        // Blizzard Wrath FrameXML/InterfaceOptionsFrame.lua:319 UI default.
+        ("targetOfTargetMode", "5"),
+        // User-approved Wrath simulator policy (2026-10-17), not a native default.
+        ("BaseMip", "0"),
+        // INFERRED for 12340: the 3.4.0 CVar list gives 0 for both, and
+        // FrameXML/WatchFrame.lua:4 and :57 start with the same settings.
+        ("watchFrameWidth", "0"),
+        ("trackerSorting", "0"),
+    ] {
+        defaults.insert(name.to_lowercase(), value.to_owned());
+        original_names.insert(name.to_lowercase(), name.to_owned());
+    }
 }
 
 fn insert_script_bucket_cvars(
@@ -1166,6 +1173,16 @@ mod tests {
         // Corrupt file — should fall back to defaults
         let storage = CVarStorage::with_path(path);
         assert_eq!(storage.get("checkaddonversion"), Some("1".to_string()));
+    }
+
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn wrath_objectives_tracker_cvars_default_to_zero() {
+        let storage = CVarStorage::new();
+        for name in ["watchFrameWidth", "trackerSorting"] {
+            assert_eq!(storage.get(name).as_deref(), Some("0"), "{name}");
+            assert_eq!(storage.get_default(name).as_deref(), Some("0"), "{name}");
+        }
     }
 
     #[test]
