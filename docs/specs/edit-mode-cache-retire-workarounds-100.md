@@ -161,13 +161,25 @@ UNKNOWN).
     by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1 (VERIFIED item 56e).
   - PTR bytes are UNKNOWN; PTR uses the Retail read rule with three presets.
 - `SaveLayouts` does not apply the `activeLayout` field (VERIFIED item 56e).
-- `SetActiveLayout` publishes `EDIT_MODE_LAYOUTS_UPDATED(layoutInfo, false)` before it returns,
+- `reconcileLayouts` is one sticky flag in the model (VERIFIED item 62a, Forever; this corrects
+  the wording of item 56b about the first load). It starts true, an imported layout sets it, and
+  each published event reports and clears it. So the first load passes true, a later
+  `SetActiveLayout` false. An import before world entry waits for the next event.
+- World entry publishes the event before `PLAYER_LOGIN` (Retail and Forever). A UI reload
+  publishes it again with false and keeps the layouts and slots in memory; the files are not read
+  again (VERIFIED item 62c; "not requested again" is Forever only). The order against
+  `PLAYER_LOGIN` on the first load is INFERRED; only "before `PLAYER_ENTERING_WORLD`" is VERIFIED.
+- Not modeled: Forever sends a second event, `(layoutInfo, true)`, after
+  `PLAYER_ENTERING_WORLD` for the experience preset; it does not clear the flag (VERIFIED item
+  62a, b). It needs the native writer of +0x72.
+- `SetActiveLayout` publishes `EDIT_MODE_LAYOUTS_UPDATED` before it returns,
   also when the index is active, 0 or too large (VERIFIED item 56). It publishes only in the
   world (Retail also with game rule 14); outside it still stores the layout. An index below 0 or
   above 2^32-1 is an argument error without an event. `in_world` is modeled for Retail and
   Forever; the other profiles publish nothing here, and their native behavior is UNKNOWN.
-- `OnLayoutAdded` and `OnLayoutDeleted` publish one event; an imported layout sets
-  `reconcileLayouts` (VERIFIED item 56e). `SaveLayouts` and a specialization change publish none.
+- `OnLayoutAdded` and `OnLayoutDeleted` publish one event (VERIFIED item 56e) with the same gate
+  as `SetActiveLayout` on Retail and Forever (VERIFIED item 62a for a Forever import, otherwise
+  INFERRED); the other profiles always publish. `SaveLayouts` and a specialization change publish none.
 - `SetActiveLayout` accepts the combined manager-list 1-based range
   `1..=presets + visibleCustomCount` (VERIFIED item 56d: 0 and larger values change nothing);
   `visibleCustomCount` excludes the kind-2 Character

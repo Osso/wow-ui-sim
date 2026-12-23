@@ -153,7 +153,7 @@ fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
         .edit_mode_cache
         .set_active_layout(index, context);
     if publish_gate_open(state, context.rule_14)? {
-        publish_layouts(state, false)?;
+        publish_layouts(state)?;
     }
     Ok(0)
 }
@@ -166,15 +166,33 @@ fn publish_gate_open(state: &LuaState, rule_14: bool) -> LuaResult<bool> {
     Ok(retail_rule || borrow_state(state)?.in_world)
 }
 
-/// VERIFIED (item 56a, b): handlers run before the calling function returns and
-/// get the full layout info.
-fn publish_layouts(state: &mut LuaState, reconcile: bool) -> LuaResult<()> {
+/// Publish an added or deleted layout. VERIFIED (item 62a, Forever): an import
+/// before the client is ready waits for the next event. INFERRED: Retail and
+/// deletions use the same gate. PTR and Classic do not model world entry, so
+/// they always publish.
+fn publish_layout_change(state: &mut LuaState, rule_14: bool) -> LuaResult<()> {
+    let models_world_entry = matches!(
+        PROFILE,
+        EditModeProfile::Retail | EditModeProfile::WowForever
+    );
+    if !models_world_entry || publish_gate_open(state, rule_14)? {
+        publish_layouts(state)?;
+    }
+    Ok(())
+}
+
+/// VERIFIED (item 56a): handlers run before the calling function returns.
+fn publish_layouts(state: &mut LuaState) -> LuaResult<()> {
+    let args = take_layout_event_args(state)?;
+    dispatch_event_now(state, "EDIT_MODE_LAYOUTS_UPDATED", &args)
+}
+
+/// The full layout info and the reconcile flag, which this event clears
+/// (VERIFIED item 62a).
+pub(crate) fn take_layout_event_args(state: &mut LuaState) -> LuaResult<[Val; 2]> {
     let layout_info = build_layout_info(state)?;
-    dispatch_event_now(
-        state,
-        "EDIT_MODE_LAYOUTS_UPDATED",
-        &[layout_info, Val::Bool(reconcile)],
-    )
+    let reconcile = borrow_state_mut(state)?.edit_mode_cache.take_reconcile();
+    Ok([layout_info, Val::Bool(reconcile)])
 }
 
 fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {

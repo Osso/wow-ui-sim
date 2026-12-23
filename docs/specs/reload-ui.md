@@ -40,7 +40,7 @@ The budget parent must always execute its assertion, even when `WOW_SIM_RELOAD_X
 
 ### File-backed client state
 
-- [x] Restore the file-backed EditMode cache using the initial layout name and config, without re-importing ServerSnapshot. The original EditMode consumer must select the same active layout after ReloadUI. Native reread timing/ordering is INFERRED and unasserted.
+- [ ] Keep the EditMode layouts and selection in memory across ReloadUI; do not read the cache files or ServerSnapshot again (VERIFIED item 62c: Forever requests no account data; Retail keeps the same values; INFERRED for the other profiles). The original EditMode consumer must show the layout selected before ReloadUI, also when the files select another one. The 2026-10 proofs below cover the older file reread.
 
 Wrath build 12340 chronology is authenticated by clean-room laptop reconstruction `0e4e9fe0`, independently checked at `228` (relayed 2026-10-19); this is static source evidence, not native execution. Retail engine chronology remains UNKNOWN. Existing simulator policy is documented in [event system](../event-system.md#startup-event-sequence); it is not proof of native Retail order.
 

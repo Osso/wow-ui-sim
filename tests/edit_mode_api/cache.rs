@@ -763,6 +763,13 @@ fn layout_events_during(env: &WowLuaEnv, code: &str) -> String {
         .expect("read layout events")
 }
 
+/// Publish the event of the first load, then open the gate.
+fn enter_world(env: &WowLuaEnv) {
+    env.fire_edit_mode_layouts_updated()
+        .expect("publish the loaded layouts");
+    env.state().borrow_mut().in_world = true;
+}
+
 #[test]
 fn edit_mode_set_active_layout_publishes_before_it_returns() {
     // VERIFIED (items 56a, b, d).
@@ -771,7 +778,7 @@ fn edit_mode_set_active_layout_publishes_before_it_returns() {
     record_layout_events(&env);
     let closed = layout_events_during(&env, "C_EditMode.SetActiveLayout(2)");
     assert_eq!(closed, "", "no event before world entry");
-    env.state().borrow_mut().in_world = true;
+    enter_world(&env);
     for (index, expected) in [
         (1, "1:1:false"),
         (1, "1:1:false"),
@@ -802,9 +809,9 @@ fn edit_mode_set_active_layout_stores_the_layout_before_world_entry() {
 
 #[test]
 fn edit_mode_layout_changes_publish_one_event_each() {
-    // VERIFIED (items 56e, f).
+    // VERIFIED (items 56e, f, 62a).
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.state().borrow_mut().in_world = true;
+    enter_world(&env);
     record_layout_events(&env);
     let silent = layout_events_during(
         &env,
@@ -829,6 +836,90 @@ fn edit_mode_layout_changes_publish_one_event_each() {
     ] {
         assert_eq!(layout_events_during(&env, &call), expected, "{call}");
     }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn edit_mode_import_before_world_entry_reconciles_at_the_next_event() {
+    // VERIFIED (item 62a, Forever). INFERRED for Retail.
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    save_one_layout(&env);
+    env.fire_edit_mode_layouts_updated()
+        .expect("clear the flag of the first load");
+    record_layout_events(&env);
+    let closed = layout_events_during(
+        &env,
+        "C_EditMode.OnLayoutAdded(Enum.EditModePresetLayoutsMeta.NumValues + 1, false, true) \
+         C_EditMode.SetActiveLayout(2)",
+    );
+    assert_eq!(closed, "", "no event before world entry");
+    enter_world(&env);
+    let entry: String = env
+        .eval("return table.concat(LayoutEvents, ' ')")
+        .expect("read the world entry event");
+    assert_eq!(entry, "2:1:true");
+    let later = layout_events_during(&env, "C_EditMode.SetActiveLayout(1)");
+    assert_eq!(later, "1:1:false", "the entry event cleared the flag");
+}
+
+/// Records the layout events, PLAYER_LOGIN and PLAYER_ENTERING_WORLD in order.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn record_world_entry(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        EntryLog = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('EDIT_MODE_LAYOUTS_UPDATED')
+        listener:RegisterEvent('PLAYER_LOGIN')
+        listener:RegisterEvent('PLAYER_ENTERING_WORLD')
+        listener:SetScript('OnEvent', function(_, event, first, second)
+            if event == 'EDIT_MODE_LAYOUTS_UPDATED' then
+                first = first.activeLayout .. ':' .. #first.layouts
+            end
+            table.insert(EntryLog, strjoin(' ', event, tostring(first), tostring(second)))
+        end)
+        "#,
+    )
+    .expect("record world entry");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn world_entry_log(env: &WowLuaEnv) -> String {
+    wow_ui_sim::startup::fire_startup_events_headless(env);
+    env.eval("return table.concat(EntryLog, ', ')")
+        .expect("read world entry")
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn edit_mode_layouts_are_published_before_login_and_survive_a_reload() {
+    // VERIFIED (item 62). INFERRED: the first load also publishes before PLAYER_LOGIN.
+    let mut env = WowLuaEnv::new().expect("create Lua environment");
+    env.set_reload_loader(|env, _| {
+        record_world_entry(env);
+        Ok(())
+    });
+    save_one_layout(&env);
+    record_world_entry(&env);
+    assert_eq!(
+        world_entry_log(&env),
+        "EDIT_MODE_LAYOUTS_UPDATED 1:1 true, PLAYER_LOGIN nil nil, \
+         PLAYER_ENTERING_WORLD true false"
+    );
+    let saved: i32 = env
+        .eval(
+            "local index = Enum.EditModePresetLayoutsMeta.NumValues + 1 \
+             C_EditMode.SetActiveLayout(index) ReloadUI() return index",
+        )
+        .expect("select the saved layout and request a reload");
+    assert!(env.service_reload(&mut None).expect("reload the UI"));
+    assert_eq!(
+        world_entry_log(&env),
+        format!(
+            "EDIT_MODE_LAYOUTS_UPDATED {saved}:1 false, PLAYER_LOGIN nil nil, \
+             PLAYER_ENTERING_WORLD false true"
+        )
+    );
 }
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]

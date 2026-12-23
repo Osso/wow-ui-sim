@@ -361,7 +361,26 @@ fn time_startup_step(env: &WowLuaEnv, label: &str, step: impl FnOnce()) {
     );
 }
 
-/// Fire ADDON_LOADED, VARIABLES_LOADED, PLAYER_LOGIN and optionally set IsLoggedIn.
+/// The caches are loaded before this point. VERIFIED (items 55a, 62): native world
+/// entry then publishes the layouts before PLAYER_ENTERING_WORLD, and a UI reload
+/// publishes them before PLAYER_LOGIN. INFERRED: the first load also publishes
+/// before PLAYER_LOGIN; Retail uses the same code path for both. The other
+/// profiles are UNKNOWN.
+fn publish_loaded_edit_mode_layouts(env: &WowLuaEnv) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        log_with_timestamp(env, "[Startup] Skipping EDIT_MODE_LAYOUTS_UPDATED");
+        return;
+    }
+    log_with_timestamp(env, "[Startup] Firing EDIT_MODE_LAYOUTS_UPDATED");
+    if let Err(e) = env.fire_edit_mode_layouts_updated() {
+        log_with_timestamp(env, &format!("Error firing EDIT_MODE_LAYOUTS_UPDATED: {e}"));
+    }
+}
+
+/// Fire ADDON_LOADED, VARIABLES_LOADED, EDIT_MODE_LAYOUTS_UPDATED, PLAYER_LOGIN
+/// and optionally set IsLoggedIn.
 fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     env.set_logged_in(false);
     let fire = |name| fire_simple_event(env, name);
@@ -374,6 +393,7 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     // this is the second, after variables load and the UI scale applies.
     fire("DISPLAY_SIZE_CHANGED");
     fire("UI_SCALE_CHANGED");
+    publish_loaded_edit_mode_layouts(env);
 
     // In WoW, IsLoggedIn() returns true once the player is logged in.
     // AceAddon-3.0 checks IsLoggedIn() before enabling addons from its queue.
@@ -535,26 +555,8 @@ fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
     }
 }
 
-/// VERIFIED (item 55a, b; Retail and Forever): with the caches loaded, native
-/// world entry publishes the layouts with reconcileLayouts=true before
-/// PLAYER_ENTERING_WORLD. The other profiles are UNKNOWN.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn publish_loaded_edit_mode_layouts(env: &WowLuaEnv) {
-    log_with_timestamp(env, "[Startup] Firing EDIT_MODE_LAYOUTS_UPDATED");
-    if let Err(e) = env.fire_edit_mode_layouts_updated() {
-        log_with_timestamp(env, &format!("Error firing EDIT_MODE_LAYOUTS_UPDATED: {e}"));
-    }
-}
-
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-fn publish_loaded_edit_mode_layouts(env: &WowLuaEnv) {
-    log_with_timestamp(env, "[Startup] Skipping EDIT_MODE_LAYOUTS_UPDATED");
-}
-
-/// Fire EDIT_MODE_LAYOUTS_UPDATED, TIME_PLAYED_MSG, and PLAYER_ENTERING_WORLD.
+/// Fire TIME_PLAYED_MSG and PLAYER_ENTERING_WORLD.
 fn fire_world_enter_sequence(env: &WowLuaEnv) {
-    publish_loaded_edit_mode_layouts(env);
-
     log_with_timestamp(
         env,
         "[Startup] Firing TIME_PLAYED_MSG via RequestTimePlayed",

@@ -493,7 +493,7 @@ After all addons are loaded, non-Wrath game-screen startup currently uses this s
 6. `PLAYER_ENTERING_WORLD` with args `(true, false)` for initial login
 7. `UPDATE_BINDINGS` -- key bindings ready
 
-On Retail and Forever, `fire_world_enter_sequence` publishes `EDIT_MODE_LAYOUTS_UPDATED(layoutInfo, true)` before step 5 (VERIFIED item 55: native world entry publishes it before `PLAYER_ENTERING_WORLD`; its order against step 5 is INFERRED). Other profiles skip it.
+On Retail and Forever, `fire_login_sequence` publishes `EDIT_MODE_LAYOUTS_UPDATED(layoutInfo, reconcileLayouts)` between steps 3 and 4: `true` on the first load, `false` on a UI reload. VERIFIED (item 62): before `PLAYER_ENTERING_WORLD` on the first load, and before `PLAYER_LOGIN` on a reload. INFERRED: before `PLAYER_LOGIN` also on the first load, because Retail uses the same native code path for both. Other profiles skip it.
 
 Glue screens use `src/startup.rs::fire_glue_startup_events`, not this game-login sequence.
 

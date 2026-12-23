@@ -457,6 +457,21 @@ fn added_layout_shifts_the_slots_at_or_after_it() {
     assert_eq!(active(&cache, 0), 4.0, "A stays selected");
 }
 
+/// VERIFIED (item 62a).
+#[test]
+fn reconcile_flag_lasts_until_the_next_event() {
+    for profile in PROFILES {
+        let mut cache = EditModeCacheState::new(profile);
+        load(&mut cache, "2 0 1 A 0", "0 0 0 0 0");
+        assert!(cache.take_reconcile(), "{profile:?} first load");
+        assert!(!cache.take_reconcile(), "{profile:?} later event");
+        cache.request_reconcile();
+        cache.set_active_layout(1.0, context(1));
+        assert!(cache.take_reconcile(), "{profile:?} imported layout");
+        assert!(!cache.take_reconcile(), "{profile:?} after the import");
+    }
+}
+
 #[test]
 fn deletion_shifts_the_slots_after_the_row() {
     let mut cache = saved(EditModeProfile::Retail, &[("B", ACCOUNT), ("C", ACCOUNT)]);

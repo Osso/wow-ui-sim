@@ -36,6 +36,10 @@ pub struct EditModeCacheState {
     /// Forever manager +0x72 byte, 0-based; the experience preset sets it to 1
     /// (item 55). Static startup is 0 and no host writer is modeled.
     forever_preferred_layout: u8,
+    /// VERIFIED (item 62a): set at the start and by an imported layout; the next
+    /// published event reports it as reconcileLayouts and clears it. A UI reload
+    /// keeps it.
+    reconcile_pending: bool,
 }
 
 /// Host inputs for one cache import.
@@ -80,7 +84,18 @@ impl EditModeCacheState {
             gamepad_slots: [UNSET_SLOT; 5],
             preset_count: 0.0,
             forever_preferred_layout: 0,
+            reconcile_pending: true,
         }
+    }
+
+    /// An imported layout asks the next published event for reconciliation.
+    pub fn request_reconcile(&mut self) {
+        self.reconcile_pending = true;
+    }
+
+    /// The reconcileLayouts argument of the event that is published now.
+    pub fn take_reconcile(&mut self) -> bool {
+        std::mem::take(&mut self.reconcile_pending)
     }
 
     /// Account first (defaults seeded, cache overwrites), then the character

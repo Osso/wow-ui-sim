@@ -64,34 +64,6 @@ fn publish_r88y_after_screen_registration(env: &WowLuaEnv, screen_kind: ScreenKi
         .expect("R88y publication should follow screen-specific registration");
 }
 
-const EDIT_MODE_LAYOUTS_INFO_LUA: &str = r#"
-    local source = (EditModeManagerFrame and EditModeManagerFrame.layoutInfo) or C_EditMode.GetLayouts()
-    if type(source) ~= "table" then
-        return source
-    end
-
-    local filtered = {
-        layouts = {},
-        activeLayout = source.activeLayout or 1,
-    }
-    local editModeLayoutType = type(Enum) == "table" and Enum.EditModeLayoutType or nil
-
-    if type(source.layouts) ~= "table" then
-        return filtered
-    end
-
-    for _, layoutInfo in ipairs(source.layouts) do
-        local layoutType = type(layoutInfo) == "table" and layoutInfo.layoutType or nil
-        if editModeLayoutType == nil
-            or layoutType == editModeLayoutType.Account
-            or layoutType == editModeLayoutType.Character then
-            table.insert(filtered.layouts, layoutInfo)
-        end
-    end
-
-    return filtered
-"#;
-
 impl WowLuaEnv {
     /// Call a named global Lua function.
     pub fn call_global(&self, name: &str, args: &[Val]) -> Result<Vec<Val>> {
@@ -640,12 +612,12 @@ impl WowLuaEnv {
         Ok(timings)
     }
 
-    /// Fire `EDIT_MODE_LAYOUTS_UPDATED` with layout info from `C_EditMode.GetLayouts()`.
+    /// Fire the `EDIT_MODE_LAYOUTS_UPDATED` of world entry: the saved layouts and
+    /// the pending reconcile flag.
     pub fn fire_edit_mode_layouts_updated(&self) -> Result<()> {
-        let Some(info) = build_edit_mode_layouts_info(self)? else {
-            return Ok(());
-        };
-        self.fire_event_with_args("EDIT_MODE_LAYOUTS_UPDATED", &[info, Val::Bool(true)])
+        let args =
+            crate::c_api::c_edit_mode_cache::take_layout_event_args(self.rilua_mut().state_mut())?;
+        self.fire_event_with_args("EDIT_MODE_LAYOUTS_UPDATED", &args)
     }
 
     /// Get the time until the next timer fires, if any.
@@ -1001,15 +973,4 @@ fn record_addon_sample(runtime: &mut super::state::AddonRuntimeMetrics, ms: f64)
     runtime.session_total_ms += ms;
     runtime.session_frame_count += 1;
     update_threshold_counters(runtime, ms);
-}
-
-fn build_edit_mode_layouts_info(env: &WowLuaEnv) -> Result<Option<Val>> {
-    let Ok(true) = env.eval::<bool>("return C_EditMode ~= nil and C_EditMode.GetLayouts ~= nil")
-    else {
-        return Ok(None);
-    };
-
-    let info = env.eval::<Val>(EDIT_MODE_LAYOUTS_INFO_LUA)?;
-
-    Ok(Some(info))
 }

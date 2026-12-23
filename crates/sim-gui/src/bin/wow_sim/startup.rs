@@ -440,9 +440,14 @@ mod tests {
             .eval("return EditModeManagerFrame:GetActiveLayoutInfo().layoutName")
             .unwrap();
         assert_eq!(before, "Ultrawide", "file-backed layout readiness");
+        // The files still select Ultrawide; only the memory holds this selection.
+        env.exec(
+            "EditModeManagerFrame:SelectLayout(#EditModePresetLayoutManager:GetCopyOfPresetLayouts() + 2)",
+        )
+        .expect("select the second saved layout");
         sim_gui::iced_app::run_headless_named_click_probe(
             env, saved_vars, iced::Size::new(1024.0, 768.0), "ReloadUI()", &[],
-            Some(&format!("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == {before:?}, 'ReloadUI changed the active file-backed EditMode layout')")),
+            Some("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Widescreen', 'ReloadUI changed the active EditMode layout')"),
         ).expect("original EditMode layout consumer after ReloadUI");
     }
     }
@@ -677,11 +682,16 @@ fn load_edit_mode_cache_and_initial_snapshot(
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
 ) {
+    // A reload keeps the layouts and slots in memory and does not request the
+    // files again (VERIFIED item 62c: Forever; Retail keeps the same values).
+    if env.state().borrow().ui_reloaded {
+        return;
+    }
     startup_trace::time_load_step("load edit mode cache", || {
         addon_loading::load_edit_mode_cache(env, edit_mode_cache_vars.or(saved_vars.as_ref()))
     });
     // Host entry retains the model already imported during the initial Glue boot.
-    if !env.state().borrow().ui_reloaded && !env.is_host_world_entry_bootstrap() {
+    if !env.is_host_world_entry_bootstrap() {
         load_server_snapshot_state(env, saved_vars);
     }
 }
