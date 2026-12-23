@@ -2,12 +2,18 @@
 
 Wrath `GetNumFactions()` and `GetFactionInfo(index)` read supplied `SimState.factions` rows in order. `FrameXML/ReputationFrame.lua:124` consumes the count; lines 158 and 278 consume the 13 fields. The historical signature is in `data/patch-api/sources/3.0.2-api-changes.wikitext:454`. `FrameXML/ReputationFrame.xml:776–778` wires the load, show and event handlers; `FrameXML/ReputationFrame.lua:23–41` registers `UPDATE_FACTION` and invokes the update on show or on the event while visible.
 
-The initial empty list and the absence of Lua return values for indices outside the supplied list are best-guess simulator scenario defaults: native behavior is unknown. All 13 row fields come from supplied state, including at-war, header, collapsed, watched, and child flags; none is a fixed native default. `FactionEntry::default()` provides zero, empty, and false values when a scenario omits fields; those are simulator scenario defaults, not native values. The returned flags describe supplied rows only: native population and filtering are outside this contract.
+The initial empty list is a simulator scenario default. All 13 fields of a row with a faction record come from supplied state, including at-war, header, collapsed, watched, and child flags; none is a fixed native default. `FactionEntry::default()` provides zero, empty, and false values when a scenario omits fields; those are simulator scenario defaults, not native values. The returned flags describe supplied rows only: native population and filtering are outside this contract.
 
 Headers collapse and expand, a faction can move to the "Inactive" header at the end, and the selection stays on its faction when rows move. `src/lua_api/globals/real/legacy_reputation.rs` implements the list for all three clients.
 
 Era and Anniversary load `Blizzard_UIPanels_Game/Vanilla/ReputationFrame.lua` (VERIFIED from the TOC). It unpacks 16 values, so these clients also get `factionID`, `hasBonusRepGain` and `canBeLFGBonus`.
 
-INFERRED: `SetSelectedFaction` with an index after the last row selects the last row, and it fires `UPDATE_FACTION`.
+INFERRED from Mists 5.5.4 (clean room requests 102 and 104), on all three clients:
+
+- A header without a faction record ("Inactive", "Other", faction ID 0) has standing 1 and bar values 0, 0, 0. `isHeader` and `isCollapsed` are booleans; the other flags are nil. It returns 14 values, on Wrath 13.
+- The headers of the game scenario have a faction record without reputation: standing 4, bar 0 to 3000, value 0, `hasRep` false.
+- An index outside the list returns the "Other" header if the list has it, else `nil, nil, 1, 0, 0, 0` and seven nils. A non-number is a usage error.
+- `SetSelectedFaction` outside the list clears the selection, and it fires no event. The panel refreshes itself.
+- `IsFactionInactive` returns one boolean.
 
 Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tests/faction_probes.rs`.

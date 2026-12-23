@@ -1,14 +1,29 @@
 //! Mists legacy reputation globals over the shared C_Reputation scenario rows.
 use super::helpers::set_table_array;
+use crate::global_strings::get_global_string;
+use crate::lua_api::globals::real::reputation_placeholder_rows::{
+    push_header_without_record, push_missing_row,
+};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state_mut, create_string, table_get_static, table_set_static,
+    borrow_state_mut, create_string, create_table, table_get_static, table_set_static,
 };
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, RustFn, Val, runtime_error};
 use std::cmp::Ordering;
 
+const ROW_CHANGES: &[(&str, RustFn)] = &[
+    ("FactionToggleAtWar", faction_toggle_at_war),
+    ("IsFactionInactive", is_faction_inactive),
+    ("SetFactionActive", set_faction_active),
+    ("SetFactionInactive", set_faction_inactive),
+];
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    for &(name, function) in ROW_CHANGES {
+        table_set_rust_fn_static(state, state.global, name, function)?;
+    }
     table_set_rust_fn_static(state, state.global, "GetNumFactions", get_num_factions)?;
     table_set_rust_fn_static(state, state.global, "GetFactionInfo", get_faction_info)?;
     table_set_rust_fn_static(
@@ -57,6 +72,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 const DEFAULT_HEADER_SORT_VALUE: f64 = 0.0;
 const LEGACY_HEADER_GROUP_KEY: &str = "__wowLegacyReputationHeader";
+/// The header row in `__wow_reputation_state` that owns the rows with `isInactive`.
+const INACTIVE_HEADER_KEY: &str = "inactiveHeader";
 
 struct ReputationRow {
     value: Val,
@@ -85,12 +102,83 @@ fn rebuild_faction_list(state: &mut LuaState) -> ReputationList {
     let state_table = reputation_state(state);
     let rows_table = table_get_static(state, state_table, "factions");
     let input_rows = read_faction_rows(state, rows_table);
-    let (leading_rows, mut groups) = assign_faction_groups(state, input_rows);
+    let input_count = input_rows.len();
+    let (active_rows, inactive_rows) = split_inactive_rows(state, state_table, input_rows);
+    let (leading_rows, mut groups) = assign_faction_groups(state, active_rows);
     groups.sort_unstable_by(compare_reputation_groups);
+    groups.extend(inactive_group(state, state_table, inactive_rows));
 
+    let list = flatten_groups(&leading_rows, groups);
+    for (index, row) in list.rows.iter().copied().enumerate() {
+        set_table_array(state, rows_table, index as i64 + 1, row);
+    }
+    for index in list.rows.len()..input_count {
+        set_table_array(state, rows_table, index as i64 + 1, Val::Nil);
+    }
+    list
+}
+
+/// The Inactive header is not an input row: it exists while a faction is inactive.
+fn split_inactive_rows(
+    state: &mut LuaState,
+    state_table: Val,
+    mut rows: Vec<Val>,
+) -> (Vec<Val>, Vec<Val>) {
+    let header = table_get_static(state, state_table, INACTIVE_HEADER_KEY);
+    rows.retain(|&row| row != header);
+    rows.into_iter()
+        .partition(|&row| !boolean_field(state, row, "isInactive"))
+}
+
+/// INFERRED: the Inactive header is the last header, as on the other classic clients.
+fn inactive_group(
+    state: &mut LuaState,
+    state_table: Val,
+    rows: Vec<Val>,
+) -> Option<ReputationGroup> {
+    if rows.is_empty() {
+        return None;
+    }
+    let header = inactive_header(state, state_table);
+    let mut group = read_reputation_group(state, header);
+    for row in rows {
+        group.rows.push(read_reputation_row(state, row));
+    }
+    Some(group)
+}
+
+/// `C_Reputation` gives the same row. INFERRED from Retail 12.1.5: reaction 2 and an
+/// empty bar.
+fn inactive_header(state: &mut LuaState, state_table: Val) -> Val {
+    let existing = table_get_static(state, state_table, INACTIVE_HEADER_KEY);
+    if existing != Val::Nil {
+        return existing;
+    }
+    let header = create_table(state);
+    table_set_static(state, state_table, INACTIVE_HEADER_KEY, header);
+    let name = get_global_string("FACTION_INACTIVE").expect("Mists global string");
+    for (key, text) in [("name", name), ("description", "")] {
+        let text = create_string(state, text);
+        table_set_static(state, header, key, text);
+    }
+    for (key, value) in [
+        ("factionID", 0.0),
+        ("reaction", 2.0),
+        ("currentReactionThreshold", 0.0),
+        ("nextReactionThreshold", 0.0),
+        ("currentStanding", 0.0),
+    ] {
+        table_set_static(state, header, key, Val::Num(value));
+    }
+    table_set_static(state, header, "isHeader", Val::Bool(true));
+    table_set_static(state, header, "isCollapsed", Val::Bool(false));
+    header
+}
+
+fn flatten_groups(leading_rows: &[ReputationRow], groups: Vec<ReputationGroup>) -> ReputationList {
     let mut visible_rows: Vec<Val> = leading_rows.iter().map(|row| row.value).collect();
     let mut hidden_rows = Vec::new();
-    for group in &mut groups {
+    for mut group in groups {
         sort_reputation_rows(&mut group.rows);
         visible_rows.push(group.header.value);
         if group.collapsed {
@@ -103,10 +191,6 @@ fn rebuild_faction_list(state: &mut LuaState) -> ReputationList {
 
     let visible_count = visible_rows.len();
     visible_rows.extend(hidden_rows);
-    for (index, row) in visible_rows.iter().copied().enumerate() {
-        set_table_array(state, rows_table, index as i64 + 1, row);
-    }
-
     ReputationList {
         rows: visible_rows,
         visible_count,
@@ -196,9 +280,13 @@ fn read_reputation_row(state: &mut LuaState, row: Val) -> ReputationRow {
     ReputationRow {
         value: row,
         name: read_string_field(state, row, "name"),
-        // A nonzero scenario factionID marks a record-backed row (INFERRED mapping).
-        has_record: number_field(state, row, "factionID").is_some_and(|id| id != 0.0),
+        has_record: has_record(state, row),
     }
+}
+
+/// A nonzero scenario factionID marks a record-backed row (INFERRED mapping).
+fn has_record(state: &mut LuaState, row: Val) -> bool {
+    number_field(state, row, "factionID").is_some_and(|id| id != 0.0)
 }
 
 fn read_string_field(state: &mut LuaState, row: Val, key: &'static str) -> Option<Vec<u8>> {
@@ -259,31 +347,38 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let list = rebuild_faction_list(state);
-    let row = index
-        .checked_sub(1)
-        .and_then(|offset| usize::try_from(offset).ok())
-        .and_then(|offset| list.rows.get(offset).copied())
-        .unwrap_or(Val::Nil);
-    if row == Val::Nil {
-        return Ok(push_missing_faction_info(state));
-    }
-    Ok(push_faction_info(state, row))
+fn row_at(rows: &[Val], index: i32) -> Option<Val> {
+    let offset = usize::try_from(index.checked_sub(1)?).ok()?;
+    rows.get(offset).copied()
 }
 
-fn push_missing_faction_info(state: &mut LuaState) -> u32 {
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    state.push(Val::Num(1.0));
-    for _ in 0..3 {
-        state.push(Val::Num(0.0));
-    }
-    for _ in 0..7 {
-        state.push(Val::Nil);
-    }
-    13
+/// An index outside the list reads faction ID 0: the "Other" header, if the list has it.
+fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
+    let index =
+        i32::from_stack(state, 1).map_err(|_| runtime_error("Usage: GetFactionInfo(index)"))?;
+    let rows = rebuild_faction_list(state).rows;
+    let row = row_at(&rows, index).or_else(|| {
+        rows.into_iter()
+            .find(|&row| is_header_without_record(state, row) && is_named_other(state, row))
+    });
+    Ok(match row {
+        None => push_missing_row(state),
+        Some(row) if is_header_without_record(state, row) => {
+            let name = table_get_static(state, row, "name");
+            let collapsed = is_collapsed(state, row);
+            push_header_without_record(state, name, collapsed)
+        }
+        Some(row) => push_faction_info(state, row),
+    })
+}
+
+fn is_header_without_record(state: &mut LuaState, row: Val) -> bool {
+    is_header(state, row) && !has_record(state, row)
+}
+
+fn is_named_other(state: &mut LuaState, row: Val) -> bool {
+    let other = get_global_string("FACTION_OTHER").map(str::as_bytes);
+    read_string_field(state, row, "name").as_deref() == other
 }
 
 fn push_faction_info(state: &mut LuaState, row: Val) -> u32 {
@@ -294,54 +389,104 @@ fn push_faction_info(state: &mut LuaState, row: Val) -> u32 {
         value => value,
     };
     state.push(description);
+    push_standing(state, row);
+    push_row_flags(state, row);
+    16
+}
 
+/// `standingID, barMin, barMax, barValue`. A record without reputation is neutral with 0
+/// of 3000.
+fn push_standing(state: &mut LuaState, row: Val) {
     let standing_id = number_field(state, row, "reaction")
         .or_else(|| number_field(state, row, "standing"))
+        .filter(|standing_id| (1.0..=8.0).contains(standing_id))
         .unwrap_or(4.0);
-    let standing_id = if (1.0..=8.0).contains(&standing_id) {
-        standing_id
-    } else {
-        4.0
-    };
-    state.push(Val::Num(standing_id));
     let bar_min = number_field(state, row, "currentReactionThreshold")
         .or_else(|| number_field(state, row, "bottom"))
         .unwrap_or(0.0);
+    let default_bar_max = if is_header(state, row) { 3000.0 } else { 0.0 };
     let bar_max = number_field(state, row, "nextReactionThreshold")
         .or_else(|| number_field(state, row, "topValue"))
         .or_else(|| number_field(state, row, "top"))
-        .unwrap_or(0.0);
+        .unwrap_or(default_bar_max);
     let bar_value = number_field(state, row, "currentStanding")
         .or_else(|| number_field(state, row, "standing"))
         .unwrap_or(0.0);
-    state.push(Val::Num(bar_min));
-    state.push(Val::Num(bar_max));
-    state.push(Val::Num(bar_value));
-
-    let is_header = is_header(state, row);
-    let at_war = boolean_field(state, row, "atWarWith");
-    let can_toggle_at_war = boolean_field(state, row, "canToggleAtWar");
-    let collapsed = is_collapsed(state, row);
-    let is_watched = boolean_field(state, row, "isWatched");
-    let is_child = boolean_field(state, row, "isChild");
-    let faction_id = number_or(state, row, "factionID", 0.0);
-    state.push(Val::Bool(at_war));
-    state.push(Val::Bool(can_toggle_at_war));
-    state.push(Val::Bool(is_header));
-    state.push(Val::Bool(collapsed));
-    state.push(Val::Bool(!is_header));
-    state.push(Val::Bool(is_watched));
-    state.push(Val::Bool(is_child));
-    state.push(Val::Num(faction_id));
-
-    if is_header {
-        14
-    } else {
-        // R21 proves the 16-value arity, not the final two field meanings.
-        state.push(Val::Nil);
-        state.push(Val::Nil);
-        16
+    for value in [standing_id, bar_min, bar_max, bar_value] {
+        state.push(Val::Num(value));
     }
+}
+
+/// Results 7 to 16. INFERRED: the names of the last two booleans.
+fn push_row_flags(state: &mut LuaState, row: Val) {
+    let is_header = is_header(state, row);
+    // A header record without a reputation slot has no flag that prevents war.
+    let can_toggle_at_war = match table_get_static(state, row, "canToggleAtWar") {
+        Val::Bool(value) => value,
+        _ => is_header,
+    };
+    let has_rep = !is_header || boolean_field(state, row, "isHeaderWithRep");
+    let flags = [
+        boolean_field(state, row, "atWarWith"),
+        can_toggle_at_war,
+        is_header,
+        is_collapsed(state, row),
+        has_rep,
+        boolean_field(state, row, "isWatched"),
+        boolean_field(state, row, "isChild"),
+    ];
+    for flag in flags {
+        state.push(Val::Bool(flag));
+    }
+    let faction_id = number_or(state, row, "factionID", 0.0);
+    state.push(Val::Num(faction_id));
+    for key in ["hasBonusRepGain", "canBeLFGBonus"] {
+        let flag = boolean_field(state, row, key);
+        state.push(Val::Bool(flag));
+    }
+}
+
+/// Change the faction of the row in the first argument, then refresh the frames.
+/// INFERRED: a header and an index outside the list do nothing.
+fn change_faction(state: &mut LuaState, change: impl FnOnce(&mut LuaState, Val)) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let list = rebuild_faction_list(state);
+    if let Some(row) = row_at(&list.rows, index).filter(|&row| !is_header(state, row)) {
+        change(state, row);
+        rebuild_faction_list(state);
+        dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    }
+    Ok(0)
+}
+
+fn faction_toggle_at_war(state: &mut LuaState) -> LuaResult<u32> {
+    change_faction(state, |state, row| {
+        if boolean_field(state, row, "canToggleAtWar") {
+            let at_war = boolean_field(state, row, "atWarWith");
+            table_set_static(state, row, "atWarWith", Val::Bool(!at_war));
+        }
+    })
+}
+
+fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
+    change_faction(state, |state, row| {
+        table_set_static(state, row, "isInactive", Val::Bool(false));
+    })
+}
+
+fn set_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
+    change_faction(state, |state, row| {
+        table_set_static(state, row, "isInactive", Val::Bool(true));
+    })
+}
+
+fn is_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let list = rebuild_faction_list(state);
+    let inactive =
+        row_at(&list.rows, index).is_some_and(|row| boolean_field(state, row, "isInactive"));
+    state.push(Val::Bool(inactive));
+    Ok(1)
 }
 
 fn collapse_faction_header(state: &mut LuaState) -> LuaResult<u32> {
@@ -355,12 +500,7 @@ fn expand_faction_header(state: &mut LuaState) -> LuaResult<u32> {
 fn set_faction_header_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let list = rebuild_faction_list(state);
-    let selected = index
-        .checked_sub(1)
-        .and_then(|offset| usize::try_from(offset).ok())
-        .and_then(|offset| list.rows.get(offset).copied());
-
-    if let Some(row) = selected.filter(|&row| is_header(state, row)) {
+    if let Some(row) = row_at(&list.rows, index).filter(|&row| is_header(state, row)) {
         table_set_static(state, row, "isCollapsed", Val::Bool(collapsed));
     } else {
         set_all_headers_collapsed(state, &list.rows, collapsed);
@@ -406,7 +546,7 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
         .copied()
         .enumerate()
     {
-        if !is_header(state, row) && number_field(state, row, "factionID") == Some(selected_id) {
+        if number_field(state, row, "factionID") == Some(selected_id) {
             state.push(Val::Num((index + 1) as f64));
             return Ok(1);
         }
@@ -415,19 +555,13 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// An index outside the visible list clears the selection. No event fires.
 fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let list = rebuild_faction_list(state);
-    let selected_row = index
-        .checked_sub(1)
-        .and_then(|offset| usize::try_from(offset).ok())
-        .filter(|&offset| offset < list.visible_count)
-        .and_then(|offset| list.rows.get(offset).copied());
-    let selected_id = match selected_row {
-        Some(row) if !is_header(state, row) => number_field(state, row, "factionID"),
-        _ => None,
-    }
-    .unwrap_or(0.0);
+    let selected_id = row_at(&list.rows[..list.visible_count], index)
+        .and_then(|row| number_field(state, row, "factionID"))
+        .unwrap_or(0.0);
     let reputation_state = reputation_state(state);
     table_set_static(
         state,
@@ -445,10 +579,7 @@ fn set_watched_faction_index(state: &mut LuaState) -> LuaResult<u32> {
     let reputation_slot = if index == 0 || i64::from(index) >= row_count + 2 {
         Some(-1)
     } else {
-        index
-            .checked_sub(1)
-            .and_then(|offset| usize::try_from(offset).ok())
-            .and_then(|offset| list.rows.get(offset).copied())
+        row_at(&list.rows, index)
             .and_then(|row| number_field(state, row, "reputationIndex"))
             .map(|slot| slot as i16)
     };

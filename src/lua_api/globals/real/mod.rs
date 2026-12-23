@@ -313,6 +313,8 @@ pub mod recent_allies_location;
 pub mod recruit_a_friend;
 pub(crate) mod region;
 pub(crate) mod release_timer;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod reputation_placeholder_rows;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod reward_packs;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

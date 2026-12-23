@@ -4,12 +4,14 @@
 //! level: a header inside a header, or a faction inside such a header. Lua sees only the
 //! rows that no collapsed header hides. Inactive factions have their own header at the end.
 
+use super::reputation_placeholder_rows::{push_header_without_record, push_missing_row};
+use crate::global_strings::get_global_string;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{FactionEntry, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("CollapseFactionHeader", collapse_faction_header),
@@ -103,30 +105,66 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
 /// `name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar,
 /// isHeader, isCollapsed, hasRep, isWatched, isChild`. The Vanilla pane also reads
 /// `factionID, hasBonusRepGain, canBeLFGBonus`.
+///
+/// INFERRED from Mists: an index outside the list reads faction ID 0, the "Other" header,
+/// if the list has it.
 fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(row) = row_argument(state)? else {
-        return Ok(0);
-    };
+    if !matches!(stack_val(state, 1), Val::Num(_)) {
+        return Err(runtime_error("Usage: GetFactionInfo(index)"));
+    }
+    let row = row_argument(state)?;
     let faction = {
         let sim = borrow_state(state)?;
         match row {
-            Row::Faction(position) => sim.factions[position].clone(),
-            Row::InactiveHeader => inactive_header(&sim),
+            Some(Row::Faction(position)) => Some(sim.factions[position].clone()),
+            Some(Row::InactiveHeader) => Some(inactive_header(&sim)),
+            None => sim
+                .factions
+                .iter()
+                .find(|row| is_other_header(row))
+                .cloned(),
         }
     };
-    push_faction(state, &faction);
+    match faction {
+        None => Ok(push_missing_row(state)),
+        Some(faction) if has_no_record(&faction) => {
+            let name = create_string(state, &faction.name);
+            let count = push_header_without_record(state, name, faction.is_collapsed);
+            // The Wrath panel reads 13 values: no faction ID.
+            Ok(if cfg!(feature = "client-wrath") {
+                13
+            } else {
+                count
+            })
+        }
+        Some(faction) => Ok(push_recorded_faction(state, &faction)),
+    }
+}
+
+fn has_no_record(faction: &FactionEntry) -> bool {
+    faction.is_header && faction.faction_id == 0
+}
+
+fn is_other_header(faction: &FactionEntry) -> bool {
+    has_no_record(faction) && Some(faction.name.as_str()) == get_global_string("FACTION_OTHER")
+}
+
+fn push_recorded_faction(state: &mut LuaState, faction: &FactionEntry) -> u32 {
+    push_faction(state, faction);
     if cfg!(feature = "client-wrath") {
-        return Ok(13);
+        return 13;
     }
     state.push(Val::Num(f64::from(faction.faction_id)));
     state.push(Val::Bool(faction.has_bonus_rep_gain));
     state.push(Val::Bool(faction.can_be_lfg_bonus));
-    Ok(16)
+    16
 }
 
 fn inactive_header(sim: &SimState) -> FactionEntry {
     FactionEntry {
-        name: "Inactive".into(),
+        name: get_global_string("FACTION_INACTIVE")
+            .expect("classic global string")
+            .into(),
         is_header: true,
         is_collapsed: sim.wrath_legacy.inactive_header_collapsed,
         ..FactionEntry::default()
@@ -194,22 +232,13 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// An index after the last row selects the last row. Index 0 clears the selection.
+/// INFERRED from Mists: an index outside the list clears the selection. No event fires.
 fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
-    let index = match stack_val(state, 1) {
-        Val::Num(index) => index as usize,
+    let selected = match row_argument(state)? {
+        Some(Row::Faction(position)) => position as i32 + 1,
         _ => 0,
     };
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let rows = visible_rows(&sim);
-        let row = index.min(rows.len()).checked_sub(1).map(|row| rows[row]);
-        sim.selected_faction_index = match row {
-            Some(Row::Faction(position)) => position as i32 + 1,
-            _ => 0,
-        };
-    }
-    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    borrow_state_mut(state)?.selected_faction_index = selected;
     Ok(0)
 }
 
@@ -231,8 +260,7 @@ fn is_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
             .inactive_factions
             .contains(&sim.factions[position].faction_id))
     };
-    // 1 or nil, not a boolean.
-    state.push(if inactive { Val::Num(1.0) } else { Val::Nil });
+    state.push(Val::Bool(inactive));
     Ok(1)
 }
 

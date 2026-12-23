@@ -7,8 +7,9 @@ mod selected_game_ui;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::FactionEntry;
 
-fn header(name: &str) -> FactionEntry {
+fn header(faction_id: u32, name: &str) -> FactionEntry {
     FactionEntry {
+        faction_id,
         name: name.into(),
         is_header: true,
         ..FactionEntry::default()
@@ -32,10 +33,10 @@ fn faction(faction_id: i32, name: &str) -> FactionEntry {
 fn open_pane() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
     env.state().borrow_mut().factions = vec![
-        header("Alliance"),
+        header(469, "Alliance"),
         faction(72, "Stormwind"),
         faction(47, "Ironforge"),
-        header("Steamwheedle Cartel"),
+        header(169, "Steamwheedle Cartel"),
         faction(21, "Booty Bay"),
     ];
     env.exec(
@@ -88,9 +89,38 @@ fn detail_checkboxes_change_the_selected_faction() {
             ReputationDetailInactiveCheckbox:Click()
             assert(IsFactionInactive(6) and GetSelectedFaction() == 6, "last row, below its header")
             assert(BarText(6) == "Booty Bay" and ReputationHeader5:IsShown())
+            assert(select("#", GetFactionInfo(5)) == 14 and GetFactionInfo(5) == FACTION_INACTIVE)
+            assert(select(3, GetFactionInfo(5)) == 1 and select(14, GetFactionInfo(5)) == 0)
+            assert(select(11, GetFactionInfo(5)) == nil, "no hasRep value")
             ReputationDetailInactiveCheckbox:Click()
-            assert(not IsFactionInactive(5) and BarText(5) == "Booty Bay")
+            assert(IsFactionInactive(5) == false and BarText(5) == "Booty Bay")
             "#,
         )
         .expect("reputation details");
+}
+
+#[test]
+fn an_index_outside_the_list_reads_the_other_header() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().factions = vec![faction(72, "Stormwind")];
+    env.exec(
+        r#"
+        assert(select("#", GetFactionInfo(0)) == 13 and GetFactionInfo(0) == nil)
+        SetSelectedFaction(1)
+        assert(GetSelectedFaction() == 1)
+        SetSelectedFaction(9)
+        assert(GetSelectedFaction() == 0)
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().factions.push(header(0, "Other"));
+    env.exec(
+        r#"
+        for _, index in ipairs({0, 2, 9}) do
+            assert(GetFactionInfo(index) == FACTION_OTHER, index)
+            assert(select("#", GetFactionInfo(index)) == 14, index)
+        end
+        "#,
+    )
+    .unwrap();
 }

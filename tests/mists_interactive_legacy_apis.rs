@@ -11,7 +11,7 @@ fn mists_bootstrap_supplies_interactive_legacy_panel_apis() {
             r##"
             local currencyReturns = select("#", GetCurrencyListInfo(1))
             local baseSpeed, runSpeed, flightSpeed, swimSpeed = GetUnitSpeed("player")
-            local factionName, factionDescription, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild, factionID = GetFactionInfo(1)
+            local factionName, factionDescription, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild, factionID = GetFactionInfo(2)
             local setActionOk = pcall(function() GameTooltip:SetAction(1) end)
             local setCurrencyOk = pcall(function() GameTooltip:SetCurrencyToken(1) end)
             return {

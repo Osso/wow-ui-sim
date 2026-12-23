@@ -5,7 +5,10 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 ## What it must do
 
 - [x] Keep one sorted backing array with visible rows first and collapsed children after them. `GetNumFactions()` returns the visible-prefix length; ordinary populated lists show the next header at index 2 after `CollapseFactionHeader(1)` (INFERRED from native sort behavior).
-- [x] `GetFactionInfo(index)` reads the full sorted array, including hidden rows above the visible count, and returns 16 values for a normal row, 14 for a header and 13 for a missing row.
+- [x] `GetFactionInfo(index)` reads the full sorted array, including hidden rows above the visible count, and returns 16 values for a row with a faction record (the last two are booleans), 14 for a header without a record and 13 for a missing row. A non-number is a usage error.
+- [ ] VERIFIED: a header without a record ("Inactive", "Other", faction ID 0) returns `name, "", 1, 0, 0, 0, nil, nil, true, isCollapsed, nil, nil, nil, 0`. A header with a record and no reputation returns standing 4, bar 0 to 3000, value 0 and boolean flags.
+- [ ] VERIFIED: an index outside the list returns the "Other" header if the list has it. `SetSelectedFaction` outside the list clears the selection, and it fires no event. `IsFactionInactive` returns one boolean.
+- [ ] `SetFactionInactive` moves a faction below the "Inactive" header, `SetFactionActive` moves it back, and `FactionToggleAtWar` changes the war flag. The original detail panel calls all three. INFERRED: the header is the last header and exists while it has a faction, and each call fires `UPDATE_FACTION`.
 - [x] Sort headers with the special header first, then the native numeric header field descending, then by name; record-backed headers precede synthetic headers when earlier keys tie. The field's identity as Expansion is INFERRED. The simulator treats a nonzero `factionID` as record-backed (INFERRED mapping). The scenario input name `headerSortValue` is simulator metadata, not a claim about the native field name.
 - [x] Sort same-group rows with the header first, then named faction records ascending. Missing records compare equal. Different hidden groups compare equal in an unstable sort; tests must not assert hidden-row order.
 - [x] A missing row returns `nil, nil, 1, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil`.
@@ -21,13 +24,14 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 ## Implementation inventory
 
 - `src/c_api/mists_reputation_list.rs` — Mists legacy list globals over the shared scenario rows; one sorted array carries the visible prefix and hidden tail.
+- `src/lua_api/globals/real/reputation_placeholder_rows.rs` — values of a header without a record and of a missing row, for all classic clients.
 - `src/lua_api/workarounds/temporary/reputation_state.rs` — existing seeded `C_Reputation` scenario rows.
 - `SimState.last_watched_reputation_slot_request` — records the last mapped slot request; the simulator does not model native player/connection checks or current-slot deduplication.
 - `src/lua_api/env_init/mod.rs` — registers the Mists globals after profile bootstrap.
 
 ## Tests asserting this spec
 
-- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, backing lookup, tuple counts, fallback, selection, all-header behavior and watched-slot mapping.
+- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, backing lookup, tuple counts, fallback, selection, all-header behavior, header values, the detail checkboxes and watched-slot mapping.
 
 ## Known gaps (current cycle)
 
@@ -37,5 +41,5 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 ## Out of scope
 
 - Native faction data and server-supplied selection defaults.
-- The names and values of normal-row result positions 15–16. R21 proves their presence and count only; the simulator returns nil in these positions.
-- Era and Anniversary behavior. Native evidence is UNKNOWN and this Mists implementation does not change those profiles.
+- The names of result positions 15 and 16. INFERRED: `hasBonusRepGain` and `canBeLFGBonus`.
+- Era, Anniversary and Wrath: see [their rows](wrath-reputation-rows.md).

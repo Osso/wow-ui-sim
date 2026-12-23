@@ -39,6 +39,28 @@ fn load_panel() -> WowLuaEnv {
     env
 }
 
+#[test]
+fn header_without_a_record_has_the_native_values() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        local flags = {"atWarWith", "canToggleAtWar", "isChild", "isHeaderWithRep", "isWatched",
+            "hasBonusRepGain", "canSetInactive", "isAccountWide"}
+        for id, name in pairs({[0] = FACTION_OTHER, [-1] = FACTION_INACTIVE}) do
+            A_Admin.SetReputationFactions({{factionID=id, name=name, reaction=4,
+                currentReactionThreshold=0, nextReactionThreshold=3000, currentStanding=0,
+                isHeader=true, isCollapsed=true}})
+            local row = C_Reputation.GetFactionDataByIndex(1)
+            assert(row.name == name and row.description == "" and row.factionID == 0)
+            assert(row.reaction == 2 and row.nextReactionThreshold == 0 and row.currentStanding == 0)
+            assert(row.isHeader == true and row.isCollapsed == true)
+            for _, flag in ipairs(flags) do assert(row[flag] == false, flag) end
+        end
+        "#,
+    )
+    .unwrap();
+}
+
 fn eval_code(env: &WowLuaEnv, code: &str) -> Result<String, String> {
     // pcall returns (true) with no second value for void writers; encode
     // the flag as a string so the typed eval does not see a nil second.

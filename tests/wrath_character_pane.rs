@@ -63,6 +63,10 @@ fn reputation_rows_open_close_and_move_to_inactive() {
             ReputationFrame_Update()
             assert(ReputationBar1FactionName:GetText() == "The Burning Crusade")
 
+            local _, _, standing, low, high, value, _, _, isHeader, _, hasRep = GetFactionInfo(1)
+            assert(standing == 4 and low == 0 and high == 3000 and value == 0)
+            assert(isHeader == true and hasRep == false, "header with a faction record")
+
             local count = GetNumFactions()
             CollapseFactionHeader(row("Alliance"))
             assert(GetNumFactions() == count - 5 and row("Booty Bay"), "only the inner list closes")
@@ -77,7 +81,13 @@ fn reputation_rows_open_close_and_move_to_inactive() {
             assert(select(7, GetFactionInfo(row("Booty Bay"))), "at war")
             SetFactionInactive(row("Booty Bay"))
             assert(row("Booty Bay") == GetNumFactions() and row("Inactive"), "inactive list")
-            assert(IsFactionInactive(row("Booty Bay")))
+            assert(IsFactionInactive(row("Booty Bay")) == true)
+            assert(IsFactionInactive(1) == false and IsFactionInactive(999) == false)
+            local header = {GetFactionInfo(row("Inactive"))}
+            assert(select("#", GetFactionInfo(row("Inactive"))) == 13)
+            assert(header[2] == "" and header[3] == 1 and header[9] == true and header[10] == false)
+            assert(header[4] == 0 and header[5] == 0 and header[6] == 0)
+            for _, i in ipairs({7, 8, 11, 12, 13}) do assert(header[i] == nil, i) end
             SetFactionActive(row("Booty Bay"))
             assert(not row("Inactive"))
 

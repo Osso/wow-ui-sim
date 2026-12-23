@@ -87,7 +87,15 @@ fn mists_r21_reputation_tuple_counts_fallback_and_selection() {
     env.exec(
         r#"
         assert(select('#', GetFactionInfo(2)) == 16, 'normal row has 16 results')
-        assert(select('#', GetFactionInfo(1)) == 14, 'header has 14 results')
+        local faction = {GetFactionInfo(2)}
+        assert(faction[15] == false and faction[16] == false, 'two booleans end the row')
+        assert(select('#', GetFactionInfo(1)) == 14, 'header without a record has 14 results')
+        local header = {GetFactionInfo(1)}
+        assert(header[1] == 'Pandaria' and header[2] == '' and header[3] == 1)
+        assert(header[4] == 0 and header[5] == 0 and header[6] == 0)
+        assert(header[9] == true and header[10] == false and header[14] == 0)
+        for _, i in ipairs({7, 8, 11, 12, 13}) do assert(header[i] == nil, i) end
+        assert(not pcall(GetFactionInfo, {}))
         for _, index in ipairs({0, -1, 6, 999}) do
             assert(select('#', GetFactionInfo(index)) == 13, 'fallback has 13 results')
             local row = {GetFactionInfo(index)}
@@ -97,6 +105,9 @@ fn mists_r21_reputation_tuple_counts_fallback_and_selection() {
         end
         SetSelectedFaction(5)
         assert(GetSelectedFaction() == 5)
+        SetSelectedFaction(99)
+        assert(GetSelectedFaction() == 0, 'an index outside the list clears')
+        SetSelectedFaction(5)
         CollapseFactionHeader(1)
         assert(GetSelectedFaction() == 3, 'selection follows faction identity')
         ExpandAllFactionHeaders()
@@ -154,4 +165,64 @@ fn mists_r21_watched_faction_setter_uses_backing_row_slots() {
             "index {index} must clear the watched reputation"
         );
     }
+}
+
+#[test]
+fn header_with_a_record_and_other_header_follow_the_native_values() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        __wow_reputation_state.factions = {
+            { name = 'Mists of Pandaria', factionID = 1245, isHeader = true, headerSortValue = 5 },
+            { name = 'Golden Lotus', factionID = 1269, reaction = 5, bottom = 0, top = 6000, standing = 1250 },
+            { name = FACTION_OTHER, factionID = 0, isHeader = true, headerSortValue = 0 },
+        }
+        local expected = {'Mists of Pandaria', '', 4, 0, 3000, 0, false, true, true, false,
+            false, false, false, 1245, false, false}
+        local header = {GetFactionInfo(1)}
+        assert(select('#', GetFactionInfo(1)) == 16)
+        for i = 1, 16 do assert(header[i] == expected[i], i) end
+        for _, index in ipairs({0, -1, 999}) do
+            assert(select('#', GetFactionInfo(index)) == 14, index)
+            assert(GetFactionInfo(index) == FACTION_OTHER, index)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn original_detail_checkboxes_move_a_faction_to_the_inactive_header() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        supply_rows(env);
+        env.exec(
+            r#"
+            __wow_reputation_state.factions[5].canToggleAtWar = true
+            ToggleCharacter('ReputationFrame')
+            ReputationFrame_Update()
+            ReputationBar_OnClick(ReputationBar5)
+            assert(ReputationDetailFactionName:GetText() == 'Stormwind')
+
+            ReputationDetailAtWarCheckbox:Click()
+            assert(select(7, GetFactionInfo(5)) == true, 'at war')
+
+            ReputationDetailInactiveCheckbox:Click()
+            assert(GetNumFactions() == 6 and C_Reputation.GetNumFactions() == 6)
+            assert(ReputationBar5FactionName:GetText() == FACTION_INACTIVE)
+            assert(ReputationBar6FactionName:GetText() == 'Stormwind')
+            assert(select('#', GetFactionInfo(5)) == 14)
+            assert(IsFactionInactive(6) == true and IsFactionInactive(2) == false)
+            assert(IsFactionInactive(99) == false and GetSelectedFaction() == 6)
+            CollapseFactionHeader(5)
+            assert(GetNumFactions() == 5 and C_Reputation.GetNumFactions() == 5)
+            ExpandFactionHeader(5)
+
+            ReputationFrame_Update()
+            ReputationDetailInactiveCheckbox:Click()
+            assert(GetNumFactions() == 5 and #__wow_reputation_state.factions == 5)
+            assert(GetFactionInfo(5) == 'Stormwind' and IsFactionInactive(5) == false)
+            "#,
+        )
+        .unwrap();
+    });
 }

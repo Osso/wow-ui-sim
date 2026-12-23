@@ -1351,8 +1351,21 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
         can_be_lfg_bonus: true,
     };
     env.state().borrow_mut().factions.clear();
-    env.exec("assert(GetNumFactions() == 0); assert(select('#', GetFactionInfo(1)) == 0)")
-        .unwrap();
+    env.exec(
+        r#"
+        function assert_missing(index)
+            local values = {GetFactionInfo(index)}
+            assert(select('#', GetFactionInfo(index)) == 13, index)
+            assert(values[1] == nil and values[2] == nil and values[3] == 1)
+            assert(values[4] == 0 and values[5] == 0 and values[6] == 0)
+            for i = 7, 13 do assert(values[i] == nil, i) end
+        end
+        assert(GetNumFactions() == 0)
+        assert_missing(1)
+        assert(not pcall(GetFactionInfo))
+        "#,
+    )
+    .unwrap();
     env.state().borrow_mut().factions = vec![first.clone(), second.clone()];
     env.exec(r#"
         assert(GetNumFactions() == 2)
@@ -1363,9 +1376,7 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
         end
         check(1, {'First', 'Description A', 4, 100, 300, 150, true, false, true, true, false, true, false})
         check(2, {'Second', 'Description B', 6, 300, 900, 550, false, true, false, false, true, false, true})
-        assert(select('#', GetFactionInfo(0)) == 0)
-        assert(select('#', GetFactionInfo(-1)) == 0)
-        assert(select('#', GetFactionInfo(3)) == 0)
+        for _, index in ipairs({0, -1, 3}) do assert_missing(index) end
     "#).unwrap();
     env.state().borrow_mut().factions = vec![
         second,
@@ -1381,7 +1392,7 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
         assert(GetFactionInfo(1) == 'Second')
         assert(GetFactionInfo(2) == 'First')
         assert(GetFactionInfo(3) == 'Third')
-        assert(select('#', GetFactionInfo(4)) == 0)
+        assert_missing(4)
     "#,
     )
     .unwrap();

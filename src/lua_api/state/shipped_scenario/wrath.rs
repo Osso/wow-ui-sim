@@ -156,9 +156,16 @@ fn wrath_skills(level: i32) -> Vec<Skill> {
     ]
 }
 
-fn faction_header(name: &str, is_child: bool) -> FactionEntry {
+/// INFERRED: the header has a faction record without reputation, thus neutral with 0 of 3000.
+fn faction_header(faction_id: u32, name: &str, is_child: bool) -> FactionEntry {
+    let (standing, bottom, top) = NEUTRAL;
     FactionEntry {
+        faction_id,
         name: name.into(),
+        standing,
+        bottom,
+        top,
+        can_toggle_at_war: true,
         is_header: true,
         is_child,
         ..FactionEntry::default()
@@ -183,15 +190,15 @@ fn faction_rows(rows: &'static [Faction], is_child: bool) -> impl Iterator<Item 
 }
 
 fn wrath_factions(is_horde: bool) -> Vec<FactionEntry> {
-    let (side, side_rows) = if is_horde {
-        ("Horde", HORDE)
+    let (side_id, side, side_rows) = if is_horde {
+        (67, "Horde", HORDE)
     } else {
-        ("Alliance", ALLIANCE)
+        (469, "Alliance", ALLIANCE)
     };
-    let mut factions = vec![faction_header("The Burning Crusade", false)];
+    let mut factions = vec![faction_header(980, "The Burning Crusade", false)];
     factions.extend(faction_rows(OUTLAND, false));
-    factions.push(faction_header("Classic", false));
-    factions.push(faction_header(side, true));
+    factions.push(faction_header(1118, "Classic", false));
+    factions.push(faction_header(side_id, side, true));
     factions.extend(faction_rows(side_rows, true));
     factions.extend(faction_rows(CLASSIC, false));
     factions
