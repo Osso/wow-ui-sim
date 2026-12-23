@@ -101,6 +101,13 @@
 //!   denominator scaling at lua:3320 would silently use whatever
 //!   default the framework returns, hiding regressions where
 //!   `SetMinMaxValues` doesn't actually persist its arguments.
+//!
+//! The old achievement UI of Wrath and Mists has no achievement search box.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
@@ -120,7 +127,6 @@ type SearchProgressProbe = (
     String,
 );
 
-post_wrath_ui_fixture! {
 #[test]
 fn search_progress_bar_on_update_writes_ratio_times_max_then_self_clears_on_completion() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
@@ -286,5 +292,4 @@ fn search_progress_bar_on_update_writes_ratio_times_max_then_self_clears_on_comp
              would have failed first."
         );
     });
-}
 }

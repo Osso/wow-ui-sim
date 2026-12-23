@@ -108,6 +108,9 @@ type CriteriaUpdateProbe = (String, String, String, String, i64, bool, bool, boo
 fn criteria_update_event_routes_on_event_into_on_criteria_update_which_no_ops_without_selection() {
     if crate::common::wrath_achievement_fixtures::assert_native(
         r#"
+        -- The Mists handler ignores the event while the frame is hidden.
+        AchievementFrame_ToggleAchievementFrame()
+        AchievementFrameAchievements:Show()
         AchievementFrameAchievements.selection = nil
         AchievementFrameAchievementsObjectives.id = 6
         AchievementFrameAchievements_OnEvent(AchievementFrameAchievements, "CRITERIA_UPDATE")

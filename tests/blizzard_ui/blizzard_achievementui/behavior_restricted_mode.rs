@@ -1,4 +1,11 @@
 //! Current retail contract for `AchievementFrame_SetRestrictedMode`.
+//!
+//! The old achievement UI of Wrath and Mists has no restricted mode.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
@@ -40,7 +47,6 @@ const FAKE_FRAME_BUILDER: &str = r#"
     end
 "#;
 
-post_wrath_ui_fixture! {
 #[test]
 fn set_restricted_mode_uses_nested_search_box_and_forwards_category() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
@@ -82,5 +88,4 @@ fn set_restricted_mode_uses_nested_search_box_and_forwards_category() {
              forwards the category."
         );
     });
-}
 }

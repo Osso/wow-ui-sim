@@ -234,11 +234,11 @@ fn achievement_frame_plan_named_children_are_reachable_as_parent_properties() {
 fn achievement_frame_filter_controls_use_current_nested_paths() {
     if crate::common::wrath_achievement_fixtures::assert_native(
         r#"
-        assert(AchievementFrameFilterDropDown:GetParent() == AchievementFrame)
+        assert(_G[FILTER_DROPDOWN]:GetParent() == AchievementFrame)
         assert(AchievementFrameHeaderRightDDLInset:GetObjectType() == "Texture")
-        assert(AchievementFrameFilterDropDown:GetWidth() == 110)
-        assert(AchievementFrameFilterDropDown:GetHeight() == 32)
-        assert(AchievementFrameFilterDropDown:GetScript("OnLoad"))
+        assert(_G[FILTER_DROPDOWN]:GetWidth() == FILTER_WIDTH)
+        assert(_G[FILTER_DROPDOWN]:GetHeight() == FILTER_HEIGHT)
+        assert(_G[FILTER_DROPDOWN]:GetScript("OnLoad"))
         "#,
     ) {
         return;
@@ -417,10 +417,15 @@ fn achievement_frame_comparison_subtree_publishes_plan_named_paths() {
 }
 
 /// Current retail search-progress-bar surface.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 const SEARCH_PROGRESS_BAR_PATH: &str =
     "AchievementFrame.HeaderDetails.Filters.SearchBox.SearchProgressBar";
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn achievement_frame_search_progress_bar_uses_nested_search_box_path() {
