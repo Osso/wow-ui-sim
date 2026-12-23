@@ -110,21 +110,31 @@ fn setup_env() -> WowLuaEnv {
 
 fn assert_production_startup_owners() {
     let startup = discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
-    assert_bootstrap_owner(&startup, "Blizzard_AchievementUI");
+    // The simulator starts this load-on-demand addon in full
+    // (`implicit_blizzard_startup_dependencies`).
+    assert_startup_kind(
+        &startup,
+        "Blizzard_AchievementUI",
+        StartupAddonLoadKind::Full,
+    );
     if ACTIVE == ClientProfile::Retail {
         assert_housing_startup_owner(&startup);
     } else {
         // Forever's Camelot toggle calls ToggleLegacyChallenges from this bootstrap.
-        assert_bootstrap_owner(&startup, "Blizzard_LegacySystem");
+        assert_startup_kind(
+            &startup,
+            "Blizzard_LegacySystem",
+            StartupAddonLoadKind::BootstrapOnly,
+        );
     }
 }
 
-fn assert_bootstrap_owner(startup: &[StartupAddon], owner: &str) {
+fn assert_startup_kind(startup: &[StartupAddon], owner: &str, kind: StartupAddonLoadKind) {
     let addon = startup
         .iter()
         .find(|addon| addon.name == owner)
-        .unwrap_or_else(|| panic!("normal startup includes the original {owner} bootstrap"));
-    assert_eq!(addon.kind, StartupAddonLoadKind::BootstrapOnly, "{owner}");
+        .unwrap_or_else(|| panic!("normal startup includes the original {owner}"));
+    assert_eq!(addon.kind, kind, "{owner}");
 }
 
 fn load_panel_publishers(env: &WowLuaEnv) {
