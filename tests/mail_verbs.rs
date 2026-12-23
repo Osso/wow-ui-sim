@@ -44,26 +44,108 @@ fn send_mail_with_empty_recipient_is_noop() {
     assert_eq!(env.state().borrow().player.inbox.len(), before);
 }
 
-/// The `MAIL_` events since the last read.
-fn take_mail_events(env: &WowLuaEnv) -> Vec<String> {
-    event_log::take(env)
-        .into_iter()
-        .filter(|event| event.starts_with("MAIL_"))
-        .collect()
-}
-
 #[test]
 fn unpaid_send_mail_reports_failure_without_an_item() {
     let env = env();
     event_log::install(&env);
     env.exec(r#"A_Admin.SetMoney(0); SendMail("Recipient", "Hello", "Body")"#)
         .unwrap();
+    let failed = "MAIL_FAILED|nil".to_owned();
     let expected = if cfg!(feature = "client-wrath") {
-        "MAIL_FAILED"
+        vec!["MAIL_FAILED".to_owned()]
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        vec![failed]
+    } else if cfg!(feature = "client-mists") {
+        vec![money_error(), failed]
     } else {
-        "MAIL_FAILED|nil"
+        vec![failed, money_error()]
     };
-    assert_eq!(take_mail_events(&env), [expected]);
+    assert_eq!(take_refusal_events(&env), expected);
+}
+
+/// The refusal of the client itself. Wrath sends the text only.
+fn money_error() -> String {
+    let text = "You don't have enough money.";
+    if cfg!(feature = "client-wrath") {
+        format!("UI_ERROR_MESSAGE|{text}")
+    } else if cfg!(feature = "client-mists") {
+        format!("UI_ERROR_MESSAGE|43|{text}")
+    } else {
+        format!("UI_ERROR_MESSAGE|48|{text}")
+    }
+}
+
+/// The events of `SetSendMailMoney` since the last read.
+fn take_money_events(env: &WowLuaEnv) -> Vec<String> {
+    event_log::take(env)
+        .into_iter()
+        .filter(|event| {
+            ["MAIL_", "UI_ERROR_MESSAGE|", "SEND_MAIL_MONEY_CHANGED"]
+                .iter()
+                .any(|prefix| event.starts_with(prefix))
+        })
+        .collect()
+}
+
+/// Clean-room VERIFIED for Mists and Retail (request 109).
+#[test]
+fn set_send_mail_money_keeps_the_amount_when_the_player_cannot_pay() {
+    let env = env();
+    event_log::install(&env);
+    env.exec("A_Admin.SetMoney(100) assert(SetSendMailMoney(100) == true)")
+        .unwrap();
+    assert_eq!(take_money_events(&env), ["SEND_MAIL_MONEY_CHANGED"]);
+    env.exec("assert(SetSendMailMoney(101) == false and GetSendMailMoney() == 100)")
+        .unwrap();
+    assert_eq!(take_money_events(&env), [money_error()]);
+}
+
+/// Clean-room VERIFIED for Mists and Retail (request 109).
+#[test]
+fn set_send_mail_money_refuses_the_limit_without_an_event() {
+    let limit: i64 = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        100_000_000_000
+    } else {
+        10_000_000_000
+    };
+    let env = env();
+    env.state().borrow_mut().player.money = limit;
+    event_log::install(&env);
+    env.exec(&format!(
+        "assert(SetSendMailMoney({limit}) == false and GetSendMailMoney() == 0)"
+    ))
+    .unwrap();
+    assert!(take_money_events(&env).is_empty());
+    env.exec(&format!("assert(SetSendMailMoney({}) == true)", limit - 1))
+        .unwrap();
+}
+
+/// Clean-room VERIFIED for Mists and Retail (request 109).
+#[test]
+fn send_mail_price_is_the_money_and_the_postage_of_each_attachment() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetMoney(1000)
+        A_Admin.ClearBags()
+        assert(GetSendMailPrice() == 30)
+        SetSendMailMoney(500)
+        assert(GetSendMailPrice() == 530)
+        for slot = 1, 2 do
+            A_Admin.AddBagItem(0, slot, 117, 1)
+            C_Container.PickupContainerItem(0, slot)
+            ClickSendMailItemButton(slot)
+            assert(GetSendMailPrice() == 500 + 30 * slot)
+        end
+        SendMail("Recipient", "Subject", "")
+        assert(GetMoney() == 1000 - 560)
+        "#,
+    )
+    .unwrap();
 }
 
 /// The mail and error events since the last read, with their arguments.
@@ -72,16 +154,6 @@ fn take_refusal_events(env: &WowLuaEnv) -> Vec<String> {
         .into_iter()
         .filter(|event| event.starts_with("MAIL_") || event.starts_with("UI_ERROR_MESSAGE|"))
         .collect()
-}
-
-/// The Mists error number is open (clean room request 109), so that client checks the text only.
-fn full_bags_error(env: &WowLuaEnv) -> String {
-    let number = if cfg!(feature = "client-mists") {
-        env.eval("return LE_GAME_ERR_INV_FULL").unwrap()
-    } else {
-        3
-    };
-    format!("UI_ERROR_MESSAGE|{number}|Inventory is full.")
 }
 
 /// Clean-room VERIFIED order for Retail, Forever, PTR and Mists.
@@ -104,7 +176,7 @@ fn full_bags_report_the_refused_mail_item() {
         env.exec(claim).unwrap();
         assert_eq!(env.state().borrow().player.inbox[0].items.len(), 1);
         let failed = "MAIL_FAILED|2840".to_owned();
-        let error = full_bags_error(&env);
+        let error = "UI_ERROR_MESSAGE|3|Inventory is full.".to_owned();
         let expected = if cfg!(feature = "client-wrath") {
             vec![]
         } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
@@ -122,16 +194,14 @@ fn full_bags_report_the_refused_mail_item() {
 /// Mists, and for `AutoLootMailItem` on Retail; INFERRED for the other cases).
 #[test]
 fn unaffordable_cod_claims_report_only_the_error() {
-    let expected: &[&str] = if cfg!(any(
+    let expected = if cfg!(any(
         feature = "client-wrath",
         feature = "client-era",
         feature = "client-anniversary"
     )) {
-        &[]
-    } else if cfg!(feature = "client-mists") {
-        &["UI_ERROR_MESSAGE|305|You don't have enough money."]
+        Vec::new()
     } else {
-        &["UI_ERROR_MESSAGE|48|You don't have enough money."]
+        vec![money_error()]
     };
     for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
         let env = env();
@@ -309,6 +379,7 @@ const OPEN_LETTER_WITH_ITEMS: &str = r#"
     A_Admin.OpenMailbox()
     C_Container.PickupContainerItem(0, 1)
     ClickSendMailItemButton(1)
+    A_Admin.SetMoney(50)
     SetSendMailMoney(50)
     assert(HasSendMailItem(1))
     closes = {}

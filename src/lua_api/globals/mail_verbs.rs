@@ -34,7 +34,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{
-    BagItem, CursorInfo, CursorItemOrigin, MailAttachment, MailDraftAttachment,
+    BagItem, CursorInfo, CursorItemOrigin, MailAttachment, MailDraftAttachment, PlayerState,
 };
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -78,8 +78,15 @@ fn inbox_index(index: i32) -> Option<usize> {
         .and_then(|value| usize::try_from(value).ok())
 }
 
-// Existing simulator postage quote; live server postage policy is unknown.
-const MAIL_POSTAGE: i64 = 30;
+/// Postage per attachment, and of a letter without attachments. VERIFIED for Mists and Retail
+/// (clean room request 109).
+const MAIL_POSTAGE: u64 = 30;
+/// `SetSendMailMoney` refuses this amount without an event. VERIFIED for Mists and Retail.
+const SEND_MAIL_MONEY_LIMIT: u64 = if ACTIVE.shares_retail_12_api() {
+    100_000_000_000
+} else {
+    10_000_000_000
+};
 // Simulator lock reason, separate from equip, item interaction and script locks.
 pub(crate) const MAIL_SELECTION_LOCK: u32 = 1 << 3;
 
@@ -96,10 +103,13 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let body = opt_string(state, 3).unwrap_or_default();
-    let bags = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
-    let Some(bags) = bags else {
-        publish_mail_failed(state, None)?;
-        return Ok(0);
+    let receipt = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
+    let bags = match receipt {
+        Ok(bags) => bags,
+        Err(refusal) => {
+            publish_send_refusal(state, refusal)?;
+            return Ok(0);
+        }
     };
     for bag in bags {
         crate::c_api::new_items::publish_bag_receipt(state, bag)?;
@@ -108,6 +118,36 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
     push_event(state, "MAIL_SEND_SUCCESS")?;
     push_event(state, "MAIL_INBOX_UPDATE")?;
     Ok(0)
+}
+
+enum SendRefusal {
+    MoneyWithCod,
+    Unaffordable,
+}
+
+/// The client does not test the price in `SendMail`, so the server refuses the letter.
+fn publish_send_refusal(state: &mut LuaState, refusal: SendRefusal) -> LuaResult<()> {
+    match refusal {
+        SendRefusal::MoneyWithCod => publish_mail_failed(state, None),
+        SendRefusal::Unaffordable => publish_server_refusal(state, None, "ERR_NOT_ENOUGH_MONEY"),
+    }
+}
+
+/// VERIFIED order: Retail, Forever and PTR send `MAIL_FAILED` before the error, and Mists sends
+/// it after the error. The error of the other clients is UNKNOWN, so they send none.
+fn publish_server_refusal(
+    state: &mut LuaState,
+    item_id: Option<u32>,
+    error: &str,
+) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::Mists {
+        publish_error(state, error)?;
+    }
+    publish_mail_failed(state, item_id)?;
+    if ACTIVE.shares_retail_12_api() {
+        publish_error(state, error)?;
+    }
+    Ok(())
 }
 
 /// Only the server's mail result sends this event (VERIFIED for Retail, Forever, PTR and Mists).
@@ -128,16 +168,14 @@ fn settle_outgoing_mail(
     recipient: String,
     subject: String,
     body: String,
-) -> Option<BTreeSet<i32>> {
+) -> Result<BTreeSet<i32>, SendRefusal> {
     let player = &sim.player;
     if player.send_mail_money > 0 && player.send_mail_cod > 0 {
-        return None;
+        return Err(SendRefusal::MoneyWithCod);
     }
-    let debit = i64::try_from(player.send_mail_money)
-        .ok()?
-        .checked_add(MAIL_POSTAGE)?;
+    let debit = send_mail_price(player);
     if player.money < debit {
-        return None;
+        return Err(SendRefusal::Unaffordable);
     }
     let (items, bags) = take_outgoing_attachments(sim);
     let player = &mut sim.player;
@@ -148,7 +186,7 @@ fn settle_outgoing_mail(
     let mut mail = build_mail(id, recipient, subject, body, money, items);
     mail.cod_amount = std::mem::take(&mut player.send_mail_cod);
     player.deliver_mail(mail);
-    Some(bags)
+    Ok(bags)
 }
 
 fn take_outgoing_attachments(sim: &mut SimState) -> (Vec<MailAttachment>, BTreeSet<i32>) {
@@ -288,40 +326,31 @@ fn publish_refusal(state: &mut LuaState, refusal: AttachmentRefusal) -> LuaResul
 /// there the server can also refuse a COD claim with `MAIL_FAILED`. UNKNOWN for the others.
 fn publish_unaffordable_claim(state: &mut LuaState) -> LuaResult<()> {
     match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            publish_error(state, "ERR_NOT_ENOUGH_MONEY")
-        }
-        ClientProfile::Mists => super::real::classic_bank::publish_not_enough_money(state),
+        ClientProfile::Retail
+        | ClientProfile::Ptr
+        | ClientProfile::WowForever
+        | ClientProfile::Mists => publish_error(state, "ERR_NOT_ENOUGH_MONEY"),
         ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => Ok(()),
     }
 }
 
 /// The server refuses this claim: VERIFIED for `TakeInboxItem`, INFERRED for `AutoLootMailItem`.
-/// VERIFIED: Retail, Forever and PTR send `MAIL_FAILED` before the error, and Mists sends it
-/// after the error. INFERRED: the argument is the item ID, and Era and Anniversary send `MAIL_FAILED`; their error is UNKNOWN. Wrath has no Open All and
-/// no documented payload, so it sends nothing.
+/// INFERRED: the argument is the item ID, and Era and Anniversary send `MAIL_FAILED`. Wrath has
+/// no Open All and no documented payload, so it sends nothing.
 fn publish_full_bag_refusal(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
-    match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            publish_mail_failed(state, Some(item_id))?;
-            publish_error(state, "ERR_INV_FULL")
-        }
-        ClientProfile::Mists => {
-            publish_error(state, "ERR_INV_FULL")?;
-            publish_mail_failed(state, Some(item_id))
-        }
-        ClientProfile::Era | ClientProfile::Anniversary => {
-            publish_mail_failed(state, Some(item_id))
-        }
-        ClientProfile::Wrath => Ok(()),
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
     }
+    publish_server_refusal(state, Some(item_id), "ERR_INV_FULL")
 }
 
 // INFERRED R88h243: use the shipped error number and text for this refusal.
 fn publish_error(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
-    let code = crate::c_api::global_val(state, &format!("LE_GAME_{text_global}"));
-    let message = crate::c_api::global_val(state, text_global);
-    super::state_backed_queries::dispatch_event_now(state, "UI_ERROR_MESSAGE", &[code, message])
+    super::real::game_message_info::dispatch_named_game_error(
+        state,
+        &format!("LE_GAME_{text_global}"),
+        text_global,
+    )
 }
 
 fn read_claim_indices(state: &mut LuaState) -> LuaResult<Option<(usize, usize)>> {
@@ -576,10 +605,27 @@ fn restore_canceled_mail(sim: &mut SimState) -> BTreeSet<i32> {
     bags
 }
 
+/// `SetSendMailMoney(amount)`: whether the letter now holds the amount. VERIFIED for Mists and
+/// Retail (clean room request 109), INFERRED for the others: the Wrath `StaticPopup.lua:839`
+/// sends the letter only after a true result.
 fn set_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
-    let money = stack_i32(state, 1).unwrap_or(0).max(0) as u64;
-    borrow_state_mut(state)?.player.send_mail_money = money;
-    Ok(0)
+    let amount = match stack_val(state, 1) {
+        Val::Num(amount) => amount.max(0.0) as i64,
+        _ => 0,
+    };
+    if amount > borrow_state(state)?.player.money {
+        publish_error(state, "ERR_NOT_ENOUGH_MONEY")?;
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let amount = amount.unsigned_abs();
+    let accepted = amount < SEND_MAIL_MONEY_LIMIT;
+    if accepted {
+        borrow_state_mut(state)?.player.send_mail_money = amount;
+        super::state_backed_queries::dispatch_event_now(state, "SEND_MAIL_MONEY_CHANGED", &[])?;
+    }
+    state.push(Val::Bool(accepted));
+    Ok(1)
 }
 
 fn get_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
@@ -600,8 +646,16 @@ fn get_send_mail_cod(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The attached money and the postage.
+fn send_mail_price(player: &PlayerState) -> i64 {
+    let attachments = player.send_mail_items.iter().flatten().count() as u64;
+    let price = player.send_mail_money + MAIL_POSTAGE * attachments.max(1);
+    i64::try_from(price).unwrap_or(i64::MAX)
+}
+
 fn get_send_mail_price(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(MAIL_POSTAGE as f64));
+    let price = send_mail_price(&borrow_state(state)?.player);
+    state.push(Val::Num(price as f64));
     Ok(1)
 }
 

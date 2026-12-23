@@ -564,6 +564,7 @@ fn send_mail_money_round_trip() {
     let result: String = env
         .eval(
             r#"
+            A_Admin.SetMoney(5000)
             SetSendMailMoney(5000)
             local m = GetSendMailMoney()
             return tostring(m)

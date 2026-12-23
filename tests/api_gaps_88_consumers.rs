@@ -325,7 +325,7 @@ prefork_full_ui_case! {
 fn secure_mail_dialog_reads_recipient_and_money(env: &WowLuaEnv) {
     load(env, "Blizzard_SecureTransferUI");
     for (recipient, money) in [("Alt-Alpha", 12345), ("Alt-Beta", 67890)] {
-        env.exec(&format!("SendMailNameEditBox:SetText('{recipient}'); SetSendMailMoney({money})")).unwrap();
+        env.exec(&format!("SendMailNameEditBox:SetText('{recipient}'); A_Admin.SetMoney({money}); SetSendMailMoney({money})")).unwrap();
         env.fire_event("SECURE_TRANSFER_CONFIRM_SEND_MAIL").unwrap();
         let script = MAIL_CHECK.replace("Recipient", &format!("'{recipient}'"));
         env.exec(&script).unwrap();

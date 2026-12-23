@@ -84,20 +84,16 @@ fn purchase_slot(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if money < layout.slot_cost(purchased) {
-        publish_not_enough_money(state)?;
+        // VERIFIED for Mists (clean room request 109), INFERRED for the other classic clients.
+        super::game_message_info::dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS",
+            "ERR_BANKSLOT_INSUFFICIENT_FUNDS",
+        )?;
         return Ok(0);
     }
     borrow_state_mut(state)?.bank_slot_purchase_pending = true;
     Ok(0)
-}
-
-/// UI error 0x131 (Mists, VERIFIED); the 12340 event carries the text only.
-pub(crate) fn publish_not_enough_money(state: &mut LuaState) -> LuaResult<()> {
-    const NOT_ENOUGH_MONEY_ERROR: f64 = 0x131 as f64;
-    let text = crate::c_api::global_val(state, "ERR_NOT_ENOUGH_MONEY");
-    let args = [Val::Num(NOT_ENOUGH_MONEY_ERROR), text];
-    let first = usize::from(ACTIVE == ClientProfile::Wrath);
-    dispatch_event_now(state, "UI_ERROR_MESSAGE", &args[first..])
 }
 
 /// The server's answer to `PurchaseSlot`: take the money and add the slot.
