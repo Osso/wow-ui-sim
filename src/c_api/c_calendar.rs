@@ -186,10 +186,10 @@ pub(crate) fn seeded_event_indices() -> HashMap<i32, CalendarEventIndexInfo> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
+    // PTR has no verified Calendar consumer here; Wrath's Calendar uses legacy globals.
+    if !matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
+        crate::client_profile::ClientProfile::Ptr | crate::client_profile::ClientProfile::Wrath
     ) {
         register_modeled_calendar_surface(state)?;
     }
