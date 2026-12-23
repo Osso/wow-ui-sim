@@ -248,7 +248,8 @@ fn edit_macro_by_name_updates_matching_slot() {
 #[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_run_macro_text_targets_for_secure_callers_only() {
-    let env = env();
+    // The original chat code runs the line, so the test needs FrameXML.
+    let env = crate::common::action_bar_fixture::wrath_env();
     env.exec(
         r#"
         local reports = {}
@@ -268,4 +269,50 @@ fn wrath_run_macro_text_targets_for_secure_callers_only() {
         "#,
     )
     .unwrap();
+}
+
+/// Clean room request 105: VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_macro_calls_refuse_a_tainted_caller() {
+    let env = env();
+    env.state().borrow_mut().macros.push(MacroInfo {
+        name: "Alpha".into(),
+        icon: "i".into(),
+        body: "/target player".into(),
+    });
+    env.exec(
+        r#"
+        local reports = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ADDON_ACTION_FORBIDDEN')
+        watcher:SetScript('OnEvent', function(_, _, owner, name)
+            reports[#reports + 1] = owner .. ':' .. name
+        end)
+        ClearTarget()
+        debug.setstacktaint('MacroAddon')
+        RunMacro('No Such Macro')
+        RunMacro(99)
+        local silent = #reports
+        RunMacro('Alpha')
+        local textReturns = select('#', C_Macro.RunMacroText('/target player', 'LeftButton'))
+        local withoutArguments = pcall(C_Macro.RunMacroText)
+        debug.setstacktaint(nil)
+        assert(silent == 0, 'a macro that does not exist gives no event')
+        assert(textReturns == 0 and withoutArguments)
+        assert(not UnitExists('target'), 'a tainted caller must not target')
+        assert(table.concat(reports, ' ') == 'MacroAddon:RunMacro() '
+            .. 'MacroAddon:C_Macro.RunMacroText() MacroAddon:C_Macro.RunMacroText()',
+            table.concat(reports, ' '))
+        "#,
+    )
+    .unwrap();
+    assert_eq!(env.state().borrow().running_macro, None);
+    env.exec("RunMacro('Alpha')").unwrap();
+    assert_eq!(env.state().borrow().running_macro, Some(1));
 }

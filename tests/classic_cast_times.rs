@@ -171,3 +171,26 @@ fn a_spell_name_with_a_rank_casts_that_rank() {
     run(&env, r#"CastSpellByName("flash of light(rank 1)")"#);
     assert_eq!(casting_spell(&env), Some(19750));
 }
+
+#[test]
+fn empty_parentheses_cast_the_spell_of_the_name() {
+    let env = caster();
+    run(&env, r#"CastSpellByName("Flash of Light()")"#);
+    assert_eq!(casting_spell(&env), Some(FLASH_OF_LIGHT));
+}
+
+/// Polymorph is a spell of another class.
+#[test]
+fn a_name_or_rank_that_is_not_known_casts_nothing() {
+    let env = caster();
+    for name in [
+        "Flash of Light(Rank 42)",
+        "Flash of Light (Rank 1)",
+        "Polymorph",
+        "No Such Spell",
+    ] {
+        run(&env, &format!(r#"CastSpellByName("{name}")"#));
+        assert_eq!(casting_spell(&env), None, "{name}");
+    }
+    run(&env, r#"assert(#events == 0, table.concat(events, ","))"#);
+}

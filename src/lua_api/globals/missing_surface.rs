@@ -129,7 +129,7 @@ fn register_item_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetSpellLink", get_spell_link_global)?;
     LuaApiMut::register_function(lua, "GetSpellIcon", get_spell_icon_global)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
-        LuaApiMut::register_function(lua, "GetItemInfo", get_item_info_global)?;
+        LuaApiMut::register_function(lua, "GetItemInfo", item_spell::c_item_get_item_info)?;
         LuaApiMut::register_function(lua, "GetItemClassInfo", get_item_class_info_global)?;
     }
     Ok(())
@@ -431,13 +431,6 @@ fn get_item_class_info_global(state: &mut LuaState) -> LuaResult<u32> {
     let name = create_string(state, item_spell::item_class_name(class_id));
     state.push(name);
     Ok(1)
-}
-
-fn get_item_info_global(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item_id) = item_spell::parse_item_id_key(state, stack_val(state, 1)) else {
-        return Ok(0);
-    };
-    item_spell::push_item_info(state, item_id)
 }
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

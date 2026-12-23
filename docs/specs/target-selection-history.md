@@ -7,6 +7,7 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 - [ ] INFERRED: Advance by GUID through supplied enemy order or connected party members in a stable simulator order, not party-slot rotation. The explicit reverse option reverses traversal. An empty pool leaves the target unchanged.
 - [ ] INFERRED: Restore the previous hostile target after selecting a friendly target. Subsequent friendly selections do not replace hostile history.
 - [ ] INFERRED: Publish the selected GUID through ordinary target queries and update the original target frame.
+- [ ] Wrath registers the same nearest and last target functions. VERIFIED consumers: `FrameXML/ChatFrame.lua:1170-1228`.
 
 ## How it works
 
@@ -25,6 +26,8 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 
 - VERIFIED (R88h169): Native last-enemy resolves a saved identity before targeting; neither declaration lists a Boolean argument. The model retains a GUID and restores it only if it still resolves in modeled state.
 - UNKNOWN: Hostile history storage lifetime and the meaning of the unchanged slash argument. See the separate spatial contract for the measured Retail nearest-target path.
+
+- The slash commands give the text after the command, also when it is empty. The model reads a text as the reverse option.
 
 ## Out of scope
 

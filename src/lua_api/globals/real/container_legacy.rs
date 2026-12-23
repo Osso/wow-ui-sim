@@ -33,9 +33,19 @@ pub(crate) fn register_legacy_container_globals(state: &mut LuaState) -> LuaResu
         "GetContainerItemQuestInfo",
         get_container_item_quest_info,
     )?;
+    #[cfg(feature = "client-wrath")]
+    register_item_commands(state)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, state.global, "HasKey", has_key)?;
     Ok(())
+}
+
+/// `/use` and `/equip` call them: `FrameXML/ChatFrame.lua:1009,1089,1099`.
+#[cfg(feature = "client-wrath")]
+fn register_item_commands(state: &mut LuaState) -> LuaResult<()> {
+    use crate::c_api::item_spell::{equip_item_by_name, use_item_by_name};
+    table_set_rust_fn_static(state, state.global, "UseItemByName", use_item_by_name)?;
+    table_set_rust_fn_static(state, state.global, "EquipItemByName", equip_item_by_name)
 }
 
 #[cfg(feature = "client-wowforever")]

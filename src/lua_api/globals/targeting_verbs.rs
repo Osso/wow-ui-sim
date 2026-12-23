@@ -748,14 +748,23 @@ fn register_target_markers(
     Ok(())
 }
 
+/// Wrath `FrameXML/ChatFrame.lua:1170-1228` calls the same functions as the Retail and
+/// Forever slash commands.
+fn has_target_cycle_commands() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Wrath
+    )
+}
+
 fn register_enemy_player_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     // TargetScriptDocumentation.lua:117 (Retail), :128 (Forever).
     // R88h229 verifies the Retail selector and direction, not candidate order.
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !has_target_cycle_commands() {
         return Ok(());
     }
     table_set_rust_fn_static(
@@ -770,9 +779,8 @@ fn register_raid_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     // VERIFIED: Retail and Forever TargetScriptDocumentation.lua declare this API.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if has_target_cycle_commands() {
         table_set_rust_fn_static(
             state,
             globals,
@@ -787,11 +795,10 @@ fn register_target_history(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     table_set_rust_fn_static(state, globals, "TargetLastTarget", target_last_target)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if has_target_cycle_commands() {
         table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;
         table_set_rust_fn_static(state, globals, "TargetLastFriend", target_last_friend)?;
         table_set_rust_fn_static(

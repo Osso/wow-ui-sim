@@ -12,7 +12,7 @@ use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(super) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let value = crate::lua_bridge::stack_val(state, 1);
     let item = rilua::table_security::unwrap_secret(state, value)?;
     let item_id = super::parse_item_id_key(state, item)

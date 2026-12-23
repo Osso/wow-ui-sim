@@ -3,12 +3,15 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        env.exec("A_Admin.LearnSpell(19750)").unwrap();
+    }
+    env
 }
 
-/// Wrath `UnitCastingInfo` reports only spells of its catalogue and has no spell ID
-/// (docs/specs/wrath-casting-aura-contracts.md), so its casts use Flash of Light. Rank 2 is not
-/// in the short list of the other clients (docs/specs/spell-cast-times.md).
+/// Classic casts only known spells by name (docs/specs/spell-cast-times.md), so its casts use
+/// Flash of Light. Era and Anniversary learn it in `env`.
 struct NamedCast {
     argument: &'static str,
     reported: &'static str,
@@ -18,6 +21,15 @@ const fn named_cast(name: &'static str) -> NamedCast {
     if cfg!(feature = "client-wrath") {
         NamedCast {
             argument: "Flash of Light(Rank 2)",
+            reported: "Flash of Light",
+        }
+    } else if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        NamedCast {
+            argument: "Flash of Light",
             reported: "Flash of Light",
         }
     } else {
@@ -250,15 +262,16 @@ fn spell_item_targeting_helpers_default_false() {
 fn spell_stop_casting_clears_active_cast_and_reports_result() {
     let env = env();
     let (stopped, active_cleared, stopped_again): (bool, bool, bool) = env
-        .eval(
+        .eval(&format!(
             r#"
-            CastSpellByName("Fireball")
+            CastSpellByName("{}")
             local stopped = SpellStopCasting()
             local activeAfterStop = UnitCastingInfo("player")
             local stoppedAgain = SpellStopCasting()
             return stopped, activeAfterStop == nil, stoppedAgain
             "#,
-        )
+            named_cast("Fireball").argument
+        ))
         .unwrap();
 
     assert!(stopped, "active cast should be interrupted");

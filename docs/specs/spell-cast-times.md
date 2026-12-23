@@ -13,9 +13,15 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
 - [x] Spell tooltips show the time. An instant spell gets no row: the rule that
   selects `SPELL_CAST_TIME_INSTANT` or `SPELL_CAST_TIME_INSTANT_NO_MANA` is UNKNOWN.
-- [x] `CastSpellByName` with a name and no rank casts the highest known rank
-  (INFERRED); `Name(Rank 2)` casts that rank. Mists has no ranks.
-- [x] A name that no catalogue has starts a cast of 1.5 seconds (simulator default).
+- [x] Classic `CastSpellByName` finds known spells only (clean room request 105, VERIFIED on
+  Mists, INFERRED on Wrath, Era and Anniversary). The whole text is a name first. Then
+  `Name(Rank 2)` casts that rank, and `Name()` is the same as `Name`. An unknown name or rank
+  casts nothing; there is no other rank instead. UNKNOWN: a message to the player.
+- [x] A name without a rank casts the highest known rank. Mists prefers the spell without a
+  subtext.
+- [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
+- [x] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
+  (simulator default).
 - [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
   is built at startup.
 
@@ -35,6 +41,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Known gaps
 
+- [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
+  (simulator default), and the catalogue also gives spells that the player does not know.
 - [ ] Channels: the data is ready (see below), but the Classic clients have no channel
   producer, so a channeled spell (Drain Life, Arcane Missiles) stays instant.
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
