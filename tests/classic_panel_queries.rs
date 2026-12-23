@@ -23,3 +23,8 @@ fn language_settings_read_the_available_locales() {
         assert(#locales > 1 and locales[1] == "enUS", #locales)
     "#);
 }
+
+#[test]
+fn social_settings_read_the_mute_state() {
+    run("assert(C_SocialRestrictions.IsMuted() == false)");
+}
