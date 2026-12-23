@@ -720,7 +720,6 @@ GetEquipmentNameFromSpell # not-yet
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
-GetFileIDFromPath # not-yet
 GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet

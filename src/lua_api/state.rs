@@ -729,6 +729,8 @@ macro_rules! build_empty_sim_state {
             known_shipped_asset_ids: HashSet::new(),
             #[cfg(feature = "retail-12-0-7")]
             known_loose_asset_paths: HashSet::new(),
+            #[cfg(not(feature = "client-wrath"))]
+            temporary_file_ids: Default::default(),
             last_delve_eligibility_map_id: None,
             curio_links: HashMap::new(),
             #[cfg(feature = "retail-12-0-5")]

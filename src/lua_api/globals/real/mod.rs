@@ -61,6 +61,8 @@ pub(crate) mod essence;
 ))]
 pub mod event_callbacks;
 pub(crate) mod fast_string_sub;
+#[cfg(not(feature = "client-wrath"))]
+pub mod file_ids;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_difficulty_info;
 #[cfg(modern_retail_api)]

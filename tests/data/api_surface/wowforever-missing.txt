@@ -456,7 +456,6 @@ DoesCurrentLocaleSellExpansionLevels # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetEventTime # not-yet
-GetFileIDFromPath # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
