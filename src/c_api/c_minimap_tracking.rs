@@ -210,7 +210,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if tracking_filter_mask() != 0 {
         register_filter_queries(state, namespace)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_modern_queries(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
         table_set_rust_fn_static(
@@ -268,7 +268,7 @@ fn register_modern_queries(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder
             .set_function("SetMinimapTrackingMask", set_tracking_mask)?
             .set_function("SetShouldUseHybridMinimap", set_should_use_hybrid_minimap)?
