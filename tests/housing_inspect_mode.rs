@@ -18,8 +18,11 @@ fn drained_event_names(env: &WowLuaEnv) -> Vec<String> {
 fn housing_inspect_mode_transitions_fire_state_events_and_gate_hover() {
     let env = env();
     drained_event_names(&env);
-    env.state().borrow_mut().housing.inspect_mode.hovered_decor_guid =
-        Some("Housing-4-1-100-4F2A".into());
+    env.state()
+        .borrow_mut()
+        .housing
+        .inspect_mode
+        .hovered_decor_guid = Some("Housing-4-1-100-4F2A".into());
     env.exec(
         r#"
         assert(C_HousingInspectMode.IsInInspectMode() == false)
