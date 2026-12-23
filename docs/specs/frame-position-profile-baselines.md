@@ -35,7 +35,7 @@
 ## Tests asserting this spec
 
 - `tests/frame_positions.rs`: custom `frame_positions` harness; parse `test NAME ... FAILED`, not a libtest failures block.
-- `tests/edit_mode_cache_startup.rs::saved_chat_place_and_size_survive_a_restart`
+- `tests/edit_mode_restart.rs::modern_preset::saved_chat_place_and_size_survive_a_restart`
 
 ## Known gaps (current cycle)
 

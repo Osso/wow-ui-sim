@@ -92,7 +92,7 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 ## Tests asserting this spec
 
 - `tests/edit_mode_save.rs`
-- `tests/edit_mode_cache_startup.rs` — `saved_*_survive_a_restart`
+- `tests/edit_mode_restart.rs`
 - `crates/sim-edit-mode/src/state/tests.rs` — `copies_*`, `an_account_copy_*`
 - `crates/sim-gui/src/bin/wow_sim/startup_identity_tests.rs::character_select_button_reuses_production_game_bootstrap`
 - `crates/sim-gui/src/iced_app/app_session_tests.rs::window_close_saves_edit_mode_changes`

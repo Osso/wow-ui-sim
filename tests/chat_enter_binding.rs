@@ -8,7 +8,7 @@ fn run_ptr_chat_case(run_case: fn(&WowLuaEnv)) {
     test_timeout! {
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
         env.set_display_size(1920.0, 1080.0).expect("display input");
-        let warnings = crate::edit_mode_cache_startup::load_whole_game_ui(&env);
+        let warnings = crate::edit_mode_restart::load_whole_game_ui(&env);
         run_case(&env);
         assert!(warnings.is_empty(), "startup warnings retained: {warnings:?}");
     }

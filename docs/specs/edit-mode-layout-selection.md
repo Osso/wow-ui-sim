@@ -26,6 +26,7 @@ Current Retail/PTR startup must preserve the active-layout index supplied by the
 - `src/c_api/c_edit_mode_cache.rs`: Lua adapter for the model.
 - `crates/sim-edit-mode/src/`: Rust model for cache decoding, saved layouts, account settings and active-layout selection on Retail, PTR, Forever, Mists, Era and Anniversary (Wrath publishes no Edit Mode members; Era/Anniversary match declared/consumer evidence; native byte evidence remains absent).
 - `src/lua_api/workarounds/editmode/setup_layout_info.lua`: unchanged Blizzard-manager setup prepends presets while preserving the combined active index. The old Lua shim `edit_mode_cache_defaults.rs` is deleted. Bounded Retail and PTR GREEN below; native/pixel parity remains separate.
+- `tests/edit_mode_restart.rs`: `default_anchors_come_from_the_classic_preset` on Mists, Era and Anniversary.
 - `tests/edit_mode_cache_startup.rs`: empty-cache and file-backed startup tests enter Edit Mode through the real Game Menu opener.
 
 ## Tests asserting this spec
