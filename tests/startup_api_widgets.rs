@@ -489,7 +489,7 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
         env.eval(STARTUP_EXPANSION_AND_THREAT_PROBE).unwrap();
     assert_eq!(result.0, 0.0);
     let display = client_expansion_level();
-    let cap = if cfg!(any(feature = "client-retail", feature = "client-mists")) {
+    let cap = if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
         90.0
     } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
         60.0

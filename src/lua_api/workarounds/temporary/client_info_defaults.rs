@@ -273,7 +273,7 @@ mod tests {
     }
 
     fn expected_player_cap() -> &'static str {
-        if cfg!(any(feature = "client-retail", feature = "client-mists")) {
+        if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
             "90"
         } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
             "60"
