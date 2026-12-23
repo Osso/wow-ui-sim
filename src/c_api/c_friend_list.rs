@@ -206,11 +206,7 @@ pub(crate) mod selected_ignore {
     }
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod current {
     use super::build_friend_info_table;
     use crate::c_api::helpers::{ensure_namespace, mark_namespace_keys_removed};

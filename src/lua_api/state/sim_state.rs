@@ -1700,8 +1700,7 @@ pub struct SimState {
     /// Supplied ignored character GUIDs; not derived from the name projection.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignored_guids: HashSet<String>,
-    /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
-    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
+    /// INFERRED host-supplied Battle.net block rows of the FriendsFrame.
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
     /// Selected ignore identity; None means no supplied selection.
     #[cfg(not(feature = "client-ptr"))]
@@ -1710,7 +1709,6 @@ pub struct SimState {
     #[cfg(not(feature = "client-ptr"))]
     pub selected_social_friend: Option<String>,
     /// Selected Battle.net block identity; None means no supplied selection.
-    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub selected_bnet_block: Option<i32>,
     pub social_restrictions: SocialRestrictionsState,
     pub restricted_actions: [u8; 6],

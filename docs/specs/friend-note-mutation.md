@@ -2,6 +2,8 @@
 
 Retail/PTR `C_FriendList.SetFriendNotes` contract over existing environment-owned friends. Cached `Blizzard_APIDocumentationGenerated/FriendListDocumentation.lua` declares two non-nil `cstring` arguments, one non-nil `found: bool`, `RequiresFriendList`, and `AllowedWhenUntainted`. Local exact matching, synchronous note mutation, and strict UTF-8 validation below are bounded model policy, not independently established native behavior. Ordinary unchanged `SET_FRIENDNOTE` Accept/Enter callers motivate the seam. Setter implementation uses existing owned records; bounded private evidence at `a883157c49` records Retail8/PTR8 GREEN, including consumer/security assertions, and both normal probes PASS. Publication and native acceptance remain separate.
 
+Forever, Mists, Era and Anniversary declare the same function, and their `SET_FRIENDNOTE` popup calls it, so they use this model too. Wrath has no `C_FriendList` caller and keeps the older surface.
+
 ## What it must do
 
 - [x] Publish exact `C_FriendList.SetFriendNotes(name, notes)` on Retail/PTR; return exactly one boolean. Find by the same exact supplied name as the getter; return true even when the matching note is unchanged, update its existing note, and clear on empty string. Miss returns false without creating/reordering/mutating records.
@@ -27,7 +29,11 @@ Retail/PTR `C_FriendList.SetFriendNotes` contract over existing environment-owne
 
 - [friend_note_mutation.rs](../../tests/friend_note_mutation.rs): eight integrated Rust cases; genuine Retail RED failed8/8 at missing raw setter on `d61c78a2b`. Downstream assertions were unreached in RED. At `a883157c49`, all eight cases completed on each of Retail/PTR, including mutation/security/whole-popup assertions. Both normal probes exit0 with marker and literal `[]`; fmt exit0. [Retained packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/friend-note-mutation-2026-10-12/README.md): initial retention issues corrected and independently passed; publication/capture-preservation/validator9 gate PASS at `cb77de086`.
 
+- [classic_friend_selection.rs](../../tests/classic_friend_selection.rs): the Mists, Era and Anniversary popup shows and saves the note.
+
 ## Known gaps (current cycle)
+
+- [ ] `BNSetBlocked` and `BNIsBlocked` are missing on Mists, Era and Anniversary. `Classic/FriendsFrame.lua:1143,1166` calls the first one to unblock a Battle.net account. The ignore tab opens and lists the block rows, because `BNGetNumBlocked`, `BNGetBlockedInfo`, `BNGetSelectedBlock` and `BNSetSelectedBlock` exist there.
 
 - [x] Later default check and formatter each PASS once at `7d9d9f621`; [check packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/edit-mode-enter-2026-10-12/README.md). The `a883157c49` attempt remains NEVER INVOKED (capacity BLOCKED, zero credit); no retroactive credit.
 - [x] Real strict row60 BEFORE145/95OK/50gaps failed solely stale setter; exact one-ID reconciliation followed by distinct strict AFTER PASS with identical full records. Independent validator9/real validator/capture-preservation PASS at `cb77de086`; historical GUID145/94/51 unchanged.
