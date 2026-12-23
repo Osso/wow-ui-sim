@@ -82,13 +82,34 @@ function __wow_resolve_xml_mixin(path)
   return __wow_xml_lookup_path(secureenv, path)
 end
 
+local __wow_registry = debug.getregistry()
+local __wow_forbidden_object_tables = __wow_registry["__wow_forbidden_object_tables"]
+if __wow_forbidden_object_tables == nil then
+  __wow_forbidden_object_tables = setmetatable({}, { __mode = "k" })
+  __wow_registry["__wow_forbidden_object_tables"] = __wow_forbidden_object_tables
+end
+
+-- view -> frame. A named view is the frame's own table in the client: writes go
+-- to the frame, and issecurevariable reads the frame's tags.
+local __wow_named_forbidden_views = __wow_registry["__wow_named_forbidden_views"]
+if __wow_named_forbidden_views == nil then
+  __wow_named_forbidden_views = setmetatable({}, { __mode = "k" })
+  __wow_registry["__wow_named_forbidden_views"] = __wow_named_forbidden_views
+end
+
+-- The client's Mixin is a C function: lua_next plus rawset under the source of
+-- its caller. Reading a tagged field taints this call, so the tag spreads to the
+-- later fields.
 if Mixin == nil then
+  local rawset, pairs, select, type = rawset, pairs, select, type
+  local namedViews = __wow_named_forbidden_views
   function Mixin(object, ...)
+    local target = namedViews[object] or object
     for i = 1, select("#", ...) do
       local mixin = __wow_resolve_secure_mixin_methods(select(i, ...))
       if type(mixin) == "table" then
-        for k, v in pairs(mixin) do
-          object[k] = v
+        for k in pairs(mixin) do
+          rawset(target, k, mixin[k])
         end
       end
     end
@@ -110,21 +131,6 @@ if CreateAndInitFromMixin == nil and not retireCreateAndInitFromMixinFallback th
     end
     return object
   end
-end
-
-local __wow_registry = debug.getregistry()
-local __wow_forbidden_object_tables = __wow_registry["__wow_forbidden_object_tables"]
-if __wow_forbidden_object_tables == nil then
-  __wow_forbidden_object_tables = setmetatable({}, { __mode = "k" })
-  __wow_registry["__wow_forbidden_object_tables"] = __wow_forbidden_object_tables
-end
-
--- view -> frame. A named view is the frame's own table in the client: writes go
--- to the frame, and issecurevariable reads the frame's tags.
-local __wow_named_forbidden_views = __wow_registry["__wow_named_forbidden_views"]
-if __wow_named_forbidden_views == nil then
-  __wow_named_forbidden_views = setmetatable({}, { __mode = "k" })
-  __wow_registry["__wow_named_forbidden_views"] = __wow_named_forbidden_views
 end
 
 local function __wow_frame_fields(object)

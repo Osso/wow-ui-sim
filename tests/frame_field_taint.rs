@@ -97,3 +97,43 @@ fn secure_reader_of_a_new_frame_field_becomes_tainted() {
         )
         .unwrap();
 }
+
+#[test]
+fn mixin_by_an_addon_tags_frame_and_table_fields() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local methods = { OnShow = function() end, value = 1 }
+            local frame, object = CreateFrame('Frame'), {}
+            local secureFrame, made = CreateFrame('Frame'), nil
+            Mixin(secureFrame, methods)
+            as_addon(function()
+                Mixin(frame, methods)
+                Mixin(object, methods)
+                made = CreateFromMixins(methods)
+            end)
+            for _, target in ipairs({ frame, object, made }) do
+                assert_tainted(target, 'OnShow')
+                assert_tainted(target, 'value')
+            end
+            assert_secure(secureFrame, 'OnShow')
+            assert_secure(CreateFromMixins(methods), 'value')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_tagged_mixin_field_spreads_its_source() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local methods = {}
+            as_addon(function() methods.value = 1 end)
+            local object = CreateFromMixins(methods)
+            assert_tainted(object, 'value')
+            assert(issecure(), 'the taint left the Mixin call')
+            "#,
+        )
+        .unwrap();
+}
