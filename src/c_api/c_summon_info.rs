@@ -33,11 +33,7 @@ fn register_summon_info_methods(state: &mut LuaState) -> LuaResult<()> {
         "IsSummonSkippingStartExperience",
         c_summon_info_is_skipping_start_experience,
     )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_confirmation_methods(state, summon_info)?;
     }
     Ok(())
