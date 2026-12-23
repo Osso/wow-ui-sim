@@ -6,11 +6,11 @@
 - [ ] A missing disabling rule is false. Ordered nonzero numeric rule values are true; zero and NaN are false. An absent setting uses the recovered cached default false.
 - [ ] The original personal-resource frame reflects the decision in `UpdateShownState`. Its Edit Mode startup update completes and applies the authored bar heights.
 
-- [ ] Wrath has no such function: its generated documentation does not have it (**VERIFIED**).
+- [ ] Wrath has no such function. **VERIFIED:** the Wrath files have no generated documentation, and no Wrath vendor file calls it.
 
 ## Best-guess basis
 
-**VERIFIED:** the generated `GameRulesDocumentation.lua` of the six clients above declares the function, and their `Blizzard_PersonalResourceDisplay.lua` calls it. **INFERRED:** PTR and the Classic clients use the Retail decision.
+**VERIFIED:** the generated `GameRulesDocumentation.lua` of the six clients above declares the function, and their `Blizzard_PersonalResourceDisplay.lua` calls it. **VERIFIED:** PTR 12.1.7 has the Retail decision (clean-room request 87). **INFERRED:** Mists, Era and Anniversary use it.
 
 Retail `Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua:231` declares the boolean and identifies the CVar. `Blizzard_PersonalResourceDisplay/Blizzard_PersonalResourceDisplay.lua:176` consumes it. The WM23-rules build 70688 handoff provides the local game-rule/CVar decision and conditional emulation of boolean publication; no live-client result is claimed.
 
