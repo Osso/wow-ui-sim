@@ -32,6 +32,7 @@ use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_ref};
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, get_event_listeners, protected_lua_pcall_state,
+    run_script_entry,
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -174,7 +175,7 @@ fn fire_event_now(state: &mut LuaState, event_name: &str, args: &[rilua::Val]) {
         let Some(handler) = get_dispatch_script(state, widget_id, "OnEvent") else {
             continue;
         };
-        if !matches!(handler, rilua::Val::Function(_)) {
+        if !matches!(handler.handler, rilua::Val::Function(_)) {
             continue;
         }
         let Ok(frame) = frame_ref(state, widget_id) else {
@@ -185,7 +186,9 @@ fn fire_event_now(state: &mut LuaState, event_name: &str, args: &[rilua::Val]) {
         call_args.push(frame);
         call_args.push(event_name_val);
         call_args.extend_from_slice(args);
-        if let Err(error) = protected_lua_pcall_state(state, handler, &call_args) {
+        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &call_args)
+        }) {
             call_error_handler_state(state, &error);
         }
     }

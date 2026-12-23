@@ -58,6 +58,9 @@ fn register_first_template(xml: &str, name: &str, widget_type: &str) {
 #[path = "xml_templates/registry.rs"]
 mod registry;
 
+#[path = "xml_templates/script_source.rs"]
+mod script_source;
+
 #[path = "xml_templates/basic_creation.rs"]
 mod basic_creation;
 

@@ -4,7 +4,9 @@ use super::{
     resolve_animation_group_id, sync_action_bar_busy_for_group,
 };
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack, frame_ref};
-use crate::lua_api::script_helpers::{call_void_function_state, get_scripts_for_dispatch};
+use crate::lua_api::script_helpers::{
+    call_void_function_state, get_scripts_for_dispatch, run_script_entry,
+};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -23,7 +25,10 @@ pub(crate) fn animation_group_play(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame_id) = notification {
         let frame = frame_ref(state, frame_id)?;
         for handler in get_scripts_for_dispatch(state, frame_id, "OnPlay") {
-            call_void_function_state(state, handler, &[frame]).map_err(rilua::runtime_error)?;
+            run_script_entry(state, &handler, |state, handler| {
+                call_void_function_state(state, handler, &[frame])
+            })
+            .map_err(rilua::runtime_error)?;
         }
     }
     Ok(0)

@@ -7,8 +7,9 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, event_matches_unit_filter, get_event_listeners, get_script,
-    get_scripts_for_dispatch, report_failed_handler_if_marked,
+    ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
+    get_event_listeners, get_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
+    run_script_entry,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -478,7 +479,7 @@ impl WowLuaEnv {
         widget_id: u64,
         addon_idx: Option<u16>,
         handler_name: &str,
-        handler: Val,
+        handler: &ScriptDispatchHandler,
         call_args: &[Val],
     ) {
         let previous = self.enter_click_context(lua, handler_name, call_args);
@@ -575,7 +576,7 @@ impl WowLuaEnv {
         let call_args = self.build_event_call_args(&mut lua, widget_id, event, args)?;
         for handler in handlers {
             self.call_widget_handler(
-                &mut lua, widget_id, addon_idx, "OnEvent", handler, &call_args,
+                &mut lua, widget_id, addon_idx, "OnEvent", &handler, &call_args,
             );
         }
         self.log_event_dispatch(&trace_label, event, "end");
@@ -631,7 +632,7 @@ impl WowLuaEnv {
                 widget_id,
                 addon_idx,
                 handler_name,
-                handler,
+                &handler,
                 &call_args,
             );
         }
@@ -761,7 +762,7 @@ pub(crate) fn fire_script_handler_state(
             widget_id,
             addon_idx,
             handler_name,
-            handler,
+            &handler,
             &call_args,
         );
     }
@@ -775,15 +776,16 @@ fn call_widget_handler_state(
     widget_id: u64,
     addon_idx: Option<u16>,
     handler_name: &str,
-    handler: Val,
+    handler: &ScriptDispatchHandler,
     call_args: &[Val],
 ) {
     let start = Instant::now();
     sim.borrow_mut().executing_addon_index = addon_idx;
-    let call_result =
-        call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args);
+    let call_result = run_script_entry(state, handler, |state, handler| {
+        call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args)
+    });
     if let Err(error) = call_result {
-        let source = widget_handler_source_label(state, handler);
+        let source = widget_handler_source_label(state, handler.handler);
         let error = widget_handler_error_message(
             sim,
             widget_id,
@@ -797,7 +799,7 @@ fn call_widget_handler_state(
     sim.borrow_mut().executing_addon_index = None;
     let elapsed = start.elapsed();
     record_addon_time(sim, addon_idx, &start);
-    let source = widget_handler_source_label(state, handler);
+    let source = widget_handler_source_label(state, handler.handler);
     log_widget_handler_timing(
         sim,
         widget_id,

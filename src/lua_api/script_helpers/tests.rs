@@ -304,3 +304,24 @@ fn active_error_handler_callback_failures_use_canonical_sink() {
         "error handler callback failures should also be counted via canonical sink"
     );
 }
+
+#[test]
+fn script_entries_keep_the_source_of_their_installation() {
+    let mut lua = rilua::Lua::new().expect("lua should initialize");
+    let state = lua.state_mut();
+    let handler = Val::Function(state.load("return 1").expect("handler").gc_ref());
+    let taint = |state: &mut LuaState| get_script_taint(state, 42, "OnShow", ScriptBinding::Normal);
+
+    crate::lua_api::taint::set_frame_taint(state, Some("InstallingAddon"));
+    set_script(state, 42, "OnShow", handler);
+    crate::lua_api::taint::set_frame_taint(state, None);
+    assert_eq!(taint(state).as_deref(), Some("InstallingAddon"));
+
+    set_script(state, 42, "OnShow", handler);
+    assert_eq!(taint(state), None, "a secure install replaces the source");
+
+    crate::lua_api::taint::set_frame_taint(state, Some("InstallingAddon"));
+    set_script(state, 42, "OnShow", handler);
+    remove_script(state, 42, "OnShow");
+    assert_eq!(taint(state), None, "removal clears the source");
+}

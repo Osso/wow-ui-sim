@@ -18,7 +18,7 @@ Runtime `Show`, `Hide`, and `SetShown` transitions in `src/lua_api/frame/methods
 - [ ] Not implemented: if a queued OnShow or OnHide batch creates the frame, the client holds its scripts until the batch ends, so the child OnShow can come after the frame's OnLoad (mechanism VERIFIED on Retail, order INFERRED).
 - [x] A native Forever AuraContainer configured under a hidden parent must register `UNIT_AURA` when that parent is shown, unregister when hidden, and consume repeated post-construction aura add/remove cycles across repeated parent visibility transitions.
 
-- [ ] For explicitly protected/forbidden frames, dispatch trusted visibility handlers across the native script boundary without inheriting the setter's taint; restore caller taint afterward. Addon-created handlers retain their own taint, and the existing combat write gate remains before dispatch.
+- [ ] Every frame runs its visibility scripts under their [stored source](script-taint-source.md), not under the setter's taint. The existing combat write gate remains before dispatch.
 
 These are engine script/lifecycle requirements, not guessed aura data. The visibility security boundary follows [protected attribute delegation](secure-attribute-delegation.md).
 

@@ -6,7 +6,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     create_table_with_capacity, frame_ref, table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners};
+use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::specializations;
@@ -46,7 +46,9 @@ fn fire_named_event_with_arg(state: &mut LuaState, event_name: &str, arg: Val) {
             continue;
         };
         let event_name_val = create_string(state, event_name);
-        let _ = call_function_state(state, handler, &[frame, event_name_val, arg]);
+        let _ = run_script_entry(state, &handler, |state, handler| {
+            call_function_state(state, handler, &[frame, event_name_val, arg])
+        });
     }
 }
 

@@ -2,6 +2,9 @@ use crate::lua_api::LoaderEnv;
 use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
+use crate::lua_api::script_helpers::{
+    ScriptDispatchHandler, protected_lua_pcall_state, run_script_entry,
+};
 use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -788,7 +791,7 @@ pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResu
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
     {
-        if let Err(error) = call_handler_with_frame(state, handler, frame) {
+        if let Err(error) = call_handler_with_frame(state, &handler, frame) {
             crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
         }
     }
@@ -811,7 +814,7 @@ fn dispatch_frame_on_load(
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnLoad")
     {
-        let result = call_handler_with_frame(state, handler, frame);
+        let result = call_handler_with_frame(state, &handler, frame);
         if report_errors_and_continue {
             if let Err(error) = result {
                 crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
@@ -826,13 +829,14 @@ fn dispatch_frame_on_load(
     Ok(())
 }
 
-fn call_handler_with_frame(state: &mut LuaState, handler: Val, frame: Val) -> LuaResult<()> {
-    let Val::Function(_) = handler else {
-        return Ok(());
-    };
-    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
-    let result =
-        crate::lua_api::script_helpers::protected_lua_pcall_state(state, handler, &[frame]);
-    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
-    result.map(|_| ()).map_err(rilua::runtime_error)
+fn call_handler_with_frame(
+    state: &mut LuaState,
+    handler: &ScriptDispatchHandler,
+    frame: Val,
+) -> LuaResult<()> {
+    run_script_entry(state, handler, |state, handler| {
+        protected_lua_pcall_state(state, handler, &[frame])
+    })
+    .map(|_| ())
+    .map_err(rilua::runtime_error)
 }

@@ -35,7 +35,7 @@ The observed GUI removal instead depended on recursive visibility dispatch: afte
 
 ## Issue 13 party dispatch observation
 
-The Retail `run-tests` party-change fixture reaches `CompactArenaFrame.lua:318` through the original Blizzard handler. An untainted line hook observes a nil stack taint there for the `SetPartySize(0)`, `SetPartySize(1)`, and `SetPartyMember` sequence. This is simulator preservation coverage, not proof of the native dispatch-taint rule, which remains UNKNOWN. The reported aura-pool and blocked-action scenarios are not established by this test.
+The Retail `run-tests` party-change fixture reaches `CompactArenaFrame.lua:318` through the original Blizzard handler. An untainted line hook observes a nil stack taint there for the `SetPartySize(0)`, `SetPartySize(1)`, and `SetPartyMember` sequence. This is simulator preservation coverage, not proof of the native rule, which is in [script taint source](script-taint-source.md). The reported aura-pool and blocked-action scenarios are not established by this test.
 
 ## Out of scope
 

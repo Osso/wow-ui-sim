@@ -9,22 +9,32 @@ use rilua::{LuaApiMut, Val};
 const SHARED_BOOTSTRAP_LUA: &str = include_str!("shared_bootstrap.lua");
 const RUNTIME_SURFACE_BOOTSTRAP_LUA: &str = include_str!("runtime_surface_bootstrap.lua");
 
+/// Run `load` with the private call that runs a function without the caller's
+/// taint. The bootstrap chunk that receives it keeps it as a local.
+pub(super) fn with_secure_call(
+    lua: &mut rilua::Lua,
+    load: impl FnOnce(&mut rilua::Lua, Val) -> crate::Result<()>,
+) -> crate::Result<()> {
+    const GLOBAL: &str = "__wow_internal_projection_call";
+    LuaApiMut::register_function(lua, GLOBAL, secure_projection_call)?;
+    let secure_call = LuaApiMut::get_global_val(lua, GLOBAL);
+    load(lua, secure_call)?;
+    LuaApiMut::set_global_val(lua, GLOBAL, Val::Nil)?;
+    Ok(())
+}
+
 pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(
-        lua,
-        "__wow_internal_projection_call",
-        secure_projection_call,
-    )?;
-    let bootstrap = lua.load_bytes(SHARED_BOOTSTRAP_LUA.as_bytes(), "@shared-bootstrap")?;
-    let secure_projection = LuaApiMut::get_global_val(lua, "__wow_internal_projection_call");
-    #[cfg(feature = "forbidden-aspects")]
-    let delegate_projection =
-        crate::lua_api::script_object_transfer::delegate_projection(lua.state_mut());
-    #[cfg(not(feature = "forbidden-aspects"))]
-    let delegate_projection = Val::Nil;
-    let args = shared_bootstrap_arguments(secure_projection, delegate_projection);
-    lua.call_function(&bootstrap, &args)?;
-    LuaApiMut::set_global_val(lua, "__wow_internal_projection_call", Val::Nil)?;
+    with_secure_call(lua, |lua, secure_projection| {
+        let bootstrap = lua.load_bytes(SHARED_BOOTSTRAP_LUA.as_bytes(), "@shared-bootstrap")?;
+        #[cfg(feature = "forbidden-aspects")]
+        let delegate_projection =
+            crate::lua_api::script_object_transfer::delegate_projection(lua.state_mut());
+        #[cfg(not(feature = "forbidden-aspects"))]
+        let delegate_projection = Val::Nil;
+        let args = shared_bootstrap_arguments(secure_projection, delegate_projection);
+        lua.call_function(&bootstrap, &args)?;
+        Ok(())
+    })?;
     register_distinct_gfind(lua)
 }
 
@@ -80,15 +90,17 @@ fn secure_projection_call(state: &mut rilua::vm::state::LuaState) -> rilua::LuaR
 }
 
 pub(crate) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let bootstrap = lua.load_bytes(
-        RUNTIME_SURFACE_BOOTSTRAP_LUA.as_bytes(),
-        "@runtime_surface_bootstrap.lua",
-    )?;
-    lua.call_function(&bootstrap, &runtime_surface_arguments())?;
-    Ok(())
+    with_secure_call(lua, |lua, secure_call| {
+        let bootstrap = lua.load_bytes(
+            RUNTIME_SURFACE_BOOTSTRAP_LUA.as_bytes(),
+            "@runtime_surface_bootstrap.lua",
+        )?;
+        lua.call_function(&bootstrap, &runtime_surface_arguments(secure_call))?;
+        Ok(())
+    })
 }
 
-fn runtime_surface_arguments() -> [Val; 11] {
+fn runtime_surface_arguments(secure_call: Val) -> [Val; 12] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (retire_pve_frame_bridge, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     let classic_combat = matches!(
@@ -113,6 +125,7 @@ fn runtime_surface_arguments() -> [Val; 11] {
         Val::Bool(retire_map_canvas_repairs),
         Val::Bool(retire_map_canvas_repairs),
         Val::Bool(ACTIVE.uses_wowless_pass_geometry()),
+        secure_call,
     ]
 }
 

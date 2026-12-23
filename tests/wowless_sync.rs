@@ -698,6 +698,8 @@ mod forbidden_view_regressions {
                 local secure, source = issecurevariable(view, 'flag')
                 assert(not secure and source == 'ViewWriter', 'named view lost the field taint')
                 assert(view.flag == 1 and view:GetObjectTable().flag == 1, 'field write must forward')
+                view.plain = 2
+                assert(issecurevariable(view, 'plain'), 'secure write took the taint of the view creator')
             "#)
             .unwrap();
     }

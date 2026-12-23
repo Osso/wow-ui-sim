@@ -49,8 +49,8 @@ pub(crate) fn runtime_error_with_taint(state: &LuaState, message: &str) -> rilua
     rilua::runtime_error(format!("{message}\n{taint}"))
 }
 
-/// VERIFIED (F5): only a tagged Lua closure installs its own hook tag; C hooks
-/// and untagged Lua hooks inherit the post-original caller source.
+/// VERIFIED (F5): only a tagged Lua closure installs its own tag. Any other
+/// function runs under the source stored for its script or hook.
 pub(crate) fn tagged_lua_closure_taint(state: &mut LuaState, value: rilua::Val) -> Option<String> {
     let rilua::Val::Function(func_ref) = value else {
         return None;

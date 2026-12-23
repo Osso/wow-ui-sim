@@ -66,8 +66,13 @@ fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() 
             return 'solo', nil, 13
         end
         assert(solo:HookScript('OnEvent', hook) == true)
-        assert(solo:GetScript('OnEvent') ~= hook, 'GetScript returns the composite')
-        assert(select('#', solo:GetScript('OnEvent')(solo, payload)) == 0)
+        assert(solo:GetScript('OnEvent') == hook, 'HookScript without a script installs the hook')
+        local function assertHookReturns(...)
+            assert(select('#', ...) == 3)
+            local name, middle, number = ...
+            assert(name == 'solo' and middle == nil and number == 13)
+        end
+        assertHookReturns(solo:GetScript('OnEvent')(solo, payload))
         assert(soloCalls == 1)
         assert(CreateFrame == create and type == luaType)
         "#,

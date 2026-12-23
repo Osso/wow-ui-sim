@@ -7,11 +7,10 @@ use crate::lua_api::methods::{
     frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_script as get_rilua_script, protected_lua_pcall_state,
+    ScriptBinding, ScriptDispatchHandler, call_error_handler_state, get_script_entry,
+    protected_lua_pcall_state, run_script_entry,
 };
-use crate::lua_api::taint::{
-    clear_active_stack_taint, restore_active_stack_taint, runtime_error_with_taint,
-};
+use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -94,23 +93,11 @@ pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
 
 fn write_attribute(state: &mut LuaState, id: u64, name: &str, value: Val) -> LuaResult<u32> {
     let name_arg = create_string(state, name);
-    let secure_delegate_dispatch = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .is_some_and(|frame| frame.forbidden || frame.is_protected)
-    };
     let dispatch = |state: &mut LuaState| -> LuaResult<()> {
         let frame = frame_ref(state, id)?;
-        if let Some(handler) = get_rilua_script(state, id, "OnAttributeChanged") {
-            dispatch_attribute_changed(
-                state,
-                handler,
-                frame,
-                name_arg,
-                value,
-                secure_delegate_dispatch,
-            );
+        let entry = get_script_entry(state, id, "OnAttributeChanged", ScriptBinding::Normal);
+        if let Some(entry) = entry {
+            dispatch_attribute_changed(state, &entry, frame, name_arg, value);
         } else {
             dispatch_direct_attribute_changed(state, frame, name_arg, value);
         }
@@ -195,11 +182,10 @@ pub(super) fn protected_write_blocked(state: &mut LuaState, id: u64) -> bool {
 
 pub(super) fn dispatch_attribute_changed(
     state: &mut LuaState,
-    handler: Val,
+    entry: &ScriptDispatchHandler,
     frame: Val,
     name: Val,
     value: Val,
-    secure_dispatch: bool,
 ) {
     let Ok(dispatcher) = crate::lua_api::script_helpers::load_constant_factory(
         state,
@@ -211,16 +197,13 @@ pub(super) fn dispatch_attribute_changed(
     ) else {
         return;
     };
-    let saved_taints = secure_dispatch.then(|| clear_active_stack_taint(state));
-    let call_result = protected_lua_pcall_state(
-        state,
-        Val::Function(dispatcher.gc_ref()),
-        &[handler, frame, name, value],
-    );
-    if let Some(saved_taints) = saved_taints {
-        restore_active_stack_taint(state, saved_taints);
-    }
-
+    let call_result = run_script_entry(state, entry, |state, handler| {
+        protected_lua_pcall_state(
+            state,
+            Val::Function(dispatcher.gc_ref()),
+            &[handler, frame, name, value],
+        )
+    });
     if let Err(error) = call_result {
         call_error_handler_state(state, &error);
     }

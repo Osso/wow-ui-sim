@@ -34,7 +34,8 @@ use crate::lua_api::methods::{
     get_or_create_frame_fields, table_set,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    ScriptSource, call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    run_script_entry_from,
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -94,7 +95,7 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
         }
         return Ok(0);
     }
-    set_frame_text_value(state, id, text, secret)
+    commit_frame_text(state, id, text, secret, ScriptSource::CallerOrStored)
 }
 
 fn mark_secret_text_aspect(state: &LuaState, id: u64) -> LuaResult<()> {
@@ -117,6 +118,16 @@ pub(crate) fn set_frame_text_value(
     text: Option<String>,
     secret: bool,
 ) -> LuaResult<u32> {
+    commit_frame_text(state, id, text, secret, ScriptSource::Stored)
+}
+
+fn commit_frame_text(
+    state: &mut LuaState,
+    id: u64,
+    text: Option<String>,
+    secret: bool,
+    source: ScriptSource,
+) -> LuaResult<u32> {
     let text = truncate_editbox_text(state, id, text)?;
     let tooltip = read_tooltip_line_values(state);
     let stripped_text = stripped_text_for_frame(state, id, text.clone())?;
@@ -129,7 +140,7 @@ pub(crate) fn set_frame_text_value(
         sync_tooltip_text(state, id, text, tooltip)?;
     }
     if editbox_text_changed {
-        fire_editbox_text_script(state, id, "OnTextSet", &[])?;
+        fire_editbox_text_script(state, id, "OnTextSet", &[], source)?;
     }
     Ok(0)
 }
@@ -160,6 +171,7 @@ pub(crate) fn fire_editbox_text_script(
     id: u64,
     handler_name: &str,
     args: &[Val],
+    source: ScriptSource,
 ) -> LuaResult<()> {
     let handlers = get_scripts_for_dispatch(state, id, handler_name);
     if handlers.is_empty() {
@@ -170,7 +182,9 @@ pub(crate) fn fire_editbox_text_script(
         let mut call_args = Vec::with_capacity(args.len() + 1);
         call_args.push(frame);
         call_args.extend_from_slice(args);
-        if let Err(error) = protected_lua_pcall_state(state, handler, &call_args) {
+        if let Err(error) = run_script_entry_from(state, source, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &call_args)
+        }) {
             call_error_handler_state(state, &error);
         }
     }

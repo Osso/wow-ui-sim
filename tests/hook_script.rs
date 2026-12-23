@@ -628,7 +628,7 @@ return s.original.taint or '', s.original.secure,
 "#;
 
 #[test]
-fn hook_script_taint_uses_own_tag_or_caller_and_restores() {
+fn hook_script_runs_under_entry_source_or_own_tag_and_restores_caller() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(HOOK_SCRIPT_TAINT_LUA).unwrap();
     let seen: (String, bool, String, bool, String, bool, String, bool) =
@@ -639,17 +639,13 @@ fn hook_script_taint_uses_own_tag_or_caller_and_restores() {
 fn assert_hook_script_taint(seen: (String, bool, String, bool, String, bool, String, bool)) {
     assert_eq!(
         (seen.0.as_str(), seen.1, seen.2.as_str(), seen.3),
-        ("HookScriptCallerAddon", false, "HookScriptOwnAddon", false)
+        ("", true, "HookScriptOwnAddon", false),
+        "secure code installed the original; the tagged hook keeps its own tag"
     );
     assert_eq!(
         (seen.4.as_str(), seen.5, seen.6.as_str(), seen.7),
-        (
-            "HookScriptCallerAddon",
-            false,
-            "HookScriptCallerAddon",
-            false
-        ),
-        "untagged hook inherits caller; caller taint restored after hooks"
+        ("", true, "HookScriptCallerAddon", false),
+        "untagged hook of secure code is secure; caller taint restored after hooks"
     );
 }
 
@@ -814,7 +810,7 @@ fn create_hook_xml_chain_frames(env: &WowLuaEnv) {
 }
 
 #[test]
-fn xml_inherit_chain_stops_on_first_error_and_runs_under_dispatch_taint() {
+fn xml_inherit_chain_stops_on_first_error_and_takes_a_direct_callers_taint() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(HOOK_XML_SETUP_LUA).unwrap();
     create_hook_xml_chain_frames(&env);

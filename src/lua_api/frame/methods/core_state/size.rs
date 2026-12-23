@@ -4,6 +4,7 @@ use super::helpers::{
     apply_explicit_height, apply_explicit_size, apply_explicit_width, clear_auto_height_flag,
     clear_auto_width_flag, current_explicit_size_state, frame_id, frame_size, opt_f32,
 };
+use crate::loader::stack_taint::with_secure_stack;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
@@ -17,7 +18,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, frame_ref, table_get_static,
 };
 use crate::lua_api::script_helpers::{
-    get_script as get_rilua_script, set_script as set_rilua_script,
+    ScriptBinding, get_script as get_rilua_script, get_script_taint, set_script_binding_with_taint,
 };
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -328,25 +329,14 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
         return;
     };
 
-    let ancestors = {
-        let Ok(sim) = borrow_state(state) else {
-            return;
-        };
-        let mut ancestors = Vec::new();
-        let mut current = sim.widgets.get(id).and_then(|frame| frame.parent_id);
-        while let Some(parent_id) = current {
-            ancestors.push(parent_id);
-            current = sim.widgets.get(parent_id).and_then(|frame| frame.parent_id);
-        }
-        ancestors
-    };
-
-    for ancestor_id in ancestors {
+    for ancestor_id in self_and_ancestors(state, id).into_iter().skip(1) {
         let Ok(frame) = frame_ref(state, ancestor_id) else {
             continue;
         };
         let previous_on_updates = on_update_snapshot(state, ancestor_id);
-        let result = call_function_state(state, helper, &[frame]);
+        // The client does not call MarkDirty here: this bridge must not make
+        // the caller of Show or SetWidth the source of the layout's OnUpdate.
+        let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
         restore_custom_on_updates(state, previous_on_updates);
         if let Ok(Val::Bool(true)) = result {
             break;
@@ -354,34 +344,41 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
     }
 }
 
-fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<(u64, Val)> {
-    let ancestor_ids = {
-        let Ok(sim) = borrow_state(state) else {
-            return Vec::new();
-        };
-        let mut ancestor_ids = vec![id];
-        let mut current = sim.widgets.get(id).and_then(|frame| frame.parent_id);
-        while let Some(parent_id) = current {
-            ancestor_ids.push(parent_id);
-            current = sim.widgets.get(parent_id).and_then(|frame| frame.parent_id);
-        }
-        ancestor_ids
+fn self_and_ancestors(state: &LuaState, id: u64) -> Vec<u64> {
+    let Ok(sim) = borrow_state(state) else {
+        return Vec::new();
     };
+    std::iter::successors(Some(id), |id| {
+        sim.widgets.get(*id).and_then(|frame| frame.parent_id)
+    })
+    .collect()
+}
 
-    ancestor_ids
+type OnUpdateEntry = (u64, Val, Option<String>);
+
+fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<OnUpdateEntry> {
+    self_and_ancestors(state, id)
         .into_iter()
         .filter_map(|frame_id| {
-            get_rilua_script(state, frame_id, "OnUpdate")
-                .map(|previous_on_update| (frame_id, previous_on_update))
+            let handler = get_rilua_script(state, frame_id, "OnUpdate")?;
+            let taint = get_script_taint(state, frame_id, "OnUpdate", ScriptBinding::Normal);
+            Some((frame_id, handler, taint))
         })
         .collect()
 }
 
-fn restore_custom_on_updates(state: &mut LuaState, previous_on_updates: Vec<(u64, Val)>) {
-    for (frame_id, previous_on_update) in previous_on_updates {
+fn restore_custom_on_updates(state: &mut LuaState, previous_on_updates: Vec<OnUpdateEntry>) {
+    for (frame_id, previous_on_update, taint) in previous_on_updates {
         let current_on_update = get_rilua_script(state, frame_id, "OnUpdate");
         if current_on_update != Some(previous_on_update) {
-            set_rilua_script(state, frame_id, "OnUpdate", previous_on_update);
+            set_script_binding_with_taint(
+                state,
+                frame_id,
+                "OnUpdate",
+                ScriptBinding::Normal,
+                previous_on_update,
+                taint.as_deref(),
+            );
         }
     }
 }
