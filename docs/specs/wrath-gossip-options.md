@@ -1,6 +1,6 @@
 # Wrath gossip options
 
-Wrath is client 3.80.1. The readers use `GossipState`, the model of `C_GossipInfo`. Consumers: `FrameXML/GossipFrame.lua`, `UIParent.lua`, `StaticPopup.lua`.
+Wrath is client 3.3.5a (build 12340, interface 30300). The readers use `GossipState`, the model of `C_GossipInfo`. Consumers: `FrameXML/GossipFrame.lua`, `UIParent.lua`, `StaticPopup.lua`.
 
 ## What it must do
 

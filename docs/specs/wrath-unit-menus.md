@@ -1,6 +1,6 @@
 # Wrath unit right-click menus
 
-Client: Wrath 3.80.1 (38001). Consumer: `FrameXML/UnitPopup.lua`, `StaticPopup.lua`,
+Client: Wrath 3.3.5a (build 12340, interface 30300). Consumer: `FrameXML/UnitPopup.lua`, `StaticPopup.lua`,
 `UIParent.lua`, `BNet.lua`.
 
 ## What it does

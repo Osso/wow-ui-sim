@@ -1,6 +1,6 @@
 # Wrath party roster events
 
-Wrath is client 3.80.1. `FrameXML/PartyMemberFrame.lua` listens to `PARTY_MEMBERS_CHANGED`, not to `GROUP_ROSTER_UPDATE`.
+Wrath is client 3.3.5a (build 12340, interface 30300). `FrameXML/PartyMemberFrame.lua` listens to `PARTY_MEMBERS_CHANGED`, not to `GROUP_ROSTER_UPDATE`.
 
 ## What it must do
 

@@ -1,6 +1,6 @@
 # Wrath quest log panel
 
-Wrath is client 3.80.1 (interface 38001). The legacy quest globals read `QuestLogState`, the same model as `C_QuestLog`. Consumers: `FrameXML/QuestLogFrame.lua`, `QuestInfo.lua`, `WatchFrame.lua`, `QuestFrame.lua`.
+Wrath is client 3.3.5a (build 12340, interface 30300). The legacy quest globals read `QuestLogState`, the same model as `C_QuestLog`. Consumers: `FrameXML/QuestLogFrame.lua`, `QuestInfo.lua`, `WatchFrame.lua`, `QuestFrame.lua`.
 
 ## What it must do
 
