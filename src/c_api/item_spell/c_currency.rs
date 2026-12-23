@@ -152,7 +152,6 @@ fn pickup_currency(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_currency::register(state)?;
     let table_ref = ensure_namespace(state, "C_CurrencyInfo")?;
     for &(name, func) in CURRENCY_INFO_METHODS {

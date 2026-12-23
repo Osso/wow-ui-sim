@@ -11,6 +11,7 @@ Wrath 12340 legacy globals expose explicitly supplied one-level categories throu
 - [ ] GetBackpackCurrencyInfo returns five positional fields for watched slots 1..3 independent of category expansion: name, count, extra type, icon, item ID.
 - [ ] Original header clicks and modified watch clicks refresh real widget state. Zero and large counts retain supplied values; original backpack rendering formats them.
 - [ ] No Wrath legacy mutation changes modern currency queries/state or other profiles.
+- [ ] Era and Anniversary use the same supplied model with the order of their own `Blizzard_TokenUI.lua`: `GetBackpackCurrencyInfo` returns name, count, icon, item ID; `GetCurrencyListInfo` returns 12 fields, without the extra type and with maxQuantity, maxEarnable, quantityEarned, isTradeable after the icon. The four are 0, 0, 0, false: a supplied token has no cap, and the token UI does not use them. `GetNumWatchedTokens` is vendor Lua there. The list is empty by default. INFERRED: Vanilla has no currencies.
 
 ## How it works
 
@@ -25,6 +26,7 @@ Wrath 12340 legacy globals expose explicitly supplied one-level categories throu
 
 ## Tests asserting this spec
 
+- `tests/classic_currency_backpack.rs` — Era and Anniversary token list and backpack frame.
 - `tests/wrath_currency_tokenui.rs` — original complete Lua consumers with byte hashes and concrete supplied categories.
 - `tests/fixtures/wrath_currency_tokenui.lua` — widget/localization fixture; no currency API replacements. UIErrorsFrame is a MessageFrame; the fourth-watch error assertion follows its next-update insertion boundary, as specified by [Wrath message lifetimes](wrath-widget-labels.md).
 
