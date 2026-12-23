@@ -2,6 +2,8 @@
 use wow_ui_sim::c_api::c_housing::editor::complete_mode_change;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 #[test]
 fn p1127_house_editor_success_is_pending_until_host_reply() {
     let env = WowLuaEnv::new().unwrap();
@@ -60,8 +62,10 @@ fn p1127_house_editor_success_is_pending_until_host_reply() {
             "HOUSE_EDITOR_MODE_CHANGE_FAILURE"
         );
     }
+    event_log::install(&env);
     env.exec("C_HouseEditor.LeaveHouseEditor(); assert(not C_HouseEditor.IsHouseEditorActive())")
         .unwrap();
+    assert_eq!(event_log::take(&env), ["HOUSE_EDITOR_MODE_CHANGED|0"]);
     assert_eq!(env.state().borrow().housing.editor.pending_mode, None);
 }
 

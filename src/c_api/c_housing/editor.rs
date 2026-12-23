@@ -3,6 +3,7 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
+use crate::lua_api::client_events;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -173,19 +174,23 @@ fn resolve_mode_change(sim: &mut SimState, result: i32) -> Option<(&'static str,
 }
 
 fn leave(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
+    if leave_active_mode(&mut *borrow_state_mut(state)?) {
+        client_events::signal(
+            state,
+            "HOUSE_EDITOR_MODE_CHANGED",
+            &[EventArg::Number(f64::from(MODE_NONE))],
+        )?;
+    }
+    Ok(0)
+}
+
+/// Returns whether an editor mode was active.
+fn leave_active_mode(sim: &mut SimState) -> bool {
     sim.housing.editor.pending_mode = None;
     #[cfg(feature = "client-retail")]
     super::preview::clear_session(&mut sim.housing);
-    if sim.housing.active_house_editor_mode != MODE_NONE {
-        // INFERRED: leaving is a local transition; never requires a server acknowledgment.
-        sim.housing.active_house_editor_mode = MODE_NONE;
-        sim.events.push(Event {
-            name: "HOUSE_EDITOR_MODE_CHANGED".into(),
-            args: vec![EventArg::Number(f64::from(MODE_NONE))],
-        });
-    }
-    Ok(0)
+    // INFERRED: leaving is a local transition; never requires a server acknowledgment.
+    std::mem::replace(&mut sim.housing.active_house_editor_mode, MODE_NONE) != MODE_NONE
 }
 
 /// `A_Admin.SetHouseEditorStatus(statusAvailable, availability, defaultMode[, playerType])`

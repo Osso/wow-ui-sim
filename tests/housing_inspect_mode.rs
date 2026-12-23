@@ -5,19 +5,18 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("create Lua environment")
-}
+use crate::common::event_log;
 
-fn drained_event_names(env: &WowLuaEnv) -> Vec<String> {
-    let events = env.state().borrow_mut().events.drain();
-    events.into_iter().map(|event| event.name).collect()
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    event_log::install(&env);
+    env
 }
 
 #[test]
 fn housing_inspect_mode_transitions_fire_state_events_and_gate_hover() {
     let env = env();
-    drained_event_names(&env);
+    event_log::take(&env);
     env.state()
         .borrow_mut()
         .housing
@@ -37,7 +36,7 @@ fn housing_inspect_mode_transitions_fire_state_events_and_gate_hover() {
     )
     .expect("entering inspect mode reports the hovered decor");
     assert_eq!(
-        drained_event_names(&env),
+        event_log::take(&env),
         ["HOUSING_INSPECT_MODE_STATE_UPDATED"],
         "only the real transition fires"
     );
@@ -50,7 +49,7 @@ fn housing_inspect_mode_transitions_fire_state_events_and_gate_hover() {
     )
     .expect("exiting hides the hover");
     assert_eq!(
-        drained_event_names(&env),
+        event_log::take(&env),
         ["HOUSING_INSPECT_MODE_STATE_UPDATED"]
     );
 }

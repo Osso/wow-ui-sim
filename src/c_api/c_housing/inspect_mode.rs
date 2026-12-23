@@ -4,7 +4,7 @@
 //! fire `HOUSING_INSPECT_MODE_STATE_UPDATED`; INFERRED: only real transitions fire.
 
 use crate::c_api::helpers::ensure_namespace;
-use crate::event::Event;
+use crate::lua_api::client_events;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -33,13 +33,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn set_active(state: &mut LuaState, active: bool) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    if sim.housing.inspect_mode.active != active {
-        sim.housing.inspect_mode.active = active;
-        sim.events.push(Event {
-            name: "HOUSING_INSPECT_MODE_STATE_UPDATED".into(),
-            args: Vec::new(),
-        });
+    let before = std::mem::replace(
+        &mut borrow_state_mut(state)?.housing.inspect_mode.active,
+        active,
+    );
+    if before != active {
+        client_events::signal(state, "HOUSING_INSPECT_MODE_STATE_UPDATED", &[])?;
     }
     Ok(0)
 }
