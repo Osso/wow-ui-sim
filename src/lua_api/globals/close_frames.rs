@@ -82,7 +82,8 @@ define_queued_close_verb!(
 /// VERIFIED for Retail, Forever, PTR and Mists: a call without an open frame does nothing.
 /// VERIFIED for Retail, Forever and PTR: a real close resets the model, then sends the
 /// interaction hide event. INFERRED for Mists and Wrath: it sends `CLOSE_TABARD_FRAME`.
-/// UNKNOWN for Era and Anniversary: no vendor file reads an event, so none is sent.
+/// UNKNOWN for Era and Anniversary, so none is sent. On Mists, Era and Anniversary the vendor
+/// `Shared/PlayerInteractionFrameManager.lua` closes the frame from the interaction hide event.
 fn close_tabard_creation(state: &mut LuaState) -> LuaResult<u32> {
     let interaction = {
         let mut sim = borrow_state_mut(state)?;
