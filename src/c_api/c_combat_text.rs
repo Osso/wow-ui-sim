@@ -27,6 +27,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// Wrath has the plain global only (Blizzard_CombatText.lua:114,120,537).
+#[cfg(feature = "client-wrath")]
+pub(super) fn register_wrath_global(state: &mut LuaState) -> LuaResult<()> {
+    rilua::api::LuaApiMut::register_function(state, "CombatTextSetActiveUnit", set_active_unit)
+}
+
 fn get_active_unit(state: &mut LuaState) -> LuaResult<u32> {
     let unit = borrow_state(state)?.combat_text_active_unit.clone();
     let value = match unit {

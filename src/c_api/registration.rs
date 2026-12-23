@@ -363,6 +363,8 @@ fn register_classic_combat_tables(state: &mut LuaState) -> LuaResult<()> {
         super::c_combat_text::register(state)?;
         super::c_spell_activation_overlay::register(state)?;
     }
+    #[cfg(feature = "client-wrath")]
+    super::c_combat_text::register_wrath_global(state)?;
     Ok(())
 }
 

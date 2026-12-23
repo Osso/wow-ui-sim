@@ -6,6 +6,7 @@ The 12340 vendor code reads CVars that the shared simulator table does not have.
 
 - [ ] Each CVar in `WRATH_VENDOR_CVAR_DEFAULTS` (`src/cvars.rs`) has its default on Wrath only.
 - [ ] After startup the Lua settings of the options panels have their default values.
+- [ ] `enableCombatText` "1" loads `Blizzard_CombatText` at startup without Lua errors. `CombatTextSetActiveUnit(unit)` stores the unit that the add-on selects (`Blizzard_CombatText.lua:114,120,537`).
 
 ## Sources
 
