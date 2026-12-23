@@ -411,7 +411,10 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
 }
 
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
-    use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
+    use wow_ui_sim::loader::{
+        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
+        uses_verified_load_with_semantics,
+    };
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     load_profile_framexml(env);
@@ -422,6 +425,11 @@ pub fn load_game_startup_inventory(env: &WowLuaEnv) {
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         if addon.name == "Blizzard_EnvironmentCleanup" {
             env.restore_post_cleanup_globals();
+        }
+        // As production does (wow_sim/addon_loading.rs) where the loader does not.
+        // AchievementUI creates its category buttons on this event.
+        if addon.kind == StartupAddonLoadKind::Full && !uses_verified_load_with_semantics() {
+            fire_original_addon_loaded(env, &addon.name);
         }
     }
     env.sync_string_metatable_to_global_string();
