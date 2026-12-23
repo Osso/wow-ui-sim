@@ -23,7 +23,7 @@ struct Catalog {
 const EFFECTS_JSON: &str =
     include_str!("../../data/db2/retail-12.1.5.70783/pet-ability-effects.json");
 #[cfg(feature = "client-ptr")]
-const EFFECTS_JSON: &str = r#"{"effect_names":[],"effects":{},"turn_counts":{},"proc_indices":{},"state_ids":{},"state_modifications":{}}"#;
+const EFFECTS_JSON: &str = include_str!("../../data/db2/ptr-12.1.7.70493/pet-ability-effects.json");
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     serde_json::from_str(EFFECTS_JSON).expect("pinned Retail pet battle effects must be valid")

@@ -3,9 +3,12 @@
 import csv
 from collections import defaultdict
 import json
+import sys
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[1] / "data/db2/retail-12.1.5.70783"
+ROOT = Path(__file__).resolve().parents[1]
+# Optional argument: a data/db2/<profile-build> directory; default is Retail.
+DATA = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "data/db2/retail-12.1.5.70783")
 
 
 def rows(table):

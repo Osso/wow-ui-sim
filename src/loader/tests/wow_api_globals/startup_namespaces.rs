@@ -258,7 +258,7 @@ fn test_startup_runtime_method_and_namespace_gaps_exist() {
     let names: String = env
         .eval("return table.concat({C_PetBattles.GetAllEffectNames()}, ',')")
         .unwrap();
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         let labels: Vec<_> = names.split(',').collect();
         for name in ["accuracy", "duration", "points"] {
             assert!(labels.contains(&name), "missing pet effect {name}");
