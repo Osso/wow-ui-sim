@@ -18,6 +18,8 @@
 - [ ] The icon pickers offer the question mark and the icons of the spell catalog. INFERRED: the client has more icons in another order.
 - [ ] `GetNumMacros`, `GetMacroInfo`, `GetMacroBody` and `CursorHasMacro` read the shared macro records and cursor; `GetMacroInfo` gives an icon path. Account macros use slots 1-36 and character macros 37-54. `CreateMacro` and `EditMacro` take the picker index as icon. VERIFIED consumer: `Blizzard_MacroUI.lua:1-2,79,263-345`. The game scenario has three example macros.
 - [ ] A font string with `text="KEY"` in Wrath XML shows the string of the client's own `GlobalStrings.lua`. The simulator string table is of a later client; 38 keys in Wrath XML differed ("Warband Achievement Points").
+- [ ] The achievement panel shows the categories, achievements and statistics of client build 3.4.3.53788 (VERIFIED tables, `data/achievements/wrath.tsv`). `GetCategoryNumAchievements` does not count child categories; completed achievements come first in a category (VERIFIED `Blizzard_AchievementUI.lua:1360-1376,1988-2006`). Achievements of the other faction are not listed. `GetPreviousAchievement` and `GetNextAchievement` follow the series of the table.
+- [ ] INFERRED: the statistics root and the empty category "BCC" are not listed. Not done: achievement criteria, statistic values, and hiding later steps of a series.
 - [ ] Not done: the shared model on this client does not move items between bags and equipment when a set is used.
 
 ## How we count what is left
@@ -27,6 +29,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_globals/mod.rs`: registration, `flag`, `flag_argument`, aliases
+- `src/lua_api/globals/real/wrath_achievements.rs`: achievement catalog
 - `character.rs`, `equipment_sets.rs`, `macros.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
 
 ## Tests asserting this spec
@@ -34,3 +37,4 @@
 - `tests/wrath_option_toggles.rs`
 - `tests/wrath_character_pane.rs`
 - `tests/wrath_macro_panel.rs`
+- `tests/wrath_achievement_catalog.rs`

@@ -42,7 +42,10 @@ impl SimState {
         self.seed_forever_character();
         self.learn_wrath_class_spells();
         #[cfg(feature = "client-wrath")]
-        self.seed_wrath_character_lists();
+        {
+            self.seed_wrath_character_lists();
+            self.seed_scenario_achievements();
+        }
         self.seed_scenario_mail();
     }
 
@@ -145,7 +148,7 @@ impl SimState {
         self.lfg_tooltip_rewards_ready = true;
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
     fn seed_scenario_achievements(&mut self) {
         use crate::c_api::c_calendar::CivilDateTime;
         // Explicit example completion history, not native player defaults.
@@ -162,6 +165,7 @@ impl SimState {
                 },
             );
         }
+        #[cfg(feature = "client-retail")]
         crate::c_api::c_content_tracking::seed_scenario_achievement_catalog(self);
     }
 

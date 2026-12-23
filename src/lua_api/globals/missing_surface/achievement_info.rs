@@ -19,7 +19,7 @@ use crate::event::Event;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
-use crate::lua_api::state::AchievementInfo;
+use crate::lua_api::state::{AchievementInfo, SimState};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use categories::{
     AchievementCriterion, CategoryBucket, CategoryListKind, achievement_categories, categories_for,
@@ -180,20 +180,47 @@ fn get_achievement_info_global(state: &mut LuaState) -> LuaResult<u32> {
         return push_achievement_info_for_id(state, achievement_id);
     }
 
-    if let Some(category) = find_category(first_arg) {
+    // Wrath statistics and categories share numbers; its consumers pass an achievement here.
+    let is_achievement = cfg!(feature = "client-wrath")
+        && borrow_state(state)?.achievements.contains_key(&first_arg);
+    if !is_achievement && let Some(category) = find_category(first_arg) {
         return push_category_as_achievement(state, category);
     }
     push_achievement_info_for_id(state, first_arg)
 }
 
 fn indexed_category_achievements(state: &LuaState, category_id: i32) -> LuaResult<Vec<i32>> {
-    let mut ids = collect_category_achievement_ids(category_id);
-    if cfg!(feature = "client-wowforever") {
+    let mut ids = category_achievement_ids(state, category_id)?;
+    // VERIFIED Wrath Blizzard_AchievementUI.lua:1360-1376: the filters use an offset, so
+    // completed achievements come first.
+    if cfg!(any(feature = "client-wowforever", feature = "client-wrath")) {
         let sim = borrow_state(state)?;
         ids.sort_by_key(|id| !sim.world.earned_achievements.contains(id));
     }
     Ok(ids)
 }
+
+/// Achievements of a category that the player can see.
+fn category_achievement_ids(state: &LuaState, category_id: i32) -> LuaResult<Vec<i32>> {
+    if !cfg!(feature = "client-wrath") {
+        return Ok(collect_category_achievement_ids(category_id));
+    }
+    // VERIFIED Wrath Blizzard_AchievementUI.lua:1990: the panel adds the children.
+    let mut ids = find_category(category_id)
+        .map(|category| category.achievement_ids.to_vec())
+        .unwrap_or_default();
+    hide_other_faction(&borrow_state(state)?, &mut ids);
+    Ok(ids)
+}
+
+/// Wrath has some achievements for one faction only.
+#[cfg(feature = "client-wrath")]
+fn hide_other_faction(sim: &SimState, ids: &mut Vec<i32>) {
+    crate::lua_api::globals::real::wrath_achievements::CATALOG.retain_player_faction(sim, ids);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn hide_other_faction(_: &SimState, _: &mut Vec<i32>) {}
 
 fn push_category_as_achievement(state: &mut LuaState, category: &CategoryBucket) -> LuaResult<u32> {
     let name = create_string(state, category.name);
@@ -269,7 +296,7 @@ fn get_category_num_achievements(state: &mut LuaState) -> LuaResult<u32> {
         // Mainline AchievementFrame_GetCategoryTotalNumAchievements adds children.
         category.achievement_ids.to_vec()
     } else {
-        collect_category_achievement_ids(category.category_id)
+        category_achievement_ids(state, category.category_id)?
     };
     let completed = count_completed_achievements(state, &achievement_ids)?;
     push_category_counts(state, achievement_ids.len() as i32, completed);
@@ -491,20 +518,12 @@ fn retail_statistic_quantity(sim: &crate::lua_api::state::SimState, id: i32) -> 
 fn get_num_completed_achievements(state: &mut LuaState) -> LuaResult<u32> {
     let is_guild_view = bool::from_stack(state, 1).unwrap_or(false);
     let categories = categories_for_view(is_guild_view);
-    let total: i32 = categories
-        .iter()
-        .map(|category| category.achievement_ids.len() as i32)
-        .sum();
-    let completed = {
-        let sim = borrow_state(state)?;
-        categories
-            .iter()
-            .flat_map(|category| category.achievement_ids.iter())
-            .filter(|achievement_id| {
-                is_achievement_completed(&sim.world.earned_achievements, **achievement_id)
-            })
-            .count() as i32
-    };
+    let mut ids: Vec<_> = (categories.iter())
+        .flat_map(|category| category.achievement_ids.iter().copied())
+        .collect();
+    hide_other_faction(&borrow_state(state)?, &mut ids);
+    let total = ids.len();
+    let completed = count_completed_achievements(state, &ids)?;
     state.push(Val::Num(total as f64));
     state.push(Val::Num(completed as f64));
     Ok(2)
@@ -647,7 +666,7 @@ fn get_comparison_achievement_points(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_comparison_category_num_achievements(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let achievement_ids = collect_category_achievement_ids(category_id);
+    let achievement_ids = category_achievement_ids(state, category_id)?;
     let completed = {
         let sim = borrow_state(state)?;
         if sim.achievement_comparison_unit.is_none() {
