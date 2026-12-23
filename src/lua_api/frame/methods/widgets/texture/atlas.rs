@@ -177,6 +177,10 @@ pub(crate) fn apply_atlas_to_frame(
     frame.atlas_tex_coords = Some(tex_coords);
     frame.horiz_tile = info.tiles_horizontally;
     frame.vert_tile = info.tiles_vertically;
+    // A successful SetAtlas replaces the slice state. Slice metadata of the new
+    // atlas is read from the atlas itself.
+    frame.texture_slice_margins = (0.0, 0.0, 0.0, 0.0);
+    frame.texture_slice_mode = 0;
     if use_atlas_size {
         let width = lookup.width() as f32;
         let height = lookup.height() as f32;

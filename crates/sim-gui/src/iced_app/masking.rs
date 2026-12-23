@@ -85,6 +85,8 @@ struct MaskSlice {
     bottom: f32,
     width: f32,
     height: f32,
+    /// SetTexCoord rect (left, right, top, bottom) that the slice grid maps through.
+    uvs: (f32, f32, f32, f32),
 }
 
 const TEXTURE_SLICE_MODE_STRETCHED: i32 = 0;
@@ -98,7 +100,6 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
     if margins.iter().all(|m| *m == 0.0)
         || margins.iter().any(|m| !m.is_finite() || *m < 0.0)
         || mask_frame.texture_slice_mode != TEXTURE_SLICE_MODE_STRETCHED
-        || mask_frame.tex_coords.is_some()
     {
         return None;
     }
@@ -114,6 +115,7 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
         bottom,
         width,
         height,
+        uvs: mask_frame.tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0)),
     })
 }
 
@@ -293,17 +295,20 @@ fn slice_cells(mask: Rectangle, slice: MaskSlice) -> Vec<Rectangle> {
 
 /// Mask UVs of a rect that lies within one slice cell.
 fn sliced_mask_uvs(mask: Rectangle, slice: MaskSlice, rect: Rectangle) -> [[f32; 2]; 4] {
+    let (uv_left, uv_right, uv_top, uv_bottom) = slice.uvs;
     let u = |x: f32| {
-        sliced_texel(x - mask.x, mask.width, slice.left, slice.right, slice.width) / slice.width
+        let texel = sliced_texel(x - mask.x, mask.width, slice.left, slice.right, slice.width);
+        uv_left + texel / slice.width * (uv_right - uv_left)
     };
     let v = |y: f32| {
-        sliced_texel(
+        let texel = sliced_texel(
             y - mask.y,
             mask.height,
             slice.top,
             slice.bottom,
             slice.height,
-        ) / slice.height
+        );
+        uv_top + texel / slice.height * (uv_bottom - uv_top)
     };
     let (u0, u1) = (u(rect.x), u(rect.x + rect.width));
     let (v0, v1) = (v(rect.y), v(rect.y + rect.height));

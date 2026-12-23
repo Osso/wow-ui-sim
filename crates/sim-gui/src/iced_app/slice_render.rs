@@ -25,6 +25,9 @@ struct RectGrid {
 pub(super) struct TexturedSlice<'a> {
     pub path: &'a str,
     pub uvs: TextureUvs,
+    /// Give each tiled piece its own atlas slot, so that it cannot sample its
+    /// neighbours. Off when the caller maps the piece UVs afterwards.
+    pub isolate_tiles: bool,
     pub tint: [f32; 4],
     pub blend: BlendMode,
 }
@@ -564,7 +567,7 @@ fn push_cropped_slice_quad(
         return;
     }
 
-    let (path, full_uvs) = crop_flattened_subregion(texture.path, source_uvs);
+    let (path, full_uvs) = tile_source(texture, source_uvs);
     batch.push_textured_path_uv(bounds, full_uvs, &path, texture.tint, texture.blend);
 }
 
@@ -628,7 +631,7 @@ fn emit_tiled_slice(
         return;
     }
 
-    let (path, full_uvs) = crop_flattened_subregion(texture.path, source_uvs);
+    let (path, full_uvs) = tile_source(texture, source_uvs);
     pattern.emit_tiles(batch, texture, bounds, &full_uvs, &path);
 }
 
@@ -654,6 +657,14 @@ pub(super) fn atlas_subregion_uvs(
             (height_px / atlas_height_px) * uv_h,
         ),
     )
+}
+
+fn tile_source(texture: TexturedSlice<'_>, source_uvs: Rectangle) -> (String, Rectangle) {
+    if texture.isolate_tiles {
+        crop_flattened_subregion(texture.path, source_uvs)
+    } else {
+        (texture.path.to_string(), source_uvs)
+    }
 }
 
 pub(super) fn crop_flattened_subregion(tex_path: &str, sub_uvs: Rectangle) -> (String, Rectangle) {

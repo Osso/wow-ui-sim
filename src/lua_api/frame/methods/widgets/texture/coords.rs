@@ -66,6 +66,7 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         (2..=9).filter_map(|index| opt_f32(state, index)).collect()
     };
+    reject_tex_coords_out_of_range(&coords)?;
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
         return Ok(0);
@@ -82,6 +83,19 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
         _ => {}
     }
     Ok(0)
+}
+
+/// VERIFIED on Retail 70688 and Forever 70707 for four and eight arguments.
+/// The Wrath reader reports its own error first.
+fn reject_tex_coords_out_of_range(coords: &[f32]) -> LuaResult<()> {
+    const MAX_COORDINATE: f32 = 10000.0;
+    if coords
+        .iter()
+        .any(|coordinate| coordinate.abs() > MAX_COORDINATE)
+    {
+        return Err(rilua::runtime_error("TexCoord out of range"));
+    }
+    Ok(())
 }
 
 fn read_wrath_tex_coords(state: &mut LuaState) -> LuaResult<Vec<f32>> {
@@ -291,12 +305,36 @@ pub(super) fn get_texel_snapping_bias(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Margins (left, right, top, bottom) and mode. A current atlas supplies its
+/// slice metadata when the texture has no margins of its own.
+fn slice_margins_and_mode(frame: &crate::widget::Frame) -> ((f32, f32, f32, f32), i32) {
+    let own = (frame.texture_slice_margins, frame.texture_slice_mode);
+    if own.0 != (0.0, 0.0, 0.0, 0.0) {
+        return own;
+    }
+    let atlas = frame.atlas.as_deref();
+    let Some(slice) = atlas.and_then(crate::atlas::get_atlas_slice_info) else {
+        return own;
+    };
+    let margins = (
+        slice.left as f32,
+        slice.right as f32,
+        slice.top as f32,
+        slice.bottom as f32,
+    );
+    let mode = match slice.mode {
+        crate::atlas::AtlasSliceMode::Stretch => 0,
+        crate::atlas::AtlasSliceMode::Tile => 1,
+    };
+    (margins, mode)
+}
+
 pub(super) fn get_texture_slice_margins(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let (left, right, top, bottom) = borrow_state(state)?
         .widgets
         .get(id)
-        .map(|frame| frame.texture_slice_margins)
+        .map(|frame| slice_margins_and_mode(frame).0)
         .unwrap_or((0.0, 0.0, 0.0, 0.0));
     (left as f64, top as f64, right as f64, bottom as f64).into_stack(state)
 }
@@ -306,7 +344,7 @@ pub(super) fn get_texture_slice_mode(state: &mut LuaState) -> LuaResult<u32> {
     let mode = borrow_state(state)?
         .widgets
         .get(id)
-        .map(|frame| frame.texture_slice_mode)
+        .map(|frame| slice_margins_and_mode(frame).1)
         .unwrap_or_default();
     state.push(Val::Num(mode as f64));
     Ok(1)
