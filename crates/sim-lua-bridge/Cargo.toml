@@ -5,4 +5,4 @@ edition = "2024"
 license = "GPL-3.0-only"
 
 [dependencies]
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "7f7401fcf6f1b185288f3d2eb21a2c217d97aac0" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "0ac06e2c31e5ab9d45a48654d498276d7c1e612a" }

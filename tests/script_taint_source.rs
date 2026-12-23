@@ -311,3 +311,21 @@ fn closure_taint_wins_over_the_installer_and_the_caller_of_a_click() {
     assert_eq!(from_secure, "CreatorAddon", "secure caller");
     assert_eq!(seen(&env, "created"), "CreatorAddon", "addon caller");
 }
+
+#[test]
+fn rawset_installed_by_an_addon_taints_the_slot_it_writes() {
+    let env = env_with_helpers();
+    let (secure, source): (bool, Option<String>) = env
+        .eval(
+            r#"
+            local observer = CreateFrame('Frame')
+            observer:RegisterEvent('PLAYER_LOGIN')
+            as_addon('InstallingAddon', function() observer:SetScript('OnEvent', rawset) end)
+            FireEvent('PLAYER_LOGIN', 1)
+            return issecurevariable(observer, 'PLAYER_LOGIN')
+            "#,
+        )
+        .unwrap();
+    assert!(!secure);
+    assert_eq!(source.as_deref(), Some("InstallingAddon"));
+}
