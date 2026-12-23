@@ -167,8 +167,10 @@ fn uninvite_unit_by_name_removes_matching_member() {
     env.exec(&format!(r#"UninviteUnit("{second_name}")"#))
         .unwrap();
     #[cfg(feature = "retail-12-0-7")]
-    env.exec(&format!(r#"assert(rawget(_G, "UninviteUnit") == nil); C_PartyInfo.UninviteUnit("{second_name}")"#))
-        .unwrap();
+    env.exec(&format!(
+        r#"assert(rawget(_G, "UninviteUnit") == nil); C_PartyInfo.UninviteUnit("{second_name}")"#
+    ))
+    .unwrap();
     assert!(
         env.state()
             .borrow()
@@ -212,5 +214,8 @@ fn ready_check_fires_event() {
         )
         .unwrap();
 
-    assert!(delivered, "ReadyCheck should synchronously deliver READY_CHECK");
+    assert!(
+        delivered,
+        "ReadyCheck should synchronously deliver READY_CHECK"
+    );
 }
