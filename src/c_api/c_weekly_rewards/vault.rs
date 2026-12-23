@@ -29,7 +29,7 @@ pub struct VaultSeason {
 
 impl VaultSeason {
     /// INFERRED scenario catalogue from the selected 70688 activity-tier CSV rows.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(feature = "client-retail")]
     pub(crate) fn seed_dungeon_tiers(&mut self) {
         self.tiers = [(254, 2), (255, 23), (256, 8)]
             .into_iter()
