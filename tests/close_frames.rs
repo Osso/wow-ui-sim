@@ -39,13 +39,11 @@ fn bank_close_events() -> &'static [&'static str] {
     }
 }
 
-/// Clean-room VERIFIED for Retail, Forever and PTR, INFERRED for Mists and Wrath,
-/// UNKNOWN for Era and Anniversary.
+/// Clean-room VERIFIED for Retail, Forever, PTR and Mists (request 109), INFERRED for Era,
+/// Anniversary and Wrath.
 fn tabard_close_events(interaction: i32) -> Vec<String> {
-    if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
+    if cfg!(feature = "client-wrath") {
         vec!["CLOSE_TABARD_FRAME".into()]
-    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
-        Vec::new()
     } else {
         vec![format!(
             "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|{interaction}"

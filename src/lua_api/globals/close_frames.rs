@@ -79,11 +79,10 @@ define_queued_close_verb!(
     "PETITION_CLOSED"
 );
 
-/// VERIFIED for Retail, Forever, PTR and Mists: a call without an open frame does nothing.
-/// VERIFIED for Retail, Forever and PTR: a real close resets the model, then sends the
-/// interaction hide event. INFERRED for Mists and Wrath: it sends `CLOSE_TABARD_FRAME`.
-/// UNKNOWN for Era and Anniversary, so none is sent. On Mists, Era and Anniversary the vendor
-/// `Shared/PlayerInteractionFrameManager.lua` closes the frame from the interaction hide event.
+/// VERIFIED for Retail, Forever, PTR and Mists: a call without an open frame does nothing, and a
+/// real close sends one interaction hide event with the open type. INFERRED for Era and
+/// Anniversary: their vendor `Shared/PlayerInteractionFrameManager.lua` closes the frame from
+/// that event. INFERRED for Wrath: it sends `CLOSE_TABARD_FRAME`, which its `FrameXML` reads.
 fn close_tabard_creation(state: &mut LuaState) -> LuaResult<u32> {
     let interaction = {
         let mut sim = borrow_state_mut(state)?;
@@ -95,19 +94,15 @@ fn close_tabard_creation(state: &mut LuaState) -> LuaResult<u32> {
         sim.tabard_vendor.reset_selection();
         sim.tabard_vendor.interaction_type()
     };
-    match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            client_events::signal_rooted(
-                state,
-                "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
-                &[Val::Num(f64::from(interaction))],
-            )?;
-        }
-        ClientProfile::Mists | ClientProfile::Wrath => {
-            client_events::signal(state, "CLOSE_TABARD_FRAME", &[])?;
-        }
-        ClientProfile::Era | ClientProfile::Anniversary => {}
+    if ACTIVE == ClientProfile::Wrath {
+        client_events::signal(state, "CLOSE_TABARD_FRAME", &[])?;
+        return Ok(0);
     }
+    client_events::signal_rooted(
+        state,
+        "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
+        &[Val::Num(f64::from(interaction))],
+    )?;
     Ok(0)
 }
 
