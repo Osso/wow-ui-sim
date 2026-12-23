@@ -21,6 +21,13 @@ mod bounded_process;
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
 const FIRST_LAYOUT_TOKENS: usize = 561;
+/// The systems of a saved layout after startup. Retail accepts all 52 rows of the file.
+/// PTR and Forever drop the row of system 26, which has an index there (item 71), and
+/// Blizzard's reconcile step adds the systems that the file does not have.
+#[cfg(feature = "client-retail")]
+const SAVED_SYSTEMS: &str = "52";
+#[cfg(not(feature = "client-retail"))]
+const SAVED_SYSTEMS: &str = "#EditModePresetLayoutManager:GetModernSystems()";
 /// Version 2 and five 0-based slots (item 68a), so 2 is the first saved layout after
 /// two presets. The value is from commit db58baf7c2, which does not name its source.
 #[cfg(feature = "client-retail")]
@@ -165,8 +172,9 @@ fn truncated_account_cache_does_not_fabricate_layouts() {
             env.exec(&format!(r#"
                 local layouts = C_EditMode.GetLayouts().layouts
                 assert(#layouts == 1, 'one real layout and no phantom saved layouts')
-                assert(layouts[1].layoutName == '{name}' and #layouts[1].systems == 52,
+                assert(layouts[1].layoutName == '{name}' and #layouts[1].systems == {SAVED_SYSTEMS},
                     'complete first layout must survive')
+                assert(layouts[1].systems[1].anchorInfo.offsetX == -407.5, 'the file position')
                 -- PTR manager :5-32 includes Gamepad; Retail has two presets.
                 -- Shared/EditModeManager.lua:1018-1020 prepends that source list.
                 local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
@@ -246,16 +254,16 @@ fn complete_account_cache_preserves_both_layouts() {
         import_cache(&env, temp.path(), text.as_bytes(), CHARACTER_CACHE);
         load_whole_game_ui(&env);
         dispatch_specialization_change(&env);
-        env.exec(r#"
+        env.exec(&format!(r#"
             local layouts = C_EditMode.GetLayouts().layouts
             assert(#layouts == 2, 'both saved layouts')
-            assert(layouts[1].layoutName == 'LayoutOne' and #layouts[1].systems == 52)
-            assert(layouts[2].layoutName == 'Layout Two' and #layouts[2].systems == 52)
+            assert(layouts[1].layoutName == 'LayoutOne' and #layouts[1].systems == {SAVED_SYSTEMS})
+            assert(layouts[2].layoutName == 'Layout Two' and #layouts[2].systems == {SAVED_SYSTEMS})
             local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
             assert(#EditModeManagerFrame.layoutInfo.layouts == #presets + 2,
                 'presets and saved layouts')
             assert(PlayerFrame:GetNumPoints() > 0, 'PlayerFrame must retain anchors')
-        "#).expect("original EditMode manager initialization");
+        "#)).expect("original EditMode manager initialization");
     }
 }
 

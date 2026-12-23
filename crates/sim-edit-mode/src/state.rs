@@ -5,22 +5,20 @@ use crate::account_settings::{
     merge_account_settings, replace_or_append_setting, sort_account_settings,
 };
 use crate::decode::{ParsedAccount, ParsedCharacter, decode_account_file, decode_character_file};
-use crate::spec_bytes::{
-    LayoutRow, match_spec_bytes, match_spec_bytes_indexed, visible_storage_order,
-};
+use crate::spec_bytes::{LayoutRow, match_spec_bytes, visible_storage_order};
 use crate::value::{EditModeValue, setting_record};
 
 mod copies;
 #[cfg(test)]
 mod tests;
 
-use copies::is_character_row;
 pub use copies::{EditModeAccountCopy, EditModeCharacterCopy};
 
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
-const PRESET_LAYOUT_TYPE: f64 = 0.0;
 pub(crate) const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
 pub(crate) const CHARACTER_LAYOUT_TYPE: f64 = 2.0;
+/// Constants.EditModeConsts.EditModeMaxLayoutsPerType.
+const MAX_LAYOUTS_PER_TYPE: usize = 5;
 /// VERIFIED (item 55d): every specialization starts here.
 pub(crate) const UNSET_SLOT: i32 = -1;
 /// Forever and PTR insert the Gamepad preset third.
@@ -77,7 +75,7 @@ pub struct LayoutContext {
     pub spec_index: i32,
     /// InputDeviceInterfaceStyle selects the gamepad interface.
     pub gamepad: bool,
-    /// Game rule 14 publishes Character layouts.
+    /// Game rule 14 (CharacterlessLogin) is active, which hides Character layouts.
     pub rule_14: bool,
 }
 
@@ -277,7 +275,7 @@ impl EditModeCacheState {
     fn visible_layout_count(&self, rule_14: bool) -> usize {
         self.layouts
             .iter()
-            .filter(|row| rule_14 || row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
+            .filter(|row| !rule_14 || row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
             .count()
     }
 
@@ -389,7 +387,7 @@ impl EditModeCacheState {
             .iter()
             .filter(|row| row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
             .collect();
-        if rule_14 {
+        if !rule_14 {
             rows.extend(
                 self.layouts
                     .iter()
@@ -399,8 +397,8 @@ impl EditModeCacheState {
         rows
     }
 
-    /// VERIFIED (Q4): kind-1 (Account) bucket first; the kind-2 bucket is
-    /// included only when game rule 14 is set. Stored order is the decode
+    /// VERIFIED (item 70a): Account rows first, then the Character rows unless game
+    /// rule 14 is active. Stored order is the decode
     /// order; the visible order groups type 1 before type 2 (stable).
     fn visible_layouts(&self, rule_14: bool) -> Vec<EditModeValue> {
         self.visible_rows(rule_14)
@@ -410,54 +408,53 @@ impl EditModeCacheState {
     }
 }
 
-/// The stored Character rows without a saved Character row of the same name.
-fn character_rows_not_in(stored: &[LayoutRow], saved: &[EditModeValue]) -> Vec<LayoutRow> {
-    let saved_names: Vec<_> = saved
-        .iter()
-        .filter(|value| value.layout_type() == Some(CHARACTER_LAYOUT_TYPE))
-        .map(|value| value.field("layoutName"))
-        .collect();
-    stored
-        .iter()
-        .filter(|row| is_character_row(row))
-        .filter(|row| !saved_names.contains(&row.value.field("layoutName")))
-        .cloned()
-        .collect()
-}
-
 impl EditModeCacheState {
-    /// VERIFIED (item 56e): `activeLayout` of the saved table is not applied.
-    /// UNKNOWN: what the client does with the Character rows that `GetLayouts` hides
-    /// without game rule 14. The caller cannot send them back, so they stay here. The
-    /// slots do not move: OnLayoutAdded and OnLayoutDeleted follow and shift them.
-    pub fn save_layouts(&mut self, save_info: EditModeValue, rule_14: bool) {
+    /// VERIFIED (item 70b): the rows from Lua replace both lists, so a Character row that
+    /// is not in the table is deleted. This moves no slot and does not apply `activeLayout`
+    /// (items 56e, 70b).
+    pub fn save_layouts(&mut self, save_info: EditModeValue) {
         let values = save_info
             .field("layouts")
             .cloned()
             .and_then(EditModeValue::table_values)
             .unwrap_or_default();
-        let saved: Vec<_> = values
-            .into_iter()
-            .filter(|row| row.layout_type() != Some(PRESET_LAYOUT_TYPE))
-            .collect();
+        let saved = self.accepted_layouts(values);
         let previous = std::mem::take(&mut self.layouts);
         let bytes = match_spec_bytes(&previous, &saved);
-        let hidden = if rule_14 {
-            Vec::new()
-        } else {
-            character_rows_not_in(&previous, &saved)
-        };
-        self.layouts = saved
-            .into_iter()
-            .zip(bytes)
-            .map(|(value, spec_byte)| LayoutRow { value, spec_byte })
-            .chain(hidden)
-            .collect();
-        if self.layouts.len() < previous.len() {
+        if saved.len() < previous.len() {
             self.pre_save_rows = previous;
         } else {
             self.pre_save_rows.clear();
         }
+        self.layouts = saved
+            .into_iter()
+            .zip(bytes)
+            .map(|(value, spec_byte)| LayoutRow { value, spec_byte })
+            .collect();
+    }
+
+    /// Account and Character rows with their valid systems. VERIFIED (item 70b): the
+    /// client keeps the first five of each type.
+    fn accepted_layouts(&self, values: Vec<EditModeValue>) -> Vec<EditModeValue> {
+        let mut free = [MAX_LAYOUTS_PER_TYPE; 2];
+        let mut accepted = Vec::new();
+        for mut value in values {
+            let free = match value.layout_type() {
+                Some(ACCOUNT_LAYOUT_TYPE) => &mut free[0],
+                Some(CHARACTER_LAYOUT_TYPE) => &mut free[1],
+                _ => continue,
+            };
+            if *free == 0 {
+                continue;
+            }
+            *free -= 1;
+            if let Some(systems) = value.field_mut("systems") {
+                let rows = std::mem::replace(systems, EditModeValue::Nil).table_values();
+                *systems = self.profile.accepted_systems(rows.unwrap_or_default());
+            }
+            accepted.push(value);
+        }
+        accepted
     }
 
     /// Preserve a surviving row occurrence across DeleteLayout: the shipped
@@ -480,7 +477,8 @@ impl EditModeCacheState {
     }
 
     fn rematch_spec_bytes(&mut self, existing: &[LayoutRow]) {
-        let bytes = match_spec_bytes_indexed(existing, &self.layouts);
+        let values: Vec<_> = self.layouts.iter().map(|row| row.value.clone()).collect();
+        let bytes = match_spec_bytes(existing, &values);
         for (row, byte) in self.layouts.iter_mut().zip(bytes) {
             row.spec_byte = byte;
         }

@@ -432,7 +432,7 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
         .expect("read decoded edit mode settings");
     assert_eq!(settings_count, 1);
     assert_eq!(setting, 5);
-    // 10 + 1 * 90: VERIFIED on PTR (item 67c), INFERRED elsewhere until item 69.
+    // 10 + 1 * 90 (VERIFIED item 69).
     assert_eq!(value, 100);
 }
 
@@ -1070,7 +1070,7 @@ fn assert_rule_14_zero_visibility(env: &WowLuaEnv) {
     let rule_active: bool = env
         .eval("return C_GameRules.IsGameRuleActive(14)")
         .expect("read rule 14 activity");
-    let expected = if rule_active { "Acct,Char" } else { "Acct" };
+    let expected = if rule_active { "Acct" } else { "Acct,Char" };
     assert_eq!(
         layout_names(env),
         expected,
@@ -1084,39 +1084,34 @@ fn assert_rule_14_zero_visibility(env: &WowLuaEnv) {
 }
 
 #[test]
-fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
-    // VERIFIED (Q4): kind-2 rows need active game rule 14; C_GameRules
+fn edit_mode_get_layouts_hides_character_layouts_with_rule_14() {
+    // VERIFIED (item 70a): active game rule 14 hides Character rows; C_GameRules
     // tests the value on Forever and presence on other profiles.
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_mixed_buckets(&env);
-    assert_eq!(layout_names(&env), "Acct", "kind-2 hidden without rule 14");
+    assert_eq!(layout_names(&env), "Acct,Char", "Account rows first");
     assert_rule_14_zero_visibility(&env);
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', nil)")
         .expect("remove rule 14");
-    assert_eq!(layout_names(&env), "Acct", "removed rule hides kind-2");
+    assert_eq!(layout_names(&env), "Acct,Char", "removed rule");
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', 1)")
         .expect("set active rule 14");
-    assert_eq!(
-        layout_names(&env),
-        "Acct,Char",
-        "kind-1 first, kind-2 with active rule 14"
-    );
+    assert_eq!(layout_names(&env), "Acct", "active rule 14");
 }
 
-fn rule_14_character_offset() -> i32 {
+fn character_row_offset() -> i32 {
     2
 }
 
-fn select_rule_14_character_row(env: &WowLuaEnv) {
-    let offset = rule_14_character_offset();
+fn select_character_row(env: &WowLuaEnv) {
+    let offset = character_row_offset();
     env.exec(&format!(
         r#"
-        A_Admin.SetGameRule('CharacterlessLogin', 1)
         local presets = Enum.EditModePresetLayoutsMeta.NumValues
         local index = presets + {offset}
         C_EditMode.SetActiveLayout(index)
         local info = C_EditMode.GetLayouts()
-        assert(info.activeLayout == index, "rule-14 row selected")
+        assert(info.activeLayout == index, "Character row selected")
         assert(info.layouts[index - presets].layoutName == "Char",
             "combined index selects the Character row")
         "#,
@@ -1124,9 +1119,9 @@ fn select_rule_14_character_row(env: &WowLuaEnv) {
     .expect("select visible character row");
 }
 
-fn assert_rule_14_removal_clears(env: &WowLuaEnv) {
-    env.exec("A_Admin.SetGameRule('CharacterlessLogin', nil)")
-        .expect("remove rule 14");
+fn assert_active_rule_14_hides_the_selection(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetGameRule('CharacterlessLogin', 1)")
+        .expect("set active rule 14");
     let (rule_active, active, count): (bool, i32, i32) = env
         .eval(
             r#"
@@ -1134,23 +1129,23 @@ fn assert_rule_14_removal_clears(env: &WowLuaEnv) {
             return C_GameRules.IsGameRuleActive(14), info.activeLayout, #info.layouts
             "#,
         )
-        .expect("read after rule removal");
-    assert!(!rule_active);
+        .expect("read with active rule 14");
+    assert!(rule_active);
     assert_eq!(
         (active, count),
         (unset_layout(), 1),
-        "removed rule hides the selection"
+        "the rule hides the selection"
     );
 }
 
 #[test]
-fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
+fn edit_mode_rule_14_does_not_publish_a_hidden_index() {
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_mixed_buckets(&env);
-    select_rule_14_character_row(&env);
+    select_character_row(&env);
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', 0)")
         .expect("store zero rule 14 value");
-    let offset = rule_14_character_offset();
+    let offset = character_row_offset();
     let (rule_active, active, index): (bool, i32, i32) = env
         .eval(&format!(
             r#"
@@ -1159,8 +1154,8 @@ fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
             "#,
         ))
         .expect("read rule activity and active layout");
-    if rule_active {
-        assert_eq!(active, index, "presence-active rule keeps the row visible");
+    if !rule_active {
+        assert_eq!(active, index, "an inactive rule keeps the row visible");
     } else {
         assert_eq!(
             active,
@@ -1168,13 +1163,13 @@ fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
             "a hidden selection reads the default"
         );
     }
-    assert_rule_14_removal_clears(&env);
+    assert_active_rule_14_hides_the_selection(&env);
 }
 
 #[test]
 fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    let offset = rule_14_character_offset();
+    let offset = character_row_offset();
     let unset = unset_layout();
     let source = format!(
         r#"
@@ -1187,16 +1182,20 @@ fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
             }},
         }})
         local index = presets + {offset}
+        A_Admin.SetGameRule('CharacterlessLogin', 1)
         C_EditMode.SetActiveLayout(index)
         assert(C_EditMode.GetLayouts().activeLayout == {unset},
             'hidden character row must not extend the selectable range')
-        A_Admin.SetGameRule('CharacterlessLogin', 1)
+        A_Admin.SetGameRule('CharacterlessLogin', nil)
         C_EditMode.SetActiveLayout(index)
         return C_EditMode.GetLayouts().activeLayout, index
         "#
     );
     let (active, index): (i32, i32) = env.eval(&source).expect("filtered character bucket");
-    assert_eq!(active, index, "active rule exposes the character row");
+    assert_eq!(
+        active, index,
+        "without the rule the Character row is selectable"
+    );
 }
 
 #[test]
@@ -1246,7 +1245,7 @@ fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.exec("assert(#C_EditMode.GetLayouts().layouts == 0)")
         .expect("empty env");
-    let row = system_row(1, 0, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#!");
+    let row = system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#!");
     let account = account_cache("", &[layout_entry("A", &[row])]);
     let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0", 1);
     let count: i32 = env
@@ -1264,7 +1263,7 @@ fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
 #[test]
 fn edit_mode_settings_minus_one_escape_folds_into_previous_value() {
     // Q2: pair bytes (35,36),(34,37) = setting 0 value 1 + 90*2 = 181.
-    let row = system_row(0, -1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#$\"%");
+    let row = system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#$\"%");
     let account = account_cache("", &[layout_entry("A", &[row])]);
     let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0", 1);
     let (count, setting, value): (i32, i32, i32) = env
@@ -1554,7 +1553,7 @@ const EXACT_EQUAL_DELETE_LUA: &str = r#"
         activeLayout = 1,
         layouts = { char, info.layouts[1], info.layouts[2] },
     })
-    A_Admin.SetGameRule('CharacterlessLogin', 0)
+    A_Admin.SetGameRule('CharacterlessLogin', 1)
     local t = C_EditMode.GetLayouts()
     table.remove(t.layouts, 1)
     t.activeLayout = 1
@@ -1585,19 +1584,19 @@ fn delete_equal_account_scenario(
 
 #[cfg(feature = "client-wowforever")]
 fn assert_equal_account_delete_contrasts() {
-    let hidden_delete = delete_equal_account_scenario(false, 1, true);
+    let hidden_delete = delete_equal_account_scenario(true, 1, true);
     assert_eq!(
         hidden_delete,
         (4, 1),
-        "hidden Character storage deletes A0 and keeps survivor A1 byte 1"
+        "a save with a hidden Character row keeps survivor A1 byte 1"
     );
-    let visible_first = delete_equal_account_scenario(true, 1, true);
+    let visible_first = delete_equal_account_scenario(false, 1, true);
     assert_eq!(
         visible_first,
         (4, 2),
         "deleting visible A0 leaves A1 byte 1 in mixed storage"
     );
-    let visible_second = delete_equal_account_scenario(true, 2, false);
+    let visible_second = delete_equal_account_scenario(false, 2, false);
     assert_eq!(
         visible_second,
         (4, 2),
@@ -1627,7 +1626,6 @@ fn edit_mode_cache_forever_deleting_character_keeps_account_spec_byte() {
     let (name, count, active, presets): (String, i32, i32, i32) = env
         .eval(
             r#"
-            A_Admin.SetGameRule('CharacterlessLogin', 1)
             local acct = C_EditMode.GetLayouts().layouts[1]
             local char = { layoutName = 'Char', layoutType = Enum.EditModeLayoutType.Character, systems = {} }
             C_EditMode.SaveLayouts({ activeLayout = 1, layouts = { char, acct } })

@@ -22,6 +22,23 @@ const SAVE_LUA: &str = r#"
         end
         C_EditMode.SaveLayouts({ layouts = layouts })
     end
+    -- The calls of EditModeManagerFrame for the saved layout `index`.
+    function AddAccountLayout(index, name)
+        local info = C_EditMode.GetLayouts()
+        table.insert(info.layouts, index, {
+            layoutName = name,
+            layoutType = Enum.EditModeLayoutType.Account,
+            systems = {},
+        })
+        C_EditMode.SaveLayouts(info)
+        C_EditMode.OnLayoutAdded(Enum.EditModePresetLayoutsMeta.NumValues + index, false, false)
+    end
+    function DeleteLayout(index)
+        local info = C_EditMode.GetLayouts()
+        table.remove(info.layouts, index)
+        C_EditMode.SaveLayouts(info)
+        C_EditMode.OnLayoutDeleted(Enum.EditModePresetLayoutsMeta.NumValues + index)
+    end
 "#;
 
 struct Session {
@@ -60,12 +77,6 @@ impl Session {
                  (info.activeLayout - Enum.EditModePresetLayoutsMeta.NumValues)",
             )
             .expect("read the layouts")
-    }
-
-    /// Like `layouts`, with the Character layouts that game rule 14 publishes.
-    fn all_layouts(&self) -> String {
-        self.run("A_Admin.SetGameRule('CharacterlessLogin', 1)");
-        self.layouts()
     }
 
     fn grid_spacing(&self) -> f64 {
@@ -201,29 +212,40 @@ fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
     assert_eq!(session.layouts(), format!("B:{}", 1 - presets));
 }
 
+/// Item 70: `GetLayouts` returns Hero, so Blizzard's manager sends it back.
 #[test]
-fn hidden_character_layouts_and_their_slot_survive_account_saves() {
+fn character_layouts_and_their_slot_survive_account_changes() {
     let root = tempfile::tempdir().unwrap();
     let hero = preset_count(root.path()) + 2;
     let character = character_file_with_layout(&format!("{hero} -1 -1 -1 -1"));
     write_wtf(root.path(), "2 0 1 A 0 1 B 0\0", &character);
     for (change, expected) in [
         ("", "A,B,Hero:3"),
-        (
-            "SaveNamed('A', 'B', 'New') C_EditMode.OnLayoutAdded(FIRST + 2, false, false)",
-            "A,B,New,Hero:4",
-        ),
-        (
-            "SaveNamed('B', 'New') C_EditMode.OnLayoutDeleted(FIRST)",
-            "B,New,Hero:3",
-        ),
+        ("AddAccountLayout(3, 'New')", "A,B,New,Hero:4"),
+        ("DeleteLayout(1)", "B,New,Hero:3"),
+        ("DeleteLayout(3)", "B,New:DEFAULT"),
     ] {
         let session = Session::start(root.path(), EditModeStorage::ReadWrite);
-        session.run(&format!("FIRST = {FIRST_SAVED} {change}"));
+        session.run(change);
         session.close();
         let session = Session::start(root.path(), EditModeStorage::ReadOnly);
-        assert_eq!(session.all_layouts(), expected);
+        let first_preset = format!("{}", 3 - hero);
+        let expected = expected.replace("DEFAULT", &first_preset);
+        assert_eq!(session.layouts(), expected, "{change}");
     }
+}
+
+/// VERIFIED (item 70b): the client writes neither file with game rule 14 active.
+#[test]
+fn an_active_rule_14_saves_nothing() {
+    let root = tempfile::tempdir().unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run(
+        "A_Admin.SetGameRule('CharacterlessLogin', 1) SaveNamed('A') \
+         C_EditMode.SetActiveLayout(2) C_EditMode.OnEditModeExit()",
+    );
+    session.close();
+    assert_no_copies(root.path());
 }
 
 #[test]
@@ -353,17 +375,15 @@ fn startup_reconciliation_is_no_change_but_a_later_change_is_saved() {
             .env
             .fire_edit_mode_layouts_updated()
             .expect("publish the first layout event");
-        assert!(session.layouts().starts_with("Reconciled:"));
+        assert_eq!(session.layouts(), "Reconciled,Hero:2");
         session
     };
     start().close();
     assert_no_copies(root.path());
 
     let session = start();
-    session.run(&format!(
-        "SaveNamed('Reconciled', 'New') C_EditMode.OnLayoutAdded({FIRST_SAVED} + 1, false, false)"
-    ));
+    session.run("AddAccountLayout(2, 'New')");
     session.close();
     let session = Session::start(root.path(), EditModeStorage::ReadOnly);
-    assert_eq!(session.all_layouts(), "Reconciled,New,Hero:3");
+    assert_eq!(session.layouts(), "Reconciled,New,Hero:3");
 }

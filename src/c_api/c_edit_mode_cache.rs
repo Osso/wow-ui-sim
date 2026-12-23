@@ -74,7 +74,8 @@ fn is_valid_layout_name(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (items 56e, 65): the native client saves here and at shutdown.
 fn on_edit_mode_exit(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.save_edit_mode_changes();
+    let rule_14 = game_rule_14_active(state);
+    borrow_state_mut(state)?.save_edit_mode_changes(rule_14);
     Ok(0)
 }
 
@@ -113,8 +114,8 @@ fn layout_context(state: &mut LuaState) -> LuaResult<LayoutContext> {
     })
 }
 
-pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
-    // VERIFIED (Q4): the kind-2 bucket needs game rule 14 active.
+/// CharacterlessLogin. It hides Character layouts and stops every save (VERIFIED item 70).
+pub(crate) fn game_rule_14_active(state: &mut LuaState) -> bool {
     // Match C_GameRules.IsGameRuleActive on each profile: Forever tests
     // the stored value; other profiles treat presence as active.
     use super::c_game_rules::{key_from_id, uses_numeric_rule_activation};
@@ -136,10 +137,7 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let input = copy_lua_value(state, input)?;
-    let rule_14 = game_rule_14_active(state);
-    borrow_state_mut(state)?
-        .edit_mode_cache
-        .save_layouts(input, rule_14);
+    borrow_state_mut(state)?.edit_mode_cache.save_layouts(input);
     Ok(0)
 }
 

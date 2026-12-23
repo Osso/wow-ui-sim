@@ -1,5 +1,4 @@
 use super::*;
-use crate::work::{equality_comparison_count, reset_equality_comparisons};
 
 const PROFILES: [EditModeProfile; 4] = [
     EditModeProfile::Retail,
@@ -139,7 +138,7 @@ fn saved(profile: EditModeProfile, rows: &[(&str, f64)]) -> EditModeCacheState {
         .iter()
         .map(|&(name, kind)| row_value(name, kind))
         .collect();
-    cache.save_layouts(save_info(rows), false);
+    cache.save_layouts(save_info(rows));
     cache
 }
 
@@ -170,40 +169,6 @@ fn setting_pairs(settings: &[EditModeValue]) -> Vec<(f64, f64)> {
         .collect()
 }
 
-fn hidden_character_deletion_comparisons(n: usize) -> usize {
-    let mut rows = vec![("C", CHARACTER); n];
-    rows.extend(vec![("A", ACCOUNT); n + 1]);
-    let mut cache = saved(EditModeProfile::WowForever, &rows);
-    let mut visible = layout_rows(&cache.published_layouts(context(0)));
-    visible.remove(0);
-    assert_eq!(visible.len(), n, "only Account rows are visible");
-    cache.save_layouts(save_info(visible), false);
-    reset_equality_comparisons();
-    assert!(cache.delete_layout(4.0, false));
-    let published = cache.published_layouts(context(0));
-    assert_eq!(
-        published.field("activeLayout"),
-        Some(&EditModeValue::Number(1.0))
-    );
-    assert_eq!(layout_rows(&published).len(), n);
-    equality_comparison_count()
-}
-
-#[test]
-fn hidden_character_deletion_rematch_comparisons_scale_linearly() {
-    let comparisons = hidden_character_deletion_comparisons(100);
-    let double_comparisons = hidden_character_deletion_comparisons(200);
-    assert!(comparisons > 0, "deletion comparison work is positive");
-    assert!(
-        double_comparisons > comparisons,
-        "deletion comparison work increases"
-    );
-    assert!(
-        double_comparisons <= comparisons * 2 + 4,
-        "hidden Character deletion comparisons {comparisons} -> {double_comparisons}"
-    );
-}
-
 #[test]
 fn spec_slot_is_zero_based_and_clamped_to_the_five_slots() {
     let slots = [-3, 0, 1, 2, 5, 6, 99].map(spec_slot_for);
@@ -216,7 +181,7 @@ fn set_active_layout_accepts_only_new_indices_in_the_visible_list() {
         let presets = profile.preset_count();
         let mut cache = saved(profile, &[("A", ACCOUNT), ("C", CHARACTER)]);
         for index in [-1.0, 0.0, 1.5, f64::NAN, f64::INFINITY, presets + 2.0] {
-            cache.set_active_layout(index, context(1));
+            cache.set_active_layout(index, with_rule_14(1));
             assert_eq!(
                 cache.character_slots, [UNSET_SLOT; 5],
                 "{profile:?} {index}"
@@ -226,7 +191,7 @@ fn set_active_layout_accepts_only_new_indices_in_the_visible_list() {
         assert_eq!(active(&cache, 1), presets + 1.0);
         let first_saved = presets as i32;
         assert_eq!(cache.character_slots, [first_saved; 5]);
-        cache.set_active_layout(presets + 2.0, with_rule_14(1));
+        cache.set_active_layout(presets + 2.0, context(1));
         let mut expected = [first_saved; 5];
         expected[1] = first_saved + 1;
         assert_eq!(cache.character_slots, expected);
@@ -430,7 +395,7 @@ fn a_row_saved_with_an_interface_style_uses_it() {
             ("layoutType", EditModeValue::Number(ACCOUNT)),
             ("interfaceStyle", EditModeValue::Number(1.0)),
         ]);
-        cache.save_layouts(save_info(vec![row]), false);
+        cache.save_layouts(save_info(vec![row]));
         cache.set_active_layout(4.0, gamepad(0));
         assert_eq!(active_in(&cache, gamepad(0)), 4.0, "{profile:?}");
     }
@@ -445,7 +410,7 @@ fn old_ptr_layouts_belong_to_the_mouse_and_keyboard_interface() {
 }
 
 #[test]
-fn character_layouts_follow_account_layouts_and_need_rule_14() {
+fn character_layouts_follow_account_layouts_unless_rule_14_is_active() {
     let rows = [
         ("C1", CHARACTER),
         ("A1", ACCOUNT),
@@ -453,9 +418,9 @@ fn character_layouts_follow_account_layouts_and_need_rule_14() {
         ("A2", ACCOUNT),
     ];
     let cache = saved(EditModeProfile::Retail, &rows);
-    let hidden = layout_rows(&cache.published_layouts(context(0)));
+    let hidden = layout_rows(&cache.published_layouts(with_rule_14(0)));
     assert_eq!(names(&hidden), ["A1", "A2"]);
-    let shown = layout_rows(&cache.published_layouts(with_rule_14(0)));
+    let shown = layout_rows(&cache.published_layouts(context(0)));
     assert_eq!(names(&shown), ["A1", "A2", "C1", "C2"]);
 }
 
@@ -467,14 +432,14 @@ fn save_orders_integer_rows_and_drops_presets_and_other_keys() {
         (key(5.0), row_value("last", ACCOUNT)),
         (key(1.5), row_value("fraction", ACCOUNT)),
         (key(0.0), row_value("zero", ACCOUNT)),
-        (key(2.0), row_value("preset", PRESET_LAYOUT_TYPE)),
+        (key(2.0), row_value("preset", 0.0)),
         (
             crate::EditModeKey::String("x".to_owned()),
             row_value("text", ACCOUNT),
         ),
         (key(1.0), row_value("first", ACCOUNT)),
     ]);
-    cache.save_layouts(EditModeValue::object([("layouts", rows)]), false);
+    cache.save_layouts(EditModeValue::object([("layouts", rows)]));
     let published = cache.published_layouts(context(0));
     assert_eq!(names(&layout_rows(&published)), ["first", "last"]);
 }
@@ -484,10 +449,10 @@ fn save_orders_integer_rows_and_drops_presets_and_other_keys() {
 fn save_does_not_apply_the_active_layout_and_clears_missing_layouts() {
     let mut cache = saved(EditModeProfile::Retail, &[("A", ACCOUNT)]);
     cache.set_active_layout(2.0, context(0));
-    cache.save_layouts(
-        EditModeValue::object([("activeLayout", EditModeValue::Number(1.0))]),
-        false,
-    );
+    cache.save_layouts(EditModeValue::object([(
+        "activeLayout",
+        EditModeValue::Number(1.0),
+    )]));
     assert_eq!(active(&cache, 0), 2.0);
     assert!(cache.layouts.is_empty());
 }
@@ -514,7 +479,7 @@ fn saved_rows_keep_their_byte_only_for_an_equal_value() {
                 spec_byte: 1.0,
             },
         ];
-        cache.save_layouts(save_info(vec![after]), false);
+        cache.save_layouts(save_info(vec![after]));
         assert_eq!(cache.layouts[0].spec_byte, byte, "saved");
         assert!(cache.delete_layout(4.0, false));
         assert_eq!(cache.layouts[0].spec_byte, byte, "deleted");
@@ -527,7 +492,7 @@ fn added_layout_must_be_a_visible_custom_index() {
         let first = profile.preset_count() + 1.0;
         let mut cache = saved(profile, &[("A", ACCOUNT), ("C", CHARACTER)]);
         assert!(!cache.accept_added_layout(first - 1.0, true, context(0)));
-        assert!(!cache.accept_added_layout(first + 1.0, true, context(0)));
+        assert!(!cache.accept_added_layout(first + 1.0, true, with_rule_14(0)));
         assert_eq!(cache.character_slots, [UNSET_SLOT; 5]);
         assert!(cache.accept_added_layout(first, true, context(0)));
         assert_eq!(active(&cache, 0), first);
@@ -569,37 +534,80 @@ fn deletion_shifts_the_slots_after_the_row() {
     assert_eq!([0, 1, 3].map(|slot| active(&cache, slot)), [1.0, 3.0, 2.0]);
 }
 
-/// The save, then the call of Blizzard's manager for one more or one less Account row.
+/// Item 70c: Blizzard's manager saves the rows and then names the changed index.
 #[test]
-fn a_save_keeps_hidden_character_rows_and_their_slots() {
+fn an_account_change_moves_the_slots_of_character_layouts() {
     for profile in PROFILES {
         let first = profile.preset_count();
         let mut cache = saved(profile, &[("A", ACCOUNT), ("C", CHARACTER)]);
-        cache.set_active_layout(first + 2.0, with_rule_14(0));
-        let rows = |names: &[&str]| names.iter().map(|name| row_value(name, ACCOUNT)).collect();
+        cache.set_active_layout(first + 2.0, context(0));
+        cache.gamepad_slots = cache.character_slots;
+        let slot = first as i32 + 1;
 
-        cache.save_layouts(save_info(rows(&["A", "B"])), false);
+        let rows = [("A", ACCOUNT), ("B", ACCOUNT), ("C", CHARACTER)];
+        cache.save_layouts(save_info(
+            rows.map(|(name, kind)| row_value(name, kind)).into(),
+        ));
+        assert_eq!(cache.character_slots, [slot; 5], "a save moves no slot");
         assert!(cache.accept_added_layout(first + 2.0, false, context(0)));
-        let published = cache.published_layouts(with_rule_14(0));
-        assert_eq!(names(&layout_rows(&published)), ["A", "B", "C"]);
-        assert_eq!(active_in(&cache, with_rule_14(0)), first + 3.0);
+        assert_eq!(cache.character_slots, [slot + 1; 5], "{profile:?}");
+        assert_eq!(cache.gamepad_slots, [slot + 1; 5], "{profile:?}");
 
-        cache.save_layouts(save_info(rows(&["B"])), false);
+        let rows = [("B", ACCOUNT), ("C", CHARACTER)];
+        cache.save_layouts(save_info(
+            rows.map(|(name, kind)| row_value(name, kind)).into(),
+        ));
         assert!(cache.delete_layout(first + 1.0, false));
-        let published = cache.published_layouts(with_rule_14(0));
-        assert_eq!(names(&layout_rows(&published)), ["B", "C"]);
-        assert_eq!(active_in(&cache, with_rule_14(0)), first + 2.0);
+        assert_eq!(cache.character_slots, [slot; 5], "{profile:?}");
+        assert_eq!(cache.gamepad_slots, [slot; 5], "{profile:?}");
+        assert_eq!(active(&cache, 0), first + 2.0, "C stays selected");
     }
 }
 
+/// VERIFIED (item 70b).
 #[test]
-fn a_save_replaces_the_character_rows_that_lua_knows() {
-    let stored = [("C", CHARACTER), ("D", CHARACTER)];
-    for (rule_14, expected) in [(false, vec!["C", "D"]), (true, vec!["C"])] {
-        let mut cache = saved(EditModeProfile::Retail, &stored);
-        cache.save_layouts(save_info(vec![row_value("C", CHARACTER)]), rule_14);
-        let published = cache.published_layouts(with_rule_14(0));
-        assert_eq!(names(&layout_rows(&published)), expected, "{rule_14}");
+fn a_save_replaces_both_lists_and_keeps_five_rows_of_each_type() {
+    let mut cache = saved(EditModeProfile::Retail, &[("Old", CHARACTER)]);
+    let mut rows = vec![row_value("A", ACCOUNT); 6];
+    cache.save_layouts(save_info(rows.clone()));
+    let published = cache.published_layouts(context(0));
+    assert_eq!(names(&layout_rows(&published)), ["A"; 5]);
+    rows.push(row_value("C", CHARACTER));
+    rows.push(row_value("other", 3.0));
+    cache.save_layouts(save_info(rows));
+    let published = cache.published_layouts(context(0));
+    assert_eq!(
+        names(&layout_rows(&published)),
+        ["A", "A", "A", "A", "A", "C"]
+    );
+}
+
+/// VERIFIED (item 71): the save uses the check of the file.
+#[test]
+fn a_save_drops_systems_that_the_client_does_not_accept() {
+    let system = |id, index| {
+        EditModeValue::object([
+            ("system", EditModeValue::Number(id)),
+            ("systemIndex", index),
+        ])
+    };
+    let kept = system(0.0, EditModeValue::Number(13.0));
+    let systems = vec![
+        system(0.0, EditModeValue::Number(14.0)),
+        system(0.0, EditModeValue::Nil),
+        system(1.0, EditModeValue::Number(0.0)),
+        kept.clone(),
+    ];
+    let row = EditModeValue::object([
+        ("layoutType", EditModeValue::Number(ACCOUNT)),
+        ("systems", EditModeValue::array(systems)),
+    ]);
+    for profile in PROFILES {
+        let mut cache = EditModeCacheState::new(profile);
+        cache.save_layouts(save_info(vec![row.clone()]));
+        let rows = layout_rows(&cache.published_layouts(context(0)));
+        let expected = EditModeValue::array(vec![kept.clone()]);
+        assert_eq!(rows[0].field("systems"), Some(&expected), "{profile:?}");
     }
 }
 
@@ -727,11 +735,11 @@ fn version_five_files_fill_both_banks_and_both_layout_kinds() {
         let account = "5 0 5 My UI 0 0 3 Pad 1 0\0";
         let problems = load_files(&mut cache, account, "5 3 -1 5 0 1 4 -1 2 0 1 4 Hero 0 0\0");
         assert_eq!(problems, ImportProblems::default());
-        let published = cache.published_layouts(with_rule_14(0));
+        let published = cache.published_layouts(context(0));
         assert_eq!(names(&layout_rows(&published)), ["My UI", "Pad", "Hero"]);
         assert_eq!(active(&cache, 0), 4.0, "{profile:?}");
         assert_eq!(active_in(&cache, gamepad(0)), 5.0, "{profile:?}");
-        assert_eq!(active_in(&cache, with_rule_14(2)), 6.0, "{profile:?}");
+        assert_eq!(active(&cache, 2), 6.0, "{profile:?}");
     }
 }
 
@@ -770,7 +778,7 @@ fn assert_copies_restore(profile: EditModeProfile) {
 
     assert_eq!(restored.character_copy(), character, "{profile:?}");
     assert_eq!(restored.gamepad_slots, cache.gamepad_slots, "{profile:?}");
-    let published = restored.published_layouts(with_rule_14(0));
+    let published = restored.published_layouts(context(0));
     assert_eq!(names(&layout_rows(&published)), ["A", "C"]);
     assert_eq!(restored.layouts[0].spec_byte, 1.0);
     let settings = setting_pairs(&restored.account_settings(Vec::new()));

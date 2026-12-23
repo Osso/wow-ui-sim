@@ -93,6 +93,41 @@ fn a_bad_number_reads_zero_and_a_bad_system_id_drops_the_system() {
     }
 }
 
+/// The clients have different systems; a dropped row is no damage (item 71).
+#[test]
+fn a_system_that_the_client_does_not_accept_is_dropped_silently() {
+    use EditModeProfile::{Ptr, Retail, WowForever};
+    let end_caps: &[EditModeProfile] = &[Ptr, WowForever];
+    let cases: [(&str, &[EditModeProfile]); 16] = [
+        ("0 0", &PROFILES),
+        ("0 12", &PROFILES),
+        ("0 13", &[]),
+        ("0 -1", &[]),
+        ("0 -2", &[]),
+        ("1 -1", &PROFILES),
+        ("1 0", &[]),
+        ("-1 -1", &[]),
+        ("24 -1", &PROFILES),
+        ("25 -1", &[Retail, Ptr, WowForever]),
+        ("26 -1", &[Retail]),
+        ("26 1", end_caps),
+        ("26 2", &[]),
+        ("29 2", end_caps),
+        ("30 -1", end_caps),
+        ("31 -1", &[]),
+    ];
+    for (row, clients) in cases {
+        for profile in PROFILES {
+            let text = format!("2 0 1 A 1 {row} 0 4 4 UIParent 0 0 -1 # 1 B 0");
+            let parsed = decode_account_file(Some(&text), profile);
+            assert_eq!(parsed.problem, None, "{profile:?} {row}");
+            assert_eq!(layout_names(&parsed.layouts), ["A", "B"]);
+            let accepted = !systems(&parsed.layouts[0]).is_empty();
+            assert_eq!(accepted, clients.contains(&profile), "{profile:?} {row}");
+        }
+    }
+}
+
 #[test]
 fn layouts_before_a_damaged_one_stay() {
     for profile in PROFILES {
@@ -143,8 +178,8 @@ fn a_system_keeps_both_anchors_and_its_settings() {
 
 #[test]
 fn only_the_status_tracking_bar_away_from_its_default_is_hidden() {
-    for (system, flag, hidden) in [(15, 0, true), (15, 1, false), (14, 0, false)] {
-        let text = format!("2 0 1 A 1 {system} 0 {flag} 4 4 UIParent 0 0 -1 #");
+    for (system, flag, hidden) in [("15 0", 0, true), ("15 0", 1, false), ("14 -1", 0, false)] {
+        let text = format!("2 0 1 A 1 {system} {flag} 4 4 UIParent 0 0 -1 #");
         let system = only_system(&text, EditModeProfile::Retail);
         assert_eq!(
             system.field("hidden"),
@@ -161,7 +196,7 @@ fn a_repeated_setting_extends_its_value() {
     let twice = 10.0 + 90.0 + 2.0 * 8100.0;
     assert_eq!(decode_settings("(-($(%"), [(5, twice)]);
     let separate = decode_settings("(-#$(%");
-    assert_eq!(separate, [(5, 10.0), (0, 1.0), (5, 2.0)]);
+    assert_eq!(separate, [(5, 2.0), (0, 1.0)], "the last value counts");
     assert_eq!(decode_settings("#$\"%"), [(0, 181.0)]);
     assert!(decode_settings("\"%#!#").is_empty());
 }

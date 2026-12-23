@@ -376,7 +376,8 @@ impl SavedVariablesManager {
             return Ok(false);
         }
         // A new world entry in the same process ends the previous session.
-        borrow_state_mut(state)?.save_edit_mode_changes();
+        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active(state);
+        borrow_state_mut(state)?.save_edit_mode_changes(rule_14);
         let account = self.read_wtf_file(WtfConfig::edit_mode_account_cache_file);
         let character = self.read_wtf_file(WtfConfig::edit_mode_character_cache_file);
         let imported = matches!(account, Ok(Some(_))) || matches!(character, Ok(Some(_)));

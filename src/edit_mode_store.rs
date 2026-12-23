@@ -89,9 +89,12 @@ impl SimState {
         }
     }
 
-    /// Write the changed parts. A failure is reported and does not stop the caller.
-    pub(crate) fn save_edit_mode_changes(&mut self) {
-        if let Some(store) = &mut self.edit_mode_store {
+    /// Write the changed parts, none with game rule 14 active (VERIFIED item 70b). A
+    /// failure is reported and does not stop the caller.
+    pub(crate) fn save_edit_mode_changes(&mut self, rule_14: bool) {
+        if let Some(store) = &mut self.edit_mode_store
+            && !rule_14
+        {
             store.save(&self.edit_mode_cache);
         }
     }
@@ -177,8 +180,8 @@ fn read_or_report<T: DeserializeOwned>(path: &Path) -> (Option<T>, Option<String
                 "Edit Mode copy {} is unreadable and stays unchanged: {error}",
                 path.display()
             ));
-            let reason = "the existing file is unreadable and was kept";
-            (None, Some(reason.to_owned()))
+            let reason = format!("{} is unreadable and was kept", path.display());
+            (None, Some(reason))
         }
     }
 }
@@ -190,5 +193,32 @@ fn read_copy<T: DeserializeOwned>(path: &Path) -> Result<Option<T>, String> {
             .map_err(|error| error.to_string()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_blocked_character_part_names_the_unreadable_account_copy() {
+        let root = tempfile::tempdir().unwrap();
+        let paths = EditModeCopyPaths {
+            account: root.path().join("account.json"),
+            character: root.path().join("Hero.json"),
+        };
+        std::fs::write(&paths.account, b"{ not a copy").unwrap();
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let mut sim = env.state().borrow_mut();
+        let storage = EditModeStorage::ReadWrite;
+        sim.open_edit_mode_store(storage, paths, ImportProblems::default());
+        let reason = sim
+            .edit_mode_store
+            .as_ref()
+            .unwrap()
+            .character
+            .blocked
+            .as_ref();
+        assert!(reason.unwrap().contains("account.json"), "{reason:?}");
     }
 }

@@ -22,7 +22,7 @@ pub struct EditModeCharacterCopy {
     layouts: Vec<LayoutRow>,
 }
 
-pub(super) fn is_character_row(row: &LayoutRow) -> bool {
+fn is_character_row(row: &LayoutRow) -> bool {
     row.value.layout_type() == Some(CHARACTER_LAYOUT_TYPE)
 }
 

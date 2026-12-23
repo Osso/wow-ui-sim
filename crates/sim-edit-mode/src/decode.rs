@@ -111,7 +111,7 @@ pub(crate) fn decode_account_file(text: Option<&str>, profile: EditModeProfile) 
             problem: Some("account settings are missing or damaged".to_owned()),
         };
     }
-    let (layouts, problem) = read_layouts(&mut reader, version, ACCOUNT_LAYOUT_TYPE);
+    let (layouts, problem) = read_layouts(&mut reader, version, profile, ACCOUNT_LAYOUT_TYPE);
     ParsedAccount {
         settings,
         layouts,
@@ -142,7 +142,7 @@ pub(crate) fn decode_character_file(
         return ParsedCharacter::default();
     }
     match reader.read_version(format) {
-        Ok(version) => read_character(&mut reader, version, format),
+        Ok(version) => read_character(&mut reader, version, profile),
         Err(problem) => ParsedCharacter::skipped(problem),
     }
 }
@@ -152,12 +152,12 @@ pub(crate) fn decode_character_file(
 fn read_character(
     reader: &mut FileReader<'_>,
     version: i64,
-    format: FileFormat,
+    profile: EditModeProfile,
 ) -> ParsedCharacter {
     let mut parsed = ParsedCharacter::default();
     let mut complete;
     (parsed.slots, complete) = read_slots(reader);
-    if format == FileFormat::Version5 && version < 3 {
+    if profile.file_format() == FileFormat::Version5 && version < 3 {
         for slot in parsed.slots.iter_mut().filter(|slot| **slot >= 2) {
             *slot = slot.saturating_add(1);
         }
@@ -167,7 +167,8 @@ fn read_character(
     }
     parsed.problem = slot_problem(complete);
     if complete {
-        (parsed.layouts, parsed.problem) = read_layouts(reader, version, CHARACTER_LAYOUT_TYPE);
+        (parsed.layouts, parsed.problem) =
+            read_layouts(reader, version, profile, CHARACTER_LAYOUT_TYPE);
     }
     parsed
 }
@@ -198,11 +199,12 @@ fn slot_problem(complete: bool) -> Option<String> {
 fn read_layouts(
     reader: &mut FileReader<'_>,
     version: i64,
+    profile: EditModeProfile,
     layout_type: f64,
 ) -> (Vec<LayoutRow>, Option<String>) {
     let mut layouts = Vec::new();
     while !reader.is_at_end() {
-        let Some(layout) = read_layout(reader, version, layout_type) else {
+        let Some(layout) = read_layout(reader, version, profile, layout_type) else {
             let problem = format!("layout {} is damaged", layouts.len() + 1);
             return (layouts, Some(problem));
         };
@@ -214,7 +216,12 @@ fn read_layouts(
 
 /// `nameLength name [interfaceStyle] systemCount [system]...`. The file, not the
 /// header, gives the layout type.
-fn read_layout(reader: &mut FileReader<'_>, version: i64, layout_type: f64) -> Option<LayoutRow> {
+fn read_layout(
+    reader: &mut FileReader<'_>,
+    version: i64,
+    profile: EditModeProfile,
+    layout_type: f64,
+) -> Option<LayoutRow> {
     let length = reader.read_count()?;
     if !(1..=MAX_NAME_LENGTH).contains(&length) {
         return None;
@@ -222,18 +229,15 @@ fn read_layout(reader: &mut FileReader<'_>, version: i64, layout_type: f64) -> O
     let name = reader.read_name(length)?.to_owned();
     let style = read_interface_style(reader, version)?;
     let count = reader.read_count()?;
-    let mut systems = (0..count)
+    let systems = (0..count)
         .map(|_| read_system(reader, version))
         .collect::<Option<Vec<_>>>()?;
-    // VERIFIED (item 68e): only the system without a valid id is dropped.
-    systems.retain(|system| system.field("system") != Some(&EditModeValue::Nil));
-    reader.damaged |= systems.len() < count;
     let spec_byte = style.number().unwrap_or(0.0);
     let value = EditModeValue::object([
         ("layoutName", EditModeValue::String(name)),
         ("layoutType", EditModeValue::Number(layout_type)),
         ("interfaceStyle", style),
-        ("systems", EditModeValue::array(systems)),
+        ("systems", profile.accepted_systems(systems)),
     ]);
     Some(LayoutRow { value, spec_byte })
 }
@@ -264,7 +268,7 @@ fn read_system(reader: &mut FileReader<'_>, version: i64) -> Option<EditModeValu
     // INFERRED: the status tracking bar (15) is hidden away from its default position.
     let hidden = system == 15 && !in_default_position;
     Some(EditModeValue::object([
-        ("system", system_id(system)),
+        ("system", EditModeValue::Number(system as f64)),
         ("systemIndex", index),
         ("hidden", EditModeValue::Boolean(hidden)),
         (
@@ -275,13 +279,6 @@ fn read_system(reader: &mut FileReader<'_>, version: i64) -> Option<EditModeValu
         ("anchorInfo2", second_anchor),
         ("settings", setting_records(settings)),
     ]))
-}
-
-fn system_id(id: i64) -> EditModeValue {
-    if id < 0 {
-        return EditModeValue::Nil;
-    }
-    EditModeValue::Number(id as f64)
 }
 
 /// The file index is 0-based and -1 is no index.
@@ -339,8 +336,7 @@ fn frame_point(value: i64) -> EditModeValue {
 
 /// Setting byte 34 adds 90 times its value to the previous setting (VERIFIED on
 /// Retail, lane 100 Q2). The n-th direct repetition of a setting adds its value times
-/// 90^n: VERIFIED on PTR (item 67c), INFERRED elsewhere until item 69 (a captured
-/// Retail file has 10 and 1 for settings with the value 100).
+/// 90^n; a later repetition replaces the value (VERIFIED item 69).
 fn decode_settings(encoded: &str) -> Vec<(u8, f64)> {
     let mut settings: Vec<(u8, f64)> = Vec::new();
     let mut weight = 1.0;
@@ -359,7 +355,18 @@ fn decode_settings(encoded: &str) -> Vec<(u8, f64)> {
             }
         }
     }
-    settings
+    keep_last_values(settings)
+}
+
+fn keep_last_values(settings: Vec<(u8, f64)>) -> Vec<(u8, f64)> {
+    let mut last_values: Vec<(u8, f64)> = Vec::new();
+    for (setting, value) in settings {
+        match last_values.iter_mut().find(|(id, _)| *id == setting) {
+            Some(earlier) => earlier.1 = value,
+            None => last_values.push((setting, value)),
+        }
+    }
+    last_values
 }
 
 /// Two bytes, both counted from `#` (35). UNKNOWN: what the client does with a byte
@@ -387,7 +394,7 @@ fn setting_records(settings: Vec<(u8, f64)>) -> EditModeValue {
 /// Tokens between whitespace, up to the NUL terminator.
 struct FileReader<'a> {
     rest: &'a str,
-    /// A token was replaced by 0 or a system was dropped.
+    /// A token was replaced by 0.
     damaged: bool,
 }
 

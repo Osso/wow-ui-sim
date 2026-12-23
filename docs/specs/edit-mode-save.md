@@ -22,7 +22,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] The WTF files or the defaults load first. Each existing copy then replaces its part. A setting
   that the account copy does not name keeps its imported value.
 - [ ] An unreadable copy is reported and never overwritten. Its part starts from the import, and
-  changes to it are not saved until the user moves or deletes the file. An unreadable account copy
+  changes to it are not saved until the user moves or deletes the file. Each report of a part that
+  is not saved for this reason names the unreadable file. An unreadable account copy
   also stops the save of the character part, because the layout slots are indexes into the account list.
 - [ ] A WTF file that was skipped or read in part (read error, unsupported format version, missing or
   damaged values) gives one warning with the reason. Without a readable copy of that part, the
@@ -47,8 +48,9 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] Every client with Edit Mode takes that value again after the first `EDIT_MODE_LAYOUTS_UPDATED`, because
   Blizzard's reconcile step can save imported layouts there. This is a deliberate difference: the
   native client saves the reconciled layouts at logout.
-- [ ] A save of the account layouts, also by the reconcile step, keeps the Character layouts that
-  `GetLayouts` hides without game rule 14, and the slots that select them.
+- [ ] Character layouts and the slots that select them stay after a change of an account layout and after
+  the reconcile step, because `GetLayouts` returns them and the manager sends them back.
+- [ ] With game rule 14 (`CharacterlessLogin`) active no part is saved (VERIFIED item 70b).
 - [ ] A write uses a temporary file and a rename. A part that cannot be saved is reported with its
   path at the save point, and the exit continues.
 

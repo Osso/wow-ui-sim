@@ -53,7 +53,9 @@ version.
 | Slot from 2 on before version 3 | + 1 | unchanged |
 | `interfaceStyle` | from version 4 on | none |
 | Slot of 2 or more without a layout, after both files are loaded | stays | becomes 0 on Retail, 1 on Mists |
-| Repeated setting | n-th adds `chunk * 90^n` (VERIFIED on PTR) | the same (INFERRED until item 69) |
+| Repeated setting | n-th adds `chunk * 90^n` (VERIFIED item 69) | the same (VERIFIED item 69) |
+| Highest system id | 30 | 26 on Retail, 24 on Mists |
+| Systems with an index (one-based in Lua) | the systems on the right, 26: 1-2, 29: 1-3 | 0: 1-13, 3: 1-8, 6: 1-3, 15: 1-2, 20: 1-4, 22: 1-4 |
 
 - Tokens are separated by whitespace and end at the NUL terminator. A file with a newer version is
   skipped; there is no lower limit.
@@ -67,14 +69,17 @@ version.
   relativeTo2 x2 y2) settings`. `systemIndex` -1 is nil, other values publish + 1. The second anchor is
   `anchorInfo2`; every version has its token.
 - Settings: one token of byte pairs (setting, chunk), both counted from `#` (35). Setting byte 34 adds
-  90 times its chunk to the previous value (lane 100 Q2). Pairs with other bytes are dropped.
+  90 times its chunk to the previous value (lane 100 Q2). A repetition that is not adjacent replaces the
+  value (item 69; this corrects lane 100 Q2, which said radix 93). Pairs with other bytes are dropped.
+  Not copied: the client reads at most 49 characters and drops values above 8099.
+- A system whose id or index is not in the table is dropped without a report and the layout stays, in a
+  file and in `SaveLayouts` (VERIFIED item 71). That is no damage, so the part is still saved.
 - Older files: before version 2 `relativeTo` `MainMenuBar` becomes `MainActionBar`; version 0 adds 6 to
   setting 2 of system 13.
-- Damaged files (item 68e): the content before the damage stays, a bad number in a system reads 0, and a
-  system with a negative id is dropped. [The part is not saved](edit-mode-save.md). Deliberate
-  differences: the client reads on after a bad name length without a new start point, fills a truncated
-  layout with zeros, and drops systems whose id or index is above the known range. The reader stops at a
-  bad header, drops a truncated layout and does not check the upper range.
+- Damaged files (item 68e): the content before the damage stays and a bad number in a system reads 0.
+  [The part is not saved](edit-mode-save.md). Deliberate differences: the client reads on after a bad
+  name length without a new start point and fills a truncated layout with zeros. The reader stops at a
+  bad header and drops a truncated layout.
 - Slot `specIdx` (zero-based, from the one-based player specialization) selects (fallback 4). Lua
   indices are slot + 1 and convert only in the Lua-facing calls. The simulator never writes these
   files; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
@@ -84,7 +89,7 @@ version.
   - Every `GetLayouts` read validates the slot against the visible combined list
     (`presets + visible custom rows`). An unset or out-of-range slot publishes 1; the read
     does not change the slot (VERIFIED item 55 for unset). This also applies when rule 14
-    becomes inactive and hides a selected Character row.
+    becomes active and hides a selected Character row (VERIFIED item 70a).
   - Forever keeps one bank of slots per interface style (`InputDeviceInterfaceStyle`, the same
     input state as `C_InputInterfaceStyle.GetCurrentStyle`, default 0) and selects the slot in
     the bank by specialization (VERIFIED item 61). `SetActiveLayout` stores the raw slot; these
@@ -105,27 +110,17 @@ version.
     derivation is UNKNOWN). When `SaveLayouts` reduces the row count, the prior occurrence
     list is retained until `OnLayoutDeleted(index)`: the shipped manager calls
     `table.remove`, `SaveLayouts`, then `OnLayoutDeleted` with the combined index. The
-    deletion index addresses the prior visible order (`Account` rows before `Character` rows
-    when rule 14 is active, with hidden Character rows omitted), not storage order: the model
-    resolves that visible index to the prior storage occurrence, removes it, and rematches
-    the saved rows against the survivors. Deletion rematching indexes survivors once by a
-    canonical Lua-table value key and consumes first-unused equal survivors from per-key
-    queues, so it is linear in survivors plus saved rows even when hidden Character rows
-    remain. `SaveLayouts` itself keeps its pre-existing scan-per-saved-row matching cost (a
-    known gap). No row-count equality precondition applies: hidden
-    Character rows can make the prior storage list longer than the saved rows plus one (for
-    example equal Accounts with different spec bytes in mixed `{Account, Character}` storage
-    where a hidden Character row is absent from the saved list). Thus deleting the middle or
-    last of three equal rows (`[1,0,1]`) leaves `[1,1]` or `[1,0]` respectively, not the
-    deleted occurrence's byte; deleting a visible `Character` row after a mixed `{Char, Acct}`
-    save preserves the surviving `Acct` row's byte; and deleting either equal Account in mixed
-    storage preserves the surviving Account's byte (including byte 0 when the later equal row
-    is deleted).
-    `SaveLayouts` without rule 14 keeps the stored Character rows, because the caller cannot see
-    them; a saved Character row replaces the stored one of the same name. UNKNOWN: what the
-    client does with them. `SaveLayouts` itself moves no slot.
+    deletion index addresses the prior visible order (`Account` rows before `Character` rows), not
+    the storage order: the model resolves it to the prior storage occurrence, removes it, and
+    matches the saved rows against the survivors. So deleting the middle or last of three equal
+    rows (`[1,0,1]`) leaves `[1,1]` or `[1,0]`.
+    `SaveLayouts` replaces both lists with the rows of the table: type 1 is Account, type 2 is
+    Character, the table order stays, other types are skipped, and each type keeps its first five
+    rows. Character rows that are not in the table are deleted. It moves no slot, applies no
+    `activeLayout` and sends no event (VERIFIED items 56e, 70b).
     `OnLayoutDeleted` sets a slot that selects the deleted layout to 0 and shifts higher slots
-    by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1 (VERIFIED item 56e).
+    by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1. Both change every
+    specialization, and both banks on PTR and Forever; -1 stays (VERIFIED items 56e, 70c).
 - **Client differences** are data in `crates/sim-edit-mode/src/selection.rs`. Mists values are
   VERIFIED where item 66c says so; Era and Anniversary follow Mists (INFERRED, no client image).
   Wrath publishes no Edit Mode members.
@@ -169,8 +164,8 @@ version.
   `SaveLayouts` and a specialization change publish none.
 - `SetActiveLayout` accepts the combined manager-list 1-based range
   `1..=presets + visibleCustomCount` (VERIFIED item 56d: 0 and larger values change nothing);
-  `visibleCustomCount` excludes the kind-2 Character
-  bucket unless game rule 14 is active. **UNKNOWN:** how native Forever `customCount` in
+  `visibleCustomCount` excludes the Character
+  bucket while game rule 14 is active. **UNKNOWN:** how native Forever `customCount` in
   ApplyLayoutInfo relates to the manager combined list; the model keeps the base
   manager-list range contract instead of using the EM2 `selected-3 < customCount` form.
   Rule-14 activity matches `C_GameRules.IsGameRuleActive` on each profile: Forever tests the
@@ -183,8 +178,9 @@ version.
   the event is sent: VERIFIED on Retail (item 65) and below 1 on Forever (item 61); INFERRED
   otherwise. UNKNOWN: the `activeLayout` that Retail
   publishes then; the model reads the nearest slot.
-- `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
-  when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). The table above
+- `GetLayouts` and the event return the Account rows first, then the Character rows unless game rule 14
+  (`CharacterlessLogin`) is active (VERIFIED item 70a; this corrects lane 100 Q4, which had the
+  condition inverted). UNKNOWN: what sets the rule in the client. The table above
   gives the unset `activeLayout` (items 55 and 66c supersede Q7). Visible rows are ordered Account before Character, so the manager puts
   the first Account row at combined index presets+1 and the Character row after it.
 - `GetEditModeDefaultLayout` (PTR/Forever only) returns a 0-based layout: 2 when a flag byte is
@@ -219,7 +215,7 @@ and uncached paths); the cache overwrites supplied ids.
       new account.
 - [x] Keep file-import reset separate from live selection; seed live spec slot; live
       selection survives spec round-trips after file import.
-- [x] Exclude hidden Character rows from both `GetLayouts` and the selectable index range;
+- [x] With rule 14 active, exclude Character rows from both `GetLayouts` and the selectable index range;
       rule 14 activity matches `C_GameRules.IsGameRuleActive` on each profile (presence on
       non-Forever, value on Forever).
 - [x] Forever rejected/mismatched selections publish the default (static 1), validate on every
@@ -247,14 +243,14 @@ and uncached paths); the cache overwrites supplied ids.
 
 - `tests/edit_mode_api/cache.rs` — direct API behaviour, host-load decode, defaults, names with spaces,
   both anchors, repeated settings, version guard, integer slots, profile preset counts, equal-index
-  no-op preserving `-1` slots, live selection survival after file import and spec changes, kind-2
+  no-op preserving `-1` slots, live selection survival after file import and spec changes, the
   active-rule and filtered range, invalid digits, Forever rejected-index default, and the row style
-  after save and deletion, also for equal rows and hidden Character rows.
+  after save and deletion, also for equal rows and Character rows that rule 14 hides.
 - `crates/sim-edit-mode` unit tests (`cargo test -p sim-edit-mode`) — `decode/tests.rs`: names, damage,
   both anchors, settings, interface style, old and newer versions, and both character file formats.
   `state/tests.rs`: both files into both banks, deletion-to-storage mapping for all permutations of
-  equal Accounts, mixed Character rows and both rule-14 states, linear hidden-Character deletion
-  comparisons, selection bounds per profile, saved-row equality and index shifts after deletion.
+  equal Accounts, mixed Character rows and both rule-14 states, slots after account
+  changes, five rows of each type, accepted systems, selection bounds per profile, saved-row equality and index shifts after deletion.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.
@@ -263,46 +259,17 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] INFERRED until clean-room item 69: a repeated setting extends its value on Retail and Mists as on
-  PTR. Evidence: the captured Retail file has 21 settings with the chunks 10 and 1. That is 100 with
-  90^n and 931 with radix 93, and the unit frame opacity slider goes from 50 to 100.
+- [ ] The 49 characters and the value 8099 of the settings limits are not modeled; UNKNOWN on PTR.
 - [ ] Native relation between Forever `customCount` (EM2 setter/ApplyLayoutInfo guard) and
   the manager combined list (`presets + saved rows`) is UNKNOWN; the model preserves the
   base manager-list setter contract.
 - [ ] Id→name mapping for account settings is INFERRED from the shipped sequential enum.
 - [ ] Per-profile default seeds beyond 70688 are UNKNOWN; the 70688 seed applies to all six.
-- [ ] `GetLayouts` kind-2 bucket flag source is UNKNOWN (game rule 14 matches
-  `C_GameRules.IsGameRuleActive` per profile).
 - [ ] The experience-preset writer of +0x72 is not modeled, and PTR initial +0x72 is UNKNOWN.
-- [ ] The replacement for a selected Character row that rule 14 hides is UNKNOWN; the model
-  publishes the client default instead of an index with no row.
 - [ ] `OnEditModeExit` is a native save point (VERIFIED items 56e and 65); other native side effects
   are UNKNOWN.
 - [ ] Era/Anniversary/Wrath native `C_EditMode` presence is UNKNOWN; Era/Anniversary publish
   the declared 11 members, Wrath publishes none.
-- [ ] **KNOWN GAP — index growth rehashes wide survivors:** the indexed deletion rematch
-  builds `HashMap<MatchKey, VecDeque<usize>>` and inserts every distinct survivor;
-  `MatchKey::hash` hashes the full recursive Lua value. Trigger shape: on Forever with rule
-  14 off, save `[D, A, C1, …, Cn]` where C1 is a recovered hidden Character with n alternating
-  setting ids (each other C has one setting and a distinct offset); remove D, save `[A]`, and
-  notify `OnLayoutDeleted(4)`. The total input is linear in n, but C1 is hashed again at each
-  map growth, revisiting 500 setting records at n=100 and 1,200 at n=200 (excluding initial
-  insertion), while the row comparison counter stays at one. Real caches hold a handful of
-  layouts; this known cost gap is recorded and not fixed.
-- [ ] **KNOWN GAP — quadratic settings notification comparison:** `rematch_spec_bytes` finds
-  the exact canonical key, then calls `lua_table_value_eq` again. Trigger shape: keep one
-  hidden Character plus D and A, put n alternating-id settings on A as a dense array with
-  distinct numeric keys 1..n, then use getter → remove D → save → `OnLayoutDeleted(4)`.
-  `left.iter().all` restarts `right.iter().any` for each key, producing n(n+1)/2 `keys_eq`
-  calls (5,050 → 20,100 for n=100 → 200); the requested predecessor did no notification row
-  comparison. Real caches hold a handful of layouts; this known gap (new versus the
-  predecessor) is recorded and not fixed.
-- [ ] **KNOWN GAP — pre-existing `SaveLayouts` quadratic matching:** `SaveLayouts` row matching
-  keeps its scan-per-saved-row `match_spec_bytes` cost (O(existing × saved) equality checks).
-  Trigger shape: saving many rows where each saved row scans prior existing rows; this was
-  already present in the predecessor and is outside this retirement's scope. Deletion
-  rematching is indexed, and real caches hold a handful of layouts; this known gap remains
-  open.
 
 ## Out of scope
 
