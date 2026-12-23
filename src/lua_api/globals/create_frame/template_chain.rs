@@ -276,15 +276,32 @@ fn apply_runtime_template_loader_effects(
 // Chain application
 // ---------------------------------------------------------------------------
 
+/// The innermost template with a parentKey declares it under its own source.
+fn declare_template_parent_key(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+) -> LuaResult<()> {
+    let declared = chain.iter().rev().find_map(|entry| {
+        let parent_key = entry.frame.parent_key.as_deref()?;
+        Some((entry, parent_key))
+    });
+    let Some((entry, parent_key)) = declared else {
+        return Ok(());
+    };
+    with_template_source(state, entry, |state| {
+        crate::lua_api::globals::template::declare_parent_key(
+            state, parent_id, parent_key, frame_id,
+        )
+    })
+}
+
 fn apply_template_parent_links(
     state: &mut LuaState,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
-    let parent_key_entry = chain
-        .iter()
-        .rev()
-        .find(|entry| entry.frame.parent_key.is_some());
     let template_parent_array = chain
         .iter()
         .rev()
@@ -295,15 +312,7 @@ fn apply_template_parent_links(
     let Some(parent_id) = parent_id else {
         return Ok(());
     };
-    if let Some(entry) = parent_key_entry
-        && let Some(parent_key) = entry.frame.parent_key.as_deref()
-    {
-        with_template_source(state, entry, |state| {
-            crate::lua_api::globals::template::declare_parent_key(
-                state, parent_id, parent_key, frame_id,
-            )
-        })?;
-    }
+    declare_template_parent_key(state, parent_id, frame_id, chain)?;
     if let Some(parent_array) = template_parent_array {
         append_parent_array_entry(state, parent_id, parent_array, frame_id);
     }
