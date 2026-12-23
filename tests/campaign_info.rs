@@ -4,6 +4,12 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+// `Enum.CampaignState` is absent from the Classic documentation.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn campaign_metadata_and_state_are_not_inferred_from_quest_progress() {
     let env = env();

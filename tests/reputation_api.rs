@@ -393,6 +393,12 @@ fn test_classic_unwatched_faction_data_falls_back_to_first_row() {
     assert_eq!(watched_name, first_name);
 }
 
+// `Enum.ReputationSortType` is absent from the Classic documentation.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_reputation_sort_type_enum_values() {
     let env = env();
