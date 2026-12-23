@@ -233,7 +233,7 @@ fn close_trade(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `SetTradeCurrency(copper)` — set player money. Silent no-op without
 /// a trade open.
-fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
     let Some(money) = stack_u64(state, 1) else {
         return Ok(0);
     };

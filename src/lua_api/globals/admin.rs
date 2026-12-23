@@ -1344,6 +1344,8 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b
         .set_function("AddLootMoney", super::admin_encounter::add_loot_money)?
         .set_function("OpenLoot", super::admin_encounter::open_loot)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_trade::register_admin(b)?;
     register_crafting(b)
 }
 
