@@ -507,7 +507,10 @@ fn clear_equipped_bag_identity(sim: &mut SimState, slot: i32, item: &EquippedIte
     }
 }
 
-fn equipped_cursor_payload(item: EquippedItem, durability: Option<(u32, u32)>) -> BagItem {
+pub(crate) fn equipped_cursor_payload(
+    item: EquippedItem,
+    durability: Option<(u32, u32)>,
+) -> BagItem {
     BagItem {
         item_id: item.item_id,
         stack_count: 1,

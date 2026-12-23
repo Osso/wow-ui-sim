@@ -25,7 +25,10 @@
 - [ ] The commands for auto run, walk, sit and move-and-steer change the shared movement state. Not done: camera, vehicle, sheath, interact, iTunes, movie and debug commands. The default keys are those of the simulator, not of the client.
 - [ ] `SetCurrencyUnused(index, 1)` moves a currency to an "Unused" header at the end; 0 returns it. VERIFIED arguments: `Blizzard_TokenUI.xml:328-337`. INFERRED: the header and its position.
 - [ ] "Reset Tutorials" is active after a tutorial was seen (INFERRED) and clears the seen tutorials. The Battle.net language filter and the CVar `profanityFilter` have one value. `DetectWowMouse()` fires `WOW_MOUSE_NOT_FOUND`: the simulator has no gaming mouse. VERIFIED consumers: `InterfaceOptionsPanels.xml:1078,3368,3669-3677`, `UIParent.lua:1133`.
-- [ ] Not done: the shared model on this client does not move items between bags and equipment when a set is used.
+- [ ] Using a set moves items between the carried bags and the equipment slots; no item is made or lost. The old item takes the bag slot of the new item. An item in a slot that the set saves as empty goes to the first free slot of a general bag. A profession bag gets no equipment.
+- [ ] Without a free slot for each removed item, nothing moves, `UseEquipmentSet` gives nil and the error is `EQUIPMENT_MANAGER_BAGS_FULL`. The text is VERIFIED (`GlobalStrings.lua:2836`, `EquipmentManager.lua`). That the client stops the whole set is INFERRED.
+- [ ] If the player does not carry a saved item, the worn item stays, the other items move and the error is `EQUIPMENT_MANAGER_MISSING_ITEM` with the set name. The text is VERIFIED; the event `UI_ERROR_MESSAGE` is INFERRED.
+- [ ] Not done: an enchant or gems of an item that goes to a bag (`BagItem` has no field for them, as for each other equip path); the combat limit `EQUIPMENT_MANAGER_COMBAT_SWAP`; saved copies are found by item ID, not by instance.
 
 ## How we count what is left
 

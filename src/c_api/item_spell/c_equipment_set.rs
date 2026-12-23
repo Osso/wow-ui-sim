@@ -12,6 +12,7 @@
 //! even if state changes.
 
 mod retail_relocation;
+mod wrath_relocation;
 
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -140,6 +141,9 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
 
     if ACTIVE == ClientProfile::Retail {
         return retail_relocation::equip_owned_set(state, &set);
+    }
+    if ACTIVE == ClientProfile::Wrath {
+        return wrath_relocation::equip_carried_set(state, &set);
     }
     let mut sim = borrow_state_mut(state)?;
     apply_saved_slots(&mut sim, &set);

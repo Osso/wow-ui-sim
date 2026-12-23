@@ -159,6 +159,78 @@ fn equipment_manager_saves_shows_uses_and_deletes_a_set() {
         .expect("equipment manager");
 }
 
+/// Runs `body` with a set "Tank" that saves the main hand item and an empty head slot. The
+/// bags are empty, and `errors` collects the texts of the original UIErrorsFrame.
+fn use_saved_set(body: &str) {
+    scenario_env()
+        .exec(&format!(
+            r#"
+            local HEAD, MAIN, OTHER_HEAD, OTHER_MAIN, HEARTHSTONE = 1, 16, 7997, 25, 6948
+            local function worn(slot) return GetInventoryItemID("player", slot) end
+            local errors = {{}}
+            hooksecurefunc(UIErrorsFrame, "AddMessage", function(_, text) errors[#errors + 1] = text end)
+            A_Admin.ClearBags()
+            A_Admin.UnequipItem(HEAD)
+            local saved = worn(MAIN)
+            assert(saved and saved ~= OTHER_MAIN)
+            SaveEquipmentSet("Tank", 1)
+            {body}
+            "#
+        ))
+        .expect("use a saved set");
+}
+
+#[test]
+fn using_a_set_puts_the_old_items_into_the_bags() {
+    use_saved_set(
+        r#"
+        PickupInventoryItem(MAIN)
+        PickupContainerItem(0, 3)
+        assert(GetContainerItemID(0, 3) == saved and not worn(MAIN))
+        A_Admin.EquipItem(MAIN, OTHER_MAIN)
+        A_Admin.EquipItem(HEAD, OTHER_HEAD)
+
+        EquipmentManager_EquipSet("Tank")
+        assert(worn(MAIN) == saved, "the saved item is worn")
+        assert(GetContainerItemID(0, 3) == OTHER_MAIN, "the old item takes its place")
+        assert(not worn(HEAD) and GetContainerItemID(0, 1) == OTHER_HEAD, "the empty slot is empty")
+        assert(#errors == 0, errors[1])
+        "#,
+    );
+}
+
+#[test]
+fn full_bags_stop_the_whole_set_with_the_client_error() {
+    use_saved_set(
+        r#"
+        A_Admin.EquipItem(HEAD, OTHER_HEAD)
+        A_Admin.EquipItem(MAIN, OTHER_MAIN)
+        for bag = 0, NUM_BAG_SLOTS do
+            for slot = 1, GetContainerNumSlots(bag) do A_Admin.AddBagItem(bag, slot, HEARTHSTONE) end
+        end
+        A_Admin.AddBagItem(0, 3, saved)
+
+        EquipmentManager_EquipSet("Tank")
+        assert(worn(HEAD) == OTHER_HEAD and worn(MAIN) == OTHER_MAIN, "nothing moves")
+        assert(GetContainerItemID(0, 3) == saved, "the saved item stays in the bag")
+        assert(#errors == 1 and errors[1] == EQUIPMENT_MANAGER_BAGS_FULL, tostring(errors[1]))
+        assert(not UseEquipmentSet("Tank"))
+        "#,
+    );
+}
+
+#[test]
+fn a_missing_saved_item_keeps_the_worn_item() {
+    use_saved_set(
+        r#"
+        A_Admin.EquipItem(MAIN, OTHER_MAIN)
+        EquipmentManager_EquipSet("Tank")
+        assert(worn(MAIN) == OTHER_MAIN, "no item comes from nothing")
+        assert(errors[1] == EQUIPMENT_MANAGER_MISSING_ITEM:format("Tank"), tostring(errors[1]))
+        "#,
+    );
+}
+
 #[test]
 fn unused_currency_moves_to_its_own_header_and_back() {
     scenario_env()

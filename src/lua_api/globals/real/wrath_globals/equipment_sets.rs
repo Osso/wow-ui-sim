@@ -179,8 +179,8 @@ fn use_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    call_set_function(state, "UseEquipmentSet", &[Val::Num(f64::from(set.id))])?;
-    state.push(Val::Num(1.0));
+    let used = call_set_function(state, "UseEquipmentSet", &[Val::Num(f64::from(set.id))])?;
+    state.push(flag(matches!(used, Val::Bool(true))));
     Ok(1)
 }
 
