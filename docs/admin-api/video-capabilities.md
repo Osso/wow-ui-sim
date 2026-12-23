@@ -41,6 +41,15 @@ VERIFIED on Mists 5.5.4.70631 and PTR 12.1.7.70668 (clean room request 104), INF
 
 `VideoCapabilityBytes::monitors` supplies other monitors in Rust tests.
 
+## Graphics settings queries
+
+VERIFIED on Mists 5.5.4.70631 and PTR 12.1.7.70668 (clean room request 104), INFERRED on the other clients. Wrath does not publish these globals.
+
+- `IsGraphicsCVarValueSupported(cvar, value)` returns one number, an error code. INFERRED: 0 is supported and 2 is unsupported. A CVar outside the list returns 0. `VideoCapabilityBytes::graphics.supported_options` supplies the list.
+- `GetGraphicsCVarValueForQualityLevel(cvar, level[, raid])` returns one number for levels 0 to 9 and no values for other levels. An unknown CVar returns 0. INFERRED: Forever and the classic clients use the Retail steps below.
+- `GetCurrentGraphicsAPI()` returns "D3D11", "D3D12", "MTL", "MetalLegacyTombstone" or "Unknown". The simulated host has no supplied API, thus "Unknown".
+- An argument of a wrong type is an error.
+
 ## Retail graphics presets
 
 VERIFIED (R88h240, Retail 70688): `GetGraphicsCVarValueForQualityLevel(name, index[, raid])` reads a numeric component step at a zero-based index from 0 to 9, with separate normal and raid contexts. A valid index with an unknown name returns one zero; an invalid index returns no values. The getter does not apply settings.

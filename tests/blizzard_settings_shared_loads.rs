@@ -1128,12 +1128,20 @@ fn retail_graphics_options_present_host_capabilities() {
 
 #[cfg(classic_client_api)]
 #[test]
-fn classic_graphics_options_list_the_supplied_monitors() {
+fn classic_graphics_options_present_host_capabilities() {
     let env = load_settings_ui_with_preload(ScreenKind::Game, supply_monitors, |_| {});
     env.exec(GRAPHICS_OPTIONS).unwrap();
     env.exec("CheckMonitor('Secondary')").unwrap();
     env.state().borrow_mut().video_capability_bytes.monitors[1].name = "Projector".into();
-    env.exec("CheckMonitor('Projector')").unwrap();
+    env.exec("CheckMonitor('Projector'); CheckFiltering(nil)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .video_capability_bytes
+        .graphics
+        .supported_options
+        .insert("texturefilteringmode".into(), vec![0]);
+    env.exec("CheckFiltering(VRN_UNSUPPORTED)").unwrap();
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -1175,6 +1183,44 @@ fn monitor_list_starts_with_an_unnamed_copy_of_the_primary_monitor() {
         "#,
     )
     .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn graphics_queries_have_the_native_result_shape() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local supported = IsGraphicsCVarValueSupported
+        assert(select('#', supported('textureFilteringMode', 5)) == 1)
+        assert(supported('textureFilteringMode', 5) == 0 and supported('shadowrt', 1) == 2)
+        assert(supported('notAGraphicsCVar', 1) == 0, 'a CVar outside the list')
+        assert(not pcall(supported) and not pcall(supported, 'shadowrt', {}))
+
+        local preset = GetGraphicsCVarValueForQualityLevel
+        for _, level in ipairs({0, 9}) do
+            assert(select('#', preset('graphicsShadowQuality', level)) == 1)
+            assert(preset('notAGraphicsCVar', level) == 0)
+        end
+        for _, level in ipairs({-1, 10}) do
+            assert(select('#', preset('graphicsShadowQuality', level)) == 0)
+        end
+        assert(not pcall(preset) and not pcall(preset, 'graphicsShadowQuality', {}))
+
+        assert(select('#', GetCurrentGraphicsAPI()) == 1 and GetCurrentGraphicsAPI() == 'Unknown')
+        "#,
+    )
+    .unwrap();
+    #[cfg(not(feature = "client-ptr"))]
+    env.exec("assert(GetGraphicsCVarValueForQualityLevel('graphicsShadowQuality', 9) == 5)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .video_capability_bytes
+        .graphics
+        .current_api = Some("D3D12".into());
+    env.exec("assert(GetCurrentGraphicsAPI() == 'D3D12')")
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", classic_client_api))]
@@ -1228,15 +1274,15 @@ const GRAPHICS_OPTIONS: &str = r#"
         assert(rows[1].label == ('Primary [%s]'):format(VIDEO_OPTIONS_MONITOR_PRIMARY))
         assert(rows[2].label == name and rows[3] == nil)
     end
-"#;
-
-#[cfg(feature = "client-retail")]
-const RETAIL_GRAPHICS_OPTIONS: &str = r#"
     function CheckFiltering(reason)
         local rows = options('textureFilteringMode')
         assert(rows[0].disabled == nil)
         assert(rows[5].disabled == reason, tostring(rows[5].disabled))
     end
+"#;
+
+#[cfg(feature = "client-retail")]
+const RETAIL_GRAPHICS_OPTIONS: &str = r#"
     SetCVar('gxapi', 'auto')
     local rows = options('PROXY_GRAPHICS_API')
     assert(rows.auto.label == GXAPI_AUTO and rows.d3d11.label == GXAPI_D3D11)

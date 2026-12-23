@@ -27,9 +27,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-1-5")]
 mod graphics;
 #[cfg(feature = "retail-12-1-5")]
+mod graphics_retail;
 pub use graphics::GraphicsCapabilityInputs;
 
 mod monitors;
@@ -56,7 +56,6 @@ pub struct VideoCapabilityBytes {
     pub cmaa_supported: bool,
     pub cmaa2_supported: bool,
     pub monitors: Vec<GraphicsMonitor>,
-    #[cfg(feature = "retail-12-1-5")]
     pub graphics: GraphicsCapabilityInputs,
 }
 
@@ -73,7 +72,6 @@ impl Default for VideoCapabilityBytes {
             cmaa_supported: false,
             cmaa2_supported: false,
             monitors: monitors::single_monitor(),
-            #[cfg(feature = "retail-12-1-5")]
             graphics: GraphicsCapabilityInputs::default(),
         }
         // Unpublished fields are inert zero host inputs, not native evidence.
@@ -88,9 +86,10 @@ pub(crate) fn publishes_capabilities() -> bool {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Every client except Wrath reads monitors in SettingsDefinitions_Shared/Graphics.lua.
+    // Every client except Wrath has SettingsDefinitions_Shared/Graphics.lua.
     if ACTIVE != ClientProfile::Wrath {
         monitors::register(state)?;
+        graphics::register(state)?;
     }
     if !publishes_capabilities() {
         return Ok(());
@@ -102,7 +101,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     if ACTIVE.uses_retail_model() {
         #[cfg(feature = "retail-12-1-5")]
-        graphics::register(state)?;
+        graphics_retail::register(state)?;
         return Ok(());
     }
     #[cfg(modern_retail_api)]

@@ -154,6 +154,7 @@ fn first_host_video_capabilities() -> VideoCapabilityBytes {
         cmaa_supported: false,
         cmaa2_supported: false,
         monitors: Vec::new(),
+        graphics: Default::default(),
     }
 }
 
@@ -168,6 +169,7 @@ fn alternate_host_video_capabilities() -> VideoCapabilityBytes {
         cmaa_supported: false,
         cmaa2_supported: false,
         monitors: Vec::new(),
+        graphics: Default::default(),
     }
 }
 
