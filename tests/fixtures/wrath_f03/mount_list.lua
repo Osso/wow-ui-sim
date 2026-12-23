@@ -12,7 +12,7 @@ assert(PetPaperDollFrameCompanionFrame.mode == "MOUNT")
 local displayed = 0
 for index = 1, NUM_COMPANIONS_PER_PAGE do
     local button = _G["CompanionButton" .. index]
-    if button:IsEnabled() then
+    if button:IsEnabled() == 1 then
         displayed = displayed + 1
         assert(button.creatureID == GetCompanionInfo("MOUNT", index), "mount button identity")
     end

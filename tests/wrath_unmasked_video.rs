@@ -46,10 +46,10 @@ fn wrath_unmasked_original_effects_preserves_player_texture_enabled_state() {
         assert(panel:IsEventRegistered('PLAYER_ENTERING_WORLD'))
         local control = VideoOptionsEffectsPanelPlayerTexture
         control:Enable()
-        assert(control:IsEnabled())
+        assert(control:IsEnabled() == 1)
         panel:GetScript('OnEvent')(panel, 'PLAYER_ENTERING_WORLD')
         assert(IsPlayerResolutionAvailable() == true, 'approved capability must be true')
-        assert(control:IsEnabled(), 'PlayerTexture was force-disabled')
+        assert(control:IsEnabled() == 1, 'PlayerTexture was force-disabled')
         local slider = VideoOptionsEffectsPanelViewDistance
         local low, high = slider:GetMinMaxValues()
         assert(high > low)

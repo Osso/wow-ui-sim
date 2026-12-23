@@ -324,7 +324,7 @@ fn companion_cooldown_known_critter_uses_supplied_spell() {
             // Synthetic join, not native creature/spell data or an ID alias.
             sim.wrath_legacy.critter_spells.insert(species, spell);
         }
-        env.exec("PetPaperDollFrame_SetTab(2); assert(PetPaperDollFrameCompanionFrame.mode == 'CRITTER'); assert(CompanionButton1:IsEnabled())")
+        env.exec("PetPaperDollFrame_SetTab(2); assert(PetPaperDollFrameCompanionFrame.mode == 'CRITTER'); assert(CompanionButton1:IsEnabled() == 1)")
             .expect("original selected critter row");
         assert_companion_cooldown(&env, 0.0, 0.0);
         set_history(&env, vec![own_recovery(spell, 80_500, 250_250)]);

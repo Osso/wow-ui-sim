@@ -411,8 +411,8 @@ fn original_wrath_lfg_buttons_follow_raid_and_party_leader_state() {
                 r#"
             assert(LFD_IsEmpowered() == {empowered} and LFR_IsEmpowered() == {empowered})
             LFG_UpdateFindGroupButtons()
-            assert(LFDQueueFrameFindGroupButton:IsEnabled() == {empowered})
-            assert(LFRQueueFrameFindGroupButton:IsEnabled() == {empowered})
+            assert((LFDQueueFrameFindGroupButton:IsEnabled() == 1) == {empowered})
+            assert((LFRQueueFrameFindGroupButton:IsEnabled() == 1) == {empowered})
             assert(IsRaidLeader() == {raid_leader} and IsPartyLeader() == {party_leader})
         "#
             ),

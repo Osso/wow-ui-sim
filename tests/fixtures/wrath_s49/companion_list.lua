@@ -8,7 +8,7 @@ function S49_AssertCompanionRows(expected)
         local button = _G["CompanionButton" .. index]
         -- Cache-consumer fact A5:33 (cache Lua:385-394): reject nil/no-op info
         -- at the ORIGINAL real button before probing primitive tuple contracts.
-        assert(button:IsEnabled(), "S49 real populated button enabled")
+        assert(button:IsEnabled() == 1, "S49 real populated button enabled")
         assert(button.spellID == row[1], "S49 independent original button spell")
         -- Native-fact A5:13-21: five slots, including nil slots, and positional types.
         assert(select("#", GetCompanionInfo("MOUNT", index)) == 5, "S49 tuple arity")
@@ -29,7 +29,7 @@ function S49_AssertCompanionRows(expected)
     for index = #expected + 1, NUM_COMPANIONS_PER_PAGE do
         local button = _G["CompanionButton" .. index]
         -- Cache-consumer fact A5:33 (cache Lua:385-394): absent row clears/disables.
-        assert(not button:IsEnabled(), "S49 unused button disabled")
+        assert(button:IsEnabled() == 0, "S49 unused button disabled")
         assert(button.creatureID == nil and button.spellID == nil, "S49 unused button cleared")
     end
     -- Single-category setup: no pet UI or eligible critters are supplied.

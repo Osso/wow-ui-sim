@@ -24,7 +24,7 @@ fn setup() -> WowLuaEnv {
             local color = editable and 1 or 0.65
             assert(math.abs(r-color) < 0.00001 and math.abs(g-color) < 0.00001
                 and math.abs(b-color) < 0.00001, "native text color")
-            assert(not not GuildInfoSaveButton:IsEnabled() == editable, "native save permission")
+            assert((GuildInfoSaveButton:IsEnabled() == 1) == editable, "native save permission")
             assert(not not GuildInfoEditBox:IsMouseEnabled() == editable, "native mouse permission")
         end
         "#,

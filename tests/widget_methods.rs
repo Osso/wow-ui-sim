@@ -219,6 +219,14 @@ fn test_editbox_set_get_number() {
     assert!((num - 42.5).abs() < 0.01);
 }
 
+/// Build 12340 delivers text changes in the update pass; other profiles deliver
+/// them when the outermost Lua call returns.
+fn deliver_text_changes(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wrath") {
+        env.fire_on_update(0.016).unwrap();
+    }
+}
+
 #[test]
 fn editbox_set_text_and_number_dispatch_after_host_return() {
     let env = WowLuaEnv::new().unwrap();
@@ -240,6 +248,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
+    deliver_text_changes(&env);
     let after_set_text: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[1]")
         .unwrap();
@@ -254,6 +263,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
+    deliver_text_changes(&env);
     let after_set_number: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[2]")
         .unwrap();
@@ -267,6 +277,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
+    deliver_text_changes(&env);
     let after_unchanged_number: f64 = env.eval("return #EditBoxChangeProbe.changes").unwrap();
     assert_eq!(after_unchanged_number, 2.0);
 
@@ -279,6 +290,7 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
         "#,
     )
     .unwrap();
+    deliver_text_changes(&env);
     let after_formatted_text: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[3]")
         .unwrap();

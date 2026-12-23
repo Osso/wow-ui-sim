@@ -14,6 +14,15 @@ use crate::render::editbox_layout::{
 use crate::render::font::WowFontSystem;
 use crate::widget::editbox::EditBoxLayoutInput;
 
+/// Build 12340 sends `OnTextChanged` only from the dirty pass that has just sent
+/// `OnCursorChanged` (`docs/wowdecomp-audit/cataclysm-15595.md`, C10). Its
+/// `ScrollingEdit_OnTextChanged` reads the cursor fields at once, so the
+/// text-only drain must not run there.
+const DRAINS_TEXT_AT_HOST_BOUNDARY: bool = !matches!(
+    crate::client_profile::ACTIVE,
+    crate::client_profile::ClientProfile::Wrath
+);
+
 type CursorGeometry = (f32, f32, f32, f32);
 type FontSystem = Rc<RefCell<WowFontSystem>>;
 
@@ -65,7 +74,7 @@ fn flush_state_at_host_boundary_with_mode(
     state: &mut LuaState,
     defer_user_input: bool,
 ) -> crate::Result<()> {
-    if state.call_depth != 0 {
+    if !DRAINS_TEXT_AT_HOST_BOUNDARY || state.call_depth != 0 {
         return Ok(());
     }
     let sim = state

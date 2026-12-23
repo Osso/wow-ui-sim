@@ -101,6 +101,12 @@ fn serialize_enchant(state: &mut LuaState, enchant: &WeaponEnchant) -> Val {
     entry
 }
 
+/// Numbers after each `has enchant` flag. Wrath reads expiration and charges
+/// only (BuffFrame.lua:400), so its off-hand flag is the fourth value; the later
+/// clients add the enchant ID and read the flag as the fifth value
+/// (SecureGroupHeaders.lua:686).
+const LEGACY_VALUES_PER_SLOT: usize = if cfg!(feature = "client-wrath") { 2 } else { 3 };
+
 fn legacy_info(state: &mut LuaState) -> LuaResult<u32> {
     let enchants = borrow_state(state)?.weapon_enchants.clone();
     // The legacy contract exposes main-hand and off-hand only, never ranged.
@@ -109,15 +115,16 @@ fn legacy_info(state: &mut LuaState) -> LuaResult<u32> {
             .iter()
             .find(|enchant| enchant.enchant_type == TEMPORARY_ENCHANT_TYPE);
         state.push(Val::Bool(temporary.is_some()));
-        for value in temporary.map_or([0.0; 3], |enchant| {
+        let values = temporary.map_or([0.0; 3], |enchant| {
             [
                 enchant.time_left,
                 enchant.charges as f64,
                 enchant.enchant_id as f64,
             ]
-        }) {
-            state.push(Val::Num(value));
+        });
+        for value in &values[..LEGACY_VALUES_PER_SLOT] {
+            state.push(Val::Num(*value));
         }
     }
-    Ok(8)
+    Ok(2 * (1 + LEGACY_VALUES_PER_SLOT as u32))
 }

@@ -442,7 +442,9 @@ fn test_create_frame_from_xml_inline_parent_field_local_click_if_enabled_runs() 
     )
     .unwrap();
     let calls: i32 = env.eval("return XmlInlineCreateButtonRoot.calls").unwrap();
-    assert_eq!(calls, 1);
+    // Build 12340 returns 0 for a disabled button, and Lua treats 0 as true.
+    let expected = if cfg!(feature = "client-wrath") { 2 } else { 1 };
+    assert_eq!(calls, expected);
 }
 
 #[test]
