@@ -117,33 +117,3 @@ if CooldownManagerLayout_SetHiddenGroupBuffs == nil then
 end
 
 C_CVar = C_CVar or {}
-C_UnitAuras = C_UnitAuras or {}
-local unitAurasRegistry = debug.getregistry()
-local groupBuffVisualAlertsKey = "__wow_C_UnitAuras_groupBuffVisualAlerts"
-local hiddenGroupBuffsKey = "__wow_C_UnitAuras_hiddenGroupBuffs"
-if type(unitAurasRegistry[groupBuffVisualAlertsKey]) ~= "table" then
-  unitAurasRegistry[groupBuffVisualAlertsKey] = {}
-end
-if rawget(C_UnitAuras, "GetGroupBuffVisualAlerts") == nil then
-  function C_UnitAuras.GetGroupBuffVisualAlerts()
-    return unitAurasRegistry[groupBuffVisualAlertsKey]
-  end
-end
-if rawget(C_UnitAuras, "SetGroupBuffVisualAlerts") == nil then
-  function C_UnitAuras.SetGroupBuffVisualAlerts(alerts)
-    unitAurasRegistry[groupBuffVisualAlertsKey] = type(alerts) == "table" and alerts or {}
-  end
-end
-if type(unitAurasRegistry[hiddenGroupBuffsKey]) ~= "table" then
-  unitAurasRegistry[hiddenGroupBuffsKey] = {}
-end
-if rawget(C_UnitAuras, "GetHiddenGroupBuffs") == nil then
-  function C_UnitAuras.GetHiddenGroupBuffs()
-    return unitAurasRegistry[hiddenGroupBuffsKey]
-  end
-end
-if rawget(C_UnitAuras, "SetHiddenGroupBuffs") == nil then
-  function C_UnitAuras.SetHiddenGroupBuffs(hiddenBuffs)
-    unitAurasRegistry[hiddenGroupBuffsKey] = type(hiddenBuffs) == "table" and hiddenBuffs or {}
-  end
-end
