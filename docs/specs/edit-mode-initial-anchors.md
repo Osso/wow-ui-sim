@@ -9,12 +9,12 @@ The vendor manager applies the active Edit Mode layout on `EDIT_MODE_LAYOUTS_UPD
 - [ ] An earlier MicroMenu callback reads a QueueStatus button that has an initial anchor, and the saved QueueStatus anchor stays.
 - [ ] A status tracking bar with a saved place stays shown there. The layout record has no `hidden` field for any system (VERIFIED native on Retail, Forever and Mists).
 - [ ] A change made in Edit Mode is live after save, exit and restart.
-- [ ] Mists: no simulator step changes the stance bar; the vendor code gives padding 2 in the login order.
+- [ ] Mists, Era, Anniversary: after login the stance bar has the padding of the default layout (width 104 with three forms) and its flyout opens upwards.
 
 ## How it works
 
 - `src/startup.rs` sends the event; `src/lua_api/workarounds_editmode.rs` runs the vendor anchor broadcast again after a screen size change.
-- Mists login order (VERIFIED native): `EDIT_MODE_LAYOUTS_UPDATED`, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD`. INFERRED: `UPDATE_SHAPESHIFT_FORMS` comes later, when the forms changed. In this order the vendor code leaves the stance bar padding at 2.
+- Mists login order (VERIFIED native): `EDIT_MODE_LAYOUTS_UPDATED`, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD`. INFERRED: on Mists, Era and Anniversary `UPDATE_SHAPESHIFT_FORMS` comes before the layouts, because the vendor `StanceBar` needs `numForms` at that event (`StanceBarOverrides.lua:14`). Retail, PTR and Forever do not read it there, and Wrath sends no layouts; the simulator sends no forms event at their startup.
 - [Edit Mode investigation](../wiki/investigations/editmode-layout.md), [layout system](../layout-system.md).
 
 ## Tests asserting this spec

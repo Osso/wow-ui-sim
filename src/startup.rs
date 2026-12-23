@@ -394,6 +394,7 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     // this is the second, after variables load and the UI scale applies.
     fire("DISPLAY_SIZE_CHANGED");
     fire("UI_SCALE_CHANGED");
+    send_shapeshift_forms(env);
     enter_world_with_edit_mode_layouts(env);
 
     // In WoW, IsLoggedIn() returns true once the player is logged in.
@@ -403,6 +404,21 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     }
 
     fire("PLAYER_LOGIN");
+}
+
+/// INFERRED: the client sends the form list before the Edit Mode layouts. The vendor
+/// `StanceBar` reads `numForms` at that event (`StanceBarOverrides.lua:14`, Mists, Era
+/// and Anniversary only). Without it Mists stops there on a nil compare and keeps the
+/// first padding; all three leave the flyout direction at `DOWN`.
+fn send_shapeshift_forms(env: &WowLuaEnv) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    if matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        fire_simple_event(env, "UPDATE_SHAPESHIFT_FORMS");
+    }
 }
 
 fn fire_loaded_events(env: &WowLuaEnv) {
