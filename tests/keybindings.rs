@@ -27,7 +27,12 @@ fn default_store_reports_empty_lookups() {
     assert_eq!(k1, None);
     assert_eq!(k2, None);
     assert_eq!(action, "");
-    assert!(num > 0, "binding registry should expose default actions");
+    if cfg!(feature = "client-wrath") {
+        // `FrameXML/Bindings.xml` supplies the Wrath actions; this environment has no UI.
+        assert_eq!(num, 0);
+    } else {
+        assert!(num > 0, "binding registry should expose default actions");
+    }
 }
 
 #[test]

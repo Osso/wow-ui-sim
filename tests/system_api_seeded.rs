@@ -500,6 +500,8 @@ fn test_macro_icon_apis_populate_icon_tables() {
 // PlayerLocation
 // ============================================================================
 
+/// Wrath has no `C_AccountInfo`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_player_location_guid_uses_guid_validity_and_clear_invalidates() {
     let env = env();
