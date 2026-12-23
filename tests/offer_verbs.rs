@@ -81,7 +81,8 @@ fn retrieve_corpse_revives_player_and_fires_events() {
     assert_eq!(st.player.health, st.player.health_max);
     drop(st);
     assert_eq!(event_log::count_after_pass(&env, "PLAYER_ALIVE"), 1);
-    assert_eq!(event_log::count_after_pass(&env, "CORPSE_IN_RANGE"), 1);
+    assert_eq!(event_log::count_after_pass(&env, "CORPSE_OUT_OF_RANGE"), 1);
+    assert_eq!(event_log::count_after_pass(&env, "CORPSE_IN_RANGE"), 0);
 }
 
 #[test]
