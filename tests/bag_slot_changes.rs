@@ -196,3 +196,34 @@ fn a_bank_bag_taken_off_leaves_an_empty_slot() {
     )
     .unwrap();
 }
+
+/// 176398 is a reagent bag, the pouch an ordinary bag.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_reagent_bag_slot_takes_only_a_reagent_bag() {
+    let env = env_with_pouch();
+    env.state()
+        .borrow_mut()
+        .bag_items
+        .insert((0, 2), stack(176398));
+    env.exec(
+        r#"
+        local reagentSlot = C_Container.ContainerIDToInventoryID(5)
+        assert(first == 31 and reagentSlot == 35)
+        C_Container.PickupContainerItem(0, 1)
+        PutItemInBag(reagentSlot)
+        assert(CursorHasItem() and C_Container.GetContainerNumSlots(5) == 0)
+        ClearCursor()
+        C_Container.PickupContainerItem(0, 2)
+        PutItemInBag(first)
+        assert(CursorHasItem(), "a reagent bag does not fit an ordinary slot")
+        PutItemInBag(reagentSlot)
+        assert(not CursorHasItem() and C_Container.GetContainerNumSlots(5) > 0)
+        "#,
+    )
+    .unwrap();
+}

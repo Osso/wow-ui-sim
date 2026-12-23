@@ -109,16 +109,10 @@ fn test_get_inventory_slot_info_bag_slots() {
 }
 
 fn expected_first_bag_slot() -> i32 {
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )) {
-        29
-    } else if cfg!(feature = "client-wrath") {
+    // Vendor `CONTAINER_BAG_OFFSET` + 1: 19 on Wrath, 30 on the other clients.
+    if cfg!(feature = "client-wrath") {
         20
     } else {
-        // FrameXML `CONTAINER_BAG_OFFSET = 30`; clean-room VERIFIED on Mists.
         31
     }
 }

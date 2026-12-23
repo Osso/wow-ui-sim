@@ -3,6 +3,7 @@
 //! contents stay in `SimState::bag_items` and `SimState::bag_info`.
 
 use crate::c_api::container_inventory::read_cursor_bag_item;
+use crate::c_api::item_spell::cursor_slot_compatibility::bag_fits_container;
 use crate::c_api::item_upgrade_eligibility::discard_cursor;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items;
@@ -244,10 +245,10 @@ pub(crate) fn put_in_bag_slot(state: &mut LuaState, inventory_slot: i32) -> LuaR
     if unbought {
         return Ok(true);
     }
-    if is_bag(held.item_id) {
-        equip_held_bag(state, bag, inventory_slot, held)?;
-    } else {
+    if !is_bag(held.item_id) {
         store_held_item(state, bag, held)?;
+    } else if bag_fits_container(held.item_id, bag) {
+        equip_held_bag(state, bag, inventory_slot, held)?;
     }
     Ok(true)
 }

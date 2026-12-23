@@ -208,13 +208,22 @@ fn has_child_in_slot(sim: &SimState, item_id: u32, native_slot: u32) -> bool {
         .is_some_and(|rows| rows.iter().any(|row| names_slot(row.slot_index)))
 }
 
+fn is_reagent_bag(item: &ItemSpecInput) -> bool {
+    item.inventory_type == BAG_TYPE && item.subclass == REAGENT_BAG_SUBCLASS
+}
+
+/// A reagent bag and the reagent bag slot take only each other.
+pub(crate) fn bag_fits_container(item_id: u32, bag: i32) -> bool {
+    let reagent_bag = item_spec_input(item_id).is_some_and(|item| is_reagent_bag(&item));
+    reagent_bag == sim_inventory::is_reagent_bag_id(bag)
+}
+
 fn matches_inventory_type(item: &ItemSpecInput, native_slot: u32, marker: bool) -> bool {
     if native_slot >= FIRST_UNMASKED_SLOT {
         return true;
     }
-    let is_reagent_bag = item.inventory_type == BAG_TYPE && item.subclass == REAGENT_BAG_SUBCLASS;
-    if native_slot == REAGENT_BAG_SLOT || is_reagent_bag {
-        return native_slot == REAGENT_BAG_SLOT && is_reagent_bag;
+    if native_slot == REAGENT_BAG_SLOT || is_reagent_bag(item) {
+        return native_slot == REAGENT_BAG_SLOT && is_reagent_bag(item);
     }
     let two_hand_offhand = item.inventory_type == TWO_HAND_TYPE && native_slot == OFFHAND_SLOT;
     if two_hand_offhand && !allows_two_hand_offhand(item, marker) {

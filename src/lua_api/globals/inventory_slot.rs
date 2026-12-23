@@ -51,8 +51,10 @@ const INVENTORY_SLOTS: &[(&'static str, i32, i32)] = &[
     ("prof1gear1slot", 25, EMPTY_PROFESSION_SLOT_ICON),
     ("cookingtoolslot", 26, EMPTY_PROFESSION_SLOT_ICON),
     ("cookinggear0slot", 27, EMPTY_PROFESSION_SLOT_ICON),
+    ("fishingtoolslot", 28, EMPTY_PROFESSION_SLOT_ICON),
+    ("fishinggear0slot", 29, EMPTY_PROFESSION_SLOT_ICON),
     (
-        "fishingtoolslot",
+        "fishinggear1slot",
         LAST_PROFESSION_SLOT_ID,
         EMPTY_PROFESSION_SLOT_ICON,
     ),
