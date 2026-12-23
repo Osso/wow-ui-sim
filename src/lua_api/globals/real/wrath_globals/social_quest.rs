@@ -4,6 +4,8 @@ use super::quest_actions as actions;
 use super::quest_log as log;
 use super::quest_rewards as rewards;
 use super::quest_timers as timers;
+use super::social;
+use super::social_guild as guild;
 use super::unit_menu as menu;
 use super::{Aliases, Functions};
 
