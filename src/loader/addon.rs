@@ -1420,7 +1420,7 @@ fn load_addon_lua_file(
     declared_rel: &std::path::Path,
     pass: EnvironmentPass,
 ) {
-    let chunk_name = super::lua_file::addon_chunk_name(ctx, &declared_rel.to_string_lossy());
+    let chunk_name = sim_addon_source::addon_chunk_name(ctx.name, &declared_rel.to_string_lossy());
     let load = if pass == EnvironmentPass::SecureReplay {
         super::lua_file::load_secure_replay_lua_file_named
     } else {
@@ -1509,7 +1509,7 @@ fn load_addon_xml_file(
     declared_rel: &std::path::Path,
 ) {
     let restore_add_to_secure_env = enable_secure_xml_frame_exports(env, ctx);
-    let declared = super::lua_file::xml_file_chunk_name(ctx, &declared_rel.to_string_lossy());
+    let declared = sim_addon_source::xml_file_chunk_name(ctx.name, &declared_rel.to_string_lossy());
     let load_result = super::xml_file::load_xml_file_declared(
         env,
         file,

@@ -94,7 +94,7 @@ No changes made at these sites.
 | `c_api/private_aura_anchors.rs:109` `dispatch` | Payload explicitly pushed throughout callback. |
 | `lua_api/globals/real/event_callbacks.rs:174` `dispatch_event_callbacks` | Payload and both immutable snapshots already rooted. |
 | `lua_api/string_format.rs:93` `wow_string_format` | Original inputs on incoming stack; new format passed directly as rooted call argument. |
-| `loader/addon_modules.rs:97` `finish_file` | Return value explicitly rooted before registry publication. |
+| `lua_api/addon_modules.rs:79` `finish_file` | Return value explicitly rooted before registry publication. |
 | `lua_api/globals/create_frame/template_chain/assignment_builders.rs:60` `build_assignment_handler` | Builder runs after function/literal arguments are on VM stack; no intermediate Lua call. |
 | `lua_api/frame/methods/widgets/message_frame/transform.rs:45` `transform_messages` | Native snapshots; fresh args rooted by call helper; results decoded before next callback. |
 | `lua_api/frame/methods/widgets/texture/rotation_mask.rs:125` `set_visuals` | Override receives incoming stack args; native DTO branch invokes no Lua callback. |

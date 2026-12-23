@@ -20,7 +20,7 @@ use super::file_diagnostics::{
     is_recorded_xml_failure, record_file_diagnostic, uses_wrath_file_diagnostics,
 };
 use super::helpers::resolve_xml_path_with_virtual;
-use super::lua_file::{addon_virtual_path, load_lua_file_named, xml_file_chunk_name};
+use super::lua_file::load_lua_file_named;
 use super::xml_frame::create_frame_from_xml;
 
 /// Load an XML file, processing its elements.
@@ -33,7 +33,8 @@ pub fn load_xml_file(
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
     let relative = path.strip_prefix(ctx.addon_root).unwrap_or(path);
-    let declared_path = xml_file_chunk_name(ctx, &relative.to_string_lossy());
+    let declared_path =
+        sim_addon_source::xml_file_chunk_name(ctx.name, &relative.to_string_lossy());
     load_xml_file_declared(env, path, &declared_path, ctx, timing, warnings)
 }
 
@@ -50,7 +51,7 @@ pub(crate) fn load_xml_file_declared(
     let (xml_source, mut ui) = parse_xml_with_diagnostics(env, path, ctx, warnings)?;
     timing.xml_parse_time += xml_start.elapsed();
     let xml_dir = path.parent().unwrap_or(Path::new("."));
-    let xml_name = addon_virtual_path(path, ctx)
+    let xml_name = sim_addon_source::addon_virtual_path(path, ctx.addon_root, ctx.name)
         .unwrap_or_else(|| path.display().to_string().replace('\\', "/"));
     let raw_tags = annotate_xml_diagnostics(env, &xml_source, &xml_name, &mut ui.elements);
     load_xml_elements(

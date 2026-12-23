@@ -46,7 +46,7 @@ PTR's pinned 12.1.7.70493 `Blizzard_GamepadSmartNavigation.toc:6` loads `Utility
 - [x] Publish `import` in both PTR and Forever environments; preserve their existing `require` surfaces (completed-module lookup on Forever, restricted insecure lookup on PTR).
 - [ ] Keep `import` absent and preserve `require` on the five unsupported profiles. The gate and tests exist, but their runtime absence selectors were not executed in this cycle.
 
-Path/dependency requirements have sixteen pure resolver tests; registry/value/provenance requirements have fourteen actual-rilua unit tests. Fourteen current grouped integration tests exercise the real TOC/XML loader, delayed/coroutine imports, dynamic chunks, secure environments, addon varargs and existing peer-file taint behavior. Current original-consumer execution and seven-profile compilation are recorded in the [PTR checkpoint](../wiki/systems/addon-module-imports.md#ptr-original-consumers--2026-10-25); unsupported-profile runtime isolation remains unverified.
+Pure resolver tests cover path/dependency requirements; actual-rilua unit tests cover registry/value/provenance requirements. Grouped integration tests exercise the real TOC/XML loader, delayed/coroutine imports, dynamic chunks, secure environments, addon varargs and existing peer-file taint behavior. Current original-consumer execution and seven-profile compilation are recorded in the [PTR checkpoint](../wiki/systems/addon-module-imports.md#ptr-original-consumers--2026-10-25); unsupported-profile runtime isolation remains unverified.
 
 ## How it works
 
@@ -56,11 +56,10 @@ Path/dependency requirements have sixteen pure resolver tests; registry/value/pr
 
 ## Implementation inventory
 
-- `src/loader/module_import.rs` — pure logical path and direct-dependency resolver.
-- `src/loader/addon_modules.rs` — completed-value registry, prototype-identity caller provenance, and direct Rust Forever `require` and PTR/Forever `import` installation seam.
+- `crates/sim-addon-source/src/` — file identity, logical path and direct-dependency resolver, load attempts and prototype-identity caller provenance.
+- `src/lua_api/addon_modules.rs` — completed values, GC roots, and direct Rust Forever `require` and PTR/Forever `import` installation seam; ACTIVE gates publication and completion tracking.
 - `src/lua_api/env.rs` — per-VM module metadata; module values and source closures are rooted in the Lua registry.
-- `src/lua_api/mod.rs` — internal VM context re-export used by the shared registry on every profile; it does not publish Lua globals.
-- `src/loader/mod.rs` — declares the shared resolver and runtime modules; ACTIVE gates publication and completion tracking.
+- `src/lua_api/mod.rs` — declares `addon_modules`; internal VM context re-export used by `addon_modules` on every profile; it does not publish Lua globals.
 - `src/loader/lua_file.rs` — registers compiled-file provenance and publishes the existing execution helper's first return only after success.
 - `src/loader/addon.rs` — loads files from the selected TOC source rather than substituting a same-named repository-local file.
 - `src/lua_api/env_init/mod.rs` — installs PTR/Forever imports before secure-environment copying and preserves non-Forever `require` sandbox behavior.
@@ -68,11 +67,11 @@ Path/dependency requirements have sixteen pure resolver tests; registry/value/pr
 
 ## Tests asserting this spec
 
-- `src/loader/module_import.rs` — sixteen unit tests for absolute/relative resolution, addon boundary rejection, direct dependency authorization, dynamic absolute exemption, malformed requests, and exact errors.
-- `src/loader/addon_modules.rs` — fourteen actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
+- `crates/sim-addon-source` (`cargo test -p sim-addon-source`) — file identity, superseded attempts, caller provenance and location, plus resolver tests for absolute/relative resolution, addon boundary rejection, direct dependency authorization, dynamic absolute exemption, malformed requests, and exact errors.
+- `src/lua_api/addon_modules.rs` — actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
 
 - `tests/ptr_module_import.rs` — original selected SmartNavigation/Debug closure, original Utility identity/GC and real button-group changes, missing absolute lookup, and on-disk non-TOC rejection followed by completed-file success in a fresh environment. Each selector rejects constant/no-op import producers independently.
-- `tests/addon_require.rs` — fourteen current Forever loader-boundary tests, including TOC dependencies, XML files, values, failed/self/forward imports and caller provenance.
+- `tests/addon_require.rs` — current Forever loader-boundary tests, including TOC dependencies, XML files, values, failed/self/forward imports and caller provenance.
 - `tests/forever_bug_capture.rs` — absolute local TOC loading followed by real error-capture consumers; requires the local BugGrabber/BugSack sources.
 - `tests/sandbox_dangerous_globals.rs` — profile-specific global/secure-environment exposure and absence of host package loading.
 - `tests/wowforever_profile.rs` — distinct profile identity, client paths, TOC routing and build information.

@@ -1,40 +1,17 @@
-//! Already-loaded addon module registry shared by PTR and Forever.
+//! Already-loaded addon modules shared by PTR and Forever: Lua values, GC roots
+//! and the native `import` function. `sim_addon_source` holds the metadata.
 
-use std::collections::{HashMap, HashSet};
-use std::path::{Component, Path};
+use std::path::Path;
 
 use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
 use crate::lua_bridge::stack_val;
-use rilua::vm::proto::Proto;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
-
-use super::module_import::{ImportError, ModuleIdentity, resolve_import};
+use sim_addon_source::{ImportError, ModuleIdentity, ModuleRegistry, ModuleToken};
 
 const VALUES: &str = "__wow_addon_module_values";
 const PROTOTYPE_ROOTS: &str = "__wow_addon_module_functions";
-
-#[derive(Clone)]
-struct FileOrigin {
-    identity: ModuleIdentity,
-    direct_deps: Vec<String>,
-}
-
-/// Metadata only: Lua values and prototype-owning closures live in GC roots.
-#[derive(Clone, Default)]
-pub(crate) struct ModuleRegistry {
-    origins: HashMap<usize, FileOrigin>,
-    completed: HashSet<String>,
-    loading: HashMap<String, u64>,
-    next_generation: u64,
-}
-
-/// Identifies one load attempt; a later begin supersedes an earlier attempt.
-pub(crate) struct ModuleToken {
-    key: String,
-    generation: u64,
-}
 
 /// One profile decision for publication and TOC/XML completion tracking.
 pub(crate) const fn enabled() -> bool {
@@ -77,8 +54,8 @@ pub(crate) fn begin_file(
     relative_path: &Path,
     direct_deps: &[String],
 ) -> LuaResult<ModuleToken> {
-    let identity = file_identity(addon, relative_path)?;
-    let key = module_key(&identity);
+    let identity = ModuleIdentity::from_file(addon, relative_path)
+        .map_err(|error| runtime_error(error.to_string()))?;
     let proto = state
         .gc
         .closures
@@ -86,29 +63,16 @@ pub(crate) fn begin_file(
         .and_then(|closure| closure.as_lua())
         .map(|closure| closure.proto.clone())
         .ok_or_else(|| runtime_error("addon module must be a Lua function"))?;
-    let registry = module_registry_mut(state)?;
-    registry.next_generation += 1;
-    let generation = registry.next_generation;
-    let origin = FileOrigin {
-        identity,
-        direct_deps: direct_deps.to_vec(),
-    };
-    register_prototypes(&proto, &origin, &mut registry.origins);
-    registry.completed.remove(&key);
-    registry.loading.insert(key.clone(), generation);
+    let token = module_registry_mut(state)?.begin(identity, &proto, direct_deps);
 
     // Root the top closure, not merely its Rust prototype pointer: GC must trace
     // constants in it and its nested prototypes, including after failed loads.
     let roots = registry_get(state, PROTOTYPE_ROOTS);
-    table_set(
-        state,
-        roots,
-        &generation.to_string(),
-        Val::Function(function.gc_ref()),
-    );
+    let root_key = token.generation().to_string();
+    table_set(state, roots, &root_key, Val::Function(function.gc_ref()));
     let values = registry_get(state, VALUES);
-    table_set(state, values, &key, Val::Nil);
-    Ok(ModuleToken { key, generation })
+    table_set(state, values, token.key(), Val::Nil);
+    Ok(token)
 }
 
 /// Publish one original return value; nil membership is held separately.
@@ -117,28 +81,22 @@ pub(crate) fn finish_file(
     token: ModuleToken,
     first_return: Val,
 ) -> LuaResult<()> {
-    let registry = module_registry_mut(state)?;
-    if registry.loading.get(&token.key) != Some(&token.generation) {
+    if !module_registry_mut(state)?.finish(&token) {
         return Ok(());
     }
-    registry.loading.remove(&token.key);
-    registry.completed.insert(token.key.clone());
     // The loader has already popped the return tuple. Root its original value
     // before registry-key interning or any other Lua allocation.
     let saved_top = state.top;
     state.push(first_return);
     let values = registry_get(state, VALUES);
-    table_set(state, values, &token.key, first_return);
+    table_set(state, values, token.key(), first_return);
     state.top = saved_top;
     Ok(())
 }
 
 /// Failed files stay unavailable. Escaped closures keep their file provenance.
 pub(crate) fn abort_file(state: &mut LuaState, token: ModuleToken) -> LuaResult<()> {
-    let registry = module_registry_mut(state)?;
-    if registry.loading.get(&token.key) == Some(&token.generation) {
-        registry.loading.remove(&token.key);
-    }
+    module_registry_mut(state)?.abort(&token);
     Ok(())
 }
 
@@ -156,125 +114,6 @@ fn module_registry_mut(state: &mut LuaState) -> LuaResult<&mut ModuleRegistry> {
         .ok_or_else(|| runtime_error("addon module registry not initialized"))
 }
 
-fn file_identity(addon: &str, relative_path: &Path) -> LuaResult<ModuleIdentity> {
-    // TOCs may explicitly include a sibling addon's Lua files. Normalize their
-    // source identity from the AddOns root; logical imports keep their separate
-    // same-addon/direct-dependency checks in resolve_import.
-    let mut path = vec![addon.to_owned()];
-    for component in relative_path.components() {
-        match component {
-            Component::Normal(value) => {
-                let value = value.to_str().ok_or_else(no_module)?;
-                path.push(value.to_owned());
-            }
-            Component::CurDir => {}
-            Component::ParentDir => {
-                path.pop().ok_or_else(no_module)?;
-            }
-            _ => return Err(no_module()),
-        }
-    }
-    if path.len() < 2 {
-        return Err(no_module());
-    }
-    let source_addon = path.remove(0);
-    let filename = path.last_mut().ok_or_else(no_module)?;
-    let file = Path::new(filename);
-    if !file
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("lua"))
-    {
-        return Err(no_module());
-    }
-    *filename = file
-        .file_stem()
-        .and_then(|stem| stem.to_str())
-        .ok_or_else(no_module)?
-        .to_owned();
-    Ok(ModuleIdentity {
-        addon: source_addon,
-        path,
-    })
-}
-
-fn module_key(identity: &ModuleIdentity) -> String {
-    let mut key = identity.addon.clone();
-    for component in &identity.path {
-        key.push('\0');
-        key.push_str(component);
-    }
-    key.make_ascii_lowercase();
-    key
-}
-
-fn register_prototypes(
-    proto: &Proto,
-    origin: &FileOrigin,
-    origins: &mut HashMap<usize, FileOrigin>,
-) {
-    origins.insert(proto as *const Proto as usize, origin.clone());
-    for nested in &proto.protos {
-        register_prototypes(nested, origin, origins);
-    }
-}
-
-fn immediate_caller_frame(state: &LuaState) -> Option<&rilua::vm::callinfo::CallInfo> {
-    let below_index = state.ci.checked_sub(1)?;
-    state
-        .call_stack
-        .get(below_index)
-        .filter(|frame| frame.is_lua)
-}
-
-fn caller_origin<'a>(state: &LuaState, registry: &'a ModuleRegistry) -> Option<&'a FileOrigin> {
-    // Match the client: only a direct Lua caller names a module file. A C
-    // caller (for example pcall(import, name)) has no module origin, and an
-    // unregistered dynamic chunk must not inherit an older file's identity.
-    let frame = immediate_caller_frame(state)?;
-    let Val::Function(function) = state.stack_get(frame.func) else {
-        return None;
-    };
-    let closure = state.gc.closures.get(function)?.as_lua()?;
-    let identity = closure.proto.as_ref() as *const Proto as usize;
-    registry.origins.get(&identity)
-}
-
-fn immediate_caller_location(state: &LuaState) -> String {
-    let Some(frame) = immediate_caller_frame(state) else {
-        return String::new();
-    };
-    let Val::Function(function) = state.stack_get(frame.func) else {
-        return String::new();
-    };
-    let Some(closure) = state
-        .gc
-        .closures
-        .get(function)
-        .and_then(|closure| closure.as_lua())
-    else {
-        return String::new();
-    };
-    let proto = &closure.proto;
-    let pc = frame.saved_pc;
-    let Some(line) = proto
-        .line_info
-        .get(pc.saturating_sub(1))
-        .or_else(|| proto.line_info.first())
-    else {
-        return String::new();
-    };
-    let source = rilua::error::chunkid(&proto.source);
-    format!("{source}:{line}: ")
-}
-
-fn import_error(state: &LuaState, error: impl ToString) -> rilua::LuaError {
-    runtime_error(format!(
-        "{}{}",
-        immediate_caller_location(state),
-        error.to_string()
-    ))
-}
-
 fn no_module() -> rilua::LuaError {
     runtime_error(ImportError::NoModule.to_string())
 }
@@ -289,16 +128,7 @@ fn require_module(state: &mut LuaState) -> LuaResult<u32> {
         .get(name)
         .and_then(|name| std::str::from_utf8(name.data()).ok())
         .ok_or_else(no_module)?;
-    let registry = module_registry(state)?;
-    let origin = caller_origin(state, registry);
-    let caller = origin.map(|origin| &origin.identity);
-    let dependencies = origin.map_or(&[][..], |origin| origin.direct_deps.as_slice());
-    let identity = resolve_import(request, caller, dependencies)
-        .map_err(|error| import_error(state, error))?;
-    let key = module_key(&identity);
-    if !registry.completed.contains(&key) {
-        return Err(import_error(state, ImportError::NoModule));
-    }
+    let key = module_registry(state)?.completed_key(state, request)?;
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);
     state.push(value);

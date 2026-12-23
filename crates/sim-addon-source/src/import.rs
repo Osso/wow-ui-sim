@@ -1,18 +1,78 @@
-//! Pure module-name resolution for Forever's already-loaded module imports.
+//! Module names: identity of a Lua file and resolution of a logical import.
 //!
 //! Paths contain addon-relative components, including the module's file stem.
 //! Registry existence, file loading, and return-value storage belong to the caller.
 
 use std::fmt;
+use std::path::{Component, Path};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) struct ModuleIdentity {
-    pub addon: String,
-    pub path: Vec<String>,
+pub struct ModuleIdentity {
+    addon: String,
+    path: Vec<String>,
+}
+
+impl ModuleIdentity {
+    /// Identity of a Lua file. TOCs may explicitly include a sibling addon's
+    /// files, so the path is normalized from the AddOns root. Logical imports
+    /// keep their separate same-addon and direct-dependency checks.
+    pub fn from_file(addon: &str, relative_path: &Path) -> Result<Self, ImportError> {
+        let mut path = source_path(addon, relative_path)?;
+        if path.len() < 2 {
+            return Err(ImportError::NoModule);
+        }
+        let addon = path.remove(0);
+        let filename = path.last_mut().ok_or(ImportError::NoModule)?;
+        *filename = lua_file_stem(filename)?;
+        Ok(Self { addon, path })
+    }
+
+    /// Case-insensitive registry key.
+    pub(crate) fn key(&self) -> String {
+        let mut key = self.addon.clone();
+        for component in &self.path {
+            key.push('\0');
+            key.push_str(component);
+        }
+        key.make_ascii_lowercase();
+        key
+    }
+}
+
+fn source_path(addon: &str, relative_path: &Path) -> Result<Vec<String>, ImportError> {
+    let mut path = vec![addon.to_owned()];
+    for component in relative_path.components() {
+        match component {
+            Component::Normal(value) => {
+                let value = value.to_str().ok_or(ImportError::NoModule)?;
+                path.push(value.to_owned());
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                path.pop().ok_or(ImportError::NoModule)?;
+            }
+            _ => return Err(ImportError::NoModule),
+        }
+    }
+    Ok(path)
+}
+
+fn lua_file_stem(filename: &str) -> Result<String, ImportError> {
+    let file = Path::new(filename);
+    if !file
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("lua"))
+    {
+        return Err(ImportError::NoModule);
+    }
+    file.file_stem()
+        .and_then(|stem| stem.to_str())
+        .map(str::to_owned)
+        .ok_or(ImportError::NoModule)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ImportError {
+pub enum ImportError {
     NoModule,
     RelativeNonmodule,
     RelativeOutsideAddon,
@@ -127,6 +187,8 @@ fn resolve_relative(
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::{ImportError, ModuleIdentity, resolve_import};
 
     fn module(addon: &str, path: &[&str]) -> ModuleIdentity {
@@ -341,5 +403,43 @@ mod tests {
             ImportError::MissingDirectDependency.to_string(),
             "Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported"
         );
+    }
+
+    #[test]
+    fn file_identity_drops_the_extension_and_follows_a_sibling_addon() {
+        let from_file = |path: &str| ModuleIdentity::from_file("Addon", Path::new(path));
+        assert_eq!(
+            from_file("./Core/Main.LUA"),
+            Ok(module("Addon", &["Core", "Main"]))
+        );
+        assert_eq!(
+            from_file("../Library/Data.v2.lua"),
+            Ok(module("Library", &["Data.v2"]))
+        );
+    }
+
+    #[test]
+    fn file_identity_rejects_other_files_and_paths_outside_an_addon() {
+        for path in [
+            "Main.xml",
+            "Main",
+            "",
+            "../Main.lua",
+            "../../Main.lua",
+            "/Main.lua",
+        ] {
+            assert_eq!(
+                ModuleIdentity::from_file("Addon", Path::new(path)),
+                Err(ImportError::NoModule),
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn keys_ignore_ascii_case_and_keep_component_boundaries() {
+        let nested = module("Addon", &["Core", "Main"]);
+        assert_eq!(nested.key(), module("ADDON", &["core", "MAIN"]).key());
+        assert_ne!(nested.key(), module("Addon", &["Core.Main"]).key());
     }
 }

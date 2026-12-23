@@ -42,7 +42,7 @@ pub(crate) struct WowLuaAppData {
     /// Populated by `global_slots::install` at the end of
     /// `init_lua_state`. `None` on a fresh VM before bootstrap runs.
     pub(crate) global_slots: Option<crate::lua_api::global_slots::GlobalSlotTable>,
-    pub(crate) addon_modules: Option<crate::loader::addon_modules::ModuleRegistry>,
+    pub(crate) addon_modules: Option<sim_addon_source::ModuleRegistry>,
 }
 
 impl WowLuaAppData {

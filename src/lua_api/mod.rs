@@ -1,5 +1,6 @@
 //! Lua API bindings implementing WoW's addon API.
 
+pub(crate) mod addon_modules;
 mod addon_scan;
 pub mod animation;
 mod builtin_frames;

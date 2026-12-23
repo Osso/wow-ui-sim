@@ -5402,6 +5402,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sim-addon-source"
+version = "0.1.0"
+dependencies = [
+ "rilua",
+]
+
+[[package]]
 name = "sim-data"
 version = "0.1.0"
 dependencies = [
@@ -7795,6 +7802,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sim-addon-source",
  "sim-data",
  "sim-data-profile",
  "sim-edit-mode",

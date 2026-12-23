@@ -251,9 +251,9 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::era::compat_bootstrap::init(lua)?;
     #[cfg(feature = "retail-12-1-0")]
     crate::ptr::compat_bootstrap::init(lua)?;
-    if crate::loader::addon_modules::enabled() {
-        let publish_require = crate::loader::addon_modules::publishes_require();
-        crate::loader::addon_modules::initialize(lua.state_mut(), publish_require)?;
+    if crate::lua_api::addon_modules::enabled() {
+        let publish_require = crate::lua_api::addon_modules::publishes_require();
+        crate::lua_api::addon_modules::initialize(lua.state_mut(), publish_require)?;
     }
     #[cfg(feature = "client-wowforever")]
     rilua::table_security::register_table_security(lua)?;

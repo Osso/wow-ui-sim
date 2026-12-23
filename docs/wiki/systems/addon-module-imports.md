@@ -6,7 +6,7 @@
 
 `src/loader/lua_file.rs` registers each TOC or XML Lua file before execution, then publishes its first return only after successful completion. Missing, self, forward, and failed files therefore have no completed value. Registry roots retain returned values, including `nil`, `false`, tables, and functions, across GC; separate stored prototype metadata retains disk-file caller identity for delayed closures. Dynamically compiled chunks remain dynamic even when their source text resembles an addon path. Forever publishes `require` as an alias of the declared Rust `import` callback. A Lua forwarding wrapper would replace the source module’s frame at a Lua-to-Lua tail call. Keeping the shared direct callable preserves caller attribution and the generated audit's alias identity. This is simulator policy, not evidence of native callable identity.
 
-`src/loader/module_import.rs` resolves logical `Addon.Module` and leading-dot relative paths without file lookup. Disk-file cross-addon imports need a direct `## Dep:` or `## OptionalDeps:` target, compared ASCII-case-insensitively. Same-addon imports need no dependency. Dynamic callers may use absolute imports without that dependency check, but cannot make relative imports because they have no disk-file origin. The registry returns the documented errors for no completed module, cross-addon escape, and a missing direct dependency.
+`crates/sim-addon-source/src/import.rs` resolves logical `Addon.Module` and leading-dot relative paths without file lookup. Disk-file cross-addon imports need a direct `## Dep:` or `## OptionalDeps:` target, compared ASCII-case-insensitively. Same-addon imports need no dependency. Dynamic callers may use absolute imports without that dependency check, but cannot make relative imports because they have no disk-file origin. The registry returns the documented errors for no completed module, cross-addon escape, and a missing direct dependency.
 
 `src/lua_api/env_init/mod.rs` installs the completed-module bindings before secure-environment copying. `addon_modules::enabled()` uses ACTIVE to select PTR and Forever for both publication and TOC/XML completion tracking. Both receive `import`; only Forever replaces `require` with completed-module lookup. Non-Forever profiles still remove `require` from the insecure sandbox and retain their existing secure binding. This does not add Lua `package`, `dofile`, `loadfile`, or host filesystem behavior.
 
@@ -52,7 +52,7 @@ C_GamePad publication and event registration are separate gaps, not part of this
 - [Addon module imports spec](../../specs/addon-module-imports.md) — contract and explicit proof limits.
 - [Forever require contract](/tmp/wowforever-require-contract.json) — Warcraft Wiki revision 6879760 capture.
 - `78cf08372` — loader completion and profile-exposure integration.
-- [Module registry](../../../src/loader/addon_modules.rs) and [resolver](../../../src/loader/module_import.rs) — runtime mechanics.
+- [Module registry](../../../crates/sim-addon-source/src/registry.rs), [resolver](../../../crates/sim-addon-source/src/import.rs) and [Lua adapter](../../../src/lua_api/addon_modules.rs) — runtime mechanics.
 
 ## See Also
 

@@ -12,8 +12,7 @@ use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_s
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-
-pub const SET_SCRIPT_BINDING_GLOBAL: &str = "__wow_uisim_set_script_binding";
+use sim_addon_source::SET_SCRIPT_BINDING_GLOBAL;
 
 /// W13: compiles `return function(<args>) <body> end` in the caller's
 /// environment, protected-calls it once (discarding extra results) and
@@ -21,11 +20,9 @@ pub const SET_SCRIPT_BINDING_GLOBAL: &str = "__wow_uisim_set_script_binding";
 /// Held in the registry, not published as a global. Generated chunks must
 /// never look it up by name (their scoped fenv has only `unpack`, so
 /// `debug.getregistry()` fails); host chunks receive it as a local
-/// argument from Rust instead. See `EVALUATE_SCRIPT_LOCAL`.
+/// argument from Rust instead. See `EVALUATE_SCRIPT_LOCAL` in
+/// `loader::helpers`.
 pub const EVALUATE_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_evaluate_xml_wrapper";
-
-/// Local name under which host chunks receive the evaluate helper.
-pub const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
 
 /// The registry-held evaluate helper, for passing to host chunks as an
 /// argument. Returns `Val::Nil` on profiles without the native wrapper.

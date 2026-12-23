@@ -1,6 +1,6 @@
 # API domain crates
 
-`wow-ui-sim-core` owns the Lua adapters and holds domain state in `SimState`. A domain crate owns its data and operations. It does not import the host, so a change to a Lua adapter does not require Cargo to compile the domain again.
+`wow-ui-sim-core` owns the Lua adapters and holds domain state in `SimState`. A domain crate owns its data and operations. It does not import the host, so a change to a Lua adapter does not require Cargo to compile the domain again. The domain crates are default workspace members, so a plain `cargo test` and the full suite run their tests with the features of the active profile.
 
 ## Game rules
 
@@ -24,7 +24,15 @@ Run `cargo test -p sim-input` to test style changes, ranking and list reuse. The
 
 `sim-edit-mode` decodes the account and character caches, stores saved layouts and account settings, and selects the active layout. `EditModeProfile` is a runtime value, so one test run covers every client grammar and selection rule. The crate has no Cargo features and depends only on `serde`, which the share codec uses to store layout values.
 
-Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, selection and deletion without a Lua VM. The crate is a default workspace member, so a plain `cargo test` and the full suite run these tests too. The host converts Lua tables, reads `Enum.EditModeAccountSetting` and the preset count, resolves the spec slot and game rule 14, and dispatches `EDIT_MODE_LAYOUTS_UPDATED`. The host also owns the compressed share string.
+Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, selection and deletion without a Lua VM. The host converts Lua tables, reads `Enum.EditModeAccountSetting` and the preset count, resolves the spec slot and game rule 14, and dispatches `EDIT_MODE_LAYOUTS_UPDATED`. The host also owns the compressed share string.
+
+## Addon source
+
+`sim-addon-source` names addon files and compiler chunks, resolves logical module imports, and records which file each compiled function came from. `ModuleRegistry` tracks load attempts and completed modules. A later attempt supersedes an earlier attempt for the same module. The crate also defines the name of the script binding helper, which generated XML chunks call and the host registers.
+
+The crate depends only on the pinned `rilua`, because it reads function prototypes and the immediate Lua caller. It holds no Lua values. The host adapter `lua_api::addon_modules` selects the profiles, publishes `import` and `require`, and keeps closures and return values in GC roots.
+
+Run `cargo test -p sim-addon-source` to test names, resolution, superseded attempts and caller provenance without the simulator. Tests of GC roots, returned values and TOC loading still need the host.
 
 ## Sources
 
@@ -40,6 +48,8 @@ Run `cargo test -p sim-edit-mode` to test decoding, linear recovery work, select
 - [Nearest target](../../../crates/sim-input/src/nearest.rs) — ranking and list reuse
 - [Targeting adapter](../../../src/lua_api/globals/targeting_verbs.rs) — host facts and target changes
 - [New items](../../../src/c_api/new_items.rs) — Lua queries and event publication
+- [Addon source](../../../crates/sim-addon-source/src/registry.rs) — module load attempts and caller lookup
+- [Addon module adapter](../../../src/lua_api/addon_modules.rs) — GC roots and native import
 - [Edit Mode](../../../crates/sim-edit-mode/src/state.rs) — cached layouts and active-layout transitions
 - [Edit Mode decoder](../../../crates/sim-edit-mode/src/decode.rs) — account and character cache grammars
 - [Edit Mode adapter](../../../src/c_api/c_edit_mode_cache.rs) — Lua conversion, enum reads and host loading
