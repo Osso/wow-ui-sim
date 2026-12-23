@@ -394,7 +394,6 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     // this is the second, after variables load and the UI scale applies.
     fire("DISPLAY_SIZE_CHANGED");
     fire("UI_SCALE_CHANGED");
-    send_shapeshift_forms(env);
     enter_world_with_edit_mode_layouts(env);
 
     // In WoW, IsLoggedIn() returns true once the player is logged in.
@@ -404,21 +403,6 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     }
 
     fire("PLAYER_LOGIN");
-}
-
-/// INFERRED: the client sends the form list before the Edit Mode layouts. The vendor
-/// `StanceBar` reads `numForms` at that event (`StanceBarOverrides.lua:14`, Mists, Era
-/// and Anniversary only). Without it Mists stops there on a nil compare and keeps the
-/// first padding; all three leave the flyout direction at `DOWN`.
-fn send_shapeshift_forms(env: &WowLuaEnv) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-
-    if matches!(
-        ACTIVE,
-        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-    ) {
-        fire_simple_event(env, "UPDATE_SHAPESHIFT_FORMS");
-    }
 }
 
 fn fire_loaded_events(env: &WowLuaEnv) {
@@ -629,11 +613,26 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire("ACTIONBAR_UPDATE_STATE");
     fire("ACTIONBAR_UPDATE_COOLDOWN");
     fire("UPDATE_BONUS_ACTIONBAR");
+    send_login_shapeshift_forms(env);
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
     fire("UPDATE_BINDINGS");
     fire_chat_settings(env);
     finish_post_login_events(env);
+}
+
+/// The login fills the form list, so the event follows world entry; a UI reload keeps
+/// the list and a character without forms gets none. VERIFIED order on Mists and Retail,
+/// INFERRED on the other clients. The client sends `SPELLS_CHANGED` before it; the
+/// simulator has no login `SPELLS_CHANGED`.
+fn send_login_shapeshift_forms(env: &WowLuaEnv) {
+    let changed = {
+        let state = env.state().borrow();
+        !state.ui_reloaded && !state.shapeshift_forms.is_empty()
+    };
+    if changed {
+        fire_simple_event(env, "UPDATE_SHAPESHIFT_FORMS");
+    }
 }
 
 /// Chat windows, then every chat-type color. The window event registers the model's

@@ -542,13 +542,6 @@ pub fn fire_addon_loaded(env: &WowLuaEnv, addon_name: &str) {
 pub fn fire_login_events(env: &WowLuaEnv) {
     fire_addon_loaded(env, "WoWUISim");
     let _ = env.fire_event("VARIABLES_LOADED");
-    if cfg!(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    )) {
-        let _ = env.fire_event("UPDATE_SHAPESHIFT_FORMS");
-    }
     if wow_ui_sim::client_profile::ACTIVE.publishes_edit_mode_layouts() {
         let _ = env.fire_edit_mode_layouts_updated();
     }
