@@ -692,27 +692,32 @@ fn test_can_change_protected_state_matches_lockdown_rules() {
 }
 
 #[test]
-fn test_can_change_protected_state_allows_secure_and_out_of_combat_calls() {
+fn test_can_change_protected_state_reports_lockdown_to_secure_callers() {
     let env = env();
-    let (secure_in_combat, insecure_out_of_combat): (bool, bool) = env
+    let (secure_in_combat, plain_in_combat, insecure_out_of_combat): (bool, bool, bool) = env
         .eval(
             r#"
             local frame = CreateFrame("Frame", "CanChangeSecureProtected", UIParent)
+            local plain = CreateFrame("Frame", "CanChangeSecurePlain", UIParent)
             A_Admin.SetFrameProtected("CanChangeSecureProtected", true)
 
             A_Admin.SetInCombat(true)
             local secureInCombat = frame:CanChangeProtectedState()
+            local plainInCombat = plain:CanChangeProtectedState()
+            frame:SetSize(40, 20)
+            assert(frame:GetWidth() == 40, "secure callers still change the frame")
 
             A_Admin.SetInCombat(false)
             forceinsecure()
             local insecureOutOfCombat = frame:CanChangeProtectedState()
 
-            return secureInCombat, insecureOutOfCombat
+            return secureInCombat, plainInCombat, insecureOutOfCombat
             "#,
         )
         .unwrap();
 
-    assert!(secure_in_combat, "secure callers should bypass lockdown");
+    assert!(!secure_in_combat, "lockdown covers secure callers too");
+    assert!(plain_in_combat, "plain frames stay changeable");
     assert!(
         insecure_out_of_combat,
         "insecure callers should be allowed outside combat"

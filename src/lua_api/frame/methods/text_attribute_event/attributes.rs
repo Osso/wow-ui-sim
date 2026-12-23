@@ -2,7 +2,7 @@
 
 use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_attribute_for, can_change_protected_state_for,
+    can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
 };
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_set_forbidden;
 use crate::lua_api::methods::{
@@ -547,9 +547,11 @@ pub(super) fn is_forbidden(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Unlike the method gate, this reports lockdown to secure callers too
+/// (VERIFIED on Mists, clean-room 103).
 pub(super) fn can_change_protected_state(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let allowed = can_change_protected_state_for(state, id);
+    let allowed = !lockdown_covers_frame(&*borrow_state(state)?, id);
     state.push(Val::Bool(allowed));
     Ok(1)
 }
