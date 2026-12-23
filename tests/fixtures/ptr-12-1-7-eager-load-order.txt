@@ -92,7 +92,6 @@ Blizzard_Game
 Blizzard_MapCanvasSecureUtil
 Blizzard_SecureTransferUI
 Blizzard_WowTokenUI
-Blizzard_AchievementUI
 Blizzard_OverrideActionBar
 Blizzard_ActionBarController
 Blizzard_ActionStatus
@@ -100,7 +99,6 @@ Blizzard_AddFriend
 Blizzard_AddOnList
 Blizzard_AddOnPerformance
 Blizzard_AnimatedShine
-Blizzard_ArdenwealdGardening
 Blizzard_SocialToast
 Blizzard_SocialUIShared
 Blizzard_BNet
@@ -175,7 +173,6 @@ Blizzard_TutorialManager
 Blizzard_Tutorials
 Blizzard_HousingTutorials
 Blizzard_IME
-Blizzard_MacroUI
 Blizzard_MailFrame
 Blizzard_MainMenuBarBagButtons
 Blizzard_MajorFactions
@@ -208,9 +205,7 @@ Blizzard_SplashFrame
 Blizzard_StableUI
 Blizzard_Subtitles
 Blizzard_TokenUI
-Blizzard_TrainerUI
 Blizzard_TransformManipulator
-Blizzard_Transmog
 Blizzard_UIParent
 Blizzard_WeeklyRewardsUtil
 Blizzard_WorldMap

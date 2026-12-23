@@ -955,8 +955,7 @@ pub struct SimState {
     pub(crate) raid_list_status: crate::c_api::c_party_info::raid_list::RaidListStatus,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) instance_abandon_vote: crate::c_api::c_party_info::InstanceAbandonVoteState,
-    /// INFERRED Retail/Forever group-kind input; None keeps the roster-size heuristic.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    /// INFERRED group-kind input; None keeps the roster-size heuristic.
     pub party_is_raid: Option<bool>,
     /// INFERRED (simulator mapping): owner roster inputs are empty until supplied.
     pub home_subgroup_roster: Option<SubgroupOwnerRoster>,
@@ -1047,7 +1046,11 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub death_release: crate::lua_api::globals::real::death_release::DeathReleaseState,
     /// Sheath, follow, low-level raid, out-of-bounds and unit-control inputs.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub player_actions: crate::lua_api::globals::real::player_actions::PlayerActionState,
     /// Guild invite awaiting AcceptGuild/DeclineGuild (`A_Admin.OfferGuildInvite`).
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1354,6 +1357,8 @@ pub struct SimState {
     pub lfg_active_categories: std::collections::HashSet<i32>,
     pub(crate) lfg_suspended_players: HashMap<i32, Vec<String>>,
     pub lfg_queued_dungeons: std::collections::HashMap<i32, std::collections::BTreeSet<i32>>,
+    /// Comment shown with the player's Dungeon Finder or Raid Browser listing.
+    pub lfg_comment: String,
     /// Host-supplied expand-search prompt key and opaque data.
     pub lfg_expand_prompt: Option<(u64, Vec<u8>)>,
     /// Host-supplied inspect response identity and specialization ID.
@@ -1487,7 +1492,11 @@ pub struct SimState {
     pub merchant_frame_open: bool,
     pub merchant_npc: Option<MerchantNpcIdentity>,
     pub merchant_repair_capable: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub merchant_repair_pricing: Option<crate::c_api::merchant_repair::RepairPricing>,
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
@@ -1680,22 +1689,34 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub friend_list_manager_available: bool,
     /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub social_ignores: Vec<String>,
     /// Supplied ignored character GUIDs; not derived from the name projection.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
     /// Selected ignore identity; None means no supplied selection.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub selected_social_ignore: Option<String>,
     /// Friend name chosen by `C_FriendList.SetSelectedFriend`.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub selected_social_friend: Option<String>,
     /// Selected Battle.net block identity; None means no supplied selection.
-    #[cfg(modern_retail_api)]
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     pub selected_bnet_block: Option<i32>,
     pub social_restrictions: SocialRestrictionsState,
     pub restricted_actions: [u8; 6],
@@ -1850,8 +1871,11 @@ pub struct SimState {
     pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(local_channel_api)]
     pub(crate) selected_display_channel: Option<String>,
+    #[cfg(local_channel_api)]
+    pub(crate) chat_display_headers:
+        Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,
@@ -1874,7 +1898,8 @@ pub struct SimState {
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     ))]
     pub pickup_trade_money_restricted: bool,
     /// INFERRED secure transfer housing quote, supplied only when a quote exists.
@@ -1899,7 +1924,7 @@ pub struct SimState {
     pub party_lfg_observations: crate::c_api::c_lfg_info::LfgPartyObservations,
     pub everyone_assistant: bool,
     /// INFERRED explicit per-member roles; empty by default, names match roster identity.
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
     pub party_assistants: HashSet<String>,
     #[cfg(feature = "retail-12-0-7")]
     pub party_assistant_exclusions: HashSet<String>,
@@ -1927,7 +1952,11 @@ pub struct SimState {
     pub(crate) unit_roles:
         HashMap<String, Option<crate::lua_api::globals::real::unit_roles_assignment::UnitRole>>,
     /// INFERRED Forever raid assignments keyed by roster name and assignment token.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub(crate) raid_assignments: std::collections::HashSet<(String, String)>,
     pub party_leader_index: Option<usize>,
     pub player_raid_subgroup: Option<u8>,
@@ -2078,6 +2107,8 @@ impl SimState {
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
                 | crate::client_profile::ClientProfile::WowForever
+                // Wrath `LootFrame.lua:22-41` hides the button of the cleared index.
+                | crate::client_profile::ClientProfile::Wrath
         ) {
             self.loot_claimed_slots.insert(index);
         } else {
@@ -2097,6 +2128,7 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        self.learn_wrath_class_spells();
         #[cfg(feature = "client-retail")]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
@@ -2117,6 +2149,12 @@ impl SimState {
             }
         }
         changed
+    }
+
+    /// Wrath: the spellbook follows the class, race and level of the player.
+    pub fn learn_wrath_class_spells(&mut self) {
+        #[cfg(feature = "client-wrath")]
+        crate::lua_api::globals::real::wrath_spellbook::catalog::learn_class_spells(self);
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.

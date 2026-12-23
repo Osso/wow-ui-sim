@@ -65,7 +65,7 @@ fn get_loot_item(state: &mut LuaState) -> LuaResult<u32> {
         let model = borrow_state(state)?;
         index.and_then(|index| match model.loot_slot_at(index) {
             Some(LootSlot::Item(item)) => Some(item.item_id),
-            Some(LootSlot::Currency { .. }) | None => None,
+            Some(LootSlot::Currency { .. } | LootSlot::Coin { .. }) | None => None,
         })
     };
     // Round 6-B §1(b): an entry whose item identity is empty is one of the
@@ -94,7 +94,7 @@ fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
                 currency_id,
                 quantity,
             }) => currency_data::get_currency_by_id(*currency_id).map(|row| (row, *quantity)),
-            Some(LootSlot::Item(_)) | None => None,
+            Some(LootSlot::Item(_) | LootSlot::Coin { .. }) | None => None,
         })
     };
     let Some((currency, quantity)) = currency else {

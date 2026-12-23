@@ -12,12 +12,12 @@
 //! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 use super::cursor_model;
-use super::interaction_dialogs::{Arg, fire, push_optional_string};
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::container_inventory::matching_stack_room;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -26,12 +26,12 @@ use sim_inventory::BagItem;
 
 /// One selectable extended cost: an item stack or a currency amount.
 #[derive(Clone, Copy)]
-enum Cost {
+pub(crate) enum Cost {
     Item(u32, u32),
     Currency(u32, u32),
 }
 
-fn costs(record: &MerchantCostRecord) -> Vec<Cost> {
+pub(crate) fn costs(record: &MerchantCostRecord) -> Vec<Cost> {
     let items = record.item_costs.iter().zip(record.item_cost_counts);
     let currencies = record
         .currency_costs
@@ -47,7 +47,7 @@ fn costs(record: &MerchantCostRecord) -> Vec<Cost> {
 }
 
 /// The merchant row's offer slot, item and cost record.
-fn offer(sim: &SimState, index: i64) -> Option<(u32, u32, MerchantCostRecord)> {
+pub(crate) fn offer(sim: &SimState, index: i64) -> Option<(u32, u32, MerchantCostRecord)> {
     let row = usize::try_from(index.checked_sub(1)?).ok()?;
     let (slot, item_id) = visible_merchant_item(sim, row)?;
     let slot = u32::try_from(slot).ok()?;
@@ -95,9 +95,14 @@ fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
     };
     state.push(Val::Num(f64::from(icon)));
     state.push(Val::Num(f64::from(value)));
-    push_optional_string(state, link.as_deref());
-    push_optional_string(state, currency_name.as_deref());
+    push_optional_string(state, link);
+    push_optional_string(state, currency_name);
     Ok(4)
+}
+
+fn push_optional_string(state: &mut LuaState, text: Option<String>) {
+    let value = text.map_or(Val::Nil, |text| create_string(state, &text));
+    state.push(value);
 }
 
 fn get_merchant_item_cost_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -139,7 +144,7 @@ fn currency_amount(sim: &SimState, currency_id: u32) -> u64 {
     record.map_or(0, |record| record.quantity.max(0) as u64)
 }
 
-fn affordable(sim: &SimState, price: u64, costs: &[Cost], quantity: u64) -> bool {
+pub(crate) fn affordable(sim: &SimState, price: u64, costs: &[Cost], quantity: u64) -> bool {
     let money = u64::try_from(sim.player.money).unwrap_or(0) >= price * quantity;
     money
         && costs.iter().all(|cost| match *cost {
@@ -209,12 +214,12 @@ fn store_purchase(sim: &mut SimState, location: (i32, i32), incoming: BagItem) {
 }
 
 fn fire_purchase(state: &mut LuaState, bag: i32, currency: bool) -> LuaResult<()> {
-    fire(state, "PLAYER_MONEY", Vec::new())?;
+    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     if currency {
-        fire(state, "CURRENCY_DISPLAY_UPDATE", Vec::new())?;
+        dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
     }
-    fire(state, "BAG_UPDATE", vec![Arg::Num(f64::from(bag))])?;
-    fire(state, "MERCHANT_UPDATE", Vec::new())
+    dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+    dispatch_event_now(state, "MERCHANT_UPDATE", &[])
 }
 
 /// Pays for and stores `quantity` of the offer; returns the bag and whether a
@@ -288,7 +293,7 @@ fn cancel_cursor_for_generic_checkout(state: &mut LuaState) -> LuaResult<bool> {
 
 /// VERIFIED R88h234: request the chosen bag slot before clearing the cursor.
 /// INFERRED: settle locally in an empty carried slot, or leave inventory unchanged.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 pub(crate) fn checkout_held_offer_at(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let bought = {
         use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
@@ -362,7 +367,7 @@ fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, bal
 }
 
 // Retail and Forever GameCursorDocumentation.lua:102. INFERRED: sell a held player bag item.
-fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let bag = sell_held_bag_stack(&mut *borrow_state_mut(state)?);
     if let Some(bag) = bag {
         crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
@@ -450,10 +455,18 @@ fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
         sim.merchant_repair_capable = can_repair;
         sim.active_player_interactions.insert(merchant);
     }
-    let args = vec![Arg::Num(f64::from(merchant))];
-    // The manager calls MerchantFrame_MerchantShow for this interaction.
-    fire(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", args)?;
+    publish_merchant_opened(state, merchant)?;
     Ok(0)
+}
+
+// Wrath `MerchantFrame.lua:9,25` opens on `MERCHANT_SHOW`. The later clients
+// call `MerchantFrame_MerchantShow` from the interaction manager.
+fn publish_merchant_opened(state: &mut LuaState, interaction: i32) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return dispatch_event_now(state, "MERCHANT_SHOW", &[]);
+    }
+    let args = [Val::Num(f64::from(interaction))];
+    dispatch_event_now(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", &args)
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {

@@ -12,6 +12,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("GetCurrencyListInfo", list_info),
         ("ExpandCurrencyList", expand),
         ("SetCurrencyBackpack", watch),
+        ("SetCurrencyUnused", set_unused),
         ("GetBackpackCurrencyInfo", backpack_info),
         ("GetNumWatchedTokens", watched_count),
     ];
@@ -51,18 +52,20 @@ fn list_info(state: &mut LuaState) -> LuaResult<u32> {
         name,
         ..Default::default()
     });
-    push_list_row(state, &token, header, header && expanded);
+    let unused = borrow_state(state)?.wrath_currency.is_unused(&token.name);
+    push_list_row(state, &token, header.then_some(expanded), unused);
     Ok(9)
 }
 
-fn push_list_row(state: &mut LuaState, token: &CurrencyToken, header: bool, expanded: bool) {
+/// `header` is the open state of a header row.
+fn push_list_row(state: &mut LuaState, token: &CurrencyToken, header: Option<bool>, unused: bool) {
     let name = create_string(state, &token.name);
     let icon = create_string(state, &token.icon);
     for value in [
         name,
-        Val::Bool(header),
-        Val::Bool(expanded),
-        Val::Bool(false),
+        Val::Bool(header.is_some()),
+        Val::Bool(header.unwrap_or(false)),
+        Val::Bool(unused),
         Val::Bool(token.watched),
         Val::Num(token.count as f64),
         Val::Num(token.extra_currency_type as f64),
@@ -90,6 +93,15 @@ fn watch(state: &mut LuaState) -> LuaResult<u32> {
     if let Some((category, Some(token))) = sim.wrath_currency.displayed_row(index) {
         sim.wrath_currency.categories[category].currencies[token].watched = watched;
     }
+    Ok(0)
+}
+
+fn set_unused(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let unused = numeric_flag(state);
+    borrow_state_mut(state)?
+        .wrath_currency
+        .set_unused(index, unused);
     Ok(0)
 }
 

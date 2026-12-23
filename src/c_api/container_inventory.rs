@@ -91,7 +91,11 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
         return Ok(0);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     {
         use crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot;
         if sell_player_bag_slot(state, (bag, slot))? {
@@ -161,7 +165,11 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) {
         return Ok(0);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     if super::merchant_repair::repair_bag_click(state, (bag, slot))? {
         return Ok(0);
     }
@@ -178,7 +186,7 @@ fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
     if crate::lua_api::globals::real::merchant_purchases::checkout_held_offer_at(
         state,
         (bag, slot),
@@ -345,7 +353,11 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }
@@ -507,7 +519,10 @@ fn clear_equipped_bag_identity(sim: &mut SimState, slot: i32, item: &EquippedIte
     }
 }
 
-fn equipped_cursor_payload(item: EquippedItem, durability: Option<(u32, u32)>) -> BagItem {
+pub(crate) fn equipped_cursor_payload(
+    item: EquippedItem,
+    durability: Option<(u32, u32)>,
+) -> BagItem {
     BagItem {
         item_id: item.item_id,
         stack_count: 1,

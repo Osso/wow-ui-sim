@@ -23,11 +23,7 @@ pub(crate) use temporary::wrath_minimap_ping_coordinates;
 pub(crate) use temporary::{wrath_arena_roster, wrath_trade_skill_filters};
 
 pub(crate) use temporary::classic_startup_defaults::register_all as register_classic_startup_defaults;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) use temporary::legacy_quest_timers::register_all as register_legacy_quest_timers;
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
@@ -47,7 +43,7 @@ pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
 pub use runtime_surfaces::patch_uiparent_managed_frame_mixin;
 use runtime_surfaces::*;
 pub(crate) use runtime_surfaces::{
-    patch_glueparent_uiparent_attributes, patch_quest_log_mixin, patch_shared_xml_anim_mixins,
+    patch_glueparent_uiparent_attributes, patch_shared_xml_anim_mixins,
     patch_unit_position_frame_mixin,
 };
 

@@ -25,8 +25,13 @@ const MACRO_INFO_SLOTS: usize = 240;
 // INFERRED R88l.18 ingress: account/character are the tab partitions observed
 // in Retail MacroFrame:SetAccountMacros/SetCharacterMacros, not labels proved
 // by the native getter. Use those documented UI sizes without changing writers.
-pub(crate) const ACCOUNT_SLOTS: usize = 120;
-pub(crate) const CHARACTER_SLOTS: usize = 30;
+// VERIFIED Wrath Blizzard_MacroUI.lua:1-2 gives 36 and 18.
+pub(crate) const ACCOUNT_SLOTS: usize = if IS_WRATH { 36 } else { 120 };
+pub(crate) const CHARACTER_SLOTS: usize = if IS_WRATH { 18 } else { 30 };
+const IS_WRATH: bool = matches!(
+    crate::client_profile::ACTIVE,
+    crate::client_profile::ClientProfile::Wrath
+);
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     // The 12340 icon pickers (guild bank tabs) count and index the item icons.
@@ -74,23 +79,25 @@ pub(crate) fn selected_macro_icon(icon: &str) -> Option<u32> {
     resolved_macro_icon(icon)
 }
 
-fn get_num_macros(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn get_num_macros(state: &mut LuaState) -> LuaResult<u32> {
     let (account, character) = macro_counts(&borrow_state(state)?.macros);
     state.push(Val::Num(account as f64));
     state.push(Val::Num(character as f64));
     Ok(2)
 }
 
-fn get_macro_info(state: &mut LuaState) -> LuaResult<u32> {
+/// The macro that the first argument selects, by index or name.
+pub(crate) fn macro_argument(state: &LuaState) -> LuaResult<Option<MacroInfo>> {
     let Ok(input) = unwrap_secret(state, stack_val(state, 1)) else {
-        return Ok(0);
+        return Ok(None);
     };
-    let row = {
-        let sim = borrow_state(state)?;
-        let rows = &sim.macros[..sim.macros.len().min(MACRO_INFO_SLOTS)];
-        select_macro_record(state, rows, input).cloned()
-    };
-    let Some(row) = row else {
+    let sim = borrow_state(state)?;
+    let rows = &sim.macros[..sim.macros.len().min(MACRO_INFO_SLOTS)];
+    Ok(select_macro_record(state, rows, input).cloned())
+}
+
+fn get_macro_info(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(row) = macro_argument(state)? else {
         return Ok(0);
     };
 

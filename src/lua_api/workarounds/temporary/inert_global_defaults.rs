@@ -250,8 +250,7 @@ end
 const CINEMATIC_SUMMARY_DEFAULT_LUA: &str = r#"
 -- No cinematic ever plays (InCinematic is a false stub), so there is no summary;
 -- the documented result is a non-nil string. Replace with cinematic playback state.
-if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120005
-        and GetCurrentCinematicSummary == nil then
+if GetCurrentCinematicSummary == nil then
     function GetCurrentCinematicSummary() return "" end
 end
 "#;
@@ -264,6 +263,19 @@ if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120100 then
     end
 end
 "#;
+
+/// Classic clients have `GetCurrentCinematicSummary` (their `MovieFrame.lua`
+/// calls it) although their interface numbers are lower than 12.0.5.
+/// Wrath 3.3.5a has no such function.
+#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+fn has_cinematic_summary() -> bool {
+    use crate::client_profile::{ACTIVE, CLIENT_INTERFACE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => true,
+        ClientProfile::Wrath => false,
+        _ => CLIENT_INTERFACE >= 120005,
+    }
+}
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(
@@ -309,7 +321,9 @@ fn apply_social_and_download_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
     lua.exec(SOCIAL_SETTINGS_DEFAULTS_LUA)?;
     #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
-    lua.exec(CINEMATIC_SUMMARY_DEFAULT_LUA)?;
+    if has_cinematic_summary() {
+        lua.exec(CINEMATIC_SUMMARY_DEFAULT_LUA)?;
+    }
     #[cfg(not(any(
         all(feature = "profile-retail", feature = "retail-12-1-5"),
         feature = "client-wowforever"

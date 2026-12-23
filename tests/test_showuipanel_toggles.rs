@@ -31,12 +31,10 @@ fn setup_env() -> WowLuaEnv {
 
 fn assert_production_startup_owners() {
     let startup = discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
-    // The simulator starts this load-on-demand addon in full
-    // (`implicit_blizzard_startup_dependencies`).
     assert_startup_kind(
         &startup,
         "Blizzard_AchievementUI",
-        StartupAddonLoadKind::Full,
+        StartupAddonLoadKind::BootstrapOnly,
     );
     if ACTIVE == ClientProfile::Retail {
         assert_housing_startup_owner(&startup);

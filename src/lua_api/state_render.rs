@@ -423,11 +423,14 @@ impl SimState {
         else {
             return;
         };
-        let previous_rect = widgets.get(id).and_then(|frame| frame.layout_rect);
+        let previous_valid_rect = widgets
+            .get(id)
+            .filter(|frame| frame.rect_valid)
+            .and_then(|frame| frame.layout_rect);
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
         }
-        Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_rect, cache);
+        Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_valid_rect, cache);
     }
 
     fn claim_node_layout(
@@ -454,20 +457,21 @@ impl SimState {
     }
 
     /// After a settled store, cascade-mark reverse dependents when the
-    /// rect changed, then retire this frame's own mark. Unsettled stores
+    /// rect changed or became valid (a dependent skips a point to a target
+    /// without a valid rect), then retire this frame's own mark. Unsettled stores
     /// keep the mark and cascade nothing. Sound under repeated early
     /// resolves: each actual change re-marks dependents at store time.
     fn settle_rect_dirty_after_store(
         widgets: &mut crate::widget::WidgetRegistry,
         id: u64,
         rect: crate::LayoutRect,
-        previous_rect: Option<crate::LayoutRect>,
+        previous_valid_rect: Option<crate::LayoutRect>,
         cache: &crate::layout::LayoutCache,
     ) {
         if !cache.resolution_settled(id) {
             return;
         }
-        if previous_rect != Some(rect) {
+        if previous_valid_rect != Some(rect) {
             widgets.mark_anchor_dependents_rect_dirty(id);
         }
         widgets.clear_rect_dirty(id);

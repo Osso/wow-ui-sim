@@ -170,7 +170,11 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let builder = super::real::player_actions::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::guild_membership::register_admin(builder)?;
@@ -208,6 +212,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
+    #[cfg(feature = "client-wrath")]
+    let builder = super::channel_verbs::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder
         .set_function(
@@ -228,7 +234,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     ))]
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -671,6 +678,8 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
+    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
+    let builder = crate::c_api::c_quest_log::register_timer_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_class_trial::register_admin(builder)?;
@@ -1342,9 +1351,17 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::interaction_dialogs::register_admin(b)?;
     #[cfg(feature = "player-requests")]
     let b = super::real::player_requests::register_admin(b)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let b = super::real::merchant_offer_cost::register_admin(b)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let b = super::real::merchant_purchases::register_admin(b)?;
     #[cfg(any(
         feature = "client-wrath",
@@ -1360,6 +1377,14 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetLastLootRollChoice", get_last_loot_roll_choice)?
         .set_function("StartLootRoll", start_loot_roll)?
         .set_function("EndLootRoll", end_loot_roll)?;
+    #[cfg(feature = "client-wrath")]
+    let b = b
+        .set_function("AddLootMoney", super::admin_encounter::add_loot_money)?
+        .set_function("OpenLoot", super::admin_encounter::open_loot)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_trade::register_admin(b)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_globals::register_stable_admin(b)?;
     register_crafting(b)
 }
 
@@ -1421,7 +1446,16 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
         publish_class_bar_updates(state)?;
     }
+    notify_wrath_spells_changed(state)?;
     Ok(0)
+}
+
+/// INFERRED: a host change of class, race or level refreshes an open Wrath spellbook.
+fn notify_wrath_spells_changed(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    }
+    Ok(())
 }
 
 fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
@@ -1436,7 +1470,12 @@ fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
 
 fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_index = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.race_index = race_index as usize;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.player.race_index = race_index as usize;
+        sim.learn_wrath_class_spells();
+    }
+    notify_wrath_spells_changed(state)?;
     Ok(0)
 }
 
@@ -1476,8 +1515,10 @@ fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
         let previous = std::mem::replace(&mut sim.player.level, level);
         #[cfg(feature = "client-wowforever")]
         sim.update_class_stances();
+        sim.learn_wrath_class_spells();
         previous
     };
+    notify_wrath_spells_changed(state)?;
     if ACTIVE == ClientProfile::WowForever {
         publish_forever_level_refresh(state, previous, level)?;
     }

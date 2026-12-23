@@ -108,14 +108,14 @@ fn set_legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn try_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn try_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
     let slots = {
         let sim = borrow_state(state)?;
         if !sim.loot_frame_open {
             return Ok(0);
         }
         (0..sim.loot_slots.len())
-            .filter(|&index| matches!(sim.loot_slot_at(index), Some(LootSlot::Item(_))))
+            .filter(|&index| is_auto_lootable(sim.loot_slot_at(index)))
             .collect::<Vec<_>>()
     };
     for index in slots {
@@ -128,24 +128,37 @@ fn try_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn is_auto_lootable(slot: Option<&LootSlot>) -> bool {
+    matches!(slot, Some(LootSlot::Item(_) | LootSlot::Coin { .. }))
+}
+
 pub(crate) fn claim_slot(state: &mut LuaState, index: usize) -> LuaResult<()> {
-    let bag = {
+    let (bag, coins) = {
         let mut sim = borrow_state_mut(state)?;
         let Some(slot) = sim.loot_slot_at(index).cloned() else {
             return Ok(());
         };
-        let bag = if let LootSlot::Item(item) = slot {
-            let Some(bag) = sim.inventory_mut().receive_bag_item(item) else {
-                return Ok(());
-            };
-            Some(bag)
-        } else {
-            None
-        };
+        let mut received = (None, false);
+        match slot {
+            LootSlot::Item(item) => {
+                let Some(bag) = sim.inventory_mut().receive_bag_item(item) else {
+                    return Ok(());
+                };
+                received.0 = Some(bag);
+            }
+            LootSlot::Coin { copper } => {
+                sim.player.money += copper as i64;
+                received.1 = true;
+            }
+            LootSlot::Currency { .. } => {}
+        }
         sim.clear_loot_slot(index);
-        bag
+        received
     };
     dispatch_event_now(state, "LOOT_SLOT_CLEARED", &[Val::Num((index + 1) as f64)])?;
+    if coins {
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    }
     if let Some(bag) = bag {
         super::new_items::publish_bag_receipt(state, bag)?;
     }

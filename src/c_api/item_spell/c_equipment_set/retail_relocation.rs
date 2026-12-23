@@ -1,6 +1,7 @@
 //! Retail equips saved owned instances instead of recreating catalog items.
 
 use super::{EquipmentSet, finish_set, saved_location};
+use crate::c_api::container_inventory::equipped_cursor_payload;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{item_upgrade_eligibility, new_items};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -12,9 +13,9 @@ use sim_inventory::BagItem;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
-struct ChangedSlots {
-    bags: BTreeSet<i32>,
-    equipment: BTreeSet<i32>,
+pub(super) struct ChangedSlots {
+    pub(super) bags: BTreeSet<i32>,
+    pub(super) equipment: BTreeSet<i32>,
 }
 
 pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaResult<bool> {
@@ -26,6 +27,11 @@ pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaRe
         finish_set(&mut sim, set.id);
         changes
     };
+    publish_changes(state, changes)?;
+    Ok(true)
+}
+
+pub(super) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> LuaResult<()> {
     for slot in changes.equipment {
         let equipped = crate::lua_api::methods::borrow_state(state)?
             .player
@@ -40,7 +46,7 @@ pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaRe
     for bag in changes.bags {
         new_items::publish_bag_receipt(state, bag)?;
     }
-    Ok(true)
+    Ok(())
 }
 
 // VERIFIED (R88h237): saved equipment slots refer to instances. INFERRED:
@@ -67,7 +73,12 @@ fn relocate_saved_items(sim: &mut SimState, set: &EquipmentSet) -> Option<Change
     Some(changes)
 }
 
-fn equip_from_source(sim: &mut SimState, source: ItemSlot, slot: i32, changes: &mut ChangedSlots) {
+pub(super) fn equip_from_source(
+    sim: &mut SimState,
+    source: ItemSlot,
+    slot: i32,
+    changes: &mut ChangedSlots,
+) {
     match source {
         ItemSlot::Equipment(current) if current == slot => return,
         ItemSlot::Equipment(current) => {
@@ -141,12 +152,5 @@ fn replace_equipped_item(sim: &mut SimState, target: i32, incoming: BagItem) -> 
     if let Some(value) = incoming.durability {
         sim.equipped_item_durability.insert(target, value);
     }
-    displaced.map(|item| BagItem {
-        item_id: item.item_id,
-        owned_identity: item.owned_identity,
-        applied_transmog: item.applied_transmog,
-        stack_count: 1,
-        hyperlink: None,
-        durability,
-    })
+    displaced.map(|item| equipped_cursor_payload(item, durability))
 }

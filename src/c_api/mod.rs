@@ -289,7 +289,11 @@ pub(crate) mod c_expansion_trial;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod c_friend_list_edit;
 pub(crate) mod c_game_rules;
 mod c_garrison_currency;
@@ -548,7 +552,8 @@ pub(crate) mod c_tooltip_info_spell_mount;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "client-wrath"
 ))]
 pub(crate) mod c_trade_info;
 pub(crate) mod c_trade_skill_cooldown;
@@ -730,7 +735,11 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub mod merchant_repair;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

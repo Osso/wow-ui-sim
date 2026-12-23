@@ -1,4 +1,4 @@
-//! Current bare Wrath interface 38001 measurement, not native Classic 30401.
+//! Current bare Wrath interface 30300 measurement, not native Classic 30401.
 #![cfg(feature = "client-wrath")]
 #[path = "common/publication_sweep.rs"]
 mod publication_sweep;
@@ -24,7 +24,7 @@ const SPEC: SweepSpec = SweepSpec {
 #[test]
 fn patch_3_4_1_exact_factory_publication_gaps() {
     let env = WowLuaEnv::new().expect("bare Wrath Lua environment");
-    assert_eq!(wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION, 38001);
+    assert_eq!(wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION, 30300);
     run_sweep(&env, &SPEC, BTreeMap::new);
 }
 

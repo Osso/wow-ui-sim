@@ -16,7 +16,7 @@ const KNOWN_GAPS: &str =
 #[test]
 fn exact_current_era_publication_gaps() {
     assert_eq!(ACTIVE, ClientProfile::Era);
-    assert_eq!(ACTIVE_INTERFACE_VERSION, 11507);
+    assert_eq!(ACTIVE_INTERFACE_VERSION, 11509);
     let register: Value = serde_json::from_str(REGISTER).expect("own literal inventory");
     let entries: Vec<Entry> =
         serde_json::from_value(register["entries"].clone()).expect("three CVar occurrences");

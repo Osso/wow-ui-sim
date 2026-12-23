@@ -97,7 +97,11 @@ fn retail_native_combo_frame_world_entry_updates_nonzero_then_zero() {
     crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
         &env,
         &ui,
-        &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
+        &[
+            "Blizzard_AuraContainer",
+            "Blizzard_UnitFrame",
+            "Blizzard_WorldMap",
+        ],
         &[],
     );
     env.exec(

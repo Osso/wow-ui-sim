@@ -20,7 +20,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Wrath
+    ) {
         return Ok(builder);
     }
     builder
@@ -177,8 +180,14 @@ fn clear_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_slot(state: &LuaState) -> LuaResult<u32> {
+    // Wrath numbers the current pet as slot 0.
+    let first = if ACTIVE == ClientProfile::Wrath {
+        0.0
+    } else {
+        1.0
+    };
     match stack_val(state, 1) {
-        Val::Num(slot) if slot >= 1.0 && slot <= f64::from(u32::MAX) && slot.fract() == 0.0 => {
+        Val::Num(slot) if slot >= first && slot <= f64::from(u32::MAX) && slot.fract() == 0.0 => {
             Ok(slot as u32)
         }
         _ => Err(runtime_error(

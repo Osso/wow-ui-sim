@@ -50,6 +50,9 @@ const LATER: &[Global] = &[
     ("SetTradeSkillItemLevelFilter", set_level_filter),
 ];
 
+#[cfg(feature = "client-era")]
+const LATER: &[Global] = &[];
+
 #[cfg(feature = "client-wrath")]
 const WRATH: &[Global] = &[
     ("GetTradeSkillListLink", get_list_link),
@@ -58,16 +61,17 @@ const WRATH: &[Global] = &[
     ("TradeSkillOnlyShowMakeable", only_show_makeable),
 ];
 
+#[cfg(not(feature = "client-wrath"))]
+const WRATH: &[Global] = &[];
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let mut groups = vec![
+    let groups = [
         QUERIES,
         ACTIONS,
         super::classic_trade_skill_filters::GLOBALS,
+        LATER,
+        WRATH,
     ];
-    #[cfg(not(feature = "client-era"))]
-    groups.push(LATER);
-    #[cfg(feature = "client-wrath")]
-    groups.push(WRATH);
     for (name, function) in groups.into_iter().flatten() {
         table_set_rust_fn_static(state, state.global, name, *function)?;
     }

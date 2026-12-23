@@ -117,12 +117,27 @@ pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
     (11, DEFAULT_MAX_PLAYER_LEVEL),
 ];
 
-/// INFERRED R88g9 (native evidence pending): inherited compatibility build date.
-pub(crate) const CLIENT_BUILD_DATE: &str = "Jun 17 2026";
+/// Build date in `GetBuildInfo`. Wrath: the 3.3.5a (12340) release date,
+/// UNVERIFIED. Other profiles: no source records a date; INFERRED R88g9.
+pub(crate) const CLIENT_BUILD_DATE: &str = if cfg!(feature = "client-wrath") {
+    "Jun 24 2010"
+} else {
+    "Jun 17 2026"
+};
 
+/// Version and build of the Blizzard UI that each profile loads. They match the
+/// `version=` line of its cache provenance. Wrath provenance records only a
+/// Gethe revision: its files declare `## Interface: 30300` (client 3.3.5a).
+/// PTR reads its pinned build index instead.
 #[cfg(not(feature = "client-ptr"))]
 pub(crate) const CLIENT_VERSION: &str = if cfg!(feature = "client-wowforever") {
     "1.60.1"
+} else if cfg!(feature = "client-wrath") {
+    "3.3.5"
+} else if cfg!(feature = "client-mists") {
+    "5.5.4"
+} else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    "1.15.9"
 } else if cfg!(feature = "retail-12-1-5") {
     "12.1.5"
 } else if cfg!(feature = "retail-12-1-0") {
@@ -133,32 +148,33 @@ pub(crate) const CLIENT_VERSION: &str = if cfg!(feature = "client-wowforever") {
 
 #[cfg(not(feature = "client-ptr"))]
 pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
-    // data/blizzard-ui-builds/wowforever.json
     "70707"
+} else if cfg!(feature = "client-wrath") {
+    "12340"
+} else if cfg!(feature = "client-mists") {
+    "70268"
+} else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    "70003"
 } else if cfg!(feature = "retail-12-1-5") {
-    // data/blizzard-ui-builds/retail.json
     "70783"
 } else {
     "68256"
 };
 
-pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = if cfg!(feature = "client-retail") {
-    ACTIVE.current_expansion_level() as u32
-} else if cfg!(feature = "client-mists") {
-    4
-} else {
-    10
-};
+/// Forever keeps its earlier compatibility value; no source gives the native one.
+pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 =
+    if matches!(ACTIVE, ClientProfile::WowForever) {
+        10
+    } else {
+        ACTIVE.current_expansion_level() as u32
+    };
 
 pub(crate) const CLIENT_INTERFACE: u32 =
-    if cfg!(feature = "client-ptr") || cfg!(feature = "client-wowforever") {
-        ACTIVE_INTERFACE_VERSION
-    } else if cfg!(feature = "retail-12-1-5") {
-        120105
-    } else if cfg!(feature = "retail-12-1-0") {
-        120100
-    } else {
+    if matches!(ACTIVE, ClientProfile::Retail) && !cfg!(feature = "retail-12-1-0") {
+        // Historical Retail epochs keep the 12.0.7 identity above.
         120007
+    } else {
+        ACTIVE_INTERFACE_VERSION
     };
 
 pub(crate) fn client_identity() -> crate::Result<(String, String)> {
@@ -244,21 +260,15 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Forever Classic identity is an inferred cached-addon compatibility policy,
-    /// not a native-client measurement. Preserve other profiles' existing values.
+    /// Expansion that the client runs: wowless `LE_EXPANSION_LEVEL_CURRENT`.
+    /// Wrath has no wowless product; 2 is the 3.3.5a expansion. Anniversary
+    /// follows the loaded 1.15.9 data, not the live 2.5 client.
     pub const fn current_expansion_level(self) -> i32 {
         match self {
-            Self::WowForever => 0,
-            _ => 11,
-        }
-    }
-
-    /// INFERRED: owned expansion matches the current profile on Retail and Forever.
-    /// Preserve the legacy default on other profiles.
-    pub const fn expansion_level(self) -> i32 {
-        match self {
-            Self::Retail | Self::WowForever => self.current_expansion_level(),
-            _ => 10,
+            Self::Retail | Self::Ptr => 11,
+            Self::Mists => 4,
+            Self::Wrath => 2,
+            Self::Era | Self::Anniversary | Self::WowForever => 0,
         }
     }
 
@@ -300,9 +310,9 @@ impl ClientProfile {
         match self {
             ClientProfile::Retail => RETAIL_API_INTERFACE_VERSION,
             ClientProfile::Ptr => 120107,
-            ClientProfile::Wrath => 38001,
+            ClientProfile::Wrath => 30300,
             ClientProfile::Mists => 50504,
-            ClientProfile::Era | ClientProfile::Anniversary => 11507,
+            ClientProfile::Era | ClientProfile::Anniversary => 11509,
             ClientProfile::WowForever => 16001,
         }
     }
@@ -530,6 +540,30 @@ mod tests {
 
     /// The bundled addons ship with the simulator, so their TOCs list every
     /// interface number it can report; the loader requires an exact match.
+    /// The identity in this module must match the Blizzard UI that is loaded.
+    #[test]
+    fn client_identity_matches_blizzard_ui_cache_provenance() {
+        let addons = crate::blizzard_ui_sync::default_cache_addons_path().unwrap();
+        let provenance =
+            std::fs::read_to_string(addons.join(".wow-ui-sim-blizzard-ui-provenance")).unwrap();
+        let cached = provenance
+            .lines()
+            .find_map(|line| line.strip_prefix("version="));
+        let (version, build) = client_identity().unwrap();
+        if ACTIVE == ClientProfile::Wrath {
+            assert_eq!(cached, None, "Wrath records only a Gethe revision");
+            assert_eq!((version.as_str(), build.as_str()), ("3.3.5", "12340"));
+        } else {
+            assert_eq!(cached, Some(format!("{version}.{build}").as_str()));
+        }
+    }
+
+    #[test]
+    fn each_client_runs_its_own_expansion() {
+        let levels = ClientProfile::ALL.map(ClientProfile::current_expansion_level);
+        assert_eq!(levels, [11, 11, 2, 4, 0, 0, 0]);
+    }
+
     #[test]
     fn bundled_addon_tocs_list_every_client_interface_version() {
         let addons = Path::new(env!("WOW_UI_SIM_SOURCE_ROOT")).join("Interface/AddOns");

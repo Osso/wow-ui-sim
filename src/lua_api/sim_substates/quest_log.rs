@@ -11,6 +11,14 @@ use std::num::TryFromIntError;
 
 #[cfg(feature = "client-wrath")]
 const WRATH_DAILY_QUEST_LIMIT: usize = 25;
+#[cfg(feature = "client-wrath")]
+mod wrath_rows;
+#[cfg(feature = "client-wrath")]
+mod wrath_seed;
+#[cfg(feature = "client-wrath")]
+pub use wrath_rows::WrathQuestRow;
+#[cfg(feature = "client-wrath")]
+pub(crate) use wrath_rows::WrathRow;
 
 /// Rich quest-log entry used by `C_QuestLog.*` probes.
 #[derive(Debug, Clone)]
@@ -59,6 +67,8 @@ pub struct QuestLogEntry {
     /// `C_QuestLog.GetQuestRewardCurrencies`. Empty for quests with no
     /// currency rewards.
     pub currency_rewards: Vec<QuestRewardCurrency>,
+    #[cfg(feature = "client-wrath")]
+    pub wrath: WrathQuestRow,
 }
 
 /// One item-shaped reward entry surfaced by `GetQuestLogRewardInfo`.
@@ -158,13 +168,20 @@ pub struct QuestLogState {
     #[cfg(feature = "client-retail")]
     pub(crate) calling_rows: Vec<crate::c_api::c_quest_log::callings::Calling>,
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,
+    /// Wrath quest-log zone headers that the player collapsed.
+    #[cfg(feature = "client-wrath")]
+    pub(crate) collapsed_zones: std::collections::BTreeSet<String>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) share_flags: HashMap<i32, u32>,
     #[cfg(feature = "client-retail")]
     pub(crate) pushable_quest_ids: HashSet<i32>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub(crate) last_share_request: Option<i32>,
     /// R88e.2 quest-record autocomplete flags, independent of active log rows.
     pub info_record_autocomplete: HashMap<i32, bool>,
@@ -305,13 +322,16 @@ impl QuestLogState {
                 ..Self::default()
             };
         }
+        let entries = vec![
+            lost_expedition_entry(),
+            defending_the_gates_entry(),
+            glittering_geodes_entry(),
+            earthen_relic_recovery_entry(),
+        ];
+        #[cfg(feature = "client-wrath")]
+        let entries = wrath_seed::with_wrath_attributes(entries);
         Self {
-            entries: vec![
-                lost_expedition_entry(),
-                defending_the_gates_entry(),
-                glittering_geodes_entry(),
-                earthen_relic_recovery_entry(),
-            ],
+            entries,
             objective_progress: crate::c_api::quest_objectives::seeded_progress(),
             objective_narratives: seeded_objective_narratives(),
             completed_quest_ids: seeded_completed_quest_ids(),
@@ -395,6 +415,8 @@ fn ordinary_offer_entry(quest_id: i32, offer: &GossipQuestRow) -> QuestLogEntry 
         reward_talents: 0,
         reward_factions: Vec::new(),
         currency_rewards: Vec::new(),
+        #[cfg(feature = "client-wrath")]
+        wrath: Default::default(),
     }
 }
 
@@ -432,6 +454,8 @@ fn seed_quest_defaults() -> QuestLogEntry {
         reward_talents: 0,
         reward_factions: Vec::new(),
         currency_rewards: Vec::new(),
+        #[cfg(feature = "client-wrath")]
+        wrath: Default::default(),
     }
 }
 

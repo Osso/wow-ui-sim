@@ -56,8 +56,8 @@ fn assert_seeded_master(env: &WowLuaEnv) {
     assert_eq!(state.loot_method.threshold, 4);
 }
 
-fn assert_change_events(env: &WowLuaEnv, expected: usize) {
-    let count = || env.eval::<usize>("return LootNotifications").unwrap();
+fn assert_change_events(env: &WowLuaEnv, expected: i32) {
+    let count = || env.eval::<i32>("return LootNotifications").unwrap();
     let before = count();
     env.process_timers().expect("deliver queued loot changes");
     assert_eq!(
@@ -344,7 +344,7 @@ fn lockdown_blocks_before_effects_while_combat_alone_allows_changes_and_reads() 
         if lockdown {
             assert_seeded_master(&env);
         }
-        assert_change_events(&env, usize::from(!lockdown));
+        assert_change_events(&env, i32::from(!lockdown));
         let state = env.state();
         let state = state.borrow();
         assert_eq!(state.player.in_combat, combat);

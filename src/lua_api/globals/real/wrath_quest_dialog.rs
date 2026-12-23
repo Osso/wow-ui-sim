@@ -33,7 +33,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn current_entry(sim: &SimState) -> Option<&QuestLogEntry> {
+pub(crate) fn current_entry(sim: &SimState) -> Option<&QuestLogEntry> {
     if let Some(offer) = &sim.pending_quest_offer {
         return Some(offer);
     }

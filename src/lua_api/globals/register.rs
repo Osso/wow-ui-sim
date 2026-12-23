@@ -93,6 +93,7 @@ fn register_bootstrap_client_globals(
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
     super::strings::register_all_ui_strings_for_screen(lua, screen_kind)?;
+    super::real::build_info::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -255,7 +256,11 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::world_presence::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::quest_objective_info::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     super::real::bnet_blocked_list::register_all(lua)?;
     #[cfg(feature = "client-retail")]
     super::real::bnet_friend_index::register_all(lua)?;
@@ -344,8 +349,13 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
         super::real::guild_membership::register_all(lua)?;
         super::real::merchant_repair::register_all(lua)?;
         super::real::death_release::register_all(lua)?;
-        super::real::player_actions::register_all(lua)?;
     }
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
+    super::real::player_actions::register_all(lua)?;
     #[cfg(feature = "vehicle-seats")]
     super::real::vehicle_seats::register_all(lua)?;
     #[cfg(feature = "client-retail")]
@@ -357,7 +367,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::quest_giver_requests::register_all(lua)?;
     #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
     super::real::merchant_purchases::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::session_logging::register_all(lua)?;
@@ -631,6 +641,8 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::classic_keyring::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
     super::real::wrath_containers::register_all(lua)?;
+    #[cfg(feature = "client-wrath")]
+    super::real::wrath_globals::register_all(lua)?;
     Ok(())
 }
 

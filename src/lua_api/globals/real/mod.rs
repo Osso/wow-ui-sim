@@ -16,7 +16,11 @@ pub(crate) mod battle_net_account;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod battle_net_friends;
 pub(crate) mod bit_library;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod bnet_blocked_list;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod bnet_friend_actions;
@@ -24,6 +28,7 @@ pub(crate) mod bnet_friend_actions;
 pub(crate) mod bnet_friend_index;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod break_up_large_numbers;
+pub(crate) mod build_info;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "client-retail")]
@@ -79,7 +84,7 @@ pub(crate) mod death_release;
 pub(crate) mod debug_environment;
 #[cfg(feature = "client-retail")]
 pub(crate) mod difficulty_info;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(local_channel_api)]
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(feature = "client-retail")]
@@ -223,9 +228,17 @@ pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
 pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod merchant_offer_cost;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;
@@ -254,7 +267,11 @@ pub(crate) mod performance_metrics;
 pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub mod pet_stats;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod player_actions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod player_facing;
@@ -340,7 +357,11 @@ pub mod table_extensions;
 pub mod table_freeze;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod talent_wipe;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wrath",
+    feature = "client-wowforever"
+))]
 pub(crate) mod taxi_map;
 pub mod template_queries;
 pub mod timerunning;
@@ -387,6 +408,8 @@ pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
 #[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_achievements;
+#[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_autocomplete;
@@ -398,6 +421,8 @@ pub mod wrath_calendar;
 pub(crate) mod wrath_containers;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_globals;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
 pub mod wrath_inventory_candidates;
@@ -423,6 +448,8 @@ pub mod wrath_spell_slots;
 pub(crate) mod wrath_spellbook;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_queries;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_trade;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_voice;
 pub mod xp_honor_rest;

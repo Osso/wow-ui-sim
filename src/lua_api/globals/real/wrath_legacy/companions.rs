@@ -1,9 +1,12 @@
 //! Legacy companion projection from explicit host eligibility and creature metadata.
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::font_strings_collection::mount_journal;
+use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::wrath_legacy_state::CompanionMetadata;
-use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::MountData;
+use crate::lua_api::state_types::{CursorInfo, MountData};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -99,8 +102,12 @@ fn read_companion_info(
     index: usize,
 ) -> Option<(u32, CompanionMetadata)> {
     let spell_id = selected_companion_spell(sim, kind, index)?;
-    let metadata = sim.wrath_legacy.companion_metadata.get(&spell_id)?;
-    Some((spell_id, metadata.clone()))
+    let mut metadata = sim.wrath_legacy.companion_metadata.get(&spell_id)?.clone();
+    if let CompanionKind::Mount = kind {
+        let mount_id = selected_mounts(sim).get(index)?.mount_id;
+        metadata.active |= sim.world.active_mount_id == Some(mount_id);
+    }
+    Some((spell_id, metadata))
 }
 
 fn get_companion_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -174,11 +181,85 @@ fn get_companion_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+fn companion_index_argument(state: &LuaState) -> LuaResult<Option<usize>> {
+    let index = f64::from_stack(state, 2)?;
+    Ok((index as usize).checked_sub(1))
+}
+
+/// `CallCompanion(type, index)`. A mount uses the shared mount model. INFERRED: the
+/// summon has no cast time here.
+fn call_companion(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = read_companion_kind(state)?;
+    let Some(index) = companion_index_argument(state)? else {
+        return Ok(0);
+    };
+    match kind {
+        CompanionKind::Mount => {
+            let mount_id = {
+                let sim = borrow_state(state)?;
+                selected_mounts(&sim).get(index).map(|mount| mount.mount_id)
+            };
+            if let Some(mount_id) = mount_id {
+                mount_journal::summon_mount_by_id(state, mount_id)?;
+            }
+        }
+        CompanionKind::Critter => {
+            let spell = selected_companion_spell(&borrow_state(state)?, kind, index);
+            set_active_critter(state, spell)?;
+        }
+    }
+    notify_companion_update(state)
+}
+
+fn dismiss_companion(state: &mut LuaState) -> LuaResult<u32> {
+    match read_companion_kind(state)? {
+        CompanionKind::Mount => {
+            mount_journal::mount_dismiss(state)?;
+        }
+        CompanionKind::Critter => set_active_critter(state, None)?,
+    }
+    notify_companion_update(state)
+}
+
+fn set_active_critter(state: &mut LuaState, active: Option<u32>) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let legacy = &mut sim.wrath_legacy;
+    for spell in legacy.critter_spells.values() {
+        if let Some(row) = legacy.companion_metadata.get_mut(spell) {
+            row.active = Some(*spell) == active;
+        }
+    }
+    Ok(())
+}
+
+fn notify_companion_update(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = stack_val(state, 1);
+    dispatch_event_now(state, "COMPANION_UPDATE", &[kind])?;
+    Ok(0)
+}
+
+/// The companion spell goes on the cursor. UNKNOWN: `GetCursorInfo` gives "companion" in
+/// the client; here it gives "spell".
+fn pickup_companion(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = read_companion_kind(state)?;
+    let Some(index) = companion_index_argument(state)? else {
+        return Ok(0);
+    };
+    let spell = selected_companion_spell(&borrow_state(state)?, kind, index);
+    if let Some(spell_id) = spell {
+        cursor_model::place(state, CursorInfo::Spell { spell_id })?;
+    }
+    Ok(0)
+}
+
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE != ClientProfile::Wrath {
         return Ok(());
     }
     LuaApiMut::register_function(lua, "GetNumCompanions", get_num_companions)?;
+    LuaApiMut::register_function(lua, "CallCompanion", call_companion)?;
+    LuaApiMut::register_function(lua, "DismissCompanion", dismiss_companion)?;
+    LuaApiMut::register_function(lua, "PickupCompanion", pickup_companion)?;
     LuaApiMut::register_function(lua, "GetCompanionInfo", get_companion_info)?;
     LuaApiMut::register_function(lua, "GetCompanionCooldown", get_companion_cooldown)?;
     Ok(())

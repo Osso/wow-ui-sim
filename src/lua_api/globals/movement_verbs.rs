@@ -35,14 +35,14 @@ fn set_moving(state: &mut LuaState, moving: bool) -> LuaResult<u32> {
 }
 
 fn start_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(any(feature = "client-retail", feature = "client-wrath")) {
         return change_translation(state, |movement| movement.manual_moving = true);
     }
     set_moving(state, true)
 }
 
 fn stop_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(any(feature = "client-retail", feature = "client-wrath")) {
         return change_translation(state, |movement| movement.manual_moving = false);
     }
     set_moving(state, false)
@@ -66,8 +66,8 @@ fn change_translation(
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
-fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+fn register_movement_commands(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "StartAutoRun", |state| {
         change_translation(state, |movement| movement.auto_running = true)
     })?;
@@ -79,6 +79,7 @@ fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
             movement.auto_running = !movement.auto_running
         })
     })?;
+    // VERIFIED Wrath consumer: Bindings.xml (MOVEANDSTEER, SITORSTAND, TOGGLEAUTORUN, TOGGLERUN).
     LuaApiMut::register_function(lua, "MoveAndSteerStart", |state| {
         change_translation(state, |movement| movement.steering = true)
     })?;
@@ -91,7 +92,7 @@ fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 // VERIFIED (R88h229, Retail 70688): operations 18/17 set/clear the walk bit.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let movement = &mut sim.player.movement;
@@ -99,7 +100,11 @@ fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     change_translation(state, |movement| {
         // VERIFIED R88h228: press submits descent input before checking flight for stance.
@@ -110,7 +115,11 @@ fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 fn register_stance_release(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "DescendStop", |state| {
         change_translation(state, |movement| movement.descending = false)
@@ -166,8 +175,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &verb in ROTATION_VERBS {
         LuaApiMut::register_function(lua, verb, rotate_no_op)?;
     }
-    #[cfg(feature = "client-retail")]
-    register_retail_movement(lua)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    register_movement_commands(lua)?;
     #[cfg(feature = "client-wowforever")]
     {
         LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;

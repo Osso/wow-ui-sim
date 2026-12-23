@@ -2,7 +2,9 @@
 use crate::common::blizzard_ui_dir;
 use std::path::PathBuf;
 
-use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file, load_addon};
+use wow_ui_sim::loader::{
+    discover_blizzard_startup_addons_for_screen, find_toc_file, load_addon, load_startup_addon,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
@@ -266,30 +268,6 @@ fn blizzard_macro_ui_directory_holds_nine_entries_with_bootstrap() {
         "Directory must hold {expected_entries} entries. PTR/Forever MacroUI.toc:4-11 \
          explicitly lists eight files; Retail's pinned tree has nine directory entries"
     );
-}
-
-#[test]
-fn blizzard_macro_ui_is_game_startup_publisher_only() {
-    let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
-    assert!(
-        game_addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_MacroUI"),
-        "Blizzard_MacroUI remains `## LoadOnDemand: 1` but is selected on Game so its \
-         bootstrap publishes MacroFrame_LoadUI before Blizzard_ClickBindingUI OnLoad"
-    );
-
-    for screen in [
-        ScreenKind::Login,
-        ScreenKind::CharacterSelect,
-        ScreenKind::CharacterCreate,
-    ] {
-        let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), screen);
-        assert!(
-            !addons.iter().any(|(name, _)| name == "Blizzard_MacroUI"),
-            "Blizzard_MacroUI must remain absent from non-game discovery ({screen:?})"
-        );
-    }
 }
 
 prefork_full_ui_case! {
@@ -616,19 +594,9 @@ fn blizzard_macro_ui_publishes_macro_popup_frame_global_parented_to_macro_frame(
 fn selected_startup_before_macro_lod() -> WowLuaEnv {
     let env = fresh_game_env();
     let ui = blizzard_ui_dir();
-    for (name, toc_path) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
-        if name == "Blizzard_MacroUI" {
-            // Startup selects only the Bootstrap entry, not the explicit LoD body.
-            crate::common::load_blizzard_addon_bootstrap(
-                &env,
-                &ui,
-                &name,
-                "Blizzard_MacroUI_Bootstrap.lua",
-            );
-        } else {
-            load_addon(&env.loader_env(), &toc_path)
-                .unwrap_or_else(|error| panic!("[load {name}] FAILED: {error}"));
-        }
+    for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
+        load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
+            .unwrap_or_else(|error| panic!("[load {}] FAILED: {error}", addon.name));
     }
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);

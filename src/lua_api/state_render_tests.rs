@@ -599,6 +599,31 @@ fn settled_child_retirement_updates_external_sibling_dependent() {
     assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 217.0);
 }
 
+/// The mark goes out once, when the target becomes valid. A later pass that keeps the
+/// target valid and in place adds no work for the dependents.
+#[test]
+fn target_that_becomes_valid_in_place_marks_dependents_once() {
+    let mut state = external_dependent_fixture();
+    for id in [1, 2, 3, 4, 5] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    state.ensure_layout_rects();
+    let rect = state.widgets.get(3).unwrap().layout_rect;
+    let dependent_marked = |state: &mut SimState| {
+        state.widgets.mark_rect_dirty(3);
+        let mut cache = crate::layout::LayoutCache::default();
+        SimState::recompute_layout_subtree(&mut state.widgets, 3, 1024.0, 768.0, &mut cache);
+        assert_eq!(state.widgets.get(3).unwrap().layout_rect, rect);
+        state.widgets.is_rect_dirty(4)
+    };
+    assert!(!dependent_marked(&mut state), "a valid target in place");
+    state.widgets.get_mut(3).unwrap().rect_valid = false;
+    assert!(dependent_marked(&mut state), "the target became valid");
+    state.ensure_layout_rects();
+    assert!(!dependent_marked(&mut state), "and stays valid");
+}
+
 fn pending_anchor_chain() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();

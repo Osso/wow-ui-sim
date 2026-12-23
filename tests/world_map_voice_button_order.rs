@@ -1,3 +1,6 @@
+// Wrath has no chat voice button: ChatFrameChannelButton is not in its FrameXML.
+#![cfg(not(feature = "client-wrath"))]
+
 use crate::common;
 use crate::common::blizzard_ui_dir;
 

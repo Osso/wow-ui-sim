@@ -1,4 +1,4 @@
-## Interface: 11507, 16001, 38001, 50504, 120000, 120005, 120007, 120100, 120105, 120107
+## Interface: 11509, 16001, 30300, 50504, 120000, 120005, 120007, 120100, 120105, 120107
 ## Title: SimCommands
 ## Notes: Searchable command palette for simulator actions (Ctrl+P)
 ## LoadOnDemand: 0

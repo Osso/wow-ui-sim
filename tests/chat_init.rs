@@ -24,8 +24,9 @@ fn show_chat_frame_no_op_when_chat_frame1_absent() {
     wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
 }
 
-/// When ChatFrame1 exists, show_chat_frame sets DEFAULT_CHAT_FRAME and
-/// initialises _FakeChat with the four channel tables.
+/// When ChatFrame1 exists, show_chat_frame initialises _FakeChat with the four
+/// channel tables. It sets DEFAULT_CHAT_FRAME on every client except Wrath,
+/// where the vendor code sets it (FrameXML/ChatFrame.lua:6).
 #[test]
 fn show_chat_frame_sets_default_chat_frame_and_fake_chat() {
     let env = env();
@@ -43,9 +44,10 @@ fn show_chat_frame_sets_default_chat_frame_and_fake_chat() {
 
     wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
 
-    // DEFAULT_CHAT_FRAME should now point to ChatFrame1.
-    let same: bool = env.eval("return DEFAULT_CHAT_FRAME == ChatFrame1").unwrap();
-    assert!(same, "DEFAULT_CHAT_FRAME should be ChatFrame1");
+    if !cfg!(feature = "client-wrath") {
+        let same: bool = env.eval("return DEFAULT_CHAT_FRAME == ChatFrame1").unwrap();
+        assert!(same, "DEFAULT_CHAT_FRAME should be ChatFrame1");
+    }
 
     // _FakeChat must be populated with all four channels.
     let general_count: i64 = env.eval("return #_FakeChat.msgs.general").unwrap();
@@ -59,6 +61,16 @@ fn show_chat_frame_sets_default_chat_frame_and_fake_chat() {
 
     let guild_count: i64 = env.eval("return #_FakeChat.msgs.guild").unwrap();
     assert!(guild_count > 0, "guild messages should be non-empty");
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_vendor_code_sets_default_chat_frame() {
+    let env = crate::common::panel_fixtures::setup_env();
+    let same: bool = env
+        .eval("return ChatFrame1 ~= nil and DEFAULT_CHAT_FRAME == ChatFrame1")
+        .unwrap();
+    assert!(same, "ChatFrame.lua:6 sets DEFAULT_CHAT_FRAME");
 }
 
 /// _FakeChat:pick rotates through messages deterministically.

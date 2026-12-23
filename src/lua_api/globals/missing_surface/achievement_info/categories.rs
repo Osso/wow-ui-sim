@@ -174,19 +174,56 @@ pub(super) fn achievement_categories() -> &'static [CategoryBucket] {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         return forever_achievement_categories();
     }
+    #[cfg(feature = "client-wrath")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return &wrath_categories().achievements;
+    }
     ACHIEVEMENT_CATEGORIES
+}
+
+#[cfg(feature = "client-wrath")]
+struct WrathCategories {
+    achievements: Vec<CategoryBucket>,
+    statistics: Vec<CategoryBucket>,
+}
+
+#[cfg(feature = "client-wrath")]
+fn wrath_categories() -> &'static WrathCategories {
+    use crate::lua_api::globals::real::wrath_achievements::{CATALOG, Category};
+    static CATEGORIES: std::sync::LazyLock<WrathCategories> = std::sync::LazyLock::new(|| {
+        let (statistics, achievements): (Vec<_>, Vec<_>) =
+            CATALOG.categories.iter().partition(|row| row.is_statistic);
+        let buckets = |rows: Vec<&'static Category>| {
+            rows.into_iter()
+                .map(|row| CategoryBucket::new(row.id, row.name, row.parent, 0, &row.achievements))
+                .collect()
+        };
+        WrathCategories {
+            achievements: buckets(achievements),
+            statistics: buckets(statistics),
+        }
+    });
+    &CATEGORIES
+}
+
+fn statistics_categories() -> &'static [CategoryBucket] {
+    #[cfg(feature = "client-wrath")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return &wrath_categories().statistics;
+    }
+    STATISTICS_CATEGORIES
 }
 
 pub(super) fn categories_for(kind: CategoryListKind) -> &'static [CategoryBucket] {
     match kind {
         CategoryListKind::Achievement => achievement_categories(),
         CategoryListKind::Guild => GUILD_CATEGORIES,
-        CategoryListKind::Statistics => STATISTICS_CATEGORIES,
+        CategoryListKind::Statistics => statistics_categories(),
     }
 }
 
 pub(super) fn indexed_statistic_id(category_id: i32, index: usize) -> Option<i32> {
-    let category = STATISTICS_CATEGORIES
+    let category = statistics_categories()
         .iter()
         .find(|row| row.category_id == category_id)?;
     category.achievement_ids.get(index).copied()
@@ -196,7 +233,7 @@ pub(super) fn find_category(category_id: i32) -> Option<&'static CategoryBucket>
     achievement_categories()
         .iter()
         .chain(GUILD_CATEGORIES.iter())
-        .chain(STATISTICS_CATEGORIES.iter())
+        .chain(statistics_categories().iter())
         .find(|category| category.category_id == category_id)
 }
 
@@ -220,6 +257,10 @@ fn category_achievement_position(achievement_id: i32) -> Option<(&'static [i32],
 }
 
 pub(super) fn previous_achievement_id(achievement_id: i32) -> Option<i32> {
+    #[cfg(feature = "client-wrath")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return crate::lua_api::globals::real::wrath_achievements::CATALOG.previous(achievement_id);
+    }
     #[cfg(feature = "client-wowforever")]
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         return sim_data_profile::achievement_catalog_wowforever::CHALLENGES
@@ -236,6 +277,10 @@ pub(super) fn previous_achievement_id(achievement_id: i32) -> Option<i32> {
 }
 
 pub(super) fn next_achievement_id(achievement_id: i32) -> Option<i32> {
+    #[cfg(feature = "client-wrath")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return crate::lua_api::globals::real::wrath_achievements::CATALOG.next(achievement_id);
+    }
     #[cfg(feature = "client-wowforever")]
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         return sim_data_profile::achievement_catalog_wowforever::CHALLENGES

@@ -18,7 +18,7 @@ function AssertTertiarySnapshot(avoidance, lifesteal, speed, restricted)
     local fixtures = {
         {GetAvoidance, 21, avoidance},
         {GetLifesteal, 17, lifesteal},
-        {GetSpeed, 13, speed},
+        {GetSpeed, 14, speed},
     }
     for _, fixture in ipairs(fixtures) do
         local query, index, rating = unpack(fixture)
@@ -82,12 +82,12 @@ fn lifesteal_reads_existing_leech_rating_17_and_shared_bonus() {
 }
 
 #[test]
-fn speed_reads_existing_rating_13_and_shared_bonus() {
+fn speed_reads_rating_14_and_shared_bonus() {
     let env = fixture_env();
     env.exec(
         "AssertTertiaryResult(GetSpeed, 7.75, false); \
-         AssertTertiaryResult(GetCombatRating, 1395, false, 13); \
-         AssertTertiaryResult(GetCombatRatingBonus, 7.75, false, 13)",
+         AssertTertiaryResult(GetCombatRating, 1395, false, 14); \
+         AssertTertiaryResult(GetCombatRatingBonus, 7.75, false, 14)",
     )
     .unwrap();
 }
@@ -234,10 +234,10 @@ fn stamped_restricted_callers_receive_opaque_real_getter_outputs() {
                 GetAvoidance, GetLifesteal, GetSpeed,
                 function() return GetCombatRating(21) end,
                 function() return GetCombatRating(17) end,
-                function() return GetCombatRating(13) end,
+                function() return GetCombatRating(14) end,
                 function() return GetCombatRatingBonus(21) end,
                 function() return GetCombatRatingBonus(17) end,
-                function() return GetCombatRatingBonus(13) end,
+                function() return GetCombatRatingBonus(14) end,
             }) do
                 local results = TertiaryPack(pcall(query))
                 assert(results.n == 2 and results[1] == true)
@@ -344,7 +344,7 @@ fn explicit_ratio_queries_preserve_existing_crit_and_unknown_index_controls() {
     env.exec(
         r#"
         AssertTertiarySnapshot(2250, 585, 1395, false)
-        for _, fixture in ipairs({{21, 2250, 12.5}, {17, 585, 3.25}, {13, 1395, 7.75}}) do
+        for _, fixture in ipairs({{21, 2250, 12.5}, {17, 585, 3.25}, {14, 1395, 7.75}}) do
             AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, fixture[3], false,
                                  fixture[1], fixture[2])
             AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 0, false,

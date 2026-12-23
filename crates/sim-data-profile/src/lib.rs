@@ -103,8 +103,12 @@ pub mod item_effects;
 #[path = "../data/scripted_animation_effects_retail.rs"]
 pub mod scripted_animation_effects;
 
+// Wrath reads the Retail rows too; the zone rectangles are INFERRED equal.
 #[rustfmt::skip]
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(any(
+    all(feature = "profile-retail", feature = "retail-12-1-5"),
+    feature = "client-wrath"
+))]
 #[path = "../data/ui_map_assignments_retail.rs"]
 pub mod ui_map_assignments;
 

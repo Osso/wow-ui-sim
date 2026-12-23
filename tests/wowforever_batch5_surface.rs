@@ -201,7 +201,11 @@ fn forever_player_storage_normal_xml_initializes_both_page_units() {
     let loaded = crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
         &env,
         &cache,
-        &["Blizzard_ActionBar", "Blizzard_GamepadActionBars"],
+        &[
+            "Blizzard_ActionBar",
+            "Blizzard_GamepadActionBars",
+            "Blizzard_WorldMap",
+        ],
         &[],
     );
     assert!(

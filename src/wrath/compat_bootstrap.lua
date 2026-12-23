@@ -15,7 +15,31 @@ if strchar == nil and string ~= nil then strchar = string.char end
 if strbyte == nil and string ~= nil then strbyte = string.byte end
 if strrep == nil and string ~= nil then strrep = string.rep end
 if strrev == nil and string ~= nil then strrev = string.reverse end
-if mod == nil and math ~= nil then mod = math.fmod end
+-- Lua 4 math globals: angles are in degrees. Later clients define them in
+-- Blizzard_SharedXMLBase/Compat.lua; 3.x has them natively (INFERRED: its UI
+-- calls `sin(elapsed*360)` and puts all of them in RestrictedEnvironment.lua).
+abs = abs or math.abs
+acos = acos or function(x) return math.deg(math.acos(x)) end
+asin = asin or function(x) return math.deg(math.asin(x)) end
+atan = atan or function(x) return math.deg(math.atan(x)) end
+atan2 = atan2 or function(y, x) return math.deg(math.atan2(y, x)) end
+ceil = ceil or math.ceil
+cos = cos or function(x) return math.cos(math.rad(x)) end
+deg = deg or math.deg
+exp = exp or math.exp
+floor = floor or math.floor
+frexp = frexp or math.frexp
+ldexp = ldexp or math.ldexp
+log = log or math.log
+log10 = log10 or math.log10
+max = max or math.max
+min = min or math.min
+mod = mod or math.fmod
+rad = rad or math.rad
+random = random or math.random
+sin = sin or function(x) return math.sin(math.rad(x)) end
+sqrt = sqrt or math.sqrt
+tan = tan or function(x) return math.tan(math.rad(x)) end
 if rawget(_G, "PI") == nil then PI = math.pi end
 
 -- Math aliases with the semantics of later clients' `Compat.lua`: angles are degrees.
@@ -51,9 +75,38 @@ if BNGetMaxPlayersInConversation == nil then
   end
 end
 
+-- World map player arrow. The client draws a model that it owns; the simulator
+-- shows the minimap arrow texture in a frame of the same role (INFERRED).
 if CreateWorldMapArrowFrame == nil then
-  function CreateWorldMapArrowFrame()
-    return nil
+  function CreateWorldMapArrowFrame(parent)
+    if PlayerArrowFrame then return end
+    local arrow = CreateFrame("Frame", "PlayerArrowFrame", parent)
+    arrow:SetSize(32, 32)
+    arrow:SetFrameLevel(parent:GetFrameLevel() + 20)
+    local texture = arrow:CreateTexture("PlayerArrowFrameTexture", "OVERLAY")
+    texture:SetAllPoints()
+    texture:SetTexture("Interface\\Minimap\\MinimapArrow")
+    arrow:Hide()
+  end
+
+  function PositionWorldMapArrowFrame(point, relativeTo, relativePoint, x, y)
+    PlayerArrowFrame:ClearAllPoints()
+    PlayerArrowFrame:SetPoint(point, relativeTo, relativePoint, x, y)
+  end
+
+  function ShowWorldMapArrowFrame(show)
+    PlayerArrowFrame:SetShown(show and true or false)
+  end
+
+  -- Refreshes the facing of the client's model. A texture has nothing to refresh.
+  function UpdateWorldMapArrowFrames()
+  end
+end
+
+-- Scales the 1024x768 full-screen world map to fit the screen (INFERRED).
+if SetupFullscreenScale == nil then
+  function SetupFullscreenScale(frame)
+    frame:SetScale(math.min(UIParent:GetWidth() / 1024, UIParent:GetHeight() / 768))
   end
 end
 
@@ -170,8 +223,6 @@ if GetPVPYesterdayStats == nil then
   end
 end
 
--- GetQuestTimers is registered by workarounds/temporary/legacy_quest_timers:
--- timed quests remain unmodeled; the empty domain returns zero values.
 
 if GetRefreshRates == nil then
   -- Vararg of available refresh rate ints. Return one (60Hz).
@@ -193,12 +244,6 @@ if GetScreenResolutions == nil then
   end
 end
 
-if GetSelectedDisplayChannel == nil then
-  function GetSelectedDisplayChannel()
-    return nil
-  end
-end
-
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
@@ -214,6 +259,12 @@ end
 if GetZonePVPInfo == nil then
   function GetZonePVPInfo()
     return nil
+  end
+end
+
+-- The paperdoll is a 3D pet model. Model rendering is a permanent gap.
+if SetPetStablePaperdoll == nil then
+  function SetPetStablePaperdoll()
   end
 end
 
@@ -275,11 +326,6 @@ end
 if GetGuildRosterSelection == nil then
   function GetGuildRosterSelection()
     return selectedGuildRosterIndex
-  end
-end
-
-if SetMapToCurrentZone == nil then
-  function SetMapToCurrentZone()
   end
 end
 
@@ -397,11 +443,6 @@ if IsVoiceChatEnabled == nil then
   end
 end
 
-if SelectQuestLogEntry == nil then
-  function SelectQuestLogEntry()
-  end
-end
-
 -- Frame proxy stubs moved to compat_frame_proxies.lua (wrath-only — these
 -- conflict with real frames defined by Blizzard_SharedXML under mists).
 
@@ -425,18 +466,6 @@ if rawget(_G, "GetHonorCurrency") == nil then
   end
 end
 
-if rawget(_G, "GetMapInfo") == nil then
-  function GetMapInfo()
-    return nil, 0, 0
-  end
-end
-
-if rawget(_G, "GetNumDisplayChannels") == nil then
-  function GetNumDisplayChannels()
-    return 0
-  end
-end
-
 if rawget(_G, "GetNumVoiceSessionMembersBySessionID") == nil then
   function GetNumVoiceSessionMembersBySessionID(id)
     return 0
@@ -446,12 +475,6 @@ end
 if rawget(_G, "GetPVPRankInfo") == nil then
   function GetPVPRankInfo(rank, faction)
     return "", 0
-  end
-end
-
-if rawget(_G, "GetQuestLogSelection") == nil then
-  function GetQuestLogSelection()
-    return 0
   end
 end
 
@@ -478,12 +501,6 @@ end
 if rawget(_G, "GetArenaCurrency") == nil then
   function GetArenaCurrency()
     return 0
-  end
-end
-
-if rawget(_G, "GetChannelDisplayInfo") == nil then
-  function GetChannelDisplayInfo(idx)
-    return nil
   end
 end
 
@@ -527,7 +544,7 @@ end
 
 if rawget(_G, "GetCurrentArenaSeason") == nil then
   function GetCurrentArenaSeason()
-    return 0
+    return 8 -- UNVERIFIED fixture; 0 shows the off-season notice
   end
 end
 
@@ -551,7 +568,7 @@ end
 
 if rawget(_G, "GetPreviousArenaSeason") == nil then
   function GetPreviousArenaSeason()
-    return 0
+    return 7
   end
 end
 
@@ -566,6 +583,39 @@ if type(SetCVar) == "function" and (GetCVar == nil or GetCVar("voiceChatMode") =
   SetCVar("voiceChatMode", "0")
 end
 
-if rawget(_G, "IsZoomOutAvailable") == nil then
-  function IsZoomOutAvailable() return false end
+-- Battle.net character blocks and guild members' last-online time are not modeled.
+if rawget(_G, "BNGetNumBlockedToons") == nil then
+  function BNGetNumBlockedToons() return 0 end
+end
+
+if rawget(_G, "BNGetSelectedToonBlock") == nil then
+  function BNGetSelectedToonBlock() return 0 end
+end
+
+if rawget(_G, "GetGuildRosterLastOnline") == nil then
+  -- years, months, days, hours; the panel then shows "< an hour".
+  function GetGuildRosterLastOnline() return 0, 0, 0, 0 end
+end
+
+-- Other players' Raid Browser listings are not modeled: a search finds nobody.
+if rawget(_G, "SearchLFGJoin") == nil then
+  local joinedID
+  function SearchLFGJoin(_, id) joinedID = id end
+  function SearchLFGLeave() joinedID = nil end
+  function SearchLFGGetJoinedID() return joinedID end
+  function SearchLFGGetNumResults() return 0, 0 end
+  function SearchLFGGetResults() end
+  function SearchLFGGetPartyResults() end
+  function SearchLFGGetEncounterResults() end
+  function SearchLFGSort() end
+  function RefreshLFGList() end
+end
+
+-- Wintergrasp battle times and battlemaster windows are not modeled; the
+-- battleground list keeps its one order.
+if rawget(_G, "GetWintergraspWaitTime") == nil then
+  function GetWintergraspWaitTime() return 9000 end
+  function CanQueueForWintergrasp() return false end
+  function SortBGList() end
+  function CloseBattlefield() end
 end

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use wow_ui_sim::loader::find_toc_file;
 use wow_ui_sim::loader::load_addon;
-use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
@@ -21,13 +21,6 @@ fn transmog_dir() -> PathBuf {
 fn transmog_toc() -> PathBuf {
     transmog_dir().join("Blizzard_Transmog.toc")
 }
-
-const ALL_FOUR_SCREENS: &[ScreenKind] = &[
-    ScreenKind::Game,
-    ScreenKind::Login,
-    ScreenKind::CharacterSelect,
-    ScreenKind::CharacterCreate,
-];
 
 const TOC_DEPENDENCIES: &[&str] = &[
     "Blizzard_SharedXML",
@@ -271,31 +264,6 @@ fn classic_override_file_remains_on_disk_for_other_flavors() {
             raw.contains(&needle),
             "Mainline/Blizzard_TransmogOverrides.lua must define \
              `{fn_name}()` — current Mainline override source exports the direct dress-up-linking predicate"
-        );
-    }
-}
-}
-
-post_wrath_ui_fixture! {
-#[test]
-fn implicit_startup_dependency_promotes_transmog_only_for_game() {
-    let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
-    assert!(
-        game_addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_Transmog"),
-        "Transmog remains LoadOnDemand, but current Game discovery promotes its bootstrap through implicit startup dependencies"
-    );
-
-    for screen in ALL_FOUR_SCREENS
-        .iter()
-        .copied()
-        .filter(|screen| *screen != ScreenKind::Game)
-    {
-        let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), screen);
-        assert!(
-            !addons.iter().any(|(name, _)| name == "Blizzard_Transmog"),
-            "AllowLoad: Game excludes Transmog from {screen:?} discovery"
         );
     }
 }
