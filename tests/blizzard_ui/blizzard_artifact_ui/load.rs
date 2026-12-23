@@ -95,7 +95,7 @@ fn artifact_item_quality_color_surface_is_available_after_load() {
                 &ARTIFACT_QUALITY_PROBE.replace(
                     "MODERN_COLOR_DATA",
                     &cfg!(any(
-                        feature = "client-retail",
+                        feature = "retail-12-1-5",
                         feature = "client-wowforever"
                     ))
                     .to_string(),

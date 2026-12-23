@@ -105,8 +105,7 @@ fn test_c_console_get_all_commands_command_records() {
             "#,
         )
         .unwrap();
-    let supported = wow_ui_sim::client_profile::ACTIVE
-        == wow_ui_sim::client_profile::ClientProfile::Retail
+    let supported = wow_ui_sim::client_profile::ACTIVE.uses_retail_model()
         && wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION >= 120007;
     assert_eq!(count, if supported { 2 } else { 0 });
 }
