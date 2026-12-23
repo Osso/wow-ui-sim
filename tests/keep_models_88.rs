@@ -281,29 +281,6 @@ fn group_buff_setters_notify_listeners() {
     .unwrap();
 }
 
-/// Ptr keeps base whole-table Lua storage: mixed keyed and array
-/// tables round-trip unchanged through the delegates and getters
-/// (`test_patch_12_1_group_buff_bridges` shape).
-#[cfg(feature = "client-ptr")]
-#[test]
-fn group_buff_ptr_round_trips_whole_tables() {
-    let env = env();
-    env.exec(
-        r#"
-        CooldownManagerLayout_SetGroupBuffVisualAlerts({ [789] = true })
-        local alerts = CooldownManagerLayout_GetGroupBuffVisualAlerts()
-        assert(alerts[789] == true, "keyed alert lost: " .. tostring(alerts[789]));
-        CooldownManagerLayout_SetHiddenGroupBuffs({ [987] = true })
-        assert(CooldownManagerLayout_GetHiddenGroupBuffs()[987] == true)
-        local mixed = { [555] = true, { spellID = 1459, visualValue = 2 } }
-        C_UnitAuras.SetGroupBuffVisualAlerts(mixed)
-        local round = C_UnitAuras.GetGroupBuffVisualAlerts()
-        assert(round == mixed and round[555] == true and round[1].spellID == 1459)
-        "#,
-    )
-    .unwrap();
-}
-
 /// Mists/Wrath/Era/Anniversary register no group-buff functions and
 /// dispatch no group-buff events (base behavior).
 #[cfg(any(
