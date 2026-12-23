@@ -1,3 +1,7 @@
+## [2026-12-23] fix | Default Edit Mode places with a saved layout
+
+Updated [EditMode Layout](investigations/editmode-layout.md#default-places-after-a-restart-with-a-saved-layout-2026-12-23): the simulator no longer replaces `GetDefaultAnchor`.
+
 ## [2026-12-23] implementation | Named objects on all clients
 
 The first non-nil global keeps a frame name on every client. Removed bootstrap tables and the Mists CharacterFrame preload that took names of vendor XML ([rule](investigations/duplicate-named-region-binding.md)).

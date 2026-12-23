@@ -306,3 +306,11 @@ simulator proofs, not native parity.
 
 - [[method-dispatch-refactor]] — the `__index` ordering change that exposed these bugs
 - [[frame-editmode-method-surface]] — mixin ownership of EditMode methods on Frame
+
+## Default places after a restart with a saved layout (2026-12-23)
+
+**Symptom:** with a saved layout that did not move them, MainActionBar on Forever, and MainActionBar, StanceBar and ChatFrame1 on Mists, Era and Anniversary, started at the top right (TOPRIGHT -205, -13).
+
+**Root cause:** `patch_default_anchor` replaced `EditModeManagerFrame:GetDefaultAnchor` with the place of the buff frame for every system. `SetToLayoutAnchor` calls it when the active layout is not a preset. The patch dated from the time when the simulator did not apply layouts itself.
+
+**Fix:** the patch is deleted; the original function works on all six clients with Edit Mode. It reads `Constants.EditModeLayoutConsts.EditModeDefaultLayout` on Retail and the Classic clients, which must be Classic on Mists, Era and Anniversary. On Forever the stance bar also gets the indent of 30 from the preset.
