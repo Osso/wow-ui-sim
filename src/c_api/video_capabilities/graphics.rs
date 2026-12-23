@@ -7,17 +7,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GraphicsMonitor {
-    pub name: String,
-    pub primary: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GraphicsCapabilityInputs {
     /// Available native-style API names, excluding the trailing Auto choice.
     pub available_apis: Vec<String>,
     pub current_api: Option<String>,
-    pub monitors: Vec<GraphicsMonitor>,
     /// Lowercase CVar names mapped to individually supported option values.
     /// These are demo capability inputs, not host GPU measurements.
     pub supported_options: HashMap<String, Vec<i32>>,
@@ -30,7 +23,6 @@ impl Default for GraphicsCapabilityInputs {
         Self {
             available_apis: Vec::new(),
             current_api: None,
-            monitors: Vec::new(),
             supported_options: demo_graphics_options(),
             quality_option_codes: HashMap::new(),
         }
@@ -87,8 +79,6 @@ fn register_capability_queries(state: &mut LuaState) -> LuaResult<()> {
         "GetCurrentGraphicsAPI",
         get_current_graphics_api,
     )?;
-    table_set_rust_fn_static(state, state.global, "GetMonitorCount", get_monitor_count)?;
-    table_set_rust_fn_static(state, state.global, "GetMonitorName", get_monitor_name)?;
     register_current_graphics_setting(state)
 }
 
@@ -240,28 +230,4 @@ fn get_current_graphics_api(state: &mut LuaState) -> LuaResult<u32> {
     let value = create_string(state, name.as_deref().unwrap_or("Unknown"));
     state.push(value);
     Ok(1)
-}
-
-fn get_monitor_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?
-        .video_capability_bytes
-        .graphics
-        .monitors
-        .len();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
-// Graphics.lua:648-655 expects a name and primary flag. No supplied index -> nil.
-fn get_monitor_name(state: &mut LuaState) -> LuaResult<u32> {
-    let index = u32::from_stack(state, 1)? as usize;
-    let inputs = borrow_state(state)?;
-    let monitors = &inputs.video_capability_bytes.graphics.monitors;
-    let monitor = index.checked_sub(1).and_then(|i| monitors.get(i)).cloned();
-    drop(inputs);
-    let Some(monitor) = monitor else { return Ok(0) };
-    let name = create_string(state, &monitor.name);
-    state.push(name);
-    state.push(Val::Bool(monitor.primary));
-    Ok(2)
 }

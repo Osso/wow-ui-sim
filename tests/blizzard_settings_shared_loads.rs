@@ -1110,7 +1110,8 @@ fn retail_settings_startup_keeps_registered_canvas_visibility() {
 #[test]
 fn retail_graphics_options_present_host_capabilities() {
     let env = load_settings_ui_with_preload(ScreenKind::Game, supply_graphics_inputs, |_| {});
-    env.exec(RETAIL_GRAPHICS_OPTIONS).unwrap();
+    env.exec(&format!("{GRAPHICS_OPTIONS}{RETAIL_GRAPHICS_OPTIONS}"))
+        .unwrap();
     env.exec("CheckFiltering(nil); CheckMonitor('Secondary')")
         .unwrap();
     {
@@ -1119,20 +1120,26 @@ fn retail_graphics_options_present_host_capabilities() {
         graphics
             .supported_options
             .insert("texturefilteringmode".into(), vec![0]);
-        graphics.monitors[1].name = "Projector".into();
+        sim.video_capability_bytes.monitors[1].name = "Projector".into();
     }
     env.exec("CheckFiltering(VRN_UNSUPPORTED); CheckMonitor('Projector')")
         .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
-fn supply_graphics_inputs(env: &WowLuaEnv) {
+#[cfg(classic_client_api)]
+#[test]
+fn classic_graphics_options_list_the_supplied_monitors() {
+    let env = load_settings_ui_with_preload(ScreenKind::Game, supply_monitors, |_| {});
+    env.exec(GRAPHICS_OPTIONS).unwrap();
+    env.exec("CheckMonitor('Secondary')").unwrap();
+    env.state().borrow_mut().video_capability_bytes.monitors[1].name = "Projector".into();
+    env.exec("CheckMonitor('Projector')").unwrap();
+}
+
+#[cfg(any(feature = "client-retail", classic_client_api))]
+fn supply_monitors(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
-    let mut sim = env.state().borrow_mut();
-    let graphics = &mut sim.video_capability_bytes.graphics;
-    graphics.available_apis = vec!["D3D11".into()];
-    graphics.current_api = Some("D3D11".into());
-    graphics.monitors = vec![
+    env.state().borrow_mut().video_capability_bytes.monitors = vec![
         GraphicsMonitor {
             name: "Primary".into(),
             primary: true,
@@ -1145,7 +1152,17 @@ fn supply_graphics_inputs(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-retail")]
-const RETAIL_GRAPHICS_OPTIONS: &str = r#"
+fn supply_graphics_inputs(env: &WowLuaEnv) {
+    supply_monitors(env);
+    let mut sim = env.state().borrow_mut();
+    let graphics = &mut sim.video_capability_bytes.graphics;
+    graphics.available_apis = vec!["D3D11".into()];
+    graphics.current_api = Some("D3D11".into());
+}
+
+/// Global helpers, so that each check runs in its own chunk.
+#[cfg(any(feature = "client-retail", classic_client_api))]
+const GRAPHICS_OPTIONS: &str = r#"
     local category
     for _, group in ipairs(SettingsPanel:GetCategoryList().groups) do
         for _, candidate in ipairs(group.categories) do
@@ -1164,15 +1181,19 @@ const RETAIL_GRAPHICS_OPTIONS: &str = r#"
         for _, option in ipairs(assert(getters[variable], variable)()) do map[option.value] = option end
         return map
     end
-    function CheckFiltering(reason)
-        local rows = options('textureFilteringMode')
-        assert(rows[0].disabled == nil)
-        assert(rows[5].disabled == reason, tostring(rows[5].disabled))
-    end
     function CheckMonitor(name)
         local rows = options('PROXY_PRIMARY_MONITOR')
         assert(rows[0].label == VIDEO_OPTIONS_MONITOR_PRIMARY)
         assert(rows[1].label == name)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+const RETAIL_GRAPHICS_OPTIONS: &str = r#"
+    function CheckFiltering(reason)
+        local rows = options('textureFilteringMode')
+        assert(rows[0].disabled == nil)
+        assert(rows[5].disabled == reason, tostring(rows[5].disabled))
     end
     SetCVar('gxapi', 'auto')
     local rows = options('PROXY_GRAPHICS_API')

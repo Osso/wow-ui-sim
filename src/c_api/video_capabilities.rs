@@ -30,7 +30,10 @@ use rilua::{LuaResult, Val};
 #[cfg(feature = "client-retail")]
 mod graphics;
 #[cfg(feature = "client-retail")]
-pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
+pub use graphics::GraphicsCapabilityInputs;
+
+mod monitors;
+pub use monitors::GraphicsMonitor;
 
 /// A supplied multisample antialiasing option.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +55,7 @@ pub struct VideoCapabilityBytes {
     pub multisample_anti_aliasing_groups: Vec<MultisampleAntialiasingGroup>,
     pub cmaa_supported: bool,
     pub cmaa2_supported: bool,
+    pub monitors: Vec<GraphicsMonitor>,
     #[cfg(feature = "client-retail")]
     pub graphics: GraphicsCapabilityInputs,
 }
@@ -68,6 +72,7 @@ impl Default for VideoCapabilityBytes {
             multisample_anti_aliasing_groups: Vec::new(),
             cmaa_supported: false,
             cmaa2_supported: false,
+            monitors: Vec::new(),
             #[cfg(feature = "client-retail")]
             graphics: GraphicsCapabilityInputs::default(),
         }
@@ -83,6 +88,10 @@ pub(crate) fn publishes_capabilities() -> bool {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Every client except Wrath reads monitors in SettingsDefinitions_Shared/Graphics.lua.
+    if ACTIVE != ClientProfile::Wrath {
+        monitors::register(state)?;
+    }
     if !publishes_capabilities() {
         return Ok(());
     }
