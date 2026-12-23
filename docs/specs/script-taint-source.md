@@ -38,6 +38,6 @@ Each script entry stores the taint source that was current when it was installed
 - [ ] UNKNOWN: whether the forbidden-aspect gate reads the stored source or the closure tag. It keeps the closure tag.
 - [ ] UNKNOWN: the source for `StatusBar:SetValue()` and for `SetSize()`. They use the stored source, as do `Slider:SetValueStep()`, `Slider:SetMinMaxValues()`, `EditBox:SetNumber()` and text set by C functions, which request 81 did not name.
 - [ ] INFERRED: OnTextChanged takes the source that is current at its later flush.
-- [ ] A `CLICK name:button` binding is stored but not run. The native click uses the stored source. VERIFIED on Retail (request 81).
+- [ ] Not modeled: a `CLICK name:button` binding is stored but not run. The native click uses the stored source. VERIFIED on Retail (request 81).
 - [ ] INFERRED: if an addon calls `MarkDirty()` on a layout frame and then shows a child, the simulator bridge stores no source for that OnUpdate; the client keeps the addon source.
 - [ ] UNKNOWN: the source that an AnimationGroup passes to the dispatcher.
