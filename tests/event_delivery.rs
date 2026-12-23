@@ -62,6 +62,12 @@ fn an_event_queued_by_a_listener_waits_for_the_next_pass() {
     }
 }
 
+/// The other clients accept every event name.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn an_event_the_client_does_not_know_is_not_sent() {
     let env = env();
