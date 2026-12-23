@@ -58,7 +58,7 @@ fn set_pickup_trade_money_restricted(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn pickup_trade_money(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn pickup_trade_money(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED — check the supplied restriction result before reading arguments.
     if pickup_restricted(state)? {
         // UNKNOWN — the native restriction-report side effect is not modeled.
@@ -125,7 +125,11 @@ fn set_trade_money_cursor(state: &mut LuaState, amount: u64) -> LuaResult<()> {
 }
 
 // R88h203: clear local acceptance and dispatch with the retained target state.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
     let target = {
         let mut sim = borrow_state_mut(state)?;
@@ -148,7 +152,11 @@ pub(crate) fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 fn remove_pending_accept_updates(events: &mut crate::event::EventQueue) {
     for event in events.drain() {
         if event.name != "TRADE_ACCEPT_UPDATE" {

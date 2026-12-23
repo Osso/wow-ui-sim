@@ -368,12 +368,21 @@ pub(super) fn set_item_tooltip(
 pub(super) fn set_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let item_id = stack_val(state, 2);
+    show_item_tooltip(state, tooltip_id, item_id)?;
+    Ok(0)
+}
+
+pub(super) fn show_item_tooltip(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    item_id: Val,
+) -> LuaResult<()> {
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetItemByID", &[item_id], None)?;
     if has_lines {
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
     }
-    Ok(0)
+    Ok(())
 }
 
 pub(super) fn set_toy_by_item_id(state: &mut LuaState) -> LuaResult<u32> {

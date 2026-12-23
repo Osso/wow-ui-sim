@@ -51,9 +51,38 @@ if BNGetMaxPlayersInConversation == nil then
   end
 end
 
+-- World map player arrow. The client draws a model that it owns; the simulator
+-- shows the minimap arrow texture in a frame of the same role (INFERRED).
 if CreateWorldMapArrowFrame == nil then
-  function CreateWorldMapArrowFrame()
-    return nil
+  function CreateWorldMapArrowFrame(parent)
+    if PlayerArrowFrame then return end
+    local arrow = CreateFrame("Frame", "PlayerArrowFrame", parent)
+    arrow:SetSize(32, 32)
+    arrow:SetFrameLevel(parent:GetFrameLevel() + 20)
+    local texture = arrow:CreateTexture("PlayerArrowFrameTexture", "OVERLAY")
+    texture:SetAllPoints()
+    texture:SetTexture("Interface\\Minimap\\MinimapArrow")
+    arrow:Hide()
+  end
+
+  function PositionWorldMapArrowFrame(point, relativeTo, relativePoint, x, y)
+    PlayerArrowFrame:ClearAllPoints()
+    PlayerArrowFrame:SetPoint(point, relativeTo, relativePoint, x, y)
+  end
+
+  function ShowWorldMapArrowFrame(show)
+    PlayerArrowFrame:SetShown(show and true or false)
+  end
+
+  -- Refreshes the facing of the client's model. A texture has nothing to refresh.
+  function UpdateWorldMapArrowFrames()
+  end
+end
+
+-- Scales the 1024x768 full-screen world map to fit the screen (INFERRED).
+if SetupFullscreenScale == nil then
+  function SetupFullscreenScale(frame)
+    frame:SetScale(math.min(UIParent:GetWidth() / 1024, UIParent:GetHeight() / 768))
   end
 end
 
@@ -209,6 +238,12 @@ if GetZonePVPInfo == nil then
   end
 end
 
+-- The paperdoll is a 3D pet model. Model rendering is a permanent gap.
+if SetPetStablePaperdoll == nil then
+  function SetPetStablePaperdoll()
+  end
+end
+
 if HasPetUI == nil then
   function HasPetUI()
     return false, false
@@ -267,11 +302,6 @@ end
 if GetGuildRosterSelection == nil then
   function GetGuildRosterSelection()
     return selectedGuildRosterIndex
-  end
-end
-
-if SetMapToCurrentZone == nil then
-  function SetMapToCurrentZone()
   end
 end
 
@@ -412,12 +442,6 @@ if rawget(_G, "GetHonorCurrency") == nil then
   end
 end
 
-if rawget(_G, "GetMapInfo") == nil then
-  function GetMapInfo()
-    return nil, 0, 0
-  end
-end
-
 if rawget(_G, "GetNumVoiceSessionMembersBySessionID") == nil then
   function GetNumVoiceSessionMembersBySessionID(id)
     return 0
@@ -535,10 +559,6 @@ if type(SetCVar) == "function" and (GetCVar == nil or GetCVar("voiceChatMode") =
   SetCVar("voiceChatMode", "0")
 end
 
-if rawget(_G, "IsZoomOutAvailable") == nil then
-  function IsZoomOutAvailable() return false end
-end
-
 -- Battle.net character blocks and guild members' last-online time are not modeled.
 if rawget(_G, "BNGetNumBlockedToons") == nil then
   function BNGetNumBlockedToons() return 0 end
@@ -574,12 +594,4 @@ if rawget(_G, "GetWintergraspWaitTime") == nil then
   function CanQueueForWintergrasp() return false end
   function SortBGList() end
   function CloseBattlefield() end
-end
-
--- Loot slots hold no coin, and keyring keys are not modeled.
-if rawget(_G, "LootSlotIsCoin") == nil then
-  function LootSlotIsCoin() end
-end
-if rawget(_G, "HasKey") == nil then
-  function HasKey() end
 end

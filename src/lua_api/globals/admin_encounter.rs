@@ -265,6 +265,38 @@ pub(super) fn add_loot_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wrath")]
+pub(super) fn add_loot_money(state: &mut LuaState) -> LuaResult<u32> {
+    let copper = u64::from(u32::from_stack(state, 1)?);
+    let mut sim = borrow_state_mut(state)?;
+    sim.loot_slots
+        .push(crate::lua_api::state::LootSlot::Coin { copper });
+    sim.loot_frame_open = true;
+    Ok(0)
+}
+
+/// Opens the loot window on the added slots. Auto loot takes all of them.
+#[cfg(feature = "client-wrath")]
+pub(super) fn open_loot(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = Option::<bool>::from_stack(state, 1)?;
+    let auto = match requested {
+        Some(auto) => auto,
+        None => {
+            borrow_state_mut(state)?
+                .cvars
+                .get("autoLootDefault")
+                .as_deref()
+                == Some("1")
+        }
+    };
+    let flag = Val::Num(f64::from(u8::from(auto)));
+    dispatch_event_now(state, "LOOT_OPENED", &[flag])?;
+    if auto {
+        crate::c_api::c_loot::try_auto_loot(state)?;
+    }
+    Ok(0)
+}
+
 pub(super) fn clear_loot(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.loot_slots.clear();

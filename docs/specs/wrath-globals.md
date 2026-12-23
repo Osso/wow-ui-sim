@@ -35,7 +35,7 @@
 
 - `src/lua_api/globals/real/wrath_globals/mod.rs`: registration, `flag`, `flag_argument`, aliases
 - `src/lua_api/globals/real/wrath_achievements.rs`: achievement catalog
-- `bindings.rs`, `character.rs`, `equipment_sets.rs`, `interface_options.rs`, `macros.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
+- `bindings.rs`, `character.rs`, `equipment_sets.rs`, `interface_options.rs`, `macros.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group ([world and trade](wrath-world-trade.md))
 
 ## Tests asserting this spec
 

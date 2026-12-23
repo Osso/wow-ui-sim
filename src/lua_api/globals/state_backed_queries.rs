@@ -295,7 +295,7 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
         LootSlot::Item(item) => items::get_item(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
-        LootSlot::Currency { .. } => None,
+        LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
     };
     let texture = item
         .map(|item| item.icon_file_data_id)
@@ -306,20 +306,17 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
     let quantity = match slot {
         LootSlot::Item(item) => item.stack_count.max(1),
         LootSlot::Currency { quantity, .. } => *quantity,
+        LootSlot::Coin { .. } => 0,
     };
 
     let name = create_string(state, name);
     state.push(Val::Num(texture as f64));
     state.push(name);
     state.push(Val::Num(quantity as f64));
-    // 3.3.5 has no currency ID before the quality.
-    let has_currency_id = !cfg!(feature = "client-wrath");
-    if has_currency_id {
-        state.push(Val::Nil);
-    }
+    state.push(Val::Nil);
     state.push(Val::Num(quality as f64));
     state.push(Val::Bool(false));
-    Ok(if has_currency_id { 6 } else { 5 })
+    Ok(6)
 }
 
 fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
@@ -334,7 +331,7 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
                 .hyperlink
                 .clone()
                 .or_else(|| item_link_for_id(item.item_id)),
-            LootSlot::Currency { .. } => None,
+            LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
         });
     match link {
         Some(link) => {
@@ -353,6 +350,7 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
     };
     let slot_type = match borrow_state(state)?.loot_slot_at(index) {
         Some(LootSlot::Item(_)) => 1.0,
+        Some(LootSlot::Coin { .. }) => 2.0,
         Some(LootSlot::Currency { .. }) => 3.0,
         None => 0.0,
     };

@@ -1,6 +1,6 @@
 //! Retail 12.1.5.70783 enUS DB2 projections: CreatureFamily and ItemPetFood.
 
-pub(super) const FAMILIES: &[(&str, u16)] = &[
+const FAMILIES: &[(&str, u16)] = &[
     ("<< QA TEST FAMILY >>", 48),
     ("Aqiri", 17),
     ("Basilisk", 3),
@@ -65,7 +65,7 @@ pub(super) const FAMILIES: &[(&str, u16)] = &[
     ("Worm", 28),
 ];
 
-pub(super) const FOODS: &[(u8, &str)] = &[
+const FOODS: &[(u8, &str)] = &[
     (1, "Meat"),
     (2, "Fish"),
     (3, "Cheese"),
@@ -76,3 +76,15 @@ pub(super) const FOODS: &[(u8, &str)] = &[
     (8, "Raw Fish"),
     (9, "Mechanical Bits"),
 ];
+
+/// Food names that pets of `family` eat.
+pub(crate) fn family_foods(family: &str) -> impl Iterator<Item = &'static str> {
+    let mask = FAMILIES
+        .binary_search_by_key(&family, |(name, _)| *name)
+        .ok()
+        .map_or(0, |index| FAMILIES[index].1);
+    // VERIFIED R88h171: the builder tests the mask at food ID minus one.
+    FOODS
+        .iter()
+        .filter_map(move |&(id, name)| (mask & (1 << (id - 1)) != 0).then_some(name))
+}

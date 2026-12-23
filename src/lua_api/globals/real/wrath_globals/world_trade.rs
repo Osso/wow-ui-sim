@@ -1,7 +1,94 @@
 //! Merchant, loot, mail, trade, world map, taxi and stable.
 
+mod loot;
+mod mail;
+mod merchant;
+mod stable;
+mod world_map;
+
 use super::{Aliases, Functions};
+use crate::c_api::c_trade_info::{cancel_trade_accept, pickup_trade_money};
+use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
+use crate::c_api::quest_objectives::{get_item_drop, get_item_drop_count};
+use crate::lua_api::globals::real::cursor_presentation::{
+    hide_repair_cursor, in_repair_mode, show_buyback_sell_cursor, show_repair_cursor,
+};
+use crate::lua_api::globals::real::wrath_trade::{accept_trade, set_trade_money};
 
-pub(super) const FUNCTIONS: Functions = &[];
+pub(crate) use stable::register_admin as register_stable_admin;
 
-pub(super) const ALIASES: Aliases = &[];
+pub(super) const FUNCTIONS: Functions = &[
+    ("AcceptTrade", accept_trade),
+    ("BuyStableSlot", stable::buy_stable_slot),
+    ("CanMerchantRepair", merchant::can_merchant_repair),
+    ("CancelTradeAccept", cancel_trade_accept),
+    ("ClickStablePet", stable::click_stable_pet),
+    ("GetCorpseMapPosition", world_map::get_corpse_map_position),
+    ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
+    ("GetInboxHeaderInfo", mail::get_inbox_header_info),
+    ("GetInboxItem", mail::get_inbox_item),
+    ("GetInboxText", mail::get_inbox_text),
+    ("GetLootSlotInfo", loot::get_loot_slot_info),
+    ("GetMapContinents", world_map::get_map_continents),
+    ("GetMapInfo", world_map::get_map_info),
+    ("GetMapZones", world_map::get_map_zones),
+    (
+        "GetMerchantItemCostInfo",
+        merchant::get_merchant_item_cost_info,
+    ),
+    (
+        "GetMerchantItemCostItem",
+        merchant::get_merchant_item_cost_item,
+    ),
+    ("GetMerchantItemInfo", merchant::get_merchant_item_info),
+    ("GetNextStableSlotCost", stable::get_next_stable_slot_cost),
+    ("GetNumQuestItemDrops", get_item_drop_count),
+    ("GetNumStablePets", stable::get_num_stable_pets),
+    ("GetNumStableSlots", stable::get_num_stable_slots),
+    ("GetPetFoodTypes", stable::get_pet_food_types),
+    ("GetPetTalentTree", stable::get_pet_talent_tree),
+    ("GetPlayerMapPosition", world_map::get_player_map_position),
+    ("GetQuestLogItemDrop", get_item_drop),
+    ("GetRepairAllCost", quote_repair_all),
+    ("GetSelectedStablePet", stable::get_selected_stable_pet),
+    ("GetStablePetFoodTypes", stable::get_stable_pet_food_types),
+    ("GetStablePetInfo", stable::get_stable_pet_info),
+    ("HideRepairCursor", hide_repair_cursor),
+    ("InRepairMode", in_repair_mode),
+    ("IsAtStableMaster", stable::is_at_stable_master),
+    ("IsZoomOutAvailable", world_map::is_zoom_out_available),
+    ("LootSlot", loot::loot_slot),
+    ("LootSlotIsCoin", loot::loot_slot_is_coin),
+    ("LootSlotIsItem", loot::loot_slot_is_item),
+    ("PickupMerchantItem", merchant::pickup_merchant_item),
+    ("PickupStablePet", stable::pickup_stable_pet),
+    ("PickupTradeMoney", pickup_trade_money),
+    ("ProcessMapClick", world_map::process_map_click),
+    (
+        "QuestPOIGetIconInfo",
+        world_map::quests::quest_poi_get_icon_info,
+    ),
+    ("RepairAllItems", repair_all),
+    ("SetMapByID", world_map::set_map_by_id),
+    ("SetMapToCurrentZone", world_map::set_map_to_current_zone),
+    ("SetMapZoom", world_map::set_map_zoom),
+    ("SetTradeMoney", set_trade_money),
+    ("ShowBuybackSellCursor", show_buyback_sell_cursor),
+    (
+        "ShowContainerSellCursor",
+        merchant::show_container_sell_cursor,
+    ),
+    (
+        "ShowMerchantSellCursor",
+        merchant::show_merchant_sell_cursor,
+    ),
+    ("ShowRepairCursor", show_repair_cursor),
+    ("TakeInboxTextItem", mail::take_inbox_text_item),
+    ("UpdateMapHighlight", world_map::update_map_highlight),
+    ("ZoomOut", world_map::zoom_out),
+];
+
+pub(super) const ALIASES: Aliases = &[
+    ("AddTradeMoney", "C_TradeInfo", "AddTradeMoney"),
+    ("GetCoinIcon", "C_CurrencyInfo", "GetCoinIcon"),
+];

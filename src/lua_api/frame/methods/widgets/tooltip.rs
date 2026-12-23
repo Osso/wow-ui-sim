@@ -20,6 +20,8 @@ pub(crate) use line_data::sync_tooltip_title;
 pub(crate) use owner::clear_tooltip_for_hide;
 pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_show};
 mod wrath;
+#[cfg(feature = "client-wrath")]
+mod wrath_items;
 
 use self::content::*;
 use self::line_data::*;
@@ -151,6 +153,10 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
         table_set_rust_fn(state, metatable, "SetReforgeItem", set_reforge_item)?;
+    }
+    #[cfg(feature = "client-wrath")]
+    for (name, func) in wrath_items::METHODS {
+        table_set_rust_fn(state, metatable, name, *func)?;
     }
     Ok(())
 }

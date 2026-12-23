@@ -3,6 +3,8 @@ mod c_currency;
 pub(crate) mod classic_item_catalog;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::build_currency_link;
+#[cfg(feature = "client-wrath")]
+pub(crate) use c_currency::coin_text;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;
 pub(crate) use c_currency::{read_backpack_currency_entry, read_currency_list_entry};

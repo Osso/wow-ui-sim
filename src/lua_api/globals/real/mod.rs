@@ -227,9 +227,17 @@ pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
 pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod merchant_offer_cost;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;
@@ -348,7 +356,11 @@ pub mod table_extensions;
 pub mod table_freeze;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod talent_wipe;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wrath",
+    feature = "client-wowforever"
+))]
 pub(crate) mod taxi_map;
 pub mod template_queries;
 pub mod timerunning;
@@ -435,6 +447,8 @@ pub mod wrath_spell_slots;
 pub(crate) mod wrath_spellbook;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_queries;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_trade;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_voice;
 pub mod xp_honor_rest;
