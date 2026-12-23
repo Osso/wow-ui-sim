@@ -738,7 +738,6 @@ fn edit_mode_deleted_layout_clears_and_shifts_in_range_slots() {
     .expect("deleted in-range index clears");
 }
 
-#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 /// Records `active:layouts:reconcile` for each published layout event.
 fn record_layout_events(env: &WowLuaEnv) {
     env.exec(
@@ -832,6 +831,7 @@ fn edit_mode_layout_changes_publish_one_event_each() {
     }
 }
 
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 fn save_named_layouts(env: &WowLuaEnv, names: &[&str], active: i32) {
     let rows = names
         .iter()
