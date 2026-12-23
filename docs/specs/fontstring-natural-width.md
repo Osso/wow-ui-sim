@@ -4,8 +4,8 @@ The natural width of a FontString decides `GetStringWidth`, and `GetWidth` when 
 
 ## What it must do
 
-- [ ] VERIFIED (Retail 70688, Forever 70707): the width of a line is the sum of the advances and pair spacing. When the bitmap of the last glyph ends farther right, that edge is the width.
-- [ ] VERIFIED: the overhang of other glyphs and the left overhang of the first glyph do not count.
+- [x] VERIFIED (Retail 70688, Forever 70707): the width of a line is the sum of the advances and pair spacing. When the bitmap of the last glyph ends farther right, that edge is the width.
+- [x] VERIFIED: the overhang of other glyphs and the left overhang of the first glyph do not count.
 - [ ] INFERRED: centre and right justification use the same line width.
 
 ## How it works
