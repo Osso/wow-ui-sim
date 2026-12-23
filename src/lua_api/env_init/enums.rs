@@ -388,24 +388,39 @@ fn register_native_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     exec_source_in_both_environments(lua, NATIVE_CONSTANTS_LUA)
 }
 
-fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
+/// A missing `Constants.*` table appears on first read. It stands for client
+/// data, so its slot does not take the reader's taint.
+fn install_lazy_constant_tables(
+    lua: &mut rilua::Lua,
+    in_secure_environment: bool,
+) -> crate::Result<()> {
     const LAZY_CONSTANT_TABLES_LUA: &str = r#"
+        local callWithoutTaint = ...
         setmetatable(Constants, {
             __index = function(t, key)
                 local value = {}
-                rawset(t, key, value)
+                callWithoutTaint(rawset, t, key, value)
                 return value
             end,
         })
         "#;
+    super::bootstrap::with_secure_call(lua, |lua, secure_call| {
+        let chunk = LuaApiMut::load(lua, LAZY_CONSTANT_TABLES_LUA)?;
+        lua.call_function(&chunk, &[secure_call])?;
+        if in_secure_environment {
+            let chunk = LuaApiMut::load(lua, LAZY_CONSTANT_TABLES_LUA)?;
+            crate::lua_api::globals::security::mark_secure(lua, &chunk)?;
+            lua.call_function(&chunk, &[secure_call])?;
+        }
+        Ok(())
+    })
+}
+
+fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     // R88t.t2 publishes native Constants.* tables without member flags. Keep Evidence: pr46-49-decomp-answers.md, sections R88t.t2.
     // missing and compatibility datasets ordinary-only.
     let publish_generated_constants = crate::client_profile::is_active_retail_12_1_5();
-    if publish_generated_constants {
-        exec_source_in_both_environments(lua, LAZY_CONSTANT_TABLES_LUA)?;
-    } else {
-        lua.exec(LAZY_CONSTANT_TABLES_LUA)?;
-    }
+    install_lazy_constant_tables(lua, publish_generated_constants)?;
     lua.exec(MISSING_CONSTANTS_LUA)?;
     #[cfg(feature = "client-wowforever")]
     lua.exec(include_str!("../globals/enum_data/forever_constants.lua"))?;

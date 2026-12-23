@@ -89,6 +89,10 @@ For shared Blizzard libraries, secure dependency files run in the shared environ
 
 rilua provides the `debug.*taint*` helpers natively. The simulator registers or overrides `issecurevariable`, `forceinsecure`, `issecure`, `hooksecurefunc` and `secureexecuterange` on top of that VM state; see the Taint System section of the repo `AGENTS.md`.
 
+### Script dispatch
+
+Each script entry stores the source that was current at its installation, and `script_helpers.rs::run_script_entry` runs the script under it instead of the caller's taint. The rules, their proof level for each client and the open points are in [script taint source](../../specs/script-taint-source.md); hooks are in [hook taint](../../specs/hook-taint.md).
+
 ### Retail `hooksecurefunc` dispatcher
 
 **VERIFIED (simulator source):** Retail post-load restoration reruns `init_shared_bootstrap` after `securecallfunction_source` is installed. That override invokes the callee without clearing caller taint, while the modeled `securecall` clears and restores active-frame taint. The hook adapter must create its simulator-owned dispatcher through `securecall`, not `securecallfunction`.
@@ -218,6 +222,10 @@ Removed/stale paths that older docs may mention:
 - `src/lua_api/globals/security_api.rs`
 - `src/lua_api/secure_env.rs`
 - `src/lua_api/frame/methods/combat_lockdown.rs`
+
+## Bootstrap objects created on demand
+
+A Lua closure takes the source that is current when it is created, and addon XML loads under the addon name. Simulator code that creates closures or default values on demand (forbidden views, missing `ERR_*`, `*_COLOR`, `Constants.*`) does it through the private secure call (`env_init/bootstrap.rs::with_secure_call`).
 
 ## See Also
 

@@ -15,6 +15,7 @@ use crate::lua_api::methods::{call_function_state, table_get, table_get_static, 
 
 mod event_dispatch;
 mod on_update_cache;
+mod script_taint;
 mod source_metadata;
 #[cfg(test)]
 mod tests;
@@ -31,6 +32,8 @@ pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{dispatch_named_event_handlers, event_matches_unit_filter};
 pub use event_dispatch::{dispatch_on_update, fire_named_event_state, get_event_listeners};
 pub use on_update_cache::{frames_with_on_post_update, reconcile_on_update_runtime_cache_if_dirty};
+pub(crate) use script_taint::get_script_taint;
+use script_taint::store_script_taint;
 pub use source_metadata::get_script_source_binding;
 use source_metadata::{remove_script_source_binding, set_script_source_binding};
 
@@ -123,10 +126,95 @@ impl ScriptBinding {
     }
 }
 
+/// One script entry as dispatch sees it. Call it through [`run_script_entry`].
 #[derive(Clone, Debug)]
 pub struct ScriptDispatchHandler {
     pub binding: ScriptBinding,
     pub handler: Val,
+    /// Source stored at installation. `None` for a secure installation and for
+    /// a tagged Lua closure, which installs its own source when it is called.
+    source: Option<String>,
+}
+
+impl ScriptDispatchHandler {
+    fn read(
+        state: &mut LuaState,
+        widget_id: u64,
+        handler_key: GcRef<LuaString>,
+        binding: ScriptBinding,
+        handler: Val,
+    ) -> Self {
+        let source = script_taint::get_script_taint_ref(state, widget_id, handler_key, binding)
+            .filter(|_| crate::lua_api::taint::tagged_lua_closure_taint(state, handler).is_none());
+        Self {
+            binding,
+            handler,
+            source,
+        }
+    }
+}
+
+/// Run a script entry under its stored source instead of the caller's, then
+/// restore the caller. VERIFIED (requests 78 and 80): the dispatcher installs
+/// the stored source, NULL included, for every frame and script it serves.
+/// Closure taint of the handler does not outlive it: INFERRED on Retail and
+/// Mists, UNKNOWN on PTR and Forever (request 81).
+pub(crate) fn run_script_entry<R>(
+    state: &mut LuaState,
+    entry: &ScriptDispatchHandler,
+    call: impl FnOnce(&mut LuaState, Val) -> R,
+) -> R {
+    use crate::lua_api::taint;
+    let caller =
+        taint::is_active_stack_tainted(state).then(|| taint::clear_active_stack_taint(state));
+    let depth = state.ci;
+    if entry.source.is_some() {
+        state.call_stack[depth].taint.clone_from(&entry.source);
+    }
+    let result = call(state, entry.handler);
+    if entry.source.is_some() {
+        state.call_stack[depth].taint = None;
+    }
+    if let Some(caller) = caller {
+        taint::restore_active_stack_taint(state, caller);
+    }
+    result
+}
+
+/// Which source an untagged script runs under.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ScriptSource {
+    /// The source stored at the installation of the script.
+    Stored,
+    /// The source of a tainted caller, with the client order of
+    /// `installer_wins_over_caller`; a secure caller gets the stored source.
+    /// VERIFIED instructions (request 81) on Retail for `Button:Click`,
+    /// `EditBox:SetText` and `Slider:SetValue`, on Mists for the first two.
+    CallerOrStored,
+}
+
+/// The order after the closure's own taint, which the VM installs on its frame.
+/// INFERRED (request 81): a function that addon B installed and addon A fires
+/// runs under B on Retail (value tag before caller), under A on Mists. `Click` on
+/// Forever: native UNKNOWN (request 82), the simulator uses the Retail rule.
+fn installer_wins_over_caller(entry: &ScriptDispatchHandler) -> bool {
+    entry.source.is_some() && crate::client_profile::ACTIVE.shares_retail_12_api()
+}
+
+/// Run a script entry under the source that `source` selects.
+pub(crate) fn run_script_entry_from<R>(
+    state: &mut LuaState,
+    source: ScriptSource,
+    entry: &ScriptDispatchHandler,
+    call: impl FnOnce(&mut LuaState, Val) -> R,
+) -> R {
+    if source == ScriptSource::CallerOrStored
+        && !installer_wins_over_caller(entry)
+        && crate::lua_api::taint::is_active_stack_tainted(state)
+    {
+        return call(state, entry.handler);
+    }
+    run_script_entry(state, entry, call)
 }
 
 /// Get a named table from rilua's registry, returning None if absent.
@@ -232,12 +320,33 @@ pub fn set_script(state: &mut LuaState, widget_id: u64, handler_name: &str, func
     set_script_binding(state, widget_id, handler_name, ScriptBinding::Normal, func);
 }
 
+/// Install a script under the source that is current now.
 pub fn set_script_binding(
     state: &mut LuaState,
     widget_id: u64,
     handler_name: &str,
     binding: ScriptBinding,
     func: Val,
+) {
+    let taint = crate::lua_api::taint::current_stack_taint(state);
+    set_script_binding_with_taint(
+        state,
+        widget_id,
+        handler_name,
+        binding,
+        func,
+        taint.as_deref(),
+    );
+}
+
+/// Replace the function of an entry whose source is already known.
+pub(crate) fn set_script_binding_with_taint(
+    state: &mut LuaState,
+    widget_id: u64,
+    handler_name: &str,
+    binding: ScriptBinding,
+    func: Val,
+    taint: Option<&str>,
 ) {
     // Fast-installed script handlers are often freshly-allocated closures.
     // Root them on the Lua stack before any key interning/allocation below,
@@ -254,6 +363,7 @@ pub fn set_script_binding(
     let handler_key = script_handler_key_ref(state, handler_name);
     table_set_str_ref(state, handlers, handler_key, func);
     set_script_source_binding(state, widget_id, handler_name, binding, func);
+    store_script_taint(state, widget_id, handler_name, binding, taint);
     sync_on_update_cache(state, widget_id, handler_name);
 
     state.top = stack_slot;
@@ -271,11 +381,13 @@ pub fn remove_all_scripts(state: &mut LuaState, widget_id: u64) {
         ScriptBinding::Normal,
         ScriptBinding::Postcall,
     ] {
-        if let Some(scripts) = registry_table(state, binding.registry_key())
-            && let Some(table) = state.gc.tables.get_mut(scripts)
-        {
-            let _ = table.raw_set(Val::Num(widget_id as f64), Val::Nil, &state.gc.string_arena);
-            state.gc.barrier_back(scripts);
+        for key in [binding.registry_key(), binding.taint_registry_key()] {
+            if let Some(entries) = registry_table(state, key)
+                && let Some(table) = state.gc.tables.get_mut(entries)
+            {
+                let _ = table.raw_set(Val::Num(widget_id as f64), Val::Nil, &state.gc.string_arena);
+                state.gc.barrier_back(entries);
+            }
         }
     }
     sync_on_update_cache(state, widget_id, "OnUpdate");
@@ -295,6 +407,7 @@ pub fn remove_script_binding(
         }
     }
     remove_script_source_binding(state, widget_id, handler_name, binding);
+    store_script_taint(state, widget_id, handler_name, binding, None);
     sync_on_update_cache(state, widget_id, handler_name);
 }
 
@@ -370,7 +483,13 @@ impl ScriptHandlerLookup {
             };
             match table_get_str_ref(state, handlers, self.handler_key) {
                 Val::Nil => {}
-                handler => found.push(ScriptDispatchHandler { binding, handler }),
+                handler => found.push(ScriptDispatchHandler::read(
+                    state,
+                    widget_id,
+                    self.handler_key,
+                    binding,
+                    handler,
+                )),
             }
         }
         retain_trusted_dispatch_handlers(state, widget_id, self.layout_handler, &mut found);
@@ -394,17 +513,6 @@ pub fn get_scripts_for_dispatch(
     state: &mut LuaState,
     widget_id: u64,
     handler_name: &str,
-) -> Vec<Val> {
-    get_script_handlers_for_dispatch(state, widget_id, handler_name)
-        .into_iter()
-        .map(|handler| handler.handler)
-        .collect()
-}
-
-pub fn get_script_handlers_for_dispatch(
-    state: &mut LuaState,
-    widget_id: u64,
-    handler_name: &str,
 ) -> Vec<ScriptDispatchHandler> {
     let handler_key = script_handler_key_ref(state, handler_name);
     let mut scripts = Vec::with_capacity(3);
@@ -414,10 +522,13 @@ pub fn get_script_handlers_for_dispatch(
         ScriptBinding::Postcall,
     ] {
         if let Some(script) = get_script_binding_ref(state, widget_id, handler_key, binding) {
-            scripts.push(ScriptDispatchHandler {
+            scripts.push(ScriptDispatchHandler::read(
+                state,
+                widget_id,
+                handler_key,
                 binding,
-                handler: script,
-            });
+                script,
+            ));
         }
     }
     let layout_handler = is_layout_script_handler(handler_name);
@@ -431,15 +542,30 @@ pub fn get_dispatch_script(
     state: &mut LuaState,
     widget_id: u64,
     handler_name: &str,
-) -> Option<Val> {
-    let handler = get_script(state, widget_id, handler_name)?;
-    let mut handlers = vec![ScriptDispatchHandler {
-        binding: ScriptBinding::Normal,
-        handler,
-    }];
+) -> Option<ScriptDispatchHandler> {
+    let entry = get_script_entry(state, widget_id, handler_name, ScriptBinding::Normal)?;
+    let mut handlers = vec![entry];
     let layout_handler = is_layout_script_handler(handler_name);
     retain_trusted_dispatch_handlers(state, widget_id, layout_handler, &mut handlers);
-    handlers.pop().map(|handler| handler.handler)
+    handlers.pop()
+}
+
+/// One entry without the forbidden-aspect filter.
+pub(crate) fn get_script_entry(
+    state: &mut LuaState,
+    widget_id: u64,
+    handler_name: &str,
+    binding: ScriptBinding,
+) -> Option<ScriptDispatchHandler> {
+    let handler_key = script_handler_key_ref(state, handler_name);
+    let handler = get_script_binding_ref(state, widget_id, handler_key, binding)?;
+    Some(ScriptDispatchHandler::read(
+        state,
+        widget_id,
+        handler_key,
+        binding,
+        handler,
+    ))
 }
 
 pub(crate) fn is_layout_script_handler(handler_name: &str) -> bool {
@@ -858,10 +984,18 @@ fn recover_call_state(
     })
 }
 
-/// VERIFIED (F2/F5): call a hook protected after scoping its taint to its own
-/// Lua closure tag or the post-original caller source, then restore callers.
-pub(crate) fn call_script_hook_protected(state: &mut LuaState, hook: Val, args: &[Val]) {
+/// VERIFIED (F5; request 80, Q2): call a hook protected under its own Lua
+/// closure tag, else the source of its hooker, else the source left by the
+/// original script. Then restore the callers. Known gap: taint on the call
+/// frame of the original is gone here (docs/specs/hook-taint.md).
+pub(crate) fn call_script_hook_protected(
+    state: &mut LuaState,
+    hook: Val,
+    hooker: Option<String>,
+    args: &[Val],
+) {
     let hook_taint = crate::lua_api::taint::tagged_lua_closure_taint(state, hook)
+        .or(hooker)
         .or_else(|| crate::lua_api::taint::current_stack_taint(state));
     let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
     if let Some(frame) = state.call_stack.get_mut(state.ci) {
@@ -957,7 +1091,8 @@ pub(crate) fn current_rust_args(state: &LuaState) -> Vec<Val> {
 const CHAINED_SCRIPT_HANDLER_NAME: &str = "ChainedScriptHandler";
 
 /// VERIFIED (C3b/F4): XML inherit chains call each part directly in one
-/// untagged function under dispatch taint; the first error propagates.
+/// untagged function; the first error propagates. Dispatch runs it under the
+/// stored source of its entry, a direct call under the source of the caller.
 /// The third upvalue records addon eligibility without stamping execution taint.
 pub(crate) fn build_chained_script_handler(state: &mut LuaState, first: Val, second: Val) -> Val {
     let addon_installed = crate::lua_api::taint::current_stack_taint(state).is_some();

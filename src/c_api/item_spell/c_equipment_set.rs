@@ -24,7 +24,9 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
     table_set_num, val_to_string,
 };
-use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
+use crate::lua_api::script_helpers::{
+    get_event_listeners, get_scripts_for_dispatch, run_script_entry,
+};
 #[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::state_types::CharacterStats;
 use crate::lua_api::state_types::{CursorInfo, EquipmentSet, EquippedItem};
@@ -94,7 +96,9 @@ fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) ->
         call_args.push(event_val);
         call_args.extend(args.iter().cloned());
         for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            let _ = call_function_state(state, handler, &call_args);
+            let _ = run_script_entry(state, &handler, |state, handler| {
+                call_function_state(state, handler, &call_args)
+            });
         }
     }
     Ok(())

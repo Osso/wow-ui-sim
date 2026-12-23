@@ -5,7 +5,7 @@ ToggleGuildFrame(); tick()
 local row=assert(findFrame(function(b) return b:IsObjectType('Button') and b.Name and b.Name.GetText and b.Name:GetText()=='Join or Create Community' end))
 assert(row:IsEnabled()); row:Click(); tick()
 local b=CommunitiesAddDialog.CreateWoWCommunityButton
-assert(b:IsVisible() and b:IsEnabled()); b:Click(); tick()
+assert(b:IsVisible() and b:IsEnabled()); b:GetScript('OnClick')(b, 'LeftButton', false); tick()
 local f=CommunitiesCreateDialog
 assert(f:IsVisible())
 local old=#C_Club.GetSubscribedClubs()
@@ -19,10 +19,10 @@ f.ShortNameBox:SetText('DAWN'); tick()
 assert(f.CreateButton:IsEnabled())
 f.NameBox:SetText(''); tick()
 assert(not f.CreateButton:IsEnabled())
-f.CreateButton:Click(); tick()
+assert(not pcall(f.CreateButton.Click, f.CreateButton), 'a forbidden button refuses Click'); tick()
 assert(f:IsVisible() and #C_Club.GetSubscribedClubs()==old)
 f.NameBox:SetText('Dawn Explorers'); tick()
-assert(f.CreateButton:IsEnabled()); f.CreateButton:Click(); tick()
+assert(f.CreateButton:IsEnabled()); f.CreateButton:GetScript('OnClick')(f.CreateButton, 'LeftButton', false); tick()
 assert(not f:IsVisible() and #C_Club.GetSubscribedClubs()==old+1)
 local found=false
 for _,c in ipairs(C_Club.GetSubscribedClubs()) do if c.name=='Dawn Explorers' then found=true end end

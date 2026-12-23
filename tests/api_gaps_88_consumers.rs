@@ -288,7 +288,7 @@ fn guild_news_sticky_toggles_supplied_rows(env: &WowLuaEnv) {
 
 const TRADE_CANCEL: &str = r#"
     SecureTransferDialog.Button1:Enable()
-    SecureTransferDialog.Button1:Click()
+    SecureTransferDialog.Button1:GetScript('OnClick')(SecureTransferDialog.Button1, 'LeftButton', false)
     assert(not SecureTransferDialog:IsShown(), 'accept hides the dialog')
 "#;
 
@@ -316,7 +316,7 @@ const MAIL_CHECK: &str = r#"
     assert((SecureTransferDialog.MoneyLabel:GetText() or '') ~= '', 'mail dialog shows money')
     assert(SecureTransferDialog:IsShown(), 'money mail shows the dialog')
     SecureTransferDialog.Button1:Enable()
-    SecureTransferDialog.Button1:Click()
+    SecureTransferDialog.Button1:GetScript('OnClick')(SecureTransferDialog.Button1, 'LeftButton', false)
     assert(not SecureTransferDialog:IsShown(), 'accept sends and hides the dialog')
 "#;
 

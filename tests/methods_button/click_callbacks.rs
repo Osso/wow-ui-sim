@@ -216,3 +216,46 @@ fn test_click_preclick_error_reports_and_later_phases_continue() {
     assert_eq!(count, 1);
     assert!(message.contains("preclick sentinel"), "{message}");
 }
+
+#[test]
+fn test_click_on_a_forbidden_checkbutton_fails_for_secure_and_addon_callers() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        ForbiddenClickCalls = 0
+        ForbiddenClickButton = CreateFrame("CheckButton", "ForbiddenClickButton", UIParent)
+        ForbiddenClickButton:SetScript("OnClick", function()
+            ForbiddenClickCalls = ForbiddenClickCalls + 1
+        end)
+        ForbiddenClickButton:SetForbidden(true)
+        assert(ForbiddenClickButton:IsForbidden() and issecure())
+        SecureClickOk, SecureClickError = pcall(ForbiddenClickButton.Click, ForbiddenClickButton)
+        local function addonClick() AddonClickOk, AddonClickError = pcall(ForbiddenClickButton.Click, ForbiddenClickButton) end
+        debug.setobjecttaint(addonClick, "ClickProbeAddon")
+        addonClick()
+        "#,
+    )
+    .unwrap();
+    let (refused, calls, checked): (bool, i64, bool) = env
+        .eval("return not SecureClickOk and not AddonClickOk, ForbiddenClickCalls, ForbiddenClickButton:GetChecked()")
+        .unwrap();
+    assert!(refused);
+    assert_forbidden_click_errors(&env);
+    assert_eq!(calls, 0);
+    assert!(!checked, "a refused click does not toggle");
+}
+
+fn assert_forbidden_click_errors(env: &WowLuaEnv) {
+    let (secure, addon): (String, String) = env
+        .eval("return tostring(SecureClickError), tostring(AddonClickError)")
+        .unwrap();
+    let refusal =
+        "ForbiddenClickButton:Click(): :Click cannot be called on Forbidden frames.".to_string();
+    assert_eq!(secure, format!("{refusal}\nNo Lua Taint"));
+    let expected = if cfg!(feature = "client-mists") {
+        "Attempt to access forbidden object from code tainted by an AddOn".to_string()
+    } else {
+        format!("{refusal}\nLua Taint: ClickProbeAddon")
+    };
+    assert_eq!(addon, expected);
+}

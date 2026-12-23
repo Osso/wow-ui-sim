@@ -5,7 +5,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_slot_zero_id, frame_id_from_stack, frame_ref,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
 };
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -276,7 +276,9 @@ pub(super) fn animation_group_stop(state: &mut LuaState) -> LuaResult<u32> {
 fn fire_group_stop_handlers(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     let frame = frame_ref(state, frame_id)?;
     for handler in get_scripts_for_dispatch(state, frame_id, "OnStop") {
-        if let Err(error) = protected_lua_pcall_state(state, handler, &[frame]) {
+        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &[frame])
+        }) {
             call_error_handler_state(state, &error);
         }
     }
