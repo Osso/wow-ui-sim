@@ -74,26 +74,24 @@ fn build_create_frame_code(
     let name = super::helpers::lua_name_argument(super::helpers::xml_frame_name(frame, name));
     let inherits_arg =
         super::helpers::lua_name_argument((!inherits.is_empty()).then_some(inherits));
-    let parent_arg = parent.map_or_else(
-        || "UIParent".to_owned(),
-        |_| format!("{parent_ref_expr} or UIParent"),
-    );
-    let orphan_code = orphan_parentless_xml(parent, frame, inherits);
+    let parent_arg = match parent {
+        Some(_) => format!("{parent_ref_expr} or UIParent"),
+        None if keeps_implicit_parent(frame, inherits) => "UIParent".to_owned(),
+        None => "nil".to_owned(),
+    };
     let template_initializer_arg = build_key_values_initializer(frame)
         .map(|initializer| format!(", nil, {initializer}"))
         .unwrap_or_default();
     format!(
         r#"
-        local frame = CreateFrame("{widget_type}", {name}, {parent_arg}, {inherits_arg}{template_initializer_arg}){orphan_code}
+        local frame = CreateFrame("{widget_type}", {name}, {parent_arg}, {inherits_arg}{template_initializer_arg})
         "#,
     )
 }
 
-fn orphan_parentless_xml(
-    parent: Option<&str>,
-    frame: &crate::xml::FrameXml,
-    inherits: &str,
-) -> &'static str {
+/// A top-level frame without a parent is created without one, so a hidden UIParent does not
+/// affect its scripts. Some forms keep UIParent.
+fn keeps_implicit_parent(frame: &crate::xml::FrameXml, inherits: &str) -> bool {
     // INFERRED R88h118: the parentless top-level scale template is designed
     // to match UIParent's scale without inheriting its visibility.
     // INFERRED R88h128: the parentless DefaultScaleFrame fullscreen root
@@ -104,13 +102,7 @@ fn orphan_parentless_xml(
             "TopLevelParentScaleFrameTemplate" | "DefaultScaleFrame"
         )
     });
-    let keep_implicit_parent =
-        !independent_root && (frame.set_all_points == Some(true) || frame.toplevel == Some(true));
-    if parent.is_none() && !keep_implicit_parent {
-        "\n        frame:SetParent(nil)"
-    } else {
-        ""
-    }
+    !independent_root && (frame.set_all_points == Some(true) || frame.toplevel == Some(true))
 }
 
 fn is_engine_root_frame(name: &str) -> bool {

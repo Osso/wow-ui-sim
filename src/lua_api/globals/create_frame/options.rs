@@ -1,4 +1,4 @@
-//! PTR options adapter. Lifecycle and validation assumptions: docs/specs/create-frame-with-options.md.
+//! `CreateFrameWithOptions` adapter for Retail, PTR and Forever. Lifecycle and validation assumptions: docs/specs/create-frame-with-options.md.
 use super::helpers::table_get_str;
 use super::{
     CreateFrameArgs, InitialFrameFlags, create_frame_from_args, resolve_runtime_widget_type,
@@ -9,6 +9,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
 
+/// VERIFIED on Retail, INFERRED on PTR and Forever (item 79).
+const FORBIDDEN_FROM_TAINTED: &str =
+    "CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.";
+
 pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> {
     let options = stack_val(state, 1);
     if !matches!(options, Val::Table(_)) {
@@ -17,6 +21,10 @@ pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> 
         ));
     }
     let args = decode_options(state, options)?;
+    let wants_forbidden = args.initial_flags.is_some_and(|flags| flags.forbidden);
+    if wants_forbidden && !rilua::api::state_is_secure(state) {
+        return Err(runtime_error(FORBIDDEN_FROM_TAINTED));
+    }
     create_frame_from_args(state, args)
 }
 
@@ -29,8 +37,10 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
     let inherits = read_inherits(state, options)?;
     let id = read_id(table_get_str(state, options, "id"))?;
     let initial_flags = InitialFrameFlags {
-        hidden: read_bool(table_get_str(state, options, "hidden"), "hidden")?,
-        forbidden: read_bool(table_get_str(state, options, "forbidden"), "forbidden")?,
+        // Read by Lua truth: 0 and "false" count too. VERIFIED for `hidden`, INFERRED for
+        // `forbidden` (item 79).
+        hidden: is_truthy(table_get_str(state, options, "hidden")),
+        forbidden: is_truthy(table_get_str(state, options, "forbidden")),
     };
     Ok(CreateFrameArgs {
         frame_type,
@@ -60,12 +70,8 @@ fn read_string(state: &mut LuaState, options: Val, key: &str) -> LuaResult<Optio
     }
 }
 
-fn read_bool(value: Val, key: &str) -> LuaResult<bool> {
-    match value {
-        Val::Nil => Ok(false),
-        Val::Bool(value) => Ok(value),
-        _ => Err(invalid_field(key, "a boolean or nil")),
-    }
+fn is_truthy(value: Val) -> bool {
+    !matches!(value, Val::Nil | Val::Bool(false))
 }
 
 fn read_id(value: Val) -> LuaResult<Option<i32>> {
@@ -105,7 +111,7 @@ fn read_inherits(state: &mut LuaState, options: Val) -> LuaResult<Option<String>
         .collect();
     entries.extend(table.hash_entries());
     let ordered = decode_template_entries(state, entries)?;
-    Ok(Some(ordered.into_values().collect::<Vec<_>>().join(",")))
+    Ok(Some(ordered.into_values().collect::<Vec<_>>().join(", ")))
 }
 
 fn decode_template_entries(

@@ -450,7 +450,6 @@ C_XMLUtil.GetTemplates # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
 ConsoleEcho # not-yet
-CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 GetCurrentEventID # not-yet

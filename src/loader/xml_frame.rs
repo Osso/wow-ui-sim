@@ -192,7 +192,6 @@ fn build_and_setup_frame(
             widget_type,
             name: &prepared.name,
             explicit_parent: prepared.explicit_parent.as_deref(),
-            initial_hidden: prepared.initial_hidden,
             frame,
             inherits: &prepared.inherits,
             parent: &prepared.parent,
