@@ -429,17 +429,14 @@ fn put_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
     place_cursor_item_in_backpack(state)
 }
 
-/// `PutItemInBag(slot)` — move a cursor item into an equipped bag slot. Slot 0 is
-/// the backpack; only the classic clients model the other bag slots.
+/// `PutItemInBag(slot)` — put a held bag into a bag slot, or another held item into
+/// the bag there. Slot 0 is the backpack.
 fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
     let Some(bag_slot) = stack_i32(state, 1) else {
         return Ok(0);
     };
     if bag_slot == 0 {
         return place_cursor_item_in_backpack(state);
-    }
-    if classic_bag_layout::layout().is_none() {
-        return Ok(0);
     }
     let had_item = classic_bag_slots::put_in_bag_slot(state, bag_slot)?;
     state.push(Val::Bool(had_item));
@@ -454,7 +451,7 @@ fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `ClearCursor()` — clear any cursor payload and fire `CURSOR_CHANGED`.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::c_api::container_inventory::return_classic_cursor_item(state)? {
+    if crate::c_api::container_inventory::return_cursor_item(state)? {
         return Ok(0);
     }
     #[cfg(feature = "client-retail")]

@@ -8,13 +8,8 @@ Writes crates/sim-data-profile/data/item_charges_<client>.rs for each client.
 import argparse
 from pathlib import Path
 
-from classic_db2 import BUILDS, Tables
+from classic_db2 import BUILDS, MODERN_BUILDS, Tables
 
-MODERN_BUILDS = {
-    "retail": "12.1.5.70575",
-    "ptr": "12.1.7.70493",
-    "wowforever": "1.60.1.70532",
-}
 ON_USE = 0
 OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 

@@ -19,7 +19,6 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 - An item with one destroying charge is not in the charge data. It counts as one, also in the bank, where the rule above gives 0.
 - UNKNOWN: a use-spell field of the item can change the native `includeUses` result.
 - An item on the cursor is not in a bag of the model and does not count. The native result is UNKNOWN.
-- Retail, PTR and Forever: `bag_info` keeps the item ID of an equipped bag that is taken off, so that bag counts one time too many.
 
 ## Consumers
 

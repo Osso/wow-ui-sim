@@ -1,6 +1,6 @@
-//! Inventory slots of the classic clients that show a container slot (bank items,
-//! keyring) or hold a bag (carried and bank bag slots). The contents stay in
-//! `SimState::bag_items` and `SimState::bag_info`.
+//! Inventory slots that hold a bag (carried bags of all clients, bank bags of the
+//! classic ones) or show a container slot (classic bank items and keyring). The
+//! contents stay in `SimState::bag_items` and `SimState::bag_info`.
 
 use crate::c_api::container_inventory::read_cursor_bag_item;
 use crate::c_api::item_upgrade_eligibility::discard_cursor;
@@ -15,13 +15,22 @@ use crate::lua_api::state::classic_bag_layout::{
 use crate::lua_api::state::{CursorItemOrigin, SimState};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_data_profile::bag_capacities::BAG_CAPACITIES;
 use sim_inventory::BagItem;
 
 const KEY_ITEM_CLASS: u8 = 13;
 
-/// ItemSparse.ContainerSlots of the two bags in the item catalog.
-pub(crate) fn bag_capacity(item_id: u32) -> Option<i32> {
-    matches!(item_id, 4500 | 21841).then_some(16)
+/// Slot count and family of a bag item.
+fn bag_capacity(item_id: u32) -> Option<(i32, i32)> {
+    let index = BAG_CAPACITIES
+        .binary_search_by_key(&item_id, |bag| bag.0)
+        .ok()?;
+    let (_, slots, family) = BAG_CAPACITIES[index];
+    Some((slots, family))
+}
+
+pub(crate) fn is_bag(item_id: u32) -> bool {
+    bag_capacity(item_id).is_some()
 }
 
 /// The keyring takes keys only; items without a catalog row pass.
@@ -41,7 +50,6 @@ pub(crate) fn mirrored_item(sim: &SimState, inventory_slot: i32) -> Option<&BagI
 
 /// The container of a carried or bank bag inventory slot.
 pub(crate) fn bag_of_slot(sim: &SimState, inventory_slot: i32) -> Option<i32> {
-    layout()?;
     sim.bag_info
         .iter()
         .find(|(_, info)| info.inventory_slot == Some(inventory_slot))
@@ -55,13 +63,17 @@ fn slot_bag_item(sim: &SimState, bag: i32) -> Option<BagItem> {
     let equipped = info
         .inventory_slot
         .and_then(|slot| sim.player.equipped_items.get(&slot));
+    let item_id = equipped.map(|item| item.item_id).or(info.item_id)?;
+    let recorded = (info.item_id == Some(item_id)).then_some(info);
     Some(BagItem {
-        item_id: equipped.map(|item| item.item_id).or(info.item_id)?,
+        item_id,
         stack_count: 1,
-        hyperlink: info.hyperlink.clone(),
+        hyperlink: recorded.and_then(|info| info.hyperlink.clone()),
         durability: None,
         applied_transmog: None,
-        owned_identity: info.owned_identity,
+        owned_identity: equipped
+            .and_then(|item| item.owned_identity)
+            .or_else(|| recorded?.owned_identity),
     })
 }
 
@@ -77,14 +89,15 @@ fn is_empty_bag(sim: &SimState, bag: i32) -> bool {
     !sim.bag_items.keys().any(|&(container, _)| container == bag)
 }
 
-/// Take the bag out of its slot; a bag with contents stays.
-fn take_bag(sim: &mut SimState, bag: i32) -> Option<BagItem> {
+/// Take the bag out of its slot; a bag with contents stays. Every way of a bag out of
+/// its slot goes through here, so that the slot has no item and no size afterwards.
+pub(crate) fn take_bag(sim: &mut SimState, bag: i32) -> Option<BagItem> {
     if !is_empty_bag(sim, bag) {
         return None;
     }
     let item = slot_bag_item(sim, bag)?;
     let info = sim.bag_info.get_mut(&bag)?;
-    (info.item_id, info.num_slots) = (None, 0);
+    (info.item_id, info.num_slots, info.family) = (None, 0, 0);
     (info.name, info.hyperlink, info.owned_identity) = (None, None, None);
     if let Some(slot) = info.inventory_slot {
         sim.player.equipped_items.remove(&slot);
@@ -96,7 +109,7 @@ fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
     let name = items::get_item(item.item_id).map(|row| row.name.to_owned());
     let equipped = crate::c_api::item_spell::equipped_from_bag_item(&item);
     if let Some(info) = sim.bag_info.get_mut(&bag) {
-        info.num_slots = bag_capacity(item.item_id).unwrap_or(0);
+        (info.num_slots, info.family) = bag_capacity(item.item_id).unwrap_or_default();
         info.item_id = Some(item.item_id);
         info.name = name;
         info.hyperlink = item.hyperlink;
@@ -110,7 +123,7 @@ fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
 /// Put the held bag into the slot. `Some` carries the replaced bag; `None` means
 /// that the slot keeps a bag with contents.
 fn swap_bag(sim: &mut SimState, bag: i32, held: BagItem) -> Option<Option<BagItem>> {
-    let occupied = sim.bag_info.get(&bag)?.item_id.is_some();
+    let occupied = slot_bag_item(sim, bag).is_some();
     if occupied && !is_empty_bag(sim, bag) {
         return None;
     }
@@ -231,7 +244,7 @@ pub(crate) fn put_in_bag_slot(state: &mut LuaState, inventory_slot: i32) -> LuaR
     if unbought {
         return Ok(true);
     }
-    if bag_capacity(held.item_id).is_some() {
+    if is_bag(held.item_id) {
         equip_held_bag(state, bag, inventory_slot, held)?;
     } else {
         store_held_item(state, bag, held)?;
@@ -282,10 +295,7 @@ pub(crate) fn return_held_bag(state: &mut LuaState, inventory_slot: i32) -> LuaR
     let (Some(held), Some(bag)) = (held, bag) else {
         return Ok(false);
     };
-    let empty_slot = borrow_state(state)?
-        .bag_info
-        .get(&bag)
-        .is_some_and(|info| info.item_id.is_none());
+    let empty_slot = slot_bag_item(&*borrow_state(state)?, bag).is_none();
     if empty_slot {
         equip_held_bag(state, bag, inventory_slot, held)?;
     }

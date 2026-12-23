@@ -117,7 +117,7 @@ fn classic_can_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
 fn classic_slot_accepts(sim: &SimState, slot: u32, primaries: [Option<i32>; 2]) -> bool {
     if classic_bag_slots::bag_of_slot(sim, slot as i32).is_some() {
         return cursor_owned_item(sim)
-            .is_some_and(|(item_id, _)| classic_bag_slots::bag_capacity(item_id).is_some());
+            .is_some_and(|(item_id, _)| classic_bag_slots::is_bag(item_id));
     }
     slot.checked_sub(1)
         .is_some_and(|native_slot| is_cursor_compatible(sim, native_slot, primaries))
