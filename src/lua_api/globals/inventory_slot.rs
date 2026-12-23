@@ -93,6 +93,17 @@ pub(crate) fn lookup_numeric_slot(id: f64) -> Option<(&'static str, i32)> {
     matches.next().is_none().then_some((*name, *icon))
 }
 
+/// The classic `BankFrame.lua` asks for "Bag1".."Bag7" to draw an empty bank bag
+/// slot. INFERRED: the number is that bag slot's inventory slot.
+fn bank_bag_slot(name: &str) -> Option<(i32, i32)> {
+    let layout = crate::lua_api::state::classic_bag_layout::layout()?;
+    let lower = name.to_ascii_lowercase();
+    let index: i32 = lower.strip_prefix("bag")?.parse().ok()?;
+    (1..=layout.bank_bag_slots)
+        .contains(&index)
+        .then(|| (layout.bank_bag_inventory_slot(index), 136511))
+}
+
 pub(crate) fn get_inventory_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let name_val = crate::lua_bridge::stack_val(state, 1);
     let name = match name_val {
@@ -109,7 +120,7 @@ pub(crate) fn get_inventory_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let Some((slot_id, icon)) = lookup_slot(&name) else {
+    let Some((slot_id, icon)) = lookup_slot(&name).or_else(|| bank_bag_slot(&name)) else {
         state.push(Val::Nil);
         return Ok(1);
     };

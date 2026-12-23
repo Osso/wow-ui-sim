@@ -14,11 +14,13 @@
 //!   queries plus bag-slot texture fallbacks.
 
 use super::missing_surface::item_link_for_id;
+use crate::c_api::classic_bag_slots;
 use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_item};
 use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state::classic_bag_layout;
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -182,6 +184,9 @@ pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i3
         return None;
     }
     let sim = borrow_state(state).ok()?;
+    if let Some(item) = classic_bag_slots::mirrored_item(&sim, slot) {
+        return Some(item.item_id);
+    }
     let bag = sim
         .bag_info
         .values()
@@ -247,7 +252,8 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(inventory_item_texture_for_slot(slot, item_id)));
         return Ok(1);
     }
-    if is_named_bag_slot(slot) {
+    // The classic bag and bank buttons draw their own empty texture on nil.
+    if is_named_bag_slot(slot) && classic_bag_layout::layout().is_none() {
         let texture =
             crate::lua_api::methods::create_string(state, "Interface\\Icons\\INV_Misc_Bag_08");
         state.push(texture);
@@ -267,11 +273,7 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let captured = borrow_state(state)?
-        .bag_info
-        .values()
-        .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(item_id))
-        .and_then(|bag| bag.hyperlink.clone());
+    let captured = captured_inventory_link(&*borrow_state(state)?, slot, item_id);
     match captured.or_else(|| item_link_for_id(item_id)) {
         Some(link) => {
             let link = crate::lua_api::methods::create_string(state, &link);
@@ -280,6 +282,17 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
         None => state.push(Val::Nil),
     }
     Ok(1)
+}
+
+/// The link that a bank item, key or equipped bag carries with it.
+fn captured_inventory_link(sim: &SimState, slot: i32, item_id: u32) -> Option<String> {
+    if let Some(item) = classic_bag_slots::mirrored_item(sim, slot) {
+        return item.hyperlink.clone();
+    }
+    sim.bag_info
+        .values()
+        .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(item_id))
+        .and_then(|bag| bag.hyperlink.clone())
 }
 
 fn get_inventory_item_broken(state: &mut LuaState) -> LuaResult<u32> {
@@ -401,10 +414,12 @@ fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     };
+    let stack =
+        classic_bag_slots::mirrored_item(&*borrow_state(state)?, slot).map(|item| item.stack_count);
     let count = player_equipped_item_id(state, &unit, slot)
-        .map(|_| 1.0)
-        .unwrap_or(0.0);
-    state.push(Val::Num(count));
+        .map(|_| stack.unwrap_or(1))
+        .unwrap_or(0);
+    state.push(Val::Num(f64::from(count)));
     Ok(1)
 }
 

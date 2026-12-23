@@ -93,6 +93,7 @@ pub(crate) mod c_tooltip_info_weekly;
 pub mod chr_select_screen_data;
 pub(crate) mod class_catalog;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) mod classic_bag_slots;
 pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
 #[cfg(feature = "client-retail")]

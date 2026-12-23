@@ -50,6 +50,11 @@ pub(crate) use c_container::{
     c_container_get_container_item_cooldown, c_container_get_item_durability,
     c_container_get_item_id, c_container_get_item_link, c_container_get_num_slots,
 };
+#[cfg(feature = "client-wrath")]
+pub(crate) use c_container::{
+    c_container_id_to_inventory_id, container_bag_item, container_item_link, container_item_look,
+    is_container_slot_locked,
+};
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;

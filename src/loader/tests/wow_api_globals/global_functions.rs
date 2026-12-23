@@ -57,10 +57,18 @@ fn test_get_inventory_item_texture_reagent_bag_slot_fallback() {
     } else {
         "GetInventorySlotInfo"
     };
-    let texture: String = env
+    let texture: Option<String> = env
         .eval(&format!("local slot = {lookup}('ReagentBag0Slot'); return GetInventoryItemTexture('player', slot)"))
         .unwrap();
-    assert_eq!(texture, "Interface\\Icons\\INV_Misc_Bag_08");
+    // The classic bag buttons draw their own empty texture on nil.
+    let classic = cfg!(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    let expected = (!classic).then(|| "Interface\\Icons\\INV_Misc_Bag_08".to_owned());
+    assert_eq!(texture, expected);
 }
 
 #[test]

@@ -289,11 +289,11 @@ fn c_container_get_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// INFERRED: sums bags 0..=5 regardless of bag family; extra arguments are ignored unread.
+/// INFERRED: sums the carried bags regardless of bag family; extra arguments are ignored unread.
 fn c_container_calculate_total_number_of_free_bag_slots(state: &mut LuaState) -> LuaResult<u32> {
     let free_slots = {
         let sim = borrow_state(state)?;
-        (0..=5)
+        (0..=sim_inventory::LAST_CARRIED_BAG_ID)
             .map(|bag| sim.inventory().bag_free_slots(bag))
             .sum::<i32>()
     };
@@ -340,18 +340,20 @@ fn c_container_get_item_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
-    let locked = {
-        let sim = borrow_state(state)?;
-        super::item_equip::is_locked_at(&sim, crate::c_api::item_location::ItemSlot::Bag(bag, slot))
-    };
+    let locked = is_container_slot_locked(state, bag, slot)?;
     let info = build_container_item_info(state, &bag_item, locked)?;
     state.push(info);
     Ok(1)
 }
 
-fn container_bag_item(state: &LuaState, bag: i32, slot: i32) -> LuaResult<Option<BagItem>> {
-    let bag_item = borrow_state(state)?.bag_items.get(&(bag, slot)).cloned();
-    Ok(bag_item)
+pub(crate) fn container_bag_item(
+    state: &LuaState,
+    bag: i32,
+    slot: i32,
+) -> LuaResult<Option<BagItem>> {
+    let sim = borrow_state(state)?;
+    let bag_item = sim.bag_items.get(&(bag, slot)).cloned();
+    Ok(bag_item.or_else(|| crate::c_api::classic_bag_slots::bank_bag_item(&sim, bag, slot)))
 }
 
 /// Best guess, native UNKNOWN: native search also matches tooltip text; only the
@@ -380,11 +382,7 @@ fn build_container_item_info(
     let item = items::get_item(item_id);
     let info = create_table(state);
     table_set_static(state, info, "itemID", Val::Num(item_id as f64));
-    let icon_file_id = item
-        .map(|item| item.icon_file_data_id)
-        .filter(|icon| *icon != 0)
-        .unwrap_or(134400);
-    let quality = item.map(|item| item.quality).unwrap_or(0);
+    let (icon_file_id, quality) = container_item_look(item_id);
     set_container_item_stack_and_quality(state, info, bag_item, icon_file_id, quality);
     let is_filtered = is_filtered_by_search(&borrow_state(state)?.item_search_text, item);
     table_set_static(state, info, "isFiltered", Val::Bool(is_filtered));
@@ -395,6 +393,22 @@ fn build_container_item_info(
     table_set_static(state, info, "IsReadable", Val::Bool(false));
     set_container_item_hyperlink(state, info, bag_item);
     Ok(info)
+}
+
+/// Icon and quality of an item; an item without a catalog row has the question mark.
+pub(crate) fn container_item_look(item_id: u32) -> (u32, u8) {
+    let item = items::get_item(item_id);
+    let icon = item
+        .map(|item| item.icon_file_data_id)
+        .filter(|icon| *icon != 0)
+        .unwrap_or(134400);
+    (icon, item.map_or(0, |item| item.quality))
+}
+
+pub(crate) fn is_container_slot_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let slot = crate::c_api::item_location::ItemSlot::Bag(bag, slot);
+    Ok(super::item_equip::is_locked_at(&sim, slot))
 }
 
 fn set_container_item_stack_and_quality(
@@ -415,7 +429,7 @@ fn set_container_item_stack_and_quality(
 }
 
 fn set_container_item_hyperlink(state: &mut LuaState, info: Val, bag_item: &BagItem) {
-    let hyperlink = bag_item_link(bag_item);
+    let hyperlink = container_item_link(bag_item);
 
     match hyperlink {
         Some(link) => {
@@ -426,7 +440,7 @@ fn set_container_item_hyperlink(state: &mut LuaState, info: Val, bag_item: &BagI
     }
 }
 
-fn bag_item_link(bag_item: &BagItem) -> Option<String> {
+pub(crate) fn container_item_link(bag_item: &BagItem) -> Option<String> {
     bag_item
         .hyperlink
         .clone()
@@ -479,7 +493,7 @@ pub(crate) fn c_container_get_item_id(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn c_container_get_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    let link = container_bag_item(state, bag, slot)?.and_then(|item| bag_item_link(&item));
+    let link = container_bag_item(state, bag, slot)?.and_then(|item| container_item_link(&item));
     match link {
         Some(link) => {
             let link = create_string(state, &link);
@@ -490,12 +504,16 @@ pub(crate) fn c_container_get_item_link(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-fn c_container_id_to_inventory_id(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn c_container_id_to_inventory_id(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let inventory_slot = borrow_state(state)?
         .bag_info
         .get(&bag)
         .and_then(|info| info.inventory_slot);
+    // VERIFIED (Mists): a container without an inventory slot returns nothing.
+    if inventory_slot.is_none() && crate::lua_api::state::classic_bag_layout::layout().is_some() {
+        return Ok(0);
+    }
     state.push(inventory_slot.map_or(Val::Nil, |slot| Val::Num(slot as f64)));
     Ok(1)
 }

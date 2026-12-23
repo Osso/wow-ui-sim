@@ -1171,6 +1171,7 @@ macro_rules! build_empty_sim_state {
             bank_frame_open: false,
             guild_bank_frame_open: false,
             bank_purchased_slots: 0,
+            bank_slot_purchase_pending: false,
             #[cfg(feature = "client-mists")]
             guild_bank_money: 123_456,
             #[cfg(not(feature = "client-mists"))]
@@ -1718,6 +1719,7 @@ pub use super::frame_substates::{
     FogOfWarFrameState, PendingPlayerReport, QuestBlobState, UnitPositionFrameState,
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
+pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
 #[cfg(feature = "client-wowforever")]

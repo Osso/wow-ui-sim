@@ -1458,6 +1458,8 @@ pub struct SimState {
     pub bank_frame_open: bool,
     pub guild_bank_frame_open: bool,
     pub bank_purchased_slots: i32,
+    /// A classic `PurchaseSlot` request that the server has not answered yet.
+    pub(crate) bank_slot_purchase_pending: bool,
     pub guild_bank_money: i64,
     pub guild_bank_withdraw_money_remaining: i64,
     pub guild_bank_can_repair: bool,

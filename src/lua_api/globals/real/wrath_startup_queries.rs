@@ -2,7 +2,7 @@
 
 use crate::lua_api::globals::group_queries::relationships::is_group_leader;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -203,7 +203,10 @@ fn is_raid_leader(state: &mut LuaState) -> LuaResult<u32> {
 fn set_bag_portrait_texture(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
     let bag = i32::from_stack(state, 2)?;
-    let icon = {
+    // INFERRED: the native call draws the backpack icon for container 0.
+    let icon = if bag == 0 {
+        create_string(state, "Interface\\Buttons\\Button-Backpack-Up")
+    } else {
         let sim = borrow_state(state)?;
         sim.bag_info
             .get(&bag)
