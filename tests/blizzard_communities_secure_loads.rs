@@ -79,10 +79,15 @@ fn blizzard_communities_secure_dialog_frames_are_defined(env: &WowLuaEnv) {
             local secure = __secureenv
             local dialog = rawget(secure, "CommunitiesCreateDialog")
             local description = type(dialog) == "table" and dialog.DescriptionFrame or nil
-            return type(_G.CommunitiesAddDialog) == "table"
-                    and CommunitiesAddDialog:GetParent() == UIParent,
-                type(_G.CommunitiesCreateDialog) == "table"
-                    and CommunitiesCreateDialog:GetParent() == UIParent,
+            -- The XML declares these forbidden: `_G` holds the forbidden view, and
+            -- `GetParent` answers in its receiver's view, so compare through secureenv.
+            local function parented(name)
+                local frame = rawget(secure, name)
+                return type(_G[name]) == "table" and type(frame) == "table"
+                    and frame:GetParent() == UIParent
+            end
+            return parented("CommunitiesAddDialog"),
+                parented("CommunitiesCreateDialog"),
                 rawget(secure, "debug") == nil and type(debug) == "table",
                 type(description) == "table"
                     and description.scrollBarX == -10
