@@ -98,10 +98,6 @@ fn generate_integration_test_harness() {
         "#[allow(dead_code, unused_imports)]\n#[path = {:?}]\npub(crate) mod support;\n\n",
         tests_dir.join("c_item_api/support.rs")
     ));
-    contents.push_str(&format!(
-        "#[allow(dead_code, unused_imports)]\n#[path = {:?}]\npub(crate) mod token_ui_fixtures;\n\n",
-        tests_dir.join("common/token_ui_fixtures.rs")
-    ));
 
     for file in module_files {
         let module_name = module_name_for_path(&file);

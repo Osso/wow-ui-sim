@@ -13,62 +13,10 @@
 //! Targeting tests (TargetFrame, F2–F6) are in `test_keybindings_targeting.rs`.
 
 use crate::common;
-use crate::common::blizzard_ui_dir;
-#[path = "common/token_ui_fixtures.rs"]
-mod token_ui_fixtures;
 
-use token_ui_fixtures::load_token_ui;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::globals::global_frames;
 use wow_ui_sim::startup::{fire_one_on_update_tick, process_pending_timers};
-
-/// Blizzard addons in dependency order (same as micro_menu.rs).
-const BLIZZARD_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_Menu",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_Communities",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_ManagedFrameSystem",
-    "Blizzard_EditMode",
-    // PTR split this out of ActionBar; Retail still loads its tracking bars there.
-    #[cfg(feature = "client-ptr")]
-    "Blizzard_StatusTrackingBar",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_StaticPopup_Game",
-    "Blizzard_TransmogShared",
-    "Blizzard_ActionBar",
-    "Blizzard_UnitFrame",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-    "Blizzard_TokenUI",
-    "Blizzard_MainMenuBarBagButtons",
-];
 
 /// Create a fully loaded environment with Blizzard addons and startup events.
 fn setup_env() -> common::LockedEnv {
@@ -86,43 +34,9 @@ fn setup_locked_env(settle_after_startup: bool) -> common::LockedEnv {
 }
 
 fn setup_unsettled_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-    seed_addon_search_paths(&env);
-    load_base_blizzard_addons(&env);
-    env.apply_post_load_workarounds();
-    fire_startup_events(&env);
+    let env = common::panel_fixtures::started_panel_env();
+    let _ = env.fire_event("UPDATE_CHAT_WINDOWS");
     env
-}
-
-fn seed_addon_search_paths(env: &WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    state.addon_base_paths = vec![blizzard_ui_dir()];
-}
-
-fn load_base_blizzard_addons(env: &WowLuaEnv) {
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::WowForever {
-        // Camelot CharacterFrameConstants.lua:1 and CharacterFrame.lua:110-113
-        // require StatisticsFrame (Blizzard_Statistics.toc:2-3), a startup root.
-        common::load_game_startup_inventory(env);
-        return;
-    }
-    if cfg!(feature = "client-wrath") {
-        common::panel_fixtures::load_wrath_panel_core(env);
-        return;
-    }
-    if common::load_classic_game_startup_inventory(env) {
-        return;
-    }
-    let ui = blizzard_ui_dir();
-    for name in BLIZZARD_ADDONS {
-        common::load_required_blizzard_addon(env, &ui, name);
-        // ContainerFrameSettingsManager creates BackpackTokenFrame on this event
-        // (ContainerFrame.lua:2174-2177); 9b601ab361 removed the Retail repair.
-        common::fire_original_addon_loaded(env, name);
-        env.apply_runtime_addon_load_workarounds(name);
-    }
-    common::panel_fixtures::load_panel_startup_publishers(env, &ui);
 }
 
 fn settle_env(env: &WowLuaEnv) {
@@ -132,35 +46,9 @@ fn settle_env(env: &WowLuaEnv) {
     let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
 }
 
-fn prepare_bag_env(env: &WowLuaEnv) {
-    settle_env(env);
-    if !cfg!(feature = "client-wrath") {
-        load_token_ui(env);
-    }
-    settle_env(env);
-}
-
 /// Create a fully loaded environment with Blizzard addons and startup events.
 fn setup_settled_env() -> common::LockedEnv {
     setup_locked_env(true)
-}
-
-/// Fire startup events (same sequence as main.rs).
-fn fire_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::call_global_if_present(env, "RequestTimePlayed");
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-        "UPDATE_CHAT_WINDOWS",
-    ] {
-        let _ = env.fire_event(event);
-    }
 }
 
 /// Check whether a global frame exists and is shown.
@@ -260,10 +148,6 @@ fn assert_no_backpack_open_errors(env: &WowLuaEnv, context: &str) {
 fn keybind_b_opens_bags() {
     test_timeout! {
         let env = setup_settled_env();
-        if !cfg!(feature = "client-wrath") {
-            load_token_ui(&env);
-        }
-        settle_env(&env);
         env.send_key_press("B", None).expect("B keybind failed");
         assert!(
             env.eval::<bool>(
@@ -293,7 +177,7 @@ fn keybind_b_opens_bags() {
 fn keybind_backspace_opens_backpack() {
     test_timeout! {
         let env = setup_settled_env();
-        prepare_bag_env(&env);
+        settle_env(&env);
         install_test_error_handler(&env);
         clear_recorded_lua_errors(&env);
         env.send_key_press("BACKSPACE", None).expect("BACKSPACE keybind failed");
@@ -310,7 +194,7 @@ fn keybind_backspace_opens_backpack() {
 fn backpack_button_click_opens_backpack() {
     test_timeout! {
         let env = setup_settled_env();
-        prepare_bag_env(&env);
+        settle_env(&env);
         let backpack_id = env
             .state()
             .borrow()
@@ -333,7 +217,7 @@ fn backpack_button_click_opens_backpack() {
 fn keybind_f8_opens_bag4() {
     test_timeout! {
         let env = setup_settled_env();
-        prepare_bag_env(&env);
+        settle_env(&env);
         env.send_key_press("F8", None).expect("F8 keybind failed");
         assert!(
             bag_id_is_shown(&env, 4),
@@ -349,7 +233,7 @@ fn keybind_f8_opens_bag4() {
 fn keybind_f9_opens_bag3() {
     test_timeout! {
         let env = setup_settled_env();
-        prepare_bag_env(&env);
+        settle_env(&env);
         env.send_key_press("F9", None).expect("F9 keybind failed");
         assert!(
             bag_id_is_shown(&env, 3),
@@ -365,7 +249,7 @@ fn keybind_f9_opens_bag3() {
 fn keybind_f10_opens_bag2() {
     test_timeout! {
         let env = setup_settled_env();
-        prepare_bag_env(&env);
+        settle_env(&env);
         env.send_key_press("F10", None).expect("F10 keybind failed");
         assert!(
             bag_id_is_shown(&env, 2),
@@ -381,7 +265,7 @@ fn keybind_f10_opens_bag2() {
 fn keybind_f11_opens_bag1() {
     test_timeout! {
         let env = setup_settled_env();
-        prepare_bag_env(&env);
+        settle_env(&env);
         env.send_key_press("F11", None).expect("F11 keybind failed");
         assert!(
             bag_id_is_shown(&env, 1),
