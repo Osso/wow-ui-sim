@@ -1450,7 +1450,11 @@ macro_rules! build_empty_sim_state {
             totem_cannot_dismiss: BTreeSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             death_release: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             player_actions: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_guild_invite: None,
@@ -1532,7 +1536,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             party_lfg_observations: Default::default(),
             everyone_assistant: false,
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
             party_assistants: HashSet::new(),
             #[cfg(feature = "retail-12-0-7")]
             party_assistant_exclusions: HashSet::new(),
@@ -1552,7 +1556,11 @@ macro_rules! build_empty_sim_state {
             solo_group_last: None,
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             raid_assignments: Default::default(),
             party_leader_index: None,
             player_raid_subgroup: None,

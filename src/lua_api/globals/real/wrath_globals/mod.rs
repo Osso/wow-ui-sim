@@ -10,6 +10,7 @@ mod quest_rewards;
 mod quest_timers;
 pub(crate) mod roster_events;
 mod social_quest;
+mod unit_menu;
 mod world_trade;
 
 use crate::lua_api::methods::table_get;

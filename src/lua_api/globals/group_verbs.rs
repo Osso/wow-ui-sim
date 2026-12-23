@@ -115,11 +115,10 @@ pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
         st.party_lfg_observations = Default::default();
     }
     st.everyone_assistant = false;
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
+    st.party_assistants.clear();
     #[cfg(feature = "retail-12-0-7")]
-    {
-        st.party_assistants.clear();
-        st.party_assistant_exclusions.clear();
-    }
+    st.party_assistant_exclusions.clear();
     Ok(())
 }
 

@@ -4,14 +4,18 @@ use super::quest_actions as actions;
 use super::quest_log as log;
 use super::quest_rewards as rewards;
 use super::quest_timers as timers;
+use super::unit_menu as menu;
 use super::{Aliases, Functions};
 
 pub(super) const FUNCTIONS: Functions = &[
     ("CollapseQuestHeader", log::collapse_quest_header),
     ("DeclineQuest", actions::decline_quest),
+    ("DemoteAssistant", menu::demote_assistant),
     ("ExpandQuestHeader", log::expand_quest_header),
+    ("GetDungeonDifficulty", menu::get_dungeon_difficulty),
     ("GetNumQuestLogChoices", rewards::get_num_quest_log_choices),
     ("GetNumQuestLogEntries", log::get_num_quest_log_entries),
+    ("GetPVPDesired", menu::get_pvp_desired),
     ("GetQuestIndexForTimer", timers::get_quest_index_for_timer),
     ("GetQuestItemLink", rewards::get_quest_item_link),
     ("GetQuestLink", log::get_quest_link),
@@ -33,11 +37,25 @@ pub(super) const FUNCTIONS: Functions = &[
         "GetQuestWorldMapAreaID",
         actions::get_quest_world_map_area_id,
     ),
+    ("GetRaidDifficulty", menu::get_raid_difficulty),
     ("GetRewardMoney", rewards::get_reward_money),
+    (
+        "HasFullControl",
+        crate::c_api::c_loss_of_control::has_full_control,
+    ),
+    ("InviteUnit", menu::invite_unit),
+    ("IsRaidOfficer", menu::is_raid_officer),
     ("IsUnitOnQuest", log::is_unit_on_quest),
+    ("PromoteToAssistant", menu::promote_to_assistant),
     ("QuestLogPushQuest", actions::quest_log_push_quest),
+    ("ResetInstances", menu::reset_instances),
     ("SelectQuestLogEntry", log::select_quest_log_entry),
+    ("SetDungeonDifficulty", menu::set_dungeon_difficulty),
+    ("SetLootMethod", menu::set_loot_method),
+    ("SetPVP", menu::set_pvp),
+    ("SetRaidDifficulty", menu::set_raid_difficulty),
     ("ShiftQuestWatches", actions::shift_quest_watches),
+    ("StartDuel", menu::start_duel),
 ];
 
-pub(super) const ALIASES: Aliases = &[];
+pub(super) const ALIASES: Aliases = &[("PromoteToLeader", "C_PartyInfo", "PromoteToLeader")];

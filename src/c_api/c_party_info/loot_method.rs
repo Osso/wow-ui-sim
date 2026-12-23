@@ -1,26 +1,16 @@
 //! Shared loot state boundary; validation and master resolution are inferred policies.
 
 use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
-use crate::event::Event;
-use crate::lua_api::globals::unit_api::is_raid_group;
+use crate::lua_api::globals::real::loot_method::{
+    LOOT_METHOD_TOKENS as TOKENS, select_loot_method,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::table_security::is_secret_value;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
-
-// Numeric Enum.LootMethod assignments from missing_enums.lua, not availability order.
-const TOKENS: [&str; 6] = [
-    "freeforall",
-    "roundrobin",
-    "master",
-    "group",
-    "needbeforegreed",
-    "personalloot",
-];
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetLootMethod", get_loot_method)?;
@@ -71,13 +61,7 @@ fn set_loot_method(state: &mut LuaState) -> LuaResult<u32> {
     let master = read_master(state)?;
     let success = {
         let mut sim = borrow_state_mut(state)?;
-        match resolve_indices(&sim, method, master.as_deref()) {
-            Some((party, raid)) => {
-                apply_selection(&mut sim, TOKENS[method], party, raid);
-                true
-            }
-            None => false,
-        }
+        select_loot_method(&mut sim, TOKENS[method], master.as_deref())
     };
     state.push(Val::Bool(success));
     Ok(1)
@@ -116,38 +100,4 @@ fn read_master(state: &LuaState) -> LuaResult<Option<String>> {
             "SetLootMethod: lootMaster must be a public string or nil",
         )),
     }
-}
-
-fn resolve_indices(sim: &SimState, method: usize, master: Option<&str>) -> Option<(i32, i32)> {
-    if method != 2 {
-        return Some((0, 0));
-    }
-    let name = master.filter(|name| !name.is_empty())?;
-    if !sim.party_group_active || sim.party_members.is_empty() {
-        return None;
-    }
-    if is_raid_group(sim) {
-        // Only the local player's raid selection is modeled.
-        return (name == sim.player.name).then_some((0, 1));
-    }
-    let index = sim
-        .party_members
-        .iter()
-        .position(|member| member.name == name)?;
-    let party = i32::try_from(index + 1).ok()?;
-    Some((party, 0))
-}
-
-fn apply_selection(sim: &mut SimState, token: &str, party: i32, raid: i32) {
-    let loot = &mut sim.loot_method;
-    if loot.method == token && loot.party_master_index == party && loot.raid_master_index == raid {
-        return;
-    }
-    loot.method = token.into();
-    loot.party_master_index = party;
-    loot.raid_master_index = raid;
-    sim.events.push(Event {
-        name: "PARTY_LOOT_METHOD_CHANGED".into(),
-        args: Vec::new(),
-    });
 }

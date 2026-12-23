@@ -208,7 +208,11 @@ pub(crate) mod performance_metrics;
 pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub mod pet_stats;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod player_actions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod player_facing;
@@ -348,11 +352,11 @@ pub(crate) mod wrath_autocomplete;
 pub mod wrath_calendar;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_globals;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
 pub mod wrath_inventory_candidates;
-#[cfg(feature = "client-wrath")]
-pub(crate) mod wrath_globals;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_legacy;
 #[cfg(feature = "client-wrath")]

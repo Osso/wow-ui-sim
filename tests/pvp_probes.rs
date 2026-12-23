@@ -38,10 +38,16 @@ fn is_in_active_world_pvp_true_for_hostile_and_arena() {
 #[test]
 fn get_pvp_desired_reads_player_pvp_enabled() {
     let env = env();
-    let b: bool = env.eval("return GetPVPDesired()").unwrap();
+    // Wrath UnitPopup.lua:352 and :356 compare the result with 1 and 0.
+    let probe = if cfg!(feature = "client-wrath") {
+        "return GetPVPDesired() == 1"
+    } else {
+        "return GetPVPDesired()"
+    };
+    let b: bool = env.eval(probe).unwrap();
     assert!(!b);
     env.state().borrow_mut().player.pvp_enabled = true;
-    let b: bool = env.eval("return GetPVPDesired()").unwrap();
+    let b: bool = env.eval(probe).unwrap();
     assert!(b);
 }
 

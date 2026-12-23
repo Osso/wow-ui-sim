@@ -18,7 +18,11 @@
 #[path = "group_queries_relationships.rs"]
 pub(crate) mod relationships;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 #[path = "real/raid_assignments.rs"]
 mod raid_assignments;
 
@@ -40,7 +44,11 @@ const LE_PARTY_CATEGORY_INSTANCE: i32 = 2;
 
 pub fn register_all(state: &mut LuaState) {
     register_group_status(state);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     raid_assignments::register(state);
     register_unit_queries(state);
     register_unit_relationships(state);
@@ -83,7 +91,11 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "IsEveryoneAssistant", is_everyone_assistant);
     set_global(state, "IsPartyWorldPVP", always_false);
     set_global(state, "GroupHasOfflineMember", group_has_offline_member);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    )))]
     set_global(state, "GetPartyAssignment", get_party_assignment);
 }
 
@@ -451,7 +463,7 @@ fn push_raid_roster_info(
     member: &PartyMember,
 ) -> LuaResult<()> {
     let name = read_raid_roster_name(state, index, member)?;
-    let rank = if member.is_leader { 2.0 } else { 0.0 };
+    let (rank, assignment) = raid_standing(state, index, member)?;
     let subgroup = f64::from(member.raid_subgroup.unwrap_or(((index - 1) / 5 + 1) as u8));
     let (class_name, class_file, _) = class_info(member.class_index);
     let class_name = create_string_static(state, class_name);
@@ -468,13 +480,48 @@ fn push_raid_roster_info(
     state.push(zone);
     state.push(Val::Bool(true));
     state.push(Val::Bool(member.dead_since.is_some()));
-    state.push(Val::Nil);
+    state.push(assignment);
     state.push(Val::Nil);
     state.push(assigned_role);
     Ok(())
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+/// Raid rank and the Wrath main tank or main assist assignment of one roster row.
+#[cfg(not(feature = "client-wrath"))]
+fn raid_standing(_: &mut LuaState, _: usize, member: &PartyMember) -> LuaResult<(f64, Val)> {
+    Ok((if member.is_leader { 2.0 } else { 0.0 }, Val::Nil))
+}
+
+#[cfg(feature = "client-wrath")]
+fn raid_standing(
+    state: &mut LuaState,
+    index: usize,
+    member: &PartyMember,
+) -> LuaResult<(f64, Val)> {
+    let (rank, assignment) = {
+        let sim = borrow_state(state)?;
+        let assistant = sim.everyone_assistant || sim.party_assistants.contains(&member.name);
+        // Row 1 is the player; party member `n` is row `n + 2`.
+        let rank = match sim.party_leader_index == index.checked_sub(2) {
+            true => 2.0,
+            false if assistant => 1.0,
+            false => 0.0,
+        };
+        let assignment = ["MAINTANK", "MAINASSIST"].into_iter().find(|token| {
+            sim.raid_assignments
+                .contains(&((*token).to_owned(), member.name.clone()))
+        });
+        (rank, assignment)
+    };
+    let assignment = assignment.map_or(Val::Nil, |token| create_string_static(state, token));
+    Ok((rank, assignment))
+}
+
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+)))]
 fn get_party_assignment(state: &mut LuaState) -> LuaResult<u32> {
     let _assignment = Option::<String>::from_stack(state, 1)?;
     let _unit = Option::<String>::from_stack(state, 2)?;
