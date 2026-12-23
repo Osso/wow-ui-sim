@@ -9,6 +9,7 @@ mod world_map;
 use super::{Aliases, Functions};
 use crate::c_api::c_trade_info::{cancel_trade_accept, pickup_trade_money};
 use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
+use crate::c_api::quest_objectives::{get_item_drop, get_item_drop_count};
 use crate::lua_api::globals::real::cursor_presentation::{
     hide_repair_cursor, in_repair_mode, show_buyback_sell_cursor, show_repair_cursor,
 };
@@ -41,11 +42,13 @@ pub(super) const FUNCTIONS: Functions = &[
     ),
     ("GetMerchantItemInfo", merchant::get_merchant_item_info),
     ("GetNextStableSlotCost", stable::get_next_stable_slot_cost),
+    ("GetNumQuestItemDrops", get_item_drop_count),
     ("GetNumStablePets", stable::get_num_stable_pets),
     ("GetNumStableSlots", stable::get_num_stable_slots),
     ("GetPetFoodTypes", stable::get_pet_food_types),
     ("GetPetTalentTree", stable::get_pet_talent_tree),
     ("GetPlayerMapPosition", world_map::get_player_map_position),
+    ("GetQuestLogItemDrop", get_item_drop),
     (
         "GetQuestWorldMapAreaID",
         world_map::quests::get_quest_world_map_area_id,
