@@ -6,10 +6,11 @@ Each script entry stores the taint source that was current when it was installed
 
 - [ ] XML loading and `SetScript` store the current source beside the function; no source means secure. VERIFIED on Retail, PTR, Mists and Forever. INFERRED on Era, Anniversary and Wrath, as are all rules below on these clients.
 - [ ] Dispatch hides the caller's taint, installs the stored source (also "none"), runs the script and restores the caller, also after an error. VERIFIED on Retail and Forever for OnLoad, OnShow, OnHide, OnUpdate, OnAttributeChanged, OnHyperlinkEnter/Leave, animation OnLoad/OnFinished and OnTooltipCleared; OnEvent uses another path with the same rule. UNKNOWN for OnEnter/OnLeave, OnSizeChanged, AnimationGroup scripts and all types that request 80 did not name; the simulator applies the same rule to them.
-- [ ] `Button:Click()` (PreClick, OnClick, PostClick), `EditBox:SetText()` (OnTextSet) and `Slider:SetValue()` (OnValueChanged) pass the source of a tainted caller to the scripts; a secure caller gets the stored source. A tag on the handler function replaces both. VERIFIED on Retail 12.1.5.70688 (request 81); INFERRED on the other clients.
-- [ ] A mouse click uses the stored source. VERIFIED on Retail (request 81).
-- [ ] `Enable`, `Disable` and `SetEnabled` of Button and EditBox, and `Play` and `Stop` of animations and animation groups, use the stored source. VERIFIED on Retail (request 81). `EditBox:Insert()` uses it for OnChar; that this dispatch is synchronous is INFERRED.
-- [ ] `CheckButton:SetChecked()` fires no script. VERIFIED on Retail (request 81).
+- [ ] `Button:Click()` (PreClick, OnClick, PostClick), `EditBox:SetText()` (OnTextSet) and `Slider:SetValue()` (OnValueChanged) pass the source of a tainted caller to the scripts; a secure caller gets the stored source. A tag on the handler function replaces both. VERIFIED on Retail 12.1.5.70688, and on Mists 5.5.4.70631 for `Click` and `SetText` (request 81); INFERRED on the other clients.
+- [ ] If addon A calls one of these methods and addon B installed an untagged function there, the function runs under B on Retail, PTR and Forever, and under A on Mists, Era, Anniversary and Wrath. VERIFIED on Retail and Mists (requests 81 and 82); INFERRED on the other clients.
+- [ ] A mouse click uses the stored source. VERIFIED on Retail and Mists (request 81).
+- [ ] `Enable`, `Disable` and `SetEnabled` of Button and EditBox, and `Play` and `Stop` of animations and animation groups, use the stored source. VERIFIED on Retail, and on Mists for Button (request 81). `EditBox:Insert()` uses it for OnChar; that this dispatch is synchronous is INFERRED.
+- [ ] `CheckButton:SetChecked()` fires no script. VERIFIED on Retail and Mists (request 81).
 - [ ] A template applies its data, scripts, children, layers and animation groups under one source: the source at its XML declaration, not the one of the `CreateFrame` caller. VERIFIED on Retail and Forever for the switch; the outcomes are INFERRED.
 - [ ] Exception: if a tainted caller creates a frame from a secure template in combat lockdown, the template keeps the caller's source, unless it is declared in `<ScopedModifier allowUntaintedCreation="true">`. The state at creation decides, also for a later `Show()`. VERIFIED on Retail for the condition; request 80 reports the same rule on Forever. The outcomes are INFERRED, and the rule is INFERRED on the other clients.
 - [ ] A frame in an addon's XML file is created under that addon, so its inline scripts are tainted. INFERRED.
@@ -38,6 +39,7 @@ Each script entry stores the taint source that was current when it was installed
 - [ ] UNKNOWN: whether the forbidden-aspect gate reads the stored source or the closure tag. It keeps the closure tag.
 - [ ] UNKNOWN: the source for `StatusBar:SetValue()` and for `SetSize()`. They use the stored source, as do `Slider:SetValueStep()`, `Slider:SetMinMaxValues()`, `EditBox:SetNumber()` and text set by C functions, which request 81 did not name.
 - [ ] INFERRED: OnTextChanged takes the source that is current at its later flush.
-- [ ] Not modeled: a `CLICK name:button` binding is stored but not run. The native click uses the stored source. VERIFIED on Retail (request 81).
+- [ ] Not modeled: a `CLICK name:button` binding is stored but not run. The native click uses the stored source. VERIFIED on Retail and Mists (request 81).
 - [ ] INFERRED: if an addon calls `MarkDirty()` on a layout frame and then shows a child, the simulator bridge stores no source for that OnUpdate; the client keeps the addon source.
 - [ ] UNKNOWN: the source that an AnimationGroup passes to the dispatcher.
+- [ ] UNKNOWN on Mists: `Slider:SetValue()`, `EditBox:Insert()`, animations and `SetSize()`. UNKNOWN on Forever: the source that `Click` passes.

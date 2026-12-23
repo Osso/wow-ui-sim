@@ -340,18 +340,26 @@ pub(super) fn is_down_over(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// VERIFIED on Retail (request 81): the refusal applies to secure callers too.
+/// VERIFIED (requests 81 and 82): the refusal applies to secure callers too;
+/// Mists refuses a tainted caller with the text of the object resolver.
 fn ensure_click_not_forbidden(state: &LuaState, id: u64) -> LuaResult<()> {
-    let forbidden = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.forbidden);
-    if forbidden {
+    let name = {
+        let sim = borrow_state(state)?;
+        let Some(frame) = sim.widgets.get(id).filter(|frame| frame.forbidden) else {
+            return Ok(());
+        };
+        let unnamed = || frame.widget_type.as_str().to_string();
+        frame.name.clone().unwrap_or_else(unnamed)
+    };
+    if cfg!(feature = "client-mists") && !rilua::api::state_is_secure(state) {
         return Err(runtime_error(
-            ":Click cannot be called on Forbidden frames.",
+            "Attempt to access forbidden object from code tainted by an AddOn",
         ));
     }
-    Ok(())
+    Err(crate::lua_api::taint::runtime_error_with_taint(
+        state,
+        &format!("{name}:Click(): :Click cannot be called on Forbidden frames."),
+    ))
 }
 
 pub(super) fn click(state: &mut LuaState) -> LuaResult<u32> {

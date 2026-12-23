@@ -184,10 +184,17 @@ pub(crate) fn run_script_entry<R>(
 pub(crate) enum ScriptSource {
     /// The source stored at the installation of the script.
     Stored,
-    /// The source of a tainted caller; a secure caller gets the stored source.
-    /// VERIFIED on Retail (request 81) for `Button:Click`, `EditBox:SetText`
-    /// and `Slider:SetValue`; INFERRED on the other clients.
+    /// The source of a tainted caller, with the client order of
+    /// `installer_wins_over_caller`; a secure caller gets the stored source.
+    /// VERIFIED (request 81) on Retail for `Button:Click`, `EditBox:SetText`
+    /// and `Slider:SetValue`, on Mists for the first two.
     CallerOrStored,
+}
+
+/// VERIFIED (request 81): Retail runs a function that addon B installed under B
+/// when addon A fires it, Mists under A. INFERRED on the other clients.
+fn installer_wins_over_caller(entry: &ScriptDispatchHandler) -> bool {
+    entry.source.is_some() && crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 /// Run a script entry under the source that `source` selects.
@@ -198,6 +205,7 @@ pub(crate) fn run_script_entry_from<R>(
     call: impl FnOnce(&mut LuaState, Val) -> R,
 ) -> R {
     if source == ScriptSource::CallerOrStored
+        && !installer_wins_over_caller(entry)
         && crate::lua_api::taint::is_active_stack_tainted(state)
     {
         return call(state, entry.handler);

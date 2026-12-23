@@ -269,3 +269,25 @@ fn enable_and_animation_scripts_keep_the_stored_source() {
         assert_eq!(seen(&env, key), "secure", "{key}");
     }
 }
+
+#[test]
+fn click_by_another_addon_follows_the_client_order_of_installer_and_caller() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local button = CreateFrame('Button')
+        local installed = function() record('installed') end
+        as_addon('InstallingAddon', function() button:SetScript('OnClick', installed) end)
+        as_addon('CallerAddon', function() button:Click() end)
+        "#,
+    )
+    .unwrap();
+    let retail_family = wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api();
+    let expected = if retail_family {
+        "InstallingAddon"
+    } else {
+        "CallerAddon"
+    };
+    assert_eq!(seen(&env, "installed"), expected);
+    assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
