@@ -314,22 +314,38 @@ pub fn fire_startup_events(env: &WowLuaEnv) {
     }
 }
 
-/// Load the complete production startup UI on Retail and Forever and require it
-/// to be free of Lua errors. No TOC declares Blizzard_AuraContainer or
-/// Blizzard_MainMenuBarBagButtons as a dependency, so shorter lists and
-/// dependency closures leave UI frames broken. Returns false on other profiles.
-pub fn load_production_panel_ui(env: &WowLuaEnv) -> bool {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        return false;
+/// Load the addons that the application loads at startup, in its order. No TOC declares
+/// Blizzard_StatusTrayManager, Blizzard_AuraContainer or Blizzard_MainMenuBarBagButtons
+/// as a dependency, so hand-written lists and dependency closures miss them.
+pub fn load_panel_ui(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wrath") {
+        load_wrath_panel_core(env);
+    } else {
+        crate::common::load_game_startup_inventory(env);
     }
-    crate::common::load_game_startup_inventory(env);
+}
+
+/// Start the panel UI. Retail and Forever must start without Lua errors.
+pub fn start_panel_ui(env: &WowLuaEnv) {
+    load_panel_ui(env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     fire_startup_events(env);
-    let errors = recorded_lua_errors(env);
-    assert!(errors.is_empty(), "panel startup errors: {errors:#?}");
-    true
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        let errors = recorded_lua_errors(env);
+        assert!(errors.is_empty(), "panel startup errors: {errors:#?}");
+    }
+}
+
+pub fn started_panel_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.set_screen_size(1024.0, 768.0);
+    seed_addon_search_paths(&env);
+    start_panel_ui(&env);
+    env
 }
 
 pub fn clear_recorded_lua_errors(env: &WowLuaEnv) {

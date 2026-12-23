@@ -411,6 +411,14 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
 }
 
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
+    load_game_startup_inventory_with(env, |_, _| {});
+}
+
+/// `before_load` runs before each addon and can change its load kind.
+pub fn load_game_startup_inventory_with(
+    env: &WowLuaEnv,
+    mut before_load: impl FnMut(&WowLuaEnv, &mut wow_ui_sim::loader::StartupAddon),
+) {
     use wow_ui_sim::loader::{
         StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
         uses_verified_load_with_semantics,
@@ -418,9 +426,10 @@ pub fn load_game_startup_inventory(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     load_profile_framexml(env);
-    for addon in
+    for mut addon in
         discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game)
     {
+        before_load(env, &mut addon);
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         if addon.name == "Blizzard_EnvironmentCleanup" {

@@ -7,8 +7,7 @@ use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::loader::{
-    StartupAddon, StartupAddonLoadKind, discover_blizzard_addon_closure_for_screen,
-    discover_blizzard_startup_addons_for_screen, load_addon,
+    StartupAddon, StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -22,89 +21,11 @@ fn load_player_spells(env: &WowLuaEnv) {
     assert!(loaded, "Blizzard_PlayerSpells should load: {reason:?}");
 }
 
-/// Eager panel publishers for PTR and Classic. Retail and Forever load the
-/// production startup inventory instead. The loader resolves each root's declared TOC
-/// dependencies and the real `LoadFirst`/dependency order, so the fixture does
-/// not hand-order the shared FrameXML / ChatFrame / AutoComplete chain.
-const PANEL_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_Menu",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_UIParentUtil",
-    "Blizzard_Game",
-    "Blizzard_ChatFrameBase",
-    "Blizzard_ChatFrame",
-    "Blizzard_GuildControlUI",
-    "Blizzard_TimerunningUtil",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_Communities",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_ManagedFrameSystem",
-    "Blizzard_EditMode",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_StaticPopup_Game",
-    "Blizzard_TransmogShared",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-    "Blizzard_ActionBar",
-    "Blizzard_UnitFrame",
-    "Blizzard_TokenUI",
-    "Blizzard_HousingTemplates",
-    "Blizzard_HousingModelPreview",
-    "Blizzard_HousingBlueprint",
-];
-
 fn setup_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    if cfg!(feature = "client-wrath") {
-        common::panel_fixtures::load_wrath_panel_core(&env);
-        env.apply_post_load_workarounds();
-        fire_startup_events(&env);
-        return env;
-    }
-
-    if common::panel_fixtures::load_production_panel_ui(&env) {
+    let env = common::panel_fixtures::started_panel_env();
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         assert_production_startup_owners();
-        return env;
     }
-
-    load_panel_publishers(&env);
-
-    env.apply_post_load_workarounds();
-    env.exec(r#"CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }"#)
-        .expect("character subframe fixture should restore cleanup-pruned constant");
-    fire_startup_events(&env);
     env
 }
 
@@ -137,54 +58,6 @@ fn assert_startup_kind(startup: &[StartupAddon], owner: &str, kind: StartupAddon
     assert_eq!(addon.kind, kind, "{owner}");
 }
 
-fn load_panel_publishers(env: &WowLuaEnv) {
-    let ui = blizzard_ui_dir();
-    for (name, toc_path) in
-        discover_blizzard_addon_closure_for_screen(&ui, ScreenKind::Game, PANEL_ADDONS)
-    {
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|error| panic!("[load {name}] FAILED: {error}"));
-        // The low-level loader does not dispatch startup's ADDON_LOADED event.
-        // ContainerFrameSettingsManager creates its original token tracker when
-        // Blizzard_TokenUI finishes, before VARIABLES_LOADED configures bags.
-        let arguments = wow_ui_sim::loader::addon_loaded_arguments(
-            &env.state().borrow(),
-            &name,
-            env.lua_string(&name),
-        );
-        env.fire_event_with_args("ADDON_LOADED", &arguments)
-            .expect("original panel owners receive their load-completion event");
-    }
-    load_lod_bootstrap(env, &ui, "Blizzard_Collections");
-    load_lod_bootstrap(env, &ui, "Blizzard_Professions");
-}
-
-fn load_lod_bootstrap(env: &WowLuaEnv, ui: &std::path::Path, addon_name: &str) {
-    let relative = format!("{addon_name}/{addon_name}_Bootstrap.lua");
-    // Only mainline clients split the LoD publisher into a `_Bootstrap.lua`.
-    // The classic TOCs load `Classic\Blizzard_Collections.lua` directly and
-    // ship no such file (`data/blizzard-ui-files/{mists,era,anniversary}.txt`
-    // contain no entry; only retail/ptr/wowforever do), so requiring it here
-    // would assert the Retail client's file layout on classic profiles.
-    let ships_bootstrap =
-        wow_ui_sim::blizzard_ui_sync::manifest_entries().any(|entry| entry == relative.as_str());
-    if !ships_bootstrap {
-        return;
-    }
-    let path = ui
-        .join(addon_name)
-        .join(format!("{addon_name}_Bootstrap.lua"));
-    let source = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()));
-    let source = source.replacen(
-        "local AddonName = ...;",
-        &format!("local AddonName = {addon_name:?};"),
-        1,
-    );
-    env.exec(&source)
-        .unwrap_or_else(|error| panic!("failed to load {}: {error}", path.display()));
-}
-
 fn assert_housing_startup_owner(startup: &[StartupAddon]) {
     let tutorials = startup
         .iter()
@@ -215,21 +88,6 @@ fn assert_retail_provider(env: &WowLuaEnv, function: &str, suffix: &str) {
     "#
     ))
     .expect("selected original provider source ownership");
-}
-
-fn fire_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
 }
 
 #[test]
