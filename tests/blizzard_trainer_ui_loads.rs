@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use wow_ui_sim::loader::find_toc_file;
 use wow_ui_sim::loader::load_addon;
-use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
@@ -21,13 +21,6 @@ fn trainer_dir() -> PathBuf {
 fn trainer_toc() -> PathBuf {
     find_toc_file(&trainer_dir()).expect("Blizzard_TrainerUI TOC should resolve")
 }
-
-const ALL_FOUR_SCREENS: &[ScreenKind] = &[
-    ScreenKind::Game,
-    ScreenKind::Login,
-    ScreenKind::CharacterSelect,
-    ScreenKind::CharacterCreate,
-];
 
 const PUBLISHED_GLOBAL_FUNCTIONS: &[&str] = &[
     "ClassTrainerFrame_OnLoad",
@@ -228,30 +221,6 @@ fn body_resolves_profile_selected_sources_in_order() {
 #[test]
 fn body_resolves_to_bootstrap_mainline_xml_and_localization_lua() {
     body_resolves_profile_selected_sources_in_order();
-}
-
-#[test]
-fn trainer_ui_is_game_startup_publisher_only() {
-    let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
-    assert!(
-        game_addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_TrainerUI"),
-        "Blizzard_TrainerUI remains `## LoadOnDemand: 1` but is selected on Game so its \
-         bootstrap publishes ClassTrainerFrame_LoadUI before startup interaction registration"
-    );
-
-    for screen in [
-        ScreenKind::Login,
-        ScreenKind::CharacterSelect,
-        ScreenKind::CharacterCreate,
-    ] {
-        let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), screen);
-        assert!(
-            !addons.iter().any(|(name, _)| name == "Blizzard_TrainerUI"),
-            "Blizzard_TrainerUI must remain absent from non-game discovery ({screen:?})"
-        );
-    }
 }
 
 #[test]

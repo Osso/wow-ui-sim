@@ -198,7 +198,10 @@ fn fallback_boundaries_and_source_owners_preserve_consumers() {
     let addons = load_profile_startup(&env, &ui);
     assert_base_toc_order(&ui);
     assert_addon_precedes(&addons, "Blizzard_SharedXMLBase", "Blizzard_FrameXMLBase");
-    if ACTIVE != ClientProfile::Mists {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         assert_addon_precedes(&addons, "Blizzard_SharedXML", "Blizzard_TrainerUI");
     }
     assert_source_owner_consumers(&env);

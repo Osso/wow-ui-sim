@@ -251,12 +251,8 @@ fn original_currency_transfer_input_clamps_honor() {
 
 #[cfg(feature = "client-wowforever")]
 fn load_forever_game_ui() -> WowLuaEnv {
-    use wow_ui_sim::loader::{StartupAddonLoadKind, load_startup_addon};
     let env = fresh_game_env();
-    for (name, toc) in discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game) {
-        load_startup_addon(&env.loader_env(), &toc, StartupAddonLoadKind::Full, None)
-            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
-    }
+    crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
