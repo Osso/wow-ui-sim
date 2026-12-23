@@ -652,10 +652,6 @@ fn normalize_headless_frame_positions(env: &WowLuaEnv) {
     crate::lua_api::chat_init::normalize_chat_editbox_width(env, false);
     let _ = env.exec(
         r#"
-        if CompactPartyFrame then
-            CompactPartyFrame:SetSize(98, 234)
-        end
-
         if PlayerCastingBarFrame then
             PlayerCastingBarFrame:SetAlpha(1)
         end

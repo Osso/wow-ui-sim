@@ -412,6 +412,29 @@ fn saved_action_bar_rows_and_icon_size_survive_a_restart() {
     }
 }
 
+/// Five members of 120x56 below the title of 14, and PartyFrame with 2 more on each side.
+#[test]
+fn saved_raid_style_party_size_survives_a_restart() {
+    test_timeout! {
+        let env = restart_with_saved_layout(r#"
+            local unit = Enum.EditModeUnitFrameSetting
+            change(Enum.EditModeSystem.UnitFrame, Enum.EditModeUnitFrameSystemIndices.Party, {
+                [unit.UseRaidStylePartyFrames] = 1, [unit.FrameWidth] = 48, [unit.FrameHeight] = 20,
+            })
+        "#);
+        let read_size = |frame: &str| -> String {
+            env.eval(&format!("return ('%gx%g'):format({frame}:GetSize())")).expect("read size")
+        };
+        assert_eq!(read_size("CompactPartyFrameMember1"), "120x56");
+        assert_eq!(read_size("CompactPartyFrame"), "120x294");
+        assert_eq!(read_size("PartyFrame"), "124x296");
+        env.exec("A_Admin.SetPartySize(2) A_Admin.FireEvent('GROUP_ROSTER_UPDATE')")
+            .expect("two members leave");
+        wow_ui_sim::startup::run_extra_update_ticks(&env, 1);
+        assert_eq!(read_size("CompactPartyFrame"), "120x182");
+    }
+}
+
 fn assert_startup_consumer_layout(env: &WowLuaEnv) {
     env.exec(
         r#"
