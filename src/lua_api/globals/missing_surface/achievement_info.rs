@@ -210,7 +210,7 @@ fn category_achievement_ids(state: &LuaState, category_id: i32) -> LuaResult<Vec
     let mut ids = find_category(category_id)
         .map(|category| category.achievement_ids.to_vec())
         .unwrap_or_default();
-    hide_other_faction(&borrow_state(state)?, &mut ids);
+    hide_other_faction(&*borrow_state(state)?, &mut ids);
     Ok(ids)
 }
 
@@ -522,7 +522,7 @@ fn get_num_completed_achievements(state: &mut LuaState) -> LuaResult<u32> {
     let mut ids: Vec<_> = (categories.iter())
         .flat_map(|category| category.achievement_ids.iter().copied())
         .collect();
-    hide_other_faction(&borrow_state(state)?, &mut ids);
+    hide_other_faction(&*borrow_state(state)?, &mut ids);
     let total = ids.len();
     let completed = count_completed_achievements(state, &ids)?;
     state.push(Val::Num(total as f64));
