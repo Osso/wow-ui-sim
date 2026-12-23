@@ -417,21 +417,25 @@ fn texture_slice(frame: &wow_ui_sim::widget::Frame) -> Option<TextureSlice> {
     } else {
         atlas_slice_margins(frame.atlas.as_deref()?)?
     };
-    let source_size = match frame.atlas.as_deref() {
-        Some(name) => {
-            let lookup = wow_ui_sim::atlas::get_render_atlas_info(name)?;
-            (lookup.width() as f32, lookup.height() as f32)
-        }
-        None => {
-            let (width, height) = frame.texture_source_dimensions?;
-            (width as f32, height as f32)
-        }
-    };
     Some(TextureSlice {
         margins,
         mode,
-        source_size,
+        source_size: slice_source_size(frame)?,
     })
+}
+
+/// Size in texels that the slice grid covers: the atlas entry or the whole texture.
+pub(in crate::iced_app) fn slice_source_size(
+    frame: &wow_ui_sim::widget::Frame,
+) -> Option<(f32, f32)> {
+    let (width, height) = match frame.atlas.as_deref() {
+        Some(name) => {
+            let lookup = wow_ui_sim::atlas::get_render_atlas_info(name)?;
+            (lookup.width(), lookup.height())
+        }
+        None => frame.texture_source_dimensions?,
+    };
+    Some((width as f32, height as f32))
 }
 
 fn atlas_slice_margins(atlas_name: &str) -> Option<((f32, f32, f32, f32), i32)> {

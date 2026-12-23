@@ -2,7 +2,7 @@
 
 use iced::Rectangle;
 
-use super::quad_builders::clip_deformed_texture_to_cells;
+use super::quad_builders::{clip_deformed_texture_to_cells, slice_source_size};
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{QuadBatch, TextureRequest};
 
@@ -104,8 +104,7 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
     {
         return None;
     }
-    let (width, height) = mask_frame.texture_source_dimensions?;
-    let (width, height) = (width as f32, height as f32);
+    let (width, height) = slice_source_size(mask_frame)?;
     let source_has_center = width > left + right && height > top + bottom;
     let screen_has_center = mask_screen.width > (left + right) * UI_SCALE
         && mask_screen.height > (top + bottom) * UI_SCALE;
@@ -704,6 +703,40 @@ mod tests {
         let centre = &batch.vertices[16..20];
         assert_eq!(centre[0].mask_tex_coords, [4.0 / 9.0, 4.0 / 9.0]);
         assert_eq!(centre[2].mask_tex_coords, [5.0 / 9.0, 5.0 / 9.0]);
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn sliced_atlas_mask_measures_its_margins_in_the_atlas_entry() {
+        let bounds = Rectangle::new(iced::Point::new(0.0, 0.0), iced::Size::new(100.0, 40.0));
+        let mut batch = QuadBatch::new();
+        batch.vertices.extend(quad(bounds));
+        batch.indices.extend([0, 1, 2, 0, 2, 3]);
+        let name = "raidframe-shield-overlay";
+        let entry = wow_ui_sim::atlas::get_render_atlas_info(name).unwrap();
+        let mut mask = sliced_mask(1, bounds);
+        mask.atlas = Some(name.to_string());
+        // The sheet is four times wider than the entry.
+        mask.texture_source_dimensions = Some((entry.width() * 4, entry.height()));
+        mask.tex_coords = Some((0.25, 0.5, 0.0, 1.0));
+        let mut registry = WidgetRegistry::new();
+        registry.register(mask);
+
+        apply_mask_texture(&mut batch, 0, bounds, &[1], &registry);
+
+        let margin = [
+            0.25 + 0.25 * 4.0 / entry.width() as f32,
+            4.0 / entry.height() as f32,
+        ];
+        let corner = batch.vertices[2].mask_tex_coords;
+        assert!(
+            (corner[0] - margin[0]).abs() < 1e-6,
+            "{corner:?} {margin:?}"
+        );
+        assert!(
+            (corner[1] - margin[1]).abs() < 1e-6,
+            "{corner:?} {margin:?}"
+        );
     }
 
     #[test]
