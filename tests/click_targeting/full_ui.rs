@@ -20,6 +20,7 @@ pub(crate) fn env_with_full_ui() -> WowLuaEnv {
 pub(crate) fn env_with_full_ui_configured(configure: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create env");
     env.set_screen_size(1024.0, 768.0);
+    common::load_edit_mode_startup_fixture(&env);
     configure(&env);
 
     let ui = blizzard_ui_dir();

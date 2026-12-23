@@ -35,6 +35,7 @@ struct FrameRectQueries {
 fn full_game_env_after_edit_mode_init() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(TEST_SCREEN_WIDTH, TEST_SCREEN_HEIGHT);
+    crate::common::load_edit_mode_startup_fixture(&env);
 
     {
         let mut state = env.state().borrow_mut();

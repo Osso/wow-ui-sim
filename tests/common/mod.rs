@@ -12,6 +12,7 @@ pub mod auction_fixtures;
 pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
+pub mod edit_mode_fixture;
 mod event_helpers;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
@@ -401,10 +402,34 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
     .unwrap_or_else(|error| panic!("load {addon_name} startup bootstrap: {error}"));
 }
 
+/// Select the Modern preset through the production WTF cache import, as for a
+/// character that has logged in before. Empty-cache tests must not call this.
+pub fn load_edit_mode_startup_fixture(env: &WowLuaEnv) {
+    use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};
+    if !cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        return;
+    }
+    let root = tempfile::tempdir().expect("create Edit Mode WTF fixture");
+    let config = WtfConfig::new(root.path().join("WTF"), "Account", "Realm", "Character");
+    edit_mode_fixture::write_edit_mode_caches(&config, "1 1 1 1 1\0");
+    let mut manager = SavedVariablesManager::with_storage_dir(root.path().join("storage"));
+    manager.set_wtf_config(config);
+    let loaded = env
+        .loader_env()
+        .with_state(|state| manager.load_edit_mode_cache(state))
+        .expect("import Edit Mode startup fixture");
+    assert!(loaded, "Edit Mode startup fixture must be imported");
+}
+
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
     use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
+    load_edit_mode_startup_fixture(env);
     load_profile_framexml(env);
     for addon in
         discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game)

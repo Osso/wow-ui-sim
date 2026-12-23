@@ -122,6 +122,10 @@ fn run_reload_load(
     Ok(())
 }
 
+#[cfg(all(test, feature = "gui", not(feature = "client-wrath")))]
+#[path = "../../../../../tests/common/edit_mode_fixture.rs"]
+mod edit_mode_fixture;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -381,27 +385,17 @@ mod tests {
     #[cfg(feature = "gui")]
     fn write_reload_edit_mode_fixture(fixture: &tempfile::TempDir) -> std::path::PathBuf {
         let wtf = fixture.path().join("WTF");
-        let account = wtf.join("Account/ReloadAccount");
-        let character = account.join("Test Realm/ReloadChar");
-        std::fs::create_dir_all(&character).unwrap();
-        let cache: &[u8] = if cfg!(feature = "client-wowforever") {
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account-forever.txt"
-            )
-        } else {
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
-            )
-        };
-        let slots: &[u8] = if cfg!(feature = "client-wowforever") {
-            b"4 4 4 4 4\0"
+        let config = wow_ui_sim::saved_variables::WtfConfig::new(
+            &wtf, "ReloadAccount", "Test Realm", "ReloadChar",
+        );
+        let slots = if cfg!(feature = "client-wowforever") {
+            "4 4 4 4 4\0"
         } else if cfg!(feature = "client-ptr") {
-            b"2 4 4 4 4\0"
+            "2 4 4 4 4\0"
         } else {
-            b"2 3 3 3 3\0"
+            "2 3 3 3 3\0"
         };
-        std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
-        std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();
+        edit_mode_fixture::write_edit_mode_caches(&config, slots);
         wtf
     }
 

@@ -150,6 +150,7 @@ fn setup_env() -> common::LockedEnv {
     common::lock_env(|| {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
         env.set_screen_size(1024.0, 768.0);
+        common::load_edit_mode_startup_fixture(&env);
 
         let ui = blizzard_ui_dir();
         {

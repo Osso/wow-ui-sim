@@ -17,12 +17,8 @@ use wow_ui_sim::screen::ScreenKind;
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
 
-#[cfg(feature = "client-wowforever")]
-const ACCOUNT_CACHE: &[u8] =
-    include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account-forever.txt");
-#[cfg(not(feature = "client-wowforever"))]
-const ACCOUNT_CACHE: &[u8] =
-    include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
+use crate::common::edit_mode_fixture::ACCOUNT_CACHE;
+
 #[cfg(feature = "client-wowforever")]
 const FIRST_LAYOUT_TOKENS: usize = 457;
 #[cfg(not(feature = "client-wowforever"))]
@@ -150,7 +146,7 @@ fn dispatch_specialization_change(env: &WowLuaEnv) {
 #[test]
 fn truncated_account_cache_does_not_fabricate_layouts() {
     test_timeout! {
-        let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
+        let text = ACCOUNT_CACHE;
         let cache = text.split_whitespace().take(FIRST_LAYOUT_TOKENS).collect::<Vec<_>>().join(" ");
         for name in ["LayoutOne", "LayoutTwo"] {
             let cache = cache.replace("Ultrawide", name);
@@ -223,7 +219,7 @@ fn assert_truncated_startup_warns(keep: usize, header: &[&str]) {
 #[test]
 fn truncated_account_cache_warns_during_default_startup() {
     test_timeout! {
-        let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
+        let text = ACCOUNT_CACHE;
         // VERIFIED (Q2): token0 is version 2, token1 is 36 setting values, so
         // the first layout header starts at token 38.
         let header = text.split_whitespace().take(120).collect::<Vec<_>>();
@@ -236,7 +232,7 @@ fn truncated_account_cache_warns_during_default_startup() {
 #[test]
 fn complete_account_cache_preserves_both_layouts() {
     test_timeout! {
-        let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
+        let text = ACCOUNT_CACHE;
         let text = text.replace("Ultrawide", "LayoutOne").replace("Widescreen", "LayoutTwo");
         let temp = tempfile::tempdir().expect("isolated cache");
         let env = WowLuaEnv::new().expect("fresh environment");
@@ -264,7 +260,7 @@ fn native_preset_index_two_keeps_classic_and_horizontal_micro_menu() {
         let temp = tempfile::tempdir().expect("create isolated cache fixture");
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
         env.set_display_size(1920.0, 1080.0).expect("display input");
-        import_cache(&env, temp.path(), ACCOUNT_CACHE, CHARACTER_CACHE);
+        import_cache(&env, temp.path(), ACCOUNT_CACHE.as_bytes(), CHARACTER_CACHE);
         env.exec("assert(C_EditMode.GetLayouts().activeLayout == 2, 'native cache-index readiness')")
             .expect("unaltered character-cache active index");
         let warnings = load_whole_game_ui(&env);
@@ -362,7 +358,7 @@ fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
     test_timeout! {
         let temp = tempfile::tempdir().expect("create isolated cache fixture");
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
-        import_cache(&env, temp.path(), ACCOUNT_CACHE, MISALIGNED_CHARACTER_CACHE);
+        import_cache(&env, temp.path(), ACCOUNT_CACHE.as_bytes(), MISALIGNED_CHARACTER_CACHE);
         load_whole_game_ui(&env);
         open_edit_mode_through_game_menu(&env);
         switch_to_saved_layout_after_startup(&env);

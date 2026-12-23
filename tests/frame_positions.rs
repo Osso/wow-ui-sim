@@ -26,6 +26,7 @@ fn blizzard_ui_dir() -> PathBuf {
 fn create_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1600.0, 1200.0);
+    crate::common::load_edit_mode_startup_fixture(&env);
 
     {
         let mut state = env.state().borrow_mut();

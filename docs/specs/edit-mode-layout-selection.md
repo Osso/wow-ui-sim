@@ -33,6 +33,12 @@ Current Retail/PTR startup must preserve the active-layout index supplied by the
 - [edit_mode_cache_startup.rs](../../tests/edit_mode_cache_startup.rs): fresh environment, isolated real-format file inputs, import before whole Game loading, original startup, selected Classic and public Micro Menu geometry. Native selection genuinely failed at `653e829f1`. At `7d9d9f621`, Retail native Classic/horizontal and four explicit Widescreen/vertical variants completed in two test names; parent/child recaps count once.
 - [edit_mode_api/cache.rs](../../tests/edit_mode_api/cache.rs): 10/10 Retail cache/parser/env/snapshot controls PASS at `7d9d9f621`; low-level cache proof is not whole consumer proof.
 
+## Test environments
+
+- Full-UI test environments describe a player who has a saved, selected layout. `tests/common/mod.rs::load_edit_mode_startup_fixture` writes the account and character caches to a temporary WTF directory and imports them through `SavedVariablesManager::load_edit_mode_cache`; every specialization selects combined index 1 (Modern). `load_game_startup_inventory` and the prefork full-UI preload call it. The files come from `tests/common/edit_mode_fixture.rs`, which the app's ReloadUI test also uses.
+- Without that input the caches are empty, `activeLayout` stays 0, and no system anchors or settings are applied. Expectations about HUD geometry therefore need the fixture.
+- Empty-cache tests (`edit_mode_cache_startup.rs::empty_cache_edit_mode_opens_through_game_menu`, `edit_mode_api/cache.rs`) use their own environments and must not call it. Native empty-cache behaviour stays UNKNOWN (clean-room item 55 is open).
+
 ## Current broad-suite status — 2026-10-12
 
 [Source-suite terminal state and fixture repair](../wiki/investigations/editmode-layout.md#test-only-fixture-repair--pending-verification-2026-10-12): main independently read source `41cbf5005` terminal JSON, integration exit0/prefork exit0/lib exit100. Broad suite FAIL: `setup_layout_info_remaps_active_saved_layout_after_prepending_presets` and `setup_layout_info_preserves_distinct_saved_action_bar_profile_settings`; [retained terminal packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/test-perf/evidence/fullsuite-41cb-2026-10-12/README.md) records 15,123 PASS / 2 FAIL / 19 reported skips, independently reconciled without replay.
