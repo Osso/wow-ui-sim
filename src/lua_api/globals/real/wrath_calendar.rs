@@ -15,7 +15,8 @@ pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "CalendarEventGetRepeatOptions", repeat_options)?;
     LuaApiMut::register_function(lua, "CalendarCanSendInvite", can_send_invite)?;
     LuaApiMut::register_function(lua, "CalendarDefaultGuildFilter", default_guild_filter)?;
-    register_views(lua)
+    register_views(lua)?;
+    c_calendar::register_wrath_editor(lua)
 }
 
 fn register_views(lua: &mut rilua::Lua) -> LuaResult<()> {

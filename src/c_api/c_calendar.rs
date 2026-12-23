@@ -29,6 +29,10 @@ mod selection;
 mod submission_policy;
 mod supplemental_reads;
 mod view_info;
+#[cfg(feature = "client-wrath")]
+mod wrath_editor;
+#[cfg(feature = "client-wrath")]
+pub(crate) use wrath_editor::register as register_wrath_editor;
 
 /// Model entry points that the Wrath `Calendar*` globals share with `C_Calendar`.
 #[cfg(feature = "client-wrath")]

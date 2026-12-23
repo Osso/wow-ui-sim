@@ -26,6 +26,11 @@ fn set_type(state: &mut LuaState) -> LuaResult<u32> {
     if kind > 5 {
         return Err(runtime_error(USAGE));
     }
+    change_type(state, kind)
+}
+
+/// Set the zero-based event type of the editable event.
+pub(super) fn change_type(state: &mut LuaState, kind: u8) -> LuaResult<u32> {
     let mut host = borrow_state_mut(state)?;
     if can_edit(&host) {
         let event = host

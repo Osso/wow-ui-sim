@@ -129,3 +129,36 @@ fn wrath_calendar_shows_the_current_month_and_moves() {
         "#,
     );
 }
+
+/// `Blizzard_Calendar.lua:2252-2262` opens the create frame and `:4476-4478`
+/// submits it.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_calendar_creates_an_event_from_the_day_menu() {
+    assert_flow_has_no_lua_errors(
+        "wrath calendar create",
+        r#"
+        assert(LoadAddOn("Blizzard_Calendar"))
+        ShowUIPanel(CalendarFrame)
+        CalendarNextMonthButton:Click()
+        local day
+        for index = 1, 42 do
+            local button = _G["CalendarDayButton" .. index]
+            if button.monthOffset == 0 and button.day == 10 then day = button end
+        end
+        day:Click()
+        day:Click("RightButton")
+        CalendarDayContextMenu_CreateEvent()
+        assert(CalendarCreateEventFrame:IsShown(), "create frame did not open")
+        assert(CalendarEventGetCalendarType() == "PLAYER")
+        assert(CalendarEventGetNumInvites() == 1)
+        CalendarCreateEventTitleEdit:SetText("Raid night")
+        CalendarEventSetType(CALENDAR_EVENTTYPE_PVP)
+        assert(CalendarCanAddEvent())
+        CalendarCreateEventCreateButton:Click()
+        assert(CalendarIsActionPending(), "event was not submitted")
+        assert(C_Calendar.CreatePlayerEvent == nil)
+        CalendarCloseButton:Click()
+        "#,
+    );
+}

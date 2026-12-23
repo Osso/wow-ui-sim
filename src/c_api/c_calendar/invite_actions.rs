@@ -148,6 +148,15 @@ fn set_status(state: &mut LuaState) -> LuaResult<u32> {
             "EventSetInviteStatus: unsupported invite status",
         ));
     }
+    change_status(state, index, status)
+}
+
+/// Set the zero-based status of an invite that is not the creator.
+pub(super) fn change_status(
+    state: &mut LuaState,
+    index: Option<usize>,
+    status: i32,
+) -> LuaResult<u32> {
     edit_invite(state, index, |row| row.invite_status = Some(status))
 }
 
