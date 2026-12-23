@@ -8,6 +8,7 @@ use super::helpers::{
     lua_table_field_ref, rand_id,
 };
 use super::helpers_anim::generate_animation_group_code;
+use super::stack_taint::with_loader_source;
 use super::xml_lua_args::XmlLuaArgs;
 
 /// Apply animation groups from the frame and its inherited templates.
@@ -19,7 +20,10 @@ pub(crate) fn apply_animation_groups(
 ) -> Result<(), LoadError> {
     exec_animation_groups(env, frame, frame_id);
     for template_entry in &*crate::xml::get_template_chain(inherits) {
-        exec_animation_groups(env, &template_entry.frame, frame_id);
+        let source = crate::lua_api::globals::create_frame::template_source(template_entry);
+        with_loader_source(env, source, || {
+            exec_animation_groups(env, &template_entry.frame, frame_id);
+        });
     }
     Ok(())
 }

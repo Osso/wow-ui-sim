@@ -100,11 +100,11 @@ fn apply_actor_template(
         return Ok(());
     };
     let handlers = actor_handlers_in_order(scripts);
-    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
-    crate::lua_api::taint::set_frame_taint(state, template.declaration_taint.as_deref());
-    let result = apply_actor_handlers(state, actor_id, scripts, &handlers);
-    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
-    result?;
+    crate::loader::stack_taint::with_source(
+        state,
+        template.declaration_taint.as_deref(),
+        |state| apply_actor_handlers(state, actor_id, scripts, &handlers),
+    )?;
     crate::lua_api::globals::create_frame::fire_template_on_load(state, actor_id)
 }
 

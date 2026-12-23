@@ -1,3 +1,4 @@
+use crate::loader::stack_taint::with_loader_source;
 use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
 use crate::lua_api::LoaderEnv;
 use rilua::LuaResult;
@@ -11,14 +12,16 @@ pub(super) fn apply_loader_chain_layers(
     timing: &mut crate::loader::LoadTiming,
 ) -> LuaResult<()> {
     for entry in &*crate::xml::get_template_chain(inherits) {
-        create_layer_children_batched_with_name_parent(
-            loader_env,
-            &entry.frame,
-            frame_name,
-            LayerOwner::Runtime(frame_id),
-            name_parent,
-            timing,
-        )
+        with_loader_source(loader_env, super::template_source(entry), || {
+            create_layer_children_batched_with_name_parent(
+                loader_env,
+                &entry.frame,
+                frame_name,
+                LayerOwner::Runtime(frame_id),
+                name_parent,
+                timing,
+            )
+        })
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
     }
     Ok(())

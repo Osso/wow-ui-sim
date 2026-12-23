@@ -15,6 +15,7 @@ use super::helpers::{
     append_parent_array_entry, apply_frame_mixin_with_partitions, apply_frame_mixins,
     resolve_global_path,
 };
+use crate::loader::stack_taint::with_source;
 use crate::lua_api::methods::{borrow_state, call_function_state, create_string, frame_ref};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -216,7 +217,9 @@ fn apply_template_nodes(
             frame_name,
             anchor_node == Some(index),
         )?;
-        create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)?;
+        with_source(state, template_source(entry), |state| {
+            create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)
+        })?;
     }
     Ok(())
 }
@@ -317,10 +320,14 @@ fn apply_chain_entries(
         )?;
     }
     for entry in chain {
-        apply_template_entry_data(state, frame_id, entry)?;
+        with_source(state, template_source(entry), |state| {
+            apply_template_entry_data(state, frame_id, entry)
+        })?;
     }
     for entry in chain {
-        apply_template_entry_scripts(state, state_rc, frame_id, entry)?;
+        with_source(state, template_source(entry), |state| {
+            apply_template_entry_scripts(state, state_rc, frame_id, entry)
+        })?;
     }
     Ok(())
 }
@@ -358,7 +365,7 @@ fn apply_template_entry_scripts(
         );
     }
     if let Some(scripts) = entry.frame.scripts_merged() {
-        apply_scripts_with_declaration_taint(state, entry, frame_id, &scripts, entry_is_intrinsic)?;
+        apply_template_scripts_impl(state, frame_id, &scripts, entry_is_intrinsic)?;
     }
     Ok(())
 }
@@ -524,21 +531,12 @@ fn apply_template_key_value(state: &mut LuaState, frame: Val, key: &str, value: 
     let _ = call_function_state(state, helper, &[frame, key, value]);
 }
 
-fn apply_scripts_with_declaration_taint(
-    state: &mut LuaState,
-    entry: &crate::xml::TemplateEntry,
-    frame_id: u64,
-    scripts: &crate::xml::ScriptsXml,
-    intrinsic_default_scripts: bool,
-) -> LuaResult<()> {
-    // Generated handlers are closures created while constructing a frame. Rilua
-    // inherits taint from all active callers, so isolate the XML declaration's
-    // origin for their creation, then restore the constructor's stack intact.
-    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
-    crate::lua_api::taint::set_frame_taint(state, entry.declaration_taint.as_deref());
-    let result = apply_template_scripts_impl(state, frame_id, scripts, intrinsic_default_scripts);
-    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
-    result
+/// The source under which a template is applied: the one of its declaration.
+///
+/// VERIFIED (request 80, Q1 and Q6b): the client switches the source once around
+/// the whole template load, so data, scripts and children share it.
+pub(crate) fn template_source(entry: &crate::xml::TemplateEntry) -> Option<&str> {
+    entry.declaration_taint.as_deref()
 }
 
 pub(crate) fn apply_template_scripts(

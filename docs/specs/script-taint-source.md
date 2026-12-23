@@ -6,6 +6,8 @@ Each script entry stores the taint source that was current when it was installed
 
 - [ ] XML loading and `SetScript` store the current source beside the function; no source means secure. VERIFIED on Retail, PTR and Mists, and for XML on Forever. INFERRED: `SetScript` on Forever, and all rules on Era, Anniversary and Wrath.
 - [ ] Dispatch hides the caller's taint, installs the stored source (also "none"), runs the script and restores the caller, also after an error. VERIFIED on Retail for OnLoad, OnShow, OnHide, OnUpdate, OnAttributeChanged, OnHyperlinkEnter/Leave, animation OnLoad/OnFinished and OnTooltipCleared; OnEvent uses another path with the same rule. INFERRED for all other scripts.
+- [ ] A template applies its data, scripts, children, layers and animation groups under one source: the source at its XML declaration, not the one of the `CreateFrame` caller. VERIFIED on Retail and Forever for the switch; the outcomes are INFERRED.
+- [ ] A frame in an addon's XML file is created under that addon, so its inline scripts are tainted. INFERRED.
 - [ ] A tagged addon Lua closure runs under its own tag.
 - [ ] An untagged Blizzard or C function that an addon installs with `SetScript` runs under that addon. The function object itself is not tagged.
 - [ ] Removing a script removes its source.
@@ -14,11 +16,14 @@ Each script entry stores the taint source that was current when it was installed
 ## Implementation inventory
 
 - `src/lua_api/script_helpers/script_taint.rs` — stored source for each frame, script and binding.
+- `src/loader/stack_taint.rs` — `with_source` and `with_loader_source`: the switch around a template or an addon frame.
+- `src/lua_api/globals/create_frame/template_chain.rs` — `template_source`.
 - `src/lua_api/script_helpers.rs` — `set_script_binding` stores it; `run_script_entry` is the single dispatch boundary.
 
 ## Tests asserting this spec
 
 - `tests/script_taint_source.rs` — addon callers, addon installers, errors and replacement.
+- `tests/xml_templates/script_source.rs` — template children, animation groups and addon XML files.
 - `src/lua_api/script_helpers/tests.rs` — storage and removal.
 - `tests/hook_script.rs` — hooks; see [hook taint](hook-taint.md).
 
