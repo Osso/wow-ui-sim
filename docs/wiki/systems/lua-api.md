@@ -514,7 +514,7 @@ Registration does not change outbound logging or deliver incoming events.
 
 ### Forever outbound addon messages
 
-`client-wowforever` publishes chat senders from `c_api::registration` and the BattleNet sender from its existing namespace registrar. `c_api::addon_messages` checks types/secrets before consulting current group/guild or nested online game-account state, then appends accepted intent to the existing `SimState.message_log`. No inbound event or legacy-global replacement occurs. See [outbound message contract](../../specs/addon-messages.md) for inferred limits/result mappings, binary-string boundary, independently confirmed bounded 36/36 GREEN and single default fmt/check-offline passes at `255adcbde` (`verify-green.json`). No broader profile or inventory acceptance follows.
+`client-wowforever` publishes chat senders from `c_api::registration` and the BattleNet sender from its existing namespace registrar. `c_api::addon_messages` checks types/secrets before consulting current group/guild or nested online game-account state, then appends accepted intent to the existing `SimState.message_log`. A message that comes back to the player queues `CHAT_MSG_ADDON` or `CHAT_MSG_ADDON_LOGGED`. No legacy-global replacement occurs. See [outbound message contract](../../specs/addon-messages.md) for inferred limits/result mappings, binary-string boundary, independently confirmed bounded 36/36 GREEN and single default fmt/check-offline passes at `255adcbde` (`verify-green.json`). No broader profile or inventory acceptance follows.
 
 ### Retail 12.0.5 action spell slot and stat annotation observations
 

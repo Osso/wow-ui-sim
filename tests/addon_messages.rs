@@ -104,7 +104,7 @@ fn documented_result_enum_values_are_published() {
 }
 
 #[test]
-fn chat_senders_accept_ordered_records_without_inbound_echoes() {
+fn chat_senders_accept_ordered_records_without_echo_for_unregistered_prefixes() {
     let env = env();
     require_senders(&env);
     set_group(&env, 1);
@@ -144,6 +144,36 @@ fn chat_senders_accept_ordered_records_without_inbound_echoes() {
         ]
     );
     assert_eq!(env.state().borrow().events.pending().len(), events_before);
+}
+
+#[test]
+fn registered_messages_return_to_the_sender() {
+    let env = env();
+    set_group(&env, 1);
+    event_log::install(&env);
+    env.exec(
+        r#"
+        C_ChatInfo.RegisterAddonMessagePrefix('ACE')
+        local me = UnitName('player') .. '-' .. GetNormalizedRealmName()
+        assert(C_ChatInfo.SendAddonMessage('ACE', 'one') == 0)
+        assert(C_ChatInfo.SendAddonMessageLogged('ACE', 'two', 'PARTY') == 0)
+        assert(C_ChatInfo.SendAddonMessage('ACE', 'three', 'WHISPER', me) == 0)
+        assert(C_ChatInfo.SendAddonMessage('ACE', 'four', 'WHISPER', 'Bob-Realm') == 0)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    let me: String = env
+        .eval("return UnitName('player') .. '-' .. GetNormalizedRealmName()")
+        .unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        [
+            format!("CHAT_MSG_ADDON|ACE|one|PARTY|{me}||0|0||0"),
+            format!("CHAT_MSG_ADDON_LOGGED|ACE|two|PARTY|{me}||0|0||0"),
+            format!("CHAT_MSG_ADDON|ACE|three|WHISPER|{me}|{me}|0|0||0"),
+        ]
+    );
 }
 
 #[test]
