@@ -17,6 +17,7 @@ Events:
 
 - [ ] **VERIFIED:** `UPDATE_CHAT_WINDOWS` comes first. Then each record sends `UPDATE_CHAT_COLOR(name, r, g, b)` and `UPDATE_CHAT_COLOR_NAME_BY_CLASS(name, flag)`, in row order, then the channel slots, then the separate record.
 - [ ] **INFERRED:** login sends this after `UPDATE_BINDINGS`. The native time relative to `PLAYER_LOGIN` and `PLAYER_ENTERING_WORLD` is **UNKNOWN**.
+- [ ] Until the send, the `ChatTypeInfo` entries keep the white that the vendor files set.
 - [ ] The class-color flag is false until `SetChatColorNameByClass` sets it (**VERIFIED** default).
 
 User changes:
