@@ -6,8 +6,12 @@ Client: Mists. Consumer: `Blizzard_ReforgingUI`. Only the Mists `UIParent` regis
 - `A_Admin.OpenReforge()` fires `FORGE_MASTER_OPENED`. `C_Reforge.CloseReforge` empties the slot and fires `FORGE_MASTER_CLOSED`.
 - The slot takes a bag or equipped item with supplied stats from the cursor.
 - VERIFIED: reforge IDs 113-168 and their 40% multiplier are `ItemReforge` 5.5.4.71089.
-- INFERRED: the moved amount is rounded down; the destination is a stat the item lacks; the fee is the item's vendor sell price; restoring is free; `GetReforgeItemInfo` index is -1 for an unreforged item, as the vendor UI tests `> -1`.
-- INFERRED: `GetNumReforgeOptions` counts source and destination pairs.
+- VERIFIED: the fee is the item's vendor sell price, at least 1 gold, and 10 gold when the sell price is 0.
+- VERIFIED: the moved amount is truncated.
+- VERIFIED: `GetReforgeItemInfo` returns index -1 for an unreforged item; option indices start at 0.
+- EMULATED: without an item in the slot, `GetReforgeItemInfo` returns no values.
+- INFERRED: the options are the rows, in row order, whose source stat the item has and whose destination stat it lacks. An index is a position in that list; `GetNumReforgeOptions` counts it.
+- INFERRED: restoring is free.
 
 ## Not modeled
 
