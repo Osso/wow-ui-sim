@@ -125,16 +125,20 @@ Top-level XML frames with `toplevel="true"` retain the implicit UIParent used du
 
 Called from `CreateFrame()` at runtime (no `LoaderEnv` access). `apply_single_template()` order: Mixin → Size → Anchors → SetAllPoints → KeyValues → Layers → button textures → child frames → Scripts. Direct XML properties, including independently resolved EditBox `letters` / `bytes`, apply before lifecycle scripts; this also covers nested template children. OnLoad for ALL template-created children is deferred until after the entire chain is applied. XML frame KeyValues are passed through the CreateFrame template initializer when present, so template child OnLoad handlers see those values before they fire. [EditBox text position and selection](../../specs/editbox-text-position-selection.md) defines the bounded contract; post-change independent verification of `547907429` remains pending.
 
-### Parent properties before template children
+### Order of template nodes and child frames
 
-`apply_runtime_template_chain_impl` applies the inherited direct properties of the new frame before it creates the template child frames (commit `24bba33c02`). Before that commit, `CreateFrame` ran the children's OnLoad and OnShow while the parent had no template size.
+**VERIFIED (native, Retail 70688 and Forever 70707, clean-room item 57):** the client first applies the KeyValues and mixins of all template nodes and the instance. It then processes the nodes depth-first and left to right. Each node applies its inherited templates, then size, anchors, hidden, strata, level, alpha and scale, then its child frames. With `inherits="A, B"`, A is complete with its children before B starts, and the instance comes last. A visible child runs OnLoad and then OnShow, both before the parent OnLoad. If the same or an earlier node hides the parent, the child OnShow does not run during creation.
 
-- **VERIFIED (simulator):** nested template children (`finalize_runtime_template_child`) already used this order, so both creation paths now agree. With the old order, opening the Game Menu raised `Scale must be > 0` on Forever and Retail: a child's `ButtonControllerMixin:OnShow` reaches `ThreeSliceButtonMixin:UpdateScale`, which divides the parent height by the atlas height.
-- **INFERRED (native):** the client gives the parent its template size before child OnShow, because this vendor code needs a nonzero height. The evidence covers size only. The native position of every other property below, and of OnLoad relative to them, is unknown.
-- **Applied earlier now:** size, setAllPoints, anchors (unless deferred), hidden, alpha, scale, frame level, frame strata, clipsChildren, protected, mouse motion and propagation flags, registerForClicks, motionScriptsWhileDisabled, edit-mode selection layers, and the EditBox, message-frame, slider and status-bar attributes.
-- **Consequence:** a parent that its template hides is hidden while its children are created, so their OnShow does not run then.
+`apply_template_nodes` in `src/lua_api/globals/create_frame/template_chain.rs` follows this order for size, anchors, hidden, alpha and scale. A child handler therefore reads the size of its own template node: the `ThreeSliceButtonTemplate` child sees 20, not the size of `SharedButtonSmallTemplate`. `hidden`, `alpha` and `scale` use the last node that sets them.
 
-Test: `tests/xml_templates/three_slice.rs::template_children_see_the_inherited_size_of_their_parent`.
+Known differences:
+
+- Strata, level and the widget-specific properties of all nodes apply before the first child. Several of them combine values of more than one node.
+- Only the last node with anchors applies them, so children of earlier nodes do not see the earlier anchors. Whether native anchors of several nodes accumulate is **UNKNOWN**.
+- The children of one node are all created before their OnLoad and OnShow run. A nested child gets its own KeyValues and mixins after the child frames of its templates.
+- If a later node hides the parent, the client runs the child OnHide (**INFERRED**). The simulator does not.
+
+Tests: `src/loader/tests/runtime_templates.rs` (`templates_apply_in_order_with_their_children`, `template_hidden_parent_delays_child_on_show`) and `tests/xml_templates/three_slice.rs`.
 
 ## Partitioned 12.1 Mixins
 

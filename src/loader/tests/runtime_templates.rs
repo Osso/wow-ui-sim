@@ -403,3 +403,96 @@ fn test_runtime_template_inherited_method_onload_append_chain_runs() {
         )
         .unwrap();
 }
+
+#[test]
+fn template_hidden_parent_delays_child_on_show() {
+    let t = load_test_xml(
+        "runtime-template-hidden-parent-on-show",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="HiddenParentTemplate" virtual="true" hidden="true">
+                <Frames>
+                    <Frame parentKey="Child">
+                        <Scripts>
+                            <OnLoad>self.loads = (self.loads or 0) + 1</OnLoad>
+                            <OnShow>self.shows = (self.shows or 0) + 1</OnShow>
+                        </Scripts>
+                    </Frame>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            local parent = CreateFrame("Frame", nil, UIParent, "HiddenParentTemplate")
+            assert(not parent:IsShown() and parent.Child:IsShown())
+            assert(parent.Child.loads == 1, "child OnLoad should run during creation")
+            assert(parent.Child.shows == nil, "child OnShow should not run under a hidden parent")
+            parent:Show()
+            assert(parent.Child.shows == 1, "child OnShow should run when the parent is shown")
+            "#,
+        )
+        .unwrap();
+}
+
+/// Mixins and KeyValues of all templates come first. Then each template applies its
+/// size and creates its children before the next template.
+#[test]
+fn templates_apply_in_order_with_their_children() {
+    let t = load_test_xml(
+        "runtime-template-node-order",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="OrderTemplateA" virtual="true">
+                <Size x="20" y="20"/>
+                <Frames>
+                    <Frame>
+                        <Scripts>
+                            <OnLoad>RecordTemplateOrder("A load", self:GetParent())</OnLoad>
+                            <OnShow>RecordTemplateOrder("A show", self:GetParent())</OnShow>
+                        </Scripts>
+                    </Frame>
+                </Frames>
+            </Frame>
+            <Frame name="OrderTemplateB" virtual="true">
+                <Size x="40" y="40"/>
+                <KeyValues>
+                    <KeyValue key="token" value="ready"/>
+                </KeyValues>
+                <Frames>
+                    <Frame>
+                        <Scripts>
+                            <OnLoad>RecordTemplateOrder("B load", self:GetParent())</OnLoad>
+                            <OnShow>RecordTemplateOrder("B show", self:GetParent())</OnShow>
+                        </Scripts>
+                    </Frame>
+                </Frames>
+                <Scripts>
+                    <OnLoad>RecordTemplateOrder("parent load", self)</OnLoad>
+                </Scripts>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    let order: String = t
+        .env
+        .eval(
+            r#"
+            local order = {}
+            function RecordTemplateOrder(step, parent)
+                order[#order + 1] = step .. " " .. parent:GetWidth() .. " " .. tostring(parent.token)
+            end
+            CreateFrame("Frame", nil, UIParent, "OrderTemplateA, OrderTemplateB")
+            return table.concat(order, ", ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(
+        order,
+        "A load 20 ready, A show 20 ready, B load 40 ready, B show 40 ready, parent load 40 ready"
+    );
+}

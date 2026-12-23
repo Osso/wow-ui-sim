@@ -442,7 +442,7 @@ pub fn apply_xml_hidden(
 ) {
     let mut hidden = frame.hidden;
     if hidden.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
+        for entry in crate::xml::get_template_chain(inherits).iter().rev() {
             if let Some(h) = entry.frame.hidden {
                 hidden = Some(h);
                 break;
@@ -507,7 +507,7 @@ pub fn apply_xml_alpha(
 ) {
     let mut alpha = frame.alpha;
     if alpha.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
+        for entry in crate::xml::get_template_chain(inherits).iter().rev() {
             if let Some(a) = entry.frame.alpha {
                 alpha = Some(a);
                 break;
@@ -528,7 +528,7 @@ pub fn apply_xml_scale(
 ) {
     let mut scale = frame.scale;
     if scale.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
+        for entry in crate::xml::get_template_chain(inherits).iter().rev() {
             if let Some(s) = entry.frame.scale {
                 scale = Some(s);
                 break;

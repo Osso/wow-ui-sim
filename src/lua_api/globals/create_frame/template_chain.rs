@@ -152,9 +152,8 @@ fn apply_runtime_template_chain_impl(
     apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
-    // Child OnLoad/OnShow handlers read the size of this frame.
-    runtime::apply_runtime_template_direct_properties(&state_rc, frame_id, inherits, &frame_name);
-    create_runtime_template_child_frames(state, &state_rc, frame_id, &frame_name, &chain)?;
+    runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
+    apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
@@ -182,27 +181,50 @@ fn apply_runtime_template_overrides(
     }
 }
 
-fn create_runtime_template_child_frames(
+/// Apply the layout properties and child frames of each template node before the
+/// next node, as the native client does.
+fn apply_template_nodes(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame_name: &str,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
-    let mut deferred_on_loads = Vec::new();
-    for entry in chain {
-        runtime::create_template_child_frames(
-            state,
+    // Only the last node with anchors positions the frame.
+    let anchor_node = chain
+        .iter()
+        .rposition(|entry| entry.frame.anchors().is_some());
+    for (index, entry) in chain.iter().enumerate() {
+        runtime::apply_template_node_layout(
             state_rc,
             frame_id,
-            frame_name,
-            frame_name,
             &entry.frame,
-            &mut deferred_on_loads,
-        )?;
+            frame_name,
+            anchor_node == Some(index),
+        );
+        create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)?;
     }
-    fire_deferred_child_on_loads(state, &deferred_on_loads)?;
     Ok(())
+}
+
+fn create_template_node_children(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    frame_name: &str,
+    node: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    let mut deferred_on_loads = Vec::new();
+    runtime::create_template_child_frames(
+        state,
+        state_rc,
+        frame_id,
+        frame_name,
+        frame_name,
+        node,
+        &mut deferred_on_loads,
+    )?;
+    fire_deferred_child_on_loads(state, &deferred_on_loads)
 }
 
 fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaResult<()> {
@@ -981,6 +1003,7 @@ pub(super) fn resolve_inherited_hidden(
 
     crate::xml::get_template_chain(inherits)
         .iter()
+        .rev()
         .find_map(|entry| entry.frame.hidden)
         .unwrap_or(false)
 }
