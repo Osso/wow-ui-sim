@@ -420,7 +420,7 @@ pub(crate) fn patch_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) -> crate
 // Retail and Forever keep the original Blizzard Dispatcher (611ff9a47e).
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

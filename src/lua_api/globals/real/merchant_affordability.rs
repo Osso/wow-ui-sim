@@ -47,11 +47,7 @@ fn read_merchant_index(state: &LuaState) -> LuaResult<i32> {
 /// base raw-index behavior.
 fn visible_offer_slot(sim: &SimState, index: i32) -> Option<usize> {
     let raw = usize::try_from(index.wrapping_sub(1)).ok()?;
-    let retail_or_forever = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
+    let retail_or_forever = crate::client_profile::ACTIVE.shares_retail_12_api();
     if retail_or_forever {
         super::merchant_filter::visible_merchant_item(sim, raw).map(|(slot, _)| slot)
     } else {
@@ -72,7 +68,7 @@ fn merchant_offer_affordability(state: &mut LuaState, index: i32) -> LuaResult<O
     let item_requirement = sim.merchant_item_requirements.get(&item_id).copied();
     drop(sim);
     // R88i.5 is Retail evidence; leave other client profiles unchanged.
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         let outcome = super::merchant_requirements::item_gate(
             category,
             item_requirement.as_ref(),
@@ -110,7 +106,7 @@ fn is_offer_affordable(sim: &SimState, costs: &MerchantCostRecord) -> bool {
         .iter()
         .zip(costs.currency_cost_amounts)
         .all(|(&currency_id, required)| has_required_currency_amount(sim, currency_id, required));
-    let other_record_requirements = !cfg!(feature = "client-retail")
+    let other_record_requirements = !cfg!(feature = "retail-12-1-5")
         || super::merchant_requirements::cost_gate(
             costs.requirement_value,
             costs.requirement_mode,

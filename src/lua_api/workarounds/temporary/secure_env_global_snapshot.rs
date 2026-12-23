@@ -64,11 +64,7 @@ const REFRESH_MISSING_GLOBALS_IN_SECUREENV_LUA: &str = r##"
 /// the R88y publisher (R88g.1, R88y.y1), so copying `_G` there would leak
 /// `debug`, `coroutine` and every ordinary-only global into secure code.
 pub(crate) fn refresh_missing_globals_for_secure_addon(state: &mut LuaState) -> LuaResult<()> {
-    let snapshot_profile = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
+    let snapshot_profile = crate::client_profile::ACTIVE.shares_retail_12_api();
     if !snapshot_profile || crate::client_profile::is_active_retail_12_1_5() {
         return Ok(());
     }

@@ -30,7 +30,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     let state = lua.state_mut();
     table_set_rust_fn_static(state, state.global, "GetGameTime", get_game_time)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             state.global,

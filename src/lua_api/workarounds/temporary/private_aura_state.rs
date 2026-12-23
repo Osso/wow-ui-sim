@@ -17,7 +17,7 @@ end
 "#;
 
 // Legacy profiles retain the Lua-owned compatibility store.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_PRIVATE_AURA_DATA_LUA: &str = r#"
 local function PrivateAuraState()
     local state = C_UnitAurasPrivate._state
@@ -102,7 +102,7 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(PRIVATE_AURA_STATE_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_PRIVATE_AURA_DATA_LUA)?;
     #[cfg(not(feature = "retail-12-1-0"))]
     lua.exec(SHOW_DISPEL_TYPE_TRIGGER_LUA)?;
@@ -111,7 +111,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

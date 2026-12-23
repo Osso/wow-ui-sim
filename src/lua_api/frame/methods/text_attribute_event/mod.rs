@@ -33,7 +33,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
     text::measure_text_width(state, id)
 }
@@ -421,7 +421,7 @@ fn register_attribute_core(state: &mut LuaState, table: GcRef<Table>) -> LuaResu
 }
 
 fn register_call_method(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    let source = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    let source = if crate::client_profile::ACTIVE.uses_retail_model() {
         CALL_METHOD_RETAIL_LUA
     } else {
         CALL_METHOD_LUA

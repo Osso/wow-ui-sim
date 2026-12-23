@@ -3,7 +3,7 @@ use super::super::TOOLTIP_TYPE_UNIT_AURA;
 use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
 };
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 use super::builders::pet_action_spell_id;
 use super::builders::{
     RetailSellPriceRequest, empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance,
@@ -23,7 +23,7 @@ use super::spell::{
     spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
 };
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::action_macros::macro_tooltip_directive;
 use crate::c_api::action_macros::macro_tooltip_spell;
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
@@ -93,7 +93,7 @@ fn project_action_tooltip(
             super::spell::tooltip_for_mount_spell_id(state, spell_id)
         } else if let Some(id) = action_spell {
             tooltip_for_spell_id(state, id)
-        } else if ACTIVE == ClientProfile::Retail {
+        } else if ACTIVE.uses_retail_model() {
             tooltip_for_retail_macro(state, slot)?
         } else if ACTIVE == ClientProfile::WowForever {
             tooltip_for_forever_nonspell_action(state, slot)?
@@ -108,7 +108,7 @@ fn shared_collection_tooltip(
     action: Option<&CollectionAction>,
 ) -> Option<Val> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return None;
     }
     match action {
@@ -147,7 +147,7 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
     {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         let amount = currency_tooltip_amount(amount);
         let Some(tooltip) = crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
             state,
@@ -198,7 +198,7 @@ fn push_currency_entry_tooltip(
 ) -> LuaResult<u32> {
     use super::super::TOOLTIP_TYPE_CURRENCY;
     let tooltip = match entry {
-        Some(entry) if cfg!(feature = "client-retail") => {
+        Some(entry) if cfg!(feature = "retail-12-1-5") => {
             let amount = live_currency_quantity(state, entry.currency_id)?;
             crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
                 state,
@@ -255,7 +255,7 @@ pub(super) fn c_tooltip_get_item_by_guid(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         use crate::c_api::item_location::ItemSlot;
         use crate::c_api::item_spell::item_equip::{find_identity_slot, parse_owned_tooltip_guid};
@@ -270,7 +270,7 @@ fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
             ItemSlot::Equipment(slot) => super::sources::tooltip_for_equipped_item(state, slot, id),
         });
     }
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     {
         let _ = (state, guid);
         None
@@ -310,12 +310,12 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val {
     super::sources::tooltip_for_equipped_item(state, slot, item_id)
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn owned_equipped_tooltip(state: &mut LuaState, _slot: i32, item_id: u32) -> Val {
     tooltip_for_item_id(state, item_id)
 }
@@ -493,7 +493,7 @@ fn tooltip_for_empty_socket(state: &mut LuaState, index: i32) -> Val {
     use crate::lua_api::globals::missing_surface::item_socket_info;
     use crate::lua_api::methods::val_to_string;
     if !cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
@@ -546,7 +546,7 @@ pub(super) fn c_tooltip_get_minimap_mouseover(state: &mut LuaState) -> LuaResult
 
 pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = match current_item_upgrade_location(state) {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         Some(slot @ crate::c_api::item_location::ItemSlot::Bag(bag, index)) => {
             let level =
                 crate::c_api::item_upgrade_preview::preview_level(&*borrow_state(state)?, slot);
@@ -575,11 +575,11 @@ pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u3
     else {
         return Ok(0);
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let tooltip = super::sources::tooltip_for_equipped_item(state, slot, item_id);
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let tooltip = tooltip_for_item_id(state, item_id);
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let cost = {
             let sim = borrow_state(state)?;
@@ -792,7 +792,7 @@ fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
     // have no selected digit-string consumer, so strings keep the
     // strict FromStack error there. Native acceptance for other
     // inputs remains UNKNOWN.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         if let Val::Str(_) = stack_val(state, 1) {
             let text = String::from_stack(state, 1)?;
             let is_pure_ascii_digits =
@@ -841,12 +841,12 @@ pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult
 // wowforever, mists, era, anniversary). Registration removed on all
 // profiles; the former c_tooltip_get_aura probe is deleted with it.
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn c_tooltip_get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_tooltip_info_item_sources::get_guild_bank_item(state)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     let _tab = i32::from_stack(state, 1)?;
     let _slot = i32::from_stack(state, 2)?;
@@ -854,10 +854,10 @@ pub(super) fn c_tooltip_get_guild_bank_item(state: &mut LuaState) -> LuaResult<u
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) use crate::c_api::c_tooltip_info_instance_lock::get_encounters as c_tooltip_get_instance_lock_encounters_complete;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_instance_lock_encounters_complete(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
@@ -870,12 +870,12 @@ pub(super) fn c_tooltip_get_instance_lock_encounters_complete(
 // VERIFIED absent (tooltip-326): GetLFGDungeon is not declared in any
 // profile TooltipInfoDocumentation.lua and has no original consumer;
 // its former nil probe is deleted with the registration.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_tooltip_info_pet_action::get_pet_action(state)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     match pet_action_spell_id(state, slot) {
@@ -903,12 +903,12 @@ pub(super) fn c_tooltip_get_quest_currency(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn c_tooltip_get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_tooltip_info_item_sources::get_quest_item(state)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let _quest_type = Option::<String>::from_stack(state, 1)?;
     let _slot = Option::<i32>::from_stack(state, 2)?;
@@ -1029,12 +1029,12 @@ fn explicit_retail_macro_tooltip(state: &mut LuaState, body: &str) -> Option<Val
     if let Some(spell) = macro_tooltip_spell(state, body) {
         return Some(tooltip_for_spell_id(state, spell));
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let name = macro_tooltip_directive(body)?;
         let id = crate::c_api::item_spell::item_id_by_name(name)? as u32;
         return Some(tooltip_for_item_id(state, id));
     }
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     None
 }

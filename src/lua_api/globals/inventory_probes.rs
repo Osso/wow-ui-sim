@@ -108,7 +108,7 @@ fn can_inspect(state: &mut LuaState) -> LuaResult<u32> {
 
 fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let mut sim = borrow_state_mut(state)?;
         sim.inspect_specialization_cache = None;
@@ -125,7 +125,7 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         sim.inspect_honor.selected_guid = Some(guid.clone());
     }
@@ -152,7 +152,7 @@ fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     match unit {
         "player" | "pet" | "vehicle" => "Player-0000-00000001".to_string(),
@@ -172,7 +172,7 @@ fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     super::unit_misc::existing_guid_for_unit(st, unit).unwrap_or_default()
 }
@@ -303,7 +303,7 @@ fn get_inventory_item_durability(state: &mut LuaState) -> LuaResult<u32> {
     };
     let (current, maximum) = equipped_item_durability(state, slot)?.unwrap_or((100, 100));
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) && maximum == 0
     {
@@ -317,7 +317,7 @@ fn get_inventory_item_durability(state: &mut LuaState) -> LuaResult<u32> {
 fn push_missing_inventory_durability(state: &mut LuaState) -> u32 {
     // VERIFIED R88h247 (Retail) and R88h222 (Forever): missing pair returns no values.
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         return 0;
@@ -410,7 +410,7 @@ fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
 
 fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::inspect_honor::register(lua)?;
     Ok(())
 }

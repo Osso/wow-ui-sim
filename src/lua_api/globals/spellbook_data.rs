@@ -122,14 +122,14 @@ static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
 ];
 
 /// Blacksmithing profession spells.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[
     spell(2018), // Blacksmithing
     spell(2657), // Smelt Copper
 ];
 
 /// Mining profession spells.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 static MINING_SPELLS: &[SpellBookEntry] = &[
     spell(2575),   // Mining
     passive(2576), // Mining (passive)
@@ -138,18 +138,18 @@ static MINING_SPELLS: &[SpellBookEntry] = &[
 // Pinned SkillLineAbility 12.1.5.70688: 2018 belongs to 164; all four mining
 // spells belong to 186. INFERRED: the two leading active abilities are the
 // profession-book actions, not the learned recipe or passive skill.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[spell(2018)];
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(2576), spell(2657)];
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod retail;
 
 #[cfg(feature = "client-wowforever")]
 mod forever;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
     ..PALADIN_GENERAL_LINE
@@ -215,7 +215,7 @@ static SKILL_LINES: &[SkillLineData] = &[
 pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if sim.player.class_index != 2 {
         return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
             .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
@@ -294,7 +294,7 @@ pub(crate) fn player_knows_catalogue_spell(
     if !is_known_in_catalogue(player_catalogue(sim), spell_id) {
         return false;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if sim.player.class_index != 2 {
         let level = sim
             .spell_learn_levels
@@ -324,7 +324,7 @@ pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Optio
 }
 
 pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some((name, icon)) = retail::metadata(spell_id) {
         let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
         return Some((name, subtext, icon));
@@ -337,7 +337,7 @@ pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static st
         .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn learned_level(spell_id: u32) -> Option<u32> {
     retail::learned_level(spell_id)
 }
@@ -385,7 +385,7 @@ pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
     match spell_id {
         2018 => Some(164),
         2575 => Some(186),
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         2656 => Some(186),
         _ => None,
     }

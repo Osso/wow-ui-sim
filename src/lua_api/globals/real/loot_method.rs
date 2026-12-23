@@ -112,12 +112,15 @@ fn register_loot_selection_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(
         ACTIVE,
-        ClientProfile::Wrath | ClientProfile::Retail | ClientProfile::WowForever
+        ClientProfile::Wrath
+            | ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
     ) {
         LuaApiMut::register_function(lua, "GetLootThreshold", get_master_looter_threshold)?;
         LuaApiMut::register_function(lua, "GetOptOutOfLoot", get_opt_out_of_loot)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetOptOutOfLoot", set_opt_out_of_loot)?;
         LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
     }

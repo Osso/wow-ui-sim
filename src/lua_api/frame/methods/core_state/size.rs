@@ -7,7 +7,7 @@ use super::helpers::{
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::frame::methods::text_attribute_event::measure_text_width;
 use crate::lua_api::frame::methods::text_attribute_event::{
     MeasurementInputChange, refresh_after_measurement_input_change,
@@ -28,15 +28,15 @@ pub fn get_width(state: &mut LuaState) -> LuaResult<u32> {
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
     let (width, _) = frame_size(state, id, ignore)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let width = invalid_font_string_width(state, id, ignore, width)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let width = f64::from(width);
     state.push(Val::Num(width));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const INVALID_RECT_TEXT_WIDTH_FLOOR: f64 = 1.0;
 
 /// VERIFIED (70688; 70783 applicability INFERRED): `pr46-49-decomp-answers.md`
@@ -45,7 +45,7 @@ const INVALID_RECT_TEXT_WIDTH_FLOOR: f64 = 1.0;
 /// INFERRED (simulator mapping): "horizontal coordinate unavailable" is approximated by
 /// whole-rectangle invalidity; the native per-axis case (invalid rectangle with a usable
 /// nonzero horizontal span) is not modelled separately.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn invalid_font_string_width(
     state: &LuaState,
     id: u64,

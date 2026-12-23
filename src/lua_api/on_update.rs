@@ -101,9 +101,9 @@ fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
     super::globals::auras::expire_player_auras(state)?;
     super::globals::group_verbs::expire_ready_check(state)?;
     super::globals::real::totems::expire_totems(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::admin_encounter::expire_loot_rolls(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::globals::real::runes::expire_runes(state)?;
     Ok(())
 }
@@ -113,13 +113,13 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     process_quest_special_item_cache_updates(state)?;
     publish_recipe_list_update(state)?;
     super::globals::real::loot_specialization::apply_pending(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_spell::range_check::tick(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::globals::real::essence::tick(state, elapsed)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::globals::real::vehicle_seats::pitch::tick(state, elapsed)?;
     #[cfg(feature = "player-cast-durations")]
     super::channeling::tick(state)?;
@@ -146,7 +146,7 @@ fn take_recipe_list_update(state: &LuaState) -> crate::Result<bool> {
     let filter = std::mem::take(&mut sim.crafting.recipe_filter_update_pending);
     let bag = std::mem::take(&mut sim.crafting.recipe_bag_update_pending);
     // Only the existing Retail filter notification clears the rank tooltip cache.
-    if filter && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if filter && crate::client_profile::ACTIVE.uses_retail_model() {
         sim.recipe_rank_tooltip_cache.clear();
     }
     Ok(filter || bag)

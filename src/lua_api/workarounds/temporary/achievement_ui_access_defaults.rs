@@ -21,9 +21,9 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
 
-    let bootstrap = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    let bootstrap = if ACTIVE.shares_retail_12_api() {
         MODELED_ACHIEVEMENT_UI_ACCESS_LUA
     } else {
         ACHIEVEMENT_UI_ACCESS_DEFAULTS_LUA

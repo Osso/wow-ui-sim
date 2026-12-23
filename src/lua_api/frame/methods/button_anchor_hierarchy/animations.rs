@@ -179,8 +179,8 @@ pub(super) fn set_animation_target(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn uses_verified_animation_contract() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    ACTIVE.shares_retail_12_api()
 }
 
 fn read_animation_target(state: &LuaState) -> LuaResult<u64> {

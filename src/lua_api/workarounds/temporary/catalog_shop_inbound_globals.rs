@@ -60,11 +60,7 @@ ensure_inbound_interface("SimpleCheckoutInboundInterface")
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     lua.exec(CATALOG_SHOP_INBOUND_GLOBALS_LUA)?;
@@ -73,7 +69,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
@@ -111,7 +107,7 @@ mod tests {
             .expect("main Catalog Shop inbound fallback should be queryable");
         assert_eq!(
             main_interface_present,
-            crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail
+            !crate::client_profile::ACTIVE.uses_retail_model()
         );
     }
 

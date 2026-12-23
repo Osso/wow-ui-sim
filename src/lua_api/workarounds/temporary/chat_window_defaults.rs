@@ -18,7 +18,7 @@ if ChatFrameUtil.GetChatWindowName == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CHAT_WINDOW_STATE_LUA: &str = r#"
 local __wow_chat_window_state = __wow_chat_window_state or {}
 local function shown_by_default(id) return id == 1 end
@@ -104,7 +104,7 @@ pub(crate) fn apply_bootstrap(
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
     lua.exec(CHAT_WINDOW_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(CHAT_WINDOW_STATE_LUA)?;
     if !skip_chat_frame_placeholder {
         lua.exec(CHAT_FRAME_PLACEHOLDER_LUA)?;

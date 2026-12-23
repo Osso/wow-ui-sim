@@ -117,60 +117,6 @@ if CooldownManagerLayout_SetHiddenGroupBuffs == nil then
 end
 
 C_CVar = C_CVar or {}
-C_CombatAudioAlert = C_CombatAudioAlert or {}
-if rawget(C_CombatAudioAlert, "SpeakText") == nil then
-  function C_CombatAudioAlert.SpeakText()
-    return 0
-  end
-end
-
-C_CooldownViewer = C_CooldownViewer or {}
-if rawget(C_CooldownViewer, "GetGroupBuffItems") == nil then
-  function C_CooldownViewer.GetGroupBuffItems()
-    return {}
-  end
-end
-
-C_Navigation = C_Navigation or {}
-if rawget(C_Navigation, "GetNextWaypointForMap") == nil then
-  function C_Navigation.GetNextWaypointForMap()
-    return nil
-  end
-end
-
-C_SocialQueue = C_SocialQueue or {}
-if rawget(C_SocialQueue, "IsSystemEnabled") == nil then
-  function C_SocialQueue.IsSystemEnabled()
-    return false
-  end
-end
-if rawget(C_SocialQueue, "IsSystemSupported") == nil then
-  function C_SocialQueue.IsSystemSupported()
-    return false
-  end
-end
-
-C_SocialRestrictions = C_SocialRestrictions or {}
-if rawget(C_SocialRestrictions, "IsFriendsDisabled") == nil then
-  function C_SocialRestrictions.IsFriendsDisabled()
-    return false
-  end
-end
-
-C_SocialUI = C_SocialUI or {}
-if rawget(C_SocialUI, "IsSystemEnabled") == nil then
-  function C_SocialUI.IsSystemEnabled()
-    return false
-  end
-end
-
-C_FriendList = C_FriendList or {}
-if rawget(C_FriendList, "IsLegacyFriendSystemEnabled") == nil then
-  function C_FriendList.IsLegacyFriendSystemEnabled()
-    return false
-  end
-end
-
 C_UnitAuras = C_UnitAuras or {}
 local unitAurasRegistry = debug.getregistry()
 local groupBuffVisualAlertsKey = "__wow_C_UnitAuras_groupBuffVisualAlerts"

@@ -1,6 +1,6 @@
 //! Temporary compatibility defaults for profiling globals without a modeled consumer.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_PERFORMANCE_METRICS_LUA: &str = r#"
 if GetFramerate == nil then
   function GetFramerate()
@@ -62,7 +62,7 @@ end
 MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL = MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL or "Protocol: %s (home) %s (world)"
 "#;
 
-#[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const PROTOCOL_TYPES_DEFAULT_LUA: &str = r#"
 if GetProtocolTypes == nil then
   function GetProtocolTypes()
@@ -94,10 +94,10 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_PERFORMANCE_METRICS_LUA)?;
     lua.exec(PERFORMANCE_METRIC_DEFAULTS_LUA)?;
-    #[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(PROTOCOL_TYPES_DEFAULT_LUA)?;
     #[cfg(not(feature = "retail-12-0-7"))]
     lua.exec(LEGACY_PROFILING_DEFAULTS_LUA)?;
@@ -106,10 +106,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     const PERFORMANCE_METRIC_DEFAULTS_PROBE_LUA: &str = r#"
         if GetFramerate() ~= 60 then return "framerate" end
         if UpdateAddOnMemoryUsage() ~= 0 then return "update_memory" end
@@ -133,7 +133,7 @@ mod tests {
         return "ok"
         "#;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_performance_metric_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

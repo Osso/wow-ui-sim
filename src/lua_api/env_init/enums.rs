@@ -312,7 +312,7 @@ fn register_enum_compatibility(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     exec_source_in_both_environments(
         lua,
         include_str!("../../c_api/photo_sharing_upload_status.lua"),

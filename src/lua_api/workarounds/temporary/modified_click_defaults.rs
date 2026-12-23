@@ -44,7 +44,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "#,
         )?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec(RETAIL_MODIFIED_CLICK_GETTER_LUA)?;
     }
     lua.exec(MODIFIED_CLICK_DEFAULTS_LUA)?;

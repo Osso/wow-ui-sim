@@ -29,14 +29,14 @@ pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn open_guild_rename(state: &mut LuaState) -> LuaResult<u32> {
     show_player_interaction(state, "GuildRename")
 }
 
 /// The guild-bank NPC interaction registered by the original
 /// `Blizzard_GuildBankUI_Bootstrap.lua:22-31` (`GuildBanker`).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.guild_bank_frame_open = true;
     show_player_interaction(state, "GuildBanker")
@@ -44,24 +44,24 @@ pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The map-table interaction registered by the original
 /// `Blizzard_UIPanels_Game/Mainline/WorldMapFrame.lua:1-7` (`WorldMap`).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn open_world_map_interaction(state: &mut LuaState) -> LuaResult<u32> {
     show_player_interaction(state, "WorldMap")
 }
 
 /// The contribution-collector NPC interaction registered by the original
 /// `Blizzard_Contribution/Blizzard_Contribution_Bootstrap.lua:7-14`.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn open_contribution_collector(state: &mut LuaState) -> LuaResult<u32> {
     show_player_interaction(state, "ContributionCollector")
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn open_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     show_player_interaction(state, "ChromieTime")
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     let interaction_type = player_interaction_type(name);
     borrow_state_mut(state)?

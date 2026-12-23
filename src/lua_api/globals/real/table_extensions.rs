@@ -273,7 +273,7 @@ fn values(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(all(test, modern_retail_api))]
 mod usage_tests;
 
-#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 #[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;

@@ -17,7 +17,7 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             "SetCurrencyTransferInProgress",
             set_currency_transfer_in_progress,
         )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function(
         "SetCurrencyTransferHistory",
         crate::c_api::item_spell::set_history,

@@ -50,17 +50,17 @@ impl AchievementCriterion {
 }
 
 // The extra Retail summary rows use category IDs from Achievement.csv, build 12.1.5.70688.
-const GENERAL_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+const GENERAL_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "retail-12-1-5") {
     &[6, 7, 8, 9, 10, 11, 545]
 } else {
     &[6, 7, 8, 9, 10, 11]
 };
-const QUEST_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+const QUEST_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "retail-12-1-5") {
     &[503]
 } else {
     &[]
 };
-const PROFESSION_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+const PROFESSION_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "retail-12-1-5") {
     &[116]
 } else {
     &[]
@@ -68,7 +68,7 @@ const PROFESSION_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
 const EXPLORATION_ACHIEVEMENT_IDS: &[i32] = &[42, 776];
 const PVP_ACHIEVEMENT_IDS: &[i32] = &[513, 558];
 const REPUTATION_ACHIEVEMENT_IDS: &[i32] = &[948];
-const REPUTATION_EXALTED_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+const REPUTATION_EXALTED_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "retail-12-1-5") {
     &[]
 } else {
     &[1017]
@@ -92,7 +92,7 @@ const ACHIEVEMENT_CATEGORIES: &[CategoryBucket] = &[
     ),
     CategoryBucket::new(155, "World Events", -1, 0, &[]),
     CategoryBucket::new(15117, "Expansion Features", -1, 0, &[]),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     CategoryBucket::new(15118, "Collect", 15117, 0, &[1017]),
     CategoryBucket::new(15246, "Collections", -1, 0, &[]),
     CategoryBucket::new(81, "Feats of Strength", -1, 0, &[]),
@@ -111,7 +111,7 @@ const GUILD_CATEGORIES: &[CategoryBucket] = &[
 ];
 
 // 70783 Achievement_Category and Achievement rows in statistics-scenario.provenance.json.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const STATISTICS_CATEGORIES: &[CategoryBucket] = &[
     CategoryBucket::new(1, "Statistics", -1, 0, &[]),
     CategoryBucket::new(130, "Character", 1, 0, &[14897, 14898, 14899, 14900, 14901]),
@@ -122,7 +122,7 @@ const STATISTICS_CATEGORIES: &[CategoryBucket] = &[
     CategoryBucket::new(140, "Wealth", 130, 0, &[]),
 ];
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const STATISTICS_CATEGORIES: &[CategoryBucket] = &[
     CategoryBucket::new(130, "Statistics", -1, 0, &[]),
     CategoryBucket::new(1, "General", 130, 0, &[]),

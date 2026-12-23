@@ -6,11 +6,7 @@ use rilua::{LuaApiMut, LuaResult};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Retail/Forever now have the R54 accepted-path state clear in real/session_exit.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let globals = lua.state_mut().global;

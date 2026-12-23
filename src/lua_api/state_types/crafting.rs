@@ -8,9 +8,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 #[derive(Debug, Clone, Default)]
 pub struct CraftingState {
     pub reagents: crate::c_api::crafting_reagents::CraftingInputs,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub operations: crate::c_api::crafting_tables::trade_skill_operations::OperationInputs,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub submissions: crate::c_api::crafting_tables::trade_skill_submissions::SubmissionState,
     /// Recipe-list search text; an empty string disables name filtering.
     pub recipe_name_filter: String,
@@ -30,10 +30,10 @@ pub struct CraftingState {
     /// Base skill line of the active trade-skill session, independent of the selected child.
     pub active_base_profession_id: Option<i32>,
     /// Supplied Retail selection context; when present, ignore the base skill-line match.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub profession_selection_context: bool,
     /// Supplied Retail secondary skill line (R88h204 input B); native writers unknown.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub secondary_profession_selection_skill_line: Option<i32>,
     /// Supplied Garrison NPC trade-skill interaction; independent of the base skill.
     pub garrison_trade_skill_npc_open: bool,

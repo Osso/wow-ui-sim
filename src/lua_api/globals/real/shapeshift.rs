@@ -195,7 +195,7 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
 
 // VERIFIED R88h175: require player and current form. The active record
 // represents the matched effect; event timing remains an inferred simulator policy.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -224,7 +224,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         get_shapeshift_form_cooldown,
     )?;
     LuaApiMut::register_function(lua, "CastShapeshiftForm", cast_shapeshift_form)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "CancelShapeshiftForm", cancel_shapeshift_form)?;
     Ok(())
 }

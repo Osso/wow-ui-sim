@@ -97,7 +97,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     // Same cfg gate as the registrations in `missing_surface.rs:87`.
     let modeled = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     lua.exec(&format!(
@@ -115,7 +115,7 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
-        let modeled = ACTIVE == ClientProfile::Retail;
+        let modeled = ACTIVE.uses_retail_model();
         lua.exec(&format!(
             "local modeledCallings = {modeled}\n{MODERN_DEFAULTS}"
         ))?;

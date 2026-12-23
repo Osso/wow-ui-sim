@@ -147,7 +147,7 @@ fn merchant_link_text(item_id: u32, offer: Option<MerchantLinkOffer>) -> Option<
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // INFERRED (R88dx): the original Mainline consumer is selected on Forever.
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         LuaApiMut::register_function(lua, "GetMerchantItemLink", get_merchant_item_link)?;

@@ -26,7 +26,7 @@ mod tests;
     feature = "client-wowforever"
 ))]
 pub(crate) use event_dispatch::dispatch_script_state;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{dispatch_named_event_handlers, event_matches_unit_filter};
 pub use event_dispatch::{dispatch_on_update, fire_named_event_state, get_event_listeners};

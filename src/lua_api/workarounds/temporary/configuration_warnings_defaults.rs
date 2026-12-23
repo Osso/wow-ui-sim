@@ -66,7 +66,7 @@ then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CHECK_SYSTEM_REQUIREMENTS_FALLBACK_LUA: &str = r#"
 if CheckSystemRequirements == nil then
     function CheckSystemRequirements(includeSeenWarnings)
@@ -98,7 +98,7 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CONFIGURATION_WARNINGS_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(CHECK_SYSTEM_REQUIREMENTS_FALLBACK_LUA)?;
     Ok(())
 }
@@ -108,7 +108,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     fn installs_empty_configuration_warning_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn check_system_requirements_queues_warnings_with_text() {
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             return;

@@ -24,7 +24,7 @@ fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
 }
 
 fn start_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         return change_translation(state, |movement| movement.manual_moving = true);
     }
     borrow_state_mut(state)?.player.movement.moving = true;
@@ -33,7 +33,7 @@ fn start_translation(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn stop_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         return change_translation(state, |movement| movement.manual_moving = false);
     }
     borrow_state_mut(state)?.player.movement.moving = false;
@@ -66,7 +66,7 @@ fn change_translation(
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "StartAutoRun", |state| {
         change_translation(state, |movement| movement.auto_running = true)
@@ -91,7 +91,7 @@ fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 // VERIFIED (R88h229, Retail 70688): operations 18/17 set/clear the walk bit.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let movement = &mut sim.player.movement;
@@ -99,7 +99,7 @@ fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     change_translation(state, |movement| {
         // VERIFIED R88h228: press submits descent input before checking flight for stance.
@@ -110,7 +110,7 @@ fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_stance_release(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "DescendStop", |state| {
         change_translation(state, |movement| movement.descending = false)
@@ -166,7 +166,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &verb in ROTATION_VERBS {
         LuaApiMut::register_function(lua, verb, rotate_no_op)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_movement(lua)?;
     #[cfg(feature = "client-wowforever")]
     {

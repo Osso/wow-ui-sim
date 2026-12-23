@@ -54,7 +54,7 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("GetLFGStringFromEnum", get_lfg_string_from_enum),
     ("SetSpecialization", set_specialization),
     ("AreTalentsLocked", are_talents_locked),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     ("IsSpecializationActivateSpell", is_activation_spell),
     // Forever PlayerScriptDocumentation.lua:143–145.
     #[cfg(feature = "client-wowforever")]
@@ -63,7 +63,7 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
 
 // VERIFIED (R88h223): compare the converted ID's low 32 bits with one current value.
 // UNKNOWN: the native runtime value and its transitions.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_activation_spell(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let spell = i64::from_stack(state, 1)? as u32;
@@ -78,7 +78,7 @@ pub(crate) fn register_legacy_specialization_globals(state: &mut LuaState) -> Lu
     for (name, rust_fn) in LEGACY_SPECIALIZATION_GLOBALS {
         table_set_rust_fn_static(state, state.global, name, *rust_fn)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         state.global,
@@ -89,7 +89,7 @@ pub(crate) fn register_legacy_specialization_globals(state: &mut LuaState) -> Lu
 }
 
 // INFERRED "R88g9 (native evidence pending)": IDs and fields come from the loaded specialization catalog.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_specialization_info_for_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = match stack_val(state, 1) {
         Val::Num(number) => number as u32,

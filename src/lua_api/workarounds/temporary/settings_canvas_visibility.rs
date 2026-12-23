@@ -132,7 +132,7 @@ __wow_hide_registered_settings_canvas_frames()
 pub(crate) fn patch(env: &WowLuaEnv) {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
-    if ACTIVE != ClientProfile::Retail && ACTIVE != ClientProfile::WowForever {
+    if !ACTIVE.uses_retail_model() && ACTIVE != ClientProfile::WowForever {
         let _ = env.exec(SETTINGS_CANVAS_LAYOUT_HIDE_LUA);
     }
 }

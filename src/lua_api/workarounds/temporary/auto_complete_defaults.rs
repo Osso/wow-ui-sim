@@ -40,11 +40,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         &[
             rilua::Val::Bool(!cfg!(feature = "retail-12-0-7")),
             rilua::Val::Bool(!cfg!(feature = "retail-12-0-7") && !cfg!(feature = "client-wrath")),
-            rilua::Val::Bool(!matches!(
-                crate::client_profile::ACTIVE,
-                crate::client_profile::ClientProfile::Retail
-                    | crate::client_profile::ClientProfile::WowForever
-            )),
+            rilua::Val::Bool(!crate::client_profile::ACTIVE.shares_retail_12_api()),
         ],
     )?;
     Ok(())
@@ -145,7 +141,7 @@ mod tests {
         assert_eq!(result, "legacy-modeled-result");
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn preserves_existing_autocomplete_realms() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

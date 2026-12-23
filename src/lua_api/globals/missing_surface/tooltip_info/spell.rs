@@ -443,8 +443,8 @@ const LINE_TYPE_TOY_EFFECT: f64 = 26.0;
 const LINE_TYPE_TOY_DURATION: f64 = 27.0;
 
 pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    if ACTIVE.shares_retail_12_api()
         && let Some(name) = collected_toy_name(state, item_id)
     {
         return build_collected_toy_tooltip(state, item_id, &name);
@@ -452,7 +452,7 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
     let tooltip = if crate::items::get_item(item_id).is_some() {
         let item = tooltip_for_item_id(state, item_id);
         // The Retail item request already includes the use description.
-        if ACTIVE == ClientProfile::Retail {
+        if ACTIVE.uses_retail_model() {
             return item;
         }
         item

@@ -13,7 +13,7 @@ if IsArtifactRelicItem == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const INVENTORY_SLOT_DEFAULT_LUA: &str = r#"
 if GetInventoryItemsForSlot == nil then
     function GetInventoryItemsForSlot()
@@ -22,7 +22,7 @@ end
 "#;
 
 // Retail and Forever publish the supplied item classification from Rust.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const INVENTORY_QUERY_DEFAULTS_LUA: &str = r#"
 if IsInventoryItemProfessionBag == nil then
     function IsInventoryItemProfessionBag(_unit, _slot)
@@ -33,13 +33,13 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         lua.exec(INVENTORY_SLOT_DEFAULT_LUA)?;
     }
     #[cfg(not(feature = "retail-12-0-0"))]
     lua.exec(LEGACY_RELIC_QUERY_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(INVENTORY_QUERY_DEFAULTS_LUA)?;
     let _ = lua;
     Ok(())
@@ -62,6 +62,7 @@ mod tests {
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Wrath
                 | crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::Ptr
                 | crate::client_profile::ClientProfile::WowForever
         ) {
             let is_nil: bool = env
@@ -84,11 +85,7 @@ mod tests {
             )
             .expect("profession bag fallback probe should run");
 
-        let expected_returns = if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
+        let expected_returns = if crate::client_profile::ACTIVE.shares_retail_12_api() {
             0
         } else {
             1

@@ -3,7 +3,7 @@
 //! Blizzard's Retail and Forever StaticPopup providers load before their consumers.
 //! Keep the inert fallbacks only for Mists and Wrath, whose provider order is not covered.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const STATIC_POPUP_DEFAULTS_LUA: &str = r#"
 if StaticPopup_Hide == nil then
     function StaticPopup_Hide(_which, _data)
@@ -22,13 +22,13 @@ if StaticPopup_AddShowCondition == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(STATIC_POPUP_DEFAULTS_LUA)?;
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
@@ -38,7 +38,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     fn installs_inert_static_popup_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
@@ -55,7 +55,7 @@ mod tests {
             .expect("StaticPopup defaults probe should run");
 
         assert_eq!(result, "ok");
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         env.exec("assert(type(StaticPopup_AddShowCondition) == 'function'); assert(StaticPopup_AddShowCondition() == nil)")
             .expect("non-Retail condition fallback remains callable");
     }

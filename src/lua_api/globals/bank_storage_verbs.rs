@@ -42,11 +42,7 @@ fn register_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// `Blizzard_APIDocumentationGenerated` trees document none of them.
 pub fn register_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:709.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_modern_guild_bank_globals(lua)?;
     }
     for (name, function) in GUILD_BANK_GLOBALS {
@@ -61,13 +57,13 @@ fn register_modern_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         "AutoStoreGuildBankItem",
         crate::lua_api::globals::real::guild_bank_withdrawal::auto_store_guild_bank_item,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "SplitGuildBankItem",
         crate::lua_api::globals::real::guild_bank_withdrawal::split_guild_bank_item,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_guild_bank_globals(lua)?;
     LuaApiMut::register_function(lua, "BuyGuildBankTab", buy_guild_bank_tab)?;
     LuaApiMut::register_function(lua, "SetGuildBankTabInfo", set_guild_bank_tab_info)?;
@@ -105,7 +101,7 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
     ("CanEditGuildBankTabInfo", can_edit_guild_bank_tab_info),
 ];
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
@@ -126,7 +122,7 @@ fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 // INFERRED from GuildControlUI.lua:141–151 and BankTabPermissionTemplate ids 1/2.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let permission = u32::from_stack(state, 2)?;
@@ -145,7 +141,7 @@ fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let stacks = match crate::lua_bridge::stack_val(state, 2) {
@@ -162,7 +158,7 @@ fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn edit_guild_tab_permission(
     state: &mut LuaState,
     tab: u32,
@@ -193,7 +189,7 @@ fn edit_guild_tab_permission(
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let tab = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -496,9 +492,9 @@ fn get_guild_bank_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn pickup_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     crate::lua_api::globals::real::guild_bank_withdrawal::deposit_cursor_item(state)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let _ = state;
     Ok(0)
 }
@@ -526,7 +522,7 @@ fn get_guild_bank_withdraw_money(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn guild_bank_money_remaining(state: &LuaState) -> LuaResult<i64> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         return Ok(borrow_state(state)?.guild_bank_withdraw_money_remaining);
     }
     #[cfg(feature = "client-mists")]
@@ -578,9 +574,9 @@ fn deposit_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
     let amount = i64::from_stack(state, 1).unwrap_or(0).max(0);
     let funded = {
         let mut sim = borrow_state_mut(state)?;
-        let funded = ACTIVE == ClientProfile::Retail && has_funded_cursor(&sim, amount);
+        let funded = ACTIVE.uses_retail_model() && has_funded_cursor(&sim, amount);
         if !funded {
-            if ACTIVE == ClientProfile::Retail && sim.player.money < amount {
+            if ACTIVE.uses_retail_model() && sim.player.money < amount {
                 return Ok(0);
             }
             sim.player.money -= amount;
@@ -613,10 +609,10 @@ fn withdraw_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let withdrawn = settle_guild_bank_withdrawal(&mut sim, amount);
     drop(sim);
-    if withdrawn > 0 && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if withdrawn > 0 && ACTIVE.shares_retail_12_api() {
         use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
         dispatch_event_now(state, "GUILDBANK_UPDATE_MONEY", &[])?;
-        if ACTIVE == ClientProfile::Retail {
+        if ACTIVE.uses_retail_model() {
             dispatch_event_now(state, "GUILDBANK_UPDATE_WITHDRAWMONEY", &[])?;
         }
         dispatch_event_now(state, "PLAYER_MONEY", &[])?;
@@ -625,7 +621,7 @@ fn withdraw_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn settle_guild_bank_withdrawal(sim: &mut crate::lua_api::SimState, amount: i64) -> i64 {
-    let tracks_allowance = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let tracks_allowance = ACTIVE.shares_retail_12_api();
     let remaining = sim.guild_bank_withdraw_money_remaining;
     let within_allowance = remaining < 0 || amount <= remaining;
     // INFERRED (R88h209/R88h214): confirmation settles the full amount or none.

@@ -214,7 +214,7 @@ fn roll_bound(state: &mut LuaState, index: i32) -> LuaResult<i32> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         LuaApiMut::register_function(lua, "RandomRoll", random_roll)?;

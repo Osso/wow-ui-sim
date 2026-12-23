@@ -87,7 +87,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             3,
         );
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
         rilua::LuaApiMut::register_function(
             lua,

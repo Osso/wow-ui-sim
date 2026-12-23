@@ -3,11 +3,11 @@
 use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::sim_substates::{GossipQuestRow, GossipState, QuestRewardItem};
 use crate::lua_api::state::QuestLogEntry as RichQuestLogEntry;
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, TableBuilder};
 #[cfg(not(feature = "client-wrath"))]
@@ -25,12 +25,12 @@ const COMPLETED_REWARD_TEXTURE: &str = "Interface\\Icons\\INV_Box_01";
 const QUEST_GREETING_TEXT: &str = "How can I help you, adventurer?";
 const SET_QUEST_LOG_ENTRY_USAGE: &str =
     "Usage: A_Admin.SetQuestLogEntry(questID, title, isComplete)";
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SET_QUEST_LOG_REWARD_ITEMS_ERROR: &str =
     "SetQuestLogRewardItems: expected an existing quest and valid reward rows";
 
 pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-0-5"))]
+    #[cfg(all(feature = "retail-12-1-5", feature = "retail-12-0-5"))]
     let b = b.set_function(
         "RequestQuestAcceptConfirmation",
         request_quest_accept_confirmation,
@@ -62,19 +62,19 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = crate::c_api::quest_map_observations::register_admin(b)?;
     let b = crate::c_api::c_quest_info_system::register_favor_admin(b)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = super::real::quest_reward_reads::register_xp_admin(b)?;
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
-    #[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
     #[cfg(feature = "quest-giver-requests")]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let b = b.set_function(
         "GetLastQuestSpecialItemUseRequest",
         last_special_item_use_request,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let b = b.set_function(
         "SetQuestGroupActivity",
         crate::c_api::c_lfg_list_search::set_quest_activity,
@@ -100,7 +100,7 @@ fn register_turn_in_responses(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("TurnInSelectedQuest", turn_in_selected_quest)
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-0-5"))]
+#[cfg(all(feature = "retail-12-1-5", feature = "retail-12-0-5"))]
 fn request_quest_accept_confirmation(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let quest_title = String::from_stack(state, 2)?;
@@ -166,7 +166,7 @@ fn set_supplied_quest_log_entry(
     sim.quest_log.push(quest_id as u32);
 }
 
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;
@@ -203,7 +203,7 @@ fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn decode_quest_reward_items(state: &mut LuaState) -> LuaResult<Vec<QuestRewardItem>> {
     let Val::Table(rows_ref) = stack_val(state, 2) else {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
@@ -224,7 +224,7 @@ fn decode_quest_reward_items(state: &mut LuaState) -> LuaResult<Vec<QuestRewardI
         .collect()
 }
 
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn decode_quest_reward_item(state: &mut LuaState, row: Val) -> LuaResult<QuestRewardItem> {
     if !matches!(row, Val::Table(_)) {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
@@ -239,7 +239,7 @@ fn decode_quest_reward_item(state: &mut LuaState, row: Val) -> LuaResult<QuestRe
     })
 }
 
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_reward_field<T: FromStack>(state: &mut LuaState, row: Val, key: &str) -> LuaResult<T> {
     let top = state.top;
     let field = table_get(state, row, key);
@@ -249,7 +249,7 @@ fn read_reward_field<T: FromStack>(state: &mut LuaState, row: Val, key: &str) ->
     value
 }
 
-#[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn valid_quest_reward_item(item: &QuestRewardItem) -> bool {
     !item.name.is_empty()
         && !item.texture.is_empty()
@@ -268,7 +268,7 @@ fn set_quest_group_creatable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn last_special_item_use_request(state: &mut LuaState) -> LuaResult<u32> {
     let request = crate::lua_api::methods::borrow_state(state)?
         .quest_log_entries

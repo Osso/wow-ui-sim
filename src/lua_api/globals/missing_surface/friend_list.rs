@@ -109,9 +109,9 @@ fn get_num_online_friends(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let count = borrow_state(state)?.social_ignores.len().min(50);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let count = 0;
     state.push(Val::Num(count as f64));
     Ok(1)
@@ -119,9 +119,9 @@ fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let _ = index;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let name = {
         let ignores = &borrow_state(state)?.social_ignores;
         index
@@ -129,7 +129,7 @@ fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| usize::try_from(index).ok())
             .and_then(|index| ignores.get(index).cloned())
     };
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let name: Option<String> = None;
     let value = name.map_or_else(|| Val::Nil, |name| create_string(state, &name));
     state.push(value);
@@ -262,7 +262,7 @@ fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static F
 
 fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static FriendListRow> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let query = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever).then(|| {
+    let query = ACTIVE.shares_retail_12_api().then(|| {
         sim.who_routing
             .ui_query
             .as_deref()
@@ -281,7 +281,7 @@ fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static Fri
 
 fn matches_who_query(row: &FriendListRow, query: &str) -> bool {
     use crate::c_api::who_routing::{matches_local_row, matches_retail_typed_filter};
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         if let Some(matched) =
             matches_retail_typed_filter(row.class_name, row.race_str, row.level, query)
         {

@@ -341,11 +341,10 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let retain_fallback =
-        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail;
+    let retain_fallback = !crate::client_profile::ACTIVE.uses_retail_model();
     lua.exec(&format!(
         "local retainUiMapPointFallback = {retain_fallback}\nlocal modeledMapArt = {}\n{MAP_RUNTIME_STATE_LUA}",
-        matches!(crate::client_profile::ACTIVE, crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::WowForever)
+        crate::client_profile::ACTIVE.shares_retail_12_api()
     ))?;
     Ok(())
 }
@@ -383,8 +382,7 @@ mod tests {
         let constructors: (bool, bool) = env
             .eval("return UiMapPoint.CreateFromCoordinates ~= nil, UiMapPoint.CreateFromVector2D ~= nil")
             .expect("constructor publication probe");
-        let retained =
-            crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail;
+        let retained = !crate::client_profile::ACTIVE.uses_retail_model();
         assert_eq!(constructors, (retained, retained));
         if retained {
             env.exec(

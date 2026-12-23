@@ -56,12 +56,9 @@ fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) 
         Val::Bool(cfg!(feature = "retail-12-0-0")),
         secure_projection,
         Val::Bool(retire_glue_owner_defaults),
-        Val::Bool(cfg!(feature = "client-retail")),
-        Val::Bool(ACTIVE == ClientProfile::Retail),
-        Val::Bool(matches!(
-            ACTIVE,
-            ClientProfile::Retail | ClientProfile::WowForever
-        )),
+        Val::Bool(cfg!(feature = "retail-12-1-5")),
+        Val::Bool(ACTIVE.uses_retail_model()),
+        Val::Bool(ACTIVE.shares_retail_12_api()),
     ]
 }
 
@@ -106,8 +103,8 @@ fn runtime_surface_arguments() -> [Val; 11] {
         Val::Bool(ACTIVE == ClientProfile::WowForever),
         Val::Bool(vanilla),
         Val::Bool(crate::c_api::c_store_glue::enabled()),
-        Val::Bool(ACTIVE == ClientProfile::Retail),
-        Val::Bool(ACTIVE == ClientProfile::Retail),
+        Val::Bool(ACTIVE.uses_retail_model()),
+        Val::Bool(ACTIVE.uses_retail_model()),
         Val::Bool(retire_pve_frame_bridge),
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(retire_map_canvas_repairs),

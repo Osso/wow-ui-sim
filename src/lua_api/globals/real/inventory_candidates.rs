@@ -172,11 +172,7 @@ fn write_candidates(
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // INFERRED: R88k.1 Retail evidence; Forever registration INFERRED (native evidence pending).
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua,
             "GetInventoryItemsForSlot",

@@ -235,7 +235,7 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
     // C_AuctionHouse GetBrowseResults is SimState-backed in
     // missing_surface/auction_house.rs, not a stub.
     // Other profiles retain their existing unmodeled cinematic list.
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     ("C_CinematicList", "GetUICinematicList", stub_empty_table),
     // C_ClassTalents GetConfigIDsBySpecID is TalentState-backed in
     // missing_surface/traits.rs, not a stub.
@@ -248,7 +248,7 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
     ),
     // C_GossipInfo GetActiveQuests / GetAvailableQuests / GetOptions are
     // SimState-backed in missing_surface/gossip_info.rs, not stubs.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     ("C_DeathInfo", "GetGraveyardsForMap", stub_empty_table),
     (
         "C_EncounterJournal",

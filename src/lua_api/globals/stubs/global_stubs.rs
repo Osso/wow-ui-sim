@@ -5,7 +5,7 @@ use rilua::vm::state::LuaState;
 
 use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::stack_val;
 
 use super::{
@@ -45,16 +45,16 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "ReportCheating",
     "RequestInspectData",
     "RequestGuildPartyState",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPartyLockInfo",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPlayerLockInfo",
     "RequestPVPOptionsEnabled",
     "RequestPVPRewards",
     "RequestRandomBattlegroundInstanceInfo",
     "RequestRatedInfo",
     // RequestPartyLootMethod is SimState-backed in globals::real::loot_method, not a stub.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "RequestRaidInfo",
     // QuestMapFrame::UpdatePOIs still calls this legacy helper after
     // QuestMapUpdateAllQuests; the sim's quest blob rendering is state-backed
@@ -122,7 +122,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // IsOnGroundFloorInJailersTower is SimState-backed in torghast.rs, not a stub.
     "IsInCinematicScene",
     // IsShiftKeyDown is SimState-backed in globals::real::modifier_keys, not a stub.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "IsThreatWarningEnabled",
     "NeedToDisplayDisclaimer",
     "PetUsesPetFrame",
@@ -253,10 +253,10 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     // GetRestrictedAccountData is SimState-backed in real/xp_honor_rest.rs.
     ("GetClassicExpansionLevel", stub_current_expansion_level),
     ("ClassicExpansionAtLeast", stub_classic_expansion_at_least),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     ("GetServerExpansionLevel", stub_current_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
     ("GetRepairAllCost", stub_repair_all_cost),
@@ -281,7 +281,7 @@ fn stub_classic_expansion_at_least(state: &mut LuaState) -> rilua::LuaResult<u32
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn classic_expansion_at_most(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let level = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let rilua::Val::Num(level) = level else {

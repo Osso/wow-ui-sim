@@ -25,7 +25,7 @@ end
 
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const LEGACY_DISPLAY_DEFAULTS_LUA: &str = r#"
 if rawget(C_CharacterServices, "HasRequiredBoostForClassTrial") == nil then
     function C_CharacterServices.HasRequiredBoostForClassTrial()
@@ -53,7 +53,7 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_LIVE_COPY_DEFAULTS_LUA: &str = r#"
 for _, name in ipairs({
     "IsLiveRegionCharacterListEnabled",
@@ -69,7 +69,7 @@ for _, name in ipairs({
 end
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const SERVICE_DISPLAY_DEFAULT_LUA: &str = r#"
 if rawget(C_CharacterServices, "GetCharacterServiceDisplayInfo") == nil then
     function C_CharacterServices.GetCharacterServiceDisplayInfo()
@@ -80,11 +80,11 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CHARACTER_SERVICES_DEFAULTS_LUA)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(LEGACY_DISPLAY_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_LIVE_COPY_DEFAULTS_LUA)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(SERVICE_DISPLAY_DEFAULT_LUA)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
         // User-approved, not native evidence: PTR class-trial boosts are not modeled.

@@ -32,12 +32,12 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) mod chat_colors;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod retail_defaults;
 
 /// Initial persistent window records; additional windows remain lazy.
 pub(crate) fn initial_windows() -> std::collections::HashMap<i32, ChatWindow> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return (1..=2)
         .map(|index| {
             let mut window = ChatWindow::for_index(index);
@@ -45,7 +45,7 @@ pub(crate) fn initial_windows() -> std::collections::HashMap<i32, ChatWindow> {
             (index, window)
         })
         .collect();
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     std::collections::HashMap::new()
 }
 
@@ -244,7 +244,7 @@ fn change_chat_color(state: &mut LuaState) -> LuaResult<u32> {
 /// (name, bool) which the ChatFrameBase handler applies to
 /// `ChatTypeInfo[group].colorNameByClass` (WHISPER also mirrors REPLY).
 /// INFERRED: native event timing/order pending decomp answer.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_chat_color_name_by_class(state: &mut LuaState) -> LuaResult<u32> {
     let Some(group) = required_string(state, 1) else {
         return Ok(0);
@@ -256,7 +256,7 @@ fn set_chat_color_name_by_class(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn store_class_color_flag(sim: &mut crate::lua_api::SimState, group: &str, on: bool) {
     let name = group.to_uppercase();
     if on {
@@ -266,7 +266,7 @@ fn store_class_color_flag(sim: &mut crate::lua_api::SimState, group: &str, on: b
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_window_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -282,7 +282,7 @@ fn set_chat_window_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_window_shown(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -296,7 +296,7 @@ fn set_chat_window_shown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_window_docked(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -310,7 +310,7 @@ fn set_chat_window_docked(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_window_saved_dimensions(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -324,7 +324,7 @@ fn set_chat_window_saved_dimensions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_chat_window_saved_dimensions(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         state.push(Val::Nil);
@@ -344,7 +344,7 @@ fn get_chat_window_saved_dimensions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_window_saved_position(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -360,7 +360,7 @@ fn set_chat_window_saved_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_chat_window_saved_position(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         state.push(Val::Nil);
@@ -384,7 +384,7 @@ fn get_chat_window_saved_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_chat_window_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(1);
     let window = {
@@ -471,7 +471,7 @@ fn get_chat_window_messages(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED from Forever FloatingChatFrame.lua:1862–1902: the original
 // caller resets the visible tabs and passes the current default font size.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     let size = f32::from_stack(state, 1)?;
     let names = reset_window_names(state)?;
@@ -486,7 +486,7 @@ fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88h165 §7: both original reset callers request Voice only when enabled.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn reset_window_names(state: &mut LuaState) -> LuaResult<Vec<String>> {
     let speech_enabled = crate::c_api::forever_startup::read_current_cvar(state, "speechToText")?
         .as_deref()
@@ -509,7 +509,7 @@ fn reset_window_names(state: &mut LuaState) -> LuaResult<Vec<String>> {
         .collect())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn restore_window_records(sim: &mut crate::lua_api::SimState, names: Vec<String>, size: f32) {
     sim.chat_windows.clear();
     for (offset, name) in names.into_iter().enumerate() {
@@ -538,21 +538,21 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AddChatWindowMessages", add_chat_window_messages)?;
     LuaApiMut::register_function(lua, "RemoveChatWindowMessages", remove_chat_window_messages)?;
     LuaApiMut::register_function(lua, "ChangeChatColor", change_chat_color)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "SetChatColorNameByClass", set_chat_color_name_by_class)?;
     LuaApiMut::register_function(lua, "GetChatWindowChannels", get_chat_window_channels)?;
     LuaApiMut::register_function(lua, "GetChatWindowMessages", get_chat_window_messages)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_chat_window_layout_verbs(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "RedockChatWindows", redock_chat_windows)?;
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_chat_window_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ResetChatWindows", reset_chat_windows)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "ResetChatColors", reset_chat_colors)?;
     LuaApiMut::register_function(lua, "GetChatWindowInfo", get_chat_window_info)?;
     LuaApiMut::register_function(lua, "SetChatWindowName", set_chat_window_name)?;
@@ -582,7 +582,7 @@ fn register_chat_window_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> 
 }
 
 // VERIFIED R88h165 §7 (Retail 70688): enabled slots keep their own numeric order.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -604,7 +604,7 @@ fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED on Mists, INFERRED on Retail: this reset sends no event.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn reset_chat_colors(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.chat_type_colors.clear();
     Ok(0)

@@ -445,14 +445,14 @@ fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `ClearCursor()` — clear any cursor payload and fire `CURSOR_CHANGED`.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     cancel_cursor_payload(state)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     clear_cursor_payload(state)?;
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn cancel_cursor_payload(state: &mut LuaState) -> LuaResult<bool> {
     let restored = crate::c_api::container_inventory::return_bag_cursor_to_source(
         &mut *borrow_state_mut(state)?,
@@ -607,7 +607,7 @@ fn push_legacy_item_cursor(state: &mut LuaState, item_id: u32, stack_count: i32)
 }
 
 fn push_mount_cursor(state: &mut LuaState, mount_id: u32, display_index: i32) -> LuaResult<u32> {
-    let index = if ACTIVE == ClientProfile::Retail {
+    let index = if ACTIVE.uses_retail_model() {
         borrow_state(state)?
             .world
             .mounts
@@ -772,7 +772,7 @@ fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> 
 }
 
 fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(false);
     }
     // Camelot's dragonriding tutorial matches the mount ID on summonmount actions.
@@ -806,7 +806,7 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             Some(classify_item_id_action(sim, *item_id))
         }
         // R88h183 (70688): a Retail toy action retains toy identity in the slot.
-        CursorInfo::ActionBar { item_id } if ACTIVE == ClientProfile::Retail => {
+        CursorInfo::ActionBar { item_id } if ACTIVE.uses_retail_model() => {
             match classify_item_id_action(sim, *item_id) {
                 action @ CollectionAction::Toy(_) => Some(action),
                 _ => None,
@@ -816,9 +816,7 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             item_id,
             origin: crate::lua_api::state_types::CursorItemOrigin::Bag { .. },
             ..
-        } if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
-            Some(CollectionAction::Item(*item_id))
-        }
+        } if ACTIVE.shares_retail_12_api() => Some(CollectionAction::Item(*item_id)),
         CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,
@@ -930,7 +928,7 @@ fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if let CursorInfo::Item {
         origin:
             crate::lua_api::state_types::CursorItemOrigin::Bag {
@@ -1047,11 +1045,7 @@ fn register_inventory_transfers(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_auto_equip(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail and Forever PlayerScriptDocumentation.lua:38.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua,
             "AutoEquipCursorItem",

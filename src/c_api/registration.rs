@@ -64,7 +64,7 @@ fn register_forever_profile_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         super::c_game_pad_retail::register(state)?;
     }
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
@@ -85,7 +85,7 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     #[cfg(feature = "client-wowforever")]
     super::c_flyout::register(state)?;
     c_spell::register_c_spell_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_spell_deadly_debuff::register(state)?;
     super::target_spell::register(state)?;
     // INFERRED: R88ah's 70631 behavior applies to the 70268 declarations and enum.
@@ -105,7 +105,7 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
 }
 
 pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_loot_journal::register(state)?;
     super::c_tooltip_comparison::register(state)?;
     super::c_garrison_currency::register(state)?;
@@ -113,7 +113,7 @@ pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> 
     super::c_garrison_combat_log_spell::register(state)?;
     super::c_scrapping_machine::register(state)?;
     super::c_perks_categories::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_perks_program::register(state)?;
     super::perks_activities::register(state)?;
     super::c_legendary_crafting::register(state)?;
@@ -121,7 +121,7 @@ pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> 
     super::transmog_custom_set_import::register(state)?;
     super::weapon_enchants::register(state)?;
     c_paper_doll_info::register_c_paper_doll_info_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::ranged_slot::register(state)?;
     c_artifact_ui::register_c_artifact_ui_surface(state)?;
     c_artifact_relic_forge_ui::register_c_artifact_relic_forge_ui_surface(state)?;
@@ -149,9 +149,9 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_player_info_name_policy::register(state)?;
     super::c_player_info_guid::register(state)?;
     super::c_player_inventory_visibility::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_wow_survey::register_c_wow_survey_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_expansion_trial::register_c_expansion_trial_surface(state)?;
     c_barber_shop::register_c_barber_shop_surface(state)?;
     c_cursor::register_c_cursor_surface(state)?;
@@ -184,7 +184,7 @@ fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
         super::ensure_namespace(state, "C_TalkingHead")?;
         super::ensure_namespace(state, "C_Trophy")?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_end_of_match_ui::register(state)?;
     super::c_voice_chat_login::register(state)?;
     super::c_voice_chat_activity::register(state)?;
@@ -202,7 +202,7 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     register_retirement_successors(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     register_addon_chat_senders(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "client-wowforever")]
     super::c_combat_log::register_publication(state)?;
@@ -252,7 +252,7 @@ fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::c_obliterum::register(state)?;
     super::c_trade_skill_cooldown::register(state)?;
     super::c_trade_skill_crafting_ui::register(state)?;
@@ -263,7 +263,7 @@ fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
     super::c_trade_skill_source::register(state)?;
     super::crafting_tables::trade_skill_modifications::register(state)?;
     super::crafting_tables::trade_skill_targeting::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         super::crafting_tables::trade_skill_operations::register(state)?;
         super::crafting_tables::trade_skill_submissions::register(state)?;
@@ -323,7 +323,7 @@ fn register_interaction_social_log(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::c_scenario_info::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_scenario_bonus::register(state)?;
     Ok(())
 }
@@ -379,12 +379,8 @@ fn register_retirement_successors(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_map_prefix_tables(state: &mut LuaState) -> LuaResult<()> {
     c_map::register_c_map_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         super::c_contribution_collector::register(state)?;
     }
     super::c_taxi_map::register(state)?;
@@ -393,7 +389,7 @@ pub(crate) fn register_map_prefix_tables(state: &mut LuaState) -> LuaResult<()> 
 }
 
 pub(crate) fn register_map_environment_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_encounter_journal_map::register(state)?;
     super::modified_instance::register(state)?;
     c_fog_of_war::register_fog_of_war_surface(state)?;

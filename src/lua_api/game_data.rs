@@ -24,7 +24,7 @@ pub struct PartyMember {
     /// Supplied member faction group; absent members inherit the player's group.
     pub faction_group: Option<String>,
     /// INFERRED: R88dl (native evidence pending) — supplied PvP state; absent means false.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub pvp: Option<bool>,
     pub name: String,
     /// Whether the member's name is available in the name cache.
@@ -598,7 +598,7 @@ fn make_default_party_member(
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: name.to_string(),
         name_cached: true,

@@ -55,7 +55,7 @@ if publishLegacyTutorial and rawget(C_ClickBindings, "SetTutorialShown") == nil 
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const MAKE_MODIFIERS_DEFAULT_LUA: &str = r#"
 if MakeModifiers == nil then
     function MakeModifiers()
@@ -80,7 +80,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
             rilua::Val::Bool(!crate::c_api::c_click_bindings::has_modeled_click_execution()),
         ],
     )?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(MAKE_MODIFIERS_DEFAULT_LUA)?;
     Ok(())
 }

@@ -1,5 +1,5 @@
 //! Retail group-member counts use host-supplied native roster fields.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::game_data::{CLASS_FILES, CLASS_LABELS};
 use crate::lua_api::globals::real::unit_roles::read_role;
 use crate::lua_api::methods::{borrow_state, create_table, table_set};
@@ -15,7 +15,7 @@ const MAX_GROUP_MEMBERS: usize = 40;
 const ROLE_COUNT_KEYS: [&str; 4] = ["TANK", "HEALER", "DAMAGER", "NOROLE"];
 
 pub(crate) fn get_group_member_counts(state: &mut LuaState) -> LuaResult<u32> {
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         return get_retail_group_member_counts(state);
     }
     get_simulator_group_member_counts(state)

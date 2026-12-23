@@ -4,7 +4,7 @@
 //! Older profiles keep the existing startup artwork; bag portraits are
 //! independently owned by the container API where supported.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const UNIT_PORTRAIT_TEXTURE_LUA: &str = r#"
 if SetPortraitTexture == nil then
   function SetPortraitTexture(texture, unit, _disablePortraitMask)
@@ -66,7 +66,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(UNIT_PORTRAIT_TEXTURE_LUA)?;
     if !crate::c_api::item_spell::has_modern_container_queries() {
         lua.exec(BAG_PORTRAIT_TEXTURE_LUA)?;

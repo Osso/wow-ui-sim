@@ -27,7 +27,7 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const PARTY_INFO_LEGACY_INVITE_DEFAULT_LUA: &str = r#"
 C_PartyInfo = C_PartyInfo or __wow_namespace()
 if rawget(C_PartyInfo, "GetInviteConfirmationInfo") == nil then
@@ -38,14 +38,14 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(PARTY_INFO_STATIC_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(PARTY_INFO_LEGACY_INVITE_DEFAULT_LUA)?;
     Ok(())
 }
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

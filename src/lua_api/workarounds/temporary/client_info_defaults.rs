@@ -19,7 +19,7 @@ pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = match crate::client_profile::ACT
     _ => 10.0,
 };
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
 if GetExpansionDisplayInfo == nil then
   function GetExpansionDisplayInfo(_expansionLevel, _desiredReleaseType)
@@ -102,7 +102,7 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CLIENT_IDENTITY_DEFAULTS_LUA: &str = r#"
 if GetBuildInfo == nil then
   function GetBuildInfo()
@@ -159,7 +159,7 @@ if IsWindowsClient == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA: &str = r#"
 if GetRealmName == nil then
   function GetRealmName() return "SimulatedRealm" end
@@ -184,7 +184,7 @@ if IsVeteranTrialAccount == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     let (version, build) = crate::client_profile::client_identity()?;
     let code = CLIENT_IDENTITY_DEFAULTS_LUA
@@ -212,7 +212,7 @@ fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_TIME_PLAYED_DEFAULT: &str = r#"
 if RequestTimePlayed == nil then
   function RequestTimePlayed() end
@@ -220,9 +220,9 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     apply_legacy_identity_defaults(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_TIME_PLAYED_DEFAULT)?;
     lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
     Ok(())
@@ -268,10 +268,7 @@ mod tests {
     /// Retail and Forever read the supplied account-type model (39619d4f1e,
     /// INFERRED R88fw), which returns no remaining time outside a trial.
     fn expected_trial_remaining() -> &'static str {
-        if cfg!(any(
-            feature = "client-retail",
-            feature = "client-wowforever"
-        )) {
+        if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
             "nil"
         } else {
             "0"
@@ -281,10 +278,7 @@ mod tests {
     /// Retail and Forever answer per-expansion caps from the Rust client model
     /// (d1bdbb7f54; EXPANSION_LEVEL_CAPS gives Classic, expansion 0, cap 60).
     fn expected_expansion0_max() -> &'static str {
-        if cfg!(any(
-            feature = "client-retail",
-            feature = "client-wowforever"
-        )) {
+        if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
             "60"
         } else {
             "GetMaxPlayerLevel()"
