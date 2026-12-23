@@ -20,6 +20,12 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_stable_info_surface(state: &mut LuaState) -> LuaResult<()> {
     ptr_constants::register(state)?;
+    // Retail 12 products publish the whole Forever-declared surface first. The modeled
+    // Retail/PTR modules register afterwards and own every function they implement.
+    #[cfg(modern_retail_api)]
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        forever::register(state)?;
+    }
     active_list::register(state)?;
     pet_info::register(state)?;
     pet_spec_infos::register(state)?;
@@ -54,10 +60,6 @@ fn register_stable_core(state: &mut LuaState) -> LuaResult<()> {
         s.push(Val::Bool(available));
         Ok(1)
     })?;
-    #[cfg(modern_retail_api)]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        forever::register(state)?;
-    }
     Ok(())
 }
 
