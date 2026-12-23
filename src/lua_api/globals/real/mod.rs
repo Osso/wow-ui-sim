@@ -179,9 +179,17 @@ pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
 pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod merchant_offer_cost;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;
@@ -348,11 +356,11 @@ pub(crate) mod wrath_autocomplete;
 pub mod wrath_calendar;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_globals;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
 pub mod wrath_inventory_candidates;
-#[cfg(feature = "client-wrath")]
-pub(crate) mod wrath_globals;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_legacy;
 #[cfg(feature = "client-wrath")]

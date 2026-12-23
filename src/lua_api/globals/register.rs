@@ -355,7 +355,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::quest_giver_requests::register_all(lua)?;
     #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
     super::real::merchant_purchases::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::session_logging::register_all(lua)?;

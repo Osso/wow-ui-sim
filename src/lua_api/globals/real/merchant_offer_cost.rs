@@ -1,5 +1,5 @@
-//! Host-supplied merchant offer costs, shared by Retail and Forever.
-use super::interaction_dialogs::fire;
+//! Host-supplied merchant offer costs, shared by Retail, Forever and Wrath.
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, table_get_num};
 use crate::lua_api::state::MerchantCostRecord;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
@@ -64,7 +64,7 @@ fn set_merchant_offer_cost(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .merchant_offer_costs
         .insert(slot, record);
-    fire(state, "MERCHANT_UPDATE", Vec::new())?;
+    dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
     Ok(0)
 }
 

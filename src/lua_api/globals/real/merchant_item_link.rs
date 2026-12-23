@@ -148,7 +148,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // INFERRED (R88dx): the original Mainline consumer is selected on Forever.
     if cfg!(any(
         feature = "client-retail",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     )) {
         LuaApiMut::register_function(lua, "GetMerchantItemLink", get_merchant_item_link)?;
     }

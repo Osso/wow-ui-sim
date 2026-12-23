@@ -81,9 +81,13 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// Appends a sold stack to the buyback tab: `itemID, quantity, price, usable, bound`.
 /// INFERRED: a buyback slot offers its whole stack (`numAvailable = -1`).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
-    use super::interaction_dialogs::fire;
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     use crate::lua_api::methods::borrow_state_mut;
     use rilua::runtime_error;
 
@@ -104,6 +108,6 @@ pub(crate) fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
         is_bound: bool::from_stack(state, 5)?,
     };
     borrow_state_mut(state)?.merchant_buyback_items.push(entry);
-    fire(state, "MERCHANT_UPDATE", Vec::new())?;
+    dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
     Ok(0)
 }
