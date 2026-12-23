@@ -112,9 +112,6 @@ const SHOW_CHAT_FRAME_LUA: &str = r#"
                 C_ChatInfo.SendChatMessage = __wow_send_chat_message
             end
         end
-        if ChatFrame1.ScrollBar then
-            ChatFrame1.ScrollBar:SetWidth(23)
-        end
     end
 "#;
 
