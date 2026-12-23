@@ -50,6 +50,8 @@ Simulator coverage:
 - [x] Wrap flags and max lines preserve the stored automatic extent and the resolved rectangle. `SetWordWrap` and `SetNonSpaceWrap` mark rendering dirty when the flag changes. Through Lua, FontString `SetIndentedWordWrap`, `GetIndentedWordWrap`, `SetMaxLines` and `GetMaxLines` dispatch to the shared message-frame methods (pre-existing method-index shadowing), which store message-frame or Lua fields only: they do not write `frame.max_lines`, mark rendering dirty, or invalidate the rectangle, and `IsTruncated()` does not read the message-frame value. Spacing updates stored automatic height only. An equal width refreshes the automatic height without replacing the resolved rectangle.
 - [ ] Native font-handle identity, force and alternate-source paths, and separate width and height metric slots are not modeled. The simulator compares font path, height and flags, stores automatic extents separately from the resolved rectangle, and measures live in `GetStringWidth()` and `GetStringHeight()`. Those getters cannot expose a native cached result. The simulator does not model the wrap-flag inheritance-mask clears, native spacing clamp bounds, or the effect of indented/non-space wrapping and max lines on a height cache miss.
 
+- [x] A point whose relative has no valid rectangle is skipped while another point of the region resolves; with no such point the rectangle is invalid. VERIFIED (request 82 Q2, Retail `0x14054e687` / Forever `0x140561c50`): the anchor reader reads the relative's rectangle only if it is valid, and the region is invalid if nothing else supplies the edge. INFERRED (request 94 Q3, Retail, Forever, Mists): the other points then give the rectangle, as for an XML FontString that keeps its load-time point to the old parent after `SetParent`. INFERRED: the same rule on Wrath, Era, Anniversary and PTR.
+
 ## How it works
 
 - [Rectangle query validity](../wiki/investigations/rect-query-validity.md)
@@ -67,6 +69,7 @@ Simulator coverage:
 
 ## Tests asserting this spec
 
+- `tests/unresolved_anchor_skip.rs`: a re-parented FontString with one unresolved and one resolved point, and a region anchored to it.
 - `tests/wowless_pass.rs`: synchronous hidden-frame resize, transitive dependencies, scale changes and anchor removal; clean shared-view bounds query.
 - `tests/heartbeat_layout_geometry.rs`: per-tick visibility filter for visible, hidden, ancestor-hidden, hidden-anchor-of-visible, later-shown, and hidden `GetRect()` cases; a mixed anchor branch settles the hidden target and visible dependent without settling an independently dirty hidden sibling; a shown dependent of a skipped stored hidden child resolves after a net-zero parent resize; revealing a child after inherited scaling exposes its updated rectangle; visible dependent of hidden child scale, visible line endpoint target, hidden button highlight staying invalid until shown or queried, `ResizeToBoundsRect()` with hidden dirty child, and deferred hidden chain.
 - `src/lua_api/state_render_tests.rs`: shared heartbeat reachability, zero idle-tick relation work, nested visibility/resize scaling, resize-chain pending-node scaling, and unrelated field-assignment counters.
@@ -81,7 +84,7 @@ Simulator coverage:
 
 - [ ] Item 5 evidence covers Retail 70688 and Forever 70707 only. The R59 target-validity evidence above covers Retail 70688 and PTR 70668; do not extend it to other profiles.
 - [ ] INFERRED (simulator mapping): a target with a clean own dirty entry but a dirty containment ancestor or anchor dependency is treated as effectively dirty because the resolver represents inherited invalidation through ancestor and dependency walks; this does not establish native propagation. No test asserts either distinction.
-- [ ] Exact return-list arity, constructor defaults beyond item 45, complete fallback for mixed valid/invalid anchors, callbacks, and cycle outcomes remain UNKNOWN. Item 45 does not establish exact `Delve` glyph metrics or the result for an unresolvable parent.
+- [ ] Exact return-list arity, constructor defaults beyond item 45, callbacks, and cycle outcomes remain UNKNOWN. Item 45 does not establish exact `Delve` glyph metrics or the result for an unresolvable parent.
 - [ ] The verified target gate does not prove behavior for every frame type or every edge-availability combination.
 - [ ] `Intersects(self)` refreshes the same frame twice because each operand refreshes separately; preexisting and unchanged.
 
