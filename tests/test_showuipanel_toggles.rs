@@ -954,7 +954,13 @@ fn open_trade_skill_opens_blacksmithing_panel() {
             return;
         }
 
-        let result: String = env.eval(r#"
+        // Era and Anniversary ship Blizzard_TradeSkillUI and no ProfessionsFrame.
+        let frame = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            "TradeSkillFrame"
+        } else {
+            "ProfessionsFrame"
+        };
+        let script = r#"
             if not C_TradeSkillUI or not C_TradeSkillUI.OpenTradeSkill then
                 return "missing_open_trade_skill"
             end
@@ -964,16 +970,18 @@ fn open_trade_skill_opens_blacksmithing_panel() {
                 return "opened=" .. tostring(opened)
             end
 
-            if not ProfessionsFrame or not ProfessionsFrame:IsShown() then
-                return "professions_frame_not_shown"
+            if not FRAME or not FRAME:IsShown() then
+                return "frame_not_shown"
             end
 
             return "ok"
-        "#).unwrap();
+        "#
+        .replace("FRAME", frame);
+        let result: String = env.eval(&script).unwrap();
         assert_eq!(
             result,
             "ok",
-            "C_TradeSkillUI.OpenTradeSkill(164) should open the professions frame: {result}"
+            "C_TradeSkillUI.OpenTradeSkill(164) should open {frame}: {result}"
         );
     }
 }
