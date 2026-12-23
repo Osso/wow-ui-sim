@@ -57,7 +57,6 @@ pub(crate) use c_item::format_spell_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_item::item_id_by_name;
 pub(crate) use c_item::location_item;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use c_item::{
     c_item_get_item_id, c_item_is_consumable_item, c_item_is_equippable_item,
