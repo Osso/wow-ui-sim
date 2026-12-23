@@ -1,12 +1,37 @@
-//! Explicit scenario inputs for Wrath spellbook slot presentation.
+//! Wrath spellbook slot queries. Slot records that the scenario supplies for the player's
+//! book replace the book of known spells.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+
+#[cfg(feature = "client-wrath")]
+use super::wrath_spellbook::{known_slot, known_slots};
+
+/// The tooltip description of a Wrath class spell, or an empty text.
+pub(crate) fn spell_description(_spell_id: u32) -> String {
+    #[cfg(feature = "client-wrath")]
+    if let Some(spell) = super::wrath_spellbook::catalog::spell(_spell_id) {
+        return spell.description();
+    }
+    String::new()
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn known_slot(_sim: &SimState, _slot: u32) -> Option<SpellSlot> {
+    None
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn known_slots(_sim: &SimState) -> impl Iterator<Item = (u32, SpellSlot)> {
+    std::iter::empty()
+}
 
 #[derive(Clone)]
 pub struct SpellSlot {
@@ -63,18 +88,28 @@ fn find_spell_by_name(state: &mut LuaState) -> LuaResult<Option<SpellSlot>> {
         Val::Str(_) => Some(String::from_stack(state, 2)?),
         _ => None,
     };
-    let slots = &borrow_state(state)?.wrath_spell_slots;
-    if let Some(rank) = rank {
-        return Ok(find_named_spell(slots, &name, &rank));
-    }
-    if let Some(record) = find_named_spell(slots, &name, "") {
-        return Ok(Some(record));
-    }
-    let Some((base, suffix)) = name.rsplit_once('(') else {
-        return Ok(None);
-    };
-    let rank = suffix.split(')').next().unwrap_or(suffix);
-    Ok(find_named_spell(slots, base, rank))
+    let sim = borrow_state(state)?;
+    Ok(match rank {
+        Some(rank) => find_named_spell(&visible_slots(&sim), &name, &rank),
+        None => find_spell_text(&sim, &name),
+    })
+}
+
+/// `name` or `name(rank)`.
+fn find_spell_text(sim: &SimState, text: &str) -> Option<SpellSlot> {
+    let slots = &visible_slots(sim);
+    find_named_spell(slots, text, "").or_else(|| {
+        let (base, suffix) = text.rsplit_once('(')?;
+        let rank = suffix.split(')').next().unwrap_or(suffix);
+        find_named_spell(slots, base, rank)
+    })
+}
+
+/// The spell of the player's Wrath spellbook that `/cast` text names.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn spell_id_for_text(state: &LuaState, text: &str) -> Option<u32> {
+    let sim = borrow_state(state).ok()?;
+    find_spell_text(&sim, text).map(|record| record.spell_id)
 }
 
 fn find_spell_slot(state: &mut LuaState, function: &str) -> LuaResult<SpellQuery> {
@@ -110,10 +145,39 @@ pub(crate) fn find_numeric_spell_slot(
     } else {
         "spell"
     };
-    Ok(borrow_state(state)?
-        .wrath_spell_slots
-        .get(&(book.to_string(), slot))
-        .cloned())
+    let sim = borrow_state(state)?;
+    if book == "spell" && !has_supplied_book(&sim) {
+        return Ok(known_slot(&sim, slot));
+    }
+    let key = (book.to_string(), slot);
+    Ok(sim.wrath_spell_slots.get(&key).cloned())
+}
+
+pub(super) fn has_supplied_book(sim: &SimState) -> bool {
+    sim.wrath_spell_slots
+        .keys()
+        .any(|(book, _)| book == "spell")
+}
+
+fn visible_slots(sim: &SimState) -> Cow<'_, SpellSlots> {
+    if has_supplied_book(sim) {
+        return Cow::Borrowed(&sim.wrath_spell_slots);
+    }
+    let mut slots = sim.wrath_spell_slots.clone();
+    slots.extend(known_slots(sim).map(|(slot, record)| (("spell".to_string(), slot), record)));
+    Cow::Owned(slots)
+}
+
+/// The spell of a call that takes `(slot, bookType)`, `(name [, rank])` or `(spellID)`.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn spell_id_argument(state: &mut LuaState, function: &str) -> LuaResult<Option<u32>> {
+    let record = match (stack_val(state, 1), stack_val(state, 2)) {
+        (Val::Str(_), _) => find_spell_by_name(state)?,
+        (Val::Num(_), Val::Str(_)) => find_numeric_spell_slot(state, 1, function)?,
+        (Val::Num(id), _) if id > 0.0 => return Ok(Some(id as u32)),
+        _ => None,
+    };
+    Ok(record.map(|record| record.spell_id))
 }
 
 fn resolve_spell_slot(

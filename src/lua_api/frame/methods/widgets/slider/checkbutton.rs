@@ -13,11 +13,23 @@ fn checkbutton_set_checked(state: &mut LuaState) -> LuaResult<u32> {
     let checked = match stack_val(state, 2) {
         Val::Bool(value) => value,
         Val::Num(value) => value != 0.0,
+        Val::Str(text) => wrath_string_flag(state, text),
         _ => false,
     };
     let mut sim = borrow_state_mut(state)?;
     apply_checkbutton_checked(&mut sim, id, checked);
     Ok(0)
+}
+
+/// Wrath passes "1"/"0" (InterfaceOptionsPanels.xml:589) and "true"/"false"
+/// (SpellBookFrame.lua:405-412).
+fn wrath_string_flag(state: &LuaState, text: GcRef<rilua::vm::string::LuaString>) -> bool {
+    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
+        && state
+            .gc
+            .string_arena
+            .get(text)
+            .is_some_and(|text| matches!(text.data(), b"1" | b"true"))
 }
 
 pub(in crate::lua_api::frame::methods) fn toggle_checkbutton_for_click(

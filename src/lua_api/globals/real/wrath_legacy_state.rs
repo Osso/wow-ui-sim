@@ -155,6 +155,9 @@ pub struct WrathLegacyState {
     pub calendar: CalendarContext,
     #[cfg(feature = "client-wrath")]
     pub trade_skill_filters: TradeSkillFilters,
+    /// Faction IDs that the player moved to the inactive list.
+    pub inactive_factions: HashSet<u32>,
+    pub inactive_header_collapsed: bool,
     pub skills: Vec<Skill>,
     /// Zero denotes no selection; otherwise one-based into skills.
     pub selected_skill: usize,

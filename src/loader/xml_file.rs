@@ -323,8 +323,26 @@ fn apply_xml_binding(
             );
         }
     }
+    declare_binding_rows(env, binding, name);
     mark_addon_has_bindings(env, ctx.name);
     Ok(())
+}
+
+/// Rows of the Wrath key binding panel, in XML order. A header row has the name `HEADER_<header>`
+/// (Blizzard_BindingUI.lua:87). INFERRED: hidden and platform rows are not in the list.
+fn declare_binding_rows(env: &LoaderEnv<'_>, binding: &crate::xml::BindingXml, name: &str) {
+    if binding.hidden || binding.platform.is_some() {
+        return;
+    }
+    let mut state = env.state().borrow_mut();
+    let rows = &mut state.keybindings.declared_rows;
+    if rows.iter().any(|row| row == name) {
+        return;
+    }
+    if let Some(header) = &binding.header {
+        rows.push(format!("HEADER_{header}"));
+    }
+    rows.push(name.to_string());
 }
 
 fn mark_addon_has_bindings(env: &LoaderEnv<'_>, name: &str) {

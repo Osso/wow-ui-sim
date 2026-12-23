@@ -11,6 +11,33 @@ use rilua::{LuaResult, Val};
 const MAX_TEXTURES: usize = 10;
 const ROW_GAP: f32 = 2.0;
 
+/// Write each data row to its `TextLeftN` and `TextRightN`, and empty the rows after them.
+pub(super) fn sync_rows(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
+    let count = borrow_state(state)?
+        .tooltips
+        .get(&tooltip_id)
+        .map_or(0, |td| td.lines.len());
+    for index in 1..=count {
+        sync_tooltip_line_frame(state, tooltip_id, false, index)?;
+        sync_tooltip_line_frame(state, tooltip_id, true, index)?;
+    }
+    let mut sim = borrow_state_mut(state)?;
+    clear_rows_after(&mut sim, tooltip_id, count);
+    Ok(())
+}
+
+/// Empty and hide the line FontStrings that no data row uses.
+pub(super) fn clear_rows_after(sim: &mut SimState, tooltip_id: u64, count: usize) {
+    let Some(td) = sim.tooltips.get(&tooltip_id) else {
+        return;
+    };
+    let left = td.left_line_ids.iter().skip(count);
+    let right = td.right_line_ids.iter().skip(count);
+    let unused: Vec<u64> = left.chain(right).copied().collect();
+    super::line_data::clear_cached_tooltip_line_text(sim, &unused);
+    super::line_data::reset_tooltip_lines(sim, &unused);
+}
+
 pub(super) fn attach_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<u32> {
     let filename = texture_filename(state, stack_val(state, 2));
     let Some((row, texture_id, adjacent)) = find_texture_slot(state, tooltip_id)? else {

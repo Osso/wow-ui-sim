@@ -102,7 +102,15 @@ fn test_combat_rating_crit_positive() {
 #[test]
 fn test_combat_rating_haste_positive() {
     let env = env();
-    let haste: i32 = env.eval("return GetCombatRating(6)").unwrap();
+    // Wrath PaperDollFrame.lua: CR_HIT_MELEE is 6, CR_HASTE_MELEE is 18.
+    let index = if cfg!(feature = "client-wrath") {
+        18
+    } else {
+        6
+    };
+    let haste: i32 = env
+        .eval(&format!("return GetCombatRating({index})"))
+        .unwrap();
     assert!(haste > 0, "haste rating={haste}");
 }
 
@@ -302,6 +310,12 @@ fn paper_doll_primary_stat_pane_shows_no_fraction() {
             "#,
         )
         .unwrap();
-    assert!(!shown.contains('.'), "fractional primary stat shown: {shown}");
-    assert!(shown.contains(','), "large primary stat not grouped: {shown}");
+    assert!(
+        !shown.contains('.'),
+        "fractional primary stat shown: {shown}"
+    );
+    assert!(
+        shown.contains(','),
+        "large primary stat not grouped: {shown}"
+    );
 }

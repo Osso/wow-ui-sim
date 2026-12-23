@@ -853,6 +853,8 @@ pub struct BindingBody {
 #[derive(Debug, Default, Clone)]
 pub struct Keybindings {
     pub bodies: std::collections::HashMap<String, BindingBody>,
+    /// Commands and headers of the loaded XML files, in XML order.
+    pub declared_rows: Vec<String>,
     pub pending_releases: std::collections::HashMap<String, BindingBody>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,
@@ -865,10 +867,36 @@ pub struct Keybindings {
     pub unbound: std::collections::HashSet<String>,
     committed_base: Vec<(String, String)>,
     committed_unbound: std::collections::HashSet<String>,
+    /// Saved bindings of the character. While they exist, they are the current set.
+    #[cfg(feature = "client-wrath")]
+    character: Option<(Vec<(String, String)>, std::collections::HashSet<String>)>,
     /// Override bindings set by `SetOverrideBinding(owner, isPriority, key, action)`.
     /// Stored as a flat list so `ClearOverrideBindings` can drop the
     /// whole set.
     pub overrides: Vec<(String, String)>,
+}
+
+#[cfg(feature = "client-wrath")]
+impl Keybindings {
+    pub(crate) fn has_character_set(&self) -> bool {
+        self.character.is_some()
+    }
+
+    pub(crate) fn save_character(&mut self) {
+        self.character = Some((self.base.clone(), self.unbound.clone()));
+    }
+
+    pub(crate) fn delete_character(&mut self) {
+        self.character = None;
+    }
+
+    /// Without character bindings, the account bindings are the start point.
+    pub(crate) fn restore_character(&mut self) {
+        match self.character.clone() {
+            Some((base, unbound)) => (self.base, self.unbound) = (base, unbound),
+            None => self.restore_committed(),
+        }
+    }
 }
 
 impl Keybindings {

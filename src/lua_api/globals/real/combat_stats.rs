@@ -14,7 +14,12 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const CRIT_RATING_INDEX: i32 = 9;
-const HASTE_RATING_INDEX: i32 = 6;
+// Wrath PaperDollFrame.lua: CR_HIT_MELEE is 6 and CR_HASTE_MELEE is 18.
+const HASTE_RATING_INDEX: i32 = if cfg!(feature = "client-wrath") {
+    18
+} else {
+    6
+};
 const MASTERY_RATING_INDEX: i32 = 26;
 const VERSATILITY_DAMAGE_RATING_INDEX: i32 = 14;
 const VERSATILITY_DAMAGE_TAKEN_RATING_INDEX: i32 = 29;
@@ -68,15 +73,26 @@ fn rating_bonus_for_value(rating_index: i32, rating_value: f64) -> f64 {
     (rating_value / divisor).max(0.0)
 }
 
+/// The simulator has one crit rating and one haste rating. Wrath has one of each for
+/// melee, ranged and spells.
+fn read_rating_index(state: &mut LuaState) -> LuaResult<i32> {
+    let index = i32::from_stack(state, 1)?;
+    Ok(match index {
+        10 | 11 if cfg!(feature = "client-wrath") => CRIT_RATING_INDEX,
+        19 | 20 if cfg!(feature = "client-wrath") => HASTE_RATING_INDEX,
+        _ => index,
+    })
+}
+
 fn get_combat_rating(state: &mut LuaState) -> LuaResult<u32> {
-    let rating_index = i32::from_stack(state, 1)?;
+    let rating_index = read_rating_index(state)?;
     let rating = combat_rating_for(state, rating_index);
     push_stat_number(state, rating as f64)?;
     Ok(1)
 }
 
 fn get_combat_rating_bonus(state: &mut LuaState) -> LuaResult<u32> {
-    let rating_index = i32::from_stack(state, 1)?;
+    let rating_index = read_rating_index(state)?;
     let bonus = if TERTIARY_RATING_INPUTS_ENABLED
         && matches!(
             rating_index,
@@ -425,6 +441,14 @@ fn get_unit_health_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
+/// INFERRED: resilience reduces critical damage by 33% at most.
+/// `PaperDollFrame_SetResilience` is the only caller.
+#[cfg(feature = "client-wrath")]
+fn get_max_combat_rating_bonus(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(33.0));
+    Ok(1)
+}
+
 const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("GetCombatRating", get_combat_rating),
     ("GetCombatRatingBonus", get_combat_rating_bonus),
@@ -449,6 +473,8 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("GetRangedHaste", get_ranged_haste),
     #[cfg(any(modern_retail_api, feature = "client-wrath"))]
     ("GetSpellPenetration", get_spell_penetration),
+    #[cfg(feature = "client-wrath")]
+    ("GetMaxCombatRatingBonus", get_max_combat_rating_bonus),
     #[cfg(feature = "client-wrath")]
     ("GetArmorPenetration", get_armor_penetration_from_rating),
     #[cfg(feature = "client-wrath")]

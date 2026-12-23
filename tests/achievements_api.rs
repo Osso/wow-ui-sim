@@ -137,6 +137,8 @@ fn test_achievement_info_returns_id() {
 // Achievement Categories
 // ============================================================================
 
+// Wrath uses its own catalog: tests/wrath_achievement_catalog.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_category_list_returns_expanded_blizzard_category_set() {
     let env = env();
@@ -212,6 +214,7 @@ fn test_get_category_info_unknown_returns_nil() {
     assert!(is_nil);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_category_num_achievements_returns_three_values() {
     let env = env();
@@ -242,6 +245,7 @@ fn test_get_guild_category_list_matches_blizzard_shape() {
     assert_eq!(last, 15093);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_statistics_category_list_includes_root_and_children() {
     let env = env();
@@ -260,6 +264,7 @@ fn test_get_statistics_category_list_includes_root_and_children() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_category_info_reports_parent_for_nested_category() {
     let env = env();
@@ -279,6 +284,7 @@ fn test_category_info_reports_parent_for_nested_category() {
     assert_eq!(flags, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_category_num_achievements_counts_nested_children() {
     let env = env();
@@ -298,6 +304,7 @@ fn test_category_num_achievements_counts_nested_children() {
     assert_eq!(incomplete, expected);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_category_achievement_points_sum_completed_nested_children() {
     let env = env();
@@ -355,6 +362,7 @@ fn test_category_achievement_points_sum_completed_nested_children() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn supply_nested_category_achievements(env: &WowLuaEnv, rows: &[(i32, &str)]) {
     let mut sim = env.state().borrow_mut();
     for &(id, name) in rows {
@@ -457,6 +465,7 @@ fn test_achievement_info_explore_elwynn() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_achievement_info_full_signature() {
     let env = env();
@@ -529,6 +538,7 @@ fn test_achievement_info_full_signature() {
     assert!(was_earned);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_category_num_updates_with_earned() {
     let env = env();
@@ -578,6 +588,7 @@ fn test_can_show_achievement_ui_is_enabled() {
     assert!(can_show);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_achievement_category_returns_seeded_category() {
     let env = env();
@@ -630,12 +641,15 @@ fn test_previous_and_next_achievement_handle_category_edges_and_completion() {
         return;
     }
     env.exec("A_Admin.SetAchievementEarned(8, true)").unwrap();
+    if cfg!(feature = "client-wrath") {
+        env.exec("LAST_LEVEL_ACHIEVEMENT = 13").unwrap();
+    }
     let (prev_is_nil, next_id, next_complete, last_next_is_nil): (bool, i32, bool, bool) = env
         .eval(
             r#"
             local prev = GetPreviousAchievement(6)
             local next_id, completed = GetNextAchievement(7)
-            local last = C_AchievementInfo.IsValidAchievement(545) and 545 or 11
+            local last = LAST_LEVEL_ACHIEVEMENT or C_AchievementInfo.IsValidAchievement(545) and 545 or 11
             local last_next = GetNextAchievement(last)
             return prev == nil, next_id, completed, last_next == nil
             "#,

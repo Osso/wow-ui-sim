@@ -3,6 +3,7 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
     create_table, frame_id_from_stack, frame_ref, table_get, table_set, table_set_num,
@@ -35,15 +36,14 @@ fn apply_tooltip_table(
     let has_lines = !lines.is_empty();
     set_primary_tooltip_data(state, tooltip_id, tooltip)?;
 
-    let mut sim = borrow_state_mut(state)?;
     apply_tooltip_lines(
-        &mut sim,
+        state,
         tooltip_id,
         lines,
         word_wrap_min_width,
         spell_id,
         has_lines || allow_show_with_no_lines,
-    );
+    )?;
     Ok(has_lines)
 }
 
@@ -92,16 +92,39 @@ fn tooltip_allows_showing_without_lines(state: &LuaState, tooltip_id: u64) -> Lu
 }
 
 pub(super) fn apply_tooltip_lines(
-    sim: &mut crate::lua_api::state::SimState,
+    state: &mut LuaState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
     word_wrap_min_width: Option<f32>,
     spell_id: Option<u32>,
     visible: bool,
-) {
+) -> LuaResult<()> {
+    replace_tooltip_rows(state, tooltip_id, lines, word_wrap_min_width, spell_id)?;
+    let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+    if wrath {
+        super::wrath::sync_rows(state, tooltip_id)?;
+    }
+    let mut sim = borrow_state_mut(state)?;
+    // 12340 content setters show the tooltip through `ShowThis`, which runs
+    // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
+    if visible && wrath {
+        super::sizing::size_wrath_tooltip_on_show(&mut sim, tooltip_id);
+    }
+    sim.set_frame_visible(tooltip_id, visible);
+    Ok(())
+}
+
+fn replace_tooltip_rows(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    lines: Vec<TooltipLine>,
+    word_wrap_min_width: Option<f32>,
+    spell_id: Option<u32>,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.lines = lines;
-    super::attachments::release_tooltip_attachments(sim, tooltip_id);
+    super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     let td = sim.tooltips.entry(tooltip_id).or_default();
     if let Some(word_wrap_min_width) = word_wrap_min_width {
         td.custom_word_wrap_min_width = Some(word_wrap_min_width);
@@ -110,13 +133,8 @@ pub(super) fn apply_tooltip_lines(
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
-    refresh_tooltip_geometry(sim, tooltip_id);
-    // 12340 content setters show the tooltip through `ShowThis`, which runs
-    // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
-    if visible && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        super::sizing::size_wrath_tooltip_on_show(sim, tooltip_id);
-    }
-    sim.set_frame_visible(tooltip_id, visible);
+    refresh_tooltip_geometry(&mut sim, tooltip_id);
+    Ok(())
 }
 
 pub(super) fn tooltip_word_wrap_min_width(state: &mut LuaState, tooltip: Val) -> Option<f32> {
@@ -226,10 +244,57 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
         state, 2, "SetSpell",
     )?;
     if let Some(record) = record {
-        set_tooltip_single_line(state, tooltip_id, record.name, Some(record.spell_id))?;
+        let spell_id = record.spell_id;
+        let lines = wrath_spell_lines(record);
+        apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell_id), true)?;
     }
     state.push(Val::Nil);
     Ok(1)
+}
+
+/// `SetEquipmentSet(name)`: the set name, then its items (INFERRED content).
+pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let argument = stack_val(state, 2);
+    let name = val_to_string(state, argument).unwrap_or_default();
+    let lines = {
+        let sim = borrow_state(state)?;
+        let sets = &sim.equipment_manager.sets;
+        let Some(set) = sets.iter().find(|set| set.name == name) else {
+            return Ok(0);
+        };
+        let items: std::collections::BTreeMap<_, _> = set.item_ids.iter().collect();
+        let names = items
+            .values()
+            .filter_map(|&&item_id| crate::items::get_item(item_id))
+            .map(|item| item.name.to_string());
+        std::iter::once(name)
+            .chain(names)
+            .map(plain_tooltip_line)
+            .collect()
+    };
+    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+    Ok(0)
+}
+
+/// Name with the rank on the right, then the description.
+fn wrath_spell_lines(record: SpellSlot) -> Vec<TooltipLine> {
+    let description = spell_description(record.spell_id);
+    let title = TooltipLine {
+        right_text: Some(record.rank).filter(|rank| !rank.is_empty()),
+        right_color: (0.5, 0.5, 0.5),
+        ..plain_tooltip_line(record.name)
+    };
+    let body = TooltipLine {
+        left_color: (1.0, 0.82, 0.0),
+        wrap: true,
+        ..plain_tooltip_line(description)
+    };
+    let mut lines = vec![title];
+    if !body.left_text.is_empty() {
+        lines.push(body);
+    }
+    lines
 }
 
 pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -423,8 +488,13 @@ fn set_tooltip_single_line(
     label: String,
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
-    let line = TooltipLine {
-        left_text: label,
+    let line = plain_tooltip_line(label);
+    apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
+}
+
+fn plain_tooltip_line(text: String) -> TooltipLine {
+    TooltipLine {
+        left_text: text,
         left_color: (1.0, 1.0, 1.0),
         left_segments: Vec::new(),
         right_text: None,
@@ -433,10 +503,7 @@ fn set_tooltip_single_line(
         wrap: false,
         texture: None,
         inset: 0.0,
-    };
-    let mut sim = borrow_state_mut(state)?;
-    apply_tooltip_lines(&mut sim, tooltip_id, vec![line], None, spell_id, true);
-    Ok(())
+    }
 }
 
 fn spell_tooltip_data(state: &mut LuaState, spell_id: u32) -> Val {

@@ -206,6 +206,10 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    #[cfg(feature = "client-wrath")]
+    if let Some(spell_id) = super::real::wrath_spell_slots::spell_id_for_text(state, name) {
+        return Some(spell_id);
+    }
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
@@ -540,6 +544,20 @@ pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `CastSpell(spellId [, unit])` or `CastSpell(slot, bookType)` — legacy entry.
 fn cast_spell(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wrath")]
+    {
+        let spell = super::real::wrath_spell_slots::spell_id_argument(state, "CastSpell")?;
+        if let Some(spell_id) = spell {
+            execute_spell_by_id(state, spell_id)?;
+        }
+        Ok(0)
+    }
+    #[cfg(not(feature = "client-wrath"))]
+    cast_modern_spell(state)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
     let Some(first_arg) = stack_u32(state, 1) else {
         return Ok(0);
     };
@@ -558,10 +576,12 @@ fn cast_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn is_spellbook_book_type(book_type: &str) -> bool {
     matches!(book_type, "spell" | "pet" | "professions")
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     return super::real::classic_spellbook::spell_in_slot(state, slot);

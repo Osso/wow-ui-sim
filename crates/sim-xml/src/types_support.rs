@@ -435,6 +435,10 @@ pub struct BindingXml {
     pub header: Option<String>,
     #[serde(rename = "@runOnUp", default)]
     pub run_on_up: bool,
+    #[serde(rename = "@hidden", default)]
+    pub hidden: bool,
+    #[serde(rename = "@platform")]
+    pub platform: Option<String>,
     #[serde(rename = "$text")]
     pub body: Option<String>,
     #[serde(skip)]

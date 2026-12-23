@@ -13,7 +13,7 @@ use crate::lua_api::globals::real::classic_craft::recipe_at;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::classic_spellbook::spell_in_slot;
 use crate::lua_api::globals::real::classic_trainer;
-use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
+use crate::lua_api::methods::frame_id_from_stack;
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -115,14 +115,7 @@ fn show_spell(
         line(name, (1.0, 1.0, 1.0), false),
         line(description, DESCRIPTION_COLOR, true),
     ];
-    apply_tooltip_lines(
-        &mut *borrow_state_mut(state)?,
-        tooltip_id,
-        lines,
-        None,
-        Some(spell),
-        true,
-    );
+    apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell), true)?;
     fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
     Ok(())
 }

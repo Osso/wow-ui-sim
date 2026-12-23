@@ -492,6 +492,94 @@ fn insert_retail_fog_cvars(
     }
 }
 
+/// CVars that the Wrath vendor code reads. INFERRED for 12340: sources and
+/// exceptions are in `docs/specs/wrath-cvar-defaults.md`.
+#[cfg(feature = "client-wrath")]
+const WRATH_VENDOR_CVAR_DEFAULTS: &[(&str, &str)] = &[
+    ("advancedWorldMap", "0"),
+    ("alwaysShowActionBars", "0"),
+    ("autoRangedCombat", "1"),
+    ("cameraDistanceMaxFactor", "1.0"),
+    ("CombatDamage", "1"),
+    ("CombatHealing", "1"),
+    ("CombatLogPeriodicSpells", "1"),
+    ("combatTextFloatMode", "1"),
+    ("consolidateBuffs", "0"),
+    ("conversationMode", "popout"),
+    ("desktopGamma", "0"),
+    ("displayFreeBagSlots", "0"),
+    ("enableCombatText", "1"),
+    ("EnableMicrophone", "1"),
+    ("EnableVoiceChat", "0"),
+    ("environmentDetail", "1.0"),
+    ("extShadowQuality", "0"),
+    ("fctAuras", "0"),
+    ("fctCombatState", "0"),
+    ("fctComboPoints", "0"),
+    ("fctDamageReduction", "0"),
+    ("fctDodgeParryMiss", "0"),
+    ("fctEnergyGains", "0"),
+    ("fctFriendlyHealers", "0"),
+    ("fctHonorGains", "0"),
+    ("fctLowManaHealth", "1"),
+    ("fctPeriodicEnergyGains", "0"),
+    ("fctReactives", "0"),
+    ("fctRepChanges", "0"),
+    ("fctSpellMechanics", "0"),
+    ("fctSpellMechanicsOther", "0"),
+    ("fullSizeFocusFrame", "0"),
+    ("guildRecruitmentChannel", "1"),
+    ("gxCursor", "1"),
+    ("gxRefresh", "75"),
+    ("gxStereoConvergence", "1"),
+    ("gxStereoEnabled", "0"),
+    ("gxStereoSeparation", "25"),
+    ("gxTripleBuffer", "0"),
+    ("gxVSync", "1"),
+    ("hidePartyInRaid", "0"),
+    ("InboundChatVolume", "1.0"),
+    ("mapQuestDifficulty", "0"),
+    ("nameplateAllowOverlap", "1"),
+    ("nameplateShowFriendlyGuardians", "1"),
+    ("nameplateShowFriendlyPets", "1"),
+    ("nameplateShowFriendlyTotems", "1"),
+    ("nameplateShowFriends", "0"),
+    ("OutboundChatVolume", "1.0"),
+    ("partyStatusText", "0"),
+    ("PetMeleeDamage", "1"),
+    ("petStatusText", "0"),
+    ("playerStatusText", "0"),
+    ("predictedHealth", "1"),
+    ("predictedPower", "1"),
+    ("previewTalents", "0"),
+    ("PushToTalkButton", "`"),
+    ("questFadingDisable", "0"),
+    ("removeChatDelay", "0"),
+    ("ShowAllSpellRanks", "1"),
+    ("showCastableDebuffs", "0"),
+    ("ShowClassColorInNameplate", "0"),
+    ("showClock", "1"),
+    ("showGameTips", "1"),
+    ("showItemLevel", "0"),
+    ("showKeyring", "0"),
+    ("showLootSpam", "1"),
+    ("showNewbieTips", "1"),
+    ("showPartyBackground", "0"),
+    ("showRaidRange", "0"),
+    ("showTokenFrameHonor", "0"),
+    ("Sound_EnableHardware", "0"),
+    ("Sound_EnableSoftwareHRTF", "0"),
+    ("Sound_OutputQuality", "1"),
+    ("spamFilter", "1"),
+    ("statusTextPercentage", "0"),
+    ("talentFrameShown", "0"),
+    ("targetStatusText", "0"),
+    ("useEnglishAudio", "0"),
+    ("VoiceActivationSensitivity", "0.4"),
+    ("VoiceChatSelfMute", "0"),
+    ("windowResizeLock", "0"),
+];
+
 #[cfg(feature = "client-wrath")]
 fn insert_wrath_legacy_cvars(
     defaults: &mut HashMap<String, String>,
@@ -513,9 +601,12 @@ fn insert_wrath_legacy_cvars(
         // value is empty.
         ("playerStatLeftDropdown", ""),
         ("playerStatRightDropdown", ""),
-    ] {
-        defaults.insert(name.to_lowercase(), value.to_owned());
-        original_names.insert(name.to_lowercase(), name.to_owned());
+    ]
+    .iter()
+    .chain(WRATH_VENDOR_CVAR_DEFAULTS)
+    {
+        defaults.insert(name.to_lowercase(), value.to_string());
+        original_names.insert(name.to_lowercase(), name.to_string());
     }
 }
 

@@ -333,14 +333,29 @@ pub(crate) fn use_equipment_set_by_id(state: &mut LuaState, set_id: i32) -> LuaR
     let exists = apply_equipment_set(state, set_id)?;
     if exists {
         fire_event(state, EQUIPMENT_SWAP_PENDING, Vec::new())?;
-        fire_event(
-            state,
-            EQUIPMENT_SWAP_FINISHED,
-            vec![Val::Bool(true), Val::Num(set_id as f64)],
-        )?;
+        let set = swapped_set_value(state, set_id)?;
+        fire_event(state, EQUIPMENT_SWAP_FINISHED, vec![Val::Bool(true), set])?;
         fire_event(state, EQUIPMENT_SETS_CHANGED, Vec::new())?;
     }
     Ok(exists)
+}
+
+/// `EQUIPMENT_SWAP_FINISHED` gives the set name on Wrath (PaperDollFrame.lua:2211) and the
+/// set ID on other clients.
+fn swapped_set_value(state: &mut LuaState, set_id: i32) -> LuaResult<Val> {
+    if ACTIVE != ClientProfile::Wrath {
+        return Ok(Val::Num(f64::from(set_id)));
+    }
+    let name = {
+        let sim = borrow_state(state)?;
+        let set = sim
+            .equipment_manager
+            .sets
+            .iter()
+            .find(|set| set.id == set_id);
+        set.map(|set| set.name.clone())
+    };
+    Ok(name.map_or(Val::Nil, |name| create_string(state, &name)))
 }
 
 /// Retail installs cursor mode 12 (WM46, WM54); the wrapper's guards are

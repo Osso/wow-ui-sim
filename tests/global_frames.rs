@@ -288,6 +288,8 @@ fn test_chat_type_group_all_keys() {
     );
 }
 
+// The Wrath FrameXML has no ChatFrameUtil: tests/wrath_chat_filters.rs covers its filters.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_chat_frame_util_process_message() {
     // VERIFIED — Retail 70783 ChatFrameFilters.lua:212-214 forwards the chat frame, event, and payload.
