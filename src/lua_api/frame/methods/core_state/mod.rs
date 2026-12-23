@@ -14,6 +14,8 @@ mod round_layout;
 pub mod scale;
 pub mod size;
 pub mod strata_level;
+#[cfg(test)]
+mod tests;
 pub mod visibility;
 
 // Re-export all public functions so callers can use

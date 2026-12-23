@@ -1075,4 +1075,28 @@ mod tests {
             .expect("screen option should parse character-create");
         assert_eq!(args.effective_screen(), ScreenKind::CharacterCreate);
     }
+
+    #[cfg(feature = "gui")]
+    #[test]
+    fn debug_elements_enable_borders_and_anchors() {
+        let env = WowLuaEnv::new().expect("failed to create Lua env");
+        let dispatch = CommandDispatch {
+            command: None,
+            env,
+            font_system: Rc::new(RefCell::new(WowFontSystem::new())),
+            window_size: None,
+            delay: None,
+            exec_lua: None,
+            exec_lua_secure: false,
+            saved_stdout: None,
+            saved_vars: None,
+            debug_borders: false,
+            debug_anchors: false,
+            debug_elements: true,
+        };
+
+        let debug = dispatch.debug_options();
+        assert!(debug.borders);
+        assert!(debug.anchors);
+    }
 }

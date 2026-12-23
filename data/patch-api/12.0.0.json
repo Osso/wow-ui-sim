@@ -91461,14 +91461,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/frame/methods/methods_core_state_tests.rs",
+          "reference": "src/lua_api/frame/methods/core_state/tests.rs",
           "source_hash": "444b592b9d3442b08b4c4952e50358e29759d194243ed4e4fa33a8a7da5a1da0",
           "summary": "Focused no-op test verifies repeating the same SetAlphaFromBoolean value does not mark parent or child visually dirty."
         }
       ],
       "tests": [
         "src/lua_api/frame/methods/core_state/alpha.rs::set_alpha_from_boolean_uses_supplied_alpha_values",
-        "src/lua_api/frame/methods/methods_core_state_tests.rs::set_alpha_from_boolean_same_value_does_not_propagate"
+        "src/lua_api/frame/methods/core_state/tests.rs::set_alpha_from_boolean_same_value_does_not_propagate"
       ],
       "assertions": [],
       "commit": "b02c8fb4d68453e71a7ea521539475f2cb6eb4fe",
