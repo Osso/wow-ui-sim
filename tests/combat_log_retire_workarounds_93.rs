@@ -4,7 +4,7 @@
     feature = "client-ptr"
 ))]
 
-//! retire-workarounds-93: on Retail/Forever the temporary Lua bootstrap no
+//! retire-workarounds-93: on Retail/PTR/Forever the temporary Lua bootstrap no
 //! longer fabricates `_state`/`filterSettings`, the `__wow_combat_log_state`
 //! global, or dead history fallbacks behind the Rust model in
 //! `src/c_api/combat_log_history.rs`. See
@@ -19,8 +19,8 @@
 //! success arity are UNKNOWN and are not asserted here.
 //!
 //! RED on base 664d87013b: `rawget(C_CombatLog, "_state")` is a table, the
-//! Forever secure alias exists, and `__wow_combat_log_state` exists. PTR is
-//! a preservation selector (Lua fixture unchanged) and passes at base.
+//! Forever secure alias exists, and `__wow_combat_log_state` exists. PTR uses
+//! the same Rust model as Retail.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -36,7 +36,6 @@ const IS_LUA_CLOSURE: &str = r#"
     end
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn no_fabricated_state_fields_on_model_profiles() {
     let env = env();
@@ -64,7 +63,6 @@ fn no_fabricated_state_fields_on_model_profiles() {
     .expect("no fabricated combat-log state fields should exist");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn public_and_secure_current_event_are_one_function() {
     let env = env();
@@ -84,7 +82,6 @@ fn public_and_secure_current_event_are_one_function() {
     .expect("current-event getters should agree on host entries");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn no_lua_fallback_definitions_remain_on_model_profiles() {
     let env = env();
@@ -137,26 +134,4 @@ fn forever_internal_publication_stays_at_base() {
         "#,
     )
     .expect("Forever Internal base publication should be preserved");
-}
-
-#[cfg(feature = "client-ptr")]
-#[test]
-fn ptr_publication_stays_equal_to_base() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(rawget(_G, "C_CombatLogInternal") == nil,
-            "PTR must not gain the Internal namespace in this lane")
-        assert(type(C_CombatLog.GetEntryCount) == "function"
-            and type(C_CombatLog.GetCurrentEntryInfo) == "function"
-            and type(C_CombatLog.GetCurrentEventInfo) == "function"
-            and type(C_CombatLog.ShouldShowCurrentEntry) == "function",
-            "PTR legacy public getters must stay published")
-        assert(C_CombatLog.GetEntryCount() == 0 and C_CombatLog.GetCurrentEntryInfo() == 0,
-            "PTR empty-history scalar fixture must stay unchanged")
-        assert(type(C_CombatLog._state) == "table" and __wow_combat_log_state ~= nil,
-            "PTR Lua-owned _state fixture must stay unchanged")
-        "#,
-    )
-    .expect("PTR base publication should be preserved");
 }
