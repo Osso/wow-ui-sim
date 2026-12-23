@@ -384,7 +384,7 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         secret,
         wrap_modes,
     };
-    store_texture(&mut borrow_state_mut(state)?, id, assignment);
+    store_texture(&mut *borrow_state_mut(state)?, id, assignment);
     state.push(Val::Bool(success));
     Ok(1)
 }
