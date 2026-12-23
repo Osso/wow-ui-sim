@@ -49,3 +49,23 @@ fn classic_group_finder_loads_and_switches_tabs() {
     );
     lua_error_output::assert_no_lua_errors("classic group finder", &stdout, &stderr);
 }
+
+/// Mists reads the style from game rule 93.
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_group_finder_style_is_game_rule_93() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        local style = C_LFGList.GetPremadeGroupFinderStyle
+        assert(style() == Enum.PremadeGroupFinderStyle.Disabled)
+        A_Admin.SetGameRuleByID(93, Enum.PremadeGroupFinderStyle.Vanilla)
+        assert(style() == Enum.PremadeGroupFinderStyle.Vanilla)
+        assert(C_LFGList.IsPremadeGroupFinderEnabled())
+        A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Disabled)
+        assert(style() == Enum.PremadeGroupFinderStyle.Disabled)
+        assert(not C_LFGList.IsPremadeGroupFinderEnabled())
+        "#,
+    )
+    .expect("style follows the game rule");
+}
