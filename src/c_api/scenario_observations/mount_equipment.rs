@@ -17,7 +17,7 @@ use std::sync::LazyLock;
 const EQUIPMENT_CSV: &str =
     include_str!("../../../data/db2/retail-12.1.5.70783/MountEquipment.csv");
 #[cfg(feature = "client-ptr")]
-const EQUIPMENT_CSV: &str = r#""#;
+const EQUIPMENT_CSV: &str = include_str!("../../../data/db2/ptr-12.1.7.70493/MountEquipment.csv");
 
 static EQUIPMENT_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {
     EQUIPMENT_CSV
