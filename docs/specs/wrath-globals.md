@@ -23,6 +23,7 @@
 - [ ] The key binding panel lists the commands and headers of the client's `Bindings.xml` in XML order. `GetBinding(index)` gives command, key 1 and key 2 (VERIFIED `Blizzard_BindingUI.lua:84-115`); other clients give a category second. INFERRED: hidden and platform rows are not listed. `GetBindingByKey(key)` gives the command or nil.
 - [ ] Bindings have an account set and a character set. The current set changes on `SaveBindings` (VERIFIED `Blizzard_BindingUI.xml:470-486`). INFERRED: saving the account set deletes the character set; without a character set, `LoadBindings(2)` loads the account set.
 - [ ] The commands for auto run, walk, sit and move-and-steer change the shared movement state. Not done: camera, vehicle, sheath, interact, iTunes, movie and debug commands. The default keys are those of the simulator, not of the client.
+- [ ] `SetCurrencyUnused(index, 1)` moves a currency to an "Unused" header at the end; 0 returns it. VERIFIED arguments: `Blizzard_TokenUI.xml:328-337`. INFERRED: the header and its position.
 - [ ] Not done: the shared model on this client does not move items between bags and equipment when a set is used.
 
 ## How we count what is left

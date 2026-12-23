@@ -158,3 +158,26 @@ fn equipment_manager_saves_shows_uses_and_deletes_a_set() {
         )
         .expect("equipment manager");
 }
+
+#[test]
+fn unused_currency_moves_to_its_own_header_and_back() {
+    scenario_env()
+        .exec(
+            r#"
+            local function row(name)
+                for index = 1, GetCurrencyListSize() do
+                    local rowName, header, _, unused = GetCurrencyListInfo(index)
+                    if rowName == name then return index, header, unused end
+                end
+            end
+            local size, name = GetCurrencyListSize(), (GetCurrencyListInfo(2))
+            SetCurrencyUnused(2, 1)
+            local index, header, unused = row(name)
+            assert(not header and unused and index > row("Unused"), "row below the new header")
+            SetCurrencyUnused(index, 0)
+            assert(GetCurrencyListSize() == size and not row("Unused"))
+            assert(select(3, row(name)) == false)
+            "#,
+        )
+        .expect("unused currency");
+}
