@@ -33,7 +33,7 @@ fn fixture_party(expiration: f64) -> PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: "Duration fixture member".into(),
         name_cached: true,

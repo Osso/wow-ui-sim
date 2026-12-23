@@ -95,7 +95,7 @@ mod retail {
             raid_subgroup: None,
             map_position: None,
             faction_group: None,
-            #[cfg(feature = "client-retail")]
+            #[cfg(feature = "retail-12-1-5")]
             pvp: None,
             name: "Empty Focus Member".into(),
             name_cached: true,
