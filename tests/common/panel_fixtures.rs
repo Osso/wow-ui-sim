@@ -56,6 +56,8 @@ pub const PANEL_ADDONS: &[&str] = &[
     "Blizzard_ItemButton",
     "Blizzard_QuickKeybind",
     "Blizzard_UIPanels_Game",
+    // Its OnLoad sets the parent of QuestMapFrame, which quest and world-entry events need.
+    "Blizzard_WorldMap",
     "Blizzard_PingUI",
     "Blizzard_ActionBar",
     #[cfg(feature = "client-wowforever")]
