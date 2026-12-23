@@ -831,11 +831,11 @@ macro_rules! build_empty_sim_state {
             nearest_target_list: None,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_alert_state_gate: $runtime.mists_combat_audio_alert_state_gate,
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_spec_settings: Default::default(),
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
@@ -1830,7 +1830,7 @@ struct EmptyRuntimeState {
     current_target: Option<TargetInfo>,
     current_focus: Option<TargetInfo>,
     sound_manager: Option<SoundManager>,
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     mists_combat_audio_alert_state_gate: bool,
     last_sound_kit_requested: Option<u32>,
     last_sound_file_requested: Option<String>,
@@ -1898,7 +1898,7 @@ macro_rules! build_empty_runtime_state {
             current_target: None,
             current_focus: None,
             sound_manager: None,
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_alert_state_gate: true,
             last_sound_kit_requested: None,
             last_sound_file_requested: None,

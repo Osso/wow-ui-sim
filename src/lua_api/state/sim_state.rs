@@ -1069,14 +1069,14 @@ pub struct SimState {
     /// Mists alert-settings loaded state (R88ai); off makes `IsEnabled` false
     /// and every spec setting read 0. UNKNOWN: audio-failure mapping and the
     /// engine lifecycle that loads it; neutral on by default.
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     pub mists_combat_audio_alert_state_gate: bool,
     /// Mists in-memory combat-audio spec setting lists (R88ai).
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     pub(crate) mists_combat_audio_spec_settings: crate::c_api::mists_r88ai::CombatAudioSpecSettings,
     /// Host input: length of the voice list that bounds Voice spec settings.
     /// UNKNOWN runtime data; empty by default.
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     pub mists_combat_audio_voice_count: usize,
     /// Host-supplied visibility by `UIFrameType`; false when unset.
     #[cfg(feature = "client-retail")]
