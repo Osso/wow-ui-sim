@@ -3,9 +3,8 @@
 //! W25–26: Retail and Forever share frame eligibility. Only MINIMAP_PING and
 //! COMBAT_LOG_EVENT_UNFILTERED use the host restriction gate (cleanroom
 //! answer 2026-12-16): a denied registration returns one false and stores
-//! nothing, so it never delivers. Other restricted callback events are stored and
-//! delivered, as in the frame form: the shipped CombatLogProcessor depends on it.
-//! Their register result stays false because the native result is UNKNOWN.
+//! nothing, so it never delivers. Other restricted callback events keep the
+//! prior registration and storage rules; their native gate outcome is UNKNOWN.
 //! Duplicate adds return one false (INFERRED in answer-9); a missing removal
 //! returns no value, because answer-9 leaves that outcome unknown and unknown
 //! native behavior must stay failing rather than invent a false. PTR keeps its
@@ -104,6 +103,20 @@ pub(crate) fn callback_event_restricted(state: &LuaState, event: &str) -> LuaRes
         _ => false,
     };
     Ok(restricted)
+}
+
+fn callback_denied_on_register(state: &LuaState, event: &str) -> LuaResult<bool> {
+    if callback_event_gated(event) {
+        return callback_event_restricted(state, event);
+    }
+    Ok(is_restricted_event(event))
+}
+
+fn callback_unit_denied(state: &LuaState, event: &str, add: bool) -> LuaResult<bool> {
+    if callback_event_gated(event) {
+        return callback_event_restricted(state, event);
+    }
+    Ok(add && is_restricted_event(event))
 }
 
 fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
@@ -227,7 +240,7 @@ pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "RegisterEventCallback Attempt to register unknown event",
         false,
     )?;
-    if STRICT_CALLBACKS && callback_event_restricted(state, &event)? {
+    if STRICT_CALLBACKS && callback_denied_on_register(state, &event)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, REGISTRY_KEY);
@@ -283,7 +296,7 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     };
     let (event, callback) = arguments(state, message, true)?;
     let unit = read_unit_callback_unit(state)?;
-    if STRICT_CALLBACKS && callback_event_restricted(state, &event)? {
+    if STRICT_CALLBACKS && callback_unit_denied(state, &event, add)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, UNIT_REGISTRY_KEY);
