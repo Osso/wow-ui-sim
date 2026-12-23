@@ -135,7 +135,7 @@ fn supplied_description(input: &Presentation, id: i32, kind: DescriptionKind) ->
     descriptions.get(&id).map_or("", String::as_str)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn catalog_description(id: i32, kind: DescriptionKind) -> &'static str {
     use crate::traits::{TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB};
 
