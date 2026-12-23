@@ -71,9 +71,11 @@ pub(crate) fn lockdown_covers_frame(sim: &crate::lua_api::SimState, id: u64) -> 
 
 /// The one decision behind `SetAttribute`, `SetAttributeNoHandler` and
 /// `CanChangeAttribute`: only lockdown on a protected frame refuses a tainted
-/// caller (VERIFIED on Mists, clean-room 103).
+/// caller (VERIFIED on Mists, clean-room 103). A Wrath grant from
+/// `AllowAttributeChanges` lifts that refusal for one frame.
 pub fn can_change_attribute_for(state: &mut LuaState, id: u64) -> bool {
     can_change_protected_state_for(state, id)
+        || borrow_state(state).is_ok_and(|sim| sim.attribute_permissions.allows(id))
 }
 
 pub fn frame_blocks_protected_state(widgets: &WidgetRegistry, id: u64) -> bool {
