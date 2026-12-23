@@ -47,11 +47,12 @@ and full startup acceptance are outside this bounded extension.
 
 ### Explicit consumer exclusions
 
-`Blizzard_UIPanels_Game/Classic/ContainerFrame_Shared.lua:54,95,315-316,1078,1088-1089,1111`
-bag/rune events and bag-generation paths remain unsupported on Era/Anniversary:
-`C_Engraving.GetEngravingModeEnabled`, `GetCurrentRuneCast`, and `RefreshRunesList`
-remain nil. The first two are called without an availability guard;
-`alwaysShowRuneIcons=1` can reach RefreshRunesList even with availability false.
+`Blizzard_UIPanels_Game/Classic/ContainerFrame_Shared.lua:54,95,315-316` reads
+`C_Engraving.GetEngravingModeEnabled` and `GetCurrentRuneCast` on bag open; both
+are published with [stock values](era-engraving-availability.md). Rune overlay
+paths (1078, 1088-1089, 1111) remain unsupported on Era/Anniversary:
+`RefreshRunesList` remains nil, and `alwaysShowRuneIcons=1` can reach it even
+with availability false.
 Mists has a separate [supplied bag/settings model](mists-engraving-inputs.md).
 Forced engraving UI and PaperDoll engraving interaction paths remain excluded;
 Era/Anniversary's original rune-control OnLoad is covered by the availability spec.

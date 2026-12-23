@@ -113,6 +113,18 @@ fn original_xml_onload_disabled_first_transitions_isolation_and_stock_default() 
 }
 
 #[test]
+fn stock_bag_open_queries_report_no_mode_and_no_rune_cast() {
+    let env = new_blizzard_addon_env(&blizzard_ui_dir());
+    env.exec(
+        r#"
+        assert(C_Engraving.GetEngravingModeEnabled() == false)
+        assert(C_Engraving.GetCurrentRuneCast() == nil)
+    "#,
+    )
+    .expect("stock engraving queries of ContainerFrame_Shared.lua:315-316");
+}
+
+#[test]
 fn original_settings_closure_preservation_boundary() {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
