@@ -39,3 +39,8 @@ fn settings_registrar_reports_loaded_settings() {
         assert(loaded == 1, loaded)
     "#);
 }
+
+#[test]
+fn audio_assist_settings_read_the_voice_connection() {
+    run("assert(C_VoiceChat.IsVoiceChatConnected() == false)");
+}
