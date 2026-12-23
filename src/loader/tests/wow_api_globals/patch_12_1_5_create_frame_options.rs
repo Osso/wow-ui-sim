@@ -2,6 +2,22 @@
 use crate::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-1-5")]
+const OPTIONS_TRACED_CONTENT: &str = r#"
+            <Frames>
+                <Frame><Scripts>
+                    <OnLoad>table.insert(OptionsTrace, "child load")</OnLoad>
+                    <OnShow>table.insert(OptionsTrace, "child show")</OnShow>
+                    <OnHide>table.insert(OptionsTrace, "child hide")</OnHide>
+                </Scripts></Frame>
+            </Frames>
+            <Scripts>
+                <OnLoad>table.insert(OptionsTrace, "parent load")</OnLoad>
+                <OnShow>table.insert(OptionsTrace, "parent show")</OnShow>
+                <OnHide>table.insert(OptionsTrace, "parent hide")</OnHide>
+            </Scripts>
+"#;
+
+#[cfg(feature = "retail-12-1-5")]
 fn options_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
@@ -15,15 +31,20 @@ fn options_env() -> WowLuaEnv {
             table.insert(OptionsTrace, "show:" .. self.marker)
         end
     "#).unwrap();
-    let ui = crate::xml::parse_xml(
+    let ui = crate::xml::parse_xml(&format!(
         r#"<Ui>
         <Frame name="OptionsFirstTemplate" virtual="true" mixin="OptionsFirst">
             <Scripts><OnLoad function="OptionsLoaded"/><OnShow function="OptionsShown"/></Scripts>
         </Frame>
         <Frame name="OptionsSecondTemplate" virtual="true" mixin="OptionsSecond"/>
-        <Frame name="OptionsHiddenTemplate" virtual="true" hidden="true"/>
-    </Ui>"#,
-    )
+        <Frame name="OptionsVisibleTemplate" virtual="true">
+            {OPTIONS_TRACED_CONTENT}
+        </Frame>
+        <Frame name="OptionsHiddenTemplate" virtual="true" hidden="true">
+            {OPTIONS_TRACED_CONTENT}
+        </Frame>
+    </Ui>"#
+    ))
     .unwrap();
     for element in ui.elements {
         if let crate::xml::XmlElement::Frame(frame) = element {
@@ -85,15 +106,59 @@ fn create_frame_options_template_order_and_lifecycle() {
     .unwrap();
 }
 
+/// VERIFIED on Retail, INFERRED on PTR (item 77): false and nil leave the visibility to the
+/// templates.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
-fn create_frame_options_explicit_flags_override_template_visibility() {
+fn create_frame_options_hidden_false_leaves_visibility_to_the_template() {
     let env = options_env();
     env.exec(
         r#"
-        local f = CreateFrameWithOptions({frameType="Frame", hidden=false, forbidden=false,
-            inherits={"OptionsHiddenTemplate"}})
-        assert(f:IsShown() and not f:IsForbidden())
+        for _, hidden in ipairs({"false", "nil"}) do
+            local options = {frameType="Frame", parent=UIParent, inherits={"OptionsHiddenTemplate"}}
+            if hidden == "false" then options.hidden = false end
+            OptionsTrace = {}
+            local f = CreateFrameWithOptions(options)
+            assert(not f:IsShown() and not f:IsForbidden(), hidden)
+            assert(table.concat(OptionsTrace, ",") == "child load,parent load", hidden)
+            f:Show()
+            assert(table.concat(OptionsTrace, ",")
+                == "child load,parent load,child show,parent show", hidden)
+
+            options.inherits = {"OptionsVisibleTemplate"}
+            OptionsTrace = {}
+            assert(CreateFrameWithOptions(options):IsShown(), hidden)
+            assert(table.concat(OptionsTrace, ",")
+                == "child load,child show,parent load,parent show", hidden)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// INFERRED (item 77.3): the option hides the frame after all templates and before OnLoad.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn create_frame_options_hidden_true_hides_the_children_of_a_shown_template() {
+    let env = options_env();
+    env.exec(
+        r#"
+        local f = CreateFrameWithOptions({frameType="Frame", parent=UIParent, hidden=true,
+            inherits={"OptionsVisibleTemplate"}})
+        assert(not f:IsShown())
+        assert(table.concat(OptionsTrace, ",") == "child load,child show,child hide,parent load")
+        assert(not CreateFrameWithOptions({frameType="Frame", hidden=true}):IsShown())
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn create_frame_options_under_hidden_parent_sends_no_on_show() {
+    let env = options_env();
+    env.exec(
+        r#"
         local parent = CreateFrame("Frame")
         parent:Hide()
         OptionsTrace = {}

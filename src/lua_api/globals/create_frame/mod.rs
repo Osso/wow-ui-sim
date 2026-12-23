@@ -159,9 +159,23 @@ struct InitialFrameFlags {
 }
 
 impl InitialFrameFlags {
-    fn apply(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    /// `hidden = true` is the `hidden="true"` of an own node after all templates. False and nil
+    /// add nothing, so the templates decide. VERIFIED on Retail, INFERRED on PTR (item 77).
+    fn apply_hidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+        use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+        if !self.hidden {
+            return Ok(());
+        }
+        let node = crate::xml::FrameXml {
+            hidden: Some(true),
+            ..Default::default()
+        };
+        let state_rc = template_chain::sim_state_rc(state)?;
+        apply_xml_node_hidden(state, &state_rc, frame_id, &node, "")
+    }
+
+    fn apply_forbidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        sim.set_frame_visible(frame_id, !self.hidden);
         if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
             frame.forbidden |= self.forbidden;
         }
@@ -246,7 +260,7 @@ fn initialize_runtime_frame(
 ) -> LuaResult<()> {
     clear_xml_creation_context(state)?;
     if let Some(flags) = initial_flags {
-        flags.apply(state, frame_id)?;
+        flags.apply_forbidden(state, frame_id)?;
     }
     apply_runtime_frame_templates(
         state,

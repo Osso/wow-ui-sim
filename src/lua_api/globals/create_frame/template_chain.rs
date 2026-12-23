@@ -144,7 +144,8 @@ fn apply_runtime_template_chain_impl(
     let inherits = inherits.unwrap_or("");
     let chain = crate::xml::get_template_chain(inherits);
     if chain.is_empty() {
-        return apply_runtime_template_overrides(state, frame_id, overrides);
+        apply_runtime_template_overrides(state, frame_id, overrides)?;
+        return apply_options_hidden(state, frame_id, overrides);
     }
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
@@ -154,6 +155,7 @@ fn apply_runtime_template_chain_impl(
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
+    apply_options_hidden(state, frame_id, overrides)?;
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
@@ -164,7 +166,7 @@ fn apply_runtime_template_overrides(
 ) -> LuaResult<()> {
     match overrides {
         RuntimeTemplateOverrides::None => Ok(()),
-        RuntimeTemplateOverrides::Options(flags) => flags.apply(state, frame_id),
+        RuntimeTemplateOverrides::Options(flags) => flags.apply_forbidden(state, frame_id),
         RuntimeTemplateOverrides::Frame(frame) => {
             crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
                 state, frame_id, frame,
@@ -178,6 +180,17 @@ fn apply_runtime_template_overrides(
             crate::lua_api::script_helpers::call_void_function_state(state, initializer, &[frame])
                 .map_err(rilua::runtime_error)
         }
+    }
+}
+
+fn apply_options_hidden(
+    state: &mut LuaState,
+    frame_id: u64,
+    overrides: RuntimeTemplateOverrides<'_>,
+) -> LuaResult<()> {
+    match overrides {
+        RuntimeTemplateOverrides::Options(flags) => flags.apply_hidden(state, frame_id),
+        _ => Ok(()),
     }
 }
 
@@ -357,7 +370,7 @@ fn finalize_template_frame(
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
     if let RuntimeTemplateOverrides::Options(flags) = overrides {
-        flags.apply(state, frame_id)?;
+        flags.apply_forbidden(state, frame_id)?;
     }
     repair_template_frame_aliases(state, frame_id)?;
     resolve_runtime_template_named_anchors(state, frame_id)?;

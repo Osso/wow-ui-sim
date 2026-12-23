@@ -8,13 +8,21 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 
 - [x] Publish the constructor only with `retail-12-1-5`; keep earlier retail absent. `CreateFrameOptions` describes an argument, not a Lua global table.
 - [x] Require `frameType`; accept optional `name`, frame `parent`, ordered string-array `inherits`, and numeric `id`; return the created frame.
-- [x] Default `hidden` and `forbidden` to false and preserve explicit booleans. Reuse positional construction without changing its argument behavior.
+- [x] Read only `frameType`, `name`, `parent`, `inherits`, `id`, `forbidden` and `hidden` (the Retail parser has no other key, VERIFIED). `hidden` and `forbidden` default to false. Reuse positional construction without changing its argument behavior.
+
+### Visibility (clean-room item 77; Retail 12.1.5, PTR pending: INFERRED there)
+
+- [ ] VERIFIED on Retail: `hidden=false` and an omitted `hidden` are the same. They add no attribute and do not show the frame. A frame from a hidden template stays hidden, and it and its children get no OnShow until `Show()`.
+- [ ] VERIFIED on Retail: `hidden=true` applies after all inherited templates, as the `hidden="true"` of an own node.
+- [ ] INFERRED on Retail: over a shown template the children get OnLoad, OnShow and OnHide before the frame's OnLoad. The frame gets no OnShow and no OnHide.
+- Native Forever has the same creator path. VERIFIED: the call into the creator; INFERRED: the points above. The model does not publish the function there.
+- UNKNOWN: the effect of `forbidden`, and the point where `id` applies.
 
 ### Simulator assumptions — not native lifecycle evidence
 
 - [x] Nil/omitted parent leaves the frame unparented; valid names, parent substitution, IDs and intrinsic widget types reuse existing semantics.
 - [x] Apply inheritance entries in array order; later template mixins override earlier mixins.
-- [x] Apply options flags before template handlers. Options visibility overrides template hidden attributes before OnLoad, including explicit false.
+- [x] Apply `forbidden` before the template handlers.
 - [x] Run template OnLoad before initial OnShow. Hidden frames and frames under hidden parents do not receive an initial OnShow; later Show uses normal visibility dispatch.
 - [ ] `forbidden=true` sets the frame flag; false does not clear restrictions inherited from its parent or existing loading scope. This is flag state, not security enforcement.
 
@@ -38,19 +46,19 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 ## Implementation inventory
 
 - `src/lua_api/globals/create_frame/options.rs` — PTR argument decoding and validation.
-- `src/lua_api/globals/create_frame/mod.rs` — shared allocation adapter, options flag state and initial show dispatch.
-- `src/lua_api/globals/create_frame/template_chain.rs` — options-only flag reapplication before template OnLoad.
+- `src/lua_api/globals/create_frame/mod.rs` — shared allocation adapter, options flags and initial show dispatch.
+- `src/lua_api/globals/create_frame/template_chain.rs` — applies `hidden=true` after the template nodes, and `forbidden` again before the template OnLoad.
 
 ## Tests asserting this spec
 
-- `src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs` — constructor identity, ordered templates, flags/lifecycle, malformed inputs, and retail positional regression.
+- `src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs` — constructor identity, ordered templates, flags/lifecycle, `hidden` over shown and hidden templates, malformed inputs, and retail positional regression.
 - `tests/blizzard_static_popup_game_loads.rs::create_frame_onload_error_reports_and_preserves_partial_template` — PTR positional/options template OnLoad error reporting, partial state, parentKeys, visibility and `OnShow`.
 
 ## Known gaps (current cycle)
 
 - [ ] Native validation and nil-parent defaults require a real PTR probe; R24 covers only the StaticPopup OnLoad-error path.
 - [ ] Native error parity for `CreateFrameWithOptions` is inferred from the shared simulator lifecycle; R24 directly inspected ordinary `CreateFrame`, not this options entry point.
-- [ ] Reentrant creation/Show/Hide inside OnLoad and template child event ordering are not established by this slice.
+- [ ] Reentrant creation inside OnLoad is not established by this slice.
 
 ## Out of scope
 
