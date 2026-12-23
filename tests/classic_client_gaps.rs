@@ -64,3 +64,29 @@ fn voice_channels_are_found_by_community_stream_and_type() {
     )
     .unwrap();
 }
+
+/// `UnitPopupSharedButtonMixins.lua:3210-3281` and `UnitPopupButtons_Shared.lua:159`.
+#[test]
+fn unit_menu_reads_and_sets_the_loot_threshold() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_UnitPopup"],
+        &[],
+        |env, _| {
+            env.exec(
+                r#"
+                A_Admin.SetPartySize(1)
+                A_Admin.SetPartyMember(1, "Thrynn", 2, 60)
+                assert(UnitPopupLootThresholdButtonMixin:GetText() == ITEM_QUALITY2_DESC)
+                UnitPopupItemQuality4DescButtonMixin:OnClick()
+                assert(UnitPopupItemQuality4DescButtonMixin:IsChecked())
+                assert(UnitPopupLootThresholdButtonMixin:GetText() == ITEM_QUALITY4_DESC)
+
+                assert(UnitPopupOptOutLootDisableMixin:IsChecked())
+                UnitPopupOptOutLootEnableMixin:OnClick()
+                assert(UnitPopupOptOutLootEnableMixin:IsChecked())
+                "#,
+            )
+            .unwrap();
+        },
+    );
+}
