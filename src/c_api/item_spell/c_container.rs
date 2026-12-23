@@ -69,6 +69,9 @@ fn store_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<()> 
     let slot = crate::c_api::item_location::read_numeric_item_slot(state, location);
     let mut sim = borrow_state_mut(state)?;
     crate::c_api::item_upgrade_preview::select_item(&mut sim, slot);
+    drop(sim);
+    let storage = global_table(state, "__item_upgrade_state");
+    table_set_static(state, storage, "location", location);
     Ok(())
 }
 
