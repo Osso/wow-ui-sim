@@ -13,7 +13,8 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_edit_mode::{
-    CacheLoad, EditModeKey, EditModeProfile, EditModeValue, LayoutContext, default_account_settings,
+    CacheLoad, CacheText, EditModeKey, EditModeProfile, EditModeValue, ImportProblems,
+    LayoutContext, default_account_settings,
 };
 
 mod additions;
@@ -207,16 +208,16 @@ fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Host-side cache entry point (VERIFIED Q1: no native Lua `__LoadCache`).
-/// Returns true when declared layouts are missing.
+/// Returns why a file was not fully read.
 pub fn load_caches(
     state: &mut LuaState,
-    account_cache: Option<&str>,
-    character_cache: Option<&str>,
-) -> bool {
+    account_cache: CacheText<'_>,
+    character_cache: CacheText<'_>,
+) -> ImportProblems {
     let preset_count = preset_count_for(state);
     let default_settings = build_default_account_settings(state);
     let Ok(mut sim) = borrow_state_mut(state) else {
-        return false;
+        return ImportProblems::default();
     };
     let input = CacheLoad {
         account: account_cache,

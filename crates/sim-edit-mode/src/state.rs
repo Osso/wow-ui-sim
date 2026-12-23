@@ -4,7 +4,7 @@ use crate::EditModeProfile;
 use crate::account_settings::{
     merge_account_settings, replace_or_append_setting, sort_account_settings,
 };
-use crate::decode::{decode_account_cache, parse_character_slots};
+use crate::decode::{ParsedCache, decode_account_cache, parse_character_slots};
 use crate::spec_bytes::{
     LayoutRow, match_spec_bytes, match_spec_bytes_indexed, visible_storage_order,
 };
@@ -36,6 +36,9 @@ pub struct EditModeCacheState {
     /// Forever and PTR slots for the gamepad interface. They start unset: the
     /// PTR file has a second bank (item 66c), but its token order is UNKNOWN.
     gamepad_slots: [i32; 5],
+    /// False after an account file that was not fully read: a slot can then name a
+    /// layout that is not in `layouts`.
+    all_layouts_known: bool,
     preset_count: f64,
     /// Forever and PTR manager +0x72 byte, 0-based; the experience preset sets it to 1
     /// (item 55). Static startup is 0 and no host writer is modeled.
@@ -47,12 +50,22 @@ pub struct EditModeCacheState {
     reconcile_pending: bool,
 }
 
+/// The text of one file, `None` without a file, or why the host cannot read it.
+pub type CacheText<'a> = Result<Option<&'a str>, String>;
+
 /// Host inputs for one cache import.
 pub struct CacheLoad<'a> {
-    pub account: Option<&'a str>,
-    pub character: Option<&'a str>,
+    pub account: CacheText<'a>,
+    pub character: CacheText<'a>,
     pub preset_count: f64,
     pub default_settings: Vec<EditModeValue>,
+}
+
+/// Why a file was skipped or read in part; `None` for a complete or absent file.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct ImportProblems {
+    pub account: Option<String>,
+    pub character: Option<String>,
 }
 
 /// Host inputs that choose the selection slot and the visible rows.
@@ -93,6 +106,7 @@ impl EditModeCacheState {
             account_settings: None,
             character_slots: [UNSET_SLOT; 5],
             gamepad_slots: [UNSET_SLOT; 5],
+            all_layouts_known: true,
             preset_count: 0.0,
             preferred_layout: 0,
             reconcile_pending: true,
@@ -110,20 +124,31 @@ impl EditModeCacheState {
     }
 
     /// Account first (defaults seeded, cache overwrites), then the character
-    /// slots. Returns true when declared layouts are missing.
-    pub fn load(&mut self, input: CacheLoad<'_>) -> bool {
-        let account = decode_account_cache(input.account, self.profile);
+    /// slots.
+    pub fn load(&mut self, input: CacheLoad<'_>) -> ImportProblems {
+        let account = match input.account {
+            Ok(text) => decode_account_cache(text, self.profile),
+            Err(problem) => ParsedCache::without_layouts(Vec::new(), Some(problem)),
+        };
+        let (character_slots, character_problem) = match input.character {
+            Ok(text) => parse_character_slots(text),
+            Err(problem) => ([UNSET_SLOT; 5], Some(problem)),
+        };
+        self.all_layouts_known = account.problem.is_none();
         self.layouts = account.layouts;
         self.pre_save_rows.clear();
         self.account_settings = Some(merge_account_settings(
             account.settings,
             input.default_settings,
         ));
-        self.character_slots = parse_character_slots(input.character);
+        self.character_slots = character_slots;
         self.gamepad_slots = [UNSET_SLOT; 5];
         self.reset_retail_file_slots();
         self.preset_count = input.preset_count;
-        account.missing_layouts
+        ImportProblems {
+            account: account.problem,
+            character: character_problem,
+        }
     }
 
     /// INFERRED: an unknown setting is created.
@@ -343,7 +368,7 @@ impl EditModeCacheState {
 
     /// VERIFIED (Q3, 70688): two presets precede the saved layouts.
     fn reset_retail_file_slots(&mut self) {
-        if self.profile != EditModeProfile::Retail {
+        if self.profile != EditModeProfile::Retail || !self.all_layouts_known {
             return;
         }
         let end = 2 + self.layouts.len() as i32;

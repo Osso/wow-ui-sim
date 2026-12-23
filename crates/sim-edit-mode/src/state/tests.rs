@@ -599,10 +599,10 @@ fn account_settings_seed_once_and_stay_in_id_order() {
     assert_eq!(setting_pairs(&stored), expected);
 }
 
-fn load(cache: &mut EditModeCacheState, account: &str, character: &str) -> bool {
+fn load(cache: &mut EditModeCacheState, account: &str, character: &str) -> ImportProblems {
     cache.load(CacheLoad {
-        account: Some(account),
-        character: Some(character),
+        account: Ok(Some(account)),
+        character: Ok(Some(character)),
         preset_count: cache.profile.preset_count(),
         default_settings: crate::default_account_settings(&[0.0, 1.0, 2.0]),
     })
@@ -612,7 +612,7 @@ fn load(cache: &mut EditModeCacheState, account: &str, character: &str) -> bool 
 fn load_replaces_rows_and_merges_cached_settings_over_defaults() {
     for profile in PROFILES {
         let mut cache = saved(profile, &[("old", ACCOUNT)]);
-        assert!(!load(&mut cache, "2 2 9 8 2 A 0", "1"));
+        assert_eq!(load(&mut cache, "2 2 9 8 2 A 0", "1").account, None);
         let settings = cache.account_settings(Vec::new());
         assert_eq!(
             setting_pairs(&settings),
@@ -623,12 +623,12 @@ fn load_replaces_rows_and_merges_cached_settings_over_defaults() {
             ["A"]
         );
         assert_eq!(active(&cache, 0), 2.0);
-        assert!(load(&mut cache, "2 0 2 B 0 3 New 1", "1"));
+        assert!(load(&mut cache, "2 0 2 B 0 3 New 1", "1").account.is_some());
         assert_eq!(
             names(&layout_rows(&cache.published_layouts(context(0)))),
             ["B"]
         );
-        assert!(!load(&mut cache, "3 1 9 2 B 0", "1"));
+        assert!(load(&mut cache, "9 1 9 2 B 0", "1").account.is_some());
         assert!(cache.layouts.is_empty());
     }
 }
@@ -645,6 +645,44 @@ fn only_retail_load_resets_character_slots_without_a_file_row() {
         };
         assert_eq!(cache.character_slots, expected, "{profile:?}");
     }
+}
+
+#[test]
+fn load_reports_each_file_that_was_not_read_as_written() {
+    for profile in PROFILES {
+        let mut cache = EditModeCacheState::new(profile);
+        let complete = "-1 0 1 0 -1\0";
+        for empty in ["", "\0", " \n"] {
+            assert_eq!(load(&mut cache, empty, empty), ImportProblems::default());
+        }
+        assert_eq!(
+            load(&mut cache, "2 0 2 A 0\0", complete),
+            ImportProblems::default()
+        );
+        for damaged in ["9 0", "x", "2", "2 3 1", "2 0 3 New 1"] {
+            let problems = load(&mut cache, damaged, complete);
+            assert!(problems.account.is_some(), "{profile:?} {damaged}");
+            assert_eq!(problems.character, None, "{profile:?} {damaged}");
+        }
+        for damaged in ["0 0 0 0", "0 x 0 0 0", "9 0 0 0 0 0 0 0"] {
+            let problems = load(&mut cache, "2 0 2 A 0\0", damaged);
+            assert_eq!(problems.account, None, "{profile:?} {damaged}");
+            assert!(problems.character.is_some(), "{profile:?} {damaged}");
+        }
+    }
+}
+
+/// The character file is intact, so its slots stay for a later complete import.
+#[test]
+fn a_damaged_account_file_does_not_reset_the_retail_slots() {
+    let mut cache = EditModeCacheState::new(EditModeProfile::Retail);
+    load(&mut cache, "9 0", "2 3 0 1 -1");
+    cache.apply_copies(None, None);
+    assert_eq!(cache.character_slots, [2, 3, 0, 1, UNSET_SLOT]);
+    assert_eq!(active(&cache, 0), 1.0, "no layout for the slot");
+    let account = EditModeCacheState::new(EditModeProfile::Retail).account_copy();
+    cache.apply_copies(Some(account), None);
+    assert_eq!(cache.character_slots, [0, 0, 0, 1, UNSET_SLOT]);
 }
 
 #[test]

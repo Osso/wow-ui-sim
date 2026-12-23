@@ -37,6 +37,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
 use crate::edit_mode_store::{EditModeCopyPaths, EditModeStorage};
+use sim_edit_mode::{CacheText, ImportProblems};
 
 use saved_variables_parse::parse_saved_variables_file_with_cache;
 use saved_variables_serialize::serialize_assignment;
@@ -368,41 +369,43 @@ impl SavedVariablesManager {
 
     /// Load the EditMode layout caches host-side (no native Lua loader;
     /// see `c_edit_mode_cache::load_caches`), then apply the simulator copies.
-    /// Returns whether a WTF import source exists. A failed import still
-    /// applies the copies.
+    /// Returns whether a WTF file was imported and none had a problem. A problem
+    /// is reported and stops only the saving of its part.
     pub fn load_edit_mode_cache(&self, state: &mut LuaState) -> crate::Result<bool> {
         if self.wtf_config.is_none() && self.edit_mode_storage == EditModeStorage::Off {
             return Ok(false);
         }
         // A new world entry in the same process ends the previous session.
         borrow_state_mut(state)?.save_edit_mode_changes();
-        let import = self.read_edit_mode_import();
-        let (account_cache, character_cache) = match &import {
-            Ok((account, character)) => (account.as_deref(), character.as_deref()),
-            Err(_) => (None, None),
-        };
+        let account = self.read_wtf_file(WtfConfig::edit_mode_account_cache_file);
+        let character = self.read_wtf_file(WtfConfig::edit_mode_character_cache_file);
+        let imported = matches!(account, Ok(Some(_))) || matches!(character, Ok(Some(_)));
         // VERIFIED (Q3/EM2): initialize the preset count even when both
         // files are absent, so SetActiveLayout(4) works without caches.
-        let truncated =
-            crate::c_api::c_edit_mode_cache::load_caches(state, account_cache, character_cache);
-        if truncated {
-            crate::logging::eprintln_elapsed(
-                "Warning: EditMode account cache declares layout rows that are missing",
-            );
-        }
-        borrow_state_mut(state)?
-            .open_edit_mode_store(self.edit_mode_storage, self.edit_mode_copy_paths());
-        import.map(|_| self.wtf_config.is_some())
+        let problems = crate::c_api::c_edit_mode_cache::load_caches(
+            state,
+            cache_text(&account),
+            cache_text(&character),
+        );
+        let complete = problems == ImportProblems::default();
+        borrow_state_mut(state)?.open_edit_mode_store(
+            self.edit_mode_storage,
+            self.edit_mode_copy_paths(),
+            problems,
+        );
+        Ok(imported && complete)
     }
 
-    fn read_edit_mode_import(&self) -> crate::Result<(Option<String>, Option<String>)> {
+    /// The text of one WTF file, `None` without it, or the read error.
+    fn read_wtf_file(&self, path: fn(&WtfConfig) -> PathBuf) -> Result<Option<String>, String> {
         let Some(config) = &self.wtf_config else {
-            return Ok((None, None));
+            return Ok(None);
         };
-        Ok((
-            read_optional_file(&config.edit_mode_account_cache_file())?,
-            read_optional_file(&config.edit_mode_character_cache_file())?,
-        ))
+        match fs::read_to_string(path(config)) {
+            Ok(text) => Ok(Some(text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
     }
 
     fn edit_mode_copy_paths(&self) -> EditModeCopyPaths {
@@ -950,12 +953,11 @@ fn verify_missing_file(path: &Path) -> crate::Result<()> {
     )))
 }
 
-fn read_optional_file(path: &Path) -> crate::Result<Option<String>> {
-    if !path.exists() {
-        return Ok(None);
+fn cache_text(file: &Result<Option<String>, String>) -> CacheText<'_> {
+    match file {
+        Ok(text) => Ok(text.as_deref()),
+        Err(error) => Err(error.clone()),
     }
-    let content = fs::read_to_string(path).map_err(|e| crate::Error::Other(e.to_string()))?;
-    Ok(Some(content))
 }
 
 fn get_global(state: &mut LuaState, name: &str) -> Val {

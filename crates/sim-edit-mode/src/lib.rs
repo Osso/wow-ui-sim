@@ -14,7 +14,8 @@ mod work;
 
 pub use account_settings::default_account_settings;
 pub use state::{
-    CacheLoad, EditModeAccountCopy, EditModeCacheState, EditModeCharacterCopy, LayoutContext,
+    CacheLoad, CacheText, EditModeAccountCopy, EditModeCacheState, EditModeCharacterCopy,
+    ImportProblems, LayoutContext,
 };
 pub use value::{EditModeKey, EditModeValue};
 

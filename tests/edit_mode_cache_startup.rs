@@ -217,7 +217,7 @@ fn assert_truncated_startup_warns(keep: usize, header: &[&str]) {
         "startup failed for keep {keep}: {stderr}"
     );
     assert!(
-        stderr.contains("EditMode account cache declares layout rows that are missing"),
+        stderr.contains("edit-mode-cache-account.txt was not fully read"),
         "missing default warning for keep {keep}: {stderr}"
     );
 }

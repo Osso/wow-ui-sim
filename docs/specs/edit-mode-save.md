@@ -24,6 +24,12 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
   that the account copy does not name keeps its imported value.
 - [ ] An unreadable copy is reported and never overwritten. Its part starts from the import, and
   changes to it are not saved until the user moves or deletes the file.
+- [ ] A WTF file that was skipped or read in part (read error, unsupported format version, missing or
+  damaged values) gives one warning with the reason. Without a readable copy of that part, the
+  session writes none: such a copy would hide the WTF data at every later start. A change to that part,
+  also a changed setting, works in the session but is not saved. The warning says so, and each save
+  point that has such a change says it again. The other part is saved as usual.
+- [ ] The log line for an imported WTF file is written only when each existing file was fully read.
 
 ### Save
 
@@ -56,6 +62,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 
 ## Known limits
 
+- When the account file has a problem, a new layout is not saved, but its selection is a slot of the
+  character part and is saved. A later start can then select a different layout or the default.
 - INFERRED native limit too: deleting an account layout shifts the slots of the current character
   only. The file of another character can then select a different layout.
 - Changes after the last save point are lost when the process is killed.

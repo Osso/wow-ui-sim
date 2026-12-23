@@ -82,8 +82,8 @@ fn load_captured_layout(env: &WowLuaEnv) {
         .with_state(|state| {
             wow_ui_sim::c_api::c_edit_mode_cache::load_caches(
                 state,
-                Some(account.as_str()),
-                Some(character.as_str()),
+                Ok(Some(account.as_str())),
+                Ok(Some(character.as_str())),
             );
             Ok::<bool, wow_ui_sim::Error>(true)
         })

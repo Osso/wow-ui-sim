@@ -186,6 +186,66 @@ fn an_unreadable_copy_is_kept_and_does_not_stop_the_exit() {
     assert!(character.is_file(), "the other part is saved");
 }
 
+/// Changes one setting and one selection, which belong to different files.
+fn change_both_parts(session: &Session, layout: i32) {
+    session.run(&format!(
+        "C_EditMode.SetAccountSetting(GRID_SPACING, 40) C_EditMode.SetActiveLayout({layout})"
+    ));
+}
+
+#[test]
+fn a_part_with_a_failed_import_is_not_saved() {
+    let intact = ("2 0 2 A 0 2 B 0\0", "0 0 0 0 0\0");
+    for (account, character) in [("9 0\0", intact.1), (intact.0, "0 0\0")] {
+        let root = tempfile::tempdir().unwrap();
+        write_wtf(root.path(), account, character);
+        let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+        change_both_parts(&session, 2);
+        session.close();
+        let (account_copy, character_copy) = copies(root.path());
+        assert_eq!(account_copy.exists(), account == intact.0, "{account}");
+        assert_eq!(
+            character_copy.exists(),
+            character == intact.1,
+            "{character}"
+        );
+
+        write_wtf(root.path(), intact.0, intact.1);
+        let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+        assert!(session.layouts().starts_with("A,B:"), "no copy hides them");
+    }
+}
+
+#[test]
+fn a_read_error_keeps_the_other_file() {
+    let root = tempfile::tempdir().unwrap();
+    write_wtf(root.path(), "", "1 1 1 1 1\0");
+    let account = wtf_config(root.path()).edit_mode_account_cache_file();
+    std::fs::remove_file(&account).unwrap();
+    std::fs::create_dir(&account).unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run("assert(C_EditMode.GetLayouts().activeLayout == 2)");
+    change_both_parts(&session, 1);
+    session.close();
+    let (account_copy, character_copy) = copies(root.path());
+    assert!(!account_copy.exists());
+    assert!(character_copy.is_file());
+}
+
+#[test]
+fn a_readable_copy_is_saved_again_after_a_failed_import() {
+    let root = tempfile::tempdir().unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run("SaveNamed('A')");
+    session.close();
+    write_wtf(root.path(), "9 0\0", "0 0\0");
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run("SaveNamed('A', 'B')");
+    session.close();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert!(session.layouts().starts_with("A,B:"));
+}
+
 #[test]
 fn only_a_writing_session_saves_and_only_enabled_storage_reads() {
     let root = tempfile::tempdir().unwrap();

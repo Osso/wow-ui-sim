@@ -51,6 +51,7 @@ impl EditModeCacheState {
     ) {
         if let Some(account) = account {
             self.replace_rows_of_kind(false, account.layouts);
+            self.all_layouts_known = true;
             let imported = self.account_settings.take().unwrap_or_default();
             self.account_settings = Some(merge_account_settings(account.settings, imported));
         }

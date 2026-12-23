@@ -5,7 +5,9 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Serialize, de::DeserializeOwned};
-use sim_edit_mode::{EditModeAccountCopy, EditModeCacheState, EditModeCharacterCopy};
+use sim_edit_mode::{
+    EditModeAccountCopy, EditModeCacheState, EditModeCharacterCopy, ImportProblems,
+};
 
 use crate::lua_api::SimState;
 
@@ -29,8 +31,9 @@ pub(crate) struct EditModeCopyPaths {
 struct StoredPart<T> {
     path: PathBuf,
     saved: T,
-    /// An unreadable file belongs to the user and is not overwritten.
-    readable: bool,
+    /// Why this session must not write the file: an unreadable copy belongs to the
+    /// user, and a copy of a failed import would hide the WTF data at later starts.
+    blocked: Option<String>,
 }
 
 #[derive(Debug)]
@@ -41,24 +44,32 @@ pub(crate) struct EditModeStore {
 }
 
 impl SimState {
-    /// Apply the copies over the imported state. Only `ReadWrite` saves later.
+    /// Apply the copies over the imported state. Only `ReadWrite` saves later. A
+    /// part with an import problem and no copy is not saved.
     pub(crate) fn open_edit_mode_store(
         &mut self,
         storage: EditModeStorage,
         paths: EditModeCopyPaths,
+        problems: ImportProblems,
     ) {
         self.edit_mode_store = None;
+        let (account, account_block) =
+            open_part(storage, &paths.account, "account", problems.account);
+        let (character, character_block) =
+            open_part(storage, &paths.character, "character", problems.character);
         if storage == EditModeStorage::Off {
             return;
         }
-        let (account, account_ok) = read_or_report(&paths.account);
-        let (character, character_ok) = read_or_report(&paths.character);
         let cache = &mut self.edit_mode_cache;
         cache.apply_copies(account, character);
         if storage == EditModeStorage::ReadWrite {
             self.edit_mode_store = Some(EditModeStore {
-                account: StoredPart::new(paths.account, cache.account_copy(), account_ok),
-                character: StoredPart::new(paths.character, cache.character_copy(), character_ok),
+                account: StoredPart::new(paths.account, cache.account_copy(), account_block),
+                character: StoredPart::new(
+                    paths.character,
+                    cache.character_copy(),
+                    character_block,
+                ),
                 startup_settled: false,
             });
         }
@@ -92,11 +103,11 @@ impl EditModeStore {
 }
 
 impl<T: PartialEq + Serialize + DeserializeOwned> StoredPart<T> {
-    fn new(path: PathBuf, saved: T, readable: bool) -> Self {
+    fn new(path: PathBuf, saved: T, blocked: Option<String>) -> Self {
         Self {
             path,
             saved,
-            readable,
+            blocked,
         }
     }
 
@@ -104,10 +115,9 @@ impl<T: PartialEq + Serialize + DeserializeOwned> StoredPart<T> {
         if current == self.saved {
             return;
         }
-        let result = if self.readable {
-            write_copy(&self.path, &current)
-        } else {
-            Err("the existing file is unreadable and was kept".to_owned())
+        let result = match &self.blocked {
+            None => write_copy(&self.path, &current),
+            Some(reason) => Err(reason.clone()),
         };
         match result {
             Ok(()) => self.saved = current,
@@ -126,16 +136,44 @@ fn write_copy<T: Serialize + DeserializeOwned>(path: &Path, copy: &T) -> Result<
     crate::fs_atomic::write_atomic(path, &bytes).map_err(|error| error.to_string())
 }
 
-/// The copy, and whether the path may be written later.
-fn read_or_report<T: DeserializeOwned>(path: &Path) -> (Option<T>, bool) {
+/// The copy of one part, and why the part must not be saved.
+fn open_part<T: DeserializeOwned>(
+    storage: EditModeStorage,
+    path: &Path,
+    part: &str,
+    problem: Option<String>,
+) -> (Option<T>, Option<String>) {
+    let (copy, block) = match storage {
+        EditModeStorage::Off => (None, None),
+        _ => read_or_report(path),
+    };
+    let Some(problem) = problem else {
+        return (copy, block);
+    };
+    let consequence = match (&copy, storage) {
+        (Some(_), _) => "; the simulator copy is used",
+        (None, EditModeStorage::ReadWrite) => {
+            "; Edit Mode changes to this part are not saved in this session"
+        }
+        (None, _) => "",
+    };
+    let problem = format!("the WTF file edit-mode-cache-{part}.txt was not fully read: {problem}");
+    crate::logging::eprintln_elapsed(&format!("Warning: {problem}{consequence}"));
+    let block = block.or_else(|| copy.is_none().then_some(problem));
+    (copy, block)
+}
+
+/// The copy, and why the path must not be written later.
+fn read_or_report<T: DeserializeOwned>(path: &Path) -> (Option<T>, Option<String>) {
     match read_copy(path) {
-        Ok(copy) => (copy, true),
+        Ok(copy) => (copy, None),
         Err(error) => {
             crate::logging::eprintln_elapsed(&format!(
                 "Edit Mode copy {} is unreadable and stays unchanged: {error}",
                 path.display()
             ));
-            (None, false)
+            let reason = "the existing file is unreadable and was kept";
+            (None, Some(reason.to_owned()))
         }
     }
 }

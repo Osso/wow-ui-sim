@@ -27,7 +27,7 @@ fn truncated_stream_recovery_attempts_stay_linear() {
         let text = format!("2 0 {rows} 3 New 1\0");
         reset_parse_attempts();
         let parsed = decode_account_cache(Some(&text), profile);
-        assert!(parsed.missing_layouts);
+        assert!(parsed.problem.is_some());
         assert_eq!(parsed.layouts.len(), 20);
         assert_eq!(parse_attempt_count(), 21);
     }
@@ -42,14 +42,14 @@ fn complete_stream_preferred_without_false_truncation() {
             "2 0 4 1 0 1 8 0 1 6 6 UIParent 35 145 -1 ##\0"
         };
         let parsed = decode_account_cache(Some(complete), profile);
-        assert!(!parsed.missing_layouts, "complete stream is not truncated");
+        assert!(parsed.problem.is_none(), "complete stream is not truncated");
         assert_eq!(parsed.layouts.len(), 1);
         assert_eq!(
             parsed.layouts[0].value.layout_type(),
             Some(ACCOUNT_LAYOUT_TYPE)
         );
         let truncated = decode_account_cache(Some("2 0 4 1 A 0 3 New 1\0"), profile);
-        assert!(truncated.missing_layouts, "damaged stream still warns");
+        assert!(truncated.problem.is_some(), "damaged stream still warns");
     }
 }
 
@@ -109,7 +109,7 @@ fn required_system_stream(profile: EditModeProfile) -> String {
 fn assert_positive_system_control(profile: EditModeProfile) {
     reset_system_reads();
     let parsed = decode_account_cache(Some(&required_system_stream(profile)), profile);
-    assert!(!parsed.missing_layouts);
+    assert!(parsed.problem.is_none());
     assert_eq!(parsed.layouts.len(), 1);
     assert_eq!(layout_name(&parsed.layouts[0]), "A");
     let systems = layout_systems(&parsed.layouts[0]);
@@ -167,7 +167,7 @@ fn parse_with_setting_work(stream: &str, profile: EditModeProfile) -> (usize, Pa
 }
 
 fn reviewer_merged_settings(parsed: &ParsedCache, n: usize) {
-    assert!(!parsed.missing_layouts);
+    assert!(parsed.problem.is_none());
     assert_eq!(parsed.layouts.len(), 1);
     assert_eq!(layout_name(&parsed.layouts[0]), "7");
     let systems = layout_systems(&parsed.layouts[0]);
@@ -181,7 +181,7 @@ fn reviewer_merged_settings(parsed: &ParsedCache, n: usize) {
 }
 
 fn adversarial_merged_settings(parsed: &ParsedCache, n: usize) {
-    assert!(!parsed.missing_layouts);
+    assert!(parsed.problem.is_none());
     assert_eq!(parsed.layouts.len(), 1);
     assert_eq!(layout_name(&parsed.layouts[0]), "7");
     let systems = layout_systems(&parsed.layouts[0]);
@@ -267,13 +267,13 @@ fn assert_retail_ambiguous_zero_system_reads(
         0,
         "zero-system winner constructs no systems"
     );
-    assert!(!parsed.missing_layouts);
+    assert!(parsed.problem.is_none());
     assert_eq!(parsed.layouts.len(), 4 * blocks);
     assert_eq!(layout_name(&parsed.layouts[0]), "99");
     assert_eq!(layout_name(&parsed.layouts[2]), "X");
     reset_system_reads();
     let truncated = decode_account_cache(Some(&format!("{text} 3 New 1\0")), profile);
-    assert!(truncated.missing_layouts);
+    assert!(truncated.problem.is_some());
     assert_eq!(truncated.layouts.len(), 4 * blocks);
     assert_eq!(
         system_read_count(),
@@ -290,7 +290,7 @@ fn assert_forever_zero_system_stream() {
         0,
         "zero-system Forever winner constructs no systems"
     );
-    assert!(!zero.missing_layouts);
+    assert!(zero.problem.is_none());
     assert_eq!(parsed_layout_names(&zero), ["A"]);
     assert!(
         zero.layouts
@@ -323,7 +323,7 @@ fn complete_short_stream_preferred_over_incomplete_optional_rows() {
     let input = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0";
     let parsed = decode_account_cache(Some(input), profile);
     assert!(
-        !parsed.missing_layouts,
+        parsed.problem.is_none(),
         "complete short stream is not truncated"
     );
     let expected: Vec<_> = ["7", "1", "B"].into_iter().map(str::to_owned).collect();
@@ -336,14 +336,18 @@ fn complete_short_stream_preferred_over_incomplete_optional_rows() {
     );
     let varied = "2 0 4 9 0 0 2 0 0 C 1 5 2 0 8 WorldFrame 12.5 -3 #$\0";
     let parsed_varied = decode_account_cache(Some(varied), profile);
-    assert!(!parsed_varied.missing_layouts);
+    assert!(parsed_varied.problem.is_none());
     let varied_names: Vec<_> = ["9", "2", "C"].into_iter().map(str::to_owned).collect();
     assert_eq!(parsed_layout_names(&parsed_varied), varied_names);
     let varied_systems = layout_systems(&parsed_varied.layouts[2]);
     assert_eq!(number_field(&varied_systems[0], "system"), Some(5.0));
     assert_eq!(number_field(&varied_systems[0], "systemIndex"), Some(3.0));
     let damaged = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145\0";
-    assert!(decode_account_cache(Some(damaged), profile).missing_layouts);
+    assert!(
+        decode_account_cache(Some(damaged), profile)
+            .problem
+            .is_some()
+    );
 }
 
 #[test]
@@ -358,7 +362,7 @@ fn reviewer_ambiguous_blocks_system_reads_stay_linear() {
             0,
             "zero-system winner constructs no systems"
         );
-        assert!(!parsed.missing_layouts);
+        assert!(parsed.problem.is_none());
         assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
         let names: Vec<_> = parsed_layout_names(&parsed);
         let names: Vec<_> = names.iter().map(String::as_str).collect();
@@ -386,7 +390,7 @@ fn adversarial_ambiguous_blocks_system_reads_stay_linear() {
             0,
             "zero-system winner constructs no systems"
         );
-        assert!(!parsed.missing_layouts);
+        assert!(parsed.problem.is_none());
         assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
         let names: Vec<_> = parsed_layout_names(&parsed);
         let names: Vec<_> = names.iter().map(String::as_str).collect();
@@ -404,27 +408,30 @@ fn adversarial_ambiguous_blocks_system_reads_stay_linear() {
 
 #[test]
 fn character_slots_stop_at_nul_and_stay_unset_when_missing() {
-    for (text, expected) in [
-        (None, [-1; 5]),
-        (Some(""), [-1; 5]),
-        (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1]),
-        (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1]),
-        (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5]),
+    for (text, expected, complete) in [
+        (None, [-1; 5], true),
+        (Some(""), [-1; 5], true),
+        (Some("1 2 3 4 -1\0 5"), [1, 2, 3, 4, -1], true),
+        (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1], false),
+        (Some("1 2 x 4 5"), [1, 2, 0, 4, 5], false),
+        (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1], false),
+        (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5], false),
     ] {
-        assert_eq!(parse_character_slots(text), expected, "{text:?}");
+        let (slots, problem) = parse_character_slots(text);
+        assert_eq!((slots, problem.is_none()), (expected, complete), "{text:?}");
     }
 }
 
 #[test]
 fn account_header_errors_apply_only_the_settings_read_before_them() {
     for profile in PROFILES {
-        for (text, settings, missing) in [
+        for (text, settings, damaged) in [
             ("", vec![], false),
-            ("-1 1 9", vec![], false),
-            ("1.5 1 9", vec![], false),
-            ("3 1 9", vec![], false),
-            ("2", vec![], false),
-            ("2 -1", vec![], false),
+            ("-1 1 9", vec![], true),
+            ("1.5 1 9", vec![], true),
+            ("3 1 9", vec![], true),
+            ("2", vec![], true),
+            ("2 -1", vec![], true),
             ("2 3 9 8", vec![(0.0, 9.0), (1.0, 8.0)], true),
             ("2 3 9 x 8", vec![(0.0, 9.0)], true),
             ("2 1 9", vec![(0.0, 9.0)], false),
@@ -435,7 +442,7 @@ fn account_header_errors_apply_only_the_settings_read_before_them() {
                 .map(|(setting, value)| setting_record(setting, value))
                 .collect();
             assert_eq!(parsed.settings, expected, "{text}");
-            assert_eq!(parsed.missing_layouts, missing, "{text}");
+            assert_eq!(parsed.problem.is_some(), damaged, "{text}");
             assert!(parsed.layouts.is_empty(), "{text}");
         }
     }
@@ -450,11 +457,11 @@ fn legacy_names_use_a_byte_count_of_one_to_fifty() {
             let parsed = decode_account_cache(Some(&text), profile);
             let expected: &[&str] = if valid { &[name] } else { &[] };
             assert_eq!(parsed_layout_names(&parsed), expected);
-            assert_eq!(parsed.missing_layouts, !valid);
+            assert_eq!(parsed.problem.is_some(), !valid);
         }
         let too_long = format!("1 0 51 {} 5 0", "n".repeat(51));
         let parsed = decode_account_cache(Some(&too_long), profile);
-        assert!(parsed.layouts.is_empty() && parsed.missing_layouts);
+        assert!(parsed.layouts.is_empty() && parsed.problem.is_some());
     }
 }
 
@@ -471,7 +478,7 @@ fn forever_header_keeps_only_a_low_spec_byte_and_rejects_types_above_five() {
         assert_eq!(rows, [("A", byte)], "{header}");
     }
     let rejected = decode_account_cache(Some("2 0 6 A 0"), EditModeProfile::WowForever);
-    assert!(rejected.layouts.is_empty() && rejected.missing_layouts);
+    assert!(rejected.layouts.is_empty() && rejected.problem.is_some());
     let retail = decode_account_cache(Some("2 0 6 A 0"), EditModeProfile::Retail);
     assert_eq!(parsed_layout_names(&retail), ["A"]);
 }

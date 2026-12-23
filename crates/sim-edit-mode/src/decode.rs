@@ -39,28 +39,50 @@ impl Grammar {
 
 /// Exactly five 0-based integer slots, no count token (VERIFIED Q3). Stops at
 /// the NUL terminator; a missing slot stays unset (-1, VERIFIED item 55) and a
-/// non-integer slot reads 0.
-pub(crate) fn parse_character_slots(text: Option<&str>) -> [i32; 5] {
+/// non-integer slot reads 0. The text names what was not read as written.
+pub(crate) fn parse_character_slots(text: Option<&str>) -> ([i32; 5], Option<String>) {
     let mut slots = [-1; 5];
-    let Some(text) = text else { return slots };
-    let text = text.split('\0').next().unwrap_or_default();
-    for (slot, token) in slots.iter_mut().zip(text.split_whitespace()) {
+    let text = file_content(text);
+    let tokens: Vec<&str> = text.split_whitespace().collect();
+    for (slot, token) in slots.iter_mut().zip(&tokens) {
         *slot = token.parse().unwrap_or(0);
     }
-    slots
+    let problem = if tokens.is_empty() {
+        None
+    } else if tokens.len() != slots.len() {
+        Some(format!("{} values instead of 5 layout slots", tokens.len()))
+    } else if tokens.iter().any(|token| token.parse::<i32>().is_err()) {
+        Some("a layout slot is not a number".to_owned())
+    } else {
+        None
+    };
+    (slots, problem)
+}
+
+/// The content before the NUL terminator, empty without a file.
+fn file_content(text: Option<&str>) -> &str {
+    text.and_then(|text| text.split('\0').next())
+        .unwrap_or_default()
 }
 
 pub(crate) struct ParsedCache {
     pub(crate) layouts: Vec<LayoutRow>,
     pub(crate) settings: Vec<EditModeValue>,
-    pub(crate) missing_layouts: bool,
+    /// Why the file was skipped or read in part.
+    pub(crate) problem: Option<String>,
 }
 
-fn empty_cache() -> ParsedCache {
-    ParsedCache {
-        layouts: Vec::new(),
-        settings: Vec::new(),
-        missing_layouts: false,
+impl ParsedCache {
+    pub(crate) fn without_layouts(settings: Vec<EditModeValue>, problem: Option<String>) -> Self {
+        Self {
+            layouts: Vec::new(),
+            settings,
+            problem,
+        }
+    }
+
+    fn skipped(problem: &str) -> Self {
+        Self::without_layouts(Vec::new(), Some(problem.to_owned()))
     }
 }
 
@@ -68,37 +90,30 @@ fn empty_cache() -> ParsedCache {
 /// `3 ...` prefix applies nothing (VERIFIED Q2). Layouts run until the
 /// NUL terminator, never past it (VERIFIED Q2).
 pub(crate) fn decode_account_cache(text: Option<&str>, profile: EditModeProfile) -> ParsedCache {
-    let Some(text) = text else {
-        return empty_cache();
-    };
-    let text = text.split('\0').next().unwrap_or_default();
+    let text = file_content(text);
+    if text.trim().is_empty() {
+        return ParsedCache::without_layouts(Vec::new(), None);
+    }
     let mut reader = CacheReader::new(text);
     let Some(version) = reader.read_version() else {
-        return empty_cache();
+        return ParsedCache::skipped("no format version");
     };
     if version > 2.0 {
-        return empty_cache();
+        return ParsedCache::skipped(&format!("format version {version} is not supported"));
     }
     let Some(count) = reader.read_count() else {
-        return empty_cache();
+        return ParsedCache::skipped("no account setting count");
     };
     let (settings, complete) = read_cached_account_settings(&mut reader, count);
     if !complete {
-        return incomplete_cache(settings);
+        let problem = Some("account settings are missing".to_owned());
+        return ParsedCache::without_layouts(settings, problem);
     }
     let (layouts, truncated) = read_all_layouts(&mut reader, Grammar::new(version, profile));
     ParsedCache {
-        missing_layouts: truncated,
+        problem: truncated.then(|| "layouts are missing or damaged".to_owned()),
         layouts,
         settings,
-    }
-}
-
-fn incomplete_cache(settings: Vec<EditModeValue>) -> ParsedCache {
-    ParsedCache {
-        layouts: Vec::new(),
-        settings,
-        missing_layouts: true,
     }
 }
 
