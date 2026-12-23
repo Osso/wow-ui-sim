@@ -58,7 +58,7 @@ pub(super) fn chain_hooked_script(
     );
 }
 
-/// VERIFIED (F2/F5): each level calls the previous handler unprotected then
+/// VERIFIED (F5; request 80, Q2): each level calls the previous handler unprotected then
 /// its own hook protected. The forbidden-aspect gate applies per component.
 fn build_hooked_script(
     state: &mut LuaState,

@@ -1052,7 +1052,8 @@ pub(crate) fn current_rust_args(state: &LuaState) -> Vec<Val> {
 const CHAINED_SCRIPT_HANDLER_NAME: &str = "ChainedScriptHandler";
 
 /// VERIFIED (C3b/F4): XML inherit chains call each part directly in one
-/// untagged function under dispatch taint; the first error propagates.
+/// untagged function; the first error propagates. Dispatch runs it under the
+/// stored source of its entry, a direct call under the source of the caller.
 /// The third upvalue records addon eligibility without stamping execution taint.
 pub(crate) fn build_chained_script_handler(state: &mut LuaState, first: Val, second: Val) -> Val {
     let addon_installed = crate::lua_api::taint::current_stack_taint(state).is_some();

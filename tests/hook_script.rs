@@ -810,7 +810,7 @@ fn create_hook_xml_chain_frames(env: &WowLuaEnv) {
 }
 
 #[test]
-fn xml_inherit_chain_stops_on_first_error_and_runs_under_dispatch_taint() {
+fn xml_inherit_chain_stops_on_first_error_and_takes_a_direct_callers_taint() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(HOOK_XML_SETUP_LUA).unwrap();
     create_hook_xml_chain_frames(&env);
