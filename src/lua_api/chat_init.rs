@@ -159,14 +159,6 @@ const SHOW_CHAT_FRAME_LUA: &str = r#"
             FloatingChatFrameMixin.OnLoad(ChatFrame1)
         end
         ChatFrame1.oldAlpha = ChatFrame1.oldAlpha or DEFAULT_CHATFRAME_ALPHA or 0.3
-        if ChatFrame1.ResizeButton then
-            ChatFrame1.ResizeButton:ClearAllPoints()
-            ChatFrame1.ResizeButton:SetPoint("BOTTOMRIGHT", ChatFrame1, "BOTTOMRIGHT", 0, 0)
-        end
-        if ChatFrame1.ScrollToBottomButton and ChatFrame1.ResizeButton then
-            ChatFrame1.ScrollToBottomButton:ClearAllPoints()
-            ChatFrame1.ScrollToBottomButton:SetPoint("BOTTOMRIGHT", ChatFrame1.ResizeButton, "TOPRIGHT", -2, -2)
-        end
         if ChatFrame1.ScrollBar and ChatFrame1.ScrollToBottomButton then
             ChatFrame1.ScrollBar:ClearAllPoints()
             ChatFrame1.ScrollBar:SetPoint("TOPLEFT", ChatFrame1, "TOPRIGHT", 0, 0)

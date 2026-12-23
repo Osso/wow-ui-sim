@@ -4871,3 +4871,7 @@ Updated [widget target state](systems/widget-system.md#vertexcolor-animation-tar
 ## 2026-12-21 — VertexColor item 49
 
 Updated [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) to link the [verified completion contract](../specs/vertex-color-animation.md#native-completion-addresses-item-49).
+
+## [2026-12-23] fix | Chat button anchors come from the client XML
+
+Updated [ChatFrame Scrollbar Anchor Reapply](investigations/chatframe-scrollbar-anchor-reapply.md#chat-buttons-anchor--2026-12-23): the simulator no longer anchors `ResizeButton` and `ScrollToBottomButton`.
