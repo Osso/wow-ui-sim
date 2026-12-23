@@ -27,7 +27,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let spectating_profile = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let spectating_profile = ACTIVE.shares_retail_12_api();
     if !mouse_disabled_profile && !spectating_profile {
         return Ok(());
     }
@@ -44,7 +44,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder
             .set_function("SetSpectating", set_spectating)?
             .set_function("SetCommentatorMatch", match_readings::supply)
