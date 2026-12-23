@@ -225,7 +225,7 @@ The simulator uses **rilua** — a pure-Rust Lua 5.1 VM that bakes Elune-style t
 
 - **Rust** (`src/lua_api/globals/security.rs`): `securecallmethod`, `issecurevariable` overrides; permissive stubs for `issecretvalue`, `canaccessvalue`, `canaccessallvalues`, `canaccesstable`; SecureHandler / state-driver stubs.
 - **Rust** (`src/lua_api/env_init/mod.rs`): `forceinsecure` registration.
-- **Lua bootstrap** (`runtime_surface_bootstrap.lua`, `shared_bootstrap.lua`): Lua-level fallbacks for `issecure`, `hooksecurefunc`, and `secureexecuterange` (rilua's C-level `secureexecuterange` is a no-op stub, so the Lua impl is installed unconditionally).
+- **Lua bootstrap** (`runtime_surface_bootstrap.lua`, `shared_bootstrap.lua`): Lua-level fallbacks for `issecure` and `hooksecurefunc`. `secureexecuterange` is native in rilua.
 
 `issecure()` checks `debug.getstacktaint()` — returns true when stack taint is nil (Blizzard code), false when tainted (addon code). The Lua fallback in `runtime_surface_bootstrap.lua` matches this contract; Wowless tests verify it.
 
