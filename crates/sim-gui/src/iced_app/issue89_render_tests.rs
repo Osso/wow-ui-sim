@@ -239,6 +239,8 @@ fn limited_rotated_strip(limit: &str) -> RgbaImage {
 /// INFERRED: masks and clipping parents cut the rotated shape, not the unrotated rect.
 #[test]
 fn issue89_rotated_texture_is_cut_by_mask_and_clipping_parent() {
+    // The window background can be a marble texture, so compare each point with itself.
+    let without_strip = limited_rotated_strip("strip:Hide()");
     for limit in [
         "root:SetClipsChildren(true)",
         r#"local mask = root:CreateMaskTexture()
@@ -247,10 +249,10 @@ fn issue89_rotated_texture_is_cut_by_mask_and_clipping_parent() {
         strip:AddMaskTexture(mask)"#,
     ] {
         let image = limited_rotated_strip(limit);
-        let background = image.get_pixel(4, 100).0;
         assert_pixel(&image, 64, 38, BLUE, 0);
-        assert_pixel(&image, 64, 90, background, 0);
-        assert_pixel(&image, 40, 60, background, 0);
+        for (x, y) in [(64, 90), (40, 60)] {
+            assert_pixel(&image, x, y, without_strip.get_pixel(x, y).0, 0);
+        }
     }
 }
 
