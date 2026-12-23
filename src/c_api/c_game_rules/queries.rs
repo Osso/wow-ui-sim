@@ -1,37 +1,56 @@
 //! Lua argument and result handling for C_GameRules.
 
-use super::{read_rule_key, uses_numeric_rule_activation};
+use super::{read_rule_id, read_rule_key};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_game_rules::GameRuleKey;
+
+const ACTIVE_USAGE: &str = "Usage: local isActive = C_GameRules.IsGameRuleActive(gameRule)";
+const FLOAT_USAGE: &str =
+    "Usage: local value = C_GameRules.GetGameRuleAsFloat(gameRule [, decimalPlaces])";
+
+/// Retail raises for a value that is no known rule id (VERIFIED item 73). The other clients
+/// keep the lookup by name and read an unknown rule as missing; their errors are UNKNOWN.
+fn read_queried_rule(state: &mut LuaState, usage: &str) -> LuaResult<Option<GameRuleKey>> {
+    if ACTIVE == ClientProfile::Retail {
+        return read_rule_id(state, usage).map(Some);
+    }
+    Ok(read_rule_key(state))
+}
 
 pub(super) fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
-    let active = match read_rule_key(state) {
-        Some(key) => borrow_state(state)?
-            .game_rules
-            .rule_is_active(&key, uses_numeric_rule_activation()),
-        None => false,
+    let key = read_queried_rule(state, ACTIVE_USAGE)?;
+    let active = {
+        let sim = borrow_state(state)?;
+        key.is_some_and(|key| sim.game_rules.rule_is_active(&key))
     };
     state.push(Val::Bool(active));
     Ok(1)
 }
 
 pub(super) fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
-    // Optional second arg is a fixed-point decimal-shift count: `shift = 2`
-    // divides the stored integer by 100 (e.g. 125 → 1.25). Matches
-    // Blizzard's `GetGameRuleAsFloat(ruleID, decimalPlaces)` contract.
-    let shift = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0) as i32;
-    let value = match read_rule_key(state) {
-        Some(key) => borrow_state(state)?
-            .game_rules
-            .rules
-            .get(&key)
-            .map_or(0.0, |rule| rule.shifted_float(shift)),
-        None => 0.0,
+    let key = read_queried_rule(state, FLOAT_USAGE)?;
+    let decimal_places = read_decimal_places(state)?;
+    let value = {
+        let sim = borrow_state(state)?;
+        key.and_then(|key| sim.game_rules.rules.get(&key))
+            .map_or(0.0, |rule| rule.scaled_integer(decimal_places))
     };
-    state.push(Val::Num(value));
+    state.push(Val::Num(f64::from(value)));
     Ok(1)
+}
+
+/// VERIFIED on Retail and Forever (item 73): optional, truncated, and a negative or
+/// non-finite value is rejected. INFERRED: the rejection raises. UNKNOWN: the upper bound.
+fn read_decimal_places(state: &mut LuaState) -> LuaResult<i32> {
+    let places = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0);
+    if !(0.0..=f64::from(i32::MAX)).contains(&places) {
+        return Err(rilua::runtime_error(FLOAT_USAGE));
+    }
+    Ok(places as i32)
 }
 
 pub(super) fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {

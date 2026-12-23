@@ -114,7 +114,7 @@ fn select_visualization(
     slot: u32,
     rule_key: &sim_game_rules::GameRuleKey,
 ) -> Option<u32> {
-    if !sim.game_rules.rules.contains_key(rule_key) {
+    if !sim.game_rules.rule_is_active(rule_key) {
         return None;
     }
     let spell = sim.action_bars.get(&(slot + 1))?;

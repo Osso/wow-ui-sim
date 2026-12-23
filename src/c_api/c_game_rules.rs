@@ -17,9 +17,8 @@ use sim_game_rules::GameRuleKey;
 const HARDCORE_RULE_ID: i32 = 10;
 const SELF_FOUND_ALLOWED_RULE_ID: i32 = 22;
 
-pub(super) fn uses_numeric_rule_activation() -> bool {
-    ACTIVE == ClientProfile::WowForever
-}
+/// `Enum.GameRule` has this rule, but Retail rejects its id (VERIFIED item 73).
+const NO_MULTIBOXING_RULE_ID: i64 = 15;
 
 pub(crate) fn key_from_name(state: &mut LuaState, name: &str) -> GameRuleKey {
     if ACTIVE == ClientProfile::WowForever {
@@ -122,6 +121,32 @@ pub(crate) fn read_rule_key(state: &mut LuaState) -> Option<GameRuleKey> {
     }
 }
 
+/// The rule id of argument 1. Numeric strings convert and fractions truncate. VERIFIED on
+/// Retail (item 73): every other value, and an id that the client does not know, raises.
+pub(super) fn read_rule_id(state: &mut LuaState, usage: &str) -> LuaResult<GameRuleKey> {
+    let value = stack_val(state, 1);
+    #[cfg(feature = "retail-12-1-0")]
+    let value = rilua::table_security::unwrap_secret(state, value)?;
+    let number = match value {
+        Val::Num(number) => Some(number),
+        Val::Str(text) => {
+            read_rule_text(state, text).and_then(|text| text.trim().parse::<f64>().ok())
+        }
+        _ => None,
+    }
+    .ok_or_else(|| rilua::runtime_error(usage))?;
+    if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
+        return Err(rilua::runtime_error(format!(
+            "{usage} - integer overflow attempting to store {number}"
+        )));
+    }
+    let id = number.trunc() as i64;
+    let rejected = ACTIVE == ClientProfile::Retail && id == NO_MULTIBOXING_RULE_ID;
+    key_from_id(state, id)
+        .filter(|_| !rejected)
+        .ok_or_else(|| rilua::runtime_error(usage))
+}
+
 pub(crate) fn read_rule_text(
     state: &LuaState,
     value: GcRef<rilua::vm::string::LuaString>,
@@ -152,7 +177,7 @@ pub(crate) fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> Lu
     let Some(key) = key_from_id(state, i64::from(rule_id)) else {
         return Ok(false);
     };
-    Ok(borrow_state(state)?.game_rules.rule_is_active(&key, true))
+    Ok(borrow_state(state)?.game_rules.rule_is_active(&key))
 }
 
 /// Whether game rule 10 is active. VERIFIED (keepmodels86 answer:4,

@@ -168,9 +168,10 @@ version.
   bucket while game rule 14 is active. **UNKNOWN:** how native Forever `customCount` in
   ApplyLayoutInfo relates to the manager combined list; the model keeps the base
   manager-list range contract instead of using the EM2 `selected-3 < customCount` form.
-  Rule 14 is active only with a nonzero value on every client (VERIFIED item 70). This differs from
-  `C_GameRules.IsGameRuleActive`, where the model treats a stored 0 as active except on Forever. An equal current index is a silent no-op and must not write `-1`
-  slots. The table above names the compared value of each client (VERIFIED items 65, 66c, 67a). A
+  Rule 14 is active only with a nonzero value on every client (VERIFIED item 70), as in
+  [`C_GameRules.IsGameRuleActive`](game-rule-values.md). An equal current index is a silent no-op and
+  must not write `-1` slots. The table above names the compared value of each client
+  (VERIFIED items 65, 66c, 67a). A
   non-equal write updates the current spec slot (and `-1` slots per Q10 and item 65). It does
   not save (VERIFIED item 65, Retail). A specialization index outside 1..=5 writes no slot, but
   the event is sent: VERIFIED on Retail (item 65) and below 1 on Forever (item 61); INFERRED
