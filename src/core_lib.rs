@@ -95,6 +95,7 @@ pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
+pub mod spell_cast_times;
 pub mod spell_description_resolver;
 pub mod spell_descriptions;
 pub mod spell_lookup;

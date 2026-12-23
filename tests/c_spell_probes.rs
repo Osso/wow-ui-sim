@@ -100,7 +100,20 @@ fn test_get_spell_info_has_required_fields() {
         .unwrap();
     assert!(icon > 0, "iconID should be nonzero, got {icon}");
     assert_eq!(spell_id, 116);
-    assert!((cast_time - 0.0).abs() < 0.001);
+    // SpellMisc and SpellCastTimes of the client (data/cast_times). Retail, PTR
+    // and Forever have no generated table.
+    let expected = if cfg!(feature = "client-mists") {
+        2000.0
+    } else if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        1500.0
+    } else {
+        0.0
+    };
+    assert_eq!(cast_time, expected);
 }
 
 #[test]

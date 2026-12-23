@@ -34,7 +34,6 @@ use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
     self, CastTargetSnapshot, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
 };
-use crate::lua_api::globals::spell_api::spell_cast_time;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
@@ -380,7 +379,7 @@ fn timed_cast_payload(
 
 fn cast_time_ms_for_spell(spell_id: u32) -> i32 {
     if crate::spells::get_spell(spell_id).is_some() {
-        return spell_cast_time(spell_id as i32);
+        return crate::spell_cast_times::cast_time_ms(spell_id);
     }
     (DEFAULT_CAST_DURATION * 1000.0) as i32
 }

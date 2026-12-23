@@ -634,7 +634,9 @@ fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32
     for field in ["iconID", "originalIconID"] {
         table_set_static(state, info, field, Val::Num(f64::from(icon_id)));
     }
-    for field in ["castTime", "minRange", "maxRange"] {
+    let cast_time = crate::spell_cast_times::cast_time_ms(spell_id);
+    table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
+    for field in ["minRange", "maxRange"] {
         table_set_static(state, info, field, Val::Num(0.0));
     }
     // Explicit simulator policy: presentation is public; resolved identity is not.
