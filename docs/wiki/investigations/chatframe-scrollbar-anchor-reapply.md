@@ -42,6 +42,10 @@ Two regressions cover the fix:
 - [`tests/scroll_widgets_minimal.rs`](../../../tests/scroll_widgets_minimal.rs) adds a focused template repro proving that a child button with `inherits="..."` and `relativeTo="$parentBackground"` resolves to `TestInlineReapplyBackground`.
 - [`tests/chat_frame.rs`](../../../tests/chat_frame.rs) now checks the live `ChatFrame1` layout and fails if the scrollbar drifts away from the frame edge or if the edit box width explodes again.
 
+## Chat buttons anchor — 2026-12-23
+
+`src/lua_api/chat_init.rs` still wrote the two button anchors after startup, which hid the XML anchors: `ResizeButton` on `ChatFrame1` (no client) and `ScrollToBottomButton` at `(-2,-2)` (Mainline only). Both writes are removed; `tests/chat_frame/button_anchors.rs` checks the vendor anchors.
+
 ## Sources
 
 - [children.rs](../../../src/lua_api/globals/template/children.rs) — inherited child creation and inline-anchor reapply path

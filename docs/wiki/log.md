@@ -1,3 +1,7 @@
+## [2026-12-23] fix | Default Edit Mode places with a saved layout
+
+Updated [EditMode Layout](investigations/editmode-layout.md#default-places-after-a-restart-with-a-saved-layout-2026-12-23): the simulator no longer replaces `GetDefaultAnchor`.
+
 ## [2026-12-23] implementation | Named objects on all clients
 
 The first non-nil global keeps a frame name on every client. Removed bootstrap tables and the Mists CharacterFrame preload that took names of vendor XML ([rule](investigations/duplicate-named-region-binding.md)).
@@ -4867,3 +4871,7 @@ Updated [widget target state](systems/widget-system.md#vertexcolor-animation-tar
 ## 2026-12-21 — VertexColor item 49
 
 Updated [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) to link the [verified completion contract](../specs/vertex-color-animation.md#native-completion-addresses-item-49).
+
+## [2026-12-23] fix | Chat button anchors come from the client XML
+
+Updated [ChatFrame Scrollbar Anchor Reapply](investigations/chatframe-scrollbar-anchor-reapply.md#chat-buttons-anchor--2026-12-23): the simulator no longer anchors `ResizeButton` and `ScrollToBottomButton`.

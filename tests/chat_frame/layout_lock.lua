@@ -92,7 +92,7 @@ end
 if chat:GetNumPoints() ~= 1 then
     return "chat_points=" .. tostring(chat:GetNumPoints())
 end
-if not has_point(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 50, 0.1) then
+if not has_point(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, CHAT_OFFSET_Y, 0.1) then
     return "chat_anchor_mismatch"
 end
 if not approx(chatRect.w, 430, 0.1) or not approx(chatRect.h, 170, 0.1) then
@@ -175,7 +175,7 @@ end
 if not approx(resizeRect.w, 16, 0.1) or not approx(resizeRect.h, 16, 0.1) then
     return "resize_size=" .. tostring(resizeRect.w) .. "x" .. tostring(resizeRect.h)
 end
-if not has_point(resizeButton, "BOTTOMRIGHT", chat, "BOTTOMRIGHT", 0, 0, 0.1) then
+if not has_point(resizeButton, "BOTTOMRIGHT", background, "BOTTOMRIGHT", 0, 0, 0.1) then
     return "resize_anchor_mismatch"
 end
 
@@ -210,7 +210,7 @@ end
 if not approx(scrollRect.w, 23, 0.1) then
     return "scrollbar_width=" .. tostring(scrollRect.w)
 end
-if not approx(scrollRect.h, 139, 0.1) then
+if not approx(scrollRect.h, 145, 0.1) then
     return "scrollbar_height=" .. tostring(scrollRect.h)
 end
 if not approx(scrollBar:GetAlpha(), 0, 0.01) then

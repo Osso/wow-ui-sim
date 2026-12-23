@@ -15,7 +15,7 @@
 - [x] Derive Mists bags, aura, action-bar, status-bar and right-container rectangles from selected Blizzard source; assert ObjectiveTrackerFrame absence where its addon is not selected.
 - [x] Keep Retail clean and reduce failure names on PTR, Forever, Mists, Era and Anniversary relative to master `3ca96ba58`.
 - [x] Reconcile Forever bag, status-manager and managed-right geometry from pinned Camelot inputs; assert bag registration/dimensions/preset, keyboard-manager anchor, and the visible managed-child width bound before geometry. Do not treat the status manager as its Edit Mode child bars.
-- [ ] Keep the size that Edit Mode gives ChatFrame1: 430×120 with the Classic preset on Mists, Era and Anniversary.
+- [ ] Keep the place and size that Edit Mode gives ChatFrame1, also from a saved layout after a restart. Preset size: 430×120 (Classic) on Mists, Era and Anniversary, 430×170 (Modern) on Retail, PTR and Forever. Preset bottom offset: 50 on Retail and PTR, 145 on Forever.
 - [ ] Compare the Era and Anniversary right container with the width of `QuestWatchFrame`, and assert its right edge, y and height.
 
 ## Action-bar fixture stages
@@ -29,12 +29,13 @@
 
 ## Implementation inventory
 
-- `src/lua_api/chat_init.rs`: chat startup; sets a size only before Edit Mode did.
+- `src/lua_api/chat_init.rs`: chat startup; sets a place and size only before Edit Mode did.
 - `tests/frame_positions.rs`: shared startup fixture, named geometry/alpha assertions and profile-native input checks.
 
 ## Tests asserting this spec
 
 - `tests/frame_positions.rs`: custom `frame_positions` harness; parse `test NAME ... FAILED`, not a libtest failures block.
+- `tests/edit_mode_restart.rs::modern_preset::saved_chat_place_and_size_survive_a_restart`
 
 ## Known gaps (current cycle)
 

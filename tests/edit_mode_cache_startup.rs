@@ -5,14 +5,11 @@
     feature = "client-wowforever"
 ))]
 
+use crate::edit_mode_restart::load_whole_game_ui;
 use std::path::Path;
 use std::process::Command;
-use wow_ui_sim::loader::{
-    StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
-};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};
-use wow_ui_sim::screen::ScreenKind;
 
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
@@ -65,58 +62,6 @@ fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_ca
         .with_state(|state| manager.load_edit_mode_cache(state))
         .expect("production file-cache import");
     assert!(loaded, "provided cache must be imported");
-}
-
-fn load_and_dispatch_startup_addon(
-    env: &WowLuaEnv,
-    name: &str,
-    toc: &Path,
-    kind: StartupAddonLoadKind,
-) -> Vec<String> {
-    let result = load_startup_addon(&env.loader_env(), toc, kind, None)
-        .unwrap_or_else(|error| panic!("whole Game startup load {name}: {error}"));
-    for warning in &result.warnings {
-        eprintln!("startup {name}: {warning}");
-    }
-    if kind == StartupAddonLoadKind::Full {
-        env.fire_event_with_args("ADDON_LOADED", &[env.lua_string(name)])
-            .unwrap_or_else(|error| panic!("startup ADDON_LOADED {name}: {error}"));
-    }
-    if name == "Blizzard_EnvironmentCleanup" {
-        env.restore_post_cleanup_globals();
-    }
-    result.warnings
-}
-
-pub(crate) fn load_whole_game_ui(env: &WowLuaEnv) -> Vec<String> {
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir();
-    env.set_screen_mode(ScreenKind::Game);
-    env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
-    wow_ui_sim::xml::register_intrinsic_templates();
-    let mut warnings = Vec::new();
-    if let Some(toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
-        warnings.extend(load_and_dispatch_startup_addon(
-            env,
-            "FrameXML",
-            &toc,
-            StartupAddonLoadKind::Full,
-        ));
-    }
-    for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
-        warnings.extend(load_and_dispatch_startup_addon(
-            env,
-            &addon.name,
-            &addon.toc_path,
-            addon.kind,
-        ));
-    }
-    env.sync_string_metatable_to_global_string();
-    env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
-    wow_ui_sim::startup::fire_startup_events(env);
-    wow_ui_sim::startup::process_pending_timers(env);
-    wow_ui_sim::startup::fire_one_on_update_tick(env);
-    warnings
 }
 
 fn open_edit_mode_through_game_menu(env: &WowLuaEnv) {

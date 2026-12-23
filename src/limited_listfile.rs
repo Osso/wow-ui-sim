@@ -53,6 +53,16 @@ pub fn lookup_texture_path(path: &str) -> Option<u32> {
     .find_map(|candidate| BY_PATH.get(&candidate).map(|entry| entry.fdid))
 }
 
+/// The `.blp` file of a path: `.blp` replaces the extension, or is added when there is none.
+pub fn lookup_as_blp(path: &str) -> Option<u32> {
+    let normalized = normalize_path(path);
+    let name_start = normalized.rfind('/').map_or(0, |slash| slash + 1);
+    let stem_end = normalized[name_start..]
+        .rfind('.')
+        .map_or(normalized.len(), |dot| name_start + dot);
+    lookup_path(&format!("{}.blp", &normalized[..stem_end]))
+}
+
 pub fn entries() -> impl Iterator<Item = ListfileEntry> {
     BY_PATH.values().copied()
 }

@@ -880,6 +880,7 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetBindLocation", set_bind_location)?
         .set_function("SetInstanceInfo", set_instance_info)?
         .set_function("SetInInstance", set_in_instance)?
+        .set_function("SetOnDigSite", super::archaeology::admin_set_on_dig_site)?
         .set_function("SetMoney", set_money)?
         .set_function("SetItemLevel", set_item_level)?
         .set_function("SetMouseOverFrame", set_mouse_over_frame)?

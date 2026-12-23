@@ -244,6 +244,9 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::real::break_up_large_numbers::register_all(lua)?;
     super::real::net_stats::register_all(lua)?;
+    // Added in 7.0.3; every client except Wrath documents it.
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::file_ids::register_all(lua)?;
     super::real::game_clock::register_all(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::script_bucket_limits::register_all(lua)?;

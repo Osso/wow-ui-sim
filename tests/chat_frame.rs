@@ -39,6 +39,17 @@ fn original_chat_consumer_reads_reservation_count_and_colors() {
     )
     .unwrap();
 }
+/// Mists, Era and Anniversary load the Classic chat frame source.
+const CLASSIC_CHAT: bool = cfg!(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+));
+
+// Wrath has its own chat frame and keeps its native anchors.
+#[cfg(not(feature = "client-wrath"))]
+#[path = "chat_frame/button_anchors.rs"]
+mod button_anchors;
 #[path = "chat_frame/layout_lock.rs"]
 pub(crate) mod layout_lock;
 #[cfg(feature = "client-wrath")]

@@ -230,6 +230,7 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_native_constants(lua)?;
     register_base_constants(lua)?;
     register_ptr_constant_overrides(lua)?;
+    register_classic_constant_overrides(lua)?;
     register_compat_constant_values(lua)?;
     publish_retail_account_store_constants(lua)?;
 
@@ -394,6 +395,21 @@ fn register_ptr_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec("Constants.LevelConstsExposed.MIN_TALENT_LEVEL = 10")?;
     // PTR CatalogShopConstantsDocumentation.lua:89.
     lua.exec("Constants.CatalogShopVirtualCurrencyConstants.TALEBOUND_VC_CURRENCY_CODE = 'XZC'")?;
+    Ok(())
+}
+
+fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::ClientProfile;
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        return Ok(());
+    }
+    // EditModeManagerConstants_ClassicDocumentation.lua:10; Mainline and PTR document Modern.
+    lua.exec(
+        "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
+    )?;
     Ok(())
 }
 

@@ -16,21 +16,8 @@ end
 if CompactPartyFrame and CompactPartyFrame.UpdateVisibility then
     pcall(CompactPartyFrame.UpdateVisibility, CompactPartyFrame)
 end
-if CompactPartyFrame then
-    CompactPartyFrame:SetHeight(234)
-end
 if PlayerCastingBarFrame then
     PlayerCastingBarFrame:SetAlpha(1)
-end
-if not rawget(_G, "__wow_compact_party_update_layout_wrapper")
-    and CompactPartyFrameMixin
-    and type(CompactPartyFrameMixin.UpdateLayout) == "function" then
-    local originalUpdateLayout = CompactPartyFrameMixin.UpdateLayout
-    function CompactPartyFrameMixin:UpdateLayout()
-        originalUpdateLayout(self)
-        self:SetHeight(234)
-    end
-    rawset(_G, "__wow_compact_party_update_layout_wrapper", true)
 end
 if not rawget(_G, "__wow_casting_bar_apply_alpha_wrapper")
     and CastingBarMixin
