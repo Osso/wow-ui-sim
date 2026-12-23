@@ -343,7 +343,8 @@ pub(crate) mod c_mac_options;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    classic_client_api
 ))]
 pub(crate) mod c_macro;
 pub(crate) mod c_mail;

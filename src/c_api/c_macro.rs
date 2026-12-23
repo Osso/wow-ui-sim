@@ -1,6 +1,7 @@
 //! Macro C API projections backed by the shared MacroInfo rows.
 
 use crate::c_api::helpers::ensure_namespace;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::real::macro_getters::{ACCOUNT_SLOTS, CHARACTER_SLOTS};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::real::macro_getters::{
@@ -8,9 +9,11 @@ use crate::lua_api::globals::real::macro_getters::{
 };
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::create_string;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 #[cfg(any(
     feature = "retail-12-1-5",
@@ -144,6 +147,7 @@ pub(crate) fn register_ptr_constants(state: &mut LuaState) -> LuaResult<()> {
     publish_macro_constants(state)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn publish_macro_constants(state: &mut LuaState) -> LuaResult<()> {
     // PTR 12.1.7.70493 and Retail MacroConstantsDocumentation.lua declare
     // MAX_ACCOUNT_MACROS=120 and MAX_CHARACTER_MACROS=30.
