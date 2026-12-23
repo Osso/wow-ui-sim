@@ -302,9 +302,14 @@ fn trainer_refuses_a_service_above_the_skill_or_the_money() {
         r#"
         selectService("Rough Bronze Boots")
         assert(ClassTrainerSkillRequirements:GetText():find("95", 1, true))
-        assert(not ClassTrainerTrainButton:IsEnabled())
+        -- IsEnabled is a boolean, or 0 and 1 on Wrath.
+        local function disabled()
+            local enabled = ClassTrainerTrainButton:IsEnabled()
+            return enabled == false or enabled == 0
+        end
+        assert(disabled(), "skill too low")
         selectService("Runed Copper Belt")
-        assert(not ClassTrainerTrainButton:IsEnabled(), "no money")
+        assert(disabled(), "no money")
         BuyTrainerService(GetTrainerSelectionIndex())
         selectService("Runed Copper Belt")
     "#,
