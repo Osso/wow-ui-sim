@@ -535,3 +535,17 @@ if rawget(_G, "GetGuildRosterLastOnline") == nil then
   -- years, months, days, hours; the panel then shows "< an hour".
   function GetGuildRosterLastOnline() return 0, 0, 0, 0 end
 end
+
+-- Other players' Raid Browser listings are not modeled: a search finds nobody.
+if rawget(_G, "SearchLFGJoin") == nil then
+  local joinedID
+  function SearchLFGJoin(_, id) joinedID = id end
+  function SearchLFGLeave() joinedID = nil end
+  function SearchLFGGetJoinedID() return joinedID end
+  function SearchLFGGetNumResults() return 0, 0 end
+  function SearchLFGGetResults() end
+  function SearchLFGGetPartyResults() end
+  function SearchLFGGetEncounterResults() end
+  function SearchLFGSort() end
+  function RefreshLFGList() end
+end

@@ -12,6 +12,9 @@ use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaResult, Val, runtime_error};
 use std::time::Duration;
 
+/// The 3.3.5 client has one queue and passes no category to these functions.
+const DEFAULT_CATEGORY: i32 = if cfg!(feature = "client-wrath") { 1 } else { 0 };
+
 /// `SetLFGDungeonEnabled(dungeonID, enabled)` persists the checkbox state
 /// that Blizzard's LFD list stores through `LFGDungeonList_SetDungeonEnabled`.
 pub(super) fn set_lfg_dungeon_enabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -26,7 +29,7 @@ pub(super) fn set_lfg_dungeon_enabled(state: &mut LuaState) -> LuaResult<u32> {
 /// `ClearAllLFGDungeons(category)` clears pending/active queued mode for that
 /// category. Blizzard calls this immediately before selecting queue entries.
 pub(super) fn clear_all_lfg_dungeons(state: &mut LuaState) -> LuaResult<u32> {
-    let category = stack_i32(state, 1).unwrap_or(0);
+    let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     let mut sim = borrow_state_mut(state)?;
     clear_lfg_category(&mut sim, category);
     Ok(0)
@@ -50,8 +53,7 @@ fn clear_lfg_category(sim: &mut crate::lua_api::state::SimState, category: i32) 
 /// `JoinLFG`. The simulator does not yet expose selected ids, but it validates
 /// known ids so bad data fails closed instead of creating phantom queues.
 pub(super) fn set_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> {
-    let category = stack_i32(state, 1).unwrap_or(0);
-    let dungeon_id = stack_i32(state, 2).unwrap_or(0);
+    let (category, dungeon_id) = selected_dungeon_arguments(state);
     let known = borrow_state(state)?
         .lfd_dungeons
         .iter()
@@ -65,6 +67,16 @@ pub(super) fn set_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> {
         .or_default()
         .insert(dungeon_id);
     Ok(0)
+}
+
+/// `(category, dungeonID)`, or only the dungeon ID on Wrath.
+fn selected_dungeon_arguments(state: &mut LuaState) -> (i32, i32) {
+    let first = stack_i32(state, 1).unwrap_or(0);
+    match stack_i32(state, 2) {
+        Some(dungeon_id) => (first, dungeon_id),
+        None if cfg!(feature = "client-wrath") => (DEFAULT_CATEGORY, first),
+        None => (first, 0),
+    }
 }
 
 #[cfg(feature = "client-retail")]
@@ -92,7 +104,7 @@ pub(super) fn leave_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
 /// state is out of scope for now, but Blizzard panels can observe the queued
 /// mode through `GetLFGMode`.
 pub(super) fn join_lfg(state: &mut LuaState) -> LuaResult<u32> {
-    let category = stack_i32(state, 1).unwrap_or(0);
+    let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     if category > 0 {
         let delay = {
             let mut sim = borrow_state_mut(state)?;
@@ -252,7 +264,7 @@ fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
 /// `GetLFGInfoServer(category[, lfgID])` feeds Blizzard's Lua `GetLFGMode`.
 /// Projects active queue membership and the supplied suspension separately.
 pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
-    let category = stack_i32(state, 1).unwrap_or(0);
+    let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     let queued = is_category_queued(state, category)?;
     #[cfg(feature = "client-retail")]
     let queued = queued && selected_wing_is_queued(state, category)?;
@@ -262,7 +274,8 @@ pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(queued && !suspended)); // queued
     state.push(Val::Bool(false)); // noPartialClear
     state.push(Val::Nil); // achievements
-    let comment = create_string(state, "");
+    let comment = borrow_state(state)?.lfg_comment.clone();
+    let comment = create_string(state, &comment);
     state.push(comment); // lfgComment
     state.push(Val::Num(0.0)); // slotCount
     state.push(Val::Nil); // reserved
@@ -285,13 +298,18 @@ fn read_lfg_queue_roster(
 /// `GetLFGQueuedList(category, queuedList?)` wipes and fills a Lua map of
 /// queued ids. QueueStatusFrame uses it to decide which LFG entry to display.
 pub(super) fn get_lfg_queued_list(state: &mut LuaState) -> LuaResult<u32> {
-    let category = stack_i32(state, 1).unwrap_or(0);
+    // Wrath passes only the table to fill.
+    let table_index = match stack_val(state, 1) {
+        Val::Table(_) => 1,
+        _ => 2,
+    };
+    let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     let ids = borrow_state(state)?
         .lfg_queued_dungeons
         .get(&category)
         .map(|set| set.iter().copied().collect::<Vec<_>>())
         .unwrap_or_default();
-    let result = match stack_val(state, 2) {
+    let result = match stack_val(state, table_index) {
         Val::Table(table_ref) => {
             clear_table(state, table_ref)?;
             Val::Table(table_ref)
@@ -332,7 +350,7 @@ fn clear_table(state: &mut LuaState, table_ref: GcRef<RiluaTable>) -> LuaResult<
 /// `GetLFGQueueStats(category[, queueID])` returns the queue-status display
 /// tuple. The sim has no server wait estimates, so timing values are zero.
 pub(super) fn get_lfg_queue_stats(state: &mut LuaState) -> LuaResult<u32> {
-    let category = stack_i32(state, 1).unwrap_or(0);
+    let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     let queue_id = stack_i32(state, 2)
         .filter(|id| *id > 0)
         .or(first_queued_lfg_id(state, category)?);

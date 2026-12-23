@@ -1346,6 +1346,8 @@ pub struct SimState {
     pub lfg_active_categories: std::collections::HashSet<i32>,
     pub(crate) lfg_suspended_players: HashMap<i32, Vec<String>>,
     pub lfg_queued_dungeons: std::collections::HashMap<i32, std::collections::BTreeSet<i32>>,
+    /// Comment shown with the player's Dungeon Finder or Raid Browser listing.
+    pub lfg_comment: String,
     /// Host-supplied expand-search prompt key and opaque data.
     pub lfg_expand_prompt: Option<(u64, Vec<u8>)>,
     /// Host-supplied inspect response identity and specialization ID.

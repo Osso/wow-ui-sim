@@ -180,3 +180,28 @@ fn the_raid_button_converts_a_party_and_sends_the_roster_event() {
         )
         .unwrap();
 }
+
+#[test]
+fn the_dungeon_finder_lists_and_queues_northrend_dungeons() {
+    env()
+        .exec(
+            r#"
+        local info = GetLFDChoiceInfo()
+        assert(info[202][1] == "Utgarde Keep" and info[202][9] == -300 and info[202][8] == 2)
+        assert(next(GetLFDChoiceLockedState()) == nil)
+        assert(select(8, GetLFGDungeonInfo(999)) == 2, "random queue of this expansion")
+        ClearAllLFGDungeons()
+        SetLFGDungeon(202)
+        JoinLFG()
+        local queued = GetLFGQueuedList({})
+        assert(queued[202], "Wrath passes no category")
+        assert(select(3, GetLFGInfoServer()), "queued")
+        SetLFGComment("summoner")
+        assert(select(6, GetLFGInfoServer()) == "summoner")
+        LeaveLFG()
+        assert(not select(3, GetLFGInfoServer()))
+        assert(SearchLFGGetNumResults() == 0)
+    "#,
+        )
+        .unwrap();
+}

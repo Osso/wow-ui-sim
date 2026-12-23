@@ -1081,6 +1081,7 @@ macro_rules! build_empty_sim_state {
             dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
+            lfg_comment: String::new(),
             lfg_suspended_players: Default::default(),
             lfg_expand_prompt: None,
             inspect_specialization_cache: None,
