@@ -345,7 +345,13 @@ fn exec_addon_lua_file(env: &WowLuaEnv, addon_name: &str, addon_table: rilua::Va
 }
 
 /// Load only the current Click Binding public publisher, keeping its LoD frame unloaded.
+/// A client whose manifest does not list the addon has no publisher to load.
 pub fn load_click_binding_bootstrap(env: &WowLuaEnv, ui: &Path) {
+    if !wow_ui_sim::blizzard_ui_sync::manifest_entries()
+        .any(|entry| entry.starts_with("Blizzard_ClickBindingUI/"))
+    {
+        return;
+    }
     load_blizzard_addon_bootstrap(
         env,
         ui,
