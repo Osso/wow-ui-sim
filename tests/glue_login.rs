@@ -161,6 +161,8 @@ fn mists_client_display_expansion_level_returns_four() {
 // files depend on data and playback state.
 // INFERRED (R88ar, Mists Classic 5.5.4.70631 applied to cached 5.5.4.70268):
 // the Game-only chat TOCs are absent on Mists Glue.
+// The Wrath cache has no GlueXML, so there is no AccountLogin frame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn login_boot_hides_non_login_frontend_frames() {
     test_timeout! {
@@ -190,6 +192,7 @@ fn login_boot_hides_non_login_frontend_frames() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_glue_login_account_helpers_available(env: &WowLuaEnv) {
     let stubs_present: bool = env
         .eval(
@@ -209,6 +212,7 @@ fn assert_glue_login_account_helpers_available(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_glue_login_helper_errors_absent(env: &WowLuaEnv) {
     let missing_stub_errors: Vec<String> = env
         .state()
@@ -228,6 +232,7 @@ fn assert_glue_login_helper_errors_absent(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_account_login_visible(env: &WowLuaEnv) {
     let account_login_visible: bool = env
         .eval("return AccountLogin ~= nil and AccountLogin:IsShown()")
@@ -258,7 +263,7 @@ fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
     assert_eq!(chat_addons_loaded, (false, false));
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wrath")))]
 fn assert_login_chat_frame_hidden(env: &WowLuaEnv) {
     let chat_frame_visible: bool = env
         .eval("return ChatFrame1 ~= nil and ChatFrame1:IsShown()")
@@ -269,7 +274,7 @@ fn assert_login_chat_frame_hidden(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wrath")))]
 fn assert_login_chat_dock_hidden(env: &WowLuaEnv) {
     let chat_dock_visible: bool = env
         .eval("return GeneralDockManager ~= nil and GeneralDockManager:IsShown()")
@@ -280,6 +285,7 @@ fn assert_login_chat_dock_hidden(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_character_customization_hidden(env: &WowLuaEnv) {
     let char_customize_visible: bool = env
         .eval("return CharCustomizeFrame ~= nil and CharCustomizeFrame:IsShown()")

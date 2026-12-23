@@ -489,6 +489,8 @@ fn keybind_s_opens_spellbook_tab_on_first_press() {
 }
 }
 
+// Wrath has no PlayerSpellsUtil; test_keybindings_panels::keybind_s_opens_spellbook covers its S key.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn keybind_s_is_a_single_thin_dispatch_to_toggle_spellbook_frame() {
     test_timeout! {
@@ -549,6 +551,7 @@ fn keybind_s_is_a_single_thin_dispatch_to_toggle_spellbook_frame() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
     test_timeout! {
