@@ -88,11 +88,20 @@ fn run(script: &str) -> Vec<String> {
         &["Blizzard_Game", "Blizzard_StaticPopup_Game"],
         &[],
         |env, loaded| {
-            assert!(loaded.iter().any(|name| name == "Blizzard_StaticPopup_Game"));
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_StaticPopup_Game")
+            );
             let result: bool = env.eval(script).expect("original death consumers run");
             assert!(result);
             let state = env.state().borrow();
-            state.events.pending().iter().map(|event| event.name.clone()).collect()
+            state
+                .events
+                .pending()
+                .iter()
+                .map(|event| event.name.clone())
+                .collect()
         },
     )
 }

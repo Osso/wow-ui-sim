@@ -17,12 +17,15 @@ fn fired(env: &WowLuaEnv, name: &str) -> bool {
 }
 
 fn watch_queue_status(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         QueueUpdates=0
         local listener=CreateFrame('Frame')
         listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
         listener:SetScript('OnEvent',function() QueueUpdates=QueueUpdates+1 end)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // ── JoinBattlefield ───────────────────────────────────────────────────────────
