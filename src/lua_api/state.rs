@@ -1745,6 +1745,8 @@ pub use support_types::*;
 // PetBattleState, LfgListCounts,
 // Keybindings) live in `sim_substates.rs`; re-exported here so existing
 // `crate::lua_api::state::X` call sites keep working.
+#[cfg(feature = "client-wrath")]
+pub use super::sim_substates::WrathQuestRow;
 pub use super::sim_substates::{
     ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, ArrowCalloutInfo, ArrowCalloutState,
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,

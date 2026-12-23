@@ -24,7 +24,12 @@ fn get_num_quest_log_entries_matches_c_quest_log_method() {
             "#,
         )
         .unwrap();
-    assert_eq!(top_entries + 1, c_entries);
+    if cfg!(feature = "client-wrath") {
+        // Wrath `QuestLog_Update` draws `isHeader` rows: one for each of the three seeded zones.
+        assert_eq!(top_entries, top_quests + 3);
+    } else {
+        assert_eq!(top_entries + 1, c_entries);
+    }
     assert_eq!(top_quests, c_quests);
     assert!(
         top_entries > 0,

@@ -4,6 +4,10 @@
 //! Wrath FrameXML consumer. Each panel group has one file with its own tables.
 
 mod character;
+mod quest_actions;
+mod quest_log;
+mod quest_rewards;
+mod quest_timers;
 mod social_quest;
 mod world_trade;
 

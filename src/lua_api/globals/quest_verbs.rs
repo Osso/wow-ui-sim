@@ -110,8 +110,9 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
             None
         } else {
             append_quest_log_entry(&mut sim.quest_log, id);
+            let quest_id = offer.quest_id;
             sim.quest_log_entries.entries.push(offer);
-            Some(sim.quest_log_entries.entries.len())
+            sim.quest_log_entries.wrath_row_of(quest_id)
         }
     };
     publish_accept_response(state, index)?;

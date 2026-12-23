@@ -45,8 +45,7 @@ fn numeric_argument(state: &LuaState) -> Option<f64> {
 
 fn quest_id_at_row(sim: &SimState, row: f64) -> Option<i32> {
     sim.quest_log_entries
-        .entries
-        .get((row as usize).wrapping_sub(1))
+        .wrath_quest_at(row as usize)
         .map(|entry| entry.quest_id)
         .filter(|id| *id > 0)
 }
@@ -117,13 +116,8 @@ fn get_quest_index_for_watch(state: &mut LuaState) -> LuaResult<u32> {
         sim.quest_log_entries
             .manual_watch_ids
             .get((watch as usize).wrapping_sub(1))
-            .and_then(|id| {
-                sim.quest_log_entries
-                    .entries
-                    .iter()
-                    .position(|entry| entry.quest_id == *id)
-            })
+            .and_then(|id| sim.quest_log_entries.wrath_row_of(*id))
     };
-    state.push(row.map_or(Val::Nil, |index| Val::Num((index + 1) as f64)));
+    state.push(row.map_or(Val::Nil, |row| Val::Num(row as f64)));
     Ok(1)
 }

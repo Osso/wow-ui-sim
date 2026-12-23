@@ -148,8 +148,6 @@ if GetPVPYesterdayStats == nil then
   end
 end
 
--- GetQuestTimers is registered by workarounds/temporary/legacy_quest_timers:
--- timed quests remain unmodeled; the empty domain returns zero values.
 
 if GetRefreshRates == nil then
   -- Vararg of available refresh rate ints. Return one (60Hz).
@@ -380,11 +378,6 @@ if IsVoiceChatEnabled == nil then
   end
 end
 
-if SelectQuestLogEntry == nil then
-  function SelectQuestLogEntry()
-  end
-end
-
 -- Frame proxy stubs moved to compat_frame_proxies.lua (wrath-only — these
 -- conflict with real frames defined by Blizzard_SharedXML under mists).
 
@@ -429,12 +422,6 @@ end
 if rawget(_G, "GetPVPRankInfo") == nil then
   function GetPVPRankInfo(rank, faction)
     return "", 0
-  end
-end
-
-if rawget(_G, "GetQuestLogSelection") == nil then
-  function GetQuestLogSelection()
-    return 0
   end
 end
 
