@@ -18,6 +18,10 @@
 - [ ] Keep the size that Edit Mode gives ChatFrame1: 430×120 with the Classic preset on Mists, Era and Anniversary.
 - [ ] Compare the Era and Anniversary right container with the width of `QuestWatchFrame`, and assert its right edge, y and height.
 
+- [ ] Load the files in the order of the game start: the top-level Wrath FrameXML first, then the startup addons.
+- [ ] On Wrath, compare the native frames with rectangles from the Wrath FrameXML anchors, and assert that the Edit Mode era frames do not exist (`wrath_position`).
+- [ ] Do not create `ObjectiveTrackerFrame` or `DebuffFrame` on Wrath: no Wrath vendor file names them.
+
 ## Action-bar fixture stages
 
 - [x] `tests/action_bar.rs` must distinguish a late-registered Retail BagsBar's XML anchor (Y=0 before the next layout update) from PTR's startup-applied preset anchor (Y=10).
@@ -42,6 +46,9 @@
 - [x] Record residual per-profile failures and native-input questions in the untracked lane report.
 - [ ] Keep the Era and Anniversary bags rectangle failing until the native `IsKeyRingEnabled` result is known; do not use simulator-observed rectangles.
 
+- [ ] Keep the Wrath `objective_tracker` case failing until `watchFrameWidth` has a default. VERIFIED: the simulator has no such CVar in `src/cvars.yaml`, and `WatchFrame_SetWidth` (`WatchFrame.lua:1324-1331`) selects 306 for every value except "0"; the stock run gives 306. The 3.4.0 CVar list gives default 0; the 12340 default is INFERRED from it and from the initial width 204 (`WatchFrame.lua:4`, `WatchFrame.xml:146`).
+- [ ] INFERRED: `fullSizeFocusFrame` is off by default on 12340, so FocusFrame has scale 0.75. The simulator has no such CVar either; an absent CVar selects the same scale.
+
 ## Out of scope
 
-Wrath, tolerance increases, vendor edits, guessed Classic startup inputs, unrelated integration failures and claims of whole-client native parity.
+Tolerance increases, vendor edits, guessed Classic startup inputs, unrelated integration failures and claims of whole-client native parity.
