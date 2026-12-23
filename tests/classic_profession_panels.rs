@@ -186,11 +186,13 @@ fn trade_skill_tooltips_show_the_product_and_its_reagents() {
     assert_no_lua_errors(&env);
 }
 
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+const ENCHANTMENTS: u32 = if cfg!(feature = "client-era") { 10 } else { 8 };
+
 /// Vanilla and TBC show enchanting in the CraftFrame.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
 fn enchanting_opens_the_craft_window_and_enchants() {
-    const ENCHANTMENTS: u32 = if cfg!(feature = "client-era") { 10 } else { 8 };
     let env = open_window(
         ENCHANTING_SPELL,
         &[(STRANGE_DUST, 3), (RUNED_COPPER_ROD, 1)],
