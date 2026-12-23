@@ -12,7 +12,7 @@ Public Lua `Button:Click` dispatches the scripted click lifecycle. The implement
 - [x] Preserve the `ScriptedInput` forbidden-aspect guard before mutation or callbacks. It refuses only a tainted caller. VERIFIED on Retail 12.1.5.70688 (request 81). No such check was found in `Click` on Mists; the simulator has no forbidden aspects there.
 - [ ] A forbidden button raises `<name>:Click(): :Click cannot be called on Forbidden frames.` for every caller, followed by a newline and `Lua Taint: <source>` or `No Lua Taint`. VERIFIED on Retail for the refusal and the format; the assembled text is INFERRED (requests 81 and 82). INFERRED on the other clients; the prefix is UNKNOWN on Mists and the `Click` path is UNKNOWN on Forever. For a button without a name the text uses its object type; the native text is UNKNOWN.
 - [ ] On Mists a tainted caller gets `Attempt to access forbidden object from code tainted by an AddOn` instead. VERIFIED text; the raise is INFERRED (request 81).
-- [ ] INFERRED: native flags 1 and 4 are the ordinary forbidden state, not full lockdown.
+- [ ] The refusal follows the ordinary forbidden state, not full lockdown. VERIFIED on Retail (request 83): flag 1 comes from a forbidden creation scope, and flag 4 is set by `SetForbidden`.
 - [ ] INFERRED: both errors come before the CheckButton toggle, because the Lua method raises them and then calls the virtual click that toggles.
 - [ ] Click has no protected-frame or combat-lockdown refusal. VERIFIED on Retail and Mists (request 81). It ignores `RegisterForClicks`. VERIFIED on Retail.
 - [ ] The scripts take the source that [script taint source](script-taint-source.md) defines.

@@ -157,6 +157,8 @@ impl ScriptDispatchHandler {
 /// Run a script entry under its stored source instead of the caller's, then
 /// restore the caller. VERIFIED (requests 78 and 80): the dispatcher installs
 /// the stored source, NULL included, for every frame and script it serves.
+/// The restore after a handler with closure taint is a simulator choice: the
+/// native result is UNKNOWN (request 81).
 pub(crate) fn run_script_entry<R>(
     state: &mut LuaState,
     entry: &ScriptDispatchHandler,
@@ -186,13 +188,14 @@ pub(crate) enum ScriptSource {
     Stored,
     /// The source of a tainted caller, with the client order of
     /// `installer_wins_over_caller`; a secure caller gets the stored source.
-    /// VERIFIED (request 81) on Retail for `Button:Click`, `EditBox:SetText`
-    /// and `Slider:SetValue`, on Mists for the first two.
+    /// VERIFIED instructions (request 81) on Retail for `Button:Click`,
+    /// `EditBox:SetText` and `Slider:SetValue`, on Mists for the first two.
     CallerOrStored,
 }
 
-/// VERIFIED (request 81): Retail runs a function that addon B installed under B
-/// when addon A fires it, Mists under A. INFERRED on the other clients.
+/// The order after the closure's own taint, which the VM installs on its frame.
+/// INFERRED (request 81): a function that addon B installed and addon A fires
+/// runs under B on Retail (value tag before caller), under A on Mists.
 fn installer_wins_over_caller(entry: &ScriptDispatchHandler) -> bool {
     entry.source.is_some() && crate::client_profile::ACTIVE.shares_retail_12_api()
 }

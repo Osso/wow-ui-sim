@@ -241,7 +241,6 @@ fn secure_click_runs_an_addon_script_under_that_addon_and_a_tag_wins_over_the_ca
     .unwrap();
     assert_eq!(seen(&env, "installed"), "InstallingAddon");
     assert_eq!(seen(&env, "tagged"), "HandlerAddon");
-    assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
 }
 
 #[test]
@@ -290,4 +289,24 @@ fn click_by_another_addon_follows_the_client_order_of_installer_and_caller() {
     };
     assert_eq!(seen(&env, "installed"), expected);
     assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
+
+#[test]
+fn closure_taint_wins_over_the_installer_and_the_caller_of_a_click() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local button = CreateFrame('Button')
+        local handler
+        as_addon('CreatorAddon', function() handler = function() record('created') end end)
+        as_addon('InstallingAddon', function() button:SetScript('OnClick', handler) end)
+        button:Click()
+        FromSecure = Seen.created
+        as_addon('CallerAddon', function() button:Click() end)
+        "#,
+    )
+    .unwrap();
+    let from_secure: String = env.eval("return tostring(FromSecure)").unwrap();
+    assert_eq!(from_secure, "CreatorAddon", "secure caller");
+    assert_eq!(seen(&env, "created"), "CreatorAddon", "addon caller");
 }
