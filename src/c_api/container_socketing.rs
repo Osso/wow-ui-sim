@@ -1,9 +1,9 @@
 //! Owned-item socket selection and shared socket panel publication.
 use super::item_location::ItemSlot;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 #[cfg(not(feature = "client-wrath"))]
-use crate::lua_api::methods::call_function_state;
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_get, table_set};
+use crate::lua_api::methods::{call_function_state, table_get};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};

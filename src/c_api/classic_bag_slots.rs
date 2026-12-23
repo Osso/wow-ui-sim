@@ -246,7 +246,7 @@ pub(crate) fn put_in_bag_slot(state: &mut LuaState, inventory_slot: i32) -> LuaR
 }
 
 /// Slots on the other side of the bank from a container, in order of use.
-fn containers_across_the_bank(sim: &SimState, bag: i32) -> Option<Vec<i32>> {
+fn containers_across_the_bank(bag: i32) -> Option<Vec<i32>> {
     let layout = layout()?;
     let carried = 0..=sim_inventory::LAST_CARRIED_BAG_ID;
     let bank_bags = FIRST_BANK_BAG..FIRST_BANK_BAG + layout.bank_bag_slots;
@@ -261,7 +261,7 @@ fn move_across_the_bank(sim: &mut SimState, source: (i32, i32)) -> Option<(i32, 
     if !sim.bank_frame_open || !sim.bag_items.contains_key(&source) {
         return None;
     }
-    let target = containers_across_the_bank(sim, source.0)?
+    let target = containers_across_the_bank(source.0)?
         .into_iter()
         .flat_map(|bag| (1..=sim.inventory().bag_num_slots(bag)).map(move |slot| (bag, slot)))
         .find(|target| !sim.bag_items.contains_key(target))?;

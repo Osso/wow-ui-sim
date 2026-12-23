@@ -664,6 +664,11 @@ fn set_spell_tooltip_width_hint(state: &mut LuaState, tooltip: Val) {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 pub(super) fn spell_id_for_talent_id(state: &LuaState, talent_id: u32) -> Option<u32> {
     let selected_entry_id = borrow_state(state)
         .ok()
