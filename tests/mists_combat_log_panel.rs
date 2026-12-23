@@ -21,7 +21,7 @@ fn logged_in_env() -> WowLuaEnv {
 
 /// Host records in the `GetCurrentEventInfo` layout: my hit for 4001, then a hit
 /// on me for 5002. The two default filter buttons each select one of them.
-const PANEL_LUA: &str = r#"
+const PANEL_LUA: &str = r##"
 local errors = {}
 seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
 assert(C_AddOns.IsAddOnLoaded("Blizzard_CombatLog"), "UIParent PLAYER_LOGIN loads the combat log")
@@ -75,7 +75,7 @@ expect("cleared", "", shown())
 expect("no entry after clear", 0, select("#", C_CombatLog.GetCurrentEntryInfo()))
 expect("newest after clear", false, C_CombatLog.SeekToNewestEntry())
 expect("Lua errors", "", table.concat(errors, " | "))
-"#;
+"##;
 
 #[test]
 fn combat_log_panel_shows_live_messages_and_filters_the_history() {
