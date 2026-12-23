@@ -1920,8 +1920,8 @@ pub struct SimState {
     pub voice_channels: Vec<crate::c_api::c_voice_chat_channels::VoiceChannel>,
     #[cfg(feature = "lfg-endgame-edit-policy")]
     pub lfg_endgame_policy: crate::c_api::c_lfg_list_policy::EndgameEditPolicy,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    pub arena_opponents: HashMap<String, crate::c_api::c_pvp_crowd_control::ArenaOpponent>,
+    /// Host-supplied arena opponents by `arenaN` token; empty outside an arena.
+    pub arena_opponents: HashMap<String, crate::c_api::c_pvp::ArenaOpponent>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub arena_crowd_control: HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlWindow>,
     /// Arena crowd-control removal spell by unit GUID (`A_Admin.SetArenaCrowdControl`).

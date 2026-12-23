@@ -354,7 +354,6 @@ pub(crate) fn existing_guid_for_unit(
 
 pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> String {
     let unit = super::unit_api::canonical_raid_player(sim, unit);
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     if let Some(opponent) = sim.arena_opponents.get(unit) {
         return opponent.guid.clone();
     }
@@ -592,14 +591,12 @@ fn get_negative_corruption_effect_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_num_arena_opponents(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.arena_opponents.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_num_arena_opponent_specs(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?
         .arena_opponents
@@ -610,7 +607,6 @@ fn get_num_arena_opponent_specs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_arena_opponent_spec(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let spec_id = borrow_state(state)?
@@ -622,16 +618,13 @@ fn get_arena_opponent_spec(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    {
-        LuaApiMut::register_function(lua, "GetNumArenaOpponents", get_num_arena_opponents)?;
-        LuaApiMut::register_function(
-            lua,
-            "GetNumArenaOpponentSpecs",
-            get_num_arena_opponent_specs,
-        )?;
-        LuaApiMut::register_function(lua, "GetArenaOpponentSpec", get_arena_opponent_spec)?;
-    }
+    LuaApiMut::register_function(lua, "GetNumArenaOpponents", get_num_arena_opponents)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetNumArenaOpponentSpecs",
+        get_num_arena_opponent_specs,
+    )?;
+    LuaApiMut::register_function(lua, "GetArenaOpponentSpec", get_arena_opponent_spec)?;
     LuaApiMut::register_function(lua, "GetUnitName", get_unit_name)?;
     LuaApiMut::register_function(lua, "UnitPVPName", unit_pvp_name)?;
     LuaApiMut::register_function(lua, "UnitFullName", unit_full_name)?;

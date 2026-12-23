@@ -123,7 +123,6 @@ pub struct CrowdControlWindow {
     pub duration: f64,
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct ArenaOpponent {
     pub guid: String,

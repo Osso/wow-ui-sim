@@ -1565,7 +1565,6 @@ macro_rules! build_empty_sim_state {
             voice_channels: Vec::new(),
             #[cfg(feature = "lfg-endgame-edit-policy")]
             lfg_endgame_policy: Default::default(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             arena_opponents: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             arena_crowd_control: HashMap::new(),
