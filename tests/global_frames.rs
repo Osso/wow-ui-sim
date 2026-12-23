@@ -334,8 +334,9 @@ fn test_settings_panel_container_structure() {
 }
 
 // Retail and Forever take the tracker header from the original
-// Blizzard_ObjectiveTracker XML (b3fe876c63).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+// Blizzard_ObjectiveTracker XML (b3fe876c63). The Classic profiles and Wrath have
+// no tracker frame, so only PTR keeps the placeholder.
+#[cfg(feature = "client-ptr")]
 #[test]
 fn test_objective_tracker_frame_header() {
     let env = env();
@@ -548,7 +549,6 @@ fn test_all_named_frame_globals_exist() {
         "RolePollPopup",
         "TimerTracker",
         "MinimapCluster",
-        "ObjectiveTrackerFrame",
         "NamePlateDriverFrame",
         "UIErrorsFrame",
         "InterfaceOptionsFrame",
@@ -563,6 +563,21 @@ fn test_all_named_frame_globals_exist() {
         let exists: bool = env.eval(&format!("return {} ~= nil", name)).unwrap();
         assert!(exists, "{} should exist as a global", name);
     }
+}
+
+#[test]
+fn placeholder_frames_exist_only_where_the_client_ui_has_them() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+
+    let (tracker, debuff_frame): (bool, bool) = env()
+        .eval("return ObjectiveTrackerFrame ~= nil, DebuffFrame ~= nil")
+        .unwrap();
+    let has_tracker = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
+    assert_eq!(tracker, has_tracker, "ObjectiveTrackerFrame");
+    assert_eq!(debuff_frame, ACTIVE != ClientProfile::Wrath, "DebuffFrame");
 }
 
 #[test]
