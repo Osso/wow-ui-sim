@@ -7,8 +7,8 @@ const PROFILES: [EditModeProfile; 4] = [
     EditModeProfile::WowForever,
 ];
 /// Clients with version 5 files and one bank of slots per interface style.
-const VERSIONED: [EditModeProfile; 2] = [EditModeProfile::Ptr, EditModeProfile::WowForever];
-const FIVE_SLOTS: [EditModeProfile; 2] = [EditModeProfile::Retail, EditModeProfile::Classic];
+const VERSION_FIVE: [EditModeProfile; 2] = [EditModeProfile::Ptr, EditModeProfile::WowForever];
+const VERSION_TWO: [EditModeProfile; 2] = [EditModeProfile::Retail, EditModeProfile::Classic];
 
 fn layout_names(layouts: &[LayoutRow]) -> Vec<&str> {
     layouts
@@ -71,15 +71,31 @@ fn a_layout_name_has_a_byte_length_and_can_contain_spaces() {
 
 #[test]
 fn a_layout_name_length_outside_the_limits_is_damage() {
-    for (profiles, longest) in [(VERSIONED, 49), (FIVE_SLOTS, 50)] {
-        for profile in profiles {
-            for (length, valid) in [(0, false), (longest, true), (longest + 1, false)] {
-                let text = format!("2 0 {length} {} 0", "n".repeat(length));
-                let parsed = decode_account_file(Some(&text), profile);
-                assert_eq!(parsed.problem.is_none(), valid, "{profile:?} {length}");
-                assert_eq!(parsed.layouts.len(), usize::from(valid));
-            }
+    for profile in PROFILES {
+        let longest = profile.file_format().max_name_length;
+        for (length, valid) in [(0, false), (longest, true), (longest + 1, false)] {
+            let text = format!("2 0 {length} {} 0", "n".repeat(length));
+            let parsed = decode_account_file(Some(&text), profile);
+            assert_eq!(parsed.problem.is_none(), valid, "{profile:?} {length}");
+            assert_eq!(parsed.layouts.len(), usize::from(valid));
         }
+    }
+    assert_eq!(EditModeProfile::Retail.file_format().max_name_length, 49);
+}
+
+/// Item 68e.
+#[test]
+fn a_bad_number_reads_zero_and_a_bad_system_id_drops_the_system() {
+    for profile in PROFILES {
+        let text = "2 0 1 A 2 -1 -1 0 4 4 UIParent 1 2 -1 # 1 -1 0 4 x UIParent y 2 -1 #$ 1 B 0";
+        let parsed = decode_account_file(Some(text), profile);
+        assert_eq!(layout_names(&parsed.layouts), ["A", "B"], "{profile:?}");
+        assert!(parsed.problem.is_some(), "{profile:?}");
+        let systems = systems(&parsed.layouts[0]);
+        assert_eq!(systems.len(), 1, "{profile:?}");
+        assert_eq!(number_field(&systems[0], "system"), Some(1.0));
+        let expected = anchor("CENTER", "TOPLEFT", "UIParent", 0.0, 2.0);
+        assert_eq!(systems[0].field("anchorInfo"), Some(&expected));
     }
 }
 
@@ -148,7 +164,7 @@ fn only_the_status_tracking_bar_away_from_its_default_is_hidden() {
 #[test]
 fn a_repeated_setting_extends_its_value() {
     for profile in PROFILES {
-        let (repeated_once, repeated_twice) = if VERSIONED.contains(&profile) {
+        let (repeated_once, repeated_twice) = if VERSION_FIVE.contains(&profile) {
             (100.0, 10.0 + 90.0 + 2.0 * 8100.0)
         } else {
             (931.0, (10.0 * 93.0 + 1.0) * 93.0 + 2.0)
@@ -166,7 +182,7 @@ fn a_repeated_setting_extends_its_value() {
 fn files_before_version_two_are_updated() {
     for profile in PROFILES {
         for (version, value) in [(0, 9.0), (1, 3.0)] {
-            let text = format!("{version} 0 1 A 1 13 -1 0 4 4 MainMenuBar 0 0 #&%&");
+            let text = format!("{version} 0 1 A 1 13 -1 0 4 4 MainMenuBar 0 0 -1 #&%&");
             let system = only_system(&text, profile);
             let anchor = system.field("anchorInfo").expect("anchor");
             assert_eq!(string_field(anchor, "relativeTo"), "MainActionBar");
@@ -186,7 +202,7 @@ fn files_before_version_two_are_updated() {
 
 #[test]
 fn the_interface_style_exists_from_version_four_on() {
-    for profile in VERSIONED {
+    for profile in VERSION_FIVE {
         for version in [4, 5] {
             for (token, style) in [(0, 0.0), (1, 1.0), (2, 0.0), (257, 0.0), (-1, 0.0)] {
                 let text = format!("{version} 1 7 5 My UI {token} 0");
@@ -207,7 +223,7 @@ fn the_interface_style_exists_from_version_four_on() {
 
 #[test]
 fn a_newer_version_skips_the_whole_file() {
-    for (profiles, newest) in [(VERSIONED, 5), (FIVE_SLOTS, 2)] {
+    for (profiles, newest) in [(VERSION_FIVE, 5), (VERSION_TWO, 2)] {
         for profile in profiles {
             let text = format!("{} 1 9 1 A 0", newest + 1);
             let parsed = decode_account_file(Some(&text), profile);
@@ -244,27 +260,47 @@ fn damaged_settings_keep_the_values_before_the_damage() {
 
 #[test]
 fn five_slot_files_stop_at_nul_and_leave_missing_slots_unset() {
-    for profile in FIVE_SLOTS {
-        for (text, expected, complete) in [
-            (None, [-1; 5], true),
-            (Some(""), [-1; 5], true),
-            (Some("1 2 3 4 -1\0 5"), [1, 2, 3, 4, -1], true),
-            (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1], false),
-            (Some("1 2 x 4 5"), [1, 2, 0, 4, 5], false),
-            (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1], false),
-            (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5], false),
-        ] {
-            let parsed = decode_character_file(text, profile);
-            assert_eq!(parsed.slots, expected, "{text:?}");
-            assert_eq!(parsed.gamepad_slots, [-1; 5], "{text:?}");
-            assert_eq!(parsed.problem.is_none(), complete, "{text:?}");
-        }
+    for (text, expected, complete) in [
+        (None, [-1; 5], true),
+        (Some(""), [-1; 5], true),
+        (Some("1 2 3 4 -1\0 5"), [1, 2, 3, 4, -1], true),
+        (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1], false),
+        (Some("1 2 x 4 5"), [1, 2, 0, 4, 5], false),
+        (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1], false),
+        (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5], false),
+    ] {
+        let parsed = decode_character_file(text, EditModeProfile::Classic);
+        assert_eq!(parsed.slots, expected, "{text:?}");
+        assert_eq!(parsed.gamepad_slots, [-1; 5], "{text:?}");
+        assert_eq!(parsed.problem.is_none(), complete, "{text:?}");
     }
 }
 
+/// Item 68a.
 #[test]
-fn versioned_character_files_read_the_slots_of_their_version() {
-    for profile in VERSIONED {
+fn retail_character_files_have_a_version_and_one_bank() {
+    let profile = EditModeProfile::Retail;
+    for version in [-1, 0, 1, 2] {
+        let text = format!("{version} 0 1 2 3 -1 4 Hero 0\0");
+        let parsed = decode_character_file(Some(&text), profile);
+        assert_eq!(parsed.problem, None, "{version}");
+        assert_eq!(parsed.slots, [0, 1, 2, 3, -1], "{version}");
+        assert_eq!(parsed.gamepad_slots, [-1; 5], "{version}");
+        assert_eq!(layout_names(&parsed.layouts), ["Hero"], "{version}");
+        let kind = parsed.layouts[0].value.layout_type();
+        assert_eq!(kind, Some(CHARACTER_LAYOUT_TYPE));
+    }
+    let newer = decode_character_file(Some("3 1 1 1 1 1 4 Hero 0"), profile);
+    assert_eq!(newer.slots, [-1; 5]);
+    assert!(newer.layouts.is_empty() && newer.problem.is_some());
+    let short = decode_character_file(Some("2 2 2 2 0"), profile);
+    assert_eq!(short.slots, [2, 2, 2, 0, -1]);
+    assert!(short.problem.is_some());
+}
+
+#[test]
+fn version_five_clients_read_the_slots_of_each_version() {
+    for profile in VERSION_FIVE {
         for (text, slots, gamepad) in [
             ("2 0 1 2 3 -1\0", [0, 1, 3, 4, -1], [-1; 5]),
             ("3 0 1 2 3 -1\0", [0, 1, 2, 3, -1], [-1; 5]),
@@ -297,8 +333,8 @@ fn versioned_character_files_read_the_slots_of_their_version() {
 }
 
 #[test]
-fn versioned_character_files_hold_character_layouts() {
-    for profile in VERSIONED {
+fn version_five_clients_read_character_layouts() {
+    for profile in VERSION_FIVE {
         for (text, styles) in [
             (
                 "5 0 0 0 0 0 1 1 1 1 1 5 My UI 1 0 1 B 0 0\0",

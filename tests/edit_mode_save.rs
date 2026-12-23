@@ -86,6 +86,8 @@ fn wtf_config(root: &Path) -> WtfConfig {
 fn character_file(slots: &str) -> String {
     if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
         format!("5 {slots} -1 -1 -1 -1 -1\0")
+    } else if cfg!(feature = "client-retail") {
+        format!("2 {slots}\0")
     } else {
         format!("{slots}\0")
     }

@@ -76,7 +76,7 @@ fn load_captured_layout(env: &WowLuaEnv) {
     let slot: i32 = env
         .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
         .expect("read preset layout count");
-    let character = format!("{slot} {slot} {slot} {slot} {slot}\0");
+    let character = format!("2 {slot} {slot} {slot} {slot} {slot}\0");
     env.state().borrow_mut().player.active_spec_index = 1;
     env.loader_env()
         .with_state(|state| {

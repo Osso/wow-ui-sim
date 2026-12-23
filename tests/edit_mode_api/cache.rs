@@ -59,6 +59,8 @@ fn character_file(slots: &str) -> String {
     let slots = slots.join(" ");
     if has_version_five_files() {
         format!("5 {slots} -1 -1 -1 -1 -1\0")
+    } else if ACTIVE == ClientProfile::Retail {
+        format!("2 {slots}\0")
     } else {
         format!("{slots}\0")
     }

@@ -1,6 +1,6 @@
 # Edit Mode layout selection
 
-Current Retail/PTR startup must preserve the active-layout index supplied by the character cache in Blizzard's combined preset-plus-custom selection space. The unchanged Blizzard manager prepends its source-selected presets without offsetting `activeLayout`: Modern/Classic on pinned Retail, Modern/Classic/Gamepad on pinned PTR. The character file stores 0-based slots and Lua sees slot + 1 (VERIFIED item 55): in the observed Retail cache, slot 2 is Lua index 3, the first saved layout Ultrawide. A new account has index 1 active. User WTF data must not be changed or orientation forced to hide a selection error.
+Current Retail/PTR startup must preserve the active-layout index supplied by the character cache in Blizzard's combined preset-plus-custom selection space. The unchanged Blizzard manager prepends its source-selected presets without offsetting `activeLayout`: Modern/Classic on pinned Retail, Modern/Classic/Gamepad on pinned PTR. The character file stores 0-based slots and Lua sees slot + 1 (VERIFIED item 55): on Retail, slot 2 is Lua index 3, the first saved layout. A version number precedes the slots (VERIFIED item 68a). A new account has index 1 active. User WTF data must not be changed or orientation forced to hide a selection error.
 
 ## What it must do
 

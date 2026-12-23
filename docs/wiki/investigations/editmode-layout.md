@@ -69,6 +69,13 @@ character file stores these slots, and Lua sees slot + 1. An unset slot reads 1.
 stores only the slots. The rules are in the
 [cache spec](../../specs/edit-mode-cache-retire-workarounds-100.md).
 
+### Character file version — 2026-12-23
+
+VERIFIED (item 68a): the Retail character file is `version s0..s4 [layout]...`. The model read the
+version as the slot of the first specialization, so every imported selection moved by one
+specialization. PTR and Forever files are versioned too (item 67b). The
+[cache spec](../../specs/edit-mode-cache-retire-workarounds-100.md#file-formats) has the formats.
+
 ### Active selection correction — 2026-10-12
 
 **Superseded 2026-12-22:** this section reads file value 2 as Lua index 2 (Classic). The file is

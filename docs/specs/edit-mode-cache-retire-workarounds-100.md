@@ -40,44 +40,47 @@ profiles and does nothing without a saving session.
 ## File formats
 
 One reader (`crates/sim-edit-mode/src/decode.rs`) serves every client. `file_format` holds the
-client differences; everything else depends on the version in the file. Items 67b and 67c replace
-the earlier reading of the layout header as a numeric field or type with an optional integer, and of
-the Forever system as one without `relativePoint`.
+client differences; everything else depends on the version in the file. Items 67b, 67c and 68 replace
+the earlier reading of the layout header as a numeric field or type with an optional integer, of
+the Forever system as one without `relativePoint`, and of the Retail character file as five numbers
+without a version.
 
 | | PTR | Forever | Retail | Mists, Era, Anniversary |
 |---|---|---|---|---|
-| Newest accepted version | 5 (VERIFIED) | 5 (VERIFIED character, INFERRED account) | 2 (VERIFIED) | 2 (INFERRED) |
-| Character file | versioned (VERIFIED) | versioned (VERIFIED) | five slots (VERIFIED) | five slots (INFERRED) |
-| Name length | 1 to 49 (VERIFIED) | 1 to 49 (INFERRED) | 1 to 50 (VERIFIED) | 1 to 50 (INFERRED) |
+| Newest accepted version | 5 (VERIFIED) | 5 (VERIFIED character, INFERRED account) | 2 (VERIFIED) | 2 (UNKNOWN) |
+| Character file | versioned (VERIFIED) | versioned (VERIFIED) | versioned, one bank (VERIFIED) | five slots (UNKNOWN) |
+| Name length | 1 to 49 (VERIFIED) | 1 to 49 (INFERRED) | 1 to 49 (VERIFIED) | 1 to 50 (UNKNOWN) |
 | Repeated setting | n-th adds `chunk * 90^n` (VERIFIED) | as PTR (INFERRED) | radix 93, first chunk highest (VERIFIED) | as Retail (INFERRED) |
 
 - Tokens are separated by whitespace and end at the NUL terminator. A file with a newer version is
   skipped; there is no lower limit.
 - Account file: `version settingCount v0.. [layout]...`. There is no layout count.
 - Layout: `nameLength name [interfaceStyle] systemCount [system]...`. The name has `nameLength` bytes
-  and can contain spaces (VERIFIED on PTR; INFERRED on the other clients, where the captured Retail
-  file has `9 Ultrawide 52`). `interfaceStyle` exists from version 4 on; every value except 0 and 1
-  reads 0. Lua sees it as `interfaceStyle`. The file gives the layout type: Account or Character.
+  and can contain spaces (VERIFIED on PTR and Retail; INFERRED on the other clients).
+  `interfaceStyle` exists from version 4 on, so not on Retail; every value except 0 and 1 reads 0. Lua
+  sees it as `interfaceStyle`. The file gives the layout type: Account or Character.
 - System: `system systemIndex flag point relativePoint relativeTo x y (-1 | point2 relativePoint2
   relativeTo2 x2 y2) settings`. `systemIndex` -1 is nil, other values publish + 1. The second anchor is
-  `anchorInfo2`; Retail version 1 has no token for it (VERIFIED), INFERRED on the other clients.
+  `anchorInfo2`; every version has its token (VERIFIED on Retail).
 - Settings: one token of byte pairs (setting, chunk), both counted from `#` (35). Setting byte 34 adds
-  90 times its chunk to the previous value (VERIFIED on Retail). Pairs with other bytes are dropped
-  (native result UNKNOWN).
+  90 times its chunk to the previous value (VERIFIED on Retail). Pairs with other bytes are dropped.
 - Older files: before version 2 `relativeTo` `MainMenuBar` becomes `MainActionBar`; version 0 adds 6 to
-  setting 2 of system 13 (VERIFIED on PTR, INFERRED on the other clients).
-- A damaged file keeps what was read before the damage (native result UNKNOWN), and
-  [its part is not saved](edit-mode-save.md).
-- Five-slot character file: exactly five 0-based slots, -1 is unset.
-- Versioned character file: `version s0..s4 g0..g4 [layout]...`. `s` is the mouse and keyboard bank,
-  `g` the gamepad bank. Before version 5 there is no `g` and that bank stays unset. Before version 3
-  a slot from 2 on gets + 1. The layouts are Character layouts.
+  setting 2 of system 13 (VERIFIED on PTR and Retail, INFERRED on the other clients).
+- Damaged files, as on Retail (item 68e): the content before the damage stays, a bad number in a system
+  reads 0, and a system with a negative id is dropped. [The part is not saved](edit-mode-save.md).
+  Deliberate differences: the client reads on after a bad name length without a new start point, fills
+  a truncated layout with zeros, and drops systems whose id or index is above the known range. The
+  reader stops at a bad header, drops a truncated layout and does not check the upper range.
+- Versioned character file: `version s0..s4 [g0..g4] [layout]...`. `s` is the mouse and keyboard bank
+  and the only one on Retail, `g` the gamepad bank from version 5 on. An absent bank stays unset. On PTR
+  and Forever a slot from 2 on gets + 1 before version 3. The layouts are Character layouts.
+- Five-slot character file: exactly five slots. Slots are 0-based and -1 is unset in every file.
 - Slot `specIdx` (zero-based, from the one-based player specialization) selects (fallback 4). Lua
   indices are slot + 1 and convert only in the Lua-facing calls. The simulator never writes these
   files; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
   single source of the current specialization.
-  - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
-    (EM2). This file rule is not re-applied to live selections.
+  - Retail resets a slot to 0 after both files are loaded when its value >= 2 and value − 2 >=
+    layout count (VERIFIED item 68a); after a damaged account file the model keeps the slot. This file rule is not re-applied to live selections.
   - Every `GetLayouts` read validates the slot against the visible combined list
     (`presets + visible custom rows`). An unset or out-of-range slot publishes 1; the read
     does not change the slot (VERIFIED item 55 for unset). This also applies when rule 14
@@ -257,8 +260,7 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] UNKNOWN until clean-room item 68: the Forever account file, whether the Retail character file is
-  versioned, names with spaces on Retail, the Mists formats, and what a client keeps of a damaged file.
+- [ ] UNKNOWN until clean-room items 68c and 68d: the Mists formats and the Forever account file.
 - [ ] Native relation between Forever `customCount` (EM2 setter/ApplyLayoutInfo guard) and
   the manager combined list (`presets + saved rows`) is UNKNOWN; the model preserves the
   base manager-list setter contract.

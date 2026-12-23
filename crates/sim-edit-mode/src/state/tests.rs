@@ -607,6 +607,8 @@ fn load(cache: &mut EditModeCacheState, account: &str, slots: &str) -> ImportPro
     let slots = slots.join(" ");
     let character = if STYLED.contains(&cache.profile) {
         format!("5 {slots} -1 -1 -1 -1 -1\0")
+    } else if cache.profile == EditModeProfile::Retail {
+        format!("2 {slots}\0")
     } else {
         format!("{slots}\0")
     };

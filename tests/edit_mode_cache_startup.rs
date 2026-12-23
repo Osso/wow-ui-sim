@@ -21,12 +21,12 @@ mod bounded_process;
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
 const FIRST_LAYOUT_TOKENS: usize = 561;
-/// Slots are 0-based (item 55), so 2 is the first saved layout after two presets.
-/// The Retail file is a captured one.
+/// Version 2 and five 0-based slots (item 68a), so 2 is the first saved layout after
+/// two presets. The value is from commit db58baf7c2, which does not name its source.
 #[cfg(feature = "client-retail")]
-const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
+const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0 0\0";
 #[cfg(feature = "client-retail")]
-const CLASSIC_CHARACTER_CACHE: &[u8] = b"1 1 1 1 0\0";
+const CLASSIC_CHARACTER_CACHE: &[u8] = b"2 1 1 1 0 0\0";
 /// Version 5 files with one bank per interface style (item 67b), after three presets.
 #[cfg(not(feature = "client-retail"))]
 const CHARACTER_CACHE: &[u8] = b"5 3 3 3 3 0 -1 -1 -1 -1 -1\0";
@@ -291,7 +291,7 @@ fn file_slot_one_selects_classic_with_a_horizontal_micro_menu() {
 /// The captured account selected Ultrawide (frame-position-baseline-drift.md).
 #[cfg(feature = "client-retail")]
 #[test]
-fn captured_character_file_selects_the_first_saved_layout() {
+fn character_file_selects_the_first_saved_layout() {
     test_timeout! {
         let temp = tempfile::tempdir().expect("create isolated cache fixture");
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
