@@ -35,15 +35,14 @@ fn apply_tooltip_table(
     let has_lines = !lines.is_empty();
     set_primary_tooltip_data(state, tooltip_id, tooltip)?;
 
-    let mut sim = borrow_state_mut(state)?;
     apply_tooltip_lines(
-        &mut sim,
+        state,
         tooltip_id,
         lines,
         word_wrap_min_width,
         spell_id,
         has_lines || allow_show_with_no_lines,
-    );
+    )?;
     Ok(has_lines)
 }
 
@@ -92,16 +91,39 @@ fn tooltip_allows_showing_without_lines(state: &LuaState, tooltip_id: u64) -> Lu
 }
 
 fn apply_tooltip_lines(
-    sim: &mut crate::lua_api::state::SimState,
+    state: &mut LuaState,
     tooltip_id: u64,
     lines: Vec<TooltipLine>,
     word_wrap_min_width: Option<f32>,
     spell_id: Option<u32>,
     visible: bool,
-) {
+) -> LuaResult<()> {
+    replace_tooltip_rows(state, tooltip_id, lines, word_wrap_min_width, spell_id)?;
+    let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+    if wrath {
+        super::wrath::sync_rows(state, tooltip_id)?;
+    }
+    let mut sim = borrow_state_mut(state)?;
+    // 12340 content setters show the tooltip through `ShowThis`, which runs
+    // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
+    if visible && wrath {
+        super::sizing::size_wrath_tooltip_on_show(&mut sim, tooltip_id);
+    }
+    sim.set_frame_visible(tooltip_id, visible);
+    Ok(())
+}
+
+fn replace_tooltip_rows(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    lines: Vec<TooltipLine>,
+    word_wrap_min_width: Option<f32>,
+    spell_id: Option<u32>,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     td.lines = lines;
-    super::attachments::release_tooltip_attachments(sim, tooltip_id);
+    super::attachments::release_tooltip_attachments(&mut sim, tooltip_id);
     let td = sim.tooltips.entry(tooltip_id).or_default();
     if let Some(word_wrap_min_width) = word_wrap_min_width {
         td.custom_word_wrap_min_width = Some(word_wrap_min_width);
@@ -110,13 +132,8 @@ fn apply_tooltip_lines(
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;
-    refresh_tooltip_geometry(sim, tooltip_id);
-    // 12340 content setters show the tooltip through `ShowThis`, which runs
-    // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
-    if visible && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        super::sizing::size_wrath_tooltip_on_show(sim, tooltip_id);
-    }
-    sim.set_frame_visible(tooltip_id, visible);
+    refresh_tooltip_geometry(&mut sim, tooltip_id);
+    Ok(())
 }
 
 pub(super) fn tooltip_word_wrap_min_width(state: &mut LuaState, tooltip: Val) -> Option<f32> {
@@ -420,9 +437,7 @@ fn set_tooltip_single_line(
         texture: None,
         inset: 0.0,
     };
-    let mut sim = borrow_state_mut(state)?;
-    apply_tooltip_lines(&mut sim, tooltip_id, vec![line], None, spell_id, true);
-    Ok(())
+    apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
 }
 
 fn spell_tooltip_data(state: &mut LuaState, spell_id: u32) -> Val {

@@ -57,7 +57,7 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
+pub(super) fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
     for &id in line_ids {
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
             frame.visible = false;
@@ -73,14 +73,7 @@ fn hide_wrath_tooltip_children(
     tooltip_id: u64,
     line_ids: &[u64],
 ) {
-    for &line_id in line_ids {
-        if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
-            frame.visible = false;
-            frame.width = 0.0;
-            frame.word_wrap = false;
-        }
-        sim.widgets.mark_rect_dirty(line_id);
-    }
+    reset_tooltip_lines(sim, line_ids);
     let Some(name) = sim.widgets.get(tooltip_id).and_then(|f| f.name.clone()) else {
         return;
     };
@@ -96,7 +89,10 @@ fn hide_wrath_tooltip_children(
     }
 }
 
-fn clear_cached_tooltip_line_text(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
+pub(super) fn clear_cached_tooltip_line_text(
+    sim: &mut crate::lua_api::state::SimState,
+    line_ids: &[u64],
+) {
     for &line_id in line_ids {
         if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
             frame.text = None;
@@ -152,6 +148,9 @@ pub(super) fn add_line(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Register the SetText title before later rows can anchor to it.
 pub(crate) fn sync_tooltip_title(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return super::wrath::sync_rows(state, id);
+    }
     if native_sizing_timing() {
         show_reused_tooltip_line(state, id, false, 1)?;
     }
