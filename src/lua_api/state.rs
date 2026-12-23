@@ -292,7 +292,6 @@ macro_rules! build_empty_sim_state {
             unit_power_bars: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_bank_logs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             global_observations: Default::default(),
@@ -1175,7 +1174,12 @@ macro_rules! build_empty_sim_state {
             guild_bank_money: 123_456,
             #[cfg(not(feature = "client-mists"))]
             guild_bank_money: 0,
-            guild_bank_withdraw_money_remaining: 0,
+            // Mists starts with no money limit, as before rank inputs.
+            guild_bank_withdraw_money_remaining: if cfg!(feature = "client-mists") {
+                -1
+            } else {
+                0
+            },
             guild_bank_can_repair: false,
             guild_bank_tab_cost: 0,
             guild_bank_text: ::std::collections::HashMap::new(),

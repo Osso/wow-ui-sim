@@ -32,7 +32,6 @@ pub struct SimState {
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) global_observations:

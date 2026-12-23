@@ -71,11 +71,10 @@ use super::admin_equipment::{
     set_spell_hit_modifier,
 };
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
-use super::admin_interactions::{close_mailbox, open_mailbox};
+use super::admin_interactions::{close_mailbox, open_guild_bank, open_mailbox};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use super::admin_interactions::{
-    open_chromie_time, open_contribution_collector, open_guild_bank, open_guild_rename,
-    open_world_map_interaction,
+    open_chromie_time, open_contribution_collector, open_guild_rename, open_world_map_interaction,
 };
 use super::admin_mail::{add_mail, clear_inbox, set_inbox_count, set_stationery_catalog};
 use super::admin_movement::{set_falling, set_flying, set_mounted, set_moving, set_swimming};
@@ -254,8 +253,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::global_observations::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
     let builder = super::real::unit_power_bars::register_admin(builder)?;
-    let builder = super::real::sound_drivers::register_admin(builder)?;
-    super::real::guild_bank_logs::register_admin(builder)
+    super::real::sound_drivers::register_admin(builder)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1124,6 +1122,7 @@ fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetInspectTransmog",
         crate::c_api::c_transmog_collection::set_inspect_transmog,
     )?;
+    let b = super::real::guild_bank_logs::register_admin(b)?;
     b.set_function("AddGuildBankTab", add_guild_bank_tab)?
         .set_function("ClearGuildBankTabs", clear_guild_bank_tabs)?
         .set_function("SetGuildBankTabCost", set_guild_bank_tab_cost)?
@@ -1157,10 +1156,10 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b
         .set_function("OpenGuildRename", open_guild_rename)?
-        .set_function("OpenGuildBank", open_guild_bank)?
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
         .set_function("OpenContributionCollector", open_contribution_collector)?;
-    b.set_function("SetPossessBarVisible", set_possess_bar_visible)?
+    b.set_function("OpenGuildBank", open_guild_bank)?
+        .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?
         .set_function(
             "SetActionRepeatActive",
