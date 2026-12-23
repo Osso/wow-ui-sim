@@ -8,6 +8,7 @@ Small contracts for events that the simulator sends from its own inputs.
 
 - [ ] Send `achievementID, alreadyEarned`, except on Wrath. VERIFIED: `AchievementInfoDocumentation.lua` declares both on the six documented clients.
 - [ ] A first earn sends `false`. The Forever input `A_Admin.SetAchievementEarned(id, true)` sends `true` for an achievement that is already earned. INFERRED: the values; Retail names the argument `alreadyEarnedOnAccount` in its alert code.
+- The second argument can be nil: three other native paths of Retail, Forever, PTR and Mists do not supply it (VERIFIED). The simulator models only the live earn, whose value is never nil. VERIFIED for a live earn: `true` only if the client already holds the achievement of this player with a different date. INFERRED: `false` for the first earn. UNKNOWN: the second argument on Wrath.
 - [ ] Wrath sends only the ID. VERIFIED: `FrameXML/AlertFrames.lua:9-16` reads only the ID.
 
 ### Group finder, trading post and quest events
