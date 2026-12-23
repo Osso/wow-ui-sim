@@ -69,7 +69,7 @@ fn mists_bank_and_guild_bank_support_storage_flow() {
             A_Admin.AddGuildBankTab("General", [[Interface\Icons\INV_Misc_Bag_10]], true, true, -1, -1, false)
             A_Admin.AddGuildBankItem(1, 1, 6948, 1)
 
-            FireEvent("BANKFRAME_OPENED")
+            A_Admin.OpenBank()
             if not (BankFrame and BankFrame:IsShown()) then
                 error("BankFrame did not open")
             end
@@ -99,10 +99,11 @@ fn mists_bank_and_guild_bank_support_storage_flow() {
                 error("bank container has no slots")
             end
 
+            -- A request only; `classic_bags_bank.rs` asserts the server's answer.
             PurchaseSlot()
             bankSlots, full = GetNumBankSlots()
-            if bankSlots ~= 1 or full ~= false then
-                error("bank slot state after purchase=" .. tostring(bankSlots) .. "/" .. tostring(full))
+            if bankSlots ~= 0 or full ~= false then
+                error("bank slot state before the reply=" .. tostring(bankSlots) .. "/" .. tostring(full))
             end
 
             local bankInfo = C_Container.GetContainerItemInfo(BANK_CONTAINER, 1)

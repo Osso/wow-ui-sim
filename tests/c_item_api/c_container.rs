@@ -408,15 +408,19 @@ fn test_default_backpack_skinning_knife_slot4() {
 #[test]
 fn test_c_container_set_bag_portrait_texture_uses_equipped_bag_icon() {
     let env = env();
-    let texture: String = env
+    // The classic character carries item 4500 (icon 133633) in bag 1, and the
+    // backpack has its own icon.
+    let (bag, backpack): (i32, String) = env
         .eval(
             r#"
-            local frame = CreateFrame("Frame")
-            local portrait = frame:CreateTexture(nil, "ARTWORK")
+            local portrait = CreateFrame("Frame"):CreateTexture(nil, "ARTWORK")
             C_Container.SetBagPortraitTexture(portrait, Enum.BagIndex.Bag_1)
-            return portrait:GetTextureFilePath()
+            local bag = portrait:GetTexture()
+            C_Container.SetBagPortraitTexture(portrait, Enum.BagIndex.Backpack)
+            return bag, portrait:GetTexture()
             "#,
         )
         .unwrap();
-    assert_eq!(texture, "Interface\\Icons\\INV_Misc_Bag_08");
+    assert_eq!(bag, 133633);
+    assert_eq!(backpack, "Interface\\Buttons\\Button-Backpack-Up");
 }

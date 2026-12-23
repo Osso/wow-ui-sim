@@ -15,13 +15,41 @@ fn fired(env: &WowLuaEnv, name: &str) -> bool {
         .any(|e| e.name == name)
 }
 
+const CLASSIC: bool = cfg!(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+));
+
+/// Count `BANKFRAME_CLOSED` deliveries to a frame.
+fn watch_bank_closes(env: &WowLuaEnv) {
+    env.exec(
+        "bankCloses = 0
+         local watcher = CreateFrame('Frame')
+         watcher:RegisterEvent('BANKFRAME_CLOSED')
+         watcher:SetScript('OnEvent', function() bankCloses = bankCloses + 1 end)",
+    )
+    .unwrap();
+}
+
+/// The classic clients deliver the event to frames at once; the others queue it.
+fn bank_close_fired(env: &WowLuaEnv) -> bool {
+    if CLASSIC {
+        env.eval::<i32>("return bankCloses").unwrap() == 1
+    } else {
+        fired(env, "BANKFRAME_CLOSED")
+    }
+}
+
 #[test]
 fn close_bank_frame_clears_flag_and_fires_bankframe_closed() {
     let env = env();
+    watch_bank_closes(&env);
     env.state().borrow_mut().bank_frame_open = true;
     env.exec("CloseBankFrame()").unwrap();
     assert!(!env.state().borrow().bank_frame_open);
-    assert!(fired(&env, "BANKFRAME_CLOSED"));
+    assert!(bank_close_fired(&env));
 }
 
 #[test]
@@ -101,11 +129,13 @@ fn close_pet_stables_fires_pet_stable_closed() {
     assert!(fired(&env, "PET_STABLE_CLOSED"));
 }
 
+/// Mists 5.5.4 closes only while the banker interaction is active (clean-room
+/// VERIFIED; the other classic clients follow it).
 #[test]
-fn close_already_closed_frame_still_fires_event() {
-    // Idempotency: flag starts false, close is called anyway.
+fn close_already_closed_bank_frame_fires_only_on_modern_clients() {
     let env = env();
+    watch_bank_closes(&env);
     env.exec("CloseBankFrame()").unwrap();
     assert!(!env.state().borrow().bank_frame_open);
-    assert!(fired(&env, "BANKFRAME_CLOSED"));
+    assert_eq!(bank_close_fired(&env), !CLASSIC);
 }

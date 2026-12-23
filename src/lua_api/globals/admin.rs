@@ -1147,6 +1147,7 @@ fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_inventory_and_mail(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_action_bars_and_bags(b)?;
     let b = register_mail_admin(b)?;
+    let b = register_classic_bank_admin(b)?;
     register_auction_house_admin(b)
 }
 
@@ -1156,6 +1157,14 @@ fn register_mists_openers(builder: TableBuilder) -> LuaResult<TableBuilder> {
         return Ok(builder);
     }
     builder.set_function("OpenItemUpgrade", open_item_upgrade)
+}
+
+/// The modern clients open their bank through `C_Bank` and its own admin calls.
+fn register_classic_bank_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::lua_api::state::classic_bag_layout::layout().is_none() {
+        return Ok(b);
+    }
+    b.set_function("OpenBank", super::real::classic_bank::open_bank_frame)
 }
 
 fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {

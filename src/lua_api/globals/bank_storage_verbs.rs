@@ -28,6 +28,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // The classic clients register theirs in `real::classic_bank`.
+    if crate::lua_api::state::classic_bag_layout::layout().is_some() {
+        return Ok(());
+    }
     LuaApiMut::register_function(lua, "GetNumBankSlots", get_num_bank_slots)?;
     LuaApiMut::register_function(lua, "GetBankSlotCost", get_bank_slot_cost)?;
     LuaApiMut::register_function(lua, "PurchaseSlot", purchase_slot)?;

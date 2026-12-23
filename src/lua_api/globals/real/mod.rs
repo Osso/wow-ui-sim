@@ -395,6 +395,8 @@ pub mod wrath_barber_shop;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_calendar;
 #[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_containers;
+#[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
@@ -426,6 +428,9 @@ pub mod wrath_voice;
 pub mod xp_honor_rest;
 
 pub mod wrath_currency;
+
+pub(crate) mod classic_bank;
+pub(crate) mod classic_keyring;
 
 pub mod inventory_candidates;
 

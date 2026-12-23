@@ -53,14 +53,16 @@ const BAG_PORTRAIT_TEXTURE_LUA: &str = r#"
 -- rawget keeps this workaround tied to the explicit table slot.
 if C_Container ~= nil and type(rawget(C_Container, "SetBagPortraitTexture")) ~= "function" then
   function C_Container.SetBagPortraitTexture(texture, bagID)
-    if texture ~= nil then
-      local inventoryID = C_Container.ContainerIDToInventoryID and C_Container.ContainerIDToInventoryID(bagID)
-      if inventoryID == nil and type(bagID) == "number" then
-        inventoryID = 20 + bagID
-      end
-      local portraitTexture = GetInventoryItemTexture("player", inventoryID or 20)
-      texture:SetTexture(portraitTexture)
+    if texture == nil then
+      return
     end
+    -- INFERRED: the native call draws the backpack icon for container 0.
+    if bagID == 0 then
+      texture:SetTexture("Interface\\Buttons\\Button-Backpack-Up")
+      return
+    end
+    local inventoryID = C_Container.ContainerIDToInventoryID(bagID)
+    texture:SetTexture(inventoryID and GetInventoryItemTexture("player", inventoryID))
   end
 end
 "#;

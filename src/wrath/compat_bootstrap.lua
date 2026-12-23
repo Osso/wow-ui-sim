@@ -345,11 +345,6 @@ if GetMultisampleFormats == nil then
   end
 end
 
-if GetNumBankSlots == nil then
-  function GetNumBankSlots()
-    return 0, 0
-  end
-end
 
 if GetPVPLifetimeStats == nil then
   function GetPVPLifetimeStats()
