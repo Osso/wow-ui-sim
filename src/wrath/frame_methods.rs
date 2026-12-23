@@ -13,6 +13,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(feature = "client-wrath")]
+    table_set_rust_fn_static(state, mt, "SetBackdrop", super::backdrop::set_backdrop)?;
     table_set_rust_fn_static(state, mt, "IgnoreDepth", ignore_depth)?;
     table_set_rust_fn_static(state, mt, "SetBackdropColor", set_backdrop_color)?;
     table_set_rust_fn_static(

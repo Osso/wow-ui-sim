@@ -10,9 +10,12 @@
 //!   `SetBackdropBorderColor`, `IgnoreDepth`, `SetPlayerTextureHeight`) that
 //!   legacy addons call directly on Frame; retail moved these to
 //!   `BackdropTemplateMixin`.
+//! - `backdrop` — Wrath-only `Frame:SetBackdrop`.
 //! - `compat_bootstrap` — loads the bundled Lua snippet that supplies global
 //!   stubs and Lua-5.0-era string/math aliases Wrath relies on.
 
+#[cfg(feature = "client-wrath")]
+mod backdrop;
 pub mod compat_bootstrap;
 pub mod frame_methods;
 
