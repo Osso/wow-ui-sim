@@ -116,28 +116,9 @@ fn trade_panel_updates_empty_and_occupied_slots() {
             assert(TradeRecipientItem2ItemButton.Alert.itemKey.id == 273784)
         "#).expect("occupied trade state");
         env.exec("AcceptTrade()").unwrap();
-        dispatch_trade_accept_update(&env);
+        env.process_timers().expect("deliver the accept update");
         env.exec("assert(TradeHighlightPlayer:IsShown() and not TradeHighlightRecipient:IsShown())").unwrap();
     }
-}
-
-#[cfg(feature = "client-retail")]
-fn dispatch_trade_accept_update(env: &WowLuaEnv) {
-    use wow_ui_sim::event::EventArg;
-    let events = env.state().borrow_mut().events.drain();
-    let event = events
-        .iter()
-        .find(|event| event.name == "TRADE_ACCEPT_UPDATE")
-        .unwrap();
-    let args: Vec<_> = event
-        .args
-        .iter()
-        .map(|arg| match arg {
-            EventArg::Number(number) => rilua::Val::Num(*number),
-            _ => panic!("expected numeric accept state"),
-        })
-        .collect();
-    env.fire_event_with_args(&event.name, &args).unwrap();
 }
 
 #[cfg(feature = "client-retail")]

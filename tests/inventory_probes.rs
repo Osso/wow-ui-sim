@@ -1,8 +1,9 @@
 //! Integration tests for `src/lua_api/globals/inventory_probes.rs`.
 
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
+
+use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
@@ -176,14 +177,14 @@ fn notify_inspect_queues_inspect_ready_for_player_guid() {
         // The other profiles still use the legacy inspect GUID.
         "Player-0000-00000001".into()
     };
+    event_log::install(&env);
     env.exec(r#"NotifyInspect("player")"#).unwrap();
+    env.process_timers().unwrap();
 
-    let has_event = env.state().borrow().events.pending().iter().any(|event| {
-        event.name == "INSPECT_READY"
-            && matches!(event.args.as_slice(), [EventArg::String(guid)] if guid == &player_guid)
-    });
-
-    assert!(has_event, "missing INSPECT_READY with GUID {player_guid}");
+    assert_eq!(
+        event_log::take(&env),
+        [format!("INSPECT_READY|{player_guid}")]
+    );
 }
 
 #[test]

@@ -13,8 +13,9 @@ fn p1127_house_editor_success_is_pending_until_host_reply() {
         sim.housing.editor.availability = 0;
         sim.housing.editor.mode_availability[1] = 0;
         sim.housing.editor.mode_availability[2] = 2;
-        sim.events.drain();
     }
+    env.state().borrow_mut().events.drain();
+    event_log::install(&env);
     env.exec(
         r#"
         assert(C_HouseEditor.GetHouseEditorAvailability() == Enum.HousingResult.Success)
@@ -40,15 +41,11 @@ fn p1127_house_editor_success_is_pending_until_host_reply() {
     "#,
     )
     .unwrap();
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["HOUSE_EDITOR_MODE_CHANGED|1"]);
     {
         let mut sim = env.state().borrow_mut();
         assert_eq!(sim.housing.editor.pending_mode, None);
-        let event = sim.events.drain().pop().unwrap();
-        assert_eq!(event.name, "HOUSE_EDITOR_MODE_CHANGED");
-        assert!(matches!(
-            event.args.as_slice(),
-            [wow_ui_sim::event::EventArg::Number(1.0)]
-        ));
         sim.housing.editor.mode_availability[2] = 0;
     }
     env.exec("assert(C_HouseEditor.ActivateHouseEditorMode(2) == 0)")
@@ -57,12 +54,12 @@ fn p1127_house_editor_success_is_pending_until_host_reply() {
         let mut sim = env.state().borrow_mut();
         complete_mode_change(&mut sim, 2);
         assert_eq!(sim.housing.active_house_editor_mode, 1);
-        assert_eq!(
-            sim.events.drain().pop().unwrap().name,
-            "HOUSE_EDITOR_MODE_CHANGE_FAILURE"
-        );
     }
-    event_log::install(&env);
+    env.process_timers().unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        ["HOUSE_EDITOR_MODE_CHANGE_FAILURE|2"]
+    );
     env.exec("C_HouseEditor.LeaveHouseEditor(); assert(not C_HouseEditor.IsHouseEditorActive())")
         .unwrap();
     assert_eq!(event_log::take(&env), ["HOUSE_EDITOR_MODE_CHANGED|0"]);
