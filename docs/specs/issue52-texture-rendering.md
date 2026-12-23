@@ -10,7 +10,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - [ ] VERIFIED (Retail 70688, Forever 70707): `SetTexCoord` with four or eight arguments changes UVs only. Slice margins and mode stay, in either call order.
 - [ ] INFERRED: the slice grid covers the whole texture or atlas entry and maps through the UV quad, so margins keep their screen size and a mirrored or partial range mirrors or crops the source.
 - [ ] VERIFIED: a coordinate outside -10000..10000 raises `TexCoord out of range`. The simulator leaves the UVs unchanged.
-- [ ] VERIFIED: a successful `SetAtlas` replaces slice state with the atlas metadata. VERIFIED on Forever only: `SetAtlas(nil)` keeps slice state; Retail follows it (INFERRED).
+- [ ] VERIFIED: a successful `SetAtlas` replaces slice state with the atlas metadata, which the renderer uses. The slice getters return only values that the caller set or cleared after it; UNKNOWN: whether they return the atlas metadata natively. VERIFIED on Forever only: `SetAtlas(nil)` keeps slice state; Retail follows it (INFERRED).
 - [ ] VERIFIED: `SetRotation(radians[, point])` turns the drawn vertices counter-clockwise about the normalized `point` (default 0.5, 0.5; y up). UVs, `GetRect` and `GetSize` stay. The shape is not cut at the original rect.
 - [ ] INFERRED: masks and clipping parents cut the rotated shape. `RotateTextures(radians, x, y)` uses x and y as the pivot of each texture.
 - [ ] VERIFIED: `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.

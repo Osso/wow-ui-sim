@@ -23,11 +23,20 @@ fn tex_coord_keeps_margins_and_mode() {
 }
 
 #[test]
-fn successful_set_atlas_replaces_slice_state() {
+fn successful_set_atlas_drops_the_slice_state_of_the_caller() {
     let state = slice_state(&format!(
         "{SLICED} Tex:SetAtlas('common-button-tertiary-normal')"
     ));
-    assert_eq!(state, (9.0, 0.0, 9.0, 0.0, 0.0));
+    assert_eq!(state, (0.0, 0.0, 0.0, 0.0, 0.0));
+}
+
+#[test]
+fn slice_getters_return_the_caller_values_on_a_sliced_atlas() {
+    let atlas = "Tex:SetAtlas('common-button-tertiary-normal') ";
+    let state = slice_state(&format!("{atlas} Tex:SetTextureSliceMode(1)"));
+    assert_eq!(state, (0.0, 0.0, 0.0, 0.0, 1.0));
+    let state = slice_state(&format!("{atlas} {SLICED} Tex:ClearTextureSlice()"));
+    assert_eq!(state, (0.0, 0.0, 0.0, 0.0, 0.0));
 }
 
 #[test]
