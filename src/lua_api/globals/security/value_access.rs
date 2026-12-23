@@ -48,6 +48,22 @@ const VERIFIED_VARIABLE_SECURITY_CONTRACT: bool = cfg!(any(
     feature = "client-wowforever"
 ));
 
+/// Elune `issecurevalue`: secure flag, then the taint source or nil. rilua has
+/// no per-value taint, so only the caller's taint counts (INFERRED).
+pub(super) fn issecurevalue(state: &mut LuaState) -> LuaResult<u32> {
+    if state.top == state.base {
+        return Err(rilua::runtime_error("Usage: issecurevalue(value)"));
+    }
+    let taint = crate::lua_api::taint::current_stack_taint(state);
+    let secure = Val::Bool(taint.is_none());
+    let source = taint.map_or(Val::Nil, |name| {
+        Val::Str(state.gc.intern_string(name.as_bytes()))
+    });
+    state.push(secure);
+    state.push(source);
+    Ok(2)
+}
+
 pub(super) fn issecurevariable_override(state: &mut LuaState) -> LuaResult<u32> {
     let nargs = state.top.saturating_sub(state.base);
     let first = state.stack_get(state.base);

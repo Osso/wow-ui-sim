@@ -122,4 +122,13 @@ mod tests {
             .unwrap();
         assert_eq!(values, "0.500 0.500 1.000 90 90 45 90");
     }
+
+    /// Forever `SecureHelper.lua:91` calls it from secure code.
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn issecurevalue_is_true_for_secure_callers() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let secure: bool = env.eval("return (issecurevalue(print))").unwrap();
+        assert!(secure);
+    }
 }
