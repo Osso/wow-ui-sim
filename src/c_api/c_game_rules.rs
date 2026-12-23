@@ -18,7 +18,7 @@ use sim_game_rules::GameRuleKey;
 const HARDCORE_RULE_ID: i32 = 10;
 const SELF_FOUND_ALLOWED_RULE_ID: i32 = 22;
 
-/// `Enum.GameRule` has this rule, but Retail and Forever reject its id (VERIFIED item 73).
+/// The Retail `Enum.GameRule` has this rule, but the client rejects its id (VERIFIED item 73).
 const NO_MULTIBOXING_RULE_ID: i64 = 15;
 
 pub(crate) fn key_from_name(state: &mut LuaState, name: &str) -> GameRuleKey {
@@ -30,7 +30,6 @@ pub(crate) fn key_from_name(state: &mut LuaState, name: &str) -> GameRuleKey {
     GameRuleKey::Name(name.to_owned())
 }
 
-/// Forever accepts ids that have no name in the modeled `Enum.GameRule`.
 pub(crate) fn key_from_id(state: &mut LuaState, id: i64) -> Option<GameRuleKey> {
     if ACTIVE == ClientProfile::WowForever {
         let id = i32::try_from(id).ok()?;

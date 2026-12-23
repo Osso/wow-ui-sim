@@ -97,6 +97,29 @@ fn register_provider_experience_enums(state: &mut LuaState, enums: Val) {
     );
 }
 
+/// VERIFIED on Forever 1.60.1.70707 (clean-room item 76). The shared list has two other names.
+pub(crate) fn register_game_rules(state: &mut LuaState) {
+    let rules = sim_game_rules::FOREVER_GAME_RULES;
+    let enums = super::helpers::ensure_enum_table(state);
+    let values = super::helpers::ensure_paired_table_field(state, enums, "GameRule")
+        .expect("Enum group must have a secure registration peer");
+    for absent in ["NoMultiboxing", "SpellbookPanelDisabled"] {
+        super::helpers::set_namespace_member(state, values, absent, Val::Nil)
+            .expect("Enum group must have a secure registration peer");
+    }
+    publish(state, enums, "GameRule", rules);
+    publish(
+        state,
+        enums,
+        "GameRuleMeta",
+        &[
+            ("MinValue", rules[0].1),
+            ("MaxValue", rules[rules.len() - 1].1),
+            ("NumValues", rules.len() as i32),
+        ],
+    );
+}
+
 pub(crate) fn register_player_swing_type(state: &mut LuaState) {
     // Shared enum bootstrap also restores this publication after cleanup.
     let enums = super::helpers::ensure_enum_table(state);

@@ -4,7 +4,7 @@ use super::{read_rule_id, read_rule_key};
 use crate::c_api::helpers::bad_argument;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::{FromStack, stack_val};
+use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_game_rules::GameRuleKey;
@@ -16,17 +16,12 @@ const FLOAT_USAGE: &str =
 
 /// Retail and Forever raise for a value that is no accepted rule id. The other clients keep
 /// the lookup by name and read an unknown rule as missing; their errors are UNKNOWN.
-///
-/// Forever also raises for nil (VERIFIED item 73, addendum). The model reads nil as a missing
-/// rule there, because its `Enum.GameRule` lacks `TrackAchievementsDisabled`, which the vendor
-/// achievement UI passes. Remove this exception when the Forever id is known.
 fn read_queried_rule(
     state: &mut LuaState,
     function: &str,
     usage: &str,
 ) -> LuaResult<Option<GameRuleKey>> {
     match ACTIVE {
-        ClientProfile::WowForever if stack_val(state, 1) == Val::Nil => Ok(None),
         ClientProfile::Retail | ClientProfile::WowForever => {
             read_rule_id(state, function, usage).map(Some)
         }

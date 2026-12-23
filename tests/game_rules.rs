@@ -175,8 +175,39 @@ fn game_rule_float_reads_only_integers_and_scales_them() {
     .unwrap();
 }
 
-/// VERIFIED (item 73, addendum). The error text is INFERRED. Ids such as 89 and 255 have no
-/// name in the modeled enum.
+/// VERIFIED (item 76). The Retail names of ids 15 and 38 do not exist on Forever.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_rule_enum_has_the_native_names_and_values() {
+    env()
+        .exec(
+            r#"
+            local expected = {
+                NoDebuffLimit = 1, ProfessionsPanelDisabled = 38, AeLootDisabled = 89,
+                EnableAmmoSystem = 177, CraftFromBankRestricted = 211,
+                TrackAchievementsDisabled = 228, RequirePvPFlagForPvPKillCredit = 255,
+            }
+            for name, id in pairs(expected) do
+                assert(Enum.GameRule[name] == id, name)
+            end
+            assert(rawget(Enum.GameRule, "NoMultiboxing") == nil)
+            assert(rawget(Enum.GameRule, "SpellbookPanelDisabled") == nil)
+            local count = 0
+            for _ in pairs(Enum.GameRule) do count = count + 1 end
+            local meta = Enum.GameRuleMeta
+            assert(count == 169 and meta.NumValues == 169, count)
+            assert(meta.MinValue == 1 and meta.MaxValue == 255)
+
+            A_Admin.SetGameRule("TrackAchievementsDisabled", true)
+            assert(C_GameRules.IsGameRuleActive(Enum.GameRule.TrackAchievementsDisabled))
+            assert(C_GameRules.IsGameRuleActive(228))
+            assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.ProfessionsPanelDisabled))
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 73, addendum). The error text is INFERRED.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_game_rule_queries_follow_the_accepted_rule_ids() {
@@ -197,6 +228,10 @@ fn forever_game_rule_queries_follow_the_accepted_rule_ids() {
             local names = { "IsGameRuleActive", "GetGameRuleAsFloat", "GetGameRuleAsFrameStrata" }
             local rejected = { 0, -1, 6, 15, 95, 254, 256, "MicrobarScale", {}, true }
             for _, name in ipairs(names) do
+                assert(not pcall(C_GameRules[name]), name)
+                local ok, err = pcall(C_GameRules[name], nil)
+                assert(not ok, name)
+                assert(err:find("bad argument #1 to '" .. name .. "'", 1, true), err)
                 for _, id in ipairs(rejected) do
                     local ok, err = pcall(C_GameRules[name], id)
                     assert(not ok, name .. " " .. tostring(id))

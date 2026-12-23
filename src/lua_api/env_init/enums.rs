@@ -346,6 +346,7 @@ fn register_pinned_forever_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
     exec_source_in_both_environments(lua, source)?;
     crate::c_api::forever_edit_mode_enums::register(lua.state_mut());
     crate::c_api::forever_finite_constants::register_bag_indices(lua.state_mut());
+    crate::c_api::forever_finite_constants::register_game_rules(lua.state_mut());
     crate::c_api::forever_finite_constants::register_player_swing_type(lua.state_mut());
     Ok(())
 }

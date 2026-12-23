@@ -1,11 +1,11 @@
 //! Game-mode, rule, display and lobby state, independent of the simulator runtime.
 
 mod display;
-mod forever_rule_ids;
+mod forever_rules;
 mod lobby;
 
 pub use display::{GameModeDisplayState, GameModeRow};
-pub use forever_rule_ids::forever_accepts_rule_id;
+pub use forever_rules::{FOREVER_GAME_RULES, forever_accepts_rule_id};
 pub use lobby::LobbyQueue;
 use std::collections::HashMap;
 
