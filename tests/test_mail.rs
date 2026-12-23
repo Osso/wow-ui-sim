@@ -145,7 +145,7 @@ fn get_inbox_num_items_set_count() {
     assert_eq!(result, "7,7", "SetInboxCount(7) should produce 7 mails");
 }
 
-// Wrath predicates give 1 or nil and position 11 is copied text: `wrath_mail_panel.rs`.
+// Wrath predicates give 1 or nil and position 11 is copied text: `wrath_world_trade/mail.rs`.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_inbox_header_info_returns_fields() {
