@@ -675,9 +675,21 @@ fn start_quest_delivers_quest_accepted_event() {
     env.exec("C_AdventureMap.StartQuest(40519)").unwrap();
 
     env.process_timers().unwrap();
+    // StartQuest models no log row. Classic clients send the row before the ID.
+    let expected = if cfg!(feature = "client-wrath") {
+        "QUEST_ACCEPTED|0"
+    } else if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        "QUEST_ACCEPTED|0|40519"
+    } else {
+        "QUEST_ACCEPTED|40519"
+    };
     assert_eq!(
         event_log::take(&env),
-        ["QUEST_ACCEPTED|40519"],
+        [expected],
         "QUEST_ACCEPTED payload must be the accepted questID"
     );
 }

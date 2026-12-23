@@ -89,7 +89,7 @@ fn confirm_accept_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `QUEST_ACCEPTED` payload: the retail line sends the quest ID, Mists, Era and
 /// Anniversary send the log row and the quest ID, and Wrath sends its row.
-fn quest_accepted_args(log: &QuestLogState, quest_id: i32) -> Vec<EventArg> {
+pub(super) fn quest_accepted_args(log: &QuestLogState, quest_id: i32) -> Vec<EventArg> {
     let id = EventArg::Number(f64::from(quest_id));
     let row = EventArg::Number(quest_log_row(log, quest_id).unwrap_or_default() as f64);
     match ACTIVE {

@@ -9,7 +9,8 @@
 //! will fill in the rest of the surface (decline/abstain flows, dialog
 //! hooks).
 
-use crate::event::{Event, EventArg};
+use super::quest_verbs::quest_accepted_args;
+use crate::event::Event;
 use crate::lua_api::AdventureMapQuestPortrait;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -356,9 +357,12 @@ fn start_quest(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_quest_accepted_event(state: &mut LuaState, quest_id: f64) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
+    let mut sim = borrow_state_mut(state)?;
+    // StartQuest models no quest log row, so a client that sends the row sends 0.
+    let args = quest_accepted_args(&sim.quest_log_entries, quest_id as i32);
+    sim.events.push(Event {
         name: "QUEST_ACCEPTED".to_string(),
-        args: vec![EventArg::Number(quest_id)],
+        args,
     });
     Ok(())
 }
