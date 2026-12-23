@@ -368,59 +368,95 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let (success, texture_source_dimensions, prevents_secret_values) = {
-        let sim = borrow_state(state)?;
-        let success = texture_source_resolves(path.as_deref(), file_data_id, &sim);
-        let dimensions = load_texture_dimensions_for_slice_assignment(&sim, id, path.as_deref());
-        let prevents_secret_values = secret
-            && sim
-                .widgets
-                .get(id)
-                .is_some_and(|frame| frame.prevent_secret_values);
-        (success, dimensions, prevents_secret_values)
+    let success = check_texture_assignment(state, id, path.as_deref(), file_data_id, secret)?;
+    let wrap_modes = [3, 4].map(|index| wrap_mode_arg(state, index).unwrap_or_default());
+    let assignment = TextureAssignment {
+        path,
+        file_data_id,
+        secret,
+        wrap_modes,
     };
-    if prevents_secret_values {
+    store_texture(&mut *borrow_state_mut(state)?, id, assignment);
+    state.push(Val::Bool(success));
+    Ok(1)
+}
+
+struct TextureAssignment {
+    path: Option<String>,
+    file_data_id: Option<i64>,
+    secret: bool,
+    wrap_modes: [WrapMode; 2],
+}
+
+/// Whether the source resolves. A secret source fails on an object that refuses secrets.
+fn check_texture_assignment(
+    state: &LuaState,
+    id: u64,
+    path: Option<&str>,
+    file_data_id: Option<i64>,
+    secret: bool,
+) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let refuses_secrets = sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.prevent_secret_values);
+    if secret && refuses_secrets {
         return Err(runtime_error(
             "Attempt to set secret values on an object that prevents secret values",
         ));
     }
-    let wrap_modes = [3, 4].map(|index| wrap_mode_arg(state, index).unwrap_or_default());
-    let mut sim = borrow_state_mut(state)?;
-    let mut order_changed = false;
-    let mut changed = false;
-    if let Some(frame) = sim.widgets.get_mut(id) {
-        let had_render_source = texture_has_render_source(frame);
-        let has_render_source = path.is_some() || file_data_id.is_some();
-        changed = texture_assignment_changed(frame, &path, file_data_id, wrap_modes)
-            || frame.secret_texture != secret
-            || frame.texture_source_dimensions != texture_source_dimensions;
-        frame.texture = path;
-        frame.texture_source_dimensions = texture_source_dimensions;
-        frame.texture_file_data_id = file_data_id;
-        frame.secret_texture = secret;
-        frame.color_texture = None;
-        clear_atlas_owned_tex_coords(frame);
-        frame.atlas = None;
-        frame.atlas_tex_coords = None;
-        // Clearing the texture keeps its wrap modes.
-        if has_render_source {
-            frame.wrap_modes = wrap_modes;
-        }
-        order_changed = changed && !had_render_source && has_render_source;
-        if order_changed {
-            frame.region_order = crate::widget::next_region_order();
-        }
-    }
+    Ok(texture_source_resolves(path, file_data_id, &sim))
+}
+
+fn store_texture(
+    sim: &mut crate::lua_api::state::SimState,
+    id: u64,
+    assignment: TextureAssignment,
+) {
+    let dimensions =
+        load_texture_dimensions_for_slice_assignment(sim, id, assignment.path.as_deref());
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return;
+    };
+    let had_render_source = texture_has_render_source(frame);
+    let has_render_source = assignment.path.is_some() || assignment.file_data_id.is_some();
     // Re-applying the current texture leaves the region as drawn.
-    if changed {
-        sim.widgets.mark_visual_dirty(id);
+    if !assign_texture(frame, assignment, dimensions) {
+        return;
     }
+    let order_changed = !had_render_source && has_render_source;
+    if order_changed {
+        frame.region_order = crate::widget::next_region_order();
+    }
+    sim.widgets.mark_visual_dirty(id);
     if order_changed {
         sim.invalidate_strata_buckets();
     }
-    drop(sim);
-    state.push(Val::Bool(success));
-    Ok(1)
+}
+
+/// Write the texture source and return whether the drawn state changed.
+fn assign_texture(
+    frame: &mut crate::widget::Frame,
+    mut assignment: TextureAssignment,
+    dimensions: Option<(u32, u32)>,
+) -> bool {
+    // Clearing the texture keeps its wrap modes.
+    if assignment.path.is_none() && assignment.file_data_id.is_none() {
+        assignment.wrap_modes = frame.wrap_modes;
+    }
+    let changed = texture_assignment_changed(frame, &assignment)
+        || frame.texture_source_dimensions != dimensions;
+    frame.texture = assignment.path;
+    frame.texture_source_dimensions = dimensions;
+    frame.texture_file_data_id = assignment.file_data_id;
+    frame.secret_texture = assignment.secret;
+    frame.wrap_modes = assignment.wrap_modes;
+    frame.color_texture = None;
+    clear_atlas_owned_tex_coords(frame);
+    frame.atlas = None;
+    frame.atlas_tex_coords = None;
+    changed
 }
 
 pub(super) fn load_texture_source_dimensions(
@@ -491,16 +527,15 @@ fn texture_has_render_source(frame: &crate::widget::Frame) -> bool {
 
 fn texture_assignment_changed(
     frame: &crate::widget::Frame,
-    path: &Option<String>,
-    file_data_id: Option<i64>,
-    wrap_modes: [WrapMode; 2],
+    assignment: &TextureAssignment,
 ) -> bool {
-    frame.texture.as_ref() != path.as_ref()
-        || frame.texture_file_data_id != file_data_id
+    frame.texture != assignment.path
+        || frame.texture_file_data_id != assignment.file_data_id
+        || frame.secret_texture != assignment.secret
+        || frame.wrap_modes != assignment.wrap_modes
         || frame.color_texture.is_some()
         || frame.atlas.is_some()
         || frame.atlas_tex_coords.is_some()
-        || frame.wrap_modes != wrap_modes
 }
 
 /// `true` selects REPEAT and `false` CLAMP. INFERRED: an unknown name selects CLAMP.

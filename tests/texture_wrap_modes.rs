@@ -70,3 +70,17 @@ fn wrap_arguments_leave_the_tile_flags_alone() {
         .unwrap();
     assert_eq!(flags, (false, true));
 }
+
+#[test]
+fn clearing_a_cleared_repeat_texture_does_not_redraw() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        "Tex = UIParent:CreateTexture() Tex:SetTexture({FILE}, 'REPEAT', 'REPEAT') Tex:SetTexture(nil)"
+    ))
+    .unwrap();
+    env.state().borrow().widgets.take_render_dirty_batch();
+    env.exec("Tex:SetTexture(nil)").unwrap();
+    assert!(!env.state().borrow().widgets.has_dirty_frames());
+    env.exec(&format!("Tex:SetTexture({FILE})")).unwrap();
+    assert!(env.state().borrow().widgets.has_dirty_frames());
+}
