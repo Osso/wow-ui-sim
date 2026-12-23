@@ -13,6 +13,11 @@ pub struct SimState {
         std::collections::BTreeMap<u32, crate::c_api::c_encounter_events::EncounterEvent>,
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
+    /// FontStrings linked to each Font object. The Lua font-object store keeps the keys alive.
+    pub(crate) font_dependents: HashMap<
+        rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+        std::collections::BTreeSet<u64>,
+    >,
     pub click_binding_profile: Vec<ClickBindingInfo>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,

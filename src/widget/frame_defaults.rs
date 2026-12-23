@@ -103,6 +103,8 @@ macro_rules! frame_defaults {
                 font_flags: FontFlags::default(),
                 justify_h: TextJustify::Center,
                 justify_v: TextJustify::Center,
+                indented_word_wrap: false,
+                explicit_font_properties: Default::default(),
                 attributes: HashMap::new(),
                 backdrop: Backdrop::default(),
                 children_keys: HashMap::new(),

@@ -4,6 +4,7 @@ use sim_widget::widget::anchor;
 pub mod clamp_geometry;
 pub(crate) mod editbox;
 mod editbox_history;
+mod font_properties;
 mod frame;
 mod frame_id_cache;
 pub(crate) use frame_id_cache::FrameIdCache;
@@ -17,6 +18,7 @@ pub use crate::atlas::NineSliceAtlasInfo;
 pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
+pub use font_properties::FontProperties;
 pub use frame::{
     AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
     LineAnchor, MinimapBlobLayerStyle, MinimapBlobRingStyle, TextJustify, TextOutline,

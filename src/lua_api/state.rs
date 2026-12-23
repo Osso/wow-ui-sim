@@ -299,6 +299,7 @@ macro_rules! build_empty_sim_state {
             addon_message_prefixes: Default::default(),
             unit_portraits: Default::default(),
             creature_portraits: Default::default(),
+            font_dependents: Default::default(),
             click_binding_profile: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_queue: Default::default(),

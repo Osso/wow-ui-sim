@@ -212,6 +212,9 @@ pub struct FrameCold {
     pub justify_h: TextJustify,
     /// Vertical text justification (TOP, MIDDLE, BOTTOM).
     pub justify_v: TextJustify,
+    pub indented_word_wrap: bool,
+    /// Font properties set on this FontString; its linked Font does not change them.
+    pub explicit_font_properties: super::FontProperties,
     /// Named attributes (for secure frames, unit frames, etc.).
     pub attributes: HashMap<String, AttributeValue>,
     /// Backdrop configuration.

@@ -66,6 +66,7 @@ pub(super) fn set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.shadow_offset = (x, y);
+        frame.own_font_property(crate::widget::FontProperties::SHADOW);
     }
     Ok(0)
 }
@@ -91,6 +92,7 @@ pub(super) fn set_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.shadow_color = Color::new(r, g, b, a);
+        frame.own_font_property(crate::widget::FontProperties::SHADOW);
     }
     Ok(0)
 }
