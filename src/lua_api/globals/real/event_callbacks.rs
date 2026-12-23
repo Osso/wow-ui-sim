@@ -3,8 +3,8 @@
 //! W25–26: Retail and Forever share frame eligibility. Only MINIMAP_PING and
 //! COMBAT_LOG_EVENT_UNFILTERED use the host restriction gate (cleanroom
 //! answer 2026-12-16): a denied registration returns one false and stores
-//! nothing, so it never delivers. Other restricted callback events keep the
-//! prior registration and storage rules; their native gate outcome is UNKNOWN.
+//! nothing, so it never delivers. Other restricted callback events refuse tainted
+//! callers the same way; secure callers get true and receive them (item 59).
 //! Duplicate adds return one false (INFERRED in answer-9); a missing removal
 //! returns no value, because answer-9 leaves that outcome unknown and unknown
 //! native behavior must stay failing rather than invent a false. PTR keeps its
@@ -112,8 +112,8 @@ fn callback_denied_on_register(state: &LuaState, event: &str) -> LuaResult<bool>
     Ok(restricted_for_caller(state, event))
 }
 
-/// Restricted events are closed to addon code only: Retail's secure
-/// `Blizzard_CombatLogProcessor.lua:21-23` registers restricted combat-log events.
+/// Restricted events are closed to addon code only (VERIFIED item 59, Retail 70688
+/// and Forever 70707); secure `Blizzard_CombatLogProcessor.lua:21-23` registers them.
 fn restricted_for_caller(state: &LuaState, event: &str) -> bool {
     is_restricted_event(event) && crate::lua_api::taint::is_active_stack_tainted(state)
 }
@@ -143,7 +143,7 @@ fn push_result(
         }
         return Ok(0);
     }
-    if is_restricted_event(event) && !callback_event_gated(event) {
+    if restricted_for_caller(state, event) && !callback_event_gated(event) {
         state.push(Val::Bool(false));
         return Ok(1);
     }
