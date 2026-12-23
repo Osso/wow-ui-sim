@@ -75,25 +75,6 @@ fn should_skip_mists_addon_player_login(
         .unwrap_or(false)
 }
 
-fn should_skip_mists_raid_frame_group_roster(
-    state: &SimState,
-    widget_id: u64,
-    event: &str,
-) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
-        return false;
-    }
-    if event != "GROUP_ROSTER_UPDATE" {
-        return false;
-    }
-
-    state
-        .widgets
-        .get(widget_id)
-        .and_then(|frame| frame.name.as_deref())
-        == Some("RaidFrame")
-}
-
 fn log_widget_handler_timing(
     state: &Rc<RefCell<SimState>>,
     widget_id: u64,
@@ -585,9 +566,7 @@ impl WowLuaEnv {
 
     fn admit_frame_event(&self, widget_id: u64, event: &str) -> Option<Option<u16>> {
         let state = self.state.borrow();
-        if should_skip_startup_actionbar_dispatch(&state, widget_id, event)
-            || should_skip_mists_raid_frame_group_roster(&state, widget_id, event)
-        {
+        if should_skip_startup_actionbar_dispatch(&state, widget_id, event) {
             return None;
         }
         let addon_idx = self.handler_owner_addon(widget_id);
