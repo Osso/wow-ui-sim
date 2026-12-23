@@ -73,7 +73,7 @@ fn test_fire_event_intrinsic_order_and_unit_filter() {
     .expect("synchronous events preserve binding order, payloads and unit filtering");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     let env = env_with_intrinsic_event_frame();

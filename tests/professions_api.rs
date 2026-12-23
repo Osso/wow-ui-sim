@@ -217,7 +217,7 @@ fn test_profession_info_exposes_spell_slots_for_professions_book_buttons() {
     assert_eq!(mining_spell_id, 2575);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_prof_specs_exposes_default_skill_line_and_tabs() {
     let env = env();
@@ -363,7 +363,8 @@ fn original_crafting_page_populates_new_profession_session() {
 #[test]
 fn original_professions_close_notifies_only_open_npc_session() {
     let env = professions_game_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         NpcClosedCount = 0
         local observer = CreateFrame('Frame')
         observer:RegisterEvent('GARRISON_TRADESKILL_NPC_CLOSED')
@@ -373,16 +374,24 @@ fn original_professions_close_notifies_only_open_npc_session() {
         HideUIPanel(ProfessionsFrame)
         assert(NpcClosedCount == 0)
         OpenProfessionUIToSkillLine(164)
-    "#).unwrap();
-    env.state().borrow_mut().crafting.garrison_trade_skill_npc_open = true;
-    env.exec(r#"
+    "#,
+    )
+    .unwrap();
+    env.state()
+        .borrow_mut()
+        .crafting
+        .garrison_trade_skill_npc_open = true;
+    env.exec(
+        r#"
         assert(C_TradeSkillUI.IsNPCCrafting())
         HideUIPanel(ProfessionsFrame)
         assert(not C_TradeSkillUI.IsNPCCrafting() and NpcClosedCount == 1)
         assert(not ProfessionsFrame:IsShown())
         C_Garrison.CloseGarrisonTradeskillNPC()
         assert(NpcClosedCount == 1)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

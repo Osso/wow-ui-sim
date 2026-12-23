@@ -178,7 +178,7 @@ fn test_minimap_ping_methods_persist_runtime_state() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_world_map_data_providers_are_tracked() {
     let env = env();
@@ -396,7 +396,7 @@ fn test_lfg_list_frame_search_panel() {
 
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_alert_frame_sub_systems() {
     let env = env();
@@ -409,7 +409,7 @@ fn test_alert_frame_sub_systems() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_alert_frame_queued_subsystem_tracks_queue_and_priority() {
     let env = env();
@@ -487,7 +487,7 @@ fn alert_frame_systems_use_selected_framexml_provider() {
 
 // No bare global exists: shipped PartyFrameMixin:OnLoad owns the pool as
 // PartyFrame.PartyMemberFramePool after Blizzard_UnitFrame loads.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_party_member_frame_pool_absent() {
     let env = env();
@@ -506,7 +506,7 @@ fn test_party_member_frame_pool_absent() {
 
 // Retail and Forever publish UISpecialFrames from the original UIParent
 // (c1b07efb79 retired the placeholder table).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_ui_special_frames_exists() {
     let env = env();
@@ -518,7 +518,7 @@ fn test_ui_special_frames_exists() {
 
 // Retail and Forever publish StaticPopupDialogs from the original
 // Blizzard_StaticPopup addons (c1b07efb79 retired the placeholder table).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_static_popup_dialogs_exists() {
     let env = env();

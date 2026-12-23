@@ -87,7 +87,7 @@ fn get_item_info_returns_placeholder_for_missing_positive_item_id() {
 /// Covers the Lua request fallback. Retail and Forever fire the documented
 /// ITEM_DATA_LOAD_RESULT from Rust instead (ad9e1bbcad); tests/item_data_request.rs
 /// covers that through the original Item:ContinueOnItemLoad consumer.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn request_load_item_data_fires_for_synthetic_item_data() {
     let env = env();

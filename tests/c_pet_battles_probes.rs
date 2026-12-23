@@ -299,7 +299,7 @@ fn get_xp_returns_zero_by_default() {
 // ── IsPlayerNPC ───────────────────────────────────────────────────────────────
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn is_player_npc_returns_false() {
     let env = env();
     let is_npc: bool = env.eval("return C_PetBattles.IsPlayerNPC()").unwrap();
@@ -307,7 +307,7 @@ fn is_player_npc_returns_false() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn static_fallbacks_return_safe_default_shapes() {
     let env = env();
     let (effect_count, trap_ready, trap_error, should_select): (i32, bool, i32, bool) = env

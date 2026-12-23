@@ -66,7 +66,7 @@ fn retail_defers_toggle_guild_frame_to_blizzard_ui() {
     assert_eq!(toggle_type, "nil");
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn toggle_guild_frame_roundtrips() {
     let env = env();

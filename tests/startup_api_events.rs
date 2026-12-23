@@ -219,7 +219,7 @@ fn event_util_register_once_can_capture_zero_or_more_required_args() {
 }
 
 /// Retail and Forever register the host-supplied model instead (0fb551d456, R88cx).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn contribution_collector_namespace_exists_with_load_safe_defaults() {
     let env = env();

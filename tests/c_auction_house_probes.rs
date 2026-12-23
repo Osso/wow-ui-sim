@@ -179,10 +179,13 @@ fn browse_results_reflect_sim_state_mutation() {
 #[test]
 fn replicate_items_reflect_sim_state_mutation() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearAuctionReplicateItems()
         A_Admin.AddAuctionReplicateItem('Custom Stone', 999, 3, 4, false, 50, 'Item Level')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     let (name, texture, quality, usable): (String, i32, i32, bool) = env
         .eval(
             r#"
@@ -403,7 +406,7 @@ fn get_cancel_cost_returns_zero_for_unknown_auction() {
     assert_eq!(cost, 0);
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
     let env = env();
@@ -432,7 +435,8 @@ fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
 #[test]
 fn get_available_post_count_reads_carried_stack_not_listings() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearBags()
         A_Admin.ClearOwnedAuctions()
         A_Admin.AddBagItem(0, 2, 2840, 3)
@@ -454,7 +458,9 @@ fn get_available_post_count_reads_carried_stack_not_listings() {
             assert(C_AuctionHouse.GetAvailablePostCount(location) == 0)
             assert(C_AuctionHouse.GetOwnedAuctionInfo(before + 1).quantity == sample[2])
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

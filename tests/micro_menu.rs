@@ -991,7 +991,7 @@ fn load_performance_bar_tooltip(env: &WowLuaEnv) {
     .expect("original PerformanceBar tooltip should load");
 }
 
-#[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn performance_bar_fallbacks_preserve_other_profile_values() {
     let env = WowLuaEnv::new().expect("lua env should initialize");
