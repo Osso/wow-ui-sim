@@ -106,6 +106,25 @@ fn write_out_of_date_addon(addons: &Path) {
     .expect("write fixture Lua");
 }
 
+/// `run-tests` force-loads its target, so this starts through `lua-errors`.
+fn default_start(third_party: &Path, data: &Path) -> Output {
+    let bundled = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Interface/AddOns");
+    bounded_process::output(
+        90,
+        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+            .arg("--session-wtf-path")
+            .arg(data.join("wow-sim"))
+            .args(["--no-saved-vars", "--addons-path", bundled, "--addons-path"])
+            .arg(third_party)
+            .args(["--exec-lua", BUNDLED_ADDONS_PROBE, "lua-errors"])
+            .env("XDG_DATA_HOME", data)
+            .env("WOW_SIM_WTF_PATH", data.join("wtf"))
+            .env_remove("WOW_SIM_LOAD_OUT_OF_DATE_ADDONS")
+            .env_remove("WOW_SIM_NO_ADDONS"),
+    )
+    .expect("run bounded default start")
+}
+
 #[test]
 fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
     let root = tempfile::tempdir().expect("create bundled addons fixture");
@@ -113,25 +132,7 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
     write_out_of_date_addon(&third_party);
     let data = root.path().join("data");
     copy_current_cvars(&data);
-    let output = bounded_process::output(
-        90,
-        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
-            .arg("--session-wtf-path")
-            .arg(data.join("wow-sim"))
-            .args(["--no-saved-vars", "--addons-path"])
-            .arg(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../Interface/AddOns"
-            ))
-            .arg("--addons-path")
-            .arg(&third_party)
-            .args(["--exec-lua", BUNDLED_ADDONS_PROBE, "lua-errors"])
-            .env("XDG_DATA_HOME", &data)
-            .env("WOW_SIM_WTF_PATH", root.path().join("wtf"))
-            .env_remove("WOW_SIM_LOAD_OUT_OF_DATE_ADDONS")
-            .env_remove("WOW_SIM_NO_ADDONS"),
-    )
-    .expect("run bounded default start");
+    let output = default_start(&third_party, &data);
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
         stdout.contains("BUNDLED\ttrue\ttrue\ttrue\ttrue\tfalse\tnil\ttrue\n"),
