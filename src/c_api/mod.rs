@@ -566,7 +566,11 @@ pub(crate) mod mists_r88ai;
 pub(crate) mod mists_reputation_list;
 pub(crate) mod reputation_admin;
 pub mod reputation_model;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 pub(crate) mod secure_transfer;
 #[cfg(modern_retail_api)]
 pub mod spell_reagent_inventory;
