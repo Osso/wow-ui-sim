@@ -1,4 +1,5 @@
-use wow_ui_sim::event::EventArg;
+use crate::common::event_log;
+use wow_ui_sim::client_profile::{self, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -8,6 +9,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn report_system_player_report_flow_tracks_tokens_and_result_event() {
     let env = env();
+    event_log::install(&env);
     let result: String = env
         .eval(
             r#"
@@ -52,35 +54,22 @@ fn report_system_player_report_flow_tracks_tokens_and_result_event() {
         "C_ReportSystem should create report tokens and accept SendReportPlayer"
     );
 
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(
-        events.len(),
-        2,
-        "two report sends should queue two result events"
-    );
     assert!(
         env.state().borrow().pending_player_reports.is_empty(),
         "sent report tokens should be removed from pending report state"
     );
+    assert!(event_log::take(&env).is_empty(), "the result arrives later");
 
-    let first_event = &events[0];
-    assert_eq!(first_event.name, "REPORT_PLAYER_RESULT");
-    assert_eq!(first_event.args.len(), 2);
-    assert!(
-        matches!(first_event.args[0], EventArg::Number(result) if (result - 0.0).abs() < f64::EPSILON)
-    );
-    assert!(
-        matches!(first_event.args[1], EventArg::String(ref report_type) if report_type == "cheater")
-    );
-
-    let second_event = &events[1];
-    assert_eq!(second_event.name, "REPORT_PLAYER_RESULT");
-    assert_eq!(second_event.args.len(), 2);
-    assert!(
-        matches!(second_event.args[0], EventArg::Number(result) if (result - 0.0).abs() < f64::EPSILON)
-    );
-    assert!(
-        matches!(second_event.args[1], EventArg::String(ref report_type) if report_type == "badpetname")
+    env.process_timers().unwrap();
+    // Wrath has no API documentation and keeps the caller's report type string.
+    let types = if client_profile::ACTIVE == ClientProfile::Wrath {
+        ["cheater", "badpetname"]
+    } else {
+        ["1", "9"]
+    };
+    assert_eq!(
+        event_log::take(&env),
+        types.map(|kind| format!("REPORT_PLAYER_RESULT|0|{kind}"))
     );
 }
 
