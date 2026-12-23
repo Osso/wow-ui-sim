@@ -51,11 +51,11 @@ const TBC: &[Global] = &[
     ("SetCraftFilter", set_filter),
 ];
 
+#[cfg(not(feature = "client-anniversary"))]
+const TBC: &[Global] = &[];
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let mut groups = vec![GLOBALS];
-    #[cfg(feature = "client-anniversary")]
-    groups.push(TBC);
-    for (name, function) in groups.into_iter().flatten() {
+    for (name, function) in [GLOBALS, TBC].into_iter().flatten() {
         table_set_rust_fn_static(state, state.global, name, *function)?;
     }
     Ok(())
