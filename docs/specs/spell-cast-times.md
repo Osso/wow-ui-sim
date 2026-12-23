@@ -11,6 +11,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   that time and shows the original cast bar. At the end it sends
   `UNIT_SPELLCAST_STOP` and `UNIT_SPELLCAST_SUCCEEDED`.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
+- [x] Classic spell tooltips show the time. An instant spell gets no row: the rule that
+  selects `SPELL_CAST_TIME_INSTANT` or `SPELL_CAST_TIME_INSTANT_NO_MANA` is UNKNOWN.
 - [x] A name that no catalogue has starts a cast of 1.5 seconds (simulator default).
 
 ## Sources

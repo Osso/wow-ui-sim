@@ -24,6 +24,13 @@ const TABLE: &str = include_str!("../data/cast_times/anniversary.tsv");
 ))]
 const TABLE: &str = "1500\t19750\n2500\t82326\n10000\t7328\n";
 
+/// False on the clients with the short list.
+pub const HAS_CLIENT_TABLE: bool = !cfg!(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+));
+
 static CAST_TIMES: LazyLock<HashMap<u32, i32>> = LazyLock::new(|| {
     TABLE
         .lines()
