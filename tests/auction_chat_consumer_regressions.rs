@@ -3,7 +3,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn replay(script: &str) {
+fn game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(1600.0, 1200.0);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
@@ -12,7 +12,16 @@ fn replay(script: &str) {
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
-    env.exec(script).unwrap();
+    env
+}
+
+/// Run `script` on its own copy of the loaded game UI.
+fn replay(script: &str) {
+    crate::common::grouped_fixture::with_env(
+        "auction_chat_consumer_regressions::game",
+        game_env,
+        |env| env.exec(script).unwrap(),
+    );
 }
 
 const HELPERS: &str = r#"

@@ -25,6 +25,7 @@
     "voice_login_consumer",
     "ui_fix_7_panels",
     "social_restriction_consumers",
-    "micro_menu"
+    "micro_menu",
+    "auction_chat_consumer_regressions"
   ]
 }

@@ -29,11 +29,13 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
     }
     LuaApiMut::register_function(lua, "__wow_api_declared", declared)?;
     LuaApiMut::register_function(lua, "__wow_api_namespaces", namespaces)?;
+    LuaApiMut::register_function(lua, "__wow_api_is_lua_function", is_lua_function)?;
     LuaApiMut::register_function(lua, "__wow_wrap_declared_lua", wrap_declared_lua)?;
     let wrapper = lua.load_bytes(SOURCE.as_bytes(), "@api_surface_wrapper.lua")?;
     lua.call_function(&wrapper, &[])?;
     LuaApiMut::set_global_val(lua, "__wow_api_declared", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_namespaces", Val::Nil)?;
+    LuaApiMut::set_global_val(lua, "__wow_api_is_lua_function", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_wrap_declared_lua", Val::Nil)?;
     Ok(())
 }
@@ -61,6 +63,18 @@ fn namespaces(state: &mut LuaState) -> LuaResult<u32> {
         crate::c_api::helpers::set_table_array(state, table, index as i64 + 1, value);
     }
     state.push(table);
+    Ok(1)
+}
+
+/// Accept exactly the functions that `coroutine.create` accepts, without making a coroutine.
+fn is_lua_function(state: &mut LuaState) -> LuaResult<u32> {
+    let is_lua = match stack_val(state, 1) {
+        Val::Function(reference) => {
+            matches!(state.gc.closures.get(reference), Some(Closure::Lua(_)))
+        }
+        _ => false,
+    };
+    state.push(Val::Bool(is_lua));
     Ok(1)
 }
 
