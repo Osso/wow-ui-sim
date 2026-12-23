@@ -59,6 +59,7 @@ fn test_action_button_updates_use_registry_frame_refs_for_anonymous_buttons() {
         "return __test_button ~= nil",
         "anonymous action button should stay reachable",
     );
+    t.assert_registry_only_frame("__test_button");
 
     {
         let mut lua = t.env.rilua_mut();
