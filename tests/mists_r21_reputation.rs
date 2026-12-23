@@ -37,12 +37,8 @@ fn mists_r21_reputation_original_frame_tracks_header_visibility() {
             assert(ReputationBar2FactionName:GetText() == 'Alliance', 'second visible header')
             assert(ReputationBar3FactionName:GetText() == 'Stormwind', 'remaining visible faction')
             assert(not ReputationBar4:IsShown(), 'hidden rows must not remain in the frame')
-            local hiddenRows = {}
-            for index = 4, 5 do
-                hiddenRows[GetFactionInfo(index)] = true
-            end
-            assert(hiddenRows['Golden Lotus'] and hiddenRows['Shado-Pan'],
-                'hidden rows remain reachable without an order guarantee')
+            assert(select('#', GetFactionInfo(5)) == 13 and GetFactionInfo(5) == nil,
+                'a hidden row above the visible count is not a faction')
             assert(C_Reputation.GetFactionDataByIndex(2).name == 'Alliance',
                 'C_Reputation shares the visible prefix')
             ExpandFactionHeader(999)
@@ -96,7 +92,7 @@ fn mists_r21_reputation_tuple_counts_fallback_and_selection() {
         assert(header[9] == true and header[10] == false and header[14] == 0)
         for _, i in ipairs({7, 8, 11, 12, 13}) do assert(header[i] == nil, i) end
         assert(not pcall(GetFactionInfo, {}))
-        for _, index in ipairs({0, -1, 6, 999}) do
+        for _, index in ipairs({0, -1, 7, 999}) do
             assert(select('#', GetFactionInfo(index)) == 13, 'fallback has 13 results')
             local row = {GetFactionInfo(index)}
             assert(row[1] == nil and row[2] == nil and row[3] == 1)

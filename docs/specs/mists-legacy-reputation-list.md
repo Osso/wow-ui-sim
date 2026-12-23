@@ -1,18 +1,18 @@
 # Mists legacy reputation list
 
-The Mists Classic legacy reputation globals project the shared faction scenario rows into the original reputation-frame contract. VERIFIED native evidence from Mists 5.5.4.70631 covers visible counts, full-list lookup, tuple arities, invalid header operations, selected faction identity and watched-slot requests. The Mists-only publication lives in `src/c_api/mists_reputation_list.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records evidence limits and consumer selection.
+The Mists Classic legacy reputation globals project the shared faction scenario rows into the original reputation-frame contract. VERIFIED native evidence from Mists 5.5.4.70631 covers visible counts, lookup by index, tuple arities, invalid header operations, selected faction identity and watched-slot requests. The Mists-only publication lives in `src/c_api/mists_reputation_list.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records evidence limits and consumer selection.
 
 ## What it must do
 
 - [x] Keep one sorted backing array with visible rows first and collapsed children after them. `GetNumFactions()` returns the visible-prefix length; ordinary populated lists show the next header at index 2 after `CollapseFactionHeader(1)` (INFERRED from native sort behavior).
-- [x] `GetFactionInfo(index)` reads the full sorted array, including hidden rows above the visible count, and returns 16 values for a row with a faction record (the last two are booleans), 14 for a header without a record and 13 for a missing row. A non-number is a usage error.
+- [ ] `GetFactionInfo(index)` reads the visible rows and returns 16 values for a row with a faction record (the last two are booleans), 14 for a header without a record and 13 for a missing row. A non-number is a usage error.
 - [ ] VERIFIED: a header without a record ("Inactive", "Other", faction ID 0) returns `name, "", 1, 0, 0, 0, nil, nil, true, isCollapsed, nil, nil, nil, 0`. A header with a record and no reputation returns standing 4, bar 0 to 3000, value 0 and boolean flags.
-- [ ] VERIFIED: an index outside the list returns the "Other" header if the list has it. `SetSelectedFaction` outside the list clears the selection, and it fires no event. `IsFactionInactive` returns one boolean.
+- [ ] VERIFIED: index 0 or an index above `GetNumFactions()` uses faction ID 0, thus it returns the "Other" header if the list has it, and never a hidden row. UNKNOWN: exactly `GetNumFactions() + 1`; tests must not assert it. `SetSelectedFaction` outside the list clears the selection, and it fires no event. `IsFactionInactive` returns one boolean, false outside the list.
 - [ ] `SetFactionInactive` moves a faction below the "Inactive" header, `SetFactionActive` moves it back, and `FactionToggleAtWar` changes the war flag. The original detail panel calls all three. INFERRED: the header is the last header and exists while it has a faction, and each call fires `UPDATE_FACTION`.
 - [x] Sort headers with the special header first, then the native numeric header field descending, then by name; record-backed headers precede synthetic headers when earlier keys tie. The field's identity as Expansion is INFERRED. The simulator treats a nonzero `factionID` as record-backed (INFERRED mapping). The scenario input name `headerSortValue` is simulator metadata, not a claim about the native field name.
 - [x] Sort same-group rows with the header first, then named faction records ascending. Missing records compare equal. Different hidden groups compare equal in an unstable sort; tests must not assert hidden-row order.
 - [x] A missing row returns `nil, nil, 1, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil`.
-- [x] `ExpandFactionHeader` and `CollapseFactionHeader` use the same one-based backing-array positions as `GetFactionInfo`; an invalid or non-header index expands or collapses all headers.
+- [x] `ExpandFactionHeader` and `CollapseFactionHeader` use one-based positions of the full backing array; an invalid or non-header index expands or collapses all headers.
 - [x] Selection follows the selected faction ID when visible row indices change; no visible selection returns index 0.
 - [x] `SetWatchedFactionIndex(index)` uses the full backing array's one-based positions and records the selected row's signed-16-bit `reputationIndex` as a request. Index 0 and indices at least `N+2` request `-1`; native behavior at `N+1` is UNKNOWN and is not asserted. The field identity as `ReputationIndex` is INFERRED.
 
@@ -31,7 +31,7 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 
 ## Tests asserting this spec
 
-- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, backing lookup, tuple counts, fallback, selection, all-header behavior, header values, the detail checkboxes and watched-slot mapping.
+- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, lookup outside the list, tuple counts, fallback, selection, all-header behavior, header values, the detail checkboxes and watched-slot mapping.
 
 ## Known gaps (current cycle)
 

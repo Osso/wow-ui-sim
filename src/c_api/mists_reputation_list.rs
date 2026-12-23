@@ -94,6 +94,12 @@ struct ReputationList {
     visible_count: usize,
 }
 
+impl ReputationList {
+    fn visible_rows(&self) -> &[Val] {
+        &self.rows[..self.visible_count]
+    }
+}
+
 fn reputation_state(state: &mut LuaState) -> Val {
     table_get_static(state, Val::Table(state.global), "__wow_reputation_state")
 }
@@ -352,13 +358,16 @@ fn row_at(rows: &[Val], index: i32) -> Option<Val> {
     rows.get(offset).copied()
 }
 
-/// An index outside the list reads faction ID 0: the "Other" header, if the list has it.
+/// Index 0 or an index above `GetNumFactions` reads faction ID 0: the "Other" header, if the
+/// list has it. The native result for exactly count + 1 is UNKNOWN.
 fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     let index =
         i32::from_stack(state, 1).map_err(|_| runtime_error("Usage: GetFactionInfo(index)"))?;
-    let rows = rebuild_faction_list(state).rows;
-    let row = row_at(&rows, index).or_else(|| {
-        rows.into_iter()
+    let list = rebuild_faction_list(state);
+    let rows = list.visible_rows();
+    let row = row_at(rows, index).or_else(|| {
+        rows.iter()
+            .copied()
             .find(|&row| is_header_without_record(state, row) && is_named_other(state, row))
     });
     Ok(match row {
@@ -474,8 +483,8 @@ fn set_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
 fn is_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let list = rebuild_faction_list(state);
-    let inactive =
-        row_at(&list.rows, index).is_some_and(|row| boolean_field(state, row, "isInactive"));
+    let inactive = row_at(list.visible_rows(), index)
+        .is_some_and(|row| boolean_field(state, row, "isInactive"));
     state.push(Val::Bool(inactive));
     Ok(1)
 }
@@ -550,7 +559,7 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
 fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let list = rebuild_faction_list(state);
-    let selected_id = row_at(&list.rows[..list.visible_count], index)
+    let selected_id = row_at(list.visible_rows(), index)
         .and_then(|row| number_field(state, row, "factionID"))
         .unwrap_or(0.0);
     let reputation_state = reputation_state(state);
