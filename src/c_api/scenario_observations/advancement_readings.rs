@@ -1,7 +1,7 @@
 //! Host-supplied advancement readings; no unsupplied native policy is inferred.
 use super::{borrow_state_mut, project, read_input, register_methods};
 use crate::lua_bridge::FromStack;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -70,7 +70,7 @@ fn register_tradeskillui(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_traits(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_methods(
         state,
         "C_Traits",
@@ -235,7 +235,7 @@ fn illusion_eligible_appearance_ids(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn register_inspect_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function(
         "SetValidInspectTalentData",
@@ -243,7 +243,7 @@ pub(super) fn register_inspect_admin(builder: TableBuilder) -> LuaResult<TableBu
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn has_valid_inspect_data(state: &mut LuaState) -> LuaResult<u32> {
     // R88h129: SharedTraitsDocumentation.lua:540–546. The native policy is UNKNOWN;
     // the simulator accepts an explicit host-valid inspect specialization reply.

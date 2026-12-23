@@ -14,12 +14,18 @@ use sim_inventory::BagItem;
 use std::sync::LazyLock;
 
 static EQUIPMENT_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {
-    include_str!("../../../data/db2/retail-12.1.5.70783/MountEquipment.csv")
-        .lines()
-        .skip(1)
-        .map(|row| row.split(',').nth(1).expect("MountEquipment.Item column"))
-        .map(|item| item.parse().expect("pinned mount equipment item ID"))
-        .collect()
+    ({
+        #[cfg(not(feature = "client-ptr"))]
+        let data = include_str!("../../../data/db2/retail-12.1.5.70783/MountEquipment.csv");
+        #[cfg(feature = "client-ptr")]
+        let data = r#""#;
+        data
+    })
+    .lines()
+    .skip(1)
+    .map(|row| row.split(',').nth(1).expect("MountEquipment.Item column"))
+    .map(|item| item.parse().expect("pinned mount equipment item ID"))
+    .collect()
 });
 
 #[derive(Debug, Default)]

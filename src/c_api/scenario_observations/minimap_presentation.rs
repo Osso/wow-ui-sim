@@ -1,6 +1,6 @@
 use super::project;
 use super::{borrow_state_mut, read_input, register_methods};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -53,7 +53,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(super) fn supports_minimap_display_controls() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(super) fn read_display_flag(state: &LuaState) -> LuaResult<bool> {
