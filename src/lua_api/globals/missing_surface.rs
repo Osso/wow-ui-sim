@@ -79,7 +79,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_api::scripted_animations::register(state)?;
     register_item_trait_surfaces(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     c_api::combat_log_history::register(state)?;
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;

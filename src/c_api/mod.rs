@@ -241,7 +241,11 @@ pub mod c_club;
 pub(crate) mod c_club_finder;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_combat_audio_alert;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub(crate) mod c_combat_log;
 pub mod c_combat_text;
 pub(crate) mod c_commentator;
@@ -431,7 +435,11 @@ pub(crate) mod chat_channel_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod chat_channel_settings;
 pub(crate) mod collection_name_search;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;

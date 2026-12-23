@@ -578,10 +578,6 @@ end
 PatchSpecializationBodyLayout()
 LayoutSpecializationBody(rawget(_G, "PlayerTalentFrameSpecialization"))
 
-function CombatLog_LoadUI()
-  return true
-end
-
 local function PatchMistsCollectionsJournal()
   if type(CollectionsJournal) ~= "table"
      or rawget(_G, "__wow_sim_mists_collections_journal_patched") == true then
