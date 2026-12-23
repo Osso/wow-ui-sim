@@ -150,7 +150,10 @@ const SHOW_CHAT_FRAME_LUA: &str = r#"
         end
         ChatFrame1:ClearAllPoints()
         ChatFrame1:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 50)
-        ChatFrame1:SetSize(430, 170)
+        -- Edit Mode owns the size after it applied the layout of this frame.
+        if not ChatFrame1.systemInfo then
+            ChatFrame1:SetSize(430, 170)
+        end
         if FloatingChatFrameMixin and FloatingChatFrameMixin.OnLoad and not ChatFrame1.__codexOnLoadRan then
             ChatFrame1.__codexOnLoadRan = true
             FloatingChatFrameMixin.OnLoad(ChatFrame1)

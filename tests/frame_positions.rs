@@ -259,10 +259,11 @@ fn expected_position(test: TestCase) -> TestCase {
         (ClientProfile::Era | ClientProfile::Anniversary, "bags_bar") => {
             (name, frame, 1101.0, 1161.0, 205.0, 37.0, 1.0)
         }
-        // Chat: preset (35,110). UIParentPanelManagerOverrides.lua:73-78,141-156 adds
-        // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10).
+        // Chat: Classic preset :878-892 gives 430x120 at (35,110).
+        // UIParentPanelManagerOverrides.lua:73-78,141-156 adds
+        // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10): y=1200-125-120.
         (ClientProfile::Era | ClientProfile::Anniversary, "chat_frame") => {
-            (name, frame, 35.0, 905.0, 430.0, 170.0, 1.0)
+            (name, frame, 35.0, 955.0, 430.0, 120.0, 1.0)
         }
         (ClientProfile::Mists, "paladin_power_bar") => {
             // The XML template routes this plain frame through UIParent's managed-frame layout:
@@ -324,8 +325,8 @@ fn expected_position(test: TestCase) -> TestCase {
             // secondary status15 + stance30 + padding10 = 55; its :77 chat offset
             // is clamp(55-30,0,28)=25. SetToLayoutAnchor adds 25
             // (EditModeManager.lua:278-292), so bottom=135.
-            // Existing 430x170 frame rectangle: y=1200-135-170=895.
-            (name, frame, 35.0, 895.0, 430.0, 170.0, 1.0)
+            // The preset size is 430x120: y=1200-135-120=945.
+            (name, frame, 35.0, 945.0, 430.0, 120.0, 1.0)
         }
         (ClientProfile::Mists, "minimap")
         | (ClientProfile::Era, "minimap")
