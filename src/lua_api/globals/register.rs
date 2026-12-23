@@ -93,6 +93,7 @@ fn register_bootstrap_client_globals(
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
     super::strings::register_all_ui_strings_for_screen(lua, screen_kind)?;
+    super::real::build_info::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

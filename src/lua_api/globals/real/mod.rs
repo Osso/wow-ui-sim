@@ -28,6 +28,7 @@ pub(crate) mod bnet_friend_actions;
 pub(crate) mod bnet_friend_index;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod break_up_large_numbers;
+pub(crate) mod build_info;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "client-retail")]
