@@ -814,7 +814,7 @@ pub use tooltip_item_context::ItemTooltipContext;
 pub mod weapon_enchants;
 pub mod world_loot_object;
 
-#[cfg(ptr_forever_api)]
+#[cfg(modern_retail_api)]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
 #[cfg(feature = "client-wowforever")]

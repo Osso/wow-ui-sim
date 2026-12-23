@@ -14,7 +14,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         state,
         namespace,
         "GetDeviceMappedState",
-        get_device_mapped_state,
+        super::c_game_pad::get_device_mapped_state,
     )?;
     table_set_rust_fn_static(state, namespace, "IsEnabled", is_enabled)?;
     #[cfg(modern_retail_api)]
@@ -33,42 +33,6 @@ fn get_device_raw_state(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED (simulator mapping): no supplied device means no raw state.
     state.push(Val::Nil);
     Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
-    let requested = crate::lua_bridge::stack_val(state, 1);
-    let identity = {
-        let sim = borrow_state(state)?;
-        let gamepad = &sim.gamepad_runtime;
-        gamepad
-            .request_matches(requested)
-            .then(|| gamepad.mapped_identity())
-            .flatten()
-    };
-    let Some((name, label)) = identity else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let mapped = create_table(state);
-    state.push(mapped);
-    super::gamepad_runtime::encode_identity(state, mapped, &name, &label);
-    encode_empty_samples(state, mapped);
-    Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn encode_empty_samples(state: &mut LuaState, mapped: Val) {
-    use crate::lua_api::methods::table_set_static;
-    for (count, array) in [
-        ("stickCount", "sticks"),
-        ("buttonCount", "buttons"),
-        ("axisCount", "axes"),
-    ] {
-        let samples = create_table(state);
-        table_set_static(state, mapped, count, Val::Num(0.0));
-        table_set_static(state, mapped, array, samples);
-    }
 }
 
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {

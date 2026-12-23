@@ -190,7 +190,7 @@ macro_rules! build_empty_sim_state {
             current_graphics_setting: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             performance_bar_protocol_types: None,
-            #[cfg(ptr_forever_api)]
+            #[cfg(modern_retail_api)]
             gamepad_mapped_sticks: None,
             #[cfg(ptr_forever_api)]
             gamepad_allow_hover_events_with_free_look: false,
