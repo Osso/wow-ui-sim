@@ -126,10 +126,10 @@ pub mod global_colors_retail;
 #[path = "../data/spell_aura_secrecy.rs"]
 pub mod spell_aura_secrecy;
 
-// PTR compiles the Retail models. Area names and map assignments are PTR rows.
-// No PTR rows are generated for the other two tables, so PTR reads them empty.
+// PTR compiles the Retail models over PTR rows.
 #[cfg(feature = "client-ptr")]
-#[path = "ptr_empty/achievement_summary.rs"]
+#[rustfmt::skip]
+#[path = "../data/achievement_summary_ptr.rs"]
 pub mod achievement_summary_retail;
 #[cfg(feature = "client-ptr")]
 #[path = "../data/area_names_ptr.rs"]
