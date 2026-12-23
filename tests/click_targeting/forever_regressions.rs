@@ -56,15 +56,16 @@ fn blizzard_player_world_entry_updates_combo_frame_from_target_power() {
     });
 }
 
-/// The events that the vendor UI of the client listens to, for the inputs 3, 5, 0.
+/// The events that the vendor UI of the client listens to, for the inputs 3, 5, 5, 0.
+/// The equal count sends no event on Mists (clean-room VERIFIED).
 #[cfg(classic_client_api)]
 const COMBO_POINT_EVENTS: &str = "UNIT_MAXPOWER|player|COMBO_POINTS;\
-    UNIT_POWER_FREQUENT|player|COMBO_POINTS;UNIT_POWER_UPDATE|player|COMBO_POINTS;\
-    UNIT_POWER_FREQUENT|player|COMBO_POINTS;UNIT_POWER_UPDATE|player|COMBO_POINTS;\
-    UNIT_POWER_FREQUENT|player|COMBO_POINTS;UNIT_POWER_UPDATE|player|COMBO_POINTS";
+    UNIT_POWER_UPDATE|player|COMBO_POINTS;UNIT_POWER_FREQUENT|player|COMBO_POINTS;\
+    UNIT_POWER_UPDATE|player|COMBO_POINTS;UNIT_POWER_FREQUENT|player|COMBO_POINTS;\
+    UNIT_POWER_UPDATE|player|COMBO_POINTS;UNIT_POWER_FREQUENT|player|COMBO_POINTS";
 #[cfg(feature = "client-wrath")]
-const COMBO_POINT_EVENTS: &str =
-    "UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil";
+const COMBO_POINT_EVENTS: &str = "UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil;\
+    UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil";
 
 #[cfg(any(classic_client_api, feature = "client-wrath"))]
 #[test]
@@ -86,7 +87,7 @@ fn combo_frame_follows_the_points_without_a_new_target() {
                 listener:SetScript('OnEvent', function(_, event, unit, power)
                     table.insert(events, event .. '|' .. unit .. '|' .. tostring(power))
                 end)
-                for _, count in ipairs({3, 5, 0}) do
+                for _, count in ipairs({3, 5, 5, 0}) do
                     A_Admin.SetPlayerPower(count, 5, 4)
                     assert(COMBO_FRAME_LAST_NUM_POINTS == count, 'points on the frame: ' .. count)
                     assert(not ComboFrame:IsShown() == (count == 0), 'frame shown: ' .. count)

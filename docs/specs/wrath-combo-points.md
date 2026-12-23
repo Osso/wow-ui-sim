@@ -10,11 +10,12 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 
 ### Events (Wrath, Mists, Era, Anniversary)
 
-- [ ] Every `A_Admin.SetPlayerPower(count, max, 4)` updates the vendor ComboFrame without a new target or a world entry.
+- [ ] An `A_Admin.SetPlayerPower(count, max, 4)` with a new count updates the vendor ComboFrame without a new target or a world entry.
 - [ ] Wrath sends `UNIT_COMBO_POINTS("player")`. VERIFIED: `FrameXML/ComboFrame.xml:117` registers it and `FrameXML/ComboFrame.lua:11-15` compares the first argument with `PlayerFrame.unit`.
-- [ ] Mists, Era and Anniversary send `UNIT_MAXPOWER("player", "COMBO_POINTS")` if the maximum changed, then `UNIT_POWER_FREQUENT("player", "COMBO_POINTS")`. VERIFIED: `Blizzard_UnitFrame/Classic/ComboFrame.lua:11-12` registers both and `UnitDocumentation.lua` declares the arguments `unitTarget, powerType`. INFERRED: the token and the order.
-- [ ] Mists, Era and Anniversary then send `UNIT_POWER_UPDATE("player", "COMBO_POINTS")`, and the vendor combat text shows the points. VERIFIED: `Blizzard_CombatText/Shared/CombatText.lua:77-91` and `CombatTextUtil.lua:51-68` read the unit, the token and `GetComboPoints`. INFERRED: the order after `UNIT_POWER_FREQUENT`.
-- UNKNOWN: whether the native clients send an event for an equal count. The simulator sends it, because the input can move an equal count to another target.
+- [ ] Mists, Era and Anniversary send `UNIT_MAXPOWER("player", "COMBO_POINTS")` if the maximum changed. VERIFIED: `Blizzard_UnitFrame/Classic/ComboFrame.lua:11-12` registers it and `UnitDocumentation.lua` declares the arguments `unitTarget, powerType`. INFERRED: the token, and the position before the count.
+- [ ] They then send `UNIT_POWER_UPDATE("player", "COMBO_POINTS")` and `UNIT_POWER_FREQUENT("player", "COMBO_POINTS")` if the count changed, and neither event for an equal count. VERIFIED for Mists (server power message); INFERRED for Era and Anniversary. `ComboFrame.lua:11-12` reads the frequent event, and `Blizzard_CombatText/Shared/CombatText.lua:77-91` the update.
+- An equal count that the input moves to another target sends no event on these clients. The vendor ComboFrame reads the count again at the next target change.
+- UNKNOWN: whether Wrath sends an event for an equal count. The simulator sends it.
 
 ## How it works
 
