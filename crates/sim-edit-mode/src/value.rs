@@ -1,7 +1,7 @@
 //! Lua-independent layout values and their equality.
 
 #[cfg(test)]
-use crate::work::{record_equality_comparison, record_setting_work};
+use crate::work::record_equality_comparison;
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum EditModeKey {
@@ -9,34 +9,13 @@ pub enum EditModeKey {
     String(String),
 }
 
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum EditModeValue {
     Nil,
     Boolean(bool),
     Number(f64),
     String(String),
     Table(Vec<(EditModeKey, EditModeValue)>),
-}
-
-impl Clone for EditModeValue {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Nil => Self::Nil,
-            Self::Boolean(value) => Self::Boolean(*value),
-            Self::Number(value) => Self::Number(*value),
-            Self::String(value) => Self::String(value.clone()),
-            Self::Table(entries) => {
-                #[cfg(test)]
-                record_setting_work(entries.len());
-                Self::Table(
-                    entries
-                        .iter()
-                        .map(|(key, value)| (key.clone(), value.clone()))
-                        .collect(),
-                )
-            }
-        }
-    }
 }
 
 impl EditModeValue {

@@ -21,9 +21,12 @@ fn other_preset() -> i32 {
     3 - unset_layout()
 }
 
-// Retail/PTR fixtures carry the verified 10-token row (point + relativePoint).
-// Forever rows carry 4 ints, relativeTo string, two floats, then settings;
-// the secondary block is only present for layout type >= 5.
+/// PTR and Forever read version 5 files with one slot bank per interface style.
+fn has_version_five_files() -> bool {
+    matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
+}
+
+// `secondary` is -1 or the five tokens of the second anchor.
 fn system_row(
     system: i32,
     index: i32,
@@ -33,30 +36,31 @@ fn system_row(
     relative_to: &str,
     x: f64,
     y: f64,
-    secondary: i32,
+    secondary: &str,
     settings: &str,
 ) -> String {
-    if is_forever() {
-        format!("{system} {index} {default} {point} {relative_to} {x} {y} {settings}")
-    } else {
-        format!(
-            "{system} {index} {default} {point} {relative_point} {relative_to} {x} {y} {secondary} {settings}"
-        )
-    }
+    format!(
+        "{system} {index} {default} {point} {relative_point} {relative_to} {x} {y} {secondary} {settings}"
+    )
 }
 
-// Layout header numeric field is not published. Forever uses it as the layout
-// type (2 keeps the Retail-shaped fixtures in the type<4 path).
-fn layout_entry(token1: i32, name: &str, systems: &[String]) -> String {
-    let head = if is_forever() {
-        format!("2 {name} {}", systems.len())
+fn layout_entry(name: &str, systems: &[String]) -> String {
+    let mut entry = format!("{} {name} {}", name.len(), systems.len());
+    for system in systems {
+        entry.push_str(&format!(" {system}"));
+    }
+    entry
+}
+
+/// A character file of the client with these mouse and keyboard slots.
+fn character_file(slots: &str) -> String {
+    let mut slots: Vec<&str> = slots.split_whitespace().collect();
+    slots.resize(5, "-1");
+    let slots = slots.join(" ");
+    if has_version_five_files() {
+        format!("5 {slots} -1 -1 -1 -1 -1\0")
     } else {
-        format!("{token1} {name} {}", systems.len())
-    };
-    if systems.is_empty() {
-        head
-    } else {
-        format!("{head} {}", systems.join(" "))
+        format!("{slots}\0")
     }
 }
 
@@ -71,10 +75,6 @@ fn account_cache(settings: &str, layouts: &[String]) -> String {
     }
     parts.extend(layouts.iter().cloned());
     format!("{}\0", parts.join(" "))
-}
-
-fn load_cache(account: &str, character: &str, spec: i32) -> (tempfile::TempDir, WowLuaEnv) {
-    load_env_with_caches(account, character, spec)
 }
 
 const SAVE_CUSTOM_LAYOUT_LUA: &str = r#"
@@ -242,11 +242,9 @@ fn assert_account_cache_system(c: &CacheMap) {
 
 #[test]
 fn edit_mode_layout_api_loads_wtf_cache_files() {
-    let row = system_row(0, 0, 0, 4, 4, "UIParent", 12.5, -34.0, -1, "##$$");
-    let account = account_cache("1 100", &[layout_entry(9, "Custom", &[row])]);
-    // Five slots, no count token (VERIFIED Q3); spec 1 selects slot 0 = 3,
-    // whose Forever header spec byte 0 keeps the selected layout.
-    let (_temp, env) = load_cache(&account, "3 3 3 3 3\0", 1);
+    let row = system_row(0, 0, 0, 4, 4, "UIParent", 12.5, -34.0, "-1", "##$$");
+    let account = account_cache("1 100", &[layout_entry("Custom", &[row])]);
+    let (_temp, env) = load_env_with_caches(&account, "3 3 3 3 3", 1);
     assert_account_cache_defaults(&read_account_cache(&env));
 }
 
@@ -262,44 +260,35 @@ fn assert_decoded_layouts(env: &WowLuaEnv) {
         local chat = info.layouts[3].systems[1]
         local anchor = chat.anchorInfo
         assert(chat.system == 8 and chat.systemIndex == nil)
-        assert(anchor.point == "BOTTOMLEFT")
+        assert(anchor.point == "BOTTOMLEFT" and anchor.relativePoint == "BOTTOMLEFT")
         assert(anchor.relativeTo == "UIParent" and anchor.offsetX == 35 and anchor.offsetY == 145)
         "##,
     )
     .expect("decode the profile account cache");
-    if !is_forever() {
-        env.exec(
-            r##"
-            local anchor = C_EditMode.GetLayouts().layouts[3].systems[1].anchorInfo
-            assert(anchor.relativePoint == "BOTTOMLEFT", "Retail t5 relativePoint")
-            "##,
-        )
-        .expect("Retail relativePoint token is decoded");
-    }
 }
 
 #[test]
 fn edit_mode_cache_reads_layout_names_and_systems() {
     let row = |system: i32, point: i32, x: f64, y: f64| {
-        system_row(system, -1, 1, point, 6, "UIParent", x, y, -1, "##")
+        system_row(system, -1, 1, point, 6, "UIParent", x, y, "-1", "##")
     };
     let layouts = [
-        layout_entry(15, "Ellesmere", &[row(8, 1, 2.6, 27.1)]),
-        layout_entry(5, "Empty", &[]),
-        layout_entry(8, "Adjusted", &[row(8, 6, 35.0, 145.0)]),
+        layout_entry("Ellesmere", &[row(8, 1, 2.6, 27.1)]),
+        layout_entry("Empty", &[]),
+        layout_entry("Adjusted", &[row(8, 6, 35.0, 145.0)]),
     ];
     let account = account_cache("", &layouts);
-    let (_temp, env) = load_cache(&account, "0 0 0 0 4\0", 1);
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 4", 1);
     assert_decoded_layouts(&env);
 }
 
 #[test]
 fn edit_mode_cache_keeps_complete_layout_before_truncated_record() {
-    let row = system_row(8, -1, 1, 6, 6, "UIParent", 35.0, 145.0, -1, "##");
-    let mut account = account_cache("", &[layout_entry(4, "Matt", &[row])]);
+    let row = system_row(8, -1, 1, 6, 6, "UIParent", 35.0, 145.0, "-1", "##");
+    let mut account = account_cache("", &[layout_entry("Matt", &[row])]);
     account.pop();
     account.push_str(" 3 New 1");
-    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0", 1);
     assert_truncated_cache_layout(&env);
 }
 
@@ -318,7 +307,7 @@ fn assert_truncated_cache_layout(env: &WowLuaEnv) {
 
 #[test]
 fn edit_mode_cache_keeps_validated_row_before_truncated_alternative() {
-    let (_temp, env) = load_env_with_caches("2 0 4 1 A 0 3 New 1\0", "0 0 0 0 0\0", 1);
+    let (_temp, env) = load_env_with_caches("2 0 1 A 0 3 New 1\0", "0 0 0 0 0", 1);
     let name: String = env
         .eval(
             r#"
@@ -334,12 +323,12 @@ fn edit_mode_cache_keeps_validated_row_before_truncated_alternative() {
 #[test]
 fn edit_mode_wtf_cache_decodes_frame_point_numbers_like_wow() {
     let systems = [
-        system_row(2, -1, 0, 2, 2, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(0, 0, 0, 8, 8, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(2, -1, 0, 2, 2, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(0, 0, 0, 8, 8, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
     ];
-    let account = account_cache("", &[layout_entry(9, "Ultrawide", &systems)]);
-    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
+    let account = account_cache("", &[layout_entry("Ultrawide", &systems)]);
+    let (_temp, env) = load_env_with_caches(&account, "1 1 1 1 1", 1);
     let (minimap_point, action_bar_point, cast_bar_point): (String, String, String) = env
         .eval(
             r#"
@@ -390,7 +379,7 @@ post_wrath_ui_fixture! {
 fn edit_mode_account_cache_preserves_all_legacy_values_and_fills_new_defaults() {
     let settings = "1 20 1 1 0 0 0 1 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1";
     let account = account_cache(settings, &[]);
-    let (_temp, env) = load_cache(&account, "1\0", 1);
+    let (_temp, env) = load_env_with_caches(&account, "1", 1);
     let saved_values: String = env.eval(READ_LEGACY_SETTINGS_LUA).expect("read settings");
     assert_eq!(saved_values, expected_legacy_settings(), "legacy values and defaults");
 }
@@ -401,15 +390,15 @@ fn edit_mode_account_cache_preserves_all_legacy_values_and_fills_new_defaults() 
 #[test]
 fn edit_mode_wtf_cache_normalizes_indexed_system_rows() {
     let systems = [
-        system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(3, 7, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(6, 1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(15, 1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(20, 3, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
-        system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(3, 7, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(6, 1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(15, 1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(20, 3, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
+        system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "##"),
     ];
-    let account = account_cache("", &[layout_entry(10, "Widescreen", &systems)]);
-    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 2);
+    let account = account_cache("", &[layout_entry("Widescreen", &systems)]);
+    let (_temp, env) = load_env_with_caches(&account, "1 1 1 1 1", 2);
     let (layout_name, indices): (String, String) = env
         .eval(
             r#"
@@ -431,9 +420,9 @@ fn edit_mode_wtf_cache_normalizes_indexed_system_rows() {
 
 #[test]
 fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
-    let row = system_row(20, 0, 0, 0, 0, "UIParent", 0.0, 0.0, -1, "(-($");
-    let account = account_cache("", &[layout_entry(1, "Custom", std::slice::from_ref(&row))]);
-    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 2);
+    let row = system_row(20, 0, 0, 0, 0, "UIParent", 0.0, 0.0, "-1", "(-($");
+    let account = account_cache("", &[layout_entry("Custom", std::slice::from_ref(&row))]);
+    let (_temp, env) = load_env_with_caches(&account, "1 1 1 1 1", 2);
     let (settings_count, setting, value): (i32, i32, i32) = env
         .eval(
             r#"
@@ -444,15 +433,16 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
         .expect("read decoded edit mode settings");
     assert_eq!(settings_count, 1);
     assert_eq!(setting, 5);
-    // VERIFIED (Q2): radix-93 most-significant-first: 10*93 + 1 = 931.
-    assert_eq!(value, 931);
+    // VERIFIED: 10 * 93 + 1 on Retail (lane 100 Q2), 10 + 1 * 90 on PTR (item 67c).
+    let expected = if has_version_five_files() { 100 } else { 931 };
+    assert_eq!(value, expected);
 }
 
 #[test]
 fn edit_mode_wtf_cache_marks_hidden_status_tracking_bar_systems() {
-    let row = system_row(15, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "#");
-    let account = account_cache("", &[layout_entry(1, "Hidden", &[row])]);
-    let (_temp, env) = load_cache(&account, "1\0", 1);
+    let row = system_row(15, 0, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#");
+    let account = account_cache("", &[layout_entry("Hidden", &[row])]);
+    let (_temp, env) = load_env_with_caches(&account, "1", 1);
     let (system, system_index, hidden): (i32, i32, bool) = env
         .eval(
             r#"
@@ -485,11 +475,7 @@ fn load_caches_from_wtf(temp: &tempfile::TempDir, wtf_path: &Path, spec: i32) ->
     env
 }
 
-fn load_env_with_caches(
-    account: &str,
-    character: &str,
-    spec: i32,
-) -> (tempfile::TempDir, WowLuaEnv) {
+fn load_env_with_caches(account: &str, slots: &str, spec: i32) -> (tempfile::TempDir, WowLuaEnv) {
     let temp = tempfile::tempdir().expect("create temp dir");
     let wtf_path = temp.path().join("WTF");
     let account_path = wtf_path.join("Account/TestAccount");
@@ -499,7 +485,7 @@ fn load_env_with_caches(
         .expect("write account edit mode cache");
     std::fs::write(
         character_path.join("edit-mode-cache-character.txt"),
-        character,
+        character_file(slots),
     )
     .expect("write character edit mode cache");
     let env = load_caches_from_wtf(&temp, &wtf_path, spec);
@@ -509,7 +495,7 @@ fn load_env_with_caches(
 #[test]
 fn edit_mode_cache_stops_at_nul_terminator() {
     // VERIFIED (Q2): layouts run until NUL; rows after it are ignored.
-    let (_temp, env) = load_env_with_caches("2 0 1 A 0 1 B 0\0 1 C 0", "0 0 0 0 0\0", 1);
+    let (_temp, env) = load_env_with_caches("2 0 1 A 0 1 B 0\0 1 C 0", "0 0 0 0 0", 1);
     let names: String = env
         .eval(
             r#"
@@ -527,72 +513,14 @@ fn edit_mode_cache_stops_at_nul_terminator() {
 }
 
 #[test]
-fn edit_mode_cache_preserves_both_rows_under_three_token_grammar() {
-    let (_temp, env) = load_env_with_caches("2 0 4 7 0 0 B 0\0", "0 0 0 0 0\0", 1);
-    let names: String = env
-        .eval(
-            r#"
-            local info = C_EditMode.GetLayouts()
-            local values = {}
-            for _, layout in ipairs(info.layouts) do
-                table.insert(values, layout.layoutName)
-            end
-            return table.concat(values, ",")
-            "#,
-        )
-        .expect("read recovered layout stream");
-    assert_eq!(names, "7,B", "full stream keeps both complete rows");
-}
-
-#[test]
-fn edit_mode_cache_recovers_mixed_optional_header_rows() {
-    let (_temp, env) = load_env_with_caches("2 0 4 1 A 0 4 7 0\0", "0 0 0 0 0\0", 1);
-    let names = layout_names(&env);
-    assert_eq!(names, "A,7", "per-row optional reading keeps complete rows");
-}
-
-#[test]
-fn edit_mode_cache_recovers_numeric_named_rows_without_truncation() {
-    let (_temp, env) = load_env_with_caches("2 0 4 7 0 0 8 0\0", "0 0 0 0 0\0", 1);
-    assert_eq!(
-        layout_names(&env),
-        "7,8",
-        "numeric names keep both complete rows"
-    );
-}
-
-#[test]
-fn edit_mode_cache_recovers_numeric_named_rows_before_truncated_row() {
-    let (_temp, env) = load_env_with_caches("2 0 4 7 0 0 8 0 3 New 1\0", "0 0 0 0 0\0", 1);
-    assert_eq!(
-        layout_names(&env),
-        "7,8",
-        "truncated row must not hide earlier numeric-named rows"
-    );
-}
-
-#[test]
-fn edit_mode_legacy_cache_reads_counted_name_with_numeric_field() {
-    // INFERRED legacy form: <len> <name> <numericField> <systemCount>.
-    // "1 0 1 1 1 0" = len 1, name "1", numeric field 1, zero systems.
-    let (_temp, env) = load_env_with_caches("1 0 1 1 1 0", "0 0 0 0 0\0", 1);
-    let (name, count): (String, i32) = env
-        .eval(
-            r#"
-            local layouts = C_EditMode.GetLayouts().layouts
-            assert(#layouts == 1, "one legacy layout")
-            return layouts[1].layoutName, #layouts[1].systems
-            "#,
-        )
-        .expect("read legacy layout");
-    assert_eq!(name, "1");
-    assert_eq!(count, 0);
-}
-
-#[test]
-fn edit_mode_version_above_two_applies_nothing() {
-    // VERIFIED (Q2): version > 2 aborts before committing settings.
-    let (_temp, env) = load_env_with_caches("3 2 1", "0 0 0 0 0\0", 1);
+fn edit_mode_unsupported_version_applies_nothing() {
+    // VERIFIED (Retail lane 100 Q2; PTR item 67c): a newer version skips the file.
+    let account = if has_version_five_files() {
+        "6 2 1 1\0"
+    } else {
+        "3 2 1 1\0"
+    };
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 1);
     let setting0: i32 = env
         .eval(
             r#"
@@ -610,7 +538,7 @@ fn edit_mode_version_above_two_applies_nothing() {
 #[test]
 fn edit_mode_character_slots_parse_integers_only() {
     // Slots are ints (VERIFIED Q3); "1.5" must not become active 1.5.
-    let (_temp, env) = load_env_with_caches("2 0 7 A 0\0", "0 0 1.5 0 0\0", 3);
+    let (_temp, env) = load_env_with_caches("2 0 1 A 0\0", "0 0 1.5 0 0", 3);
     let active: f64 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active layout");
@@ -684,10 +612,10 @@ fn edit_mode_set_active_layout_reads_back_each_layout() {
 
 #[test]
 fn edit_mode_set_active_layout_equal_index_preserves_minus_one_slots() {
-    let account = account_cache("", &[layout_entry(1, "A", &[])]);
+    let account = account_cache("", &[layout_entry("A", &[])]);
     let other = other_preset();
-    let slots = format!("-1 {} -1 -1 -1\0", other - 1);
-    let (_temp, env) = load_cache(&account, &slots, 2);
+    let slots = format!("-1 {} -1 -1 -1", other - 1);
+    let (_temp, env) = load_env_with_caches(&account, &slots, 2);
     env.exec(&format!(
         "C_EditMode.SetActiveLayout({other}); A_Admin.SetSpec(3); A_Admin.SetSpec(1)"
     ))
@@ -715,9 +643,9 @@ fn edit_mode_set_active_layout_equal_index_preserves_minus_one_slots() {
 
 #[test]
 fn edit_mode_live_selection_survives_spec_switch_after_file_import() {
-    let layouts = [layout_entry(1, "A", &[]), layout_entry(2, "B", &[])];
+    let layouts = [layout_entry("A", &[]), layout_entry("B", &[])];
     let account = account_cache("", &layouts);
-    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
+    let (_temp, env) = load_env_with_caches(&account, "1 1 1 1 1", 1);
     env.exec(
         "C_EditMode.SetActiveLayout(4); A_Admin.SetSpec(3); C_EditMode.SetActiveLayout(3); A_Admin.SetSpec(1)",
     )
@@ -1090,7 +1018,7 @@ fn edit_mode_deleted_layout_clears_obsolete_spec_slot() {
 
 #[test]
 fn edit_mode_live_spec_change_reselects_character_slot() {
-    let (_temp, env) = load_env_with_caches("2 0 7 A 0\0", "1 1 0 0 0\0", 1);
+    let (_temp, env) = load_env_with_caches("2 0 1 A 0\0", "1 1 0 0 0", 1);
     let before: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active at spec 1");
@@ -1274,29 +1202,43 @@ fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
 }
 
 #[test]
-fn edit_mode_cache_merges_minus_one_continuation_settings() {
-    // INFERRED (Q2): systemId -1 merges settings into the previous entry.
-    let row = system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##");
-    let systems = [row, "-1 0 0 -1 $#".to_owned()];
-    let account = account_cache("", &[layout_entry(1, "A", &systems)]);
-    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
-    let (count, setting_zero, setting_one): (i32, i32, i32) = env
-        .eval(
-            r#"
-            local systems = C_EditMode.GetLayouts().layouts[1].systems
-            assert(#systems == 1, "continuation merges into the previous system")
-            local settings = systems[1].settings
-            local zero, one = -99, -99
-            for _, row in ipairs(settings) do
-                if row.setting == 0 then zero = row.value end
-                if row.setting == 1 then one = row.value end
-            end
-            return #settings, zero, one
-            "#,
-        )
-        .expect("read merged settings");
-    assert_eq!(count, 2);
-    assert_eq!((setting_zero, setting_one), (0, 0));
+fn edit_mode_cache_reads_names_with_spaces_and_second_anchors() {
+    // VERIFIED on PTR (item 67c). INFERRED on the other clients.
+    let second = "8 6 WorldFrame 3.5 4.5";
+    let row = system_row(0, 1, 0, 4, 7, "UIParent", 1.5, 2.5, second, "#$");
+    let layouts = [layout_entry("My first UI", &[row]), layout_entry("B", &[])];
+    let account = account_cache("", &layouts);
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0", 1);
+    assert_eq!(layout_names(&env), "My first UI,B");
+    env.exec(
+        r#"
+        local system = C_EditMode.GetLayouts().layouts[1].systems[1]
+        local first, second = system.anchorInfo, system.anchorInfo2
+        assert(first.point == "CENTER" and first.relativePoint == "BOTTOM")
+        assert(first.relativeTo == "UIParent" and first.offsetX == 1.5 and first.offsetY == 2.5)
+        assert(second.point == "BOTTOMRIGHT" and second.relativePoint == "BOTTOMLEFT")
+        assert(second.relativeTo == "WorldFrame" and second.offsetX == 3.5 and second.offsetY == 4.5)
+        assert(#system.settings == 1 and system.settings[1].value == 1)
+        "#,
+    )
+    .expect("read both anchors");
+}
+
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn edit_mode_version_five_file_publishes_the_interface_style() {
+    // VERIFIED on PTR (item 67c). INFERRED on Forever.
+    let account = "5 1 1 5 My UI 0 0 3 Pad 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "3 0 0 0 0", 1);
+    env.exec(
+        r#"
+        local info = C_EditMode.GetLayouts()
+        assert(info.activeLayout == 4 and #info.layouts == 2)
+        assert(info.layouts[1].layoutName == "My UI" and info.layouts[1].interfaceStyle == 0)
+        assert(info.layouts[2].layoutName == "Pad" and info.layouts[2].interfaceStyle == 1)
+        "#,
+    )
+    .expect("read version 5 layouts");
 }
 
 #[test]
@@ -1306,9 +1248,9 @@ fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.exec("assert(#C_EditMode.GetLayouts().layouts == 0)")
         .expect("empty env");
-    let row = system_row(1, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "#!");
-    let account = account_cache("", &[layout_entry(1, "A", &[row])]);
-    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
+    let row = system_row(1, 0, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#!");
+    let account = account_cache("", &[layout_entry("A", &[row])]);
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0", 1);
     let count: i32 = env
         .eval(
             r#"
@@ -1324,9 +1266,9 @@ fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
 #[test]
 fn edit_mode_settings_minus_one_escape_folds_into_previous_value() {
     // Q2: pair bytes (35,36),(34,37) = setting 0 value 1 + 90*2 = 181.
-    let row = system_row(0, -1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "#$\"%");
-    let account = account_cache("", &[layout_entry(1, "A", &[row])]);
-    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
+    let row = system_row(0, -1, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#$\"%");
+    let account = account_cache("", &[layout_entry("A", &[row])]);
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0", 1);
     let (count, setting, value): (i32, i32, i32) = env
         .eval(
             r#"
@@ -1364,7 +1306,7 @@ fn edit_mode_set_active_layout_seeds_current_spec_slot() {
 fn edit_mode_forever_rejected_selection_reads_the_default() {
     // Three presets and no saved rows: file slot 4 names no layout.
     for spec in 1..=3 {
-        let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", spec);
+        let (_temp, env) = load_env_with_caches(&account_cache("", &[]), "4 4 4 4 4", spec);
         let (active, default_layout): (i32, i32) = env
             .eval("return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()")
             .expect("read the default layout");
@@ -1394,8 +1336,8 @@ fn edit_mode_forever_default_follows_the_experience_preset_and_interface() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_getter_validates_row_on_every_read() {
-    let account = "2 0 4 1 A 0 4 1 B 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let account = "5 0 1 A 1 0 1 B 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 1);
     let active: i32 = env
         .eval(
             r#"
@@ -1413,8 +1355,8 @@ fn edit_mode_forever_getter_validates_row_on_every_read() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_gamepad_preset_needs_the_gamepad_interface() {
-    let account = account_cache("", &[layout_entry(2, "A", &[])]);
-    let (_temp, env) = load_cache(&account, "2 2 2 2 2\0", 1);
+    let account = account_cache("", &[layout_entry("A", &[])]);
+    let (_temp, env) = load_env_with_caches(&account, "2 2 2 2 2", 1);
     let active = || -> i32 {
         env.eval("return C_EditMode.GetLayouts().activeLayout")
             .expect("read the Gamepad preset slot")
@@ -1429,8 +1371,8 @@ fn edit_mode_forever_gamepad_preset_needs_the_gamepad_interface() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_save_round_trip_preserves_spec_bytes() {
-    let account = "2 0 4 1 A 1 8 -1 1 6 UIParent 35 145 ## 4 1 B 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let account = "5 0 1 A 1 1 8 -1 1 6 6 UIParent 35 145 -1 ## 1 B 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 1);
     let active: i32 = env
         .eval(
             r#"
@@ -1446,8 +1388,9 @@ fn edit_mode_forever_save_round_trip_preserves_spec_bytes() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_save_round_trip_keeps_equal_row_bytes() {
-    let account = "2 0 4 1 A 1 8 -1 1 6 UIParent 35 145 ## 4 0 A 1 8 -1 1 6 UIParent 35 145 ##\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let account =
+        "5 0 1 A 1 1 8 -1 1 6 6 UIParent 35 145 -1 ## 1 A 0 1 8 -1 1 6 6 UIParent 35 145 -1 ##\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 1);
     let active: i32 = env
         .eval(
             r#"
@@ -1465,8 +1408,8 @@ fn edit_mode_forever_save_round_trip_keeps_equal_row_bytes() {
 
 #[cfg(feature = "client-wowforever")]
 fn saved_after_deleting_b(spec: i32) -> (tempfile::TempDir, WowLuaEnv) {
-    let account = "2 0 4 0 A 0 4 0 B 0 4 1 C 0\0";
-    let (temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", spec);
+    let account = "5 0 1 A 0 0 1 B 0 0 1 C 1 0\0";
+    let (temp, env) = load_env_with_caches(account, "0 0 0 0 0", spec);
     env.exec(
         r#"
         local t = C_EditMode.GetLayouts()
@@ -1512,8 +1455,8 @@ fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_first_saved_slot_checks_the_row_style() {
-    let account = "2 0 4 1 A 0\0";
-    let (_temp, env) = load_env_with_caches(account, "3 3 3 3 3\0", 3);
+    let account = "5 0 1 A 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "3 3 3 3 3", 3);
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read a gamepad row without the gamepad interface");
@@ -1527,80 +1470,6 @@ fn edit_mode_forever_first_saved_slot_checks_the_row_style() {
     assert_eq!(active, 4);
 }
 
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn edit_mode_forever_type_above_five_is_rejected_with_zero_systems() {
-    let (_temp, env) = load_cache("2 0 7 A 0\0", "0 0 0 0 0\0", 1);
-    let count: i32 = env
-        .eval("return #C_EditMode.GetLayouts().layouts")
-        .expect("read layouts");
-    assert_eq!(count, 0, "Forever rejects layout type > 5 before systems");
-}
-
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor() {
-    // Q2: Forever type>=5 secondary token count is consumed; its
-    // anchorInfo2 mapping is UNKNOWN and primary anchor fields stay intact.
-    let row = "0 1 0 4 UIParent 1.5 2.5 2 8 UIParent 3.5 4.5 #$";
-    let account = format!("2 0 5 Secondary 1 {row}\0");
-    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
-    env.exec(
-        r#"
-        local system = C_EditMode.GetLayouts().layouts[1].systems[1]
-        local anchor = system.anchorInfo
-        assert(anchor.point == "CENTER" and anchor.relativeTo == "UIParent")
-        assert(anchor.offsetX == 1.5 and anchor.offsetY == 2.5)
-        assert(#system.settings == 1, "trailing setting proves secondary tokens consumed")
-        assert(system.settings[1].setting == 0 and system.settings[1].value == 1)
-        "#,
-    )
-    .expect("type 5 secondary block");
-}
-
-const READ_STREAM_SUMMARY_LUA: &str = r#"
-    local layouts = C_EditMode.GetLayouts().layouts
-    local names = {}
-    for _, layout in ipairs(layouts) do table.insert(names, layout.layoutName) end
-    assert(#layouts[#layouts].systems == 1, "layout has one system")
-    local system = layouts[#layouts].systems[1]
-    local anchor = system.anchorInfo
-    local setting = system.settings[1]
-    return table.concat(names, ",") .. "|" .. system.system .. "|" .. system.systemIndex
-        .. "|" .. tostring(system.isInDefaultPosition) .. "|" .. tostring(system.hidden)
-        .. "|" .. anchor.point .. "|" .. anchor.relativeTo
-        .. "|" .. anchor.offsetX .. "|" .. anchor.offsetY
-        .. "|" .. #system.settings .. "|" .. setting.setting .. "|" .. setting.value
-"#;
-
-fn read_stream_summary(account: &str) -> String {
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
-    env.eval(READ_STREAM_SUMMARY_LUA)
-        .expect("read layout stream summary")
-}
-
-#[test]
-fn edit_mode_cache_prefers_complete_stream_over_incomplete_rows() {
-    let complete = if is_forever() {
-        "2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##\0"
-    } else {
-        "2 0 4 1 0 1 8 0 1 6 6 UIParent 35 145 -1 ##\0"
-    };
-    let varied = if is_forever() {
-        "2 0 4 0 Varied 1 5 2 0 4 WorldFrame 12.5 -3 #$\0"
-    } else {
-        "2 0 4 0 Varied 1 5 2 0 4 4 WorldFrame 12.5 -3 -1 #$\0"
-    };
-    assert_eq!(
-        read_stream_summary(complete),
-        "0|8|1|true|false|BOTTOMLEFT|UIParent|35|145|1|0|0"
-    );
-    assert_eq!(
-        read_stream_summary(varied),
-        "Varied|5|3|false|false|CENTER|WorldFrame|12.5|-3|1|0|1"
-    );
-}
-
 /// Forever accepts rows with byte 1 only for the gamepad interface.
 fn select_gamepad_interface(_env: &WowLuaEnv) {
     #[cfg(feature = "client-wowforever")]
@@ -1610,8 +1479,13 @@ fn select_gamepad_interface(_env: &WowLuaEnv) {
 }
 
 fn delete_equal_row(remove: i32) -> (i32, i32, i32) {
-    let account = "2 0 4 1 A 0 4 0 A 0 4 1 A 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+    // Styles 1, 0, 1 where the file has them.
+    let account = if is_forever() {
+        "5 0 1 A 1 0 1 A 0 0 1 A 1 0\0"
+    } else {
+        "2 0 1 A 0 1 A 0 1 A 0\0"
+    };
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 2);
     select_gamepad_interface(&env);
     env.eval(&format!(
         r#"
@@ -1644,19 +1518,6 @@ fn edit_mode_cache_deleting_equal_row_keeps_survivor_bytes() {
     assert_eq!(
         active, expected,
         "deleting last equal row keeps the second survivor byte 0"
-    );
-}
-
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows() {
-    assert_eq!(
-        read_stream_summary("2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0"),
-        "7,1,B|8|1|true|false|BOTTOMLEFT|UIParent|35|145|1|0|0"
-    );
-    assert_eq!(
-        read_stream_summary("2 0 4 9 0 0 2 0 0 C 1 5 2 0 8 WorldFrame 12.5 -3 #$\0"),
-        "9,2,C|5|3|false|false|BOTTOMRIGHT|WorldFrame|12.5|-3|1|0|1"
     );
 }
 
@@ -1712,8 +1573,8 @@ fn delete_equal_account_scenario(
     delete_visible: i32,
     gamepad: bool,
 ) -> (i32, i32) {
-    let account = "2 0 4 0 A 0 4 1 A 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let account = "5 0 1 A 0 0 1 A 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 1);
     if gamepad {
         select_gamepad_interface(&env);
     }
@@ -1749,8 +1610,8 @@ fn assert_equal_account_delete_contrasts() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_cache_forever_deleting_equal_account_with_hidden_character_keeps_survivor_byte() {
-    let account = "2 0 4 0 A 0 4 1 A 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+    let account = "5 0 1 A 0 0 1 A 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 2);
     select_gamepad_interface(&env);
     let (active, count, name): (i32, i32, String) = env
         .eval(EXACT_EQUAL_DELETE_LUA)
@@ -1762,8 +1623,8 @@ fn edit_mode_cache_forever_deleting_equal_account_with_hidden_character_keeps_su
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_cache_forever_deleting_character_keeps_account_spec_byte() {
-    let account = "2 0 4 1 Acct 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+    let account = "5 0 4 Acct 1 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0", 2);
     select_gamepad_interface(&env);
     let (name, count, active, presets): (String, i32, i32, i32) = env
         .eval(
@@ -1789,88 +1650,4 @@ fn edit_mode_cache_forever_deleting_character_keeps_account_spec_byte() {
     assert_eq!((name.as_str(), count), ("Acct", 1));
     assert_eq!(active, presets + 1, "surviving Account layout keeps byte 1");
     assert_equal_account_delete_contrasts();
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-const REQUIRED_SYSTEM_ASSERT_LUA: &str = r#"
-    local layouts = C_EditMode.GetLayouts().layouts
-    assert(#layouts == 1 and layouts[1].layoutName == "A")
-    local system = layouts[1].systems[1]
-    assert(system.system == 0 and system.systemIndex == 2)
-    assert(system.isInDefaultPosition == false and system.hidden == false)
-    local anchor = system.anchorInfo
-    assert(anchor.point == "CENTER" and anchor.relativePoint == "CENTER")
-    assert(anchor.relativeTo == "UIParent")
-    assert(anchor.offsetX == 12.5 and anchor.offsetY == -34)
-    assert(#system.settings == 1 and system.settings[1].setting == 0
-        and system.settings[1].value == 0)
-"#;
-
-#[cfg(not(feature = "client-wowforever"))]
-fn assert_required_system_control() {
-    let (_temp, env) = load_env_with_caches(
-        "2 0 2 A 1 0 1 0 4 4 UIParent 12.5 -34 -1 ##\0",
-        "0 0 0 0 0\0",
-        1,
-    );
-    env.exec(REQUIRED_SYSTEM_ASSERT_LUA)
-        .expect("required system control");
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn ambiguous_account_stream(
-    blocks: usize,
-    count_for: impl Fn(usize) -> usize,
-    tail: &str,
-) -> String {
-    let mut text = String::from("2 0 2 A 0 2 B 0");
-    for index in 0..blocks {
-        let count = count_for(blocks - index);
-        text.push_str(&format!(" 4 7 0 {count} 8 2 0 4 1 X 0 0 3 0"));
-    }
-    text.push_str(tail);
-    text
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn assert_ambiguous_rows(env: &WowLuaEnv, blocks: usize) {
-    env.exec(&format!(
-        r#"
-        local layouts = C_EditMode.GetLayouts().layouts
-        assert(#layouts == {total}, "all ambiguous rows parse")
-        local names = {{"A", "B"}}
-        for _ = 1, {blocks} do
-            for _, name in ipairs({{"7", "2", "X", "3"}}) do table.insert(names, name) end
-        end
-        table.insert(names, "7")
-        table.insert(names, "X")
-        for index, name in ipairs(names) do
-            assert(layouts[index].layoutName == name, "row name at " .. index)
-            assert(#layouts[index].systems == 0, "zero systems at " .. index)
-        end
-        "#,
-        total = 2 + 4 * blocks + 2,
-        blocks = blocks,
-    ))
-    .expect("read ambiguous rows");
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-#[test]
-fn edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear() {
-    let blocks = 99;
-    let account = ambiguous_account_stream(blocks, |k| k, " 4 7 0 0 X 0\0");
-    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0\0", 1);
-    assert_ambiguous_rows(&env, blocks);
-    assert_required_system_control();
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-#[test]
-fn edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear() {
-    let blocks = 137;
-    let account = ambiguous_account_stream(blocks, |_| blocks + 50, " 4 7 0 0 X 0\0");
-    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0\0", 1);
-    assert_ambiguous_rows(&env, blocks);
-    assert_required_system_control();
 }

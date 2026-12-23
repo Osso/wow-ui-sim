@@ -23,8 +23,8 @@ It served PTR + Mists/Era/Anniversary/Wrath only (Retail/Forever already used th
 | 4 | `SetActiveLayout` | Rust model; type error raises, out-of-range silent no-op (VERIFIED Q10) |
 | 5 | `SetAccountSetting` | Rust model; type error raises; unknown setting creates (INFERRED Q10) |
 | 6 | `__LoadCache` | **Deleted.** No native Lua API exists (VERIFIED Q1). Loading is host-side via `c_edit_mode_cache::load_caches` |
-| 7 | Account-cache decode | Rewritten to EM1/EM2/EM3 grammar (below) |
-| 8 | Character-cache selection | Five 0-based slots (VERIFIED Q3, item 55); zero-based spec slot selects; fallback slot 4; `-1` is unset; profile rules below |
+| 7 | Account-cache decode | Rewritten to the file formats below |
+| 8 | Character-cache selection | 0-based slots (VERIFIED Q3, item 55); zero-based spec slot selects; fallback slot 4; `-1` is unset; profile rules below |
 | 9 | Preferred-layout override | **Deleted.** No native parameter exists (VERIFIED Q4) |
 | 10 | Default account settings | Corrected (below) |
 
@@ -37,83 +37,45 @@ declarations, so it publishes no `C_EditMode` members. `GetEditModeDefaultLayout
 PTR/Forever only; `OnEditModeExit` saves [the simulator copies](edit-mode-save.md) on the six
 profiles and does nothing without a saving session.
 
-## Native cache grammar
+## File formats
 
-- Account cache: token0 = version (abort if > 2, before committing settings); token1 =
-  account setting count, then that many values. Layouts have no count prefix; reading stops at
-  the NUL terminator (bytes after NUL are ignored).
-- Layout header: earlier evidence supports `<numericField> <name> <systemCount>` for v2 and,
-  on Retail, an optional second int when != -1; on Forever token1 is a type, types > 5 are
-  rejected even when the system count is zero, and type >= 4 has the optional second int
-  (row spec byte = low byte if <= 1 else 0, else 0). **UNKNOWN (Q1, Retail and Forever):**
-  the order of the optional integer and the layout name. `2 0 1 7 0` has no authoritative
-  reading. A numeric name is not a row boundary: an integer token after a row can be the next
-  row's numeric name. The reader tries the optional reading first and prefers a complete
-  stream (clean end) over a recovered prefix: a complete parse cannot lose to two incomplete
-  rows (Forever `2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##` keeps system 8 without truncation;
-  Retail/PTR add the relativePoint token before `UIParent`). After an optional row its
-  continuation is resolved before the non-optional reading. If that continuation is
-  complete, the non-optional reading is not tried. If it is incomplete, the non-optional
-  reading is compared even when the optional path recovered rows: the non-optional reading
-  wins only when its stream is complete over an incomplete stream or recovers more rows
-  (optional wins ties). Thus `2 0 4 7 0 0 B 0`, `2 0 4 7 0 0 8 0`, and
-  `2 0 4 7 0 0 8 0 3 New 1` keep both complete rows (`7, B` and `7, 8`), mixed headers
-  `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`), `2 0 4 1 A 0 3 New 1` keeps
-  validated `A` before the truncated row, and Forever
-  `2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##` keeps the complete short reading
-  `7,1,B` (including system 8) instead of two incomplete optional rows. The parser precomputes
-  one deterministic system transition per token cursor for each used system kind, answers
-  all candidate system-run endpoints with an offline linear level-ancestor walk, memoizes
-  continuation scores by token cursor, and builds row values only along the chosen path.
-  Continuation settings merge into the pending previous system in place: the row settings
-  token seeds the pending list and a first-occurrence index by setting id, each continuation
-  pair replaces that indexed first match or appends and records its first index, and the
-  record table is built once when the system is published. Order, duplicate rows and
-  first-match replacement semantics match sequential `replace_or_append_setting`; merge work
-  and copies are linear in decoded entries (no per-continuation list clone).
-  Header parsing, system transitions, ancestor queries, recovery and chosen-row settings
-  publication are therefore linear in tokens for every input: 21 attempts for the 20-row
-  truncated fixture, and 100 blocks of
-  `4 1 k 0 8 1 0 4 X 0 0 3 0 0` (400 zero-system rows) do not build `k` speculative systems
-  (`n(n-1)/2 = 4,950`) even with a truncated `3 New 1` tail. The Retail v2 stream
-  `2 0 2 A 0 2 B 0` plus blocks `4 7 0 k 8 2 0 4 1 X 0 0 3 0` for k=99..1 plus suffix
-  `4 7 0 0 X 0` parses 400 zero-system rows with no speculative system construction; a
-  generalized stream with overlong constant counts also parses its fallback rows linearly.
-  The Retail v2 continuation stream `2 0 4 7 {n+1} 0 1 0 0 0 UIParent 0.5 0 -1` plus
-  `##$#` repeated n plus ` -1 0 0 -1 #$` repeated n merges its alternating list in place and
-  preserves order/first-match value; the same shape on Forever drops the extra
-  relativePoint token. A per-setting work counter counts decoded pairs, first-index and
-  merge passes, published records, and cloned table entries; it grows at most about 2x from
-  n=100 to n=200 for both that input and an adversarial stream with a long alternating
-  list whose trailing setting id is updated by every continuation. It makes no native precedence
-  claim and no test asserts either reading as native.
-  Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
-  (length 1..=50).
-- System row token order (VERIFIED EM1/EM3):
-  - t1 int → `system`; t2 optional int → `systemIndex` (+1; absent/-1 → nil);
-    t3 → `isInDefaultPosition`.
-  - Retail: t4 point byte, t5 relativePoint byte, t6 relativeTo string, t7/t8 offsetX/offsetY;
-    v2 secondary int: `-1` → no secondary tokens; otherwise four tokens are consumed. The
-    secondary block never overwrites the primary anchor.
-  - Forever: t4 int → `anchorInfo.point`, t5 string → `anchorInfo.relativeTo`,
-    t6/t7 floats → offsets; type >= 5 consumes the secondary int and four tokens when != -1;
-    type > 5 is rejected. **UNKNOWN (Q2):** the Forever `anchorInfo.relativePoint` default and
-    the destination mapping of the secondary tokens into `anchorInfo2`. The model does not
-    fabricate `relativePoint` (the field is omitted on Forever) and does not publish an
-    invented `anchorInfo2`; the verified token counts are consumed only.
-  - `-1` continuation: skips anchor reads and folds its settings into the previous entry
-    (native merge INFERRED Q2; settings merge verified). The exact remaining prefix tokens are
-    INFERRED.
-- Settings: digit = byte − 35 (value bytes 35..=127); radix-93 most-significant-first on a
-  repeated setting; pair (setting, value); setting byte 34 is the −1 escape that adds
-  90 × chunk to the previous value. Other out-of-range bytes drop the pair (native rejection
-  UNKNOWN).
-- Character cache: exactly five integer tokens, no count token, stopping at NUL. Each token is
-  a 0-based layout index (VERIFIED item 55); slot `specIdx` (zero-based, converted from the
-  one-based player spec) selects (fallback 4). A missing slot stays `-1` (unset). The model
-  stores only these slots; Lua indices are slot + 1 and convert only in the Lua-facing calls.
-  The simulator never writes this file; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
-  single source of the current spec.
+One reader (`crates/sim-edit-mode/src/decode.rs`) serves every client. `file_format` holds the
+client differences; everything else depends on the version in the file. Items 67b and 67c replace
+the earlier reading of the layout header as a numeric field or type with an optional integer, and of
+the Forever system as one without `relativePoint`.
+
+| | PTR | Forever | Retail | Mists, Era, Anniversary |
+|---|---|---|---|---|
+| Newest accepted version | 5 (VERIFIED) | 5 (VERIFIED character, INFERRED account) | 2 (VERIFIED) | 2 (INFERRED) |
+| Character file | versioned (VERIFIED) | versioned (VERIFIED) | five slots (VERIFIED) | five slots (INFERRED) |
+| Name length | 1 to 49 (VERIFIED) | 1 to 49 (INFERRED) | 1 to 50 (VERIFIED) | 1 to 50 (INFERRED) |
+| Repeated setting | n-th adds `chunk * 90^n` (VERIFIED) | as PTR (INFERRED) | radix 93, first chunk highest (VERIFIED) | as Retail (INFERRED) |
+
+- Tokens are separated by whitespace and end at the NUL terminator. A file with a newer version is
+  skipped; there is no lower limit.
+- Account file: `version settingCount v0.. [layout]...`. There is no layout count.
+- Layout: `nameLength name [interfaceStyle] systemCount [system]...`. The name has `nameLength` bytes
+  and can contain spaces (VERIFIED on PTR; INFERRED on the other clients, where the captured Retail
+  file has `9 Ultrawide 52`). `interfaceStyle` exists from version 4 on; every value except 0 and 1
+  reads 0. Lua sees it as `interfaceStyle`. The file gives the layout type: Account or Character.
+- System: `system systemIndex flag point relativePoint relativeTo x y (-1 | point2 relativePoint2
+  relativeTo2 x2 y2) settings`. `systemIndex` -1 is nil, other values publish + 1. The second anchor is
+  `anchorInfo2`; Retail version 1 has no token for it (VERIFIED), INFERRED on the other clients.
+- Settings: one token of byte pairs (setting, chunk), both counted from `#` (35). Setting byte 34 adds
+  90 times its chunk to the previous value (VERIFIED on Retail). Pairs with other bytes are dropped
+  (native result UNKNOWN).
+- Older files: before version 2 `relativeTo` `MainMenuBar` becomes `MainActionBar`; version 0 adds 6 to
+  setting 2 of system 13 (VERIFIED on PTR, INFERRED on the other clients).
+- A damaged file keeps what was read before the damage (native result UNKNOWN), and
+  [its part is not saved](edit-mode-save.md).
+- Five-slot character file: exactly five 0-based slots, -1 is unset.
+- Versioned character file: `version s0..s4 g0..g4 [layout]...`. `s` is the mouse and keyboard bank,
+  `g` the gamepad bank. Before version 5 there is no `g` and that bank stays unset. Before version 3
+  a slot from 2 on gets + 1. The layouts are Character layouts.
+- Slot `specIdx` (zero-based, from the one-based player specialization) selects (fallback 4). Lua
+  indices are slot + 1 and convert only in the Lua-facing calls. The simulator never writes these
+  files; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
+  single source of the current specialization.
   - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
     (EM2). This file rule is not re-applied to live selections.
   - Every `GetLayouts` read validates the slot against the visible combined list
@@ -129,8 +91,7 @@ profiles and does nothing without a saving session.
     - Other styles: 1, 2 and rows of the other styles publish themselves. 3, an empty slot and
       gamepad rows publish the default: 1, or 2 with the experience preset (+0x72 = 1).
     - No active specialization: 3 for style 1, otherwise 1; `SetActiveLayout` writes nothing.
-    - A row's style is its `interfaceStyle` field, or the header byte of the account cache.
-    - INFERRED: the character file has no tokens for the style-1 bank, so that bank starts unset.
+    - A row's style is its `interfaceStyle` field, 0 without one.
   - Per-row spec bytes stay attached to their rows across `SaveLayouts` and
     `OnLayoutDeleted`, so validation reads the row that exists at that index. On an
     unchanged round trip each saved row consumes at most one existing row occurrence in
@@ -175,9 +136,6 @@ profiles and does nothing without a saving session.
 
   Forever and PTR compare the slot in the same way (VERIFIED items 66c, 67a). Item 67a corrects
   item 61b, which said that Forever compares the raw -1 of an unset slot.
-- PTR file rows: the account header is UNKNOWN, so an imported PTR layout has no interface style
-  and counts as mouse and keyboard (INFERRED). The second slot bank of the PTR character file
-  (item 66c) is not read, because its token order is UNKNOWN.
 
 - `SaveLayouts` does not apply the `activeLayout` field (VERIFIED item 56e).
 - `reconcileLayouts` is one sticky flag in the model (VERIFIED item 62a, Forever; this corrects
@@ -259,11 +217,12 @@ and uncached paths); the cache overwrites supplied ids.
       rule 14 activity matches `C_GameRules.IsGameRuleActive` on each profile (presence on
       non-Forever, value on Forever).
 - [x] Forever rejected/mismatched selections publish the default (static 1), validate on every
-      `GetLayouts` read, reject type > 5
-      even with zero systems, and do not publish a rejected index.
-- [x] Decode the −1 setting escape and merge continuation settings into the previous system.
+      `GetLayouts` read, and do not publish a rejected index.
+- [ ] Read version 5 account and character files on PTR and Forever, with both slot banks, the
+      interface style, Character layouts and `anchorInfo2`. Read layout names with spaces on every client.
+- [x] Decode the −1 setting escape.
 - [x] Use the player spec as the single current-spec source, validate stored slots against
-      the live visible list, and decode the full Q1 layout stream.
+      the live visible list.
 - [x] Use one default-layout rule for `GetEditModeDefaultLayout` and `GetLayouts`.
 
 ## Implementation inventory
@@ -273,39 +232,23 @@ and uncached paths); the cache overwrites supplied ids.
 - `src/c_api/c_edit_mode_cache/additions.rs` — `OnLayoutAdded`/`OnLayoutDeleted`
   arguments and events.
 - `src/c_api/registration.rs` — profile registration including Wrath exclusion.
-- `src/saved_variables.rs` — host import + truncation warning.
+- `src/saved_variables.rs` — host import; `src/edit_mode_store.rs` reports a file that was not fully read.
 - `src/lua_api/workarounds/editmode/setup_layout_info.lua` — prepends presets only.
 - `src/lua_api/env_runtime.rs` — no preferred-byte host setter (writer UNKNOWN).
 - `src/bin/wow_sim/startup.rs` — profile-specific GUI reload fixture.
 
 ## Tests asserting this spec
 
-- `tests/edit_mode_api/cache.rs` — direct API behaviour, host-load decode, defaults, radix-93,
-  −1 escape, NUL stop, legacy length + numeric field, version guard, integer slots, profile
-  preset counts, equal-index no-op preserving `-1` slots, live selection survival after file
-  import and spec changes, kind-2 active-rule and filtered range, continuation merge, invalid
-  digits, Forever rejected-index fallback and type>5 rejection, complete-stream recovery
-  (`edit_mode_cache_prefers_complete_stream_over_incomplete_rows`, varied payload),
-  Forever complete short-stream recovery
-  (`edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows`, varied
-  payload), mixed-bucket deletion bytes
-  (`edit_mode_cache_forever_deleting_character_keeps_account_spec_byte`, including equal
-  Account contrasts in mixed storage), exact hidden-Character equal-Account deletion
-  (`edit_mode_cache_forever_deleting_equal_account_with_hidden_character_keeps_survivor_byte`),
-  equal-row deletion bytes (`edit_mode_cache_deleting_equal_row_keeps_survivor_bytes`), and
-  ambiguous Retail/PTR block rows (`edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear`,
-  `edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear`, with required-system
-  controls and one-system assertions in stream summaries).
-- `crates/sim-edit-mode` unit tests (`cargo test -p sim-edit-mode`) — linear truncated attempts, complete-stream
-  truncation status, exact zero-system winner and one-system control read counts for
-  ambiguous blocks, Forever short-stream recovery, reviewer/adversarial
-  continuation settings positive/increasing value/order/work scaling from n to 2n,
-  deletion-to-storage mapping for all permutations of equal Accounts, mixed Character rows
-  and both rule-14 states, hidden-Character deletion comparison scaling from n to 2n, and
-  reviewer/adversarial ambiguous-block linear scans with exact zero/one system-read counts.
-  Also selection bounds per profile, unset and last spec slots, legacy name length, Forever
-  header bytes, settings kept before a damaged header, saved-row equality (absent and nil
-  fields, signed zero, NaN) and index shifts after deletion.
+- `tests/edit_mode_api/cache.rs` — direct API behaviour, host-load decode, defaults, names with spaces,
+  both anchors, repeated settings, version guard, integer slots, profile preset counts, equal-index
+  no-op preserving `-1` slots, live selection survival after file import and spec changes, kind-2
+  active-rule and filtered range, invalid digits, Forever rejected-index default, and the row style
+  after save and deletion, also for equal rows and hidden Character rows.
+- `crates/sim-edit-mode` unit tests (`cargo test -p sim-edit-mode`) — `decode/tests.rs`: names, damage,
+  both anchors, settings, interface style, old and newer versions, and both character file formats.
+  `state/tests.rs`: both files into both banks, deletion-to-storage mapping for all permutations of
+  equal Accounts, mixed Character rows and both rule-14 states, linear hidden-Character deletion
+  comparisons, selection bounds per profile, saved-row equality and index shifts after deletion.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.
@@ -314,16 +257,11 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] Q1 (Retail and Forever): header optional-int versus numeric-name order is UNKNOWN.
-  Per-row fallback recovery is not a native precedence claim; `2 0 1 7 0` has no asserted
-  reading.
+- [ ] UNKNOWN until clean-room item 68: the Forever account file, whether the Retail character file is
+  versioned, names with spaces on Retail, the Mists formats, and what a client keeps of a damaged file.
 - [ ] Native relation between Forever `customCount` (EM2 setter/ApplyLayoutInfo guard) and
   the manager combined list (`presets + saved rows`) is UNKNOWN; the model preserves the
   base manager-list setter contract.
-- [ ] Q2 (Retail and Forever): Forever `anchorInfo.relativePoint` default is UNKNOWN (field
-  omitted, no invented nil/point value) and the five-token `anchorInfo2` mapping is UNKNOWN
-  (no `anchorInfo2` field is published from the consumed tokens).
-- [ ] Legacy numeric-field meaning is UNKNOWN (kept internal only).
 - [ ] Id→name mapping for account settings is INFERRED from the shipped sequential enum.
 - [ ] Per-profile default seeds beyond 70688 are UNKNOWN; the 70688 seed applies to all six.
 - [ ] `GetLayouts` kind-2 bucket flag source is UNKNOWN (game rule 14 matches
@@ -333,9 +271,6 @@ and uncached paths); the cache overwrites supplied ids.
   publishes the client default instead of an index with no row.
 - [ ] `OnEditModeExit` is a native save point (VERIFIED items 56e and 65); other native side effects
   are UNKNOWN.
-- [ ] `systemId == -1` continuation prefix token shape is INFERRED; the settings merge is
-  INFERRED native behavior.
-- [ ] The PTR account header and the token order of its two slot banks are UNKNOWN.
 - [ ] Era/Anniversary/Wrath native `C_EditMode` presence is UNKNOWN; Era/Anniversary publish
   the declared 11 members, Wrath publishes none.
 - [ ] **KNOWN GAP — index growth rehashes wide survivors:** the indexed deletion rematch

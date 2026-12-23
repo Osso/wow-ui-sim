@@ -17,20 +17,21 @@ use wow_ui_sim::screen::ScreenKind;
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
 
-#[cfg(feature = "client-wowforever")]
-const ACCOUNT_CACHE: &[u8] =
-    include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account-forever.txt");
-#[cfg(not(feature = "client-wowforever"))]
+/// Captured version 2 file, which every client reads (item 67c).
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
-#[cfg(feature = "client-wowforever")]
-const FIRST_LAYOUT_TOKENS: usize = 457;
-#[cfg(not(feature = "client-wowforever"))]
 const FIRST_LAYOUT_TOKENS: usize = 561;
-/// Captured file; slots are 0-based (item 55), so 2 is the first saved layout
-/// after two presets.
+/// Slots are 0-based (item 55), so 2 is the first saved layout after two presets.
+/// The Retail file is a captured one.
+#[cfg(feature = "client-retail")]
 const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
+#[cfg(feature = "client-retail")]
 const CLASSIC_CHARACTER_CACHE: &[u8] = b"1 1 1 1 0\0";
+/// Version 5 files with one bank per interface style (item 67b), after three presets.
+#[cfg(not(feature = "client-retail"))]
+const CHARACTER_CACHE: &[u8] = b"5 3 3 3 3 0 -1 -1 -1 -1 -1\0";
+#[cfg(not(feature = "client-retail"))]
+const CLASSIC_CHARACTER_CACHE: &[u8] = b"5 1 1 1 1 0 -1 -1 -1 -1 -1\0";
 
 fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_cache: &[u8]) {
     let wtf = root.join("WTF");
@@ -239,7 +240,7 @@ fn truncated_account_cache_warns_during_default_startup() {
 fn complete_account_cache_preserves_both_layouts() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
-        let text = text.replace("Ultrawide", "LayoutOne").replace("Widescreen", "LayoutTwo");
+        let text = text.replace("Ultrawide", "LayoutOne").replace("Widescreen", "Layout Two");
         let temp = tempfile::tempdir().expect("isolated cache");
         let env = WowLuaEnv::new().expect("fresh environment");
         import_cache(&env, temp.path(), text.as_bytes(), CHARACTER_CACHE);
@@ -249,7 +250,7 @@ fn complete_account_cache_preserves_both_layouts() {
             local layouts = C_EditMode.GetLayouts().layouts
             assert(#layouts == 2, 'both saved layouts')
             assert(layouts[1].layoutName == 'LayoutOne' and #layouts[1].systems == 52)
-            assert(layouts[2].layoutName == 'LayoutTwo' and #layouts[2].systems == 52)
+            assert(layouts[2].layoutName == 'Layout Two' and #layouts[2].systems == 52)
             local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
             assert(#EditModeManagerFrame.layoutInfo.layouts == #presets + 2,
                 'presets and saved layouts')

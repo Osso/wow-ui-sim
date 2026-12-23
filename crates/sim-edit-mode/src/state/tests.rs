@@ -316,7 +316,7 @@ fn set_active_layout_fills_unset_slots_and_the_last_slot_fills_all() {
 /// layout read the default.
 #[test]
 fn character_file_slots_are_zero_based() {
-    let two_layouts = "2 0 2 A 0 2 B 0";
+    let two_layouts = "2 0 1 A 0 1 B 0";
     for profile in PROFILES {
         let presets = profile.preset_count();
         let unset = unset_index(profile);
@@ -436,11 +436,11 @@ fn a_row_saved_with_an_interface_style_uses_it() {
     }
 }
 
-/// INFERRED: a PTR row has no style when its file header names none that is known.
+/// A file before version 4 names no style.
 #[test]
-fn imported_ptr_layouts_belong_to_the_mouse_and_keyboard_interface() {
+fn old_ptr_layouts_belong_to_the_mouse_and_keyboard_interface() {
     let mut cache = EditModeCacheState::new(EditModeProfile::Ptr);
-    load(&mut cache, "2 0 9 A 0", "3 3 3 3 3");
+    load(&mut cache, "2 0 1 A 0", "3 3 3 3 3");
     assert_eq!(active(&cache, 0), 4.0);
 }
 
@@ -599,7 +599,21 @@ fn account_settings_seed_once_and_stay_in_id_order() {
     assert_eq!(setting_pairs(&stored), expected);
 }
 
-fn load(cache: &mut EditModeCacheState, account: &str, character: &str) -> ImportProblems {
+/// Load an account file and a character file of the client with these slots; the
+/// slots that are not named stay unset.
+fn load(cache: &mut EditModeCacheState, account: &str, slots: &str) -> ImportProblems {
+    let mut slots: Vec<&str> = slots.split_whitespace().collect();
+    slots.resize(5, "-1");
+    let slots = slots.join(" ");
+    let character = if STYLED.contains(&cache.profile) {
+        format!("5 {slots} -1 -1 -1 -1 -1\0")
+    } else {
+        format!("{slots}\0")
+    };
+    load_files(cache, account, &character)
+}
+
+fn load_files(cache: &mut EditModeCacheState, account: &str, character: &str) -> ImportProblems {
     cache.load(CacheLoad {
         account: Ok(Some(account)),
         character: Ok(Some(character)),
@@ -612,7 +626,7 @@ fn load(cache: &mut EditModeCacheState, account: &str, character: &str) -> Impor
 fn load_replaces_rows_and_merges_cached_settings_over_defaults() {
     for profile in PROFILES {
         let mut cache = saved(profile, &[("old", ACCOUNT)]);
-        assert_eq!(load(&mut cache, "2 2 9 8 2 A 0", "1").account, None);
+        assert_eq!(load(&mut cache, "2 2 9 8 1 A 0", "1").account, None);
         let settings = cache.account_settings(Vec::new());
         assert_eq!(
             setting_pairs(&settings),
@@ -623,12 +637,12 @@ fn load_replaces_rows_and_merges_cached_settings_over_defaults() {
             ["A"]
         );
         assert_eq!(active(&cache, 0), 2.0);
-        assert!(load(&mut cache, "2 0 2 B 0 3 New 1", "1").account.is_some());
+        assert!(load(&mut cache, "2 0 1 B 0 3 New 1", "1").account.is_some());
         assert_eq!(
             names(&layout_rows(&cache.published_layouts(context(0)))),
             ["B"]
         );
-        assert!(load(&mut cache, "9 1 9 2 B 0", "1").account.is_some());
+        assert!(load(&mut cache, "9 1 9 1 B 0", "1").account.is_some());
         assert!(cache.layouts.is_empty());
     }
 }
@@ -637,7 +651,7 @@ fn load_replaces_rows_and_merges_cached_settings_over_defaults() {
 fn only_retail_load_resets_character_slots_without_a_file_row() {
     for profile in PROFILES {
         let mut cache = EditModeCacheState::new(profile);
-        load(&mut cache, "2 0 2 A 0", "1 2 3 -1 7");
+        load(&mut cache, "2 0 1 A 0", "1 2 3 -1 7");
         let expected = if profile == EditModeProfile::Retail {
             [1, 2, 0, -1, 0]
         } else {
@@ -651,24 +665,38 @@ fn only_retail_load_resets_character_slots_without_a_file_row() {
 fn load_reports_each_file_that_was_not_read_as_written() {
     for profile in PROFILES {
         let mut cache = EditModeCacheState::new(profile);
-        let complete = "-1 0 1 0 -1\0";
         for empty in ["", "\0", " \n"] {
-            assert_eq!(load(&mut cache, empty, empty), ImportProblems::default());
+            let problems = load_files(&mut cache, empty, empty);
+            assert_eq!(problems, ImportProblems::default());
         }
-        assert_eq!(
-            load(&mut cache, "2 0 2 A 0\0", complete),
-            ImportProblems::default()
-        );
+        let problems = load(&mut cache, "2 0 1 A 0\0", "0 1 0");
+        assert_eq!(problems, ImportProblems::default());
         for damaged in ["9 0", "x", "2", "2 3 1", "2 0 3 New 1"] {
-            let problems = load(&mut cache, damaged, complete);
+            let problems = load(&mut cache, damaged, "0 1 0");
             assert!(problems.account.is_some(), "{profile:?} {damaged}");
             assert_eq!(problems.character, None, "{profile:?} {damaged}");
         }
         for damaged in ["0 0 0 0", "0 x 0 0 0", "9 0 0 0 0 0 0 0"] {
-            let problems = load(&mut cache, "2 0 2 A 0\0", damaged);
+            let problems = load_files(&mut cache, "2 0 1 A 0\0", damaged);
             assert_eq!(problems.account, None, "{profile:?} {damaged}");
             assert!(problems.character.is_some(), "{profile:?} {damaged}");
         }
+    }
+}
+
+/// Items 67b and c: the slots of both interface styles and the layouts of both files.
+#[test]
+fn version_five_files_fill_both_banks_and_both_layout_kinds() {
+    for profile in STYLED {
+        let mut cache = EditModeCacheState::new(profile);
+        let account = "5 0 5 My UI 0 0 3 Pad 1 0\0";
+        let problems = load_files(&mut cache, account, "5 3 -1 5 0 1 4 -1 2 0 1 4 Hero 0 0\0");
+        assert_eq!(problems, ImportProblems::default());
+        let published = cache.published_layouts(with_rule_14(0));
+        assert_eq!(names(&layout_rows(&published)), ["My UI", "Pad", "Hero"]);
+        assert_eq!(active(&cache, 0), 4.0, "{profile:?}");
+        assert_eq!(active_in(&cache, gamepad(0)), 5.0, "{profile:?}");
+        assert_eq!(active_in(&cache, with_rule_14(2)), 6.0, "{profile:?}");
     }
 }
 
@@ -744,7 +772,7 @@ fn a_file_load_resets_both_slot_banks() {
         let mut cache = EditModeCacheState::new(profile);
         cache.character_slots = [1; 5];
         cache.gamepad_slots = [2; 5];
-        load(&mut cache, "2 0 0", "-1 -1 -1 -1 -1");
+        load(&mut cache, "2 0", "-1 -1 -1 -1 -1");
         assert_eq!(cache.character_slots, [UNSET_SLOT; 5], "{profile:?}");
         assert_eq!(cache.gamepad_slots, [UNSET_SLOT; 5], "{profile:?}");
     }

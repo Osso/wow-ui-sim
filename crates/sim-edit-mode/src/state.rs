@@ -4,7 +4,7 @@ use crate::EditModeProfile;
 use crate::account_settings::{
     merge_account_settings, replace_or_append_setting, sort_account_settings,
 };
-use crate::decode::{ParsedCache, decode_account_cache, parse_character_slots};
+use crate::decode::{ParsedAccount, ParsedCharacter, decode_account_file, decode_character_file};
 use crate::spec_bytes::{
     LayoutRow, match_spec_bytes, match_spec_bytes_indexed, visible_storage_order,
 };
@@ -18,9 +18,10 @@ pub use copies::{EditModeAccountCopy, EditModeCharacterCopy};
 
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
-const CHARACTER_LAYOUT_TYPE: f64 = 2.0;
+pub(crate) const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
+pub(crate) const CHARACTER_LAYOUT_TYPE: f64 = 2.0;
 /// VERIFIED (item 55d): every specialization starts here.
-const UNSET_SLOT: i32 = -1;
+pub(crate) const UNSET_SLOT: i32 = -1;
 /// Forever and PTR insert the Gamepad preset third.
 const GAMEPAD_PRESET_SLOT: i32 = 2;
 
@@ -33,8 +34,8 @@ pub struct EditModeCacheState {
     /// Native 0-based layout index per specialization, -1 when unset. Lua sees
     /// slot + 1 (VERIFIED item 55); only the Lua-facing methods convert.
     character_slots: [i32; 5],
-    /// Forever and PTR slots for the gamepad interface. They start unset: the
-    /// PTR file has a second bank (item 66c), but its token order is UNKNOWN.
+    /// Forever and PTR slots for the gamepad interface. Character files before
+    /// version 5 leave them unset (item 67b).
     gamepad_slots: [i32; 5],
     /// False after an account file that was not fully read: a slot can then name a
     /// layout that is not in `layouts`.
@@ -123,31 +124,31 @@ impl EditModeCacheState {
         std::mem::take(&mut self.reconcile_pending)
     }
 
-    /// Account first (defaults seeded, cache overwrites), then the character
-    /// slots.
+    /// Account first (defaults seeded, cache overwrites), then the character file.
     pub fn load(&mut self, input: CacheLoad<'_>) -> ImportProblems {
         let account = match input.account {
-            Ok(text) => decode_account_cache(text, self.profile),
-            Err(problem) => ParsedCache::without_layouts(Vec::new(), Some(problem)),
+            Ok(text) => decode_account_file(text, self.profile),
+            Err(problem) => ParsedAccount::skipped(problem),
         };
-        let (character_slots, character_problem) = match input.character {
-            Ok(text) => parse_character_slots(text),
-            Err(problem) => ([UNSET_SLOT; 5], Some(problem)),
+        let character = match input.character {
+            Ok(text) => decode_character_file(text, self.profile),
+            Err(problem) => ParsedCharacter::skipped(problem),
         };
         self.all_layouts_known = account.problem.is_none();
         self.layouts = account.layouts;
+        self.layouts.extend(character.layouts);
         self.pre_save_rows.clear();
         self.account_settings = Some(merge_account_settings(
             account.settings,
             input.default_settings,
         ));
-        self.character_slots = character_slots;
-        self.gamepad_slots = [UNSET_SLOT; 5];
+        self.character_slots = character.slots;
+        self.gamepad_slots = character.gamepad_slots;
         self.reset_retail_file_slots();
         self.preset_count = input.preset_count;
         ImportProblems {
             account: account.problem,
-            character: character_problem,
+            character: character.problem,
         }
     }
 

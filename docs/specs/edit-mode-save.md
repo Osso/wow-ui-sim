@@ -15,8 +15,7 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] `<storage>` is the SavedVariables directory of the session: `<session path>/SavedVariables`,
   or `WOW_SIM_STORAGE_DIR`. The names are those of the selected WTF character; without WTF data they
   are `SimAccount`, `SimRealm` and `SimPlayer`.
-- [ ] The format is JSON. The native cache grammar has no known place for the gamepad slots and the
-  layout type.
+- [ ] The format is JSON on every client. The WTF file formats differ per client and are not written.
 
 ### Load
 

@@ -384,18 +384,12 @@ mod tests {
         let account = wtf.join("Account/ReloadAccount");
         let character = account.join("Test Realm/ReloadChar");
         std::fs::create_dir_all(&character).unwrap();
-        let cache: &[u8] = if cfg!(feature = "client-wowforever") {
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account-forever.txt"
-            )
-        } else {
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
-            )
-        };
+        let cache = include_bytes!(
+            "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
+        );
         // 0-based slot of the first saved layout after the presets (item 55).
         let slots: &[u8] = if cfg!(any(feature = "client-wowforever", feature = "client-ptr")) {
-            b"3 3 3 3 3\0"
+            b"5 3 3 3 3 3 -1 -1 -1 -1 -1\0"
         } else {
             b"2 2 2 2 2\0"
         };

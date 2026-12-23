@@ -1,8 +1,4 @@
 use super::*;
-use crate::work::{
-    parse_attempt_count, reset_parse_attempts, reset_setting_work, reset_system_reads,
-    setting_work_count, system_read_count,
-};
 
 const PROFILES: [EditModeProfile; 4] = [
     EditModeProfile::Retail,
@@ -10,436 +6,234 @@ const PROFILES: [EditModeProfile; 4] = [
     EditModeProfile::Classic,
     EditModeProfile::WowForever,
 ];
-/// Profiles that read an optional second header integer for every row type.
-const OTHER_PROFILES: [EditModeProfile; 3] = [
-    EditModeProfile::Retail,
-    EditModeProfile::Ptr,
-    EditModeProfile::Classic,
-];
+/// Clients with version 5 files and one bank of slots per interface style.
+const VERSIONED: [EditModeProfile; 2] = [EditModeProfile::Ptr, EditModeProfile::WowForever];
+const FIVE_SLOTS: [EditModeProfile; 2] = [EditModeProfile::Retail, EditModeProfile::Classic];
 
-#[test]
-fn truncated_stream_recovery_attempts_stay_linear() {
-    for profile in PROFILES {
-        let rows = (1..=20)
-            .map(|index| format!("2 A{index} 0"))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let text = format!("2 0 {rows} 3 New 1\0");
-        reset_parse_attempts();
-        let parsed = decode_account_cache(Some(&text), profile);
-        assert!(parsed.problem.is_some());
-        assert_eq!(parsed.layouts.len(), 20);
-        assert_eq!(parse_attempt_count(), 21);
-    }
+fn layout_names(layouts: &[LayoutRow]) -> Vec<&str> {
+    layouts
+        .iter()
+        .map(|layout| string_field(&layout.value, "layoutName"))
+        .collect()
 }
 
-#[test]
-fn complete_stream_preferred_without_false_truncation() {
-    for profile in PROFILES {
-        let complete = if profile == EditModeProfile::WowForever {
-            "2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##\0"
-        } else {
-            "2 0 4 1 0 1 8 0 1 6 6 UIParent 35 145 -1 ##\0"
-        };
-        let parsed = decode_account_cache(Some(complete), profile);
-        assert!(parsed.problem.is_none(), "complete stream is not truncated");
-        assert_eq!(parsed.layouts.len(), 1);
-        assert_eq!(
-            parsed.layouts[0].value.layout_type(),
-            Some(ACCOUNT_LAYOUT_TYPE)
-        );
-        let truncated = decode_account_cache(Some("2 0 4 1 A 0 3 New 1\0"), profile);
-        assert!(truncated.problem.is_some(), "damaged stream still warns");
+fn string_field<'a>(value: &'a EditModeValue, name: &str) -> &'a str {
+    match value.field(name) {
+        Some(EditModeValue::String(text)) => text,
+        other => panic!("{name}: {other:?}"),
     }
-}
-
-fn layout_name(row: &LayoutRow) -> &str {
-    match row.value.field("layoutName") {
-        Some(EditModeValue::String(name)) => name.as_str(),
-        _ => "",
-    }
-}
-
-fn layout_systems(row: &LayoutRow) -> Vec<EditModeValue> {
-    row.value
-        .field("systems")
-        .cloned()
-        .and_then(EditModeValue::table_values)
-        .unwrap_or_default()
 }
 
 fn number_field(value: &EditModeValue, name: &str) -> Option<f64> {
     value.field(name).and_then(EditModeValue::number)
 }
 
-fn bool_field(value: &EditModeValue, name: &str) -> Option<bool> {
-    match value.field(name) {
-        Some(EditModeValue::Boolean(flag)) => Some(*flag),
-        _ => None,
-    }
+fn systems(layout: &LayoutRow) -> Vec<EditModeValue> {
+    let systems = layout.value.field("systems").expect("systems").clone();
+    systems.table_values().expect("system table")
 }
 
-fn string_field<'a>(value: &'a EditModeValue, name: &str) -> Option<&'a str> {
-    match value.field(name) {
-        Some(EditModeValue::String(text)) => Some(text.as_str()),
-        _ => None,
-    }
+/// The one system of the one layout in `text`.
+fn only_system(text: &str, profile: EditModeProfile) -> EditModeValue {
+    let parsed = decode_account_file(Some(text), profile);
+    assert_eq!(parsed.problem, None, "{profile:?} {text}");
+    assert_eq!(parsed.layouts.len(), 1, "{profile:?} {text}");
+    let mut systems = systems(&parsed.layouts[0]);
+    assert_eq!(systems.len(), 1, "{profile:?} {text}");
+    systems.remove(0)
 }
 
-fn setting_rows(system: &EditModeValue) -> Vec<EditModeValue> {
-    system
-        .field("settings")
-        .cloned()
-        .and_then(EditModeValue::table_values)
-        .unwrap_or_default()
+fn anchor(point: &str, relative_point: &str, to: &str, x: f64, y: f64) -> EditModeValue {
+    let text = |text: &str| EditModeValue::String(text.to_owned());
+    EditModeValue::object([
+        ("point", text(point)),
+        ("relativePoint", text(relative_point)),
+        ("relativeTo", text(to)),
+        ("offsetX", EditModeValue::Number(x)),
+        ("offsetY", EditModeValue::Number(y)),
+    ])
 }
 
-fn setting_fields(row: &EditModeValue) -> (Option<f64>, Option<f64>) {
-    (number_field(row, "setting"), number_field(row, "value"))
-}
-
-fn required_system_stream(profile: EditModeProfile) -> String {
-    if profile == EditModeProfile::WowForever {
-        "2 0 2 A 1 0 1 0 4 UIParent 12.5 -34 ##\0".to_owned()
-    } else {
-        "2 0 2 A 1 0 1 0 4 4 UIParent 12.5 -34 -1 ##\0".to_owned()
-    }
-}
-
-fn assert_positive_system_control(profile: EditModeProfile) {
-    reset_system_reads();
-    let parsed = decode_account_cache(Some(&required_system_stream(profile)), profile);
-    assert!(parsed.problem.is_none());
-    assert_eq!(parsed.layouts.len(), 1);
-    assert_eq!(layout_name(&parsed.layouts[0]), "A");
-    let systems = layout_systems(&parsed.layouts[0]);
-    assert_eq!(systems.len(), 1);
-    let system = &systems[0];
-    assert_eq!(number_field(system, "system"), Some(0.0));
-    assert_eq!(number_field(system, "systemIndex"), Some(2.0));
-    assert_eq!(bool_field(system, "isInDefaultPosition"), Some(false));
-    assert_eq!(bool_field(system, "hidden"), Some(false));
-    let anchor = system.field("anchorInfo").expect("anchor");
-    assert_eq!(number_field(anchor, "offsetX"), Some(12.5));
-    assert_eq!(number_field(anchor, "offsetY"), Some(-34.0));
-    assert_eq!(string_field(anchor, "point"), Some("CENTER"));
-    assert_eq!(string_field(anchor, "relativeTo"), Some("UIParent"));
-    let settings = setting_rows(system);
-    assert_eq!(settings.len(), 1);
-    assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(0.0)));
-    assert_eq!(
-        system_read_count(),
-        1,
-        "positive control measures one system read"
-    );
-}
-
-fn continuation_prefix(n: usize, profile: EditModeProfile) -> String {
-    let row = if profile == EditModeProfile::WowForever {
-        "0 1 0 0 UIParent 0.5 0"
-    } else {
-        "0 1 0 0 0 UIParent 0.5 0 -1"
-    };
-    format!("2 0 4 7 {} {row} ", n + 1)
-}
-
-fn reviewer_continuation_stream(n: usize, profile: EditModeProfile) -> String {
-    let mut text = continuation_prefix(n, profile);
-    text.push_str(&"##$#".repeat(n));
-    text.push_str(&" -1 0 0 -1 #$".repeat(n));
-    text.push('\0');
-    text
-}
-
-fn adversarial_continuation_stream(n: usize, profile: EditModeProfile) -> String {
-    let mut text = continuation_prefix(n, profile);
-    text.push_str(&"##$#".repeat(n));
-    text.push_str("%#");
-    text.push_str(&" -1 0 0 -1 %$".repeat(n));
-    text.push('\0');
-    text
-}
-
-fn parse_with_setting_work(stream: &str, profile: EditModeProfile) -> (usize, ParsedCache) {
-    reset_setting_work();
-    let parsed = decode_account_cache(Some(stream), profile);
-    (setting_work_count(), parsed)
-}
-
-fn reviewer_merged_settings(parsed: &ParsedCache, n: usize) {
-    assert!(parsed.problem.is_none());
-    assert_eq!(parsed.layouts.len(), 1);
-    assert_eq!(layout_name(&parsed.layouts[0]), "7");
-    let systems = layout_systems(&parsed.layouts[0]);
-    assert_eq!(systems.len(), 1);
-    let settings = setting_rows(&systems[0]);
-    assert_eq!(settings.len(), 2 * n);
-    assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(1.0)));
-    assert_eq!(setting_fields(&settings[1]), (Some(1.0), Some(0.0)));
-    assert_eq!(setting_fields(&settings[2]), (Some(0.0), Some(0.0)));
-    assert_eq!(setting_fields(&settings[2 * n - 1]), (Some(1.0), Some(0.0)));
-}
-
-fn adversarial_merged_settings(parsed: &ParsedCache, n: usize) {
-    assert!(parsed.problem.is_none());
-    assert_eq!(parsed.layouts.len(), 1);
-    assert_eq!(layout_name(&parsed.layouts[0]), "7");
-    let systems = layout_systems(&parsed.layouts[0]);
-    assert_eq!(systems.len(), 1);
-    let settings = setting_rows(&systems[0]);
-    assert_eq!(settings.len(), 2 * n + 1);
-    assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(0.0)));
-    assert_eq!(setting_fields(&settings[1]), (Some(1.0), Some(0.0)));
-    assert_eq!(setting_fields(&settings[2 * n - 1]), (Some(1.0), Some(0.0)));
-    assert_eq!(setting_fields(&settings[2 * n]), (Some(2.0), Some(1.0)));
+fn settings_of(encoded: &str, profile: EditModeProfile) -> Vec<(u8, f64)> {
+    decode_settings(encoded, profile.file_format().repeated_setting)
 }
 
 #[test]
-fn reviewer_continuation_settings_work_scales_linearly() {
+fn a_layout_name_has_a_byte_length_and_can_contain_spaces() {
     for profile in PROFILES {
-        let (work, parsed) =
-            parse_with_setting_work(&reviewer_continuation_stream(100, profile), profile);
-        let (double_work, doubled) =
-            parse_with_setting_work(&reviewer_continuation_stream(200, profile), profile);
-        reviewer_merged_settings(&parsed, 100);
-        reviewer_merged_settings(&doubled, 200);
-        assert!(work > 0, "reviewer setting work is positive");
-        assert!(double_work > work, "reviewer setting work increases");
-        assert!(
-            double_work <= work * 2 + 4,
-            "reviewer setting work {work} -> {double_work}"
-        );
+        let text = "2 0 4 Beta 0 8 My Alpha 0 3 1 2 0 2 \u{e9} 0 1 7 0\0 1 Z 0";
+        let parsed = decode_account_file(Some(text), profile);
+        assert_eq!(parsed.problem, None, "{profile:?}");
+        let names = layout_names(&parsed.layouts);
+        assert_eq!(names, ["Beta", "My Alpha", "1 2", "\u{e9}", "7"]);
     }
 }
 
 #[test]
-fn adversarial_continuation_settings_work_scales_linearly() {
-    for profile in PROFILES {
-        let (work, parsed) =
-            parse_with_setting_work(&adversarial_continuation_stream(100, profile), profile);
-        let (double_work, doubled) =
-            parse_with_setting_work(&adversarial_continuation_stream(200, profile), profile);
-        adversarial_merged_settings(&parsed, 100);
-        adversarial_merged_settings(&doubled, 200);
-        assert!(work > 0, "adversarial setting work is positive");
-        assert!(double_work > work, "adversarial setting work increases");
-        assert!(
-            double_work <= work * 2 + 4,
-            "adversarial setting work {work} -> {double_work}"
-        );
-    }
-}
-
-fn parsed_layout_names(parsed: &ParsedCache) -> Vec<String> {
-    parsed
-        .layouts
-        .iter()
-        .map(|row| layout_name(row).to_owned())
-        .collect()
-}
-
-fn ambiguous_block_stream(blocks: usize, count_for: impl Fn(usize) -> usize, tail: &str) -> String {
-    let mut text = String::from("2 0 2 A 0 2 B 0");
-    for index in 0..blocks {
-        let count = count_for(blocks - index);
-        text.push_str(&format!(" 4 7 0 {count} 8 2 0 4 1 X 0 0 3 0"));
-    }
-    text.push_str(tail);
-    text
-}
-
-fn ambiguous_recovery_stream(blocks: usize) -> String {
-    let mut text = String::from("2 0");
-    for k in (0..blocks).rev() {
-        text.push_str(&format!(" 4 1 {k} 0 8 1 0 4 X 0 0 3 0 0"));
-    }
-    text
-}
-
-fn assert_retail_ambiguous_zero_system_reads(
-    blocks: usize,
-    text: &str,
-    profile: EditModeProfile,
-    parsed: &ParsedCache,
-) {
-    assert_eq!(
-        system_read_count(),
-        0,
-        "zero-system winner constructs no systems"
-    );
-    assert!(parsed.problem.is_none());
-    assert_eq!(parsed.layouts.len(), 4 * blocks);
-    assert_eq!(layout_name(&parsed.layouts[0]), "99");
-    assert_eq!(layout_name(&parsed.layouts[2]), "X");
-    reset_system_reads();
-    let truncated = decode_account_cache(Some(&format!("{text} 3 New 1\0")), profile);
-    assert!(truncated.problem.is_some());
-    assert_eq!(truncated.layouts.len(), 4 * blocks);
-    assert_eq!(
-        system_read_count(),
-        0,
-        "zero-system truncated winner constructs no systems"
-    );
-}
-
-fn assert_forever_zero_system_stream() {
-    reset_system_reads();
-    let zero = decode_account_cache(Some("2 0 4 1 A 0\0"), EditModeProfile::WowForever);
-    assert_eq!(
-        system_read_count(),
-        0,
-        "zero-system Forever winner constructs no systems"
-    );
-    assert!(zero.problem.is_none());
-    assert_eq!(parsed_layout_names(&zero), ["A"]);
-    assert!(
-        zero.layouts
-            .iter()
-            .all(|row| layout_systems(row).is_empty())
-    );
-}
-
-#[test]
-fn ambiguous_recovery_system_reads_stay_linear() {
-    for profile in PROFILES {
-        let blocks = 100;
-        let text = ambiguous_recovery_stream(blocks);
-        reset_system_reads();
-        let parsed = decode_account_cache(Some(&format!("{text}\0")), profile);
-        let reads = system_read_count();
-        assert!(reads <= 2 * blocks, "bounded system scans");
-        if profile == EditModeProfile::WowForever {
-            assert_forever_zero_system_stream();
-        } else {
-            assert_retail_ambiguous_zero_system_reads(blocks, &text, profile, &parsed);
+fn a_layout_name_length_outside_the_limits_is_damage() {
+    for (profiles, longest) in [(VERSIONED, 49), (FIVE_SLOTS, 50)] {
+        for profile in profiles {
+            for (length, valid) in [(0, false), (longest, true), (longest + 1, false)] {
+                let text = format!("2 0 {length} {} 0", "n".repeat(length));
+                let parsed = decode_account_file(Some(&text), profile);
+                assert_eq!(parsed.problem.is_none(), valid, "{profile:?} {length}");
+                assert_eq!(parsed.layouts.len(), usize::from(valid));
+            }
         }
-        assert_positive_system_control(profile);
     }
 }
 
 #[test]
-fn complete_short_stream_preferred_over_incomplete_optional_rows() {
-    let profile = EditModeProfile::WowForever;
-    let input = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0";
-    let parsed = decode_account_cache(Some(input), profile);
-    assert!(
-        parsed.problem.is_none(),
-        "complete short stream is not truncated"
-    );
-    let expected: Vec<_> = ["7", "1", "B"].into_iter().map(str::to_owned).collect();
-    assert_eq!(parsed_layout_names(&parsed), expected);
-    let systems = layout_systems(&parsed.layouts[2]);
-    assert_eq!(systems.len(), 1);
-    assert_eq!(
-        systems[0].field("system").and_then(EditModeValue::number),
-        Some(8.0)
-    );
-    let varied = "2 0 4 9 0 0 2 0 0 C 1 5 2 0 8 WorldFrame 12.5 -3 #$\0";
-    let parsed_varied = decode_account_cache(Some(varied), profile);
-    assert!(parsed_varied.problem.is_none());
-    let varied_names: Vec<_> = ["9", "2", "C"].into_iter().map(str::to_owned).collect();
-    assert_eq!(parsed_layout_names(&parsed_varied), varied_names);
-    let varied_systems = layout_systems(&parsed_varied.layouts[2]);
-    assert_eq!(number_field(&varied_systems[0], "system"), Some(5.0));
-    assert_eq!(number_field(&varied_systems[0], "systemIndex"), Some(3.0));
-    let damaged = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145\0";
-    assert!(
-        decode_account_cache(Some(damaged), profile)
-            .problem
-            .is_some()
-    );
-}
-
-#[test]
-fn reviewer_ambiguous_blocks_system_reads_stay_linear() {
-    for profile in OTHER_PROFILES {
-        let blocks = 99;
-        let text = ambiguous_block_stream(blocks, |k| k, " 4 7 0 0 X 0\0");
-        reset_system_reads();
-        let parsed = decode_account_cache(Some(&text), profile);
-        assert_eq!(
-            system_read_count(),
-            0,
-            "zero-system winner constructs no systems"
-        );
-        assert!(parsed.problem.is_none());
-        assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
-        let names: Vec<_> = parsed_layout_names(&parsed);
-        let names: Vec<_> = names.iter().map(String::as_str).collect();
-        assert_eq!(&names[..6], ["A", "B", "7", "2", "X", "3"]);
-        assert_eq!(&names[names.len() - 2..], ["7", "X"]);
-        assert!(
-            parsed
-                .layouts
-                .iter()
-                .all(|row| layout_systems(row).is_empty())
-        );
-        assert_positive_system_control(profile);
-    }
-}
-
-#[test]
-fn adversarial_ambiguous_blocks_system_reads_stay_linear() {
-    for profile in OTHER_PROFILES {
-        let blocks = 137;
-        let text = ambiguous_block_stream(blocks, |_| blocks + 50, " 4 7 0 0 X 0\0");
-        reset_system_reads();
-        let parsed = decode_account_cache(Some(&text), profile);
-        assert_eq!(
-            system_read_count(),
-            0,
-            "zero-system winner constructs no systems"
-        );
-        assert!(parsed.problem.is_none());
-        assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
-        let names: Vec<_> = parsed_layout_names(&parsed);
-        let names: Vec<_> = names.iter().map(String::as_str).collect();
-        assert_eq!(&names[..6], ["A", "B", "7", "2", "X", "3"]);
-        assert_eq!(&names[names.len() - 2..], ["7", "X"]);
-        assert!(
-            parsed
-                .layouts
-                .iter()
-                .all(|row| layout_systems(row).is_empty())
-        );
-        assert_positive_system_control(profile);
-    }
-}
-
-#[test]
-fn character_slots_stop_at_nul_and_stay_unset_when_missing() {
-    for (text, expected, complete) in [
-        (None, [-1; 5], true),
-        (Some(""), [-1; 5], true),
-        (Some("1 2 3 4 -1\0 5"), [1, 2, 3, 4, -1], true),
-        (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1], false),
-        (Some("1 2 x 4 5"), [1, 2, 0, 4, 5], false),
-        (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1], false),
-        (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5], false),
-    ] {
-        let (slots, problem) = parse_character_slots(text);
-        assert_eq!((slots, problem.is_none()), (expected, complete), "{text:?}");
-    }
-}
-
-#[test]
-fn account_header_errors_apply_only_the_settings_read_before_them() {
+fn layouts_before_a_damaged_one_stay() {
     for profile in PROFILES {
-        for (text, settings, damaged) in [
+        for damaged in [
+            "3 New 1",
+            "4 New 0",
+            "2 New 0",
+            "3 New",
+            "3",
+            "x",
+            "3 New 1 8 -1 1",
+        ] {
+            let text = format!("2 0 1 A 0 {damaged}");
+            let parsed = decode_account_file(Some(&text), profile);
+            assert_eq!(
+                layout_names(&parsed.layouts),
+                ["A"],
+                "{profile:?} {damaged}"
+            );
+            assert!(parsed.problem.is_some(), "{profile:?} {damaged}");
+        }
+    }
+}
+
+#[test]
+fn a_system_keeps_both_anchors_and_its_settings() {
+    for profile in PROFILES {
+        let text = "2 0 1 A 1 0 1 0 4 7 UIParent 12.5 -34 -1 ##%&";
+        let system = only_system(text, profile);
+        assert_eq!(number_field(&system, "system"), Some(0.0));
+        assert_eq!(number_field(&system, "systemIndex"), Some(2.0));
+        let first = anchor("CENTER", "BOTTOM", "UIParent", 12.5, -34.0);
+        assert_eq!(system.field("anchorInfo"), Some(&first));
+        assert_eq!(system.field("anchorInfo2"), Some(&EditModeValue::Nil));
+        let settings = [setting_record(0.0, 0.0), setting_record(2.0, 3.0)];
+        let settings = EditModeValue::array(settings.to_vec());
+        assert_eq!(system.field("settings"), Some(&settings));
+
+        let text = "2 0 1 A 1 12 -1 1 0 2 UIParent 1 2 8 6 WorldFrame 3.5 4.5 #";
+        let system = only_system(text, profile);
+        assert_eq!(system.field("systemIndex"), Some(&EditModeValue::Nil));
+        let first = anchor("TOPLEFT", "TOPRIGHT", "UIParent", 1.0, 2.0);
+        let second = anchor("BOTTOMRIGHT", "BOTTOMLEFT", "WorldFrame", 3.5, 4.5);
+        assert_eq!(system.field("anchorInfo"), Some(&first));
+        assert_eq!(system.field("anchorInfo2"), Some(&second));
+    }
+}
+
+#[test]
+fn only_the_status_tracking_bar_away_from_its_default_is_hidden() {
+    for (system, flag, hidden) in [(15, 0, true), (15, 1, false), (14, 0, false)] {
+        let text = format!("2 0 1 A 1 {system} 0 {flag} 4 4 UIParent 0 0 -1 #");
+        let system = only_system(&text, EditModeProfile::Retail);
+        assert_eq!(
+            system.field("hidden"),
+            Some(&EditModeValue::Boolean(hidden))
+        );
+        let default = system.field("isInDefaultPosition");
+        assert_eq!(default, Some(&EditModeValue::Boolean(flag == 1)));
+    }
+}
+
+#[test]
+fn a_repeated_setting_extends_its_value() {
+    for profile in PROFILES {
+        let (repeated_once, repeated_twice) = if VERSIONED.contains(&profile) {
+            (100.0, 10.0 + 90.0 + 2.0 * 8100.0)
+        } else {
+            (931.0, (10.0 * 93.0 + 1.0) * 93.0 + 2.0)
+        };
+        assert_eq!(settings_of("(-($", profile), [(5, repeated_once)]);
+        assert_eq!(settings_of("(-($(%", profile), [(5, repeated_twice)]);
+        let separate = settings_of("(-#$(%", profile);
+        assert_eq!(separate, [(5, 10.0), (0, 1.0), (5, 2.0)]);
+        assert_eq!(settings_of("#$\"%", profile), [(0, 181.0)]);
+        assert!(settings_of("\"%#!#", profile).is_empty());
+    }
+}
+
+#[test]
+fn files_before_version_two_are_updated() {
+    for profile in PROFILES {
+        for (version, value) in [(0, 9.0), (1, 3.0)] {
+            let text = format!("{version} 0 1 A 1 13 -1 0 4 4 MainMenuBar 0 0 #&%&");
+            let system = only_system(&text, profile);
+            let anchor = system.field("anchorInfo").expect("anchor");
+            assert_eq!(string_field(anchor, "relativeTo"), "MainActionBar");
+            let settings = system.field("settings").cloned();
+            let settings = settings.and_then(EditModeValue::table_values).unwrap();
+            assert_eq!(
+                settings,
+                [setting_record(0.0, 3.0), setting_record(2.0, value)]
+            );
+        }
+        let text = "2 0 1 A 1 13 -1 0 4 4 MainMenuBar 0 0 -1 %&";
+        let system = only_system(text, profile);
+        let anchor = system.field("anchorInfo").expect("anchor");
+        assert_eq!(string_field(anchor, "relativeTo"), "MainMenuBar");
+    }
+}
+
+#[test]
+fn the_interface_style_exists_from_version_four_on() {
+    for profile in VERSIONED {
+        for version in [4, 5] {
+            for (token, style) in [(0, 0.0), (1, 1.0), (2, 0.0), (257, 0.0), (-1, 0.0)] {
+                let text = format!("{version} 1 7 5 My UI {token} 0");
+                let parsed = decode_account_file(Some(&text), profile);
+                assert_eq!(parsed.problem, None);
+                assert_eq!(parsed.settings, [setting_record(0.0, 7.0)]);
+                assert_eq!(layout_names(&parsed.layouts), ["My UI"]);
+                let layout = &parsed.layouts[0];
+                assert_eq!(number_field(&layout.value, "interfaceStyle"), Some(style));
+                assert_eq!(layout.interface_style(), style, "{token}");
+            }
+        }
+        let parsed = decode_account_file(Some("3 0 1 A 0"), profile);
+        let style = parsed.layouts[0].value.field("interfaceStyle");
+        assert_eq!(style, Some(&EditModeValue::Nil));
+    }
+}
+
+#[test]
+fn a_newer_version_skips_the_whole_file() {
+    for (profiles, newest) in [(VERSIONED, 5), (FIVE_SLOTS, 2)] {
+        for profile in profiles {
+            let text = format!("{} 1 9 1 A 0", newest + 1);
+            let parsed = decode_account_file(Some(&text), profile);
+            assert!(parsed.settings.is_empty() && parsed.layouts.is_empty());
+            assert!(parsed.problem.is_some());
+        }
+    }
+}
+
+#[test]
+fn damaged_settings_keep_the_values_before_the_damage() {
+    for profile in PROFILES {
+        for (text, values, damaged) in [
             ("", vec![], false),
-            ("-1 1 9", vec![], true),
             ("1.5 1 9", vec![], true),
-            ("3 1 9", vec![], true),
             ("2", vec![], true),
             ("2 -1", vec![], true),
-            ("2 3 9 8", vec![(0.0, 9.0), (1.0, 8.0)], true),
-            ("2 3 9 x 8", vec![(0.0, 9.0)], true),
-            ("2 1 9", vec![(0.0, 9.0)], false),
+            ("2 3 9 8", vec![9.0, 8.0], true),
+            ("2 3 9 x 8", vec![9.0], true),
+            ("2 1 9", vec![9.0], false),
         ] {
-            let parsed = decode_account_cache(Some(text), profile);
-            let expected: Vec<_> = settings
+            let parsed = decode_account_file(Some(text), profile);
+            let expected: Vec<_> = values
                 .into_iter()
-                .map(|(setting, value)| setting_record(setting, value))
+                .enumerate()
+                .map(|(setting, value)| setting_record(setting as f64, value))
                 .collect();
             assert_eq!(parsed.settings, expected, "{text}");
             assert_eq!(parsed.problem.is_some(), damaged, "{text}");
@@ -449,36 +243,76 @@ fn account_header_errors_apply_only_the_settings_read_before_them() {
 }
 
 #[test]
-fn legacy_names_use_a_byte_count_of_one_to_fifty() {
-    let longest = "n".repeat(50);
-    for profile in PROFILES {
-        for (name, valid) in [("My UI", true), ("é", true), (&longest, true), ("", false)] {
-            let text = format!("1 0 {} {name} 5 0", name.len());
-            let parsed = decode_account_cache(Some(&text), profile);
-            let expected: &[&str] = if valid { &[name] } else { &[] };
-            assert_eq!(parsed_layout_names(&parsed), expected);
-            assert_eq!(parsed.problem.is_some(), !valid);
+fn five_slot_files_stop_at_nul_and_leave_missing_slots_unset() {
+    for profile in FIVE_SLOTS {
+        for (text, expected, complete) in [
+            (None, [-1; 5], true),
+            (Some(""), [-1; 5], true),
+            (Some("1 2 3 4 -1\0 5"), [1, 2, 3, 4, -1], true),
+            (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1], false),
+            (Some("1 2 x 4 5"), [1, 2, 0, 4, 5], false),
+            (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1], false),
+            (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5], false),
+        ] {
+            let parsed = decode_character_file(text, profile);
+            assert_eq!(parsed.slots, expected, "{text:?}");
+            assert_eq!(parsed.gamepad_slots, [-1; 5], "{text:?}");
+            assert_eq!(parsed.problem.is_none(), complete, "{text:?}");
         }
-        let too_long = format!("1 0 51 {} 5 0", "n".repeat(51));
-        let parsed = decode_account_cache(Some(&too_long), profile);
-        assert!(parsed.layouts.is_empty() && parsed.problem.is_some());
     }
 }
 
 #[test]
-fn forever_header_keeps_only_a_low_spec_byte_and_rejects_types_above_five() {
-    for (header, byte) in [("4 1", 1.0), ("4 257", 1.0), ("5 2", 0.0)] {
-        let text = format!("2 0 {header} A 0");
-        let parsed = decode_account_cache(Some(&text), EditModeProfile::WowForever);
-        let rows: Vec<_> = parsed
-            .layouts
-            .iter()
-            .map(|row| (layout_name(row), row.spec_byte))
-            .collect();
-        assert_eq!(rows, [("A", byte)], "{header}");
+fn versioned_character_files_read_the_slots_of_their_version() {
+    for profile in VERSIONED {
+        for (text, slots, gamepad) in [
+            ("2 0 1 2 3 -1\0", [0, 1, 3, 4, -1], [-1; 5]),
+            ("3 0 1 2 3 -1\0", [0, 1, 2, 3, -1], [-1; 5]),
+            ("4 0 1 2 3 -1", [0, 1, 2, 3, -1], [-1; 5]),
+            (
+                "5 0 1 2 3 -1 4 -1 2 1 0",
+                [0, 1, 2, 3, -1],
+                [4, -1, 2, 1, 0],
+            ),
+        ] {
+            let parsed = decode_character_file(Some(text), profile);
+            assert_eq!(parsed.problem, None, "{text}");
+            assert_eq!(parsed.slots, slots, "{text}");
+            assert_eq!(parsed.gamepad_slots, gamepad, "{text}");
+            assert!(parsed.layouts.is_empty(), "{text}");
+        }
+        for text in [
+            "6 0 0 0 0 0 0 0 0 0 0",
+            "x",
+            "5 0 0 0 0 0",
+            "5 0 0 0 0",
+            "4 0 x 0 0 0",
+        ] {
+            let parsed = decode_character_file(Some(text), profile);
+            assert!(parsed.problem.is_some(), "{text}");
+        }
+        let skipped = decode_character_file(Some("6 1 1 1 1 1"), profile);
+        assert_eq!(skipped.slots, [-1; 5]);
     }
-    let rejected = decode_account_cache(Some("2 0 6 A 0"), EditModeProfile::WowForever);
-    assert!(rejected.layouts.is_empty() && rejected.problem.is_some());
-    let retail = decode_account_cache(Some("2 0 6 A 0"), EditModeProfile::Retail);
-    assert_eq!(parsed_layout_names(&retail), ["A"]);
+}
+
+#[test]
+fn versioned_character_files_hold_character_layouts() {
+    for profile in VERSIONED {
+        for (text, styles) in [
+            (
+                "5 0 0 0 0 0 1 1 1 1 1 5 My UI 1 0 1 B 0 0\0",
+                [Some(1.0), Some(0.0)],
+            ),
+            ("3 0 0 0 0 0 5 My UI 0 1 B 0\0", [None, None]),
+        ] {
+            let parsed = decode_character_file(Some(text), profile);
+            assert_eq!(parsed.problem, None, "{text}");
+            assert_eq!(layout_names(&parsed.layouts), ["My UI", "B"]);
+            for (layout, style) in parsed.layouts.iter().zip(styles) {
+                assert_eq!(layout.value.layout_type(), Some(CHARACTER_LAYOUT_TYPE));
+                assert_eq!(number_field(&layout.value, "interfaceStyle"), style);
+            }
+        }
+    }
 }

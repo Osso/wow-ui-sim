@@ -82,6 +82,15 @@ fn wtf_config(root: &Path) -> WtfConfig {
     WtfConfig::new(root.join("WTF"), "Account", "Realm", "Hero")
 }
 
+/// A character file of the client with these mouse and keyboard slots.
+fn character_file(slots: &str) -> String {
+    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        format!("5 {slots} -1 -1 -1 -1 -1\0")
+    } else {
+        format!("{slots}\0")
+    }
+}
+
 fn write_wtf(root: &Path, account: &str, character: &str) {
     let config = wtf_config(root);
     let path = config.edit_mode_character_cache_file();
@@ -116,7 +125,7 @@ fn changes_survive_a_restart_and_win_over_a_newer_wtf_file() {
     let (account, character) = copies(root.path());
     assert!(account.is_file() && character.is_file());
 
-    write_wtf(root.path(), "2 0 2 Newer 0\0", "0 0 0 0 0\0");
+    write_wtf(root.path(), "2 0 5 Newer 0\0", &character_file("0 0 0 0 0"));
     let session = Session::start(root.path(), EditModeStorage::ReadWrite);
     assert_eq!(session.layouts(), "A,B:2");
     assert_eq!(session.grid_spacing(), 40.0);
@@ -135,7 +144,7 @@ fn leaving_edit_mode_saves() {
 #[test]
 fn a_session_without_changes_creates_no_file() {
     let root = tempfile::tempdir().unwrap();
-    write_wtf(root.path(), "2 0 2 A 0\0", "1 -1 -1 -1 -1\0");
+    write_wtf(root.path(), "2 0 1 A 0\0", &character_file("1 -1 -1 -1 -1"));
     let session = Session::start(root.path(), EditModeStorage::ReadWrite);
     session.run(
         "C_EditMode.GetAccountSettings() C_EditMode.SetActiveLayout(2) \
@@ -154,8 +163,8 @@ fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
         .unwrap() as usize;
     write_wtf(
         root.path(),
-        "2 0 2 A 0 2 B 0\0",
-        &format!("{presets} -1 -1 -1 -1\0"),
+        "2 0 1 A 0 1 B 0\0",
+        &character_file(&format!("{presets} -1 -1 -1 -1")),
     );
     let session = Session::start(root.path(), EditModeStorage::ReadWrite);
     assert_eq!(session.layouts(), "A,B:1");
@@ -174,7 +183,7 @@ fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
 #[test]
 fn an_unreadable_copy_is_kept_and_does_not_stop_the_exit() {
     let root = tempfile::tempdir().unwrap();
-    write_wtf(root.path(), "2 0 2 A 0\0", "0 0 0 0 0\0");
+    write_wtf(root.path(), "2 0 1 A 0\0", &character_file("0 0 0 0 0"));
     let (account, character) = copies(root.path());
     std::fs::create_dir_all(account.parent().unwrap()).unwrap();
     std::fs::write(&account, b"{ not a copy").unwrap();
@@ -195,7 +204,8 @@ fn change_both_parts(session: &Session, layout: i32) {
 
 #[test]
 fn a_part_with_a_failed_import_is_not_saved() {
-    let intact = ("2 0 2 A 0 2 B 0\0", "0 0 0 0 0\0");
+    let intact_character = character_file("0 0 0 0 0");
+    let intact = ("2 0 1 A 0 1 B 0\0", intact_character.as_str());
     for (account, character) in [("9 0\0", intact.1), (intact.0, "0 0\0")] {
         let root = tempfile::tempdir().unwrap();
         write_wtf(root.path(), account, character);
@@ -219,7 +229,7 @@ fn a_part_with_a_failed_import_is_not_saved() {
 #[test]
 fn a_read_error_keeps_the_other_file() {
     let root = tempfile::tempdir().unwrap();
-    write_wtf(root.path(), "", "1 1 1 1 1\0");
+    write_wtf(root.path(), "", &character_file("1 1 1 1 1"));
     let account = wtf_config(root.path()).edit_mode_account_cache_file();
     std::fs::remove_file(&account).unwrap();
     std::fs::create_dir(&account).unwrap();
@@ -270,7 +280,7 @@ fn only_a_writing_session_saves_and_only_enabled_storage_reads() {
 #[test]
 fn startup_reconciliation_is_no_change_but_a_later_change_is_saved() {
     let root = tempfile::tempdir().unwrap();
-    write_wtf(root.path(), "2 0 2 Old 0\0", "0 0 0 0 0\0");
+    write_wtf(root.path(), "2 0 3 Old 0\0", &character_file("0 0 0 0 0"));
     let start = || {
         let session = Session::start(root.path(), EditModeStorage::ReadWrite);
         session.run(

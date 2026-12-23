@@ -4,9 +4,9 @@ use std::collections::{HashMap, VecDeque};
 
 use crate::value::{EditModeKey, EditModeValue, lua_table_value_eq};
 
-/// One saved account row with its Forever header byte (EM2: header byte when
-/// type>=4, else 0), the row's interface style (VERIFIED item 61). The byte stays attached to the row through
-/// SaveLayouts and deletion shifting.
+/// One saved row with the interface style of its file header, 0 without one (VERIFIED
+/// items 61, 67c). The byte stays attached to the row through SaveLayouts and
+/// deletion shifting.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) struct LayoutRow {
     pub(crate) value: EditModeValue,
