@@ -58,3 +58,30 @@ fn a_region_anchored_to_the_font_string_resolves() {
         )
         .unwrap();
 }
+
+/// A target gets its first point at the place where its fallback rect already was.
+/// `Follower` must use its point to that target from then on.
+#[test]
+fn a_target_that_becomes_valid_in_place_moves_its_dependents() {
+    env()
+        .exec(
+            r#"
+        local target = CreateFrame("Frame", nil, UIParent)
+        target:SetSize(300, 100)
+        local follower = CreateFrame("Frame", nil, UIParent)
+        follower:SetHeight(20)
+        follower:SetPoint("LEFT", NewParent, "LEFT")
+        follower:SetPoint("RIGHT", target, "RIGHT")
+        follower:SetWidth(50)
+        assert(Near(follower:GetWidth(), 50), "only the valid point counts")
+        local left = follower:GetLeft()
+
+        target:SetPoint("TOPLEFT", UIParent, "TOPLEFT")
+        -- This query settles the target alone, so only its mark reaches the follower.
+        assert(Near(target:GetLeft(), 0) and target:IsRectValid())
+        assert(Near(follower:GetLeft(), left), tostring(follower:GetLeft()))
+        assert(Near(follower:GetRight(), target:GetRight()), tostring(follower:GetRight()))
+    "#,
+        )
+        .unwrap();
+}

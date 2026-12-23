@@ -81,6 +81,10 @@ impl WidgetRegistry {
                     anchor.relative_to_id = Some(target_id as usize);
                 }
             }
+            // A layout from before the name resolved did not use this target.
+            if frame.layout_rect.is_some() {
+                self.mark_rect_dirty(frame_id);
+            }
         }
     }
 
