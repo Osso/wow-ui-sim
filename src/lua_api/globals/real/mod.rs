@@ -341,7 +341,6 @@ pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
 #[cfg(feature = "client-wrath")]
-#[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;
@@ -351,6 +350,7 @@ pub(crate) mod wrath_autocomplete;
 pub mod wrath_calendar;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;
+#[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_globals;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;

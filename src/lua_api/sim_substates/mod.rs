@@ -868,6 +868,7 @@ pub struct Keybindings {
     committed_base: Vec<(String, String)>,
     committed_unbound: std::collections::HashSet<String>,
     /// Saved bindings of the character. While they exist, they are the current set.
+    #[cfg(feature = "client-wrath")]
     character: Option<(Vec<(String, String)>, std::collections::HashSet<String>)>,
     /// Override bindings set by `SetOverrideBinding(owner, isPriority, key, action)`.
     /// Stored as a flat list so `ClearOverrideBindings` can drop the
@@ -875,17 +876,8 @@ pub struct Keybindings {
     pub overrides: Vec<(String, String)>,
 }
 
+#[cfg(feature = "client-wrath")]
 impl Keybindings {
-    pub(crate) fn commit_working(&mut self) {
-        self.committed_base.clone_from(&self.base);
-        self.committed_unbound.clone_from(&self.unbound);
-    }
-
-    pub(crate) fn restore_committed(&mut self) {
-        self.base.clone_from(&self.committed_base);
-        self.unbound.clone_from(&self.committed_unbound);
-    }
-
     pub(crate) fn has_character_set(&self) -> bool {
         self.character.is_some()
     }
@@ -904,6 +896,18 @@ impl Keybindings {
             Some((base, unbound)) => (self.base, self.unbound) = (base, unbound),
             None => self.restore_committed(),
         }
+    }
+}
+
+impl Keybindings {
+    pub(crate) fn commit_working(&mut self) {
+        self.committed_base.clone_from(&self.base);
+        self.committed_unbound.clone_from(&self.unbound);
+    }
+
+    pub(crate) fn restore_committed(&mut self) {
+        self.base.clone_from(&self.committed_base);
+        self.unbound.clone_from(&self.committed_unbound);
     }
 
     /// Return up to 2 keys currently bound to `action`. Overrides take
