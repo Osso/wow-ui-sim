@@ -228,12 +228,9 @@ fn test_click_on_a_forbidden_checkbutton_fails_for_secure_and_addon_callers() {
             ForbiddenClickCalls = ForbiddenClickCalls + 1
         end)
         ForbiddenClickButton:SetForbidden(true)
-        assert(ForbiddenClickButton:IsForbidden())
-        assert(issecure())
+        assert(ForbiddenClickButton:IsForbidden() and issecure())
         SecureClickOk, SecureClickError = pcall(ForbiddenClickButton.Click, ForbiddenClickButton)
-        local function addonClick()
-            AddonClickOk = pcall(ForbiddenClickButton.Click, ForbiddenClickButton)
-        end
+        local function addonClick() AddonClickOk = pcall(ForbiddenClickButton.Click, ForbiddenClickButton) end
         debug.setobjecttaint(addonClick, "ClickProbeAddon")
         addonClick()
         "#,

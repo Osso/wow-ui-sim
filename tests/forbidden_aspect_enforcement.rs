@@ -323,8 +323,7 @@ fn addon_xml_aura_container_loads_once_and_without_error() {
                 .unwrap();
                 env.state().borrow_mut().lua_errors.clear();
                 load_aura_container_addon(env);
-                let errors = env.state().borrow().lua_errors.join("\n");
-                assert_eq!(errors, "");
+                assert_eq!(env.state().borrow().lua_errors.join("\n"), "");
                 let (loads, registered): (i32, bool) = env
                     .eval("return AuraContainerLoads, AddonXmlAuras:IsEventRegistered('AURA_DATA_PROVIDER_SWITCH')")
                     .unwrap();

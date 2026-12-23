@@ -146,15 +146,13 @@ fn layout_update_does_not_take_the_source_of_a_child_change() {
         local function layoutFrame(key)
             local layout = CreateFrame('Frame', nil, UIParent)
             layout:SetSize(10, 10)
-            layout.IsLayoutFrame = function() return true end
-            layout.OnUpdate = function() record(key) end
+            layout.IsLayoutFrame, layout.OnUpdate = function() return true end, function() record(key) end
             layout.MarkDirty = function(self) self:SetScript('OnUpdate', self.OnUpdate) end
             return layout
         end
         local shown, resized, retexted = layoutFrame('show'), layoutFrame('width'), layoutFrame('text')
-        local shownChild = CreateFrame('Frame', nil, shown)
+        local shownChild, resizedChild = CreateFrame('Frame', nil, shown), CreateFrame('Frame', nil, resized)
         shownChild:Hide()
-        local resizedChild = CreateFrame('Frame', nil, resized)
         local text = retexted:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
         for _, layout in ipairs({ shown, resized, retexted }) do layout:SetScript('OnUpdate', nil) end
         as_addon('CallerAddon', function()
