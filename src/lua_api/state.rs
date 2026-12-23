@@ -1506,7 +1506,7 @@ macro_rules! build_empty_sim_state {
             battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(local_channel_api)]
             selected_display_channel: None,
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),

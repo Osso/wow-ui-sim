@@ -259,6 +259,8 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::unit_observations::register_admin(builder)?;
     let builder = super::real::unit_power_bars::register_admin(builder)?;
     let builder = super::real::sound_drivers::register_admin(builder)?;
+    #[cfg(feature = "client-wrath")]
+    let builder = super::channel_verbs::register_admin(builder)?;
     super::real::guild_bank_logs::register_admin(builder)
 }
 

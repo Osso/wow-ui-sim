@@ -10,6 +10,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - [x] VERIFIED (FrameXML `FriendsFrame.lua:1409`, `StaticPopup.lua:1757`): `RemoveFriend` and `SetFriendNotes` take a list index or a name.
 - [x] INFERRED: an accepted friend or ignore change prints the client's `ERR_FRIEND_*` or `ERR_IGNORE_*` line; an empty name does nothing.
 - [x] INFERRED: a sent whisper returns as `CHAT_MSG_WHISPER_INFORM`, which the chat frame shows as "To [name]: text". Other chat types still print the raw text.
+- [x] VERIFIED (FrameXML `ChannelFrame.lua`): joined channels show as display rows with a selectable roster; `GetChannelRosterInfo` returns name, owner, moderator, muted, active, enabled.
 - [x] INFERRED: a friend added in the session can be selected, although it has no GUID.
 - [x] INFERRED: the guild roster sorts by name, rank or online state and keeps the selected member; notes and guild info text persist.
 
@@ -20,11 +21,14 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - UNKNOWN: whether `SetGuildRosterShowOffline(false)` changes `GetNumGuildMembers` or the roster indices. The simulator stores the flag and lists all members.
 - Member level, class and zone; last-online time (the panel shows "< an hour").
 - Guild disband, leader change, invite answers.
+- Default zone channels and their headers: the list holds only joined channels.
+- Channel voice and channel mute.
 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_globals/{social.rs,social_guild.rs,social_quest.rs}`.
 - `src/c_api/c_friend_list_edit.rs`: shared list edits.
+- `src/lua_api/globals/real/display_channels.rs`: channel rows and roster (`local_channel_api`).
 - `src/wrath/compat_bootstrap.lua`: defaults for unmodeled queries.
 
 ## Tests asserting this spec

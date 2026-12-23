@@ -1842,7 +1842,7 @@ pub struct SimState {
     pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(local_channel_api)]
     pub(crate) selected_display_channel: Option<String>,
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,

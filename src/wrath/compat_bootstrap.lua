@@ -169,12 +169,6 @@ if GetScreenResolutions == nil then
   end
 end
 
-if GetSelectedDisplayChannel == nil then
-  function GetSelectedDisplayChannel()
-    return nil
-  end
-end
-
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
@@ -407,12 +401,6 @@ if rawget(_G, "GetMapInfo") == nil then
   end
 end
 
-if rawget(_G, "GetNumDisplayChannels") == nil then
-  function GetNumDisplayChannels()
-    return 0
-  end
-end
-
 if rawget(_G, "GetNumVoiceSessionMembersBySessionID") == nil then
   function GetNumVoiceSessionMembersBySessionID(id)
     return 0
@@ -448,12 +436,6 @@ end
 if rawget(_G, "GetArenaCurrency") == nil then
   function GetArenaCurrency()
     return 0
-  end
-end
-
-if rawget(_G, "GetChannelDisplayInfo") == nil then
-  function GetChannelDisplayInfo(idx)
-    return nil
   end
 end
 

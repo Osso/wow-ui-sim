@@ -139,3 +139,26 @@ fn a_sent_whisper_returns_as_an_inform_event() {
         )
         .unwrap();
 }
+
+#[test]
+fn a_joined_channel_lists_and_selects_its_roster() {
+    env()
+        .exec(
+            r#"
+        JoinPermanentChannel("Guildless", nil, 1)
+        assert(GetNumDisplayChannels() == 1)
+        local name, header, _, number, count, active, category, voice = GetChannelDisplayInfo(1)
+        assert(name == "Guildless" and not header and number == 1 and count == 1 and active)
+        assert(category == "CHANNEL_CATEGORY_CUSTOM" and voice == nil)
+        assert(GetSelectedDisplayChannel() == nil)
+        SetSelectedDisplayChannel(1)
+        assert(GetSelectedDisplayChannel() == 1 and IsDisplayChannelOwner())
+        local member, owner = GetChannelRosterInfo(1, 1)
+        assert(member == UnitName("player") and owner == 1)
+        assert(GetChannelRosterInfo(1, 2) == nil)
+        LeaveChannelByName("Guildless")
+        assert(GetNumDisplayChannels() == 0 and GetSelectedDisplayChannel() == nil)
+    "#,
+        )
+        .unwrap();
+}
