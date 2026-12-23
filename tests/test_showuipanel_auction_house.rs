@@ -1,4 +1,8 @@
 //! Focused Auction House panel load/show coverage.
+//!
+//! Wrath has no Blizzard_AuctionHouseUI. Its panel is Blizzard_AuctionUI, which
+//! `classic_auction_house` and `wrath_auction_fixture` test.
+#![cfg(not(feature = "client-wrath"))]
 
 use crate::common;
 
