@@ -1136,6 +1136,47 @@ fn classic_graphics_options_list_the_supplied_monitors() {
     env.exec("CheckMonitor('Projector')").unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn monitor_list_starts_with_an_unnamed_copy_of_the_primary_monitor() {
+    use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        function check_monitor(index, name, primary)
+            assert(select('#', GetMonitorName(index)) == 2, index)
+            local actual, is_primary = GetMonitorName(index)
+            assert(actual == name and is_primary == primary, tostring(actual))
+        end
+        assert(GetMonitorCount() == 2, 'one monitor')
+        check_monitor(1, nil, true)
+        check_monitor(2, nil, true)
+        for _, index in ipairs({0, -1, 3}) do check_monitor(index, nil, false) end
+        assert(select('#', GetMonitorName()) == 0 and select('#', GetMonitorName({})) == 0)
+        "#,
+    )
+    .unwrap();
+    let long_name = "x".repeat(200);
+    env.state().borrow_mut().video_capability_bytes.monitors = ["Panel", "Panel", &long_name[..]]
+        .into_iter()
+        .enumerate()
+        .map(|(position, name)| GraphicsMonitor {
+            name: name.into(),
+            primary: position == 1,
+        })
+        .collect();
+    env.exec(
+        r#"
+        assert(GetMonitorCount() == 4)
+        check_monitor(1, nil, true)
+        check_monitor(2, 'Panel [1]', false)
+        check_monitor(3, 'Panel [2]', true)
+        check_monitor(4, ('x'):rep(127), false)
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(any(feature = "client-retail", classic_client_api))]
 fn supply_monitors(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
@@ -1184,7 +1225,8 @@ const GRAPHICS_OPTIONS: &str = r#"
     function CheckMonitor(name)
         local rows = options('PROXY_PRIMARY_MONITOR')
         assert(rows[0].label == VIDEO_OPTIONS_MONITOR_PRIMARY)
-        assert(rows[1].label == name)
+        assert(rows[1].label == ('Primary [%s]'):format(VIDEO_OPTIONS_MONITOR_PRIMARY))
+        assert(rows[2].label == name and rows[3] == nil)
     end
 "#;
 

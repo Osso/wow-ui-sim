@@ -31,6 +31,16 @@ A_Admin.SetMultiSampleAntiAliasingSupported({
 })
 ```
 
+## Monitors
+
+VERIFIED on Mists 5.5.4.70631 and PTR 12.1.7.70668 (clean room request 104), INFERRED on the other clients. Wrath does not publish these globals.
+
+- `GetMonitorCount()` returns the number of monitors plus 1. The simulated host has one monitor, thus 2.
+- `GetMonitorName(index)` returns a name or nil and a boolean (INFERRED: primary). Index 1 is an unnamed copy of the primary monitor; the monitors start at index 2. An index outside the list returns nil and false. An argument that is not a number returns no values.
+- "Generic PnP Monitor" becomes nil. Equal names get the suffixes ` [1]`, ` [2]`. A name has at most 127 bytes.
+
+`VideoCapabilityBytes::monitors` supplies other monitors in Rust tests.
+
 ## Retail graphics presets
 
 VERIFIED (R88h240, Retail 70688): `GetGraphicsCVarValueForQualityLevel(name, index[, raid])` reads a numeric component step at a zero-based index from 0 to 9, with separate normal and raid contexts. A valid index with an unknown name returns one zero; an invalid index returns no values. The getter does not apply settings.

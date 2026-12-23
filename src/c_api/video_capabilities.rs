@@ -72,7 +72,7 @@ impl Default for VideoCapabilityBytes {
             multisample_anti_aliasing_groups: Vec::new(),
             cmaa_supported: false,
             cmaa2_supported: false,
-            monitors: Vec::new(),
+            monitors: monitors::single_monitor(),
             #[cfg(feature = "retail-12-1-5")]
             graphics: GraphicsCapabilityInputs::default(),
         }
