@@ -419,8 +419,9 @@ fn assert_turn_display(env: &WowLuaEnv, waiting: bool, remaining: f64, total: f6
         PetBattleFrameTurnTimer_OnUpdate(frame, 0)
         local expected = {waiting} and PET_BATTLE_WAITING_FOR_OPPONENT or tostring(math.ceil({remaining}))
         assert(frame.TimerText:GetText() == expected)
-        assert(frame.Bar:GetAlpha() == ({waiting} and 0.5 or 1))
-    "#)).expect("original turn timer displays supplied timing and waiting status");
+        assert(frame.Bar:GetAlpha() == ({waiting} and {half:?} or 1))
+    "#, half = crate::vertex_color_animation::vertex_color_expected::decoded(128)))
+    .expect("original turn timer displays supplied timing and waiting status");
 }
 
 #[cfg(feature = "client-retail")]
