@@ -316,6 +316,28 @@ pub(crate) fn publish_chat_list_message(
     super::state_backed_queries::dispatch_event_now(state, event, &payload)
 }
 
+/// Prints a `GlobalStrings` line as a system message; `name` fills its placeholder.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+pub(crate) fn publish_system_line(
+    state: &mut LuaState,
+    key: &str,
+    name: Option<&str>,
+) -> LuaResult<()> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    let globals = Val::Table(state.global);
+    let mut message = table_get(state, globals, key);
+    if let Some(name) = name {
+        let format = table_get(state, globals, "format");
+        let name = create_string(state, name);
+        message = call_function_state(state, format, &[message, name])?;
+    }
+    publish_chat_list_message(state, "CHAT_MSG_SYSTEM", message, 0, "")
+}
+
 pub(crate) fn local_chat_payload(state: &mut LuaState) -> [Val; 18] {
     let empty = create_string(state, "");
     let mut payload = [empty; 18];

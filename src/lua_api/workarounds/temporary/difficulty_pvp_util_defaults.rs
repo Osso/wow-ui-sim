@@ -191,7 +191,7 @@ mod tests {
             return;
         }
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec("DifficultyUtil = nil; PVPUtil = nil")
+        env.exec("DifficultyUtil = nil; PVPUtil = nil; GetDifficultyInfo = nil")
             .expect("fixture should clear utility defaults");
 
         {

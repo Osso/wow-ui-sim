@@ -115,8 +115,8 @@ fn mists_bootstrap_exposes_classic_addon_compatibility_globals() {
     let result: (bool, bool, bool, bool, bool) = env
         .eval(
             r#"
-            return GetRaidDifficultyID() == 14,
-                GetLegacyRaidDifficultyID() == 3,
+            return GetRaidDifficultyID() == 4,
+                GetLegacyRaidDifficultyID() == 0,
                 type(GetTimePreciseSec()) == "number",
                 Enum.ItemQuality.Good == 2 and Enum.ItemQuality.Uncommon == nil,
                 type(time({ year = "2026", month = "5", day = "16", hour = "12", min = "30", sec = "45" })) == "number"

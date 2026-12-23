@@ -104,6 +104,12 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::real::classic_difficulty::register_all(lua)?;
     #[cfg(feature = "client-ptr")]
     super::real::ptr_party_lfg_backfill::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

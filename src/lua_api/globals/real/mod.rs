@@ -37,6 +37,12 @@ pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
 #[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_difficulty;
+#[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
@@ -82,7 +88,12 @@ pub(crate) mod dangerous_scripts;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod death_release;
 pub(crate) mod debug_environment;
-#[cfg(feature = "client-retail")]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod difficulty_info;
 #[cfg(local_channel_api)]
 pub(crate) mod display_channels;

@@ -784,11 +784,7 @@ pub struct WorldState {
     pub pending_raid_difficulty: Option<(i32, bool)>,
     #[cfg(feature = "client-wowforever")]
     pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    #[cfg(not(feature = "client-ptr"))]
     pub instance_reset_requests: u64,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
