@@ -3,6 +3,7 @@
 - [x] VERIFIED (W22, Retail 70688 and Forever 70707): `securecallfunction(fn, ...)` and `securecall(fn, ...)` catch callback errors synchronously. Successful results pass through without a status boolean. Preserve nil positions and the registered primitives' taint and name-lookup behavior.
 - [ ] The error handler runs before the unwind, so `debugstack` in the handler sees the failing function; the caller continues; the failed call returns no values. VERIFIED for Retail, Forever and Mists (clean-room request 97 Q2; the Forever zero-value link is INFERRED). INFERRED for PTR, Wrath, Era and Anniversary; Wrath's vendor UI has `securecall` and no `securecallfunction` user.
 - [ ] A successful call returns all its results, also none.
+- [ ] `securecallmethod` uses the same invocation; its method lookup ignores the metatable.
 - [ ] Taint: `securecall` clears the caller taint (simulator policy). `securecallfunction` keeps it on Retail, PTR and Forever, and clears it on the other clients.
 - [ ] A handler that fails does not unwind the caller. No event is synthesized.
 - [ ] "script ran too long" inside a secure call is handled like any error: reported, and the caller continues. INFERRED from source: the deadline stays expired, so the VM raises it again within 10,001 dispatch steps, outside the secure call unless the next one catches it.

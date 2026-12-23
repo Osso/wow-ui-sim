@@ -611,7 +611,7 @@ fn collect_securecall_args(state: &LuaState) -> Vec<Val> {
         .collect()
 }
 
-fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
+pub(crate) fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
     let saved_taints = clear_securecall_taint(state);
     let count = call_and_report(state, func, args);
     restore_securecall_taint(state, saved_taints);
