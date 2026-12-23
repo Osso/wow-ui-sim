@@ -27,12 +27,14 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Money of a letter
 
-VERIFIED on Mists and Retail (clean room request 109), INFERRED on the other clients.
+VERIFIED on Mists and Retail (clean room request 109) unless a line says otherwise, INFERRED on the other clients.
 
 - [ ] `SetSendMailMoney(amount)` with an amount above the balance sends the `ERR_NOT_ENOUGH_MONEY` error, returns false and keeps the stored amount. It sends no `MAIL_FAILED` and no `SEND_MAIL_MONEY_CHANGED`. The postage is not a part of this test.
-- [ ] Another amount is stored, sends `SEND_MAIL_MONEY_CHANGED` and returns true. VERIFIED: the Wrath `StaticPopup.lua:839` reads the result.
+- [ ] Another amount is stored, sends `SEND_MAIL_MONEY_CHANGED` and returns true. INFERRED on Retail. VERIFIED: the Wrath `StaticPopup.lua:839` reads the result.
 - [ ] An affordable amount of 10,000,000,000 copper or more returns false without an event. On Retail, Forever and PTR the limit is 100,000,000,000 (INFERRED: that amount itself is refused).
 - [ ] `GetSendMailPrice()` is the stored money plus 30 copper per attachment, and at least 30. `SendMail` takes that price.
+- [ ] INFERRED: the vendor Send button ignores a refused amount (VERIFIED: Retail `MailFrame.lua:929-947`), so the letter leaves with its items, without money, and costs only the postage.
+- Gap: on PTR and the four Classic clients the stored money stays after the mailbox closes. Native behavior: UNKNOWN.
 - The Lua error number is 43 on Mists (VERIFIED) and 48 on Retail (INFERRED from the native index 47).
 - Not modeled: `SECURE_TRANSFER_CONFIRM_SEND_MAIL` before the send to an untrusted recipient.
 - Tests: `tests/mail_verbs.rs`.

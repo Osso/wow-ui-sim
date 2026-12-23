@@ -85,7 +85,7 @@ fn purchase_slot(state: &mut LuaState) -> LuaResult<u32> {
     }
     if money < layout.slot_cost(purchased) {
         // VERIFIED for Mists (clean room request 109), INFERRED for the other classic clients.
-        super::game_message_info::dispatch_named_game_error(
+        crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
             state,
             "LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS",
             "ERR_BANKSLOT_INSUFFICIENT_FUNDS",

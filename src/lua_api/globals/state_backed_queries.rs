@@ -95,6 +95,28 @@ pub(crate) fn dispatch_event_now(
     result
 }
 
+/// Send the game error that two globals name: its number and its text.
+pub(crate) fn dispatch_named_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    text_global: &str,
+) -> LuaResult<()> {
+    let message = crate::c_api::global_val(state, text_global);
+    dispatch_game_error(state, type_global, message)
+}
+
+/// The 12340 event carries the text only; the later clients put the error number before it.
+pub(crate) fn dispatch_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    message: Val,
+) -> LuaResult<()> {
+    let code = crate::c_api::global_val(state, type_global);
+    let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+    let arguments = &[code, message][usize::from(is_wrath)..];
+    dispatch_event_now(state, "UI_ERROR_MESSAGE", arguments)
+}
+
 fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
     if event_name == "QUEST_LOG_UPDATE" {

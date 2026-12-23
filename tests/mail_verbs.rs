@@ -63,6 +63,27 @@ fn unpaid_send_mail_reports_failure_without_an_item() {
     assert_eq!(take_refusal_events(&env), expected);
 }
 
+/// The attached money alone is affordable, and the postage makes the price too high.
+#[test]
+fn unpaid_postage_keeps_the_money_and_the_draft() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.ClearInbox()
+        A_Admin.SetMoney(100)
+        A_Admin.AddBagItem(0, 1, 117, 1)
+        C_Container.PickupContainerItem(0, 1)
+        ClickSendMailItemButton(1)
+        assert(SetSendMailMoney(100) == true)
+        SendMail("Recipient", "Subject", "")
+        assert(GetMoney() == 100 and GetSendMailMoney() == 100)
+        assert(HasSendMailItem(1) and GetInboxNumItems() == 0)
+        "#,
+    )
+    .unwrap();
+}
+
 /// The refusal of the client itself. Wrath sends the text only.
 fn money_error() -> String {
     let text = "You don't have enough money.";
@@ -87,7 +108,8 @@ fn take_money_events(env: &WowLuaEnv) -> Vec<String> {
         .collect()
 }
 
-/// Clean-room VERIFIED for Mists and Retail (request 109).
+/// The refusal is clean-room VERIFIED for Mists and Retail (request 109). The event of a success
+/// is VERIFIED for Mists only.
 #[test]
 fn set_send_mail_money_keeps_the_amount_when_the_player_cannot_pay() {
     let env = env();
@@ -100,7 +122,7 @@ fn set_send_mail_money_keeps_the_amount_when_the_player_cannot_pay() {
     assert_eq!(take_money_events(&env), [money_error()]);
 }
 
-/// Clean-room VERIFIED for Mists and Retail (request 109).
+/// Clean-room VERIFIED for Mists (request 109); the exact Retail limit is INFERRED.
 #[test]
 fn set_send_mail_money_refuses_the_limit_without_an_event() {
     let limit: i64 = if cfg!(any(

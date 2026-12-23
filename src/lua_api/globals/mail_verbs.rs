@@ -81,7 +81,8 @@ fn inbox_index(index: i32) -> Option<usize> {
 /// Postage per attachment, and of a letter without attachments. VERIFIED for Mists and Retail
 /// (clean room request 109).
 const MAIL_POSTAGE: u64 = 30;
-/// `SetSendMailMoney` refuses this amount without an event. VERIFIED for Mists and Retail.
+/// `SetSendMailMoney` refuses this amount without an event. VERIFIED for Mists;
+/// INFERRED for the others, and for the exact Retail limit.
 const SEND_MAIL_MONEY_LIMIT: u64 = if ACTIVE.shares_retail_12_api() {
     100_000_000_000
 } else {
@@ -125,7 +126,8 @@ enum SendRefusal {
     Unaffordable,
 }
 
-/// The client does not test the price in `SendMail`, so the server refuses the letter.
+/// The client does not test the price in `SendMail` (VERIFIED for Mists and Retail). INFERRED: the
+/// server refuses the letter.
 fn publish_send_refusal(state: &mut LuaState, refusal: SendRefusal) -> LuaResult<()> {
     match refusal {
         SendRefusal::MoneyWithCod => publish_mail_failed(state, None),
@@ -346,7 +348,7 @@ fn publish_full_bag_refusal(state: &mut LuaState, item_id: u32) -> LuaResult<()>
 
 // INFERRED R88h243: use the shipped error number and text for this refusal.
 fn publish_error(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
-    super::real::game_message_info::dispatch_named_game_error(
+    super::state_backed_queries::dispatch_named_game_error(
         state,
         &format!("LE_GAME_{text_global}"),
         text_global,
@@ -605,9 +607,10 @@ fn restore_canceled_mail(sim: &mut SimState) -> BTreeSet<i32> {
     bags
 }
 
-/// `SetSendMailMoney(amount)`: whether the letter now holds the amount. VERIFIED for Mists and
-/// Retail (clean room request 109), INFERRED for the others: the Wrath `StaticPopup.lua:839`
-/// sends the letter only after a true result.
+/// `SetSendMailMoney(amount)`: whether the letter now holds the amount. The refusal is VERIFIED
+/// for Mists and Retail (clean room request 109). The event and the true result of a success are
+/// VERIFIED for Mists and INFERRED for the others: the Wrath `StaticPopup.lua:839` sends the
+/// letter only after a true result.
 fn set_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
     let amount = match stack_val(state, 1) {
         Val::Num(amount) => amount.max(0.0) as i64,
