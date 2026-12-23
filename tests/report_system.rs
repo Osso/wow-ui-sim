@@ -101,7 +101,7 @@ fn report_button_respects_supplied_eligibility(env: &WowLuaEnv) {
 }
 }
 
- prefork_full_ui_case! {
+prefork_full_ui_case! {
 fn original_report_minor_categories_and_screenshot(env: &WowLuaEnv) {
     env.exec(r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ReportFrameShared'))
