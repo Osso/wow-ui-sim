@@ -17,9 +17,7 @@ fn panel_env() -> WowLuaEnv {
 
 fn run(env: &WowLuaEnv, source: &str) {
     env.exec(source).expect("panel actions and assertions");
-    let errors: String = env
-        .eval(r"return table.concat(PanelErrors, '\n')")
-        .unwrap();
+    let errors: String = env.eval(r"return table.concat(PanelErrors, '\n')").unwrap();
     assert!(errors.is_empty(), "{errors}");
 }
 

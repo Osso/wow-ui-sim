@@ -5,8 +5,8 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{GuildMember, GuildMemberNotes};
 use crate::lua_bridge::{FromStack, stack_val};
-use rilua::vm::state::LuaState;
 use rilua::LuaResult;
+use rilua::vm::state::LuaState;
 use std::cmp::Ordering;
 
 fn roster_changed(sim: &mut SimState) {

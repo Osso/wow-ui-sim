@@ -150,7 +150,9 @@ fn get_quest_log_time_left_nil_when_selected_quest_is_not_world_quest() {
 fn get_quest_log_time_left_returns_one_nil_without_a_retail_timer_model() {
     let env = env();
     let (count, is_nil): (i32, bool) = env
-        .eval("local n = select('#', GetQuestLogTimeLeft()); return n, GetQuestLogTimeLeft() == nil")
+        .eval(
+            "local n = select('#', GetQuestLogTimeLeft()); return n, GetQuestLogTimeLeft() == nil",
+        )
         .unwrap();
     assert_eq!(count, 1);
     assert!(is_nil);
