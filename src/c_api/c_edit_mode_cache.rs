@@ -5,6 +5,7 @@
 //! and -100b (handoff dirs). Cache loading is host-side only; there is
 //! no native `__LoadCache` Lua API.
 
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get_static, val_to_string,
 };
@@ -137,15 +138,43 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED (Q10): wrong type raises; out-of-range is a silent no-op.
-    let Val::Num(index) = stack_val(state, 1) else {
-        return Err(rilua::runtime_error("SetActiveLayout requires a number"));
+    // VERIFIED (item 56d): only a uint32 passes. 0 and an index above the last
+    // layout change nothing but still publish.
+    let index = match stack_val(state, 1) {
+        Val::Num(index) if (0.0..=f64::from(u32::MAX)).contains(&index) => index,
+        _ => {
+            return Err(rilua::runtime_error(
+                "SetActiveLayout requires a layout index",
+            ));
+        }
     };
     let context = layout_context(state)?;
     borrow_state_mut(state)?
         .edit_mode_cache
         .set_active_layout(index, context);
+    if publish_gate_open(state, context.rule_14)? {
+        publish_layouts(state, false)?;
+    }
     Ok(0)
+}
+
+/// VERIFIED (item 56a): SetActiveLayout publishes only with both caches loaded
+/// and the player in the world; Retail also with game rule 14. The host loads
+/// the caches before world entry, so they need no separate state.
+fn publish_gate_open(state: &LuaState, rule_14: bool) -> LuaResult<bool> {
+    let retail_rule = rule_14 && PROFILE == EditModeProfile::Retail;
+    Ok(retail_rule || borrow_state(state)?.in_world)
+}
+
+/// VERIFIED (item 56a, b): handlers run before the calling function returns and
+/// get the full layout info.
+fn publish_layouts(state: &mut LuaState, reconcile: bool) -> LuaResult<()> {
+    let layout_info = build_layout_info(state)?;
+    dispatch_event_now(
+        state,
+        "EDIT_MODE_LAYOUTS_UPDATED",
+        &[layout_info, Val::Bool(reconcile)],
+    )
 }
 
 fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
