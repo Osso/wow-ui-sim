@@ -12,6 +12,7 @@ mod owner;
     feature = "client-anniversary"
 ))]
 mod profession;
+mod rows;
 mod sizing;
 pub(crate) mod text_markup;
 pub(crate) use attachments::release_tooltip_attachments;

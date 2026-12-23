@@ -102,10 +102,8 @@ pub(super) fn apply_tooltip_lines(
     visible: bool,
 ) -> LuaResult<()> {
     replace_tooltip_rows(state, tooltip_id, lines, word_wrap_min_width, spell_id)?;
+    super::rows::sync_replaced_rows(state, tooltip_id)?;
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
-    if wrath {
-        super::wrath::sync_rows(state, tooltip_id)?;
-    }
     let mut sim = borrow_state_mut(state)?;
     // 12340 content setters show the tooltip through `ShowThis`, which runs
     // `CalculateSize` synchronously (tooltip-addtexture-12340.md).

@@ -46,7 +46,7 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     super::attachments::release_tooltip_attachments(&mut sim, id);
     if wrath {
         hide_wrath_tooltip_children(&mut sim, id, &line_ids);
-    } else if native_sizing_timing() {
+    } else if native_sizing_timing() || super::rows::rows_show_with_text() {
         reset_tooltip_lines(&mut sim, &line_ids);
     }
     refresh_tooltip_geometry(&mut sim, id);
@@ -148,13 +148,10 @@ pub(super) fn add_line(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Register the SetText title before later rows can anchor to it.
 pub(crate) fn sync_tooltip_title(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        return super::wrath::sync_rows(state, id);
-    }
     if native_sizing_timing() {
-        show_reused_tooltip_line(state, id, false, 1)?;
+        return show_reused_tooltip_line(state, id, false, 1);
     }
-    Ok(())
+    super::rows::sync_replaced_rows(state, id)
 }
 
 fn show_reused_tooltip_line(
