@@ -622,3 +622,34 @@ fn instance_hidden_over_shown_template_sends_no_child_script() {
     let shown: bool = t.env.eval("return HiddenInstance:IsShown()").unwrap();
     assert!(!shown);
 }
+
+#[test]
+fn child_on_show_error_does_not_stop_the_shown_instance() {
+    let t = load_show_transition_xml(
+        "show-transition-error",
+        r#"
+        <Frame name="FailingChildTemplate" virtual="true" hidden="true">
+            <Frames>
+                <Frame><Scripts><OnShow>error("first child failed")</OnShow></Scripts></Frame>
+                <Frame><Scripts><OnShow>RecordShowOrder("second child show")</OnShow></Scripts></Frame>
+            </Frames>
+            <Scripts>
+                <OnLoad>RecordShowOrder("parent load")</OnLoad>
+                <OnShow>RecordShowOrder("parent show")</OnShow>
+            </Scripts>
+        </Frame>
+        <Frame name="FailingInstance" parent="UIParent" hidden="false" inherits="FailingChildTemplate"/>
+        "#,
+    );
+    assert_eq!(
+        show_order(&t),
+        "second child show, parent load, parent show"
+    );
+    let sim = t.env.state().borrow();
+    let errors: Vec<_> = sim
+        .lua_errors
+        .iter()
+        .filter(|error| error.contains("first child failed"))
+        .collect();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+}
