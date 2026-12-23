@@ -1325,7 +1325,8 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
         at_war: true,
         can_toggle_at_war: false,
         is_header: true,
-        is_collapsed: true,
+        // A collapsed header hides the next row (`ReputationFrame.lua:158-166`).
+        is_collapsed: false,
         has_rep: false,
         is_watched: true,
         is_child: false,
@@ -1361,7 +1362,7 @@ fn supplied_reputation_rows_are_indexed_and_preserve_fields() {
             assert(#values == 13)
             for i = 1, 13 do assert(values[i] == expected[i], index .. ':' .. i) end
         end
-        check(1, {'First', 'Description A', 4, 100, 300, 150, true, false, true, true, false, true, false})
+        check(1, {'First', 'Description A', 4, 100, 300, 150, true, false, true, false, false, true, false})
         check(2, {'Second', 'Description B', 6, 300, 900, 550, false, true, false, false, true, false, true})
         assert(select('#', GetFactionInfo(0)) == 0)
         assert(select('#', GetFactionInfo(-1)) == 0)
