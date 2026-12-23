@@ -24,10 +24,19 @@ const SETUP: &str = r#"
     assert(AuctionFrame:IsShown())
 "#;
 
+/// 12 hours in deposit steps: 720 minutes on Era and Anniversary, else 240.
+const DEPOSIT_FACTOR: u8 = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    1
+} else {
+    3
+};
+
 fn run(script: &'static str) {
     common::with_timeout(120, move || {
         let env = setup_env();
         clear_recorded_lua_errors(&env);
+        env.exec(&format!("DEPOSIT_FACTOR = {DEPOSIT_FACTOR}"))
+            .unwrap();
         env.exec(SETUP).unwrap();
         env.exec(script).unwrap();
         let errors = recorded_lua_errors(&env);
@@ -88,9 +97,9 @@ fn buyout_button_pays_and_mails_the_item() {
     "#);
 }
 
-/// Per stack `trunc(floor(count * sellPrice * 5 / 100) * minutes / 240)`.
-/// Gnoll Casting Gloves sell for 939: floor(46.95) = 46, times 3, 6 or 12.
-/// Without the first truncation 12 hours would give 140.
+/// Per stack `trunc(floor(count * sellPrice * 5 / 100) * minutes / step)`.
+/// Gnoll Casting Gloves sell for 939: floor(46.95) = 46 for each 12-hour factor.
+/// Without the first truncation, factor 3 would give 140 for 12 hours.
 #[test]
 fn deposit_follows_the_vendor_price_and_not_the_bids() {
     run(r#"
@@ -98,10 +107,10 @@ fn deposit_follows_the_vendor_price_and_not_the_bids() {
         local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
         pickup(0, 1)
         ClickAuctionSellItemButton()
-        assert(GetAuctionDeposit(1, 100, 0, 1, 1) == 138, GetAuctionDeposit(1, 100, 0, 1, 1))
-        assert(GetAuctionDeposit(2, 100, 0, 1, 1) == 276)
-        assert(GetAuctionDeposit(3, 900000, 999999, 1, 1) == 552)
-        assert(GetAuctionDeposit(1, 100, 0, 1, 3) == 414)
+        assert(GetAuctionDeposit(1, 100, 0, 1, 1) == 46 * DEPOSIT_FACTOR)
+        assert(GetAuctionDeposit(2, 100, 0, 1, 1) == 92 * DEPOSIT_FACTOR)
+        assert(GetAuctionDeposit(3, 900000, 999999, 1, 1) == 184 * DEPOSIT_FACTOR)
+        assert(GetAuctionDeposit(1, 100, 0, 1, 3) == 138 * DEPOSIT_FACTOR)
     "#);
 }
 
@@ -114,7 +123,7 @@ fn deposit_has_no_minimum_and_counts_each_stack() {
         pickup(0, 1)
         ClickAuctionSellItemButton()
         assert(GetAuctionDeposit(1, 100, 0, 19, 1) == 0)
-        assert(GetAuctionDeposit(1, 100, 0, 20, 5) == 15)
+        assert(GetAuctionDeposit(1, 100, 0, 20, 5) == 5 * DEPOSIT_FACTOR)
     "#);
 }
 
