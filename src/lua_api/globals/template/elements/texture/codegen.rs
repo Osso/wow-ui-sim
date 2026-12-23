@@ -86,8 +86,17 @@ fn append_template_texture_defaults(code: &mut String, texture: &crate::xml::Tex
 }
 
 fn append_template_texture_mixins(code: &mut String, texture: &crate::xml::TextureXml) {
+    let inherited = crate::xml::collect_texture_mixins(&crate::xml::TextureXml {
+        mixin: None,
+        ..texture.clone()
+    });
     for m in &crate::xml::collect_texture_mixins(texture) {
-        code.push_str(&format!("if {} then Mixin(tex, {}) end\n", m, m));
+        let from_template = inherited.contains(m);
+        code.push_str(&crate::loader::helpers::region_mixin_code(
+            "tex",
+            m,
+            from_template,
+        ));
     }
 }
 

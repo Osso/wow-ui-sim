@@ -1,7 +1,7 @@
 //! Retail native mixin globals.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::security::register_native_function_with_flags;
+use crate::lua_api::globals::security::{named_view_target, register_native_function_with_flags};
 use crate::lua_api::methods::create_table;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -67,7 +67,10 @@ fn apply_mixins(
     Ok(())
 }
 
+/// The client's loop is `lua_next` plus `rawset` under the caller's source.
+/// Reading a tagged field taints this call, so the tag spreads to later fields.
 fn apply_mixin(state: &mut LuaState, object: Val, mixin: Val) -> LuaResult<()> {
+    let object = mixin_target(state, object);
     let Val::Table(methods_ref) = resolve_mixin_methods(state, mixin) else {
         return Ok(());
     };
@@ -76,9 +79,17 @@ fn apply_mixin(state: &mut LuaState, object: Val, mixin: Val) -> LuaResult<()> {
     };
 
     for (key, value) in collect_mixin_entries(methods) {
-        state.settable(object, key, value)?;
+        rilua::api::taint_from_slot(state, methods_ref, key);
+        rilua::api::rawset_for_caller(state, object, key, value)?;
     }
     Ok(())
+}
+
+fn mixin_target(state: &mut LuaState, object: Val) -> Val {
+    match object {
+        Val::Table(table_ref) => named_view_target(state, table_ref).map_or(object, Val::Table),
+        _ => object,
+    }
 }
 
 fn collect_mixin_entries(methods: &Table) -> Vec<(Val, Val)> {

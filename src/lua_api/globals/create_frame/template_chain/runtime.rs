@@ -384,7 +384,7 @@ fn assign_child_parent_refs(
     frame: &crate::xml::FrameXml,
 ) {
     if let Some(parent_key) = super::resolve_inherited_string(frame, |t| t.parent_key.as_ref()) {
-        let _ = crate::lua_api::globals::template::assign_parent_key(
+        let _ = crate::lua_api::globals::template::declare_parent_key(
             state,
             parent_id,
             &parent_key,
@@ -546,7 +546,7 @@ fn publish_runtime_button_texture_aliases(
     aliases: Vec<(String, u64)>,
 ) -> LuaResult<()> {
     for (parent_key, texture_id) in aliases {
-        crate::lua_api::globals::template::assign_parent_key(
+        crate::lua_api::globals::template::declare_parent_key(
             state,
             frame_id,
             &parent_key,

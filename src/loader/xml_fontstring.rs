@@ -193,10 +193,14 @@ fn generate_fontstring_mixin_code(fontstring: &crate::xml::FontStringXml) -> Str
         return String::new();
     }
 
+    let inherited = crate::xml::collect_font_string_mixins(fontstring.inherits.as_deref(), None);
     let mut code = String::new();
     for mixin in mixins {
-        code.push_str(&format!(
-            "\n        if {mixin} then Mixin(fs, {mixin}) end\n        "
+        let from_template = inherited.contains(&mixin);
+        code.push_str(&super::helpers::region_mixin_code(
+            "fs",
+            &mixin,
+            from_template,
         ));
     }
     code
@@ -463,7 +467,7 @@ fn sync_fontstring_child_to_rilua(
         return Ok(());
     };
     env.with_state(|state| {
-        crate::lua_api::globals::template::assign_parent_key(state, parent_id, key, child_id)
+        crate::lua_api::globals::template::declare_parent_key(state, parent_id, key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))
     })
 }

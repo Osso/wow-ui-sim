@@ -71,8 +71,11 @@ pub(crate) fn apply_child_object_template(
 ) -> LuaResult<()> {
     let chain = crate::xml::get_template_chain(name);
     for entry in chain.iter() {
-        apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
-        apply_template_key_values(state, child_id, entry.frame.all_key_values());
+        with_template_source(state, entry, |state| {
+            apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
+            apply_template_key_values(state, child_id, entry.frame.all_key_values());
+            Ok(())
+        })?;
     }
     Ok(())
 }
@@ -276,15 +279,32 @@ fn apply_runtime_template_loader_effects(
 // Chain application
 // ---------------------------------------------------------------------------
 
+/// The innermost template with a parentKey declares it under its own source.
+fn declare_template_parent_key(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+) -> LuaResult<()> {
+    let declared = chain.iter().rev().find_map(|entry| {
+        let parent_key = entry.frame.parent_key.as_deref()?;
+        Some((entry, parent_key))
+    });
+    let Some((entry, parent_key)) = declared else {
+        return Ok(());
+    };
+    with_template_source(state, entry, |state| {
+        crate::lua_api::globals::template::declare_parent_key(
+            state, parent_id, parent_key, frame_id,
+        )
+    })
+}
+
 fn apply_template_parent_links(
     state: &mut LuaState,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
-    let template_parent_key = chain
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.parent_key.as_deref());
     let template_parent_array = chain
         .iter()
         .rev()
@@ -295,11 +315,7 @@ fn apply_template_parent_links(
     let Some(parent_id) = parent_id else {
         return Ok(());
     };
-    if let Some(parent_key) = template_parent_key {
-        crate::lua_api::globals::template::assign_parent_key(
-            state, parent_id, parent_key, frame_id,
-        )?;
-    }
+    declare_template_parent_key(state, parent_id, frame_id, chain)?;
     if let Some(parent_array) = template_parent_array {
         append_parent_array_entry(state, parent_id, parent_array, frame_id);
     }

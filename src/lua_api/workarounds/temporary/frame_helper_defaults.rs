@@ -87,7 +87,8 @@ if not retireGenericFrameHelpers and CreateFrame ~= nil and __wow_original_Creat
     local parent = select(3, ...)
     if not retireGenericFrameHelpers and type(parent) == "table" and type(inherits) == "string" then
       if string.find(inherits, "MapCanvasFrameScrollContainerTemplate", 1, true) then
-        rawset(parent, "ScrollContainer", created)
+        -- An XML parentKey in the client: it has the template's source.
+        securecall(rawset, parent, "ScrollContainer", created)
       end
     end
     return created

@@ -4,6 +4,16 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
 pub fn load_selected_game_ui(inputs: &str, required_addons: &[&str]) -> WowLuaEnv {
+    load_selected_game_ui_with(inputs, required_addons, |_| {})
+}
+
+/// [`load_selected_game_ui`] with a step after the Blizzard UI and before the
+/// startup events, where the client loads user addons.
+pub fn load_selected_game_ui_with(
+    inputs: &str,
+    required_addons: &[&str],
+    before_startup: impl FnOnce(&WowLuaEnv),
+) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let screen = ScreenKind::Game;
     env.set_screen_mode(screen);
@@ -23,6 +33,7 @@ pub fn load_selected_game_ui(inputs: &str, required_addons: &[&str]) -> WowLuaEn
             "{required} must be selected"
         );
     }
+    before_startup(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, screen);
     env

@@ -97,7 +97,7 @@ fn register_parent_references_state(
 ) -> Result<(), crate::Error> {
     let parent_id = setup.parent_id;
     if let Some(parent_key) = setup.frame.parent_key.as_deref() {
-        crate::lua_api::globals::template::assign_parent_key(
+        crate::lua_api::globals::template::declare_parent_key(
             state, parent_id, parent_key, frame_id,
         )
         .map_err(|error| crate::Error::Other(error.to_string()))?;
@@ -343,7 +343,7 @@ fn attach_fast_frame_to_parent(
     frame_id: u64,
 ) -> Result<(), crate::Error> {
     if let Some(parent_key) = setup.frame.parent_key.as_deref() {
-        crate::lua_api::globals::template::assign_parent_key(
+        crate::lua_api::globals::template::declare_parent_key(
             state, parent_id, parent_key, frame_id,
         )
         .map_err(|error| crate::Error::Other(error.to_string()))?;

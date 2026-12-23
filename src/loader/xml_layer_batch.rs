@@ -291,6 +291,15 @@ fn attach_region(
     Ok(())
 }
 
+fn tag_declared_key(
+    state: &mut rilua::vm::state::LuaState,
+    parent_id: u64,
+    parent_key: &str,
+) -> Result<(), LoadError> {
+    crate::lua_api::methods::taint_loader_field(state, parent_id, parent_key)
+        .map_err(|error| LoadError::Lua(error.to_string()))
+}
+
 fn attach_parent_key(
     state: &mut rilua::vm::state::LuaState,
     parent_id: u64,
@@ -298,18 +307,20 @@ fn attach_parent_key(
     child_id: u64,
 ) -> Result<(), LoadError> {
     if child_is_direct(state, parent_id, child_id)? {
-        crate::lua_api::globals::template::assign_parent_key(
+        crate::lua_api::globals::template::declare_parent_key(
             state, parent_id, parent_key, child_id,
         )
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     } else {
         crate::lua_api::methods::sync_child_to_rilua(state, parent_id, parent_key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
+        tag_declared_key(state, parent_id, parent_key)?;
     }
 
     if let Some(target_parent_id) = transparent_wrapper_parent_id(state, parent_id)? {
         crate::lua_api::methods::sync_child_to_rilua(state, target_parent_id, parent_key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
+        tag_declared_key(state, target_parent_id, parent_key)?;
     }
 
     Ok(())

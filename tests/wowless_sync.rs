@@ -700,7 +700,30 @@ mod forbidden_view_regressions {
                 assert(view.flag == 1 and view:GetObjectTable().flag == 1, 'field write must forward')
                 view.plain = 2
                 assert(issecurevariable(view, 'plain'), 'secure write took the taint of the view creator')
+                local frame = view:GetObjectTable()
+                local secure, source = issecurevariable(frame, 'flag')
+                assert(not secure and source == 'ViewWriter', 'GetObjectTable lost the field taint')
+                view.flag = 2
+                assert(issecurevariable(frame, 'flag') and issecurevariable(view, 'flag'),
+                    'secure write through the view kept the tag')
             "#)
+            .unwrap();
+    }
+
+    #[test]
+    fn hook_on_a_named_view_keeps_the_frame_tag() {
+        forbidden_checkout()
+            .exec(
+                r#"
+                local view = SyncForbiddenCheckout
+                local function install() view.Hooked = function() end end
+                debug.setobjecttaint(install, 'ViewWriter')
+                install()
+                hooksecurefunc(view, 'Hooked', function() end)
+                local secure, source = issecurevariable(view:GetObjectTable(), 'Hooked')
+                assert(not secure and source == 'ViewWriter', 'hook lost the frame tag')
+            "#,
+            )
             .unwrap();
     }
 }

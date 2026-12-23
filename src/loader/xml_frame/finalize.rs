@@ -370,7 +370,7 @@ fn create_single_child_frame(
 
 fn assign_parent_key(env: &LoaderEnv<'_>, parent_id: u64, parent_key: &str, child_id: u64) {
     let _ = env.with_state(|state| {
-        let _ = crate::lua_api::globals::template::assign_parent_key(
+        let _ = crate::lua_api::globals::template::declare_parent_key(
             state, parent_id, parent_key, child_id,
         );
         Ok::<(), crate::Error>(())

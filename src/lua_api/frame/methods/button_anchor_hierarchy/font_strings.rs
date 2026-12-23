@@ -560,11 +560,15 @@ fn apply_font_string_template_mixins<'a>(
         return Ok(());
     }
 
-    crate::lua_api::globals::create_frame::apply_frame_mixins(
-        state,
-        child_id,
-        Some(&mixins.join(",")),
-    )
+    // A template's mixin does not take the caller's source; a tagged field of
+    // the mixin still spreads its tag.
+    crate::loader::stack_taint::with_source(state, None, |state| {
+        crate::lua_api::globals::create_frame::apply_frame_mixins(
+            state,
+            child_id,
+            Some(&mixins.join(",")),
+        )
+    })
 }
 
 pub(crate) fn apply_font_object_fields(
