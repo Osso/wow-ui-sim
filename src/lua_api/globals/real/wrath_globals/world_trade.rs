@@ -1,6 +1,7 @@
 //! Merchant, loot, mail, trade, world map, taxi and stable.
 
 mod loot;
+mod mail;
 mod merchant;
 
 use super::{Aliases, Functions};
@@ -11,6 +12,9 @@ use crate::lua_api::globals::real::cursor_presentation::{
 
 pub(super) const FUNCTIONS: Functions = &[
     ("CanMerchantRepair", merchant::can_merchant_repair),
+    ("GetInboxHeaderInfo", mail::get_inbox_header_info),
+    ("GetInboxItem", mail::get_inbox_item),
+    ("GetInboxText", mail::get_inbox_text),
     ("GetLootSlotInfo", loot::get_loot_slot_info),
     (
         "GetMerchantItemCostInfo",
@@ -39,6 +43,7 @@ pub(super) const FUNCTIONS: Functions = &[
         merchant::show_merchant_sell_cursor,
     ),
     ("ShowRepairCursor", show_repair_cursor),
+    ("TakeInboxTextItem", mail::take_inbox_text_item),
 ];
 
 pub(super) const ALIASES: Aliases = &[("GetCoinIcon", "C_CurrencyInfo", "GetCoinIcon")];

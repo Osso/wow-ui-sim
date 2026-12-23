@@ -145,11 +145,16 @@ fn get_inbox_num_items_set_count() {
     assert_eq!(result, "7,7", "SetInboxCount(7) should produce 7 mails");
 }
 
+// Wrath predicates give 1 or nil and position 11 is copied text: `wrath_mail_panel.rs`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_inbox_header_info_returns_fields() {
     let env = env();
     // R88h214: Retail and Forever position 11 reports copied text, not body presence.
-    let text_created = !cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let text_created = !cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
     env.exec(&format!("expectedTextCreated = {text_created}"))
         .unwrap();
     let result: String = env
@@ -207,6 +212,8 @@ fn get_inbox_header_info_invalid_index() {
     assert_eq!(result, "nil", "Invalid index should return nil");
 }
 
+// Wrath `MailFrame.lua:400` reads name, texture, count, quality, canUse.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_inbox_item_returns_attachment() {
     let env = env();
@@ -277,6 +284,8 @@ fn get_inbox_item_link_nil_for_missing() {
     assert_eq!(result, "nil", "Missing attachment link should be nil");
 }
 
+// Wrath `MailFrame.lua:345` reads bodyText, texture, isTakeable, isInvoice.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_inbox_text_returns_body() {
     let env = env();
@@ -506,7 +515,10 @@ fn auto_loot_clears_all() {
             "#,
         )
         .unwrap();
-    let legacy_header = !cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let legacy_header = !cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
     assert_eq!((money, item_count), (0, legacy_header.then_some(0)));
 }
 
