@@ -97,44 +97,6 @@ local name, _, _, _, numW, remW = GetGuildBankTabInfo(1)
 assert(numW == 50 and remW == 50, "money withdrawal must not consume stack withdrawals")
 "#;
 
-/// Camelot/ReputationFrame.lua:641-656 gives the bar a fill share and a text, not a range.
-const FOREVER_REPUTATION_BAR_VALUES: &str = r#"
-local panel = assert(ReputationFrame)
-local character = assert(CharacterFrame)
-character.activeSubframe = "ReputationFrame"
-ShowUIPanel(character)
-panel:Show()
-panel:Update()
-for _, case in ipairs({{901, 0.25, "1,500 / 6,000"}, {902, 0.4, "1,200 / 3,000"}}) do
-    local id, fill, text = unpack(case)
-    local row = assert(panel.ScrollBox:FindFrameByPredicate(
-        function(_, entry) return entry.factionID == id end), "row " .. id)
-    local bar = row.Content.ReputationBar
-    assert(math.abs(bar.fillPercent - fill) < 0.0001, id .. " fill " .. tostring(bar.fillPercent))
-    assert(bar.barProgressText:find(text, 1, true), id .. " text " .. tostring(bar.barProgressText))
-end
-"#;
-
-const REPUTATION_BAR_VALUES: &str = r#"
-local panel = assert(ReputationFrame)
-local character = assert(CharacterFrame)
-character.activeSubframe = "ReputationFrame"
-ShowUIPanel(character)
-panel:Show()
-panel:Update()
-local function bar_value(id)
-    local row = assert(panel.ScrollBox:FindFrameByPredicate(
-        function(_, entry) return entry.factionID == id end), "row " .. id)
-    local bar = row.Content.ReputationBar
-    local lo, hi = bar:GetMinMaxValues()
-    return bar:GetValue(), lo, hi
-end
-local v1, lo1, hi1 = bar_value(901)
-assert(lo1 == 0 and hi1 == 6000 and v1 == 1500, "Stormwind bar " .. v1 .. "/" .. lo1 .. "-" .. hi1)
-local v2, lo2, hi2 = bar_value(902)
-assert(lo2 == 0 and hi2 == 3000 and v2 == 1200, "Ironforge bar " .. v2 .. "/" .. lo2 .. "-" .. hi2)
-"#;
-
 const PREMADE_HIDES_NO_RESULTS: &str = r#"
 local panel = LFGListFrame.SearchPanel
 assert(panel, "original search panel must exist")
@@ -206,17 +168,6 @@ fn guild_bank_stacks_label_separate_from_money_allowance(env: &WowLuaEnv) {
 }
 }
 
-#[test]
-fn reputation_bars_receive_original_values() {
-    let env = load_reputation_panel();
-    env.exec(if cfg!(feature = "client-wowforever") {
-        FOREVER_REPUTATION_BAR_VALUES
-    } else {
-        REPUTATION_BAR_VALUES
-    })
-    .unwrap();
-}
-
 prefork_full_ui_case! {
 fn premade_panel_hides_no_results_with_two_results(env: &WowLuaEnv) {
     env.exec(PREMADE_SETUP).unwrap();
@@ -254,6 +205,27 @@ categories.FindGroupButton:Click()
 A_Admin.AdvanceTime(0.6)
 "#;
 
+/// `reputation_model::active`: only Retail and Forever host the reputation rows
+/// that `A_Admin.SetReputationFactions` supplies.
+macro_rules! reputation_model_items {
+    ($($item:item)*) => {$(
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        $item
+    )*};
+}
+
+reputation_model_items! {
+#[test]
+fn reputation_bars_receive_original_values() {
+    let env = load_reputation_panel();
+    env.exec(if cfg!(feature = "client-wowforever") {
+        FOREVER_REPUTATION_BAR_VALUES
+    } else {
+        REPUTATION_BAR_VALUES
+    })
+    .unwrap();
+}
+
 fn load_reputation_panel() -> WowLuaEnv {
     let env = crate::common::panel_fixtures::setup_env();
     env.exec(REPUTATION_SEED).unwrap();
@@ -268,3 +240,42 @@ A_Admin.SetReputationFactions({
       currentReactionThreshold = 3000, nextReactionThreshold = 6000, currentStanding = 4200 },
 })
 "#;
+
+/// Camelot/ReputationFrame.lua:641-656 gives the bar a fill share and a text, not a range.
+const FOREVER_REPUTATION_BAR_VALUES: &str = r#"
+local panel = assert(ReputationFrame)
+local character = assert(CharacterFrame)
+character.activeSubframe = "ReputationFrame"
+ShowUIPanel(character)
+panel:Show()
+panel:Update()
+for _, case in ipairs({{901, 0.25, "1,500 / 6,000"}, {902, 0.4, "1,200 / 3,000"}}) do
+    local id, fill, text = unpack(case)
+    local row = assert(panel.ScrollBox:FindFrameByPredicate(
+        function(_, entry) return entry.factionID == id end), "row " .. id)
+    local bar = row.Content.ReputationBar
+    assert(math.abs(bar.fillPercent - fill) < 0.0001, id .. " fill " .. tostring(bar.fillPercent))
+    assert(bar.barProgressText:find(text, 1, true), id .. " text " .. tostring(bar.barProgressText))
+end
+"#;
+
+const REPUTATION_BAR_VALUES: &str = r#"
+local panel = assert(ReputationFrame)
+local character = assert(CharacterFrame)
+character.activeSubframe = "ReputationFrame"
+ShowUIPanel(character)
+panel:Show()
+panel:Update()
+local function bar_value(id)
+    local row = assert(panel.ScrollBox:FindFrameByPredicate(
+        function(_, entry) return entry.factionID == id end), "row " .. id)
+    local bar = row.Content.ReputationBar
+    local lo, hi = bar:GetMinMaxValues()
+    return bar:GetValue(), lo, hi
+end
+local v1, lo1, hi1 = bar_value(901)
+assert(lo1 == 0 and hi1 == 6000 and v1 == 1500, "Stormwind bar " .. v1 .. "/" .. lo1 .. "-" .. hi1)
+local v2, lo2, hi2 = bar_value(902)
+assert(lo2 == 0 and hi2 == 3000 and v2 == 1200, "Ironforge bar " .. v2 .. "/" .. lo2 .. "-" .. hi2)
+"#;
+}

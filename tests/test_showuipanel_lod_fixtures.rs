@@ -12,16 +12,19 @@
 //!   optional-tests path to exercise the real `CooldownBroadcaster_LoadUI`
 //!   because its runtime dependencies are outside this panel fixture.
 
-use crate::common;
-
-use common::panel_fixtures::setup_env;
+// Every test here is gated off Mists and Wrath; see each gate below.
+#[cfg(not(any(feature = "client-wrath", feature = "client-mists")))]
+use crate::common::panel_fixtures::setup_env;
 
 /// Verifies the `ActionButtonUtil` test fixture: defaults remain `NotMissing`
 /// (so existing panel tests don't change behaviour) but per-id override tables
 /// can drive `MissingFromAllBars` / `OnInactiveBonusBar` / `OnDisabledActionBar`
 /// through `SpellSearchUtil.GetActionbarStatusForSpell`. Without these branches
 /// the spell-book / talent search-filter UI cannot be exercised end-to-end.
-#[cfg(not(feature = "client-wrath"))]
+///
+/// Not on Mists: its GlobalStrings (5.5.4.70268 CSV) has no `TALENT_BUTTON_TOOLTIP_*`,
+/// so `Blizzard_SpellSearchUtil.lua:27-32` builds an empty tooltip table.
+#[cfg(not(any(feature = "client-wrath", feature = "client-mists")))]
 #[test]
 fn action_button_util_fixture_drives_all_action_bar_statuses() {
     test_timeout! {
@@ -106,7 +109,14 @@ fn action_button_util_fixture_drives_all_action_bar_statuses() {
 /// Verifies the `LoadAddOnWithErrorHandling` harness seam: the broadcaster
 /// publisher reaches the scoped skip path, records one observable failure, and
 /// unrelated names still reach Blizzard's real loader helper.
-#[cfg(not(feature = "client-wrath"))]
+///
+/// Only the Retail, PTR and Forever manifests list
+/// `Blizzard_CooldownBroadcaster_Bootstrap.lua`, which declares the publisher.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn load_addon_with_error_handling_seam_records_broadcaster_failure() {
     test_timeout! {
@@ -154,7 +164,14 @@ fn load_addon_with_error_handling_seam_records_broadcaster_failure() {
 /// dependencies are outside this panel fixture. Set
 /// `__test_skip_cooldown_broadcaster_load` to `false` before
 /// invoking its current bootstrap publisher to exercise the real path.
-#[cfg(feature = "optional-tests")]
+#[cfg(all(
+    feature = "optional-tests",
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )
+))]
 #[test]
 fn cooldown_broadcaster_loadui_can_be_exercised_when_opt_in() {
     test_timeout! {

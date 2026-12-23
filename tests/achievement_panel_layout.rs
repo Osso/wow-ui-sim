@@ -7,6 +7,14 @@
 
 use crate::common;
 
+// The assertions describe the Retail layout (`AchievementFrameCategories.ScrollBox`,
+// 24px close button). Mists, Era and Anniversary load Cata/Blizzard_AchievementUI.xml
+// with a HybridScrollFrame and a 32px close button. Wrath runs its own contract.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 const ACHIEVEMENT_LAYOUT_ASSERTIONS_LUA: &str = r#"
     local EPS = 0.75
 
@@ -181,7 +189,14 @@ const ACHIEVEMENT_LAYOUT_ASSERTIONS_LUA: &str = r#"
 "#;
 
 #[test]
-#[cfg(feature = "gui")]
+#[cfg(all(
+    feature = "gui",
+    not(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))
+))]
 fn achievement_frame_layout_stays_locked() {
     if crate::common::wrath_achievement_fixtures::assert_native(
         r#"

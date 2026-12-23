@@ -2,16 +2,24 @@
 
 use crate::common;
 
-use wow_ui_sim::loader::load_addon;
+use wow_ui_sim::loader::{find_toc_file, load_addon};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Panel environment with the client's own Auction House TOC loaded: Retail ships
+/// the unqualified file, Mists `Blizzard_AuctionHouseUI_Classic.toc`.
+fn setup_auction_house() -> WowLuaEnv {
+    let env = common::panel_fixtures::setup_env();
+    let addon = common::panel_fixtures::blizzard_ui_dir().join("Blizzard_AuctionHouseUI");
+    let toc_path = find_toc_file(&addon).expect("Blizzard_AuctionHouseUI TOC for this client");
+    load_addon(&env.loader_env(), &toc_path)
+        .unwrap_or_else(|err| panic!("failed to load Blizzard_AuctionHouseUI: {err}"));
+    env
+}
 
 #[test]
 fn auction_house_panel_loads_and_shows_seeded_browse_results() {
     test_timeout! {
-        let env = common::panel_fixtures::setup_env();
-        let ui = common::panel_fixtures::blizzard_ui_dir();
-        let toc_path = ui.join("Blizzard_AuctionHouseUI/Blizzard_AuctionHouseUI.toc");
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|err| panic!("failed to load Blizzard_AuctionHouseUI: {err}"));
+        let env = setup_auction_house();
 
         let result: String = env.eval(
             r#"
@@ -55,12 +63,7 @@ fn auction_house_panel_loads_and_shows_seeded_browse_results() {
 #[test]
 fn auction_house_auctions_tabs_show_seeded_owned_and_bid_groups() {
     test_timeout! {
-        let env = common::panel_fixtures::setup_env();
-        let ui = common::panel_fixtures::blizzard_ui_dir();
-        // Retail manifest pins the unqualified TOC.
-        let toc_path = ui.join("Blizzard_AuctionHouseUI/Blizzard_AuctionHouseUI.toc");
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|err| panic!("failed to load Blizzard_AuctionHouseUI: {err}"));
+        let env = setup_auction_house();
 
         let result: String = env.eval(
             r#"

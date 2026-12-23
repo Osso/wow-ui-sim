@@ -4,7 +4,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn animation_on_play_observes_committed_group_and_preserves_reentrant_stop() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local owner = CreateFrame("Frame")
         local group = owner:CreateAnimationGroup()
         local animation = group:CreateAnimation("Alpha")
@@ -25,7 +26,9 @@ fn animation_on_play_observes_committed_group_and_preserves_reentrant_stop() {
         assert(not group:IsPlaying() and group:IsDone(), "callback state must survive Play return")
         finished = 0
         group:SetScript("OnFinished", function() finished = finished + 1 end)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(2.0).unwrap();
     env.exec("assert(finished == 0)").unwrap();
 }
@@ -33,7 +36,8 @@ fn animation_on_play_observes_committed_group_and_preserves_reentrant_stop() {
 #[test]
 fn animation_on_play_routes_set_playing_and_play_synced() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local group = CreateFrame("Frame"):CreateAnimationGroup()
         group:CreateAnimation("Alpha"):SetDuration(1)
         local calls = 0
@@ -51,9 +55,17 @@ fn animation_on_play_routes_set_playing_and_play_synced() {
         group:Stop()
         group:Play()
         assert(calls == 3)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
+// Only the Retail, PTR and Forever manifests list Blizzard_PlayerSpells.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn class_talent_sheen_uses_manual_synced_offsets_on_show() {
     let env = crate::common::panel_fixtures::setup_env();
