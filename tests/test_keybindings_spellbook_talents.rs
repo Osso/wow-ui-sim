@@ -355,7 +355,12 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
         let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("synced UI source");
         env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
         env.gc_stop();
-        load_ordered_specialization_addons(&env, &ui);
+        if cfg!(feature = "client-mists") {
+            // UIParentPanelManager is a LoadWith follower there; panels need it before their turn.
+            common::load_game_startup_inventory(&env);
+        } else {
+            load_ordered_specialization_addons(&env, &ui);
+        }
         env.sync_string_metatable_to_global_string();
         env.sync_addon_names_to_lua();
         env.apply_post_load_workarounds();
