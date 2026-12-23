@@ -1,9 +1,7 @@
 //! Integration tests for `src/lua_api/globals/mail_verbs.rs`.
 
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-#[path = "common/event_log.rs"]
-mod event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")

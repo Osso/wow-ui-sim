@@ -1,10 +1,8 @@
 //! `SimState.events` reaches Lua listeners at the next timer pass.
 
+use crate::common::event_log;
 use wow_ui_sim::event::{Event, EventArg};
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-#[path = "common/event_log.rs"]
-mod event_log;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");

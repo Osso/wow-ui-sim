@@ -3,10 +3,8 @@
 //! Covers: TargetUnit, FocusUnit, ClearTarget, TargetLastTarget,
 //! TargetNearestFriend, TargetNearestEnemy.
 
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-#[path = "common/event_log.rs"]
-mod event_log;
 
 #[cfg(feature = "client-retail")]
 #[test]

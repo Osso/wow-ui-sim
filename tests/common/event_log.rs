@@ -28,3 +28,14 @@ pub fn take(env: &WowLuaEnv) -> Vec<String> {
         .expect("read event log");
     joined.lines().map(str::to_string).collect()
 }
+
+/// Run one timer pass, then count the `name` events since the last [`take`].
+pub fn count_after_pass(env: &WowLuaEnv, name: &str) -> usize {
+    env.process_timers().expect("run timer pass");
+    env.eval::<i32>(&format!(
+        "local n = 0; for _, line in ipairs(EventLog) do \
+         if (line .. '|'):sub(1, {}) == '{name}|' then n = n + 1 end end; return n",
+        name.len() + 1
+    ))
+    .expect("count events") as usize
+}

@@ -1,10 +1,8 @@
 //! Tests for achievements: earn/remove via admin API, query via GetAchievementInfo.
 
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::AchievementInfo;
-
-#[path = "common/event_log.rs"]
-mod event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
