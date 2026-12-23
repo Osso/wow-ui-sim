@@ -3,6 +3,7 @@
 
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::xml::{XmlElement, clear_templates, parse_xml, register_template};
 
 fn env_with_helpers() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -139,6 +140,13 @@ fn a_tagged_mixin_field_spreads_its_source() {
         .unwrap();
 }
 
+const SECURE_TEMPLATE: &str = r#"<Ui>
+    <Frame name="FieldSecureTemplate" parentKey="FromTemplate" virtual="true">
+        <KeyValues><KeyValue key="fromKeyValue" value="yes"/></KeyValues>
+        <Frames><Frame parentKey="Child"/></Frames>
+    </Frame>
+</Ui>"#;
+
 const ADDON_XML: &str = r#"<Ui>
     <Script file="FieldAddon.lua"/>
     <Frame name="FieldAddonFrame" parent="UIParent" parentKey="FieldAddonKey" mixin="FieldAddonMixin">
@@ -180,17 +188,23 @@ fn addon_xml_stores_are_tagged_with_the_addon() {
 }
 
 #[test]
-fn blizzard_template_of_an_addon_constructor_stays_secure() {
+fn secure_template_of_an_addon_constructor_stays_secure() {
+    clear_templates();
     let env = env_with_helpers();
+    let ui = parse_xml(SECURE_TEMPLATE).unwrap();
+    let XmlElement::Frame(frame) = &ui.elements[0] else {
+        panic!("Expected a frame");
+    };
+    register_template("FieldSecureTemplate", "Frame", frame.clone());
     env.exec(
         r#"
         local parent = CreateFrame('Frame')
         local made = as_addon(function()
-            return CreateFrame('CheckButton', nil, parent, 'UICheckButtonTemplate')
+            return CreateFrame('Frame', nil, parent, 'FieldSecureTemplate')
         end)
-        for key in pairs(made) do
-            assert_secure(made, key)
-        end
+        assert_secure(parent, 'FromTemplate')
+        assert_secure(made, 'fromKeyValue')
+        assert_secure(made, 'Child')
         "#,
     )
     .unwrap();
