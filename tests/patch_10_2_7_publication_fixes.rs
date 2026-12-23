@@ -25,12 +25,15 @@ fn patch_10_2_7_stable_close_clears_state_and_emits_event() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().pet_stables_open = true;
     env.state().borrow_mut().events.drain();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(type(rawget(C_StableInfo, 'ClosePetStables')) == 'function')
         assert(C_StableInfo.IsAtPetStable())
         C_StableInfo.ClosePetStables()
         assert(not C_StableInfo.IsAtPetStable())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert!(!env.state().borrow().pet_stables_open);
     let events = env.state().borrow_mut().events.drain();
     assert_eq!(events.len(), 1);

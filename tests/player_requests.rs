@@ -240,7 +240,6 @@ fn customer_orders_original_list_refreshes_after_cancellation() {
     }
 }
 
-
 const ORDER_CONSUMER_CASES: &str = r#"
 ShowProfessionsCustomerOrdersFrame()
 local frame = ProfessionsCustomerOrdersFrame
@@ -495,18 +494,28 @@ fn original_island_queue_projects_supplied_scenario() {
 #[test]
 fn original_island_queue_close_clears_only_its_interaction() {
     let env = load_game_ui();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_IslandsQueueUI'))").unwrap();
-    let island: i32 = env.eval("return Enum.PlayerInteractionType.IslandQueue").unwrap();
-    let other: i32 = env.eval("return Enum.PlayerInteractionType.Banker").unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_IslandsQueueUI'))")
+        .unwrap();
+    let island: i32 = env
+        .eval("return Enum.PlayerInteractionType.IslandQueue")
+        .unwrap();
+    let other: i32 = env
+        .eval("return Enum.PlayerInteractionType.Banker")
+        .unwrap();
     for other_active in [false, true] {
         let mut sim = env.state().borrow_mut();
         sim.active_player_interactions.insert(island);
-        if other_active { sim.active_player_interactions.insert(other); }
+        if other_active {
+            sim.active_player_interactions.insert(other);
+        }
         drop(sim);
         env.exec("IslandsQueueFrame:OnHide()").unwrap();
         let sim = env.state().borrow();
         assert!(!sim.active_player_interactions.contains(&island));
-        assert_eq!(sim.active_player_interactions.contains(&other), other_active);
+        assert_eq!(
+            sim.active_player_interactions.contains(&other),
+            other_active
+        );
     }
 }
 
@@ -553,10 +562,12 @@ fn original_recraft_flyout_requests_item_specific_drop_sounds() {
     for (slot, item, kit) in [(7, 117, 861), (8, 159, 839)] {
         {
             let mut sim = env.state().borrow_mut();
-            sim.item_sound_kits.insert((item, u32::try_from(kind).unwrap()), kit);
+            sim.item_sound_kits
+                .insert((item, u32::try_from(kind).unwrap()), kit);
             sim.bag_items.get_mut(&(0, slot)).unwrap().hyperlink = Some(format!("item:{item}"));
         }
-        env.exec(&format!("SelectItemForSound({slot}, {recipe})")).unwrap();
+        env.exec(&format!("SelectItemForSound({slot}, {recipe})"))
+            .unwrap();
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
 }
