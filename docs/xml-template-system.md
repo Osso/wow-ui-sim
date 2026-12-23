@@ -440,17 +440,9 @@ OnLoad firing is deferred until after the entire template chain is applied becau
 12. **Scripts** -- `SetScript()` for OnLoad, OnEvent, OnClick, etc.
 
 ### Template Element Creation
-**File:** `src/lua_api/globals/template/elements.rs:1-461`
 
-This module contains functions that create child widgets (textures, fontstrings) from template XML definitions using generated Lua code. Unlike the loader-side code (which has access to `LoaderEnv`), these functions only have access to `&Lua` and must work within the Lua runtime context.
-
-Key functions:
-
-- `create_texture_from_template()` (line 9) -- Creates `parent:CreateTexture(name, layer)`, applies mixins, file/atlas, anchors, implicit SetAllPoints
-- `create_fontstring_from_template()` (line 165) -- Creates `parent:CreateFontString(name, layer, inherits)`, applies text, justification, color, shadow
-- `create_button_texture_from_template()` (line 375) -- Reuses existing button texture child or creates new one, then calls setter method (e.g., `parent:SetNormalTexture(tex)`)
-- `create_bar_texture_from_template()` (line 292) -- Creates texture and calls `parent:SetStatusBarTexture(bar)`
-- `create_thumb_texture_from_template()` (line 326) -- Creates texture and calls `parent:SetThumbTexture(thumb)`
+- `src/loader/xml_layer_batch.rs` creates the textures and font strings of `<Layers>`, also those that a frame in XML inherits.
+- `src/lua_api/globals/create_frame/template_chain/runtime.rs` names the regions of a template that `CreateFrame` applies.
 
 ---
 
@@ -565,8 +557,8 @@ When a frame has no `name` attribute:
 - **Top-level in XML** (no parent override): Returns `None`, treated as virtual/template (`src/loader/xml_frame.rs:90`)
 - **Child frame** (has parent override): Generates `__anon_{counter}` name (`src/loader/xml_frame.rs:88`)
 - **Template child frame**: Generates `__tpl_{counter}` name (`src/lua_api/globals/template/mod.rs:359`)
-- **Template texture**: Generates `__tex_{counter}` (`src/lua_api/globals/template/elements.rs:20`)
-- **Template fontstring**: Generates `__fs_{counter}` (`src/lua_api/globals/template/elements.rs:175`)
+- **Template texture**: Generates `__tex_{counter}` (`src/loader/xml_layer_batch.rs`, `src/lua_api/globals/create_frame/template_chain/runtime.rs`)
+- **Template fontstring**: Generates `__fs_{counter}` (the same files)
 
 All use the shared atomic counter in `src/loader/helpers.rs:93-97`.
 

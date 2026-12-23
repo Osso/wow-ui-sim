@@ -9,7 +9,6 @@ WoW `MaskTexture` coverage is sampled from alpha. Visible mask regions may have 
 - `src/render/shader/primitive.rs` - Deferred RGBA/BC mask resolution and atlas UV remapping
 - `src/render/shader/quad.wgsl` - Fragment shader mask sampling
 - `src/loader/xml_texture.rs` - XML MaskTexture creation
-- `src/lua_api/globals/template/elements.rs` - Template MaskTexture creation
 
 ---
 
