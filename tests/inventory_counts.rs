@@ -55,7 +55,11 @@ fn captured_bag(num_slots: i32, inventory_slot: Option<i32>) -> BagInfo {
 
 type DefaultBagQueries = (i32, i32, i32, i32, i32, String, i32);
 fn modern_bag_slots() -> bool {
-    cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))
 }
 
 /// Bank capacity, bank bag slot count, and the inventory slots of containers 3
@@ -344,6 +348,30 @@ fn get_merchant_num_items_counts_seeded_items() {
 
 // ── GetNumAuctionItems ────────────────────────────────────────────────────────
 
+/// Wrath lists auction rows, not bare item IDs (Blizzard_AuctionUI.lua:759).
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_num_auction_items_list_reports_browse_rows() {
+    use wow_ui_sim::lua_api::state::AuctionBrowseResult;
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        state.auction_browse_results = (0..12)
+            .map(|id| AuctionBrowseResult {
+                auction_id: Some(id),
+                item_id: 6948,
+                item_level: 1,
+                min_price: 100,
+                total_quantity: 1,
+                contains_owner_item: false,
+            })
+            .collect();
+    }
+    let counts: (i32, i32) = env.eval(r#"return GetNumAuctionItems("list")"#).unwrap();
+    assert_eq!(counts, (12, 12));
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_num_auction_items_list_reports_browse_size() {
     let env = env();
