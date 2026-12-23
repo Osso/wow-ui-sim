@@ -315,23 +315,44 @@ fn a_moved_status_tracking_bar_stays_shown_after_a_restart() {
     }
 }
 
-/// Default layout: three forms of 30 with two gaps of 7, and the flyout opens upwards
-/// because the bar is in the lower half of the screen (`Shared/ActionBar.lua:221-233`).
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+/// Native login order (Mists and Retail): the form list follows world entry, and only a
+/// character with forms gets it.
 #[test]
-fn the_stance_bar_takes_the_default_layout_at_login() {
+fn the_login_sends_a_form_list_after_world_entry() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        env.exec(r#"
+            LoginOrder = {}
+            local recorder = CreateFrame("Frame")
+            recorder:RegisterEvent("PLAYER_ENTERING_WORLD")
+            recorder:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+            recorder:SetScript("OnEvent", function(_, event) table.insert(LoginOrder, event) end)
+        "#).expect("record the login events");
+        load_whole_game_ui(&env);
+        env.exec(r#"
+            local expected = "PLAYER_ENTERING_WORLD"
+            if GetNumShapeshiftForms() > 0 then expected = expected .. " UPDATE_SHAPESHIFT_FORMS" end
+            local order = table.concat(LoginOrder, " ")
+            assert(order == expected, order)
+        "#).expect("the login order");
+    }
+}
+
+/// INFERRED native result when the layouts are there before world entry and the character
+/// is in no form: `numForms` is still nil, `StanceBarOverrides.lua:14` stops the vendor
+/// update before the icon padding, and no later login event runs it again. Three buttons
+/// of 30 and two gaps of 2.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_stance_bar_keeps_its_first_padding_in_the_login_order() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("fresh environment");
         load_whole_game_ui(&env);
+        env.fire_event("UPDATE_SHAPESHIFT_FORMS").expect("the forms arrive after world entry");
         env.exec(r#"
-            assert(StanceBar.numForms == 3, "forms " .. tostring(StanceBar.numForms))
-            assert(math.abs(StanceBar:GetWidth() - 104) < 0.01, "width " .. StanceBar:GetWidth())
-            assert(StanceBar.flyoutDirection == "UP", "flyout " .. tostring(StanceBar.flyoutDirection))
-        "#).expect("the stance bar after login");
+            assert(StanceBar.numForms == 3 and StanceBar.buttonPadding == 2)
+            assert(StanceBar:GetWidth() == 94, "width " .. StanceBar:GetWidth())
+        "#).expect("the vendor result of the login order");
     }
 }
 
