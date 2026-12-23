@@ -4,7 +4,11 @@
 //! cleanup-removed secure namespaces remain absent from the public environment.
 
 use crate::lua_api::SimState;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use rilua::LuaApiMut;
 use std::cell::RefCell;
 use std::rc::Rc;

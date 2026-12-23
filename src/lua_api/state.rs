@@ -1575,6 +1575,10 @@ macro_rules! build_empty_sim_state {
             ptr_party_lfg_backfill_allowed: false,
             #[cfg(feature = "client-ptr")]
             ptr_character_newly_boosted: false,
+            #[cfg(feature = "client-ptr")]
+            ptr_current_arena_season: 0,
+            #[cfg(feature = "client-ptr")]
+            ptr_display_raid_roles_in_social_frame: false,
             #[cfg(feature = "client-retail")]
             lfg_backfill_dungeon_rows: Default::default(),
             #[cfg(feature = "client-retail")]
