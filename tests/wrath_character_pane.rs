@@ -24,3 +24,20 @@ fn defense_and_rating_columns_show_values() {
     )
     .expect("character statistics");
 }
+
+#[test]
+fn title_list_shows_complete_names() {
+    let env = common::panel_fixtures::setup_env();
+    env.state().borrow_mut().titles = vec!["the Patient".into(), "Jenkins".into()];
+    env.exec(
+        r#"
+        assert(select("#", GetTitleName(1)) == 1 and IsTitleKnown(3) == 0)
+        ShowUIPanel(CharacterFrame)
+        PlayerTitleFrame_UpdateTitles()
+        local names = {}
+        for _, title in ipairs(PlayerTitleFrame.titles) do names[title.name] = true end
+        assert(names["the Patient"] and names["Jenkins"], "no letter is lost")
+        "#,
+    )
+    .expect("title list");
+}
