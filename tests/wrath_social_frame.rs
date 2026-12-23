@@ -113,6 +113,7 @@ fn guild_roster_sorts_hides_notes_and_demotes() {
         assert(note == "tank" and officerNote == "trial" and rankIndex == 1)
         GuildDemote("Zed")
         assert(select(3, GetGuildRosterInfo(1)) == 2)
+        assert(select(10, GetGuildRosterInfo(1)) == "", "Wrath status is text")
         SetGuildRosterShowOffline(nil)
         assert(not GetGuildRosterShowOffline())
         SetGuildInfoText("Raid on Sunday")
@@ -158,6 +159,23 @@ fn a_joined_channel_lists_and_selects_its_roster() {
         assert(GetChannelRosterInfo(1, 2) == nil)
         LeaveChannelByName("Guildless")
         assert(GetNumDisplayChannels() == 0 and GetSelectedDisplayChannel() == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn the_raid_button_converts_a_party_and_sends_the_roster_event() {
+    env()
+        .exec(
+            r#"
+        A_Admin.SetPartySize(4)
+        local updates = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("RAID_ROSTER_UPDATE")
+        frame:SetScript("OnEvent", function() updates = updates + 1 end)
+        ConvertToRaid()
+        assert(GetNumRaidMembers() == 5 and updates == 1, GetNumRaidMembers())
     "#,
         )
         .unwrap();

@@ -434,7 +434,13 @@ fn push_roster_row_values(state: &mut LuaState, row: &RosterRow) {
     state.push(note); // 7: note
     state.push(officer_note); // 8: officernote
     state.push(Val::Bool(row.online)); // 9: online
-    state.push(Val::Num(0.0)); // 10: status
+    // Wrath status is the AFK or DND text; empty shows "Online" (FriendsFrame.lua).
+    let status = if cfg!(feature = "client-wrath") {
+        empty
+    } else {
+        Val::Num(0.0)
+    };
+    state.push(status); // 10: status
     state.push(class_file); // 11: classFileName
     state.push(Val::Num(0.0)); // 12: achievementPoints
     state.push(Val::Num(0.0)); // 13: achievementRank

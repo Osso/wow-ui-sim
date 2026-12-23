@@ -11,6 +11,8 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - [x] INFERRED: an accepted friend or ignore change prints the client's `ERR_FRIEND_*` or `ERR_IGNORE_*` line; an empty name does nothing.
 - [x] INFERRED: a sent whisper returns as `CHAT_MSG_WHISPER_INFORM`, which the chat frame shows as "To [name]: text". Other chat types still print the raw text.
 - [x] VERIFIED (FrameXML `ChannelFrame.lua`): joined channels show as display rows with a selectable roster; `GetChannelRosterInfo` returns name, owner, moderator, muted, active, enabled.
+- [x] VERIFIED (FrameXML `RaidFrame.xml:205`): `ConvertToRaid` turns the party into a raid and the roster events follow.
+- [x] VERIFIED (FrameXML `FriendsFrame.lua:1101`): the guild status of an online member is text; empty shows "Online".
 - [x] INFERRED: a friend added in the session can be selected, although it has no GUID.
 - [x] INFERRED: the guild roster sorts by name, rank or online state and keeps the selected member; notes and guild info text persist.
 

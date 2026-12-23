@@ -13,6 +13,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("AddOrDelIgnore", social::add_or_del_ignore),
     ("AddOrRemoveFriend", social::add_or_remove_friend),
     ("CollapseQuestHeader", log::collapse_quest_header),
+    ("ConvertToRaid", social::convert_to_raid),
     ("DeclineQuest", actions::decline_quest),
     ("DelIgnore", social::del_ignore),
     ("DemoteAssistant", menu::demote_assistant),
