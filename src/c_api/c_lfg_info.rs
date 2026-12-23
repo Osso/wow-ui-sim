@@ -114,9 +114,12 @@ pub enum PremadeGroupFinderStyle {
 impl Default for PremadeGroupFinderStyle {
     fn default() -> Self {
         // INFERRED (R88h94): the supplied Forever scenario uses the selected
-        // Camelot Vanilla UI. Preserve other profiles' existing service state.
+        // Camelot Vanilla UI. INFERRED: PTR is a Retail-line client; its
+        // Blizzard_Game/Shared/Game.lua:75-88 opens no Group Finder when
+        // Disabled. Preserve other profiles' existing service state.
         match crate::client_profile::ACTIVE {
             crate::client_profile::ClientProfile::WowForever => Self::Vanilla,
+            crate::client_profile::ClientProfile::Ptr => Self::Mainline,
             _ => Self::Disabled,
         }
     }
