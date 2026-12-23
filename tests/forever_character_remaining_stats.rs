@@ -10,13 +10,7 @@ mod forever {
     }
 
     fn item(item_id: u32) -> EquippedItem {
-        EquippedItem {
-            item_id,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        }
+        EquippedItem::new(item_id)
     }
 
     #[test]

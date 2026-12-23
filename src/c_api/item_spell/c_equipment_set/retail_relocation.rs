@@ -6,7 +6,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{item_upgrade_eligibility, new_items};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::state::{EquippedItem, SimState};
+use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
@@ -140,13 +140,7 @@ fn swap_equipment_and_bag(sim: &mut SimState, source: (i32, i32), target: i32) {
 }
 
 fn replace_equipped_item(sim: &mut SimState, target: i32, incoming: BagItem) -> Option<BagItem> {
-    let equipped = EquippedItem {
-        item_id: incoming.item_id,
-        owned_identity: incoming.owned_identity,
-        applied_transmog: incoming.applied_transmog,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-    };
+    let equipped = crate::c_api::item_spell::equipped_from_bag_item(&incoming);
     let displaced = sim.player.equipped_items.insert(target, equipped);
     let durability = sim.equipped_item_durability.remove(&target);
     if let Some(value) = incoming.durability {

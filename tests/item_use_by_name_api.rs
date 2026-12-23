@@ -155,11 +155,8 @@ fn player_root_slots_are_searched_before_carried_bags() {
         sim.player.equipped_items.insert(
             16,
             EquippedItem {
-                item_id: 6948,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
                 owned_identity: Some(91),
+                ..EquippedItem::new(6948)
             },
         );
         let prompts = UsePromptInputs {

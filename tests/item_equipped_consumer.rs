@@ -10,13 +10,7 @@ fn secure_item_action_uses_equipped_item_from_inventory_link(env: &WowLuaEnv) {
         let state = env.state();
         let mut sim = state.borrow_mut();
         sim.player.equipped_items.clear();
-        sim.player.equipped_items.insert(16, EquippedItem {
-            item_id: 6948,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        });
+        sim.player.equipped_items.insert(16, EquippedItem::new(6948));
         sim.equippable_items.insert(6948);
     }
     env.exec(r#"

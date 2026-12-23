@@ -109,13 +109,7 @@ fn is_empowered_resolves_equipment_slot() {
         state.azerite_empowered.empowered_items.insert(158041);
         state.player.equipped_items.insert(
             5,
-            EquippedItem {
-                item_id: 158041,
-                enchant_id: 0,
-                gem_ids: [0, 0, 0],
-                applied_transmog: None,
-                owned_identity: None,
-            },
+            EquippedItem::new(158041),
         );
     }
     let empowered: bool = env

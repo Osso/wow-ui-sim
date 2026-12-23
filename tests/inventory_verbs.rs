@@ -61,13 +61,8 @@ fn pickup_inventory_item_moves_equipped_slot_to_cursor() {
         let mut st = env.state().borrow_mut();
         st.player.equipped_items.insert(
             16, // main hand
-            EquippedItem {
-                item_id: 19019, // Thunderfury
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
+            // Thunderfury
+            EquippedItem::new(19019),
         );
     }
     env.exec("PickupInventoryItem(16)").unwrap();
@@ -218,16 +213,9 @@ fn fishing_inventory(equipped: bool) -> WowLuaEnv {
         );
         st.player.equipped_items.remove(&16);
         if equipped {
-            st.player.equipped_items.insert(
-                16,
-                EquippedItem {
-                    item_id: 19019,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                    owned_identity: None,
-                },
-            );
+            st.player
+                .equipped_items
+                .insert(16, EquippedItem::new(19019));
         }
     }
     env
@@ -379,16 +367,7 @@ fn equip_cursor_item_swaps_with_existing_slot() {
     let env = env();
     {
         let mut st = env.state().borrow_mut();
-        st.player.equipped_items.insert(
-            16,
-            EquippedItem {
-                item_id: 100,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
-        );
+        st.player.equipped_items.insert(16, EquippedItem::new(100));
         st.cursor_item = Some(CursorInfo::Item {
             owned_identity: None,
             item_id: 200,
@@ -501,13 +480,8 @@ fn pickup_bag_from_slot_aliases_pickup_inventory_item() {
         let mut st = env.state().borrow_mut();
         st.player.equipped_items.insert(
             20,
-            EquippedItem {
-                item_id: 5571, // small red pouch
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
+            // small red pouch
+            EquippedItem::new(5571),
         );
     }
     env.exec("PickupBagFromSlot(20)").unwrap();

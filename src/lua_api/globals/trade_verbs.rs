@@ -434,9 +434,22 @@ fn get_trade_target_item_link(state: &mut LuaState) -> LuaResult<u32> {
     get_trade_item_link(state, TradeItemOwner::Target)
 }
 
+/// Link of a bag item in the player's offer.
+fn offered_item_link(state: &mut LuaState, owner: &TradeItemOwner) -> Option<String> {
+    let index = slot_index(stack_i32(state, 1)?)?;
+    let sim = borrow_state(state).ok()?;
+    let offer = match owner {
+        TradeItemOwner::Player => sim.active_trade.as_ref()?.bag_offers[index].as_ref()?,
+        TradeItemOwner::Target => return None,
+    };
+    crate::c_api::item_spell::container_item_link(&offer.item)
+}
+
 fn get_trade_item_link(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult<u32> {
-    let link = trade_slot_item(state, &owner)
-        .and_then(|(id, _)| crate::c_api::item_spell::item_link_for_id(id));
+    let link = offered_item_link(state, &owner).or_else(|| {
+        let (id, _) = trade_slot_item(state, &owner)?;
+        crate::c_api::item_spell::item_link_for_id(id)
+    });
     match link {
         Some(link) => {
             let link = create_string(state, &link);

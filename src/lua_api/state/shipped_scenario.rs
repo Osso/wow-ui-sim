@@ -299,16 +299,8 @@ impl SimState {
             let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
             bag.item_id = Some(NETHERWEAVE_BAG);
             self.bag_info.insert(id, bag);
-            self.player.equipped_items.insert(
-                inventory_slot,
-                EquippedItem {
-                    owned_identity: None,
-                    item_id: NETHERWEAVE_BAG,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                },
-            );
+            let worn = EquippedItem::new(NETHERWEAVE_BAG);
+            self.player.equipped_items.insert(inventory_slot, worn);
         }
         self.insert_scenario_items(&[
             (1, 1, 159, 10),
@@ -734,6 +726,7 @@ fn scenario_mail_attachment(item_id: u32, count: i32) -> MailAttachment {
         item_id,
         count,
         quality: item.quality.into(),
+        owned_item: None,
     }
 }
 
