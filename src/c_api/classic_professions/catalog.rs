@@ -1,6 +1,5 @@
 //! Recipes the character knows or a trainer teaches, from the client's DB2 tables.
 
-use crate::c_api::classic_talents::catalog::{number, text};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -134,4 +133,13 @@ fn parse_recipe(fields: &mut std::str::Split<'static, char>, from_trainer: bool)
         description: text(fields),
         from_trainer,
     }
+}
+
+/// Next column of a generated table row.
+pub(crate) fn text<'a>(fields: &mut std::str::Split<'a, char>) -> &'a str {
+    fields.next().expect("generated table column")
+}
+
+pub(crate) fn number(value: &str) -> u32 {
+    value.parse().expect("generated table number")
 }

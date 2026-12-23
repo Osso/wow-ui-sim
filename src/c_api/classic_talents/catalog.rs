@@ -1,5 +1,6 @@
 //! Talent catalog of the selected client, generated from its Talent DB2 tables.
 
+use crate::c_api::classic_professions::catalog::{number, text};
 use std::sync::OnceLock;
 
 #[cfg(feature = "client-anniversary")]
@@ -78,15 +79,6 @@ fn parse(table: &'static str) -> Vec<Tab> {
         }
     }
     tabs
-}
-
-/// Next column of a generated table row.
-pub(crate) fn text<'a>(fields: &mut std::str::Split<'a, char>) -> &'a str {
-    fields.next().expect("generated table column")
-}
-
-pub(crate) fn number(value: &str) -> u32 {
-    value.parse().expect("generated table number")
 }
 
 fn parse_tab(fields: &mut std::str::Split<'static, char>) -> Tab {
