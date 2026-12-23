@@ -94,6 +94,7 @@ fn invite_duel_and_pvp_toggle_are_visible() {
         frame:SetScript("OnEvent", function(_, event, text)
             if event == "CHAT_MSG_SYSTEM" then lines[#lines + 1] = text else flags = flags + 1 end
         end)
+        assert(GetAutoCompletePresenceID("Nobody") == nil)
         InviteUnit("Jaina")
         A_Admin.SetTarget("Arthax", 80, 1, false)
         StartDuel("target", 1)

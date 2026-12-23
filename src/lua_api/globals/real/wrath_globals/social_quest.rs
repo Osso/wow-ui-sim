@@ -58,4 +58,11 @@ pub(super) const FUNCTIONS: Functions = &[
     ("StartDuel", menu::start_duel),
 ];
 
-pub(super) const ALIASES: Aliases = &[("PromoteToLeader", "C_PartyInfo", "PromoteToLeader")];
+pub(super) const ALIASES: Aliases = &[
+    (
+        "GetAutoCompletePresenceID",
+        "C_AutoComplete",
+        "GetAutoCompletePresenceID",
+    ),
+    ("PromoteToLeader", "C_PartyInfo", "PromoteToLeader"),
+];
