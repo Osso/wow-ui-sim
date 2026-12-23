@@ -33,3 +33,7 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 ## Out of scope
 
 Native parity, multi-target accumulation, combat-generated gains, new ownership models and vendor edits. Existing [Retail](retail-combo-points.md) and [Forever](forever-combo-points.md) policies are not redefined.
+
+## Mists, Era and Anniversary
+
+- [ ] `GetComboPoints(unit, target)` uses the same target-bound pool and returns zero for other owners. INFERRED: the player-owned pool came with patch 6.0.2, after these clients.
