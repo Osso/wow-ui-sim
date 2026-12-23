@@ -19,7 +19,7 @@ VERIFIED: `SpellDocumentation.lua:22` (Retail) and `:46` (Forever) declare `C_Sp
 
 ## Tests asserting this spec
 
-- `tests/visible_ui_slash.rs::original_cast_submits_two_named_spells`
+- `tests/visible_ui_slash.rs::original_cast_submits_two_named_spells` (second spell: Holy Light on Retail, Redemption on Forever, whose tables have no cast time for Holy Light 82326)
 - `tests/quest_async.rs::original_spell_load_callbacks_distinguish_catalog_membership`
 - `tests/workarounds_professions.rs::profession_recipe_selection_loads_output_name_and_icon`
 
