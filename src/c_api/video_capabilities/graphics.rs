@@ -1,5 +1,7 @@
 //! Graphics settings queries of every client except Wrath, driven by supplied simulator
-//! capability data. `graphics_retail` has the globals that only Retail and PTR read here.
+//! capability data. `graphics_retail` has the globals that only Retail and PTR register. The
+//! `Graphics.lua` of the other clients also calls two of them: `GetGraphicsAPIs` and
+//! `IsGraphicsSettingValueSupported`.
 use std::collections::HashMap;
 
 use crate::lua_api::methods::{borrow_state, create_string};
