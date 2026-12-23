@@ -4,6 +4,27 @@ use super::WowLuaEnv;
 use std::rc::Rc;
 
 #[test]
+fn reload_drops_font_links_of_the_old_environment() {
+    let mut env = WowLuaEnv::new().unwrap();
+    env.set_reload_loader(|_, _| Ok(()));
+    env.exec("UIParent:CreateFontString():SetFontObject(CreateFont('ReloadLinkFont'))")
+        .unwrap();
+    let old = linked_font_strings(&env);
+    assert!(!old.is_empty());
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+
+    let new = linked_font_strings(&env);
+    assert!(old.iter().all(|id| !new.contains(id)), "{old:?} {new:?}");
+}
+
+fn linked_font_strings(env: &WowLuaEnv) -> Vec<u64> {
+    let state = env.state().borrow();
+    state.font_dependents.values().flatten().copied().collect()
+}
+
+#[test]
 fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

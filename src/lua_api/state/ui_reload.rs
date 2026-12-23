@@ -38,6 +38,7 @@ impl SimState {
 
     fn discard_ui_registries(&mut self) {
         self.widgets = crate::widget::WidgetRegistry::new();
+        self.font_dependents.clear();
         self.tooltips.clear();
         self.quest_blobs.clear();
         self.fog_of_war_frames.clear();
