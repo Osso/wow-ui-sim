@@ -2111,7 +2111,7 @@ impl SimState {
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
                 | crate::client_profile::ClientProfile::Ptr
- | ClientProfile::WowForever
+                | crate::client_profile::ClientProfile::WowForever
                 // Wrath `LootFrame.lua:22-41` hides the button of the cleared index.
                 | crate::client_profile::ClientProfile::Wrath
         ) {
