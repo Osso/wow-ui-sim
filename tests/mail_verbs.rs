@@ -66,29 +66,27 @@ fn unpaid_send_mail_reports_failure_without_an_item() {
     assert_eq!(take_mail_events(&env), [expected]);
 }
 
-/// The names of the mail and error events since the last read; `MAIL_FAILED` keeps its item ID.
+/// The mail and error events since the last read, with their arguments.
 fn take_refusal_events(env: &WowLuaEnv) -> Vec<String> {
     event_log::take(env)
         .into_iter()
-        .filter_map(|event| match event.split_once('|') {
-            Some(("UI_ERROR_MESSAGE", _)) => Some("UI_ERROR_MESSAGE".to_owned()),
-            _ => event.starts_with("MAIL_").then_some(event),
-        })
+        .filter(|event| event.starts_with("MAIL_") || event.starts_with("UI_ERROR_MESSAGE|"))
         .collect()
+}
+
+/// The Mists error number is open (clean room request 109), so that client checks the text only.
+fn full_bags_error(env: &WowLuaEnv) -> String {
+    let number = if cfg!(feature = "client-mists") {
+        env.eval("return LE_GAME_ERR_INV_FULL").unwrap()
+    } else {
+        3
+    };
+    format!("UI_ERROR_MESSAGE|{number}|Inventory is full.")
 }
 
 /// Clean-room VERIFIED order for Retail, Forever, PTR and Mists.
 #[test]
 fn full_bags_report_the_refused_mail_item() {
-    let expected: &[&str] = if cfg!(feature = "client-wrath") {
-        &[]
-    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
-        &["MAIL_FAILED|2840"]
-    } else if cfg!(feature = "client-mists") {
-        &["UI_ERROR_MESSAGE", "MAIL_FAILED|2840"]
-    } else {
-        &["MAIL_FAILED|2840", "UI_ERROR_MESSAGE"]
-    };
     for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
         let env = env();
         env.exec(
@@ -105,12 +103,23 @@ fn full_bags_report_the_refused_mail_item() {
         event_log::install(&env);
         env.exec(claim).unwrap();
         assert_eq!(env.state().borrow().player.inbox[0].items.len(), 1);
+        let failed = "MAIL_FAILED|2840".to_owned();
+        let error = full_bags_error(&env);
+        let expected = if cfg!(feature = "client-wrath") {
+            vec![]
+        } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            vec![failed]
+        } else if cfg!(feature = "client-mists") {
+            vec![error, failed]
+        } else {
+            vec![failed, error]
+        };
         assert_eq!(take_refusal_events(&env), expected, "{claim}");
     }
 }
 
 /// The client refuses the claim itself, so there is no `MAIL_FAILED` (clean-room VERIFIED for
-/// Mists, and for `AutoLootMailItem` on Retail).
+/// Mists, and for `AutoLootMailItem` on Retail; INFERRED for the other cases).
 #[test]
 fn unaffordable_cod_claims_report_only_the_error() {
     let expected: &[&str] = if cfg!(any(
@@ -119,8 +128,10 @@ fn unaffordable_cod_claims_report_only_the_error() {
         feature = "client-anniversary"
     )) {
         &[]
+    } else if cfg!(feature = "client-mists") {
+        &["UI_ERROR_MESSAGE|305|You don't have enough money."]
     } else {
-        &["UI_ERROR_MESSAGE"]
+        &["UI_ERROR_MESSAGE|48|You don't have enough money."]
     };
     for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
         let env = env();

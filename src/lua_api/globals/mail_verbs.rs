@@ -284,7 +284,8 @@ fn publish_refusal(state: &mut LuaState, refusal: AttachmentRefusal) -> LuaResul
 }
 
 /// The client refuses this claim itself, so it sends no `MAIL_FAILED`. VERIFIED for Mists, and
-/// for the Retail `AutoLootMailItem`; INFERRED for Forever and PTR. UNKNOWN for the others.
+/// for the Retail `AutoLootMailItem`. INFERRED for the Retail `TakeInboxItem`, Forever and PTR:
+/// there the server can also refuse a COD claim with `MAIL_FAILED`. UNKNOWN for the others.
 fn publish_unaffordable_claim(state: &mut LuaState) -> LuaResult<()> {
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
@@ -295,9 +296,9 @@ fn publish_unaffordable_claim(state: &mut LuaState) -> LuaResult<()> {
     }
 }
 
-/// The server refuses this claim. VERIFIED: Retail, Forever and PTR send `MAIL_FAILED` before
-/// the error, and Mists sends it after the error. INFERRED: the argument is the item ID, and
-/// Era and Anniversary send `MAIL_FAILED`; their error is UNKNOWN. Wrath has no Open All and
+/// The server refuses this claim: VERIFIED for `TakeInboxItem`, INFERRED for `AutoLootMailItem`.
+/// VERIFIED: Retail, Forever and PTR send `MAIL_FAILED` before the error, and Mists sends it
+/// after the error. INFERRED: the argument is the item ID, and Era and Anniversary send `MAIL_FAILED`; their error is UNKNOWN. Wrath has no Open All and
 /// no documented payload, so it sends nothing.
 fn publish_full_bag_refusal(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
     match ACTIVE {
