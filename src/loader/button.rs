@@ -4,7 +4,7 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{escape_lua_string, generate_set_point_code, get_size_values, lua_global_ref};
-use super::stack_taint::with_slot_source;
+use super::stack_taint::{SlotSource, slot_source, with_optional_source, with_slot_source};
 use super::xml_lua_args::XmlLuaArgs;
 
 /// One XML state texture of a button, with the Lua expressions its generated code uses.
@@ -187,21 +187,35 @@ pub fn apply_button_textures_with_ref(
     // The Lua atlas path calls Get*Texture() which needs the child to exist.
     ensure_button_texture_children(env, &texture_slots, button_id);
     let reference = format!("__frame_{button_id}");
-    for ((method, _, texture), (_, _, declared)) in
-        texture_slots.iter().zip(BUTTON_TEXTURE_SLOT_DEFS)
-    {
+    for (source, slots) in group_slots_by_source(env, frame_xml, inherits, &texture_slots)? {
+        with_optional_source(env, &source, || {
+            apply_button_texture_lua(env, &slots, &reference, button_name)
+        })?;
+    }
+    Ok(())
+}
+
+type SlotGroup<'a> = (SlotSource, Vec<(&'static str, &'a crate::xml::TextureXml)>);
+
+/// Join neighbouring slots with one source, so that each group is one chunk.
+fn group_slots_by_source<'a>(
+    env: &LoaderEnv<'_>,
+    frame_xml: &crate::xml::FrameXml,
+    inherits: &str,
+    slots: &'a [(&'static str, &'static str, Option<crate::xml::TextureXml>); 6],
+) -> Result<Vec<SlotGroup<'a>>, LoadError> {
+    let mut groups: Vec<SlotGroup<'a>> = Vec::new();
+    for ((method, _, texture), (_, _, declared)) in slots.iter().zip(BUTTON_TEXTURE_SLOT_DEFS) {
         let Some(texture) = texture else {
             continue;
         };
-        with_slot_source(
-            env,
-            frame_xml,
-            inherits,
-            |frame| declared(frame).is_some(),
-            || apply_button_texture_lua(env, method, texture, &reference, button_name),
-        )?;
+        let source = slot_source(env, frame_xml, inherits, |frame| declared(frame).is_some())?;
+        match groups.last_mut() {
+            Some((last, group)) if *last == source => group.push((*method, texture)),
+            _ => groups.push((source, vec![(*method, texture)])),
+        }
     }
-    Ok(())
+    Ok(groups)
 }
 
 type SlotAccessor = fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>;
@@ -270,14 +284,17 @@ fn resolve_button_texture_slot(
 
 fn apply_button_texture_lua(
     env: &LoaderEnv<'_>,
-    method: &str,
-    texture: &crate::xml::TextureXml,
+    slots: &[(&'static str, &crate::xml::TextureXml)],
     button_ref_name: &str,
     button_name: &str,
 ) -> Result<(), LoadError> {
     let mut args = XmlLuaArgs::default();
-    let slot = ButtonTextureSlot::bind(button_name, button_ref_name, method, texture, &mut args);
-    let lua_code = generate_button_texture_code(&slot, &mut args);
+    let mut lua_code = String::new();
+    for (method, texture) in slots {
+        let slot =
+            ButtonTextureSlot::bind(button_name, button_ref_name, method, texture, &mut args);
+        lua_code.push_str(&generate_button_texture_code(&slot, &mut args));
+    }
     if lua_code.is_empty() {
         return Ok(());
     }
@@ -455,6 +472,18 @@ pub fn apply_button_text_with_ref(
     button_ref_name: &str,
     inherits: &str,
 ) -> Result<(), LoadError> {
+    create_button_text_with_ref(env, frame_xml, button_name, button_ref_name, inherits)?;
+    apply_button_text_key_with_ref(env, frame_xml, button_ref_name, inherits)
+}
+
+/// Create the region of the ButtonText child that the frame or its templates declare.
+pub(crate) fn create_button_text_with_ref(
+    env: &LoaderEnv<'_>,
+    frame_xml: &crate::xml::FrameXml,
+    button_name: &str,
+    button_ref_name: &str,
+    inherits: &str,
+) -> Result<(), LoadError> {
     if let Some(button_text) = resolve_button_text_child(frame_xml, inherits) {
         with_slot_source(
             env,
@@ -464,6 +493,16 @@ pub fn apply_button_text_with_ref(
             || create_button_text(env, button_text, button_name, button_ref_name),
         )?;
     }
+    Ok(())
+}
+
+/// Set the button text from the `text` attribute.
+pub(crate) fn apply_button_text_key_with_ref(
+    env: &LoaderEnv<'_>,
+    frame_xml: &crate::xml::FrameXml,
+    button_ref_name: &str,
+    inherits: &str,
+) -> Result<(), LoadError> {
     if let Some(text_key) = resolve_button_text_key(frame_xml, inherits) {
         env.exec(&generate_set_text_code(button_ref_name, &text_key))
             .ok();

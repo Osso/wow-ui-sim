@@ -46,17 +46,40 @@ pub(crate) fn with_slot_source<T>(
     declares: impl Fn(&crate::xml::FrameXml) -> bool,
     apply: impl FnOnce() -> Result<T, LoadError>,
 ) -> Result<T, LoadError> {
+    let source = slot_source(env, frame, inherits, declares)?;
+    with_optional_source(env, &source, apply)
+}
+
+/// The template source of an XML slot; `None` keeps the running source.
+pub(crate) type SlotSource = Option<Option<String>>;
+
+pub(crate) fn slot_source(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    declares: impl Fn(&crate::xml::FrameXml) -> bool,
+) -> Result<SlotSource, LoadError> {
     if declares(frame) {
-        return apply();
+        return Ok(None);
     }
     let chain = crate::xml::get_template_chain(inherits);
     let Some(entry) = chain.iter().rev().find(|entry| declares(&entry.frame)) else {
-        return apply();
+        return Ok(None);
     };
-    let source = env
-        .with_state(|state| crate::lua_api::globals::create_frame::template_source(state, entry))
-        .map_err(|error| LoadError::Lua(error.to_string()))?;
-    with_loader_source(env, source.as_deref(), apply)
+    env.with_state(|state| crate::lua_api::globals::create_frame::template_source(state, entry))
+        .map(Some)
+        .map_err(|error| LoadError::Lua(error.to_string()))
+}
+
+pub(crate) fn with_optional_source<T>(
+    env: &LoaderEnv<'_>,
+    source: &SlotSource,
+    apply: impl FnOnce() -> T,
+) -> T {
+    match source {
+        Some(source) => with_loader_source(env, source.as_deref(), apply),
+        None => apply(),
+    }
 }
 
 /// [`with_source`] for loader work that borrows the state itself.

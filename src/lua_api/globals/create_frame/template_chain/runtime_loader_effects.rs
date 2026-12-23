@@ -34,6 +34,28 @@ pub(super) fn apply_node_layers(
     .map_err(|error| rilua::runtime_error(error.to_string()))
 }
 
+pub(super) fn create_chain_button_text(
+    loader_env: &LoaderEnv,
+    frame_id: u64,
+    frame_name: &str,
+    name_parent: &str,
+    inherits: &str,
+) -> LuaResult<()> {
+    let name = if crate::loader::helpers::private_xml_children() {
+        name_parent
+    } else {
+        frame_name
+    };
+    crate::loader::button::create_button_text_with_ref(
+        loader_env,
+        &crate::xml::FrameXml::default(),
+        name,
+        &format!("__frame_{frame_id}"),
+        inherits,
+    )
+    .map_err(|error| rilua::runtime_error(error.to_string()))
+}
+
 pub(super) fn apply_loader_frame_extras(
     loader_env: &LoaderEnv,
     frame: &crate::xml::FrameXml,
@@ -59,14 +81,19 @@ fn apply_loader_frame_button_parts(
     inherits: &str,
     frame_id: u64,
 ) -> LuaResult<()> {
-    use crate::loader::button::{apply_button_fonts_with_ref, apply_button_text_with_ref};
+    use crate::loader::button::{
+        apply_button_fonts_with_ref, apply_button_text_key_with_ref, create_button_text_with_ref,
+    };
     use crate::loader::editbox_font::apply_editbox_font_with_ref;
     let reference = &format!("__frame_{frame_id}");
     crate::loader::button::apply_button_textures_with_ref(
         loader_env, frame, frame_name, frame_id, inherits,
     )
     .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    apply_button_text_with_ref(loader_env, frame, frame_name, reference, inherits)
+    // A chain made its ButtonText with its entries; only an own child is new.
+    create_button_text_with_ref(loader_env, frame, frame_name, reference, "")
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    apply_button_text_key_with_ref(loader_env, frame, reference, inherits)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
     apply_button_fonts_with_ref(loader_env, frame, frame_name, reference, inherits)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;

@@ -158,9 +158,8 @@ fn apply_runtime_template_chain_impl(
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
-    // Button texture slots, ButtonText, animations and bar textures follow the
-    // whole frame load; the key repair needs the regions of every chain entry.
-    ensure_chain_button_texture_slots(state, frame_id, &chain)?;
+    // Button textures, animations and bar textures follow all entries, and
+    // the key repair needs the regions of every entry.
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     apply_options_hidden(state, frame_id, overrides)?;
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
@@ -214,6 +213,11 @@ fn apply_template_nodes(
     let anchor_node = chain
         .iter()
         .rposition(|entry| entry.frame.anchors().is_some());
+    // One ButtonText region, made with the first entry that declares one, so
+    // that the regions of later entries can anchor to it.
+    let text_entry = chain
+        .iter()
+        .position(|entry| entry.frame.button_text().is_some());
     for (index, entry) in chain.iter().enumerate() {
         runtime::apply_template_node_layout(
             state,
@@ -223,6 +227,9 @@ fn apply_template_nodes(
             frame_name,
             anchor_node == Some(index),
         )?;
+        // Taken before the regions: a slot draws below the regions of its own
+        // entry and above those of earlier entries.
+        let slot_order = crate::widget::next_region_order();
         let source = template_source(state, entry)?;
         with_source(state, source.as_deref(), |state| {
             let layer_source = Some(source.as_deref());
@@ -233,8 +240,12 @@ fn apply_template_nodes(
                 frame_name,
                 &entry.frame,
                 layer_source,
-            )
+            )?;
+            runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame, slot_order)
         })?;
+        if text_entry == Some(index) {
+            runtime::create_chain_button_text(state, frame_id, frame_name, chain)?;
+        }
     }
     Ok(())
 }
@@ -361,19 +372,6 @@ fn apply_chain_entries(
     for entry in chain {
         with_template_source(state, entry, |state| {
             apply_template_entry_scripts(state, state_rc, frame_id, entry)
-        })?;
-    }
-    Ok(())
-}
-
-fn ensure_chain_button_texture_slots(
-    state: &mut LuaState,
-    frame_id: u64,
-    chain: &[Arc<crate::xml::TemplateEntry>],
-) -> LuaResult<()> {
-    for entry in chain {
-        with_template_source(state, entry, |state| {
-            runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)
         })?;
     }
     Ok(())

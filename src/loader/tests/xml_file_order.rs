@@ -222,6 +222,57 @@ fn button_texture_slot_follows_the_child_on_load() {
     );
 }
 
+/// Creation place of a named region field, as the draw sort reads it.
+fn region_order(t: &TestCtx, expr: &str) -> u64 {
+    let region: Val = t.env.eval(&format!("return {expr}")).unwrap();
+    let id = crate::lua_api::methods::extract_frame_id(t.env.rilua_mut().state_mut(), region)
+        .expect("region id");
+    let state = t.env.state().borrow();
+    state.widgets.get(id).expect("region").region_order
+}
+
+const SLOT_ORDER_XML: &str = r#"
+    <Ui xmlns="http://www.blizzard.com/wow/ui/">
+        <Button name="OrderSlotBaseTemplate" virtual="true">
+            <Layers>
+                <Layer><Texture parentKey="SameNode"/></Layer>
+            </Layers>
+            <NormalTexture file="Interface\Buttons\UI-Panel-Button-Up"/>
+            <ButtonText parentKey="Text"/>
+        </Button>
+        <Button name="OrderSlotDerivedTemplate" inherits="OrderSlotBaseTemplate" virtual="true">
+            <Layers>
+                <Layer>
+                    <Texture parentKey="Derived">
+                        <Anchors>
+                            <Anchor point="LEFT" relativeKey="$parent.Text"/>
+                        </Anchors>
+                    </Texture>
+                </Layer>
+            </Layers>
+        </Button>
+    </Ui>
+"#;
+
+#[test]
+fn base_slot_and_button_text_load_before_the_derived_regions() {
+    let t = load_test_xml("file-order-slot-order", SLOT_ORDER_XML);
+    t.env
+        .exec(r#"CreateFrame("Button", "OrderSlotDraw", UIParent, "OrderSlotDerivedTemplate")"#)
+        .unwrap();
+
+    let slot = region_order(&t, "OrderSlotDraw:GetNormalTexture()");
+    assert!(
+        slot < region_order(&t, "OrderSlotDraw.SameNode"),
+        "region above its slot"
+    );
+    assert!(
+        slot < region_order(&t, "OrderSlotDraw.Derived"),
+        "base slot below derived art"
+    );
+    assert_eq!(deferred(&t, "$parent.Text"), 0);
+}
+
 #[test]
 fn tagged_mixin_field_does_not_taint_the_rest_of_a_secure_load() {
     let t = load_test_xml(
