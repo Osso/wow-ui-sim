@@ -295,16 +295,14 @@ fn tooltip_text_segment_renders(
 
 /// Emit quads for a GameTooltip frame: background, border, and text lines.
 pub fn build_tooltip_quads(
-    tooltip: TooltipRender<'_>,
+    mut tooltip: TooltipRender<'_>,
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
 ) {
     let data = tooltip.tooltip_data.and_then(|map| map.get(&tooltip.id));
     let Some(data) = data else { return };
 
-    if tooltip.draw_background {
-        emit_tooltip_background(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
-    } else {
-        emit_tooltip_center_fill(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
+    if !tooltip.has_backdrop {
+        emit_default_background(&mut tooltip);
     }
 
     let Some((font_sys, glyph_atlas)) = text_ctx else {
@@ -316,6 +314,14 @@ pub fn build_tooltip_quads(
         glyph_atlas,
     };
     emit_tooltip_lines(&mut text_renderer, data, tooltip.bounds, tooltip.eff_scale);
+}
+
+fn emit_default_background(tooltip: &mut TooltipRender<'_>) {
+    if tooltip.draw_background {
+        emit_tooltip_background(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
+    } else {
+        emit_tooltip_center_fill(tooltip.batch, tooltip.bounds, tooltip.eff_alpha);
+    }
 }
 
 /// Render tooltip background: nine-slice border with black fill, or solid fallback.
@@ -438,6 +444,8 @@ pub struct TooltipRender<'a> {
     pub eff_alpha: f32,
     pub eff_scale: f32,
     pub draw_background: bool,
+    /// The native backdrop is the background; the tooltip adds none.
+    pub has_backdrop: bool,
 }
 
 struct TooltipTextRenderer<'a> {

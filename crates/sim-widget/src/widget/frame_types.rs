@@ -423,9 +423,9 @@ pub struct Backdrop {
     pub bg_file: Option<String>,
     /// Edge/border texture file path (WoW path format).
     pub edge_file: Option<String>,
-    /// Background color. `None` until a script or XML sets it; nothing is filled.
+    /// Background color. `None` until a script or XML sets it; no tint.
     pub bg_color: Option<Color>,
-    /// Border color. `None` until a script or XML sets it; no border is drawn.
+    /// Border color. `None` until a script or XML sets it; no tint.
     pub border_color: Option<Color>,
     /// Edge size (border thickness).
     pub edge_size: f32,

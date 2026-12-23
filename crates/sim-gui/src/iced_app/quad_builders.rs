@@ -15,6 +15,9 @@ use super::masking::{apply_mask_texture, apply_mask_to_deformed_texture};
 use super::message_frame_render::{MessageFrameTextRenderer, emit_message_frame_text};
 use super::statusbar::StatusBarFill;
 use super::tooltip::TooltipRenderData;
+#[path = "quad_builders_backdrop.rs"]
+mod backdrop;
+
 #[path = "quad_builders_clipping.rs"]
 mod clipping;
 
@@ -34,7 +37,7 @@ pub(super) use clipping::{
 };
 pub(super) use textures::{build_minimap_quads, build_texture_quads};
 
-/// Build quads for a Frame widget (backdrop).
+/// Build quads for a Frame widget.
 pub fn build_frame_quads(
     batch: &mut QuadBatch,
     bounds: Rectangle,
@@ -42,22 +45,6 @@ pub fn build_frame_quads(
     alpha: f32,
 ) {
     emit_fog_of_war_quads(batch, bounds, f, alpha);
-
-    if f.backdrop.enabled {
-        if let Some(bg) = &f.backdrop.bg_color {
-            batch.push_solid(bounds, [bg.r, bg.g, bg.b, bg.a * alpha]);
-        }
-
-        if f.backdrop.edge_size > 0.0
-            && let Some(bc) = &f.backdrop.border_color
-        {
-            batch.push_border(
-                bounds,
-                f.backdrop.edge_size.max(1.0),
-                [bc.r, bc.g, bc.b, bc.a * alpha],
-            );
-        }
-    }
 
     // Nine-slice frames render their pieces through the child Texture pass
     // (see `quad_builders_textures.rs` → `emit_nine_slice_atlas`), so the
@@ -458,6 +445,11 @@ pub fn emit_frame_quads(
     frame: FrameQuadEmit<'_>,
 ) {
     let vert_before = batch.vertices.len();
+    // A native backdrop is below everything else the frame draws, for every
+    // widget type that has one.
+    if frame.widget.backdrop.enabled {
+        backdrop::emit_backdrop_quads(batch, frame.bounds, frame.widget, frame.eff_alpha);
+    }
     dispatch_widget_quads(batch, text_ctx, &frame);
 
     if let Some(clip_bounds) = frame.clip_bounds
@@ -528,6 +520,7 @@ fn emit_tooltip_quads(
             eff_alpha: frame.eff_alpha,
             eff_scale: frame.widget.effective_scale,
             draw_background: !frame.widget.children_keys.contains_key("NineSlice"),
+            has_backdrop: frame.widget.backdrop.enabled,
         },
         text_ctx,
     );
