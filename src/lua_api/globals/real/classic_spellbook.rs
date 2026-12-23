@@ -65,6 +65,19 @@ pub(crate) fn spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     book(&sim).get(index).map(|entry| entry.spell)
 }
 
+/// The known spell of `name` or `name(rank)`, in any case. A name without a rank
+/// gives the highest known rank (INFERRED), the last one in the book.
+pub(crate) fn known_spell_for_text(state: &LuaState, text: &str) -> Option<u32> {
+    let sim = borrow_state(state).ok()?;
+    let text = text.to_lowercase();
+    let is_named = |entry: &BookSpell| {
+        let name = entry.name.to_lowercase();
+        text == name || text == format!("{name}({})", entry.rank.to_lowercase())
+    };
+    let found = book(&sim).into_iter().rfind(is_named);
+    found.map(|entry| entry.spell)
+}
+
 /// `name, texture, offset, numSpells, isGuild, offSpecID, shouldHide, specID`.
 pub(crate) fn get_spell_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Num(tab) if tab == 1.0) {

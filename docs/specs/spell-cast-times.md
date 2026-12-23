@@ -13,6 +13,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
 - [x] Classic spell tooltips show the time. An instant spell gets no row: the rule that
   selects `SPELL_CAST_TIME_INSTANT` or `SPELL_CAST_TIME_INSTANT_NO_MANA` is UNKNOWN.
+- [x] `CastSpellByName` with a name and no rank casts the highest known rank
+  (INFERRED); `Name(Rank 2)` casts that rank. Mists has no ranks.
 - [x] A name that no catalogue has starts a cast of 1.5 seconds (simulator default).
 
 ## Sources

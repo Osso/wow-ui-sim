@@ -206,6 +206,10 @@ pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u
     if let Some(spell_id) = super::real::wrath_spell_slots::spell_id_for_text(state, name) {
         return Some(spell_id);
     }
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    if let Some(spell_id) = super::real::classic_spellbook::known_spell_for_text(state, name) {
+        return Some(spell_id);
+    }
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
