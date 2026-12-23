@@ -8,16 +8,16 @@ use crate::value::{EditModeValue, setting_record};
 #[cfg(test)]
 mod tests;
 
-/// Client differences in the files. Everything else depends on the version in the file.
-struct FileFormat {
-    /// A file with a higher version is skipped.
-    newest_version: i64,
-    /// `version s0..s4 [g0..g4] [layout]...`, otherwise exactly five slots.
-    versioned_character_file: bool,
-    /// A slot from 2 on did not count the third preset before version 3.
-    third_preset_since_version_3: bool,
-    max_name_length: usize,
-    repeated_setting: RepeatedSetting,
+/// The byte length of a layout name is 1 to this (VERIFIED items 67c, 68).
+const MAX_NAME_LENGTH: usize = 49;
+
+/// The newest file version of a client. The rest depends on the version in the file.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FileFormat {
+    /// One bank of slots after two presets.
+    Version2,
+    /// Adds the third preset, the interface style of a layout and a second bank.
+    Version5,
 }
 
 /// Setting byte 34 after the offset.
@@ -33,33 +33,30 @@ enum RepeatedSetting {
 }
 
 impl EditModeProfile {
+    /// VERIFIED (items 67, 68). INFERRED: Era and Anniversary follow Mists.
     const fn file_format(self) -> FileFormat {
         match self {
-            // VERIFIED (item 67b, c). INFERRED: the Forever account file equals
-            // the PTR one.
-            Self::Ptr | Self::WowForever => FileFormat {
-                newest_version: 5,
-                versioned_character_file: true,
-                third_preset_since_version_3: true,
-                max_name_length: 49,
-                repeated_setting: RepeatedSetting::Powers90,
-            },
-            // VERIFIED (item 68a, b; lane 100 Q2 for the repeated setting).
-            Self::Retail => FileFormat {
-                newest_version: 2,
-                versioned_character_file: true,
-                third_preset_since_version_3: false,
-                max_name_length: 49,
-                repeated_setting: RepeatedSetting::Radix93,
-            },
-            // UNKNOWN: no evidence for the Classic files yet.
-            Self::Classic => FileFormat {
-                newest_version: 2,
-                versioned_character_file: false,
-                third_preset_since_version_3: false,
-                max_name_length: 50,
-                repeated_setting: RepeatedSetting::Radix93,
-            },
+            Self::Ptr | Self::WowForever => FileFormat::Version5,
+            Self::Retail | Self::Classic => FileFormat::Version2,
+        }
+    }
+}
+
+impl FileFormat {
+    /// A file with a higher version is skipped.
+    const fn newest_version(self) -> i64 {
+        match self {
+            Self::Version2 => 2,
+            Self::Version5 => 5,
+        }
+    }
+
+    const fn repeated_setting(self) -> RepeatedSetting {
+        match self {
+            // UNKNOWN (item 69): lane 100 Q2 names radix 93 for Retail.
+            Self::Version2 => RepeatedSetting::Radix93,
+            // VERIFIED on PTR (item 67c).
+            Self::Version5 => RepeatedSetting::Powers90,
         }
     }
 }
@@ -117,7 +114,7 @@ pub(crate) fn decode_account_file(text: Option<&str>, profile: EditModeProfile) 
     if reader.is_at_end() {
         return ParsedAccount::default();
     }
-    let version = match reader.read_version(&format) {
+    let version = match reader.read_version(format) {
         Ok(version) => version,
         Err(problem) => return ParsedAccount::skipped(problem),
     };
@@ -132,7 +129,7 @@ pub(crate) fn decode_account_file(text: Option<&str>, profile: EditModeProfile) 
             problem: Some("account settings are missing or damaged".to_owned()),
         };
     }
-    let (layouts, problem) = read_layouts(&mut reader, version, &format, ACCOUNT_LAYOUT_TYPE);
+    let (layouts, problem) = read_layouts(&mut reader, version, format, ACCOUNT_LAYOUT_TYPE);
     ParsedAccount {
         settings,
         layouts,
@@ -151,7 +148,8 @@ fn read_account_settings(reader: &mut FileReader<'_>, count: usize) -> (Vec<Edit
     (settings, true)
 }
 
-/// Slots are 0-based layout indices, -1 when unset (VERIFIED items 55, 67b).
+/// `version` and the slots, which are 0-based layout indices or -1 when unset (VERIFIED
+/// items 55, 67b, 68).
 pub(crate) fn decode_character_file(
     text: Option<&str>,
     profile: EditModeProfile,
@@ -161,30 +159,23 @@ pub(crate) fn decode_character_file(
     if reader.is_at_end() {
         return ParsedCharacter::default();
     }
-    if format.versioned_character_file {
-        return match reader.read_version(&format) {
-            Ok(version) => read_versioned_character(&mut reader, version, &format),
-            Err(problem) => ParsedCharacter::skipped(problem),
-        };
-    }
-    let (slots, complete) = read_slots(&mut reader);
-    ParsedCharacter {
-        slots,
-        problem: slot_problem(complete && reader.is_at_end()),
-        ..ParsedCharacter::default()
+    match reader.read_version(format) {
+        Ok(version) => read_character(&mut reader, version, format),
+        Err(problem) => ParsedCharacter::skipped(problem),
     }
 }
 
-/// VERIFIED (item 67b): version 5 added the slots of the gamepad interface.
-fn read_versioned_character(
+/// `s0..s4 [g0..g4] [layout]...`. VERIFIED (item 67b): version 5 added the slots of the
+/// gamepad interface, and before version 3 a slot from 2 on did not count the third preset.
+fn read_character(
     reader: &mut FileReader<'_>,
     version: i64,
-    format: &FileFormat,
+    format: FileFormat,
 ) -> ParsedCharacter {
     let mut parsed = ParsedCharacter::default();
     let mut complete;
     (parsed.slots, complete) = read_slots(reader);
-    if format.third_preset_since_version_3 && version < 3 {
+    if format == FileFormat::Version5 && version < 3 {
         for slot in parsed.slots.iter_mut().filter(|slot| **slot >= 2) {
             *slot = slot.saturating_add(1);
         }
@@ -217,16 +208,16 @@ fn read_slots(reader: &mut FileReader<'_>) -> ([i32; 5], bool) {
 }
 
 fn slot_problem(complete: bool) -> Option<String> {
-    (!complete).then(|| "layout slots are missing, damaged or in an unknown format".to_owned())
+    (!complete).then(|| "layout slots are missing or damaged".to_owned())
 }
 
-/// Read to the end of the content. The layouts before the damage stay (VERIFIED on
-/// Retail, item 68e). Retail then reads on without a new start point, which gives
-/// wrong layouts; here the reader stops.
+/// Read to the end of the content. The layouts before the damage stay (VERIFIED item
+/// 68e). The client then reads on without a new start point, which gives wrong
+/// layouts; here the reader stops.
 fn read_layouts(
     reader: &mut FileReader<'_>,
     version: i64,
-    format: &FileFormat,
+    format: FileFormat,
     layout_type: f64,
 ) -> (Vec<LayoutRow>, Option<String>) {
     let mut layouts = Vec::new();
@@ -246,11 +237,11 @@ fn read_layouts(
 fn read_layout(
     reader: &mut FileReader<'_>,
     version: i64,
-    format: &FileFormat,
+    format: FileFormat,
     layout_type: f64,
 ) -> Option<LayoutRow> {
     let length = reader.read_count()?;
-    if !(1..=format.max_name_length).contains(&length) {
+    if !(1..=MAX_NAME_LENGTH).contains(&length) {
         return None;
     }
     let name = reader.read_name(length)?.to_owned();
@@ -259,7 +250,7 @@ fn read_layout(
     let mut systems = (0..count)
         .map(|_| read_system(reader, version, format))
         .collect::<Option<Vec<_>>>()?;
-    // VERIFIED on Retail (item 68e): only the system without a valid id is dropped.
+    // VERIFIED (item 68e): only the system without a valid id is dropped.
     systems.retain(|system| system.field("system") != Some(&EditModeValue::Nil));
     reader.damaged |= systems.len() < count;
     let spec_byte = style.number().unwrap_or(0.0);
@@ -283,11 +274,11 @@ fn read_interface_style(reader: &mut FileReader<'_>, version: i64) -> Option<Edi
 }
 
 /// `system systemIndex isInDefaultPosition anchor (-1 | anchor) settings`.
-/// A token that is not a number reads 0 (VERIFIED on Retail, item 68e).
+/// A token that is not a number reads 0 (VERIFIED item 68e).
 fn read_system(
     reader: &mut FileReader<'_>,
     version: i64,
-    format: &FileFormat,
+    format: FileFormat,
 ) -> Option<EditModeValue> {
     let system = reader.read_int_or_zero()?;
     let index = system_index(reader.read_int_or_zero()?);
@@ -295,7 +286,7 @@ fn read_system(
     let point = reader.read_int_or_zero()?;
     let anchor = read_anchor(reader, point, version)?;
     let second_anchor = read_second_anchor(reader, version)?;
-    let mut settings = decode_settings(reader.read_token()?, format.repeated_setting);
+    let mut settings = decode_settings(reader.read_token()?, format.repeated_setting());
     if version == 0 && system == 13 {
         update_oldest_micro_menu(&mut settings);
     }
@@ -330,7 +321,7 @@ fn system_index(index: i64) -> EditModeValue {
     }
 }
 
-/// -1 is no second anchor. VERIFIED on Retail: every version has this token.
+/// -1 is no second anchor. VERIFIED (item 68): every version has this token.
 fn read_second_anchor(reader: &mut FileReader<'_>, version: i64) -> Option<EditModeValue> {
     match reader.read_int_or_zero()? {
         -1 => Some(EditModeValue::Nil),
@@ -342,7 +333,7 @@ fn read_second_anchor(reader: &mut FileReader<'_>, version: i64) -> Option<EditM
 fn read_anchor(reader: &mut FileReader<'_>, point: i64, version: i64) -> Option<EditModeValue> {
     let relative_point = reader.read_int_or_zero()?;
     let relative_to = match reader.read_token()? {
-        // VERIFIED (items 67c, 68b): the frame has a new name since version 2.
+        // VERIFIED (items 67c, 68): the frame has a new name since version 2.
         "MainMenuBar" if version < 2 => "MainActionBar",
         name => name,
     };
@@ -408,7 +399,7 @@ fn setting_pair(pair: &[u8]) -> Option<(u8, f64)> {
     in_range.then(|| (pair[0].wrapping_sub(35), f64::from(pair[1] - 35)))
 }
 
-/// VERIFIED (items 67c, 68b): version 0 stored setting 2 of system 13 without an offset of 6.
+/// VERIFIED (items 67c, 68): version 0 stored setting 2 of system 13 without an offset of 6.
 fn update_oldest_micro_menu(settings: &mut [(u8, f64)]) {
     for (_, value) in settings.iter_mut().filter(|(setting, _)| *setting == 2) {
         *value += 6.0;
@@ -480,9 +471,9 @@ impl<'a> FileReader<'a> {
     }
 
     /// The version, or why the file is skipped. VERIFIED: no lower limit.
-    fn read_version(&mut self, format: &FileFormat) -> Result<i64, String> {
+    fn read_version(&mut self, format: FileFormat) -> Result<i64, String> {
         match self.read_int() {
-            Some(version) if version <= format.newest_version => Ok(version),
+            Some(version) if version <= format.newest_version() => Ok(version),
             Some(version) => Err(format!("format version {version} is not supported")),
             None => Err("no format version".to_owned()),
         }

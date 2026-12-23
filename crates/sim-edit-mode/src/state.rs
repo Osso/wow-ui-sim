@@ -144,7 +144,7 @@ impl EditModeCacheState {
         ));
         self.character_slots = character.slots;
         self.gamepad_slots = character.gamepad_slots;
-        self.reset_retail_file_slots();
+        self.reset_file_slots_without_layout();
         self.preset_count = input.preset_count;
         ImportProblems {
             account: account.problem,
@@ -367,15 +367,17 @@ impl EditModeCacheState {
         }
     }
 
-    /// VERIFIED (Q3, 70688): two presets precede the saved layouts.
-    fn reset_retail_file_slots(&mut self) {
-        if self.profile != EditModeProfile::Retail || !self.all_layouts_known {
+    /// VERIFIED (item 68): Retail stores 0 and Mists 1, which is the default of the client.
+    /// The clients with three presets keep the slot.
+    fn reset_file_slots_without_layout(&mut self) {
+        let rules = self.profile.selection_rules();
+        if rules.per_interface_style || !self.all_layouts_known {
             return;
         }
         let end = 2 + self.layouts.len() as i32;
         for slot in &mut self.character_slots {
             if *slot >= end {
-                *slot = 0;
+                *slot = rules.default_slot;
             }
         }
     }

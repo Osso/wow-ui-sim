@@ -390,10 +390,8 @@ mod tests {
         // 0-based slot of the first saved layout after the presets (item 55).
         let slots: &[u8] = if cfg!(any(feature = "client-wowforever", feature = "client-ptr")) {
             b"5 3 3 3 3 3 -1 -1 -1 -1 -1\0"
-        } else if cfg!(feature = "client-retail") {
-            b"2 2 2 2 2 2\0"
         } else {
-            b"2 2 2 2 2\0"
+            b"2 2 2 2 2 2\0"
         };
         std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
         std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();

@@ -71,9 +71,9 @@ stores only the slots. The rules are in the
 
 ### Character file version — 2026-12-23
 
-VERIFIED (item 68a): the Retail character file is `version s0..s4 [layout]...`. The model read the
-version as the slot of the first specialization, so every imported selection moved by one
-specialization. PTR and Forever files are versioned too (item 67b). The
+VERIFIED (items 67b, 68): the character file starts with a version number on Retail, Mists, PTR and
+Forever. The model read it as the slot of the first specialization, so every imported selection moved
+by one specialization. The
 [cache spec](../../specs/edit-mode-cache-retire-workarounds-100.md#file-formats) has the formats.
 
 ### Active selection correction — 2026-10-12

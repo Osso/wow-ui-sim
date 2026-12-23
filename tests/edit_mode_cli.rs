@@ -32,8 +32,11 @@ fn no_saved_vars_still_loads_edit_mode_cache() {
     let cache = "2 0 6 Hidden 1 15 0 0 4 4 UIParent 0.0 0.0 -1 #\0";
     std::fs::write(account_path.join("edit-mode-cache-account.txt"), cache)
         .expect("write account edit mode cache");
-    std::fs::write(character_path.join("edit-mode-cache-character.txt"), "1\0")
-        .expect("write character edit mode cache");
+    std::fs::write(
+        character_path.join("edit-mode-cache-character.txt"),
+        "2 1 1 1 1 1\0",
+    )
+    .expect("write character edit mode cache");
     let output = run_with_cache(&temp, &wtf_path);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(

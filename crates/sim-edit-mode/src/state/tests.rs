@@ -330,7 +330,7 @@ fn character_file_slots_are_zero_based() {
         ] {
             let mut cache = EditModeCacheState::new(profile);
             load(&mut cache, two_layouts, &slot.to_string());
-            // VERIFIED (Q3): the Retail import stores 0 for a slot without a row.
+            // VERIFIED (item 68): Retail and Mists store their default for a slot without a row.
             assert_eq!(active(&cache, 0), index, "{profile:?} {slot}");
             assert_eq!(active(&cache, 1), unset, "{profile:?} missing slot");
         }
@@ -607,10 +607,8 @@ fn load(cache: &mut EditModeCacheState, account: &str, slots: &str) -> ImportPro
     let slots = slots.join(" ");
     let character = if STYLED.contains(&cache.profile) {
         format!("5 {slots} -1 -1 -1 -1 -1\0")
-    } else if cache.profile == EditModeProfile::Retail {
-        format!("2 {slots}\0")
     } else {
-        format!("{slots}\0")
+        format!("2 {slots}\0")
     };
     load_files(cache, account, &character)
 }
@@ -649,15 +647,16 @@ fn load_replaces_rows_and_merges_cached_settings_over_defaults() {
     }
 }
 
+/// Item 68.
 #[test]
-fn only_retail_load_resets_character_slots_without_a_file_row() {
+fn clients_with_two_presets_reset_file_slots_without_a_layout() {
     for profile in PROFILES {
         let mut cache = EditModeCacheState::new(profile);
         load(&mut cache, "2 0 1 A 0", "1 2 3 -1 7");
-        let expected = if profile == EditModeProfile::Retail {
-            [1, 2, 0, -1, 0]
-        } else {
-            [1, 2, 3, -1, 7]
+        let expected = match profile {
+            EditModeProfile::Retail => [1, 2, 0, -1, 0],
+            EditModeProfile::Classic => [1, 2, 1, -1, 1],
+            _ => [1, 2, 3, -1, 7],
         };
         assert_eq!(cache.character_slots, expected, "{profile:?}");
     }

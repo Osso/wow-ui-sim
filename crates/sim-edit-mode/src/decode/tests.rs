@@ -55,7 +55,7 @@ fn anchor(point: &str, relative_point: &str, to: &str, x: f64, y: f64) -> EditMo
 }
 
 fn settings_of(encoded: &str, profile: EditModeProfile) -> Vec<(u8, f64)> {
-    decode_settings(encoded, profile.file_format().repeated_setting)
+    decode_settings(encoded, profile.file_format().repeated_setting())
 }
 
 #[test]
@@ -72,15 +72,13 @@ fn a_layout_name_has_a_byte_length_and_can_contain_spaces() {
 #[test]
 fn a_layout_name_length_outside_the_limits_is_damage() {
     for profile in PROFILES {
-        let longest = profile.file_format().max_name_length;
-        for (length, valid) in [(0, false), (longest, true), (longest + 1, false)] {
+        for (length, valid) in [(0, false), (49, true), (50, false)] {
             let text = format!("2 0 {length} {} 0", "n".repeat(length));
             let parsed = decode_account_file(Some(&text), profile);
             assert_eq!(parsed.problem.is_none(), valid, "{profile:?} {length}");
             assert_eq!(parsed.layouts.len(), usize::from(valid));
         }
     }
-    assert_eq!(EditModeProfile::Retail.file_format().max_name_length, 49);
 }
 
 /// Item 68e.
@@ -258,44 +256,43 @@ fn damaged_settings_keep_the_values_before_the_damage() {
     }
 }
 
+/// Items 68a and c.
 #[test]
-fn five_slot_files_stop_at_nul_and_leave_missing_slots_unset() {
-    for (text, expected, complete) in [
-        (None, [-1; 5], true),
-        (Some(""), [-1; 5], true),
-        (Some("1 2 3 4 -1\0 5"), [1, 2, 3, 4, -1], true),
-        (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1], false),
-        (Some("1 2 x 4 5"), [1, 2, 0, 4, 5], false),
-        (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1], false),
-        (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5], false),
-    ] {
-        let parsed = decode_character_file(text, EditModeProfile::Classic);
-        assert_eq!(parsed.slots, expected, "{text:?}");
-        assert_eq!(parsed.gamepad_slots, [-1; 5], "{text:?}");
-        assert_eq!(parsed.problem.is_none(), complete, "{text:?}");
+fn version_two_character_files_have_one_bank_and_character_layouts() {
+    for profile in VERSION_TWO {
+        for version in [-1, 0, 1, 2] {
+            let text = format!("{version} 0 1 2 3 -1 4 Hero 0\0");
+            let parsed = decode_character_file(Some(&text), profile);
+            assert_eq!(parsed.problem, None, "{version}");
+            assert_eq!(parsed.slots, [0, 1, 2, 3, -1], "{version}");
+            assert_eq!(parsed.gamepad_slots, [-1; 5], "{version}");
+            assert_eq!(layout_names(&parsed.layouts), ["Hero"], "{version}");
+            let kind = parsed.layouts[0].value.layout_type();
+            assert_eq!(kind, Some(CHARACTER_LAYOUT_TYPE));
+        }
+        let newer = decode_character_file(Some("3 1 1 1 1 1 4 Hero 0"), profile);
+        assert_eq!(newer.slots, [-1; 5]);
+        assert!(newer.layouts.is_empty() && newer.problem.is_some());
     }
 }
 
-/// Item 68a.
 #[test]
-fn retail_character_files_have_a_version_and_one_bank() {
-    let profile = EditModeProfile::Retail;
-    for version in [-1, 0, 1, 2] {
-        let text = format!("{version} 0 1 2 3 -1 4 Hero 0\0");
-        let parsed = decode_character_file(Some(&text), profile);
-        assert_eq!(parsed.problem, None, "{version}");
-        assert_eq!(parsed.slots, [0, 1, 2, 3, -1], "{version}");
-        assert_eq!(parsed.gamepad_slots, [-1; 5], "{version}");
-        assert_eq!(layout_names(&parsed.layouts), ["Hero"], "{version}");
-        let kind = parsed.layouts[0].value.layout_type();
-        assert_eq!(kind, Some(CHARACTER_LAYOUT_TYPE));
+fn slots_stop_at_nul_and_stay_unset_when_missing() {
+    for profile in PROFILES {
+        for (text, expected, complete) in [
+            (None, [-1; 5], true),
+            (Some(""), [-1; 5], true),
+            (Some("2 1 0 1 0 -1\0 5"), [1, 0, 1, 0, -1], true),
+            (Some("2 1 x 1.5 -1"), [1, 0, 0, -1, -1], false),
+            (Some("2 1 0 x 0 1"), [1, 0, 0, 0, 1], false),
+            (Some("2 1 0\0 1 1 1"), [1, 0, -1, -1, -1], false),
+        ] {
+            let parsed = decode_character_file(text, profile);
+            assert_eq!(parsed.slots, expected, "{profile:?} {text:?}");
+            assert_eq!(parsed.gamepad_slots, [-1; 5], "{profile:?} {text:?}");
+            assert_eq!(parsed.problem.is_none(), complete, "{profile:?} {text:?}");
+        }
     }
-    let newer = decode_character_file(Some("3 1 1 1 1 1 4 Hero 0"), profile);
-    assert_eq!(newer.slots, [-1; 5]);
-    assert!(newer.layouts.is_empty() && newer.problem.is_some());
-    let short = decode_character_file(Some("2 2 2 2 0"), profile);
-    assert_eq!(short.slots, [2, 2, 2, 0, -1]);
-    assert!(short.problem.is_some());
 }
 
 #[test]

@@ -60,7 +60,7 @@ impl EditModeCacheState {
             self.character_slots = character.slots;
             self.gamepad_slots = character.gamepad_slots;
         }
-        self.reset_retail_file_slots();
+        self.reset_file_slots_without_layout();
     }
 
     fn rows_of_kind(&self, character: bool) -> Vec<LayoutRow> {

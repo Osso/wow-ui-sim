@@ -59,10 +59,8 @@ fn character_file(slots: &str) -> String {
     let slots = slots.join(" ");
     if has_version_five_files() {
         format!("5 {slots} -1 -1 -1 -1 -1\0")
-    } else if ACTIVE == ClientProfile::Retail {
-        format!("2 {slots}\0")
     } else {
-        format!("{slots}\0")
+        format!("2 {slots}\0")
     }
 }
 
@@ -196,9 +194,8 @@ fn cache_num(cache: &CacheMap, key: &str) -> i32 {
 }
 
 fn assert_account_cache_defaults(c: &CacheMap) {
-    // File slot 3 is the second saved layout after two presets, so the Retail
-    // import resets it and Mists reads the default (item 66c). It is the first
-    // saved layout after three presets.
+    // File slot 3 is the second saved layout after two presets, so the import resets
+    // it to the default (item 68). It is the first saved layout after three presets.
     let active = match ACTIVE {
         ClientProfile::Ptr | ClientProfile::WowForever => 4,
         _ => unset_layout(),
@@ -435,7 +432,7 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
         .expect("read decoded edit mode settings");
     assert_eq!(settings_count, 1);
     assert_eq!(setting, 5);
-    // VERIFIED: 10 * 93 + 1 on Retail (lane 100 Q2), 10 + 1 * 90 on PTR (item 67c).
+    // 10 + 1 * 90 VERIFIED on PTR (item 67c). UNKNOWN (item 69): 10 * 93 + 1 on Retail.
     let expected = if has_version_five_files() { 100 } else { 931 };
     assert_eq!(value, expected);
 }
@@ -1205,7 +1202,7 @@ fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
 
 #[test]
 fn edit_mode_cache_reads_names_with_spaces_and_second_anchors() {
-    // VERIFIED on PTR (item 67c). INFERRED on the other clients.
+    // VERIFIED (items 67c, 68). INFERRED on Era and Anniversary.
     let second = "8 6 WorldFrame 3.5 4.5";
     let row = system_row(0, 1, 0, 4, 7, "UIParent", 1.5, 2.5, second, "#$");
     let layouts = [layout_entry("My first UI", &[row]), layout_entry("B", &[])];
@@ -1229,7 +1226,7 @@ fn edit_mode_cache_reads_names_with_spaces_and_second_anchors() {
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 #[test]
 fn edit_mode_version_five_file_publishes_the_interface_style() {
-    // VERIFIED on PTR (item 67c). INFERRED on Forever.
+    // VERIFIED (items 67c, 68d).
     let account = "5 1 1 5 My UI 0 0 3 Pad 1 0\0";
     let (_temp, env) = load_env_with_caches(account, "3 0 0 0 0", 1);
     env.exec(
