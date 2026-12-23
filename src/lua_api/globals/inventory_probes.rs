@@ -8,8 +8,8 @@
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
 //! - `CanMerchant()`               — `SimState.merchant_frame_open`.
 //! - `CanInspect(unit, showError?)` — unit resolves to a player-like entity.
-//! - `NotifyInspect(unit)`         — queue `INSPECT_READY` for inspectable
-//!                                   units.
+//! - `NotifyInspect(unit)`         — queue `INSPECT_READY` with the unit's
+//!                                   GUID.
 //! - `GetInventoryItemID/Link/Texture/Quality/Count` — player equipment
 //!   queries plus bag-slot texture fallbacks.
 
@@ -18,6 +18,7 @@ use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_i
 use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -119,7 +120,7 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         if !can_inspect_unit(&st, &unit) {
             return Ok(0);
         }
-        inspect_guid_for_unit(&st, &unit)
+        existing_guid_for_unit(&st, &unit).unwrap_or_default()
     };
     if guid.is_empty() {
         return Ok(0);
@@ -128,6 +129,10 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         sim.inspect_honor.selected_guid = Some(guid.clone());
+    }
+    #[cfg(feature = "client-mists")]
+    {
+        sim.pvp_ratings.selected_guid = Some(guid.clone());
     }
     sim.events.push(Event {
         name: "INSPECT_READY".to_string(),
@@ -150,31 +155,6 @@ fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
         other => crate::lua_api::globals::unit_api::parse_party_index(other)
             .is_some_and(|idx| st.party_group_active && idx < st.party_members.len()),
     }
-}
-
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
-    match unit {
-        "player" | "pet" | "vehicle" => "Player-0000-00000001".to_string(),
-        "target" => st
-            .current_target
-            .as_ref()
-            .map(|target| target.guid.clone())
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .map(|focus| focus.guid.clone())
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other)
-            .map(|idx| format!("Player-0000-000000{:02}", idx + 2))
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-    }
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
-    super::unit_misc::existing_guid_for_unit(st, unit).unwrap_or_default()
 }
 
 pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {
@@ -412,6 +392,8 @@ fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::inspect_honor::register(lua)?;
+    #[cfg(feature = "client-mists")]
+    super::real::mists_inspect_pvp::register(lua)?;
     Ok(())
 }
 

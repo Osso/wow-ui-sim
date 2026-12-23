@@ -16,6 +16,10 @@ pub struct CalendarContext {
     pub invite_throttle_bypass: bool,
     /// Milliseconds on the existing GetTime monotonic clock; zero means no invite.
     pub last_invite_time_ms: u64,
+    /// One-based choice of `CalendarEventGetRepeatOptions`; 0 before the editor sets it.
+    pub repeat_option: u8,
+    /// No arena team model sets this yet.
+    pub in_arena_team: bool,
 }
 
 #[cfg(feature = "client-wrath")]
@@ -27,6 +31,8 @@ impl Default for CalendarContext {
             action_pending: false,
             invite_throttle_bypass: false,
             last_invite_time_ms: 0,
+            repeat_option: 0,
+            in_arena_team: false,
         }
     }
 }

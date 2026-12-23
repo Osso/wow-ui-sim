@@ -188,6 +188,8 @@ pub mod merchant_repair;
 mod merchant_requirements;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_cinematic;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_inspect_pvp;
 pub(crate) mod mixins;
 pub mod modifier_keys;
 pub mod mouse_probes;
@@ -345,12 +347,16 @@ pub mod wrath_auction_catalog;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_autocomplete;
 #[cfg(feature = "client-wrath")]
+pub mod wrath_barber_shop;
+#[cfg(feature = "client-wrath")]
 pub mod wrath_calendar;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;
 pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
 pub mod wrath_inventory_candidates;
+#[cfg(feature = "client-wrath")]
+pub mod wrath_item_socketing;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_legacy;
 #[cfg(feature = "client-wrath")]

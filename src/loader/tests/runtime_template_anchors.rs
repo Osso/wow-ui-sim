@@ -87,3 +87,80 @@ fn test_anonymous_layer_relative_to_uses_substituted_parent_name() {
         )
         .unwrap();
 }
+
+#[test]
+fn test_parent_anchor_skips_unnamed_xml_frames() {
+    // Mists `Blizzard_InspectUI/Mists/InspectTalentFrame.xml:185-219`.
+    let t = load_test_xml(
+        "parent-anchor-skips-unnamed-xml-frames",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="UnnamedRowsHost">
+                <Frames>
+                    <Frame parentKey="Rows">
+                        <Frames>
+                            <Frame name="$parentRow1"/>
+                            <Frame name="$parentRow2">
+                                <Anchors>
+                                    <Anchor point="TOPLEFT" relativeTo="$parentRow1" relativePoint="BOTTOMLEFT"/>
+                                </Anchors>
+                            </Frame>
+                        </Frames>
+                    </Frame>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            assert(UnnamedRowsHostRow2:GetNumPoints() == 1, "row 2 has no anchor")
+            local _, relativeTo = UnnamedRowsHostRow2:GetPoint(1)
+            assert(relativeTo == UnnamedRowsHostRow1, "row 2 must anchor to row 1")
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn test_template_child_frame_anchors_to_inline_layer_region() {
+    // `Blizzard_UIPanels_Game/Cata/PVPFrame.xml:200-250` (RewardsInfo/WinReward).
+    let t = load_test_xml(
+        "template-child-frame-anchors-to-inline-layer-region",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="RewardsHostTemplate" virtual="true">
+                <Frames>
+                    <Frame name="$parentInfo">
+                        <Layers>
+                            <Layer level="ARTWORK">
+                                <FontString name="$parentLabel" parentKey="label"/>
+                            </Layer>
+                        </Layers>
+                        <Frames>
+                            <Frame name="$parentWin">
+                                <Anchors>
+                                    <Anchor point="TOPLEFT" relativeTo="$parentLabel" relativePoint="BOTTOMLEFT"/>
+                                </Anchors>
+                            </Frame>
+                        </Frames>
+                    </Frame>
+                </Frames>
+            </Frame>
+            <Frame name="RewardsHost" inherits="RewardsHostTemplate"/>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            assert(RewardsHostInfoWin:GetNumPoints() == 1, "win frame has no anchor")
+            local _, relativeTo = RewardsHostInfoWin:GetPoint(1)
+            assert(relativeTo == RewardsHostInfoLabel, "win frame must anchor to the label")
+        "#,
+        )
+        .unwrap();
+}

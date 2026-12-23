@@ -423,14 +423,18 @@ pub struct Backdrop {
     pub bg_file: Option<String>,
     /// Edge/border texture file path (WoW path format).
     pub edge_file: Option<String>,
-    /// Background color.
-    pub bg_color: Color,
-    /// Border color.
-    pub border_color: Color,
+    /// Background color. `None` until a script or XML sets it; no tint.
+    pub bg_color: Option<Color>,
+    /// Border color. `None` until a script or XML sets it; no tint.
+    pub border_color: Option<Color>,
     /// Edge size (border thickness).
     pub edge_size: f32,
-    /// Insets from frame edges.
-    pub insets: f32,
+    /// Whether the background texture repeats.
+    pub tile: bool,
+    /// Size of one background tile.
+    pub tile_size: f32,
+    /// Background insets: left, right, top, bottom.
+    pub insets: [f32; 4],
 }
 
 /// Anchor for Line widget start/end points.

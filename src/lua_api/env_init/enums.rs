@@ -209,6 +209,24 @@ Enum.PingSetTargetStateMeta = {
 const MISSING_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/missing_constants.lua");
 const CONSTANTS_VALUES_LUA: &str = include_str!("../globals/enum_data/constants_values.lua");
 const COMPAT_CONSTANTS_LUA: &str = include_str!("../globals/enum_data/compat_constants.lua");
+// Era and Anniversary `PetConstantsDocumentation.lua:172-190`: the file reads these
+// constants while it declares them.
+const PRE_WRATH_PET_CONSTANTS_LUA: &str = r#"
+Constants.PetConsts_PreWrath = {
+    NUM_PET_SLOTS_THAT_NEED_LEARNED_SPELL = 1,
+    MAX_SUMMONABLE_HUNTER_PETS = 1,
+    MAX_STABLE_SLOTS = 2,
+    EXTRA_PET_STABLE_SLOT = -1,
+    STABLED_PETS_FIRST_SLOT_INDEX = 1,
+    NUM_PET_SLOTS_HUNTER = 3,
+    NUM_PET_SLOTS_DEATHKNIGHT = 0,
+    DEATHKNIGHT_PET_CREATURE_ID = 0,
+    NUM_PET_SLOTS_MAGE = 1,
+    NUM_PET_SLOTS_WARLOCK = 25,
+    MAX_NUM_PET_SLOTS = 25,
+    PET_MAX_LEVEL_DIFFERENCE = 70,
+}
+"#;
 // R88n.10 verifies these native-installed Retail values in both environments. Evidence: pr46-49-decomp-answers.md, sections R88n.10.
 const NATIVE_CONSTANTS_LUA: &str = r#"
 Constants = Constants or {}
@@ -424,6 +442,12 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
     lua.exec(
         "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
     )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        lua.exec(PRE_WRATH_PET_CONSTANTS_LUA)?;
+    }
     Ok(())
 }
 

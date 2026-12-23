@@ -408,6 +408,14 @@ impl FrameXml {
         })
     }
 
+    /// Get the Backdrop element if present.
+    pub fn backdrop(&self) -> Option<&BackdropXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::Backdrop(b) => Some(b),
+            _ => None,
+        })
+    }
+
     /// Get the HitRectInsets element if present.
     pub fn hit_rect_insets(&self) -> Option<&InsetsXml> {
         self.children.iter().find_map(|c| match c {

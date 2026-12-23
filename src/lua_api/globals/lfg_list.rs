@@ -807,11 +807,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if cfg!(feature = "client-retail") {
         register_scenario_and_invite_methods(state, table_ref)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // Retail, and every client that ships the Vanilla-style listing frame.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        || crate::c_api::c_lfg_list_roles::has_solo_roles()
+    {
         register_creation_methods(state, table_ref)?;
     }
     #[cfg(modern_retail_api)]

@@ -106,4 +106,57 @@ pub struct BarberShopState {
     pub seen_choices: HashSet<i32>,
     /// "Seen" option ids — `MarkCustomizationOptionAsSeen` inserts.
     pub seen_options: HashSet<i32>,
+    /// Classic and Wrath chair attributes: hair style, hair color, facial hair.
+    pub classic_styles: [BarberStyleRing; 3],
+    /// `Enum.UnitSex` previewed in the Classic chair; `None` is the worn body.
+    pub selected_sex: Option<i32>,
+}
+
+/// One Classic barber-chair attribute: the worn style and the previewed one.
+#[derive(Clone, Copy, Debug)]
+pub struct BarberStyleRing {
+    /// INFERRED: the real count comes from client data that is not modeled.
+    pub count: u32,
+    pub worn: u32,
+    pub selected: u32,
+}
+
+impl Default for BarberStyleRing {
+    fn default() -> Self {
+        Self {
+            count: 4,
+            worn: 0,
+            selected: 0,
+        }
+    }
+}
+
+impl BarberShopState {
+    /// Move one attribute to its neighbouring style, wrapping at both ends.
+    pub fn cycle_style(&mut self, ring: usize, backward: bool) {
+        let Some(style) = self.classic_styles.get_mut(ring) else {
+            return;
+        };
+        let count = style.count.max(1);
+        let step = if backward { count - 1 } else { 1 };
+        style.selected = (style.selected + step) % count;
+    }
+
+    pub fn changed_styles(&self) -> u32 {
+        let changed = self.classic_styles.iter();
+        changed.filter(|style| style.selected != style.worn).count() as u32
+    }
+
+    pub fn discard_styles(&mut self) {
+        for style in &mut self.classic_styles {
+            style.selected = style.worn;
+        }
+        self.selected_sex = None;
+    }
+
+    pub fn keep_styles(&mut self) {
+        for style in &mut self.classic_styles {
+            style.worn = style.selected;
+        }
+    }
 }

@@ -158,30 +158,27 @@ fn build_frame_quads_emits_nothing_for_nine_slice_only_frame() {
     );
 }
 
-/// A frame with `backdrop.enabled` still emits the solid background the user
-/// explicitly configured. Regression guard for the fix above.
+/// A backdrop is drawn from its files; its color tints them.
 #[test]
-fn build_frame_quads_still_emits_enabled_backdrop() {
+fn enabled_backdrop_emits_its_background_file() {
     let mut frame = Frame::new(wow_ui_sim::widget::WidgetType::Frame, None, None);
     frame.backdrop.enabled = true;
-    frame.backdrop.bg_color = wow_ui_sim::widget::Color {
+    frame.backdrop.bg_file = Some("Interface/Test/Background".to_string());
+    frame.backdrop.bg_color = Some(wow_ui_sim::widget::Color {
         r: 0.1,
         g: 0.2,
         b: 0.3,
         a: 1.0,
-    };
+    });
     let mut batch = QuadBatch::default();
-    let before = batch.vertices.len();
-    build_frame_quads(
+    backdrop::emit_backdrop_quads(
         &mut batch,
         Rectangle::new(iced::Point::new(0.0, 0.0), iced::Size::new(100.0, 50.0)),
         &frame,
         1.0,
     );
-    assert!(
-        batch.vertices.len() > before,
-        "enabled backdrop should still emit quads"
-    );
+    assert_eq!(batch.texture_requests.len(), 1);
+    assert_eq!(batch.vertices[0].color, [0.1, 0.2, 0.3, 1.0]);
 }
 
 #[test]
