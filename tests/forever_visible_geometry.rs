@@ -246,7 +246,7 @@ fn populate_bag_slots(env: &WowLuaEnv) {
         for bag=1,4 do
             for _,slot in ipairs({1,16}) do
                 local expectedID = slot == 1 and 6948 or 117
-                local expectedIcon = slot == 1 and 134414 or 134400
+                local expectedIcon = slot == 1 and 134414 or 133972
                 local info = C_Container.GetContainerItemInfo(bag, slot)
                 local item = ContainerFrameUtil_GetItemButtonAndContainer(bag, slot)
                 assert(info.itemID == expectedID and info.iconFileID == expectedIcon)

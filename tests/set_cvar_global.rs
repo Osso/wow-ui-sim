@@ -2,7 +2,30 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(not(feature = "retail-12-0-7"))]
+/// Forever publishes the six CVars: cvar_profile_wowforever.rs (wowless product wowf).
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn patch_12_0_7_named_defaults_are_published_on_forever() {
+    env()
+        .exec(
+            r#"
+            for name, default in pairs({
+                assistedCombatReduceHighlights = '1',
+                developerLogFilterDebug = '0',
+                developerLogFilterError = '1',
+                developerLogFilterFatal = '1',
+                developerLogFilterNormal = '1',
+                developerLogFilterSpam = '0',
+            }) do
+                assert(GetCVarDefault(name) == default, name)
+                assert(C_CVar.GetCVarDefault(string.upper(name)) == default, name)
+            end
+        "#,
+        )
+        .expect("Forever publishes the pinned built-in defaults");
+}
+
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 #[test]
 fn patch_12_0_7_named_defaults_are_absent_before_publication() {
     env()
