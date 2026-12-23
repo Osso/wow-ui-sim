@@ -660,10 +660,10 @@ fn edit_mode_set_active_layout_reads_back_each_layout() {
         .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
         .expect("read preset count");
     for index in 1..=presets + 1 {
+        env.exec(&format!("C_EditMode.SetActiveLayout({index})"))
+            .expect("select the layout");
         let active: i32 = env
-            .eval(&format!(
-                "C_EditMode.SetActiveLayout({index}) return C_EditMode.GetLayouts().activeLayout"
-            ))
+            .eval("return C_EditMode.GetLayouts().activeLayout")
             .expect("read back the active layout");
         let expected = if is_forever() && index == 3 { 1 } else { index };
         assert_eq!(active, expected);
@@ -1235,8 +1235,10 @@ fn edit_mode_forever_first_saved_slot_checks_the_row_style() {
         .expect("read a gamepad row without the gamepad interface");
     assert_eq!(active, 1);
     select_gamepad_interface(&env);
+    env.exec("C_EditMode.SetActiveLayout(4)")
+        .expect("select the gamepad row");
     let active: i32 = env
-        .eval("C_EditMode.SetActiveLayout(4) return C_EditMode.GetLayouts().activeLayout")
+        .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read the first saved layout");
     assert_eq!(active, 4);
 }
