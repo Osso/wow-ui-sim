@@ -220,6 +220,9 @@ end
 PatchSpecializationBodyLayout()
 LayoutSpecializationBody(rawget(_G, "PlayerTalentFrameSpecialization"))
 
+-- The vendor journal has a fifth tab, Appearances. Its files name 35 C_Transmog,
+-- C_TransmogCollection, C_TransmogSets and C_PlayerInfo functions that Mists does
+-- not register. Retire this patch when the shared transmog models serve Mists.
 local function PatchMistsCollectionsJournal()
   if type(CollectionsJournal) ~= "table"
      or rawget(_G, "__wow_sim_mists_collections_journal_patched") == true then

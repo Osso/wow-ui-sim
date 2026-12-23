@@ -161,7 +161,7 @@ pub mod action_usability;
 mod addon_messages;
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 mod api_gaps_44_tests;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub(crate) mod applied_item_transmog;
 #[cfg(feature = "aura-instance-enumeration")]
 pub mod aura_duration;

@@ -168,9 +168,9 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             c_item_get_item_num_added_sockets,
         )?;
     }
-    // Forever ItemDocumentation.lua:262 declares the same ItemLocation query.
-    #[cfg(modern_retail_api)]
-    if ACTIVE.shares_retail_12_api() {
+    // Forever ItemDocumentation.lua:262 and Mists :141 declare the same ItemLocation query.
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists {
         table_set_rust_fn_static(
             state,
             table_ref,
