@@ -254,6 +254,8 @@ protected_input_test!(
     "EnableGamePadStick",
     "IsGamePadStickEnabled"
 );
+// Published by core_state/mod.rs for these clients only.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 protected_input_test!(
     protected_input_round_layout,
     "SetRoundLayoutToNearestPixel",
@@ -367,6 +369,8 @@ fn protected_transition_cooldown() {
     );
 }
 
+// Published by text_attribute_event/mod.rs for these clients only.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn protected_transition_rolesets() {
     assert_protected_transition(
@@ -521,6 +525,7 @@ fn protected_transition_cooldown_clear() {
     );
 }
 
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn protected_transition_roleset_add() {
     assert_protected_transition(
@@ -535,6 +540,7 @@ fn protected_transition_roleset_add() {
     );
 }
 
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn protected_transition_roleset_remove() {
     assert_protected_transition(
