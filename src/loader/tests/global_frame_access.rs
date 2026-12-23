@@ -60,7 +60,7 @@ fn test_create_frame_returns_functional_handle() {
 }
 
 #[test]
-fn test_global_overwritten_by_recreate() {
+fn test_global_keeps_first_frame_on_recreate() {
     let (t, _) = load_test_lua(
         "test-g-overwrite",
         r#"
@@ -68,16 +68,16 @@ fn test_global_overwritten_by_recreate() {
         f1:SetSize(100, 100)
         local f2 = CreateFrame("Frame", "OverwriteFrame", UIParent)
         f2:SetSize(200, 200)
-        GLOBAL_IS_F2 = (_G["OverwriteFrame"] == f2)
+        GLOBAL_IS_F1 = (_G["OverwriteFrame"] == f1)
         F2_WIDTH = f2:GetWidth()
     "#,
     );
-    t.assert_lua_true("return GLOBAL_IS_F2", "_G should point to the second frame");
+    t.assert_lua_true("return GLOBAL_IS_F1", "_G should keep the first frame");
     assert_eq!(t.env.eval::<f64>("return F2_WIDTH").unwrap(), 200.0);
 }
 
-// Duplicate named CreateFrame keeps the replacement fresh instead of copying
-// Lua table fields from the previous global binding — copying would let stale
+// A duplicate named CreateFrame leaves the global on the first frame and keeps
+// the new frame fresh instead of copying Lua table fields from that binding — copying would let stale
 // frame identity tokens dispatch replacement-frame methods through retired
 // widgets. See `duplicate_named_frame_gets_fresh_identity_and_fields` in
 // tests/globals_legacy.rs.
@@ -94,7 +94,7 @@ fn test_recreated_named_parent_drops_lua_child_field() {
 
         OLD_FIELD_KEPT = (parent1.Child == child)
         CHILD_FIELD_FRESH = (parent2.Child == nil)
-        GLOBAL_IS_REPLACEMENT = (_G["RecreatedParent"] == parent2)
+        GLOBAL_IS_ORIGINAL = (_G["RecreatedParent"] == parent1)
         "#,
     );
     t.assert_lua_true(
@@ -106,8 +106,8 @@ fn test_recreated_named_parent_drops_lua_child_field() {
         "recreated named parent should not inherit Lua child field assignments",
     );
     t.assert_lua_true(
-        "return GLOBAL_IS_REPLACEMENT",
-        "global name should point at the replacement frame",
+        "return GLOBAL_IS_ORIGINAL",
+        "global name should keep the first frame",
     );
 }
 

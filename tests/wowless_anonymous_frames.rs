@@ -87,7 +87,7 @@ const BUILTIN_XML: &str = r#"<Ui>
   <GameTooltip name="GameTooltip"><Scripts><OnLoad>XmlGameTooltip = self</OnLoad></Scripts></GameTooltip>
 </Ui>"#;
 
-/// UIParent and WorldFrame stay the built-in frames; GameTooltip is a placeholder that XML replaces.
+/// XML UIParent and WorldFrame configure the built-in frames; GameTooltip is a placeholder that XML replaces.
 #[test]
 fn xml_recreation_of_builtin_frames_keeps_globals_and_name_lookup_consistent() {
     let env = WowLuaEnv::new().unwrap();
@@ -107,7 +107,7 @@ fn xml_recreation_of_builtin_frames_keeps_globals_and_name_lookup_consistent() {
         end
         for _, name in ipairs({'UIParent', 'WorldFrame'}) do
             local xml, builtin = _G['Xml' .. name], _G['Builtin' .. name]
-            assert(xml and xml ~= builtin and xml:GetName() == name, name .. ' XML frame')
+            assert(xml == builtin and xml:GetName() == name, name .. ' XML frame')
             assert(_G[name] == builtin, name .. ' global')
             assert(found(name) == builtin, name .. ' lookup')
         end
