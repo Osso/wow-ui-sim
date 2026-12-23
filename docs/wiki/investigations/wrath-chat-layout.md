@@ -10,12 +10,11 @@ Capturing after `PLAYER_ENTERING_WORLD` hid the defect: `env_events.rs` automati
 
 ## Implementation
 
-Wrath leaves activation geometry to original FrameXML. Existing non-Wrath normalization remains intact. Shared editbox-width normalization retains the existing post-event parent-frame guard and headless guard, while declining to replace native Wrath geometry. No vendor Lua, profile-specific replacement coordinates or editbox visibility guesses are installed.
+Wrath leaves activation geometry to original FrameXML. Existing non-Wrath normalization remains intact. The shared editbox-width writes are gone on all clients (2026-12-23): the vendor anchors set the width. No vendor Lua, profile-specific replacement coordinates or editbox visibility guesses are installed.
 
 ## Sources
 
 - [Chat initialization](../../../src/lua_api/chat_init.rs).
-- [Post-event layout](../../../src/lua_api/workarounds/temporary/post_event_frame_layout.rs).
 - [Startup](../../../src/startup.rs).
 - [Native regression](../../../tests/chat_frame/native_layout.rs).
 - [Committed Wrath inventory](../../../data/blizzard-ui-files/wrath.txt), loading original `FrameXML/FloatingChatFrame.xml` and `FrameXML/ChatFrame.xml`.

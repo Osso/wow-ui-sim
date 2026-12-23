@@ -1,11 +1,11 @@
 //! Chat frame initialization — simulator features, not workarounds.
 //!
-//! Sets up ChatFrame1 position/size and fake chat messages for a realistic UI
-//! appearance.
+//! Shows ChatFrame1 and posts fake chat messages for a realistic UI appearance.
+//! The vendor files and Edit Mode own its layout.
 //!
 use super::WowLuaEnv;
 
-// Wrath's native FloatingChatFrame owns placement and editbox geometry.
+// Wrath's native startup shows and links its own chat frame.
 const PRESERVE_NATIVE_CHAT_LAYOUT: bool = cfg!(feature = "client-wrath");
 
 /// Show ChatFrame1 and set DEFAULT_CHAT_FRAME after addon loading.
@@ -26,24 +26,8 @@ fn activate_chat_frame(env: &WowLuaEnv) {
     let _ = env.exec(SHOW_CHAT_FRAME_LUA);
 }
 
-/// Preserve each caller's existing parent-frame requirement outside native Wrath.
-pub(crate) fn normalize_chat_editbox_width(env: &WowLuaEnv, require_chat_frame: bool) {
-    if PRESERVE_NATIVE_CHAT_LAYOUT {
-        return;
-    }
-    let frame_check = if require_chat_frame {
-        "and ChatFrame1"
-    } else {
-        ""
-    };
-    let _ = env.exec(&format!(
-        "if ChatFrame1EditBox {frame_check} then ChatFrame1EditBox:SetWidth(447) end"
-    ));
-}
-
 fn start_fake_chat(env: &WowLuaEnv) {
     register_fake_chat_data(env);
-    fix_chat_scrollbar_anchors(env);
     schedule_fake_chat_tickers(env);
 }
 
@@ -79,75 +63,19 @@ fn schedule_fake_chat_tickers(env: &WowLuaEnv) {
     let _ = env.exec(SCHEDULE_FAKE_CHAT_TICKERS_LUA);
 }
 
-fn fix_chat_scrollbar_anchors(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if ChatFrame1 and ChatFrame1.ScrollBar and ChatFrame1.ScrollToBottomButton then
-            ChatFrame1.ScrollBar:ClearAllPoints()
-            ChatFrame1.ScrollBar:SetPoint("TOPLEFT", ChatFrame1, "TOPRIGHT", 0, 0)
-            ChatFrame1.ScrollBar:SetPoint("BOTTOMLEFT", ChatFrame1.ScrollToBottomButton, "TOPLEFT", 0, 2)
-        end
-    "#,
-    );
-}
-
 const SHOW_CHAT_FRAME_LUA: &str = r#"
-    local function __wow_prepare_default_chat_frame()
-        if ChatFrame1 then
-            DEFAULT_CHAT_FRAME = ChatFrame1
-            if ChatFrame1EditBox then
-                ChatFrame1.editBox = ChatFrame1EditBox
-            end
-        elseif DEFAULT_CHAT_FRAME and ChatFrame1EditBox and DEFAULT_CHAT_FRAME.editBox == nil then
-            DEFAULT_CHAT_FRAME.editBox = ChatFrame1EditBox
-        end
-    end
-
     if ChatFrame1 then
         ChatFrame1:Show()
-        __wow_prepare_default_chat_frame()
+        DEFAULT_CHAT_FRAME = ChatFrame1
+        if ChatFrame1EditBox then
+            ChatFrame1.editBox = ChatFrame1EditBox
+        end
         if type(__wow_send_chat_message) == "function" then
             SendChatMessage = __wow_send_chat_message
             if type(C_ChatInfo) == "table" then
                 C_ChatInfo.SendChatMessage = __wow_send_chat_message
             end
         end
-        -- Edit Mode owns the place and size after it applied the layout of this frame.
-        if not ChatFrame1.systemInfo then
-            ChatFrame1:ClearAllPoints()
-            ChatFrame1:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 50)
-            ChatFrame1:SetSize(430, 170)
-        end
-        if FloatingChatFrameMixin and FloatingChatFrameMixin.OnLoad and not ChatFrame1.__codexOnLoadRan then
-            ChatFrame1.__codexOnLoadRan = true
-            FloatingChatFrameMixin.OnLoad(ChatFrame1)
-        end
-        ChatFrame1.oldAlpha = ChatFrame1.oldAlpha or DEFAULT_CHATFRAME_ALPHA or 0.3
-        if ChatFrame1.ScrollBar and ChatFrame1.ScrollToBottomButton then
-            ChatFrame1.ScrollBar:ClearAllPoints()
-            ChatFrame1.ScrollBar:SetPoint("TOPLEFT", ChatFrame1, "TOPRIGHT", 0, 0)
-            ChatFrame1.ScrollBar:SetPoint("BOTTOMLEFT", ChatFrame1.ScrollToBottomButton, "TOPLEFT", 0, 2)
-        end
-        if FCF_UpdateResizeButton then
-            FCF_UpdateResizeButton(ChatFrame1)
-        end
-        if ChatFrame1.ScrollBar then
-            ChatFrame1.ScrollBar:SetWidth(23)
-        end
-        local function __wow_guard_reinitialize(target)
-            if target and not target.__wowDefaultChatFrameGuarded then
-                local originalReinitialize = target.Reinitialize
-                if type(originalReinitialize) == "function" then
-                    target.Reinitialize = function(self, ...)
-                        __wow_prepare_default_chat_frame()
-                        return originalReinitialize(self, ...)
-                    end
-                    target.__wowDefaultChatFrameGuarded = true
-                end
-            end
-        end
-        __wow_guard_reinitialize(ChatFrameMenuButtonMixin)
-        __wow_guard_reinitialize(ChatFrameMenuButton)
     end
 "#;
 

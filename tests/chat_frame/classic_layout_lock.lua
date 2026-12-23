@@ -37,6 +37,9 @@ local resize, toBottom = ChatFrame1ResizeButton, ChatFrame1.ScrollToBottomButton
 
 -- XML:552-563 comments the ScrollBar slider out.
 if chat.ScrollBar ~= nil then return "scrollbar_present" end
+if chat.oldAlpha ~= DEFAULT_CHATFRAME_ALPHA then
+    return "chat_old_alpha=" .. tostring(chat.oldAlpha)
+end
 
 -- The column is a VerticalLayoutFrame (XML:450-454, width 29) of the shown buttons with
 -- their layoutIndex and bottomPadding (XML:456-512, 727-796): 32+4, 26+1 (the voice

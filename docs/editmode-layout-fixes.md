@@ -1,5 +1,7 @@
 # EditMode Layout Fixes
 
+History: these fixes are deleted. See [Edit Mode startup layout](specs/edit-mode-initial-anchors.md).
+
 ## Problem
 
 4 frame position regressions in the `frame_positions` test after commit 73e6032 (which reordered `__index` to check Lua fields before Rust methods, matching real WoW behavior).

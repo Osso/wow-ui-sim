@@ -8,8 +8,8 @@ fn run_with_cache(temp: &tempfile::TempDir, wtf_path: &std::path::Path) -> std::
         .arg("--no-addons")
         .arg("--exec-lua")
         .arg(
-            r#"local system = C_EditMode.GetLayouts().layouts[1].systems[1]
-error("CACHE_HIDDEN=" .. tostring(system and system.hidden))"#,
+            r#"local layout = C_EditMode.GetLayouts().layouts[1]
+error("CACHE_LAYOUT=" .. tostring(layout and layout.layoutName))"#,
         )
         .arg("dump-tree")
         .arg("--filter")
@@ -29,7 +29,7 @@ fn no_saved_vars_still_loads_edit_mode_cache() {
     let account_path = wtf_path.join("Account/TestAccount");
     let character_path = account_path.join("Test Realm/Testchar");
     std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    let cache = "2 0 6 Hidden 1 15 0 0 4 4 UIParent 0.0 0.0 -1 #\0";
+    let cache = "2 0 5 Saved 1 15 0 0 4 4 UIParent 0.0 0.0 -1 #\0";
     std::fs::write(account_path.join("edit-mode-cache-account.txt"), cache)
         .expect("write account edit mode cache");
     std::fs::write(
@@ -40,7 +40,7 @@ fn no_saved_vars_still_loads_edit_mode_cache() {
     let output = run_with_cache(&temp, &wtf_path);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains("CACHE_HIDDEN=true"),
+        stderr.contains("CACHE_LAYOUT=Saved"),
         "--no-saved-vars should still import the non-Lua EditMode cache: {stderr}"
     );
 }
