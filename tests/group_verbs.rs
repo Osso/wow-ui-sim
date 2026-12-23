@@ -2,17 +2,16 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
 fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+    event_log::count_after_pass(env, name) > 0
 }
 
 // ── InviteToGroup ─────────────────────────────────────────────────────────────
@@ -55,12 +54,11 @@ fn accept_group_flags_active_and_fires_roster() {
 #[test]
 fn decline_group_is_silent_noop() {
     let env = env();
-    let before_count = env.state().borrow().events.pending().len();
     env.exec("DeclineGroup()").unwrap();
-    let after_count = env.state().borrow().events.pending().len();
-    assert_eq!(
-        after_count, before_count,
-        "DeclineGroup must not queue events"
+    env.process_timers().unwrap();
+    assert!(
+        event_log::take(&env).is_empty(),
+        "DeclineGroup must not send events"
     );
 }
 

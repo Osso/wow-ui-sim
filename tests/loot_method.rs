@@ -2,8 +2,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
 // ── GetLootMethod ─────────────────────────────────────────────────────────────
@@ -24,13 +28,10 @@ fn loot_method_refresh_queues_event_for_lua_listeners() {
     )
     .unwrap();
 
-    let queued_events = env.state().borrow_mut().events.drain();
-    assert_eq!(queued_events.len(), 1, "one refresh event should be queued");
-    assert_eq!(queued_events[0].name, "PARTY_LOOT_METHOD_CHANGED");
-
-    env.fire_event(&queued_events[0].name).unwrap();
-    let received: bool = env.eval("return __loot_method_refresh_received").unwrap();
-    assert!(received, "Lua listeners should receive the queued refresh event");
+    let received = || -> bool { env.eval("return __loot_method_refresh_received").unwrap() };
+    assert!(!received(), "the refresh is a later reply");
+    env.process_timers().unwrap();
+    assert!(received(), "Lua listeners should receive the refresh event");
 }
 
 #[test]
@@ -114,15 +115,6 @@ fn get_master_looter_threshold_reads_state() {
 fn request_party_loot_method_fires_party_loot_method_changed() {
     let env = env();
     env.exec("RequestPartyLootMethod()").unwrap();
-    let fired = env
-        .state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == "PARTY_LOOT_METHOD_CHANGED");
-    assert!(
-        fired,
-        "expected PARTY_LOOT_METHOD_CHANGED to land in the event queue"
-    );
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["PARTY_LOOT_METHOD_CHANGED"]);
 }

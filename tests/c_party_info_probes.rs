@@ -3,8 +3,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    event_log::install(&env);
+    env
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -49,12 +53,7 @@ fn original_leave_instance_button_observes_supplied_party_policy() {
 }
 
 fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+    event_log::count_after_pass(env, name) > 0
 }
 
 // ── GetActiveGroupType ────────────────────────────────────────────────────────

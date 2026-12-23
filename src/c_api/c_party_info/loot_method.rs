@@ -1,7 +1,6 @@
 //! Shared loot state boundary; validation and master resolution are inferred policies.
 
 use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
-use crate::event::Event;
 use crate::lua_api::globals::unit_api::is_raid_group;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
@@ -146,8 +145,5 @@ fn apply_selection(sim: &mut SimState, token: &str, party: i32, raid: i32) {
     loot.method = token.into();
     loot.party_master_index = party;
     loot.raid_master_index = raid;
-    sim.events.push(Event {
-        name: "PARTY_LOOT_METHOD_CHANGED".into(),
-        args: Vec::new(),
-    });
+    sim.events.push_unique("PARTY_LOOT_METHOD_CHANGED");
 }

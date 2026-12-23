@@ -19,7 +19,6 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_api::parse_party_index;
@@ -32,10 +31,7 @@ const DEFAULT_INVITE_HEALTH: i32 = 100_000;
 const DEFAULT_INVITE_POWER: i32 = 10_000;
 
 pub(crate) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
+    borrow_state_mut(state)?.events.push_unique(name);
     Ok(())
 }
 
