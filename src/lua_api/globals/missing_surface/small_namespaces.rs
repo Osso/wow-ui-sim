@@ -30,11 +30,7 @@ pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
         crate::client_profile::ClientProfile::Wrath => {}
         _ => register_flat_namespace(state, "C_LossOfControl", C_LOSS_OF_CONTROL_METHODS)?,
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // Forever PlayerScriptDocumentation.lua:1195.
         table_set_rust_fn_static(
             state,
@@ -204,7 +200,7 @@ const C_CONSOLE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 
 const C_COVENANTS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetCovenantData", c_covenants_get_covenant_data),
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     ("GetActiveCovenantID", c_covenants_get_active_covenant_id),
     ("GetCovenantIDs", c_covenants_get_covenant_ids),
 ];
@@ -398,13 +394,13 @@ fn c_covenants_get_covenant_data(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, covenant, "name", name);
     table_set(state, covenant, "textureKit", texture_kit);
     table_set(state, covenant, "soulbindIDs", soulbinds);
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::covenant_display::publish(state, covenant, id);
     state.push(covenant);
     Ok(1)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn c_covenants_get_active_covenant_id(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)

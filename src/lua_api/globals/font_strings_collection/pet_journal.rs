@@ -369,7 +369,7 @@ fn register_pet_count_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let tb = tb.set_function("GetBattlePetLink", |state| {
         state.push(Val::Nil);
         Ok(1)
@@ -391,7 +391,7 @@ fn register_pet_ability_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
             create_table(state).into_stack(state)
         })?
         .set_function("GetPetAbilityListTable", pet_get_ability_list_table)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let tb = tb.set_function("SetAbility", |_state| Ok(0))?;
     Ok(tb)
 }

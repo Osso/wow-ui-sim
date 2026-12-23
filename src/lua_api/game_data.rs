@@ -24,7 +24,7 @@ pub struct PartyMember {
     /// Supplied member faction group; absent members inherit the player's group.
     pub faction_group: Option<String>,
     /// INFERRED: R88dl (native evidence pending) — supplied PvP state; absent means false.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub pvp: Option<bool>,
     pub name: String,
     /// Whether the member's name is available in the name cache.
@@ -598,7 +598,7 @@ fn make_default_party_member(
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: name.to_string(),
         name_cached: true,
@@ -852,11 +852,14 @@ fn default_major_faction_rows() -> Vec<MajorFactionRow> {
 
 fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
     // UNKNOWN: Forever display-to-color mapping; do not borrow Retail rows.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
     }
+    #[cfg(not(feature = "client-ptr"))]
     const ROWS: &str =
         include_str!("../../data/db2/retail-12.1.5.70783/MajorFactionFontColors.tsv");
+    #[cfg(feature = "client-ptr")]
+    const ROWS: &str = include_str!("../../data/db2/ptr-12.1.7.70493/MajorFactionFontColors.tsv");
     ROWS.lines().skip(1).find_map(|row| {
         let mut fields = row.split('\t');
         let id = fields.next()?.parse::<i64>().ok()?;

@@ -95,7 +95,7 @@ fn chat_frames_get_native_colors_and_keep_user_changes() {
     assert_resets(&env);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn assert_resets(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -134,7 +134,7 @@ fn assert_resets(env: &WowLuaEnv) {
 
 /// These clients have no reset function in the simulator.
 #[cfg(not(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 )))]

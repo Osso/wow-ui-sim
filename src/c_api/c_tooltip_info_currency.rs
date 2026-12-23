@@ -92,7 +92,7 @@ pub struct CurrencyTooltipTextRange {
 /// agrees on Flags_0 and the transfer percentage; supply authenticated Flags_1.
 /// This is not a source for the public live result Booleans.
 pub(crate) fn base_currency_tooltip_inputs(currency_id: i32) -> CurrencyTooltipInputs {
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(feature = "retail-12-1-5") {
         return CurrencyTooltipInputs::default();
     }
     let flags_1 = match currency_id {

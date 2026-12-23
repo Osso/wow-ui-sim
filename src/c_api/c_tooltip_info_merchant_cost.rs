@@ -96,11 +96,7 @@ fn select_cost(state: &LuaState, slot: usize, cost_index: usize) -> Option<Merch
 }
 
 fn visible_cost_slot(sim: &crate::lua_api::state::SimState, slot: usize) -> Option<usize> {
-    let retail_or_forever = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
+    let retail_or_forever = crate::client_profile::ACTIVE.shares_retail_12_api();
     if retail_or_forever {
         crate::lua_api::globals::real::merchant_filter::visible_merchant_item(sim, slot)
             .map(|(resolved, _)| resolved)

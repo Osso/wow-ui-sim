@@ -4,15 +4,15 @@
 //! flyout queries. Retail and Forever `GetCallPetSpellInfo` read host-supplied
 //! spell/index candidates and current-player pet names.
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::parse_numeric_string;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::LuaResult;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -29,7 +29,7 @@ pub(crate) fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaR
         "GetFlyoutSlotInfo",
         crate::c_api::c_spell_book::get_flyout_slot_info,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         state.global,
@@ -39,7 +39,7 @@ pub(crate) fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaR
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn numeric(state: &LuaState, value: Val) -> Option<f64> {
     match value {
         Val::Num(number) => Some(number),
@@ -52,7 +52,7 @@ pub(crate) fn numeric(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn signed_integer(number: f64) -> LuaResult<i32> {
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(
@@ -62,12 +62,12 @@ pub(crate) fn signed_integer(number: f64) -> LuaResult<i32> {
     Ok(number.trunc() as i32)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetCallPetSpellInfo", set_call_pet_spell_info)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_call_pet_input(state: &LuaState) -> LuaResult<(u32, usize, Option<String>)> {
     let (Val::Num(spell), Val::Num(slot)) = (stack_val(state, 1), stack_val(state, 2)) else {
         return Err(rilua::runtime_error(
@@ -96,7 +96,7 @@ fn read_call_pet_input(state: &LuaState) -> LuaResult<(u32, usize, Option<String
     Ok((spell as u32, slot as usize, name))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let (spell, slot, name) = read_call_pet_input(state)?;
     let mut model = borrow_state_mut(state)?;
@@ -108,7 +108,7 @@ fn set_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: GetCallPetSpellInfo(spellID)";
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))
@@ -130,7 +130,7 @@ fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_call_pet_spell_id(state)?;
     let Some((index, pet_name)) = read_call_pet_observation(state, spell_id)? else {
@@ -153,7 +153,7 @@ fn get_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_call_pet_observation(
     state: &LuaState,
     spell_id: u32,

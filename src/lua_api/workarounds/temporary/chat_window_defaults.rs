@@ -19,7 +19,7 @@ end
 "#;
 
 #[cfg(not(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 )))]
@@ -110,7 +110,7 @@ pub(crate) fn apply_bootstrap(
 ) -> crate::Result<()> {
     lua.exec(CHAT_WINDOW_DEFAULTS_LUA)?;
     #[cfg(not(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-mists"
     )))]

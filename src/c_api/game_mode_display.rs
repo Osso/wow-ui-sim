@@ -38,7 +38,9 @@ fn read_current_game_mode_record(cvars: &crate::cvars::CVarStorage) -> LuaResult
 
 /// INFERRED (R88ak 5.5.4.70631 applied to Mists 5.5.4.70268): return the host
 /// currentGameMode CVar without the unsupported AutoConnectToGameModeRealm path.
-pub(crate) fn register_mists_current_record_id(
+/// INFERRED for Era and Anniversary: their GameRulesDocumentation.lua and
+/// Classic/GlueGameLogo.lua consumer are the same as on Mists.
+pub(crate) fn register_classic_current_record_id(
     state: &mut LuaState,
     namespace: GcRef<Table>,
 ) -> LuaResult<()> {
@@ -87,18 +89,26 @@ pub(crate) fn modern_profile() -> bool {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     )
 }
+
+/// Classic clients with the documented current-mode getters. Wrath has neither.
+pub(crate) fn classic_profile() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    )
+}
+
 pub(crate) fn cvar_set_callback(state: &mut LuaState, name: &str) -> LuaResult<()> {
     let current_game_mode = name.eq_ignore_ascii_case("currentGameMode");
-    let mists_profile =
-        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists;
-    if current_game_mode && (modern_profile() || mists_profile) {
+    if current_game_mode && (modern_profile() || classic_profile()) {
         if modern_profile() {
             borrow_state_mut(state)?
                 .game_rules
                 .display
                 .clear_realm_list();
         }
-        // R88ak Mists applicability is INFERRED on the 5.5.4.70268 cache.
+        // R88ak applicability is INFERRED on the Mists 5.5.4.70268, Era and Anniversary caches.
         // Synchronous dispatch timing remains simulator policy.
         dispatch_event_now(state, "GAME_MODE_DISPLAY_INFO_UPDATED", &[])?;
     }
@@ -156,14 +166,14 @@ fn display_table(state: &mut LuaState, row: &GameModeRow) -> Val {
     table
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn characterless_login(state: &mut LuaState) -> LuaResult<u32> {
     let active = borrow_state(state)?.game_rules.characterless_login_active;
     state.push(Val::Bool(active));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_characterless_login(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let active = bool::from_stack(state, 1)?;
@@ -171,4 +181,48 @@ pub(crate) fn set_characterless_login(state: &mut LuaState) -> LuaResult<u32> {
         .game_rules
         .characterless_login_active = active;
     Ok(0)
+}
+
+#[cfg(all(
+    test,
+    any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )
+))]
+mod tests {
+    use super::GameModeRow;
+    use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    fn classic_current_mode_getters_read_the_supplied_row() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.state().borrow_mut().game_rules.display.rows.insert(
+            17,
+            GameModeRow {
+                logo: 4567,
+                logo_height: 80,
+                logo_uses_dark_backdrop: true,
+                ..GameModeRow::default()
+            },
+        );
+        env.exec(
+            r#"
+            assert(C_GameRules.GetCurrentGameModeRecordID() == nil)
+            assert(C_GameRules.GetCurrentGameModeDisplayInfo() == nil)
+            local updates = 0
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("GAME_MODE_DISPLAY_INFO_UPDATED")
+            listener:SetScript("OnEvent", function() updates = updates + 1 end)
+            SetCVar("currentGameMode", "17")
+            assert(updates == 1)
+            assert(C_GameRules.GetCurrentGameModeRecordID() == 17)
+            local info = C_GameRules.GetCurrentGameModeDisplayInfo()
+            assert(info.logo == 4567 and info.logoHeight == 80)
+            assert(info.logoUsesDarkBackdrop == true)
+            "#,
+        )
+        .expect("current-mode getters should follow the host game mode");
+    }
 }

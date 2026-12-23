@@ -18,7 +18,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetQuestRewardCurrencies",
         get_quest_reward_currencies,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         // Retail/Forever QuestInfoSystemDocumentation.lua:121-133.
         table_set_rust_fn_static(
             state,

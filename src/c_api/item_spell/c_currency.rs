@@ -1,7 +1,7 @@
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::currency_data;
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_set_num;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_capacity, table_set,
@@ -12,81 +12,81 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod categories;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod history;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod transfer;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use history::set_history;
 
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     // Retail and Forever CurrencyInfoDocumentation.lua:79–85,467–473,713–727.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("FetchCurrencyTransferTransactions", history::fetch),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsCurrencyTransferTransactionDataReady", history::ready),
     // Retail and Forever CurrencyInfoDocumentation.lua:520–530; local settlement INFERRED.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "RequestCurrencyFromAccountCharacter",
         transfer::request_transfer,
     ),
     // Retail/Forever CurrencyInfoDocumentation.lua:234-246.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetCurrencyIDFromLink", get_currency_id_from_link),
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     ("IsCurrencyTransferInProgress", query_transfer_activity),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "DoesCurrentFilterRequireAccountCurrencyData",
         currency_filter_requires_account_data,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetCurrencyFilter", get_currency_filter),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("SetCurrencyFilter", set_currency_filter),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "IsAccountCharacterCurrencyDataReady",
         account_currency_data_ready,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "RequestCurrencyDataForAccountCharacters",
         request_account_currency_data,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "IsAccountTransferableCurrency",
         is_account_transferable_currency,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("CanTransferCurrency", can_transfer_currency),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "FetchCurrencyDataFromAccountCharacters",
         fetch_currency_data_from_account_characters,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "GetMaxTransferableAmountFromQuantity",
         get_max_transferable_amount_from_quantity,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetCostToTransferCurrency", get_cost_to_transfer_currency),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("ExpandCurrencyList", expand_currency_list),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("SetCurrencyBackpack", set_currency_backpack),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("SetCurrencyBackpackByID", set_currency_backpack_by_id),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("SetCurrencyUnused", set_currency_unused),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("PickupCurrency", pickup_currency),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetPlayerCurrencyCategoryInfo", categories::get),
     #[cfg(feature = "client-wowforever")]
     ("IsCurrencyContainer", is_currency_container),
@@ -101,7 +101,7 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("GetCoinText", c_currency_get_coin_text),
     ("GetCoinTextureString", c_currency_get_coin_texture_string),
     ("GetCurrencyInfo", c_currency_get_currency_info),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetCurrencyDescription", get_currency_description),
     (
         "GetCurrencyInfoFromLink",
@@ -116,14 +116,14 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
         "GetWarResourcesCurrencyID",
         c_currency_get_war_resources_currency_id,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "GetDragonIslesSuppliesCurrencyID",
         c_currency_get_dragon_isles_supplies_currency_id,
     ),
 ];
 const CURRENCY_LIST_INFO_HASH_FIELDS: usize = if cfg!(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever"
 )) {
     12
@@ -137,7 +137,7 @@ const SILVER_COIN_ICON_FILE_ID: i32 = 133785;
 const COPPER_COIN_ICON_FILE_ID: i32 = 133786;
 
 /// R88h314: search live currency IDs before invoking the cursor setter.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pickup_currency(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     if !borrow_state(state)?
@@ -321,7 +321,7 @@ fn query_currency_faction_grant(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail CurrencyInfoDocumentation.lua:10-24, 463-475.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_account_transferable_currency(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let transferable =
@@ -330,7 +330,7 @@ fn is_account_transferable_currency(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_transfer_currency(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let reason = {
@@ -346,7 +346,7 @@ fn can_transfer_currency(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_transfer_rejection(
     sim: &crate::lua_api::state::SimState,
     id: i32,
@@ -374,7 +374,7 @@ fn currency_transfer_rejection(
     Ok((!valid_source).then_some(Some(6)))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn has_valid_currency_transfer_source(
     list: &crate::c_api::currency_list::CurrencyListState,
     id: i32,
@@ -389,7 +389,7 @@ fn has_valid_currency_transfer_source(
         })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_transfer_context_rejection(
     sim: &crate::lua_api::state::SimState,
 ) -> Option<Option<i32>> {
@@ -403,7 +403,7 @@ fn currency_transfer_context_rejection(
     (!list.account_context_present).then_some(None)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_transfer_rules_rejection(
     rules: &crate::c_api::currency_list::CurrencyTransferRules,
     flags: u32,
@@ -423,7 +423,7 @@ fn currency_transfer_rules_rejection(
     Ok(None)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_transfer_faction_rejection(
     rules: &crate::c_api::currency_list::CurrencyTransferRules,
     flags: u32,
@@ -445,7 +445,7 @@ fn currency_transfer_faction_rejection(
     Ok(false)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_transfer_cap_reached(
     rules: &crate::c_api::currency_list::CurrencyTransferRules,
 ) -> LuaResult<bool> {
@@ -458,21 +458,21 @@ fn currency_transfer_cap_reached(
 }
 
 // Retail CurrencyInfoDocumentation.lua:27-33,225-231,555-563.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_filter_requires_account_data(state: &mut LuaState) -> LuaResult<u32> {
     let required = borrow_state(state)?.currency_list.filter() == 2;
     state.push(Val::Bool(required));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_currency_filter(state: &mut LuaState) -> LuaResult<u32> {
     let filter = borrow_state(state)?.currency_list.filter();
     state.push(Val::Num(f64::from(filter)));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn account_currency_data_ready(state: &mut LuaState) -> LuaResult<u32> {
     let ready = borrow_state(state)?.currency_list.account_data_ready();
     state.push(Val::Bool(ready));
@@ -480,7 +480,7 @@ fn account_currency_data_ready(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail CurrencyInfoDocumentation.lua:516-518.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn request_account_currency_data(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .currency_list
@@ -488,7 +488,7 @@ fn request_account_currency_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn fetch_currency_data_from_account_characters(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     let Some(sources) = read_account_character_currency_sources(state, currency_id)? else {
@@ -513,7 +513,7 @@ fn fetch_currency_data_from_account_characters(state: &mut LuaState) -> LuaResul
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_account_character_currency_sources(
     state: &LuaState,
     currency_id: i32,
@@ -531,7 +531,7 @@ fn read_account_character_currency_sources(
     ))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_account_character_currency_source(
     state: &mut LuaState,
     data: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -551,19 +551,19 @@ fn push_account_character_currency_source(
     table_set_num(state, data, index, row);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const MAX_TRANSFERABLE_AMOUNT_USAGE: &str = "Usage: local maxTransferableAmount = C_CurrencyInfo.GetMaxTransferableAmountFromQuantity(currencyID, requestedQuantity)";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const COST_TO_TRANSFER_CURRENCY_USAGE: &str = "Usage: local totalQuantityConsumed = C_CurrencyInfo.GetCostToTransferCurrency(currencyID, quantity)";
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn transfer_percentage(currency_id: i32) -> Option<f32> {
     let (_, _, percentage) = sim_data::currency_transfer::get(currency_id)?;
     let percentage = percentage as f32;
     (percentage > 0.0).then_some(percentage)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_max_transferable_amount_from_quantity(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
@@ -579,7 +579,7 @@ fn get_max_transferable_amount_from_quantity(state: &mut LuaState) -> LuaResult<
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_cost_to_transfer_currency(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
@@ -593,14 +593,14 @@ fn get_cost_to_transfer_currency(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn currency_transfer_cost(currency_id: i32, quantity: u32) -> Option<u32> {
     // INFERRED (R88es): gross quantity is ceil((100 / kept share) * requested amount) in f32.
     transfer_percentage(currency_id)
         .map(|percentage| ((100.0_f32 / percentage) * quantity as f32).ceil() as u32)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_currency_filter(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let number = match value {
@@ -627,7 +627,7 @@ fn set_currency_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn expand_currency_list(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let expanded = bool::from_stack(state, 2)?;
@@ -674,9 +674,9 @@ fn sync_token_frame_selection(state: &mut LuaState, frame: Val, row_key: i32) ->
 }
 
 fn c_currency_get_list_size(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let size = borrow_state(state)?.currency_list.displayed_entries().len() as f64;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let size = currency_data::currency_list_size() as f64;
     state.push(Val::Num(size));
     Ok(1)
@@ -686,21 +686,21 @@ pub(crate) fn read_currency_list_entry(
     state: &LuaState,
     index: i32,
 ) -> LuaResult<Option<currency_data::CurrencyEntry>> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         Ok(borrow_state(state)?
             .currency_list
             .displayed_entry(index)
             .map(|(_, entry)| entry))
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = state;
         Ok(currency_data::get_currency_list_entry(index).copied())
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_currency_unused(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let unused = bool::from_stack(state, 2)?;
@@ -738,7 +738,7 @@ fn c_currency_get_list_info(state: &mut LuaState) -> LuaResult<u32> {
     );
     write_currency_row_display_fields(state, info, &display);
     write_currency_list_status_fields(state, info, &entry);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     write_modern_currency_list_fields(state, info, index, &entry, &display)?;
     #[cfg(feature = "client-mists")]
     write_mists_currency_list_watch(state, info, &entry)?;
@@ -757,7 +757,7 @@ fn write_currency_list_limits(state: &mut LuaState, info: Val, display: &Currenc
     table_set_static(state, info, "quality", Val::Num(display.quality as f64));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn write_modern_currency_list_fields(
     state: &mut LuaState,
     info: Val,
@@ -774,7 +774,7 @@ fn write_modern_currency_list_fields(
         "isTypeUnused",
         Val::Bool(display.is_type_unused),
     );
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         table_set_static(state, info, "discovered", Val::Bool(display.discovered));
         write_currency_transfer_fields(state, info, display);
@@ -788,7 +788,7 @@ fn write_modern_currency_list_fields(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn write_modern_currency_list_identity(
     state: &mut LuaState,
     info: Val,
@@ -1012,7 +1012,7 @@ pub(crate) fn coin_text(amount: i64, separator: &str) -> String {
     parts.join(separator)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_currency_backpack(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let watched = bool::from_stack(state, 2)?;
@@ -1101,7 +1101,7 @@ fn push_empty_backpack_currency_info(state: &mut LuaState) -> u32 {
     4
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_currency_backpack_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     let watched = bool::from_stack(state, 2)?;
@@ -1110,7 +1110,7 @@ fn set_currency_backpack_by_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
@@ -1123,7 +1123,7 @@ fn update_currency_watch(state: &LuaState, currency_id: i32, watched: bool) -> L
         return Ok(());
     };
     info.is_show_in_backpack = watched;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     sim.currency_list.set_watched(currency_id, watched);
     #[cfg(feature = "client-mists")]
     sim.mists_currency_watch_overrides
@@ -1143,7 +1143,7 @@ fn mists_currency_is_watched(
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
@@ -1158,7 +1158,7 @@ pub(crate) fn read_backpack_currency_entry(
     let entries = (1..=currency_data::currency_list_size())
         .filter_map(currency_data::get_currency_list_entry)
         .filter(|entry| !entry.is_header);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let entry = entries
         .filter(|entry| sim.currency_list.is_watched(entry))
         .nth(offset);
@@ -1170,7 +1170,7 @@ pub(crate) fn read_backpack_currency_entry(
 }
 
 #[cfg(not(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 )))]
@@ -1329,7 +1329,7 @@ fn push_currency_info_by_id(state: &mut LuaState, currency_id: i32) -> LuaResult
 }
 
 // Retail and Forever 70707 CurrencyInfoDocumentation.lua:210–222.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_currency_description(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let description = borrow_state(state)?
@@ -1379,7 +1379,7 @@ fn c_currency_get_war_resources_currency_id(state: &mut LuaState) -> LuaResult<u
 
 /// VERIFIED (WM50, Retail): native writes this literal constant and publishes one number.
 /// INFERRED Forever publication: CurrencyInfoDocumentation.lua:337; shared catalog row 2003.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_currency_get_dragon_isles_supplies_currency_id(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(2003.0));
     Ok(1)
@@ -1416,7 +1416,7 @@ fn push_currency_display_info_by_id(
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_currency_id_from_link(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let link = val_to_string(state, value)

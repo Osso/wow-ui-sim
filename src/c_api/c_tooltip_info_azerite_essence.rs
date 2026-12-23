@@ -8,7 +8,7 @@ use crate::c_api::tooltip_azerite_catalog_data::{
     AzeriteEssencePowerRecord,
 };
 use crate::c_api::tooltip_getter_args;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, append_spell_to_tooltip, compose_tooltip, format_global_text, item_quality_color,
     spell_description_text,
@@ -53,7 +53,7 @@ fn produce_azerite_essence_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let essence_id = tooltip_getter_args::round7_signed(state, 1, ESSENCE_USAGE)?;
     let requested_rank = tooltip_getter_args::round7_optional_unsigned(state, 2, ESSENCE_USAGE)?;
     // INFERRED for Forever: reuse Retail's supplied essence catalog and state model.
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) || essence_id < 0 {
+    if !ACTIVE.shares_retail_12_api() || essence_id < 0 {
         return no_values();
     }
     let tooltip = compose_tooltip(
@@ -103,7 +103,7 @@ fn produce_azerite_essence_slot_tooltip(state: &mut LuaState) -> LuaResult<u32> 
         )));
     }
     // INFERRED for Forever: reuse Retail's supplied milestone and essence state.
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return no_values();
     }
     let Some(essence_id) = active_essence_for_slot(state, i32::from(slot)) else {

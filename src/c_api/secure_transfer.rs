@@ -238,10 +238,22 @@ fn get_housing_vc_purchase_product_id(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
+/// Request 97 Q3: the first product of the pending purchase, 0 for none.
 fn get_vc_purchase_product_id(state: &mut LuaState) -> LuaResult<u32> {
-    push_housing_input(state, "purchase product ID", |input| {
-        input.vc_purchase_product_id
-    })
+    let id = borrow_state(state)?
+        .secure_transfer
+        .as_ref()
+        .and_then(|input| input.vc_purchase_product_id);
+    state.push(Val::Num(id.unwrap_or(0.0)));
+    Ok(1)
+}
+
+/// `Cancel` and `CompleteHousingPurchase` drop the pending purchase.
+fn clear_vc_purchase_product(state: &mut LuaState) -> LuaResult<()> {
+    if let Some(input) = borrow_state_mut(state)?.secure_transfer.as_mut() {
+        input.vc_purchase_product_id = None;
+    }
+    Ok(())
 }
 
 fn push_housing_input(
@@ -276,6 +288,7 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cancel(state: &mut LuaState) -> LuaResult<u32> {
+    clear_vc_purchase_product(state)?;
     call_host_global(state, "CancelTrade")
 }
 
@@ -307,6 +320,7 @@ fn take_mail_money(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn complete_housing_purchase(state: &mut LuaState) -> LuaResult<u32> {
+    clear_vc_purchase_product(state)?;
     call_catalog_shop(state, "ConfirmHousingPurchase")
 }
 
@@ -355,6 +369,7 @@ mod tests {
         assert(C_SecureTransfer.ShouldShowTradeOfferWarning() == true)
         assert(C_TradeInfo.ShouldShowTradeOfferWarning() == true)
         assert(C_SecureTransfer.ShouldShowTradeRMTWarning() == false)
+        assert(C_SecureTransfer.GetVCPurchaseProductID() == 0)
         for _, name in ipairs({ "GetMailReceiveInfo", "GetVCPurchaseProductID", "TakeMailMoney" }) do
             assert(type(C_SecureTransfer[name]) == "function", name)
         end

@@ -99,7 +99,7 @@ pub fn get_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32> {
     if ACTIVE == ClientProfile::WowForever {
         return crate::c_api::c_quest_log::legacy_quest_log_time_left(state);
     }
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         state.push(Val::Nil);
         return Ok(1);
     }
@@ -118,7 +118,7 @@ pub fn get_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn get_quest_log_special_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
     let item_id = borrow_state(state)?
@@ -162,7 +162,7 @@ pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
 // R88h262: the stock tracker consumes a link and file texture. The exact
 // native owned-copy selection is UNKNOWN; use the first modeled carried copy.
 fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Option<String>, u32) {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return (None, item_id);
     }
     let owned = sim
@@ -186,7 +186,7 @@ fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Opt
 }
 
 // INFERRED from Blizzard_ObjectiveTrackerShared.lua:53–67.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -203,7 +203,7 @@ pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub fn use_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index};
     use crate::c_api::quest_special_item::QuestItemUseRequest;

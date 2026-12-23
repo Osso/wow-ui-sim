@@ -1,4 +1,5 @@
 use crate::lua_api::frame::methods::button_anchor_hierarchy::apply_parent_change;
+use crate::lua_api::frame::methods::widgets::texture::resolve_texture_value;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
 };
@@ -40,14 +41,15 @@ pub(super) fn assign_texture_payload(
     child_id: u64,
     texture_value: Val,
 ) -> LuaResult<()> {
+    let resolved = resolve_texture_value(state, texture_value);
     let mut sim = borrow_state_mut(state)?;
     let Some(child) = sim.widgets.get_mut_visual(child_id) else {
         return Ok(());
     };
     match texture_value {
-        Val::Num(value) => {
-            child.texture_file_data_id = Some(value as i64);
-            child.texture = None;
+        // As Texture:SetTexture: Wrath GetTexture reads the path, later clients the file ID.
+        Val::Num(_) => {
+            (child.texture, child.texture_file_data_id) = resolved.unwrap_or_default();
         }
         Val::Str(value) => {
             let Some(raw) = state.gc.string_arena.get(value) else {

@@ -47,7 +47,7 @@ fn get_pet_happiness_absent_after_4_1_0() {
     assert!(absent);
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_pet_happiness_defaults_zero() {
     let env = env();
@@ -58,7 +58,7 @@ fn get_pet_happiness_defaults_zero() {
     assert_eq!(loyalty_rate, 0);
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_pet_happiness_reads_pet_state() {
     let env = env();

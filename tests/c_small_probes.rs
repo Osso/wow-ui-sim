@@ -18,7 +18,7 @@ fn retail_does_not_publish_new_timer_id() {
     assert!(absent, "Retail has no native C_Timer.NewTimerID entry");
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn non_retail_preserves_new_timer_id() {
     let env = env();

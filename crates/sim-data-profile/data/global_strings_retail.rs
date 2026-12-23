@@ -26088,6 +26088,19 @@ pub static GLOBAL_STRINGS: phf::Map<&'static str, &'static str> = phf_map! {
     "_JKL_TEST" => "_JKL_TEST",
     "_RECORDING_WARNING_CORRUPTED" => "This movie file is not valid.",
     "_RK_TEST" => "Just a test",
+    "OPTION_TOOLTIP_SOCIAL_DISCONNECT_DISCORD" => "To unlink Discord visit Battle.net",
+    "OPTION_TOOLTIP_SOCIAL_DISCORD_DISPLAY_NAME" => "Name to be displayed for incoming chat from Discord for this user",
+    "OPTION_TOOLTIP_SOCIAL_DISCORD_DISPLAY_NAME_OPTION_DEFAULT" => "Use game-defined default, currently Last Online Character",
+    "OPTION_TOOLTIP_SOCIAL_DISCORD_DISPLAY_NAME_OPTION_GLOBAL_NAME" => "Use your name from Discord",
+    "OPTION_TOOLTIP_SOCIAL_DISCORD_DISPLAY_NAME_OPTION_LAST_ONLINE" => "Use the last online character for your Battle.net account in this guild",
+    "OPTION_TOOLTIP_SOCIAL_ENABLE_DISCORD_FUNCTIONALITY" => "Link your Discord account to allow sharing of guild chat and status sharing.",
+    "SOCIAL_DISCORD_DISCONNECT" => "Disconnect",
+    "SOCIAL_DISCORD_DISPLAY_NAME" => "Display Name",
+    "SOCIAL_DISCORD_DISPLAY_NAME_OPTION_DEFAULT" => "Default",
+    "SOCIAL_DISCORD_DISPLAY_NAME_OPTION_GLOBAL_NAME" => "Discord Name",
+    "SOCIAL_DISCORD_DISPLAY_NAME_OPTION_LAST_ONLINE" => "Last Online Character Name",
+    "SOCIAL_DISCORD_SIGN_IN" => "Sign In",
+    "SOCIAL_ENABLE_DISCORD_FUNCTIONALITY" => "Enable Discord %s Functionality",
 };
 
 #[cfg(test)]

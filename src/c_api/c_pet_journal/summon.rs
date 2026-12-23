@@ -17,7 +17,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "SummonPetByGUID", summon_pet)?;
     // VERIFIED: Forever Shared/SlashCommands.lua:1698,1709 pass false/true.
     table_set_rust_fn_static(state, namespace, "SummonRandomPet", summon_random_pet)?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "PickupSummonRandomPet", pickup_random_pet)?;
         table_set_rust_fn_static(
             state,
@@ -90,7 +90,7 @@ fn summon_pet(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     // INFERRED R88h231: the Retail and Mists journal (Shared/Blizzard_PetCollection.lua)
     // and dismiss slash command repeat the active GUID.
-    let toggle_active = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Mists);
+    let toggle_active = ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::Mists;
     request_owned_pet(state, guid, toggle_active)?;
     Ok(0)
 }

@@ -4,7 +4,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn non_retail_covenant_sanctum_get_renown_rewards_returns_seeded_scenario() {
     let env = env();

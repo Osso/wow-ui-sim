@@ -9,7 +9,7 @@
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::globals::group_queries::active_party_count;
-#[cfg(any(not(feature = "retail-12-0-7"), feature = "client-retail"))]
+#[cfg(any(not(feature = "retail-12-0-7"), feature = "retail-12-1-5"))]
 use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::methods::borrow_state_mut;
@@ -17,7 +17,7 @@ use crate::lua_api::methods::create_table;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 #[cfg(feature = "retail-12-0-7")]
 use crate::lua_bridge::stack_val;
@@ -33,7 +33,7 @@ use rilua::{LuaResult, Val};
 pub(crate) mod countdown;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod loot_method;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pending_invites;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod ping_restrictions;
@@ -49,7 +49,7 @@ const AVAILABLE_LOOT_METHODS: [i32; 5] = [0, 1, 2, 3, 4];
 /// Retail/Forever PartyInfoDocumentation.lua:196-201, 219-227, 230-245,
 /// 338-344, 378-384, 550-562.
 /// INFERRED (R88dt (native evidence pending)): supplied instance-abandon vote inputs.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Default)]
 pub(crate) struct InstanceAbandonVoteState {
     vote_duration: f64,
@@ -66,7 +66,7 @@ pub(crate) struct InstanceAbandonVoteState {
 }
 
 /// Supplied party service policy observations, false until the host supplies them.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Default)]
 pub(crate) struct PartyPolicyFlags {
     to_raid: bool,
@@ -76,7 +76,7 @@ pub(crate) struct PartyPolicyFlags {
     can_form_cross_faction: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_party_policy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "AllowedToDoPartyConversion", allowed_to_convert)?;
     table_set_rust_fn_static(state, ns, "IsPartyInJailersTower", in_jailers_tower)?;
@@ -89,7 +89,7 @@ fn register_party_policy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn allowed_to_convert(state: &mut LuaState) -> LuaResult<u32> {
     let to_raid = bool::from_stack(state, 1)?;
     let allowed = {
@@ -104,14 +104,14 @@ fn allowed_to_convert(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn in_jailers_tower(state: &mut LuaState) -> LuaResult<u32> {
     let flag = borrow_state(state)?.party_policy_flags.in_jailers_tower;
     state.push(Val::Bool(flag));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_party_walk_in(state: &mut LuaState) -> LuaResult<u32> {
     let flag = borrow_state(state)?.party_policy_flags.walk_in;
     state.push(Val::Bool(flag));
@@ -119,7 +119,7 @@ fn is_party_walk_in(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail/Forever PartyInfoDocumentation.lua:26; exact native policy UNKNOWN.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = borrow_state(state)?
         .party_policy_flags
@@ -128,7 +128,7 @@ fn can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = bool::from_stack(state, 1)?;
     crate::lua_api::methods::borrow_state_mut(state)?
@@ -137,7 +137,7 @@ fn set_can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_party_policy_flags(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::stack_val;
     let [
@@ -161,7 +161,7 @@ fn set_party_policy_flags(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED (simulator mapping, R88bk pending): mark the supplied active group as a raid.
 /// PartySync confirmation and event emission are UNKNOWN and remain unmodeled.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if sim.party_group_active {
@@ -172,7 +172,7 @@ fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED (simulator mapping): the invite is server-mediated, so local membership changes only on acceptance.
 /// Events, confirmation and taint behavior are UNKNOWN pending R88bl.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
     let _target_name = String::from_stack(state, 1)?;
     Ok(0)
@@ -180,9 +180,9 @@ fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_PartyInfo")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pending_invites::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -192,10 +192,10 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     register_group_membership_probes(state, table_ref)?;
     #[cfg(modern_retail_api)]
     register_party_raid_list(state, table_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_modern_party_commands(state, table_ref)?;
     register_min_level_query(state, table_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table_ref, "GetMinItemLevel", party_min_item_level)?;
     register_loot_method_probes(state, table_ref)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -239,7 +239,7 @@ fn register_min_level_query(state: &mut LuaState, table_ref: GcRef<Table>) -> Lu
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     // INFERRED: party restrictions follow the active run; PartyInfoDocumentation.lua:54 on both profiles.
     table_set_rust_fn_static(
@@ -255,7 +255,7 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     table_set_rust_fn_static(state, table_ref, "InviteUnit", invite_unit)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_instance_abandon_vote_surface(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
@@ -271,14 +271,14 @@ fn register_instance_abandon_vote_surface(
     table_set_rust_fn_static(state, table_ref, "StartInstanceAbandonVote", start_vote)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_start_vote(state: &mut LuaState) -> LuaResult<u32> {
     let can_start = borrow_state(state)?.instance_abandon_vote.can_start;
     state.push(Val::Bool(can_start));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn start_vote(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     let vote = &mut sim.instance_abandon_vote;
@@ -288,7 +288,7 @@ fn start_vote(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_vote_information(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -312,7 +312,7 @@ fn register_vote_information(state: &mut LuaState, table_ref: GcRef<Table>) -> L
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_vote_responses(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -337,7 +337,7 @@ fn register_vote_responses(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
 /// A_Admin.SetInstanceAbandonVoteState(voteDuration, voteTimeLeft,
 /// shutdownDuration, shutdownTimeLeft, votesRequired, ownerVoteWeight,
 /// isOwner, response, groupResponses).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(modern_retail_api)]
     let builder = raid_list::register_admin(builder)?;
@@ -354,7 +354,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 // INFERRED R88h41: eligibility is a host observation; a start command records
 // an accepted request, not a fabricated synchronous server reply.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_vote_eligibility(state: &mut LuaState) -> LuaResult<u32> {
     let can_start = bool::from_stack(state, 1)?;
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
@@ -363,14 +363,14 @@ fn set_vote_eligibility(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn vote_start_requested(state: &mut LuaState) -> LuaResult<u32> {
     let requested = borrow_state(state)?.instance_abandon_vote.start_requested;
     state.push(Val::Bool(requested));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn vote_requirements(state: &mut LuaState) -> LuaResult<u32> {
     let (votes_required, owner_vote_weight) = {
         let sim = borrow_state(state)?;
@@ -384,14 +384,14 @@ fn vote_requirements(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_keystone_owner(state: &mut LuaState) -> LuaResult<u32> {
     let is_owner = borrow_state(state)?.instance_abandon_vote.is_keystone_owner;
     state.push(Val::Bool(is_owner));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn vote_time(state: &mut LuaState) -> LuaResult<u32> {
     let (duration, time_left) = {
         let sim = borrow_state(state)?;
@@ -405,7 +405,7 @@ fn vote_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn shutdown_time(state: &mut LuaState) -> LuaResult<u32> {
     let (duration, time_left) = {
         let sim = borrow_state(state)?;
@@ -419,14 +419,14 @@ fn shutdown_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn vote_response(state: &mut LuaState) -> LuaResult<u32> {
     let response = borrow_state(state)?.instance_abandon_vote.response;
     state.push(response.map_or(Val::Nil, Val::Bool));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_vote_response(state: &mut LuaState) -> LuaResult<u32> {
     let response = bool::from_stack(state, 1)?;
     crate::lua_api::methods::borrow_state_mut(state)?
@@ -435,7 +435,7 @@ fn set_vote_response(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn group_vote_response_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?
         .instance_abandon_vote
@@ -445,7 +445,7 @@ fn group_vote_response_count(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_instance_abandon_vote_state(state: &mut LuaState) -> LuaResult<u32> {
     let vote_duration = f64::from_stack(state, 1)?;
     let vote_time_left = f64::from_stack(state, 2)?;
@@ -472,7 +472,7 @@ fn set_instance_abandon_vote_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_group_vote_responses(state: &mut LuaState) -> LuaResult<Vec<bool>> {
     let Val::Table(table_ref) = Val::from_stack(state, 9)? else {
         return Err(runtime_error("group vote responses must be an array"));
@@ -539,7 +539,7 @@ fn register_group_membership_probes(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -647,7 +647,7 @@ fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED (R88dc pending native evidence): unsupplied member factions match the player.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn c_party_info_is_cross_faction_party(state: &mut LuaState) -> LuaResult<u32> {
     let category = Option::<f64>::from_stack(state, 1)?.map(|value| value as i32);
     let cross_faction = if category == Some(2) {
@@ -932,14 +932,14 @@ fn c_party_info_get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED shared PartyInfoDocumentation.lua:63–67, 92–101, 129–137.
 // The simulator owns one active roster; confirmation uses the same roster as LeaveParty.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_conversion_confirmations(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "ConfirmConvertToRaid", convert_to_raid)?;
     table_set_rust_fn_static(state, ns, "ConfirmLeaveParty", c_party_info_leave_party)?;
     table_set_rust_fn_static(state, ns, "ConvertToParty", convert_to_party)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if sim.party_group_active && sim.party_members.len() < 5 {
@@ -954,7 +954,7 @@ fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
 
 // PartyInfoDocumentation.lua:307. INFERRED: only the active group contributes;
 // the local player's modeled level is used when category data is absent.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn party_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
     let (level, name) = {
@@ -967,7 +967,7 @@ fn party_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn minimum_item_level(sim: &crate::lua_api::SimState, category: i32) -> (f64, String) {
     let name = sim.player.name.clone();
     let player_level = sim

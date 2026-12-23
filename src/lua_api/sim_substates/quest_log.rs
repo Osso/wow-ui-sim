@@ -134,7 +134,7 @@ pub struct QuestLogState {
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
     /// Supplied quest reward XP as (total, before bonuses).
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) reward_xp: HashMap<i32, (u32, u32)>,
     pub(crate) campaign_headers: crate::c_api::c_quest_log::campaign_headers::CampaignHeaders,
     /// Supplied quest-to-campaign associations, including completed quests.
@@ -145,7 +145,7 @@ pub struct QuestLogState {
     pub current_campaign_chapters: HashMap<i32, i32>,
     pub campaign_failures: HashMap<i32, crate::c_api::c_campaign_info::CampaignFailureReason>,
     pub entries: Vec<QuestLogEntry>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) offer_classifications:
         HashMap<i32, crate::c_api::c_quest_log::offer_classification::QuestOfferClassification>,
     /// Supplied catalog records for map tasks, including tasks outside the log.
@@ -161,11 +161,11 @@ pub struct QuestLogState {
     pub group_creation_by_quest: HashMap<i32, bool>,
     pub activity_by_quest: HashMap<i32, u32>,
     /// Host-observed calling membership; independent of ordinary world quests.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub calling_quest_ids: HashSet<i32>,
     /// Supplied covenant calling-service availability, independent of quest membership.
     pub callings_unlocked: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) calling_rows: Vec<crate::c_api::c_quest_log::callings::Calling>,
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
@@ -175,10 +175,10 @@ pub struct QuestLogState {
     pub(crate) collapsed_zones: std::collections::BTreeSet<String>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) share_flags: HashMap<i32, u32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) pushable_quest_ids: HashSet<i32>,
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]
@@ -343,7 +343,7 @@ impl QuestLogState {
 fn seeded_objective_narratives() -> HashMap<i32, String> {
     // INFERRED (R88h109): Retail scenario narrative uses the authored quest
     // description's objective sentence, not the progress counter labels.
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(feature = "retail-12-1-5") {
         return HashMap::new();
     }
     [

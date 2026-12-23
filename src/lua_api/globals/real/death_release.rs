@@ -33,7 +33,7 @@ pub struct DeathReleaseState {
     #[cfg(feature = "client-wowforever")]
     pub port_destination: Option<crate::c_api::c_map::PlayerWorldPosition>,
     /// Supplied destination within the active map's normalized space.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub port_map_destination: Option<(f64, f64)>,
     pub(crate) map_graveyards:
         std::collections::HashMap<u32, Vec<crate::c_api::c_death_info::graveyards::Graveyard>>,
@@ -60,14 +60,14 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "PortGraveyard", port_graveyard)?;
     Ok(())
 }
 
 // Retail PlayerScriptDocumentation.lua:1379; Forever :1586.
 // INFERRED: an eligible ghost moves to the supplied destination.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if !sim.player.can_port_graveyard || !sim.death_release.is_ghost {
@@ -77,7 +77,7 @@ fn port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(destination) = sim.death_release.port_destination {
         sim.player_world_position = destination;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(destination) = sim.death_release.port_map_destination {
         sim.player_map_position = destination;
     }

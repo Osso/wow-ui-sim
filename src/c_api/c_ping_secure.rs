@@ -41,8 +41,7 @@ const RADIAL_FRAME_SIDE: f32 = 10.0;
 
 /// WM38 and PingManagerSecureDocumentation.lua describe the Retail 12.1.5 surface.
 fn is_retail_12_1_5() -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && cfg!(feature = "retail-12-1-5")
+    crate::client_profile::ACTIVE.uses_retail_model() && cfg!(feature = "retail-12-1-5")
 }
 
 pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<()> {

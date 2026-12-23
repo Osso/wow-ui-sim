@@ -1,7 +1,7 @@
 //! Client warning queue and nested operation buffering.
 
 use crate::lua_api::methods::{create_string, state_handle};
-use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::script_helpers::{current_traceback, fire_named_event_state};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -10,6 +10,17 @@ const MAX_WARNINGS_PER_FRAME: usize = 100;
 impl crate::lua_api::SimState {
     pub(crate) fn queue_warning(&mut self, message: impl Into<String>) {
         self.pending_warnings.push(message.into());
+    }
+
+    fn record_lua_warning(&mut self, message: String) {
+        match self
+            .lua_warnings
+            .iter_mut()
+            .find(|(seen, _)| *seen == message)
+        {
+            Some((_, count)) => *count += 1,
+            None => self.lua_warnings.push((message, 1)),
+        }
     }
 
     pub(crate) fn queue_operation_warning(&mut self, message: impl Into<String>) {
@@ -28,6 +39,22 @@ impl crate::lua_api::SimState {
             return;
         };
         self.pending_warnings.extend(messages);
+    }
+}
+
+/// Report a callback error as the client does for `secureexecuterange`: queue a
+/// `LUA_WARNING` with the stack after the unwind, without the error handler.
+pub(crate) fn report_callback_warning_state(state: &mut LuaState, message: String) {
+    let stack = current_traceback(state).unwrap_or_default();
+    let stack = stack.strip_prefix("stack traceback:").unwrap_or(&stack);
+    let text = format!(
+        "{message}\n|cffffd200Stack:|r\n{}",
+        stack.trim_start_matches('\n')
+    );
+    if let Ok(handle) = state_handle(state) {
+        let mut sim = handle.borrow_mut();
+        sim.record_lua_warning(message);
+        sim.queue_warning(text);
     }
 }
 

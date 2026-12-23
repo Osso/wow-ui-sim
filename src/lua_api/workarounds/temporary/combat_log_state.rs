@@ -1,6 +1,6 @@
 //! Temporary compatibility helpers for profile-specific combat-log APIs.
 //!
-//! Retail, Forever and Mists history is modeled in `c_api::combat_log_history`; other
+//! Retail, PTR, Forever and Mists history is modeled in `c_api::combat_log_history`; other
 //! profiles retain this Lua-backed history fixture.
 
 const COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA: &str = r#"
@@ -375,7 +375,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile::*};
 
     let use_secure_combat_log = crate::client_profile::is_active_retail_12_1_5();
-    let model_combat_log_history = matches!(ACTIVE, Retail | WowForever | Mists);
+    let model_combat_log_history = ACTIVE.shares_retail_12_api() || ACTIVE == Mists;
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
     // Mists answers an empty history from the model.
@@ -415,7 +415,7 @@ mod tests {
     }
 
     #[cfg(feature = "retail-12-0-0")]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn patch_12_0_0_combat_log_producers_dispatch_exact_notifications() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

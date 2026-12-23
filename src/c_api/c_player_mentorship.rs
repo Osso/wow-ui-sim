@@ -38,7 +38,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PlayerMentorship")?;
     // Both pins: PlayerMentorshipDocumentation.lua:31–43.
     table_set_rust_fn_static(state, namespace, "GetMentorshipStatus", mentorship_status)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(());
     }
     table_set_rust_fn_static(state, namespace, "GetMentorLevelRequirement", mentor_level)?;

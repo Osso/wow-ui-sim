@@ -136,7 +136,7 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Item")?;
     register_c_item_data_request(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "GetItemSpell", super::get_item_spell)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_c_item_methods(
             state,
             table_ref,
@@ -189,7 +189,7 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_c_item_data_request(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -206,7 +206,7 @@ fn register_c_item_data_request(state: &mut LuaState, table_ref: GcRef<Table>) -
             super::item_data_request::request_location_data,
         );
     }
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     table_set_rust_fn_static(
@@ -374,7 +374,7 @@ fn register_c_item_metadata_queries(
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             ("IsItemBindToAccount", c_item_is_item_bind_to_account),
             // Forever ItemDocumentation.lua:1414.
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             (
                 "IsItemBindToAccountUntilEquip",
                 c_item_is_item_bind_to_account_until_equip,
@@ -403,13 +403,13 @@ fn register_c_item_inventory_queries(
 ) -> LuaResult<()> {
     register_c_item_guid_surface(state, table_ref)?;
     register_c_item_supplied_queries(state, table_ref)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_c_item_use_confirmations(state, table_ref)?;
         super::item_confirmations::register(state, table_ref)?;
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;
     } else if ACTIVE == ClientProfile::WowForever {
         register_forever_inventory_queries(state, table_ref)?;
@@ -423,7 +423,7 @@ fn register_c_item_supplied_queries(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     register_c_item_methods(
@@ -438,7 +438,7 @@ fn register_c_item_supplied_queries(
 }
 
 fn register_c_item_guid_surface(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         super::item_guid::register_guid_queries(state, table_ref)?;
         table_set_rust_fn_static(
             state,
@@ -447,7 +447,7 @@ fn register_c_item_guid_surface(state: &mut LuaState, table_ref: GcRef<Table>) -
             super::item_type::get_item_inventory_slot_key,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         super::item_guid::register_lock_requests(state, table_ref)?;
     }
     Ok(())
@@ -801,7 +801,7 @@ pub(crate) fn location_item(state: &mut LuaState, location: Val) -> Option<(u32,
     if let Some(item) = sim.bag_items.get(&(bag, slot)) {
         return Some((item.item_id, item.hyperlink.clone()));
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(item) =
         crate::c_api::scenario_observations::mount_equipment::held_at_source(&sim, (bag, slot))
     {
@@ -927,7 +927,7 @@ fn c_item_is_item_bind_to_account(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Intrinsic metadata, not a particular inventory instance's bound state.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_item_is_item_bind_to_account_until_equip(state: &mut LuaState) -> LuaResult<u32> {
     const BIND_TO_ACCOUNT_UNTIL_EQUIPPED: u8 = 9;
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;

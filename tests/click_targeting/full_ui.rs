@@ -28,6 +28,7 @@ pub(crate) fn env_with_full_ui_configured(configure: impl FnOnce(&WowLuaEnv)) ->
         state.addon_base_paths = vec![ui.clone()];
     }
 
+    common::load_profile_framexml(&env);
     for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|err| panic!("load {}: {err}", addon.toc_path.display()));

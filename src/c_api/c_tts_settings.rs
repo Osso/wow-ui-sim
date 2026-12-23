@@ -5,7 +5,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use crate::saved_variables::SavedVariablesManager;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::{
     lua_api::methods::borrow_state_mut,
     lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static},
@@ -38,7 +38,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_namespace(state: &mut LuaState) -> LuaResult<()> {
     let _namespace = super::ensure_namespace(state, "C_TTSSettings")?;
     // Forever and Retail TTSSettingsDocumentation.lua:207–220.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         _namespace,
@@ -48,19 +48,19 @@ fn register_namespace(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetTtsLanguageProficiency", supply_language_proficiency)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug)]
 pub(crate) struct LanguageProficiency {
     required: u32,
     player: Option<u32>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn should_override_message(state: &mut LuaState) -> LuaResult<u32> {
     let language = i32::from_stack(state, 1)?;
     let message = String::from_stack(state, 2)?;
@@ -77,7 +77,7 @@ fn should_override_message(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn embedded_language(message: &str) -> Option<i32> {
     message.match_indices("|L").find_map(|(start, marker)| {
         let tail = &message[start + marker.len()..];
@@ -87,7 +87,7 @@ fn embedded_language(message: &str) -> Option<i32> {
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn should_replace_for_language(sim: &crate::lua_api::state::SimState, language: i32) -> bool {
     if language == 0 {
         return false;
@@ -101,7 +101,7 @@ fn should_replace_for_language(sim: &crate::lua_api::state::SimState, language: 
         .is_some_and(|values| values.player.unwrap_or_default() < values.required)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn supply_language_proficiency(state: &mut LuaState) -> LuaResult<u32> {
     let language = i32::from_stack(state, 1)?;
     let values = LanguageProficiency {

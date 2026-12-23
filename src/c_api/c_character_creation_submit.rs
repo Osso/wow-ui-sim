@@ -1,21 +1,13 @@
 //! R78 character-creation inputs. Host delivery is separate from submission:
 //! neither network serialization nor a roster refresh is inferred here.
 
-use crate::c_api::helpers::bad_argument;
 use crate::lua_api::WowLuaEnv;
-use crate::lua_api::methods::{borrow_state_mut, table_set_static};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
-use rilua::vm::gc::arena::GcRef;
-use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
+use rilua::Val;
 
-#[cfg(feature = "client-retail")]
-const CREATE_USAGE: &str =
-    "Usage: C_CharacterCreation.CreateCharacter(name, useNPE [, raceFaction])";
-#[cfg(feature = "client-wowforever")]
-const CREATE_USAGE: &str =
-    "Usage: C_CharacterCreation.CreateCharacter(name, surname, useNPE [, raceFaction])";
+/// PTR registers these four members from `c_character_creation_submit_ptr`
+/// (PTR passes a surname), so it does not compile this registrar.
+#[cfg(not(feature = "client-ptr"))]
+pub(crate) use registrar::update_registration;
 
 /// Preserve optional faction input without inferring native conversion (#210).
 #[derive(Clone, Debug, PartialEq)]
@@ -46,141 +38,160 @@ pub struct CharacterCreationState {
     /// R78 Q9/#208: native qword is cleared with the flag.
     pub visual_kit_value: u64,
     /// INFERRED: the 2D simulator records requests, not a running 3D effect.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub requested_character_visual_kit: Option<i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub requested_ground_visual_kit: Option<i32>,
 }
 
-pub(crate) fn update_registration(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-    is_glue: bool,
-) -> LuaResult<()> {
-    if is_glue {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "SetPlayerModelHiddenState",
-            set_player_model_hidden_state,
-        )?;
-        table_set_rust_fn_static(state, namespace, "CreateCharacter", create_character)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "OnPlayerInteraction",
-            on_player_interaction,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "StopAllSpellVisualKitsOnCharacter",
-            stop_all_spell_visual_kits,
-        )?;
-    } else {
-        table_set_static(
-            state,
-            Val::Table(namespace),
-            "SetPlayerModelHiddenState",
-            Val::Nil,
-        );
-        table_set_static(state, Val::Table(namespace), "CreateCharacter", Val::Nil);
-        table_set_static(
-            state,
-            Val::Table(namespace),
-            "OnPlayerInteraction",
-            Val::Nil,
-        );
-        table_set_static(
-            state,
-            Val::Table(namespace),
-            "StopAllSpellVisualKitsOnCharacter",
-            Val::Nil,
-        );
-    }
-    Ok(())
-}
+#[cfg(not(feature = "client-ptr"))]
+mod registrar {
+    use super::{CreateCharacterCall, FactionArgument};
+    use crate::c_api::helpers::bad_argument;
+    use crate::lua_api::methods::{borrow_state_mut, table_set_static};
+    use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+    use rilua::vm::gc::arena::GcRef;
+    use rilua::vm::state::LuaState;
+    use rilua::vm::table::Table;
+    use rilua::{LuaResult, Val};
 
-fn set_player_model_hidden_state(state: &mut LuaState) -> LuaResult<u32> {
-    let argument = stack_val(state, 1);
-    if matches!(argument, Val::Nil) {
-        return Err(bad_argument(
-            1,
-            "SetPlayerModelHiddenState",
-            "Usage: C_CharacterCreation.SetPlayerModelHiddenState(hiddenState)",
-        ));
-    }
-    let _hidden = !matches!(argument, Val::Bool(false));
-    // R78b Q3/#222 VERIFIED: without a character-create player model, there is
-    // no effect, stored hidden flag, or event. This simulator has no such model
-    // object (as with SetModelDressState); do not invent one to store alpha.
-    Ok(0)
-}
-
-fn text_argument(state: &LuaState, index: i32) -> LuaResult<Vec<u8>> {
-    let value = stack_val(state, index);
-    match value {
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .map(|s| s.data().to_vec()),
-        // Val's formatter uses the VM's Lua numeric-text representation.
-        Val::Num(_) => Some(value.to_string().into_bytes()),
-        _ => None,
-    }
-    .ok_or_else(|| bad_argument(index, "CreateCharacter", CREATE_USAGE))
-}
-
-fn create_character(state: &mut LuaState) -> LuaResult<u32> {
-    let name = text_argument(state, 1)?;
+    #[cfg(feature = "retail-12-1-5")]
+    const CREATE_USAGE: &str =
+        "Usage: C_CharacterCreation.CreateCharacter(name, useNPE [, raceFaction])";
     #[cfg(feature = "client-wowforever")]
-    let (surname, use_npe_index) = (Some(text_argument(state, 2)?), 3);
-    #[cfg(feature = "client-retail")]
-    let (surname, use_npe_index) = (None, 2);
-    let use_npe_argument = stack_val(state, use_npe_index);
-    if matches!(use_npe_argument, Val::Nil) {
-        return Err(bad_argument(use_npe_index, "CreateCharacter", CREATE_USAGE));
-    }
-    let use_npe = !matches!(use_npe_argument, Val::Bool(false));
-    let faction_index = use_npe_index + 1;
-    let race_faction = match stack_val(state, faction_index) {
-        Val::Nil => None,
-        Val::Str(_) => Some(FactionArgument::String(text_argument(
-            state,
-            faction_index,
-        )?)),
-        Val::Num(number) => Some(FactionArgument::Number(number)),
-        _ => return Err(bad_argument(faction_index, "CreateCharacter", CREATE_USAGE)),
-    };
-    borrow_state_mut(state)?.character_creation.last_call = Some(CreateCharacterCall {
-        name,
-        surname,
-        use_npe,
-        race_faction,
-    });
-    // INFERRED zero native returns on success (R78b Q2/#222); not asserted.
-    // This preserves the explicit zero-return simulator policy from #208.
-    // No outcome, roster/name mutation, event, or network request is inferred.
-    Ok(0)
-}
+    const CREATE_USAGE: &str =
+        "Usage: C_CharacterCreation.CreateCharacter(name, surname, useNPE [, raceFaction])";
 
-fn on_player_interaction(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?
-        .character_creation
-        .interaction_state = 1;
-    Ok(0)
-}
-
-fn stop_all_spell_visual_kits(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    sim.character_creation.visual_kit_active = false;
-    sim.character_creation.visual_kit_value = 0;
-    #[cfg(feature = "client-retail")]
-    {
-        sim.character_creation.requested_character_visual_kit = None;
+    pub(crate) fn update_registration(
+        state: &mut LuaState,
+        namespace: GcRef<Table>,
+        is_glue: bool,
+    ) -> LuaResult<()> {
+        if is_glue {
+            table_set_rust_fn_static(
+                state,
+                namespace,
+                "SetPlayerModelHiddenState",
+                set_player_model_hidden_state,
+            )?;
+            table_set_rust_fn_static(state, namespace, "CreateCharacter", create_character)?;
+            table_set_rust_fn_static(
+                state,
+                namespace,
+                "OnPlayerInteraction",
+                on_player_interaction,
+            )?;
+            table_set_rust_fn_static(
+                state,
+                namespace,
+                "StopAllSpellVisualKitsOnCharacter",
+                stop_all_spell_visual_kits,
+            )?;
+        } else {
+            table_set_static(
+                state,
+                Val::Table(namespace),
+                "SetPlayerModelHiddenState",
+                Val::Nil,
+            );
+            table_set_static(state, Val::Table(namespace), "CreateCharacter", Val::Nil);
+            table_set_static(
+                state,
+                Val::Table(namespace),
+                "OnPlayerInteraction",
+                Val::Nil,
+            );
+            table_set_static(
+                state,
+                Val::Table(namespace),
+                "StopAllSpellVisualKitsOnCharacter",
+                Val::Nil,
+            );
+        }
+        Ok(())
     }
-    Ok(0)
+
+    fn set_player_model_hidden_state(state: &mut LuaState) -> LuaResult<u32> {
+        let argument = stack_val(state, 1);
+        if matches!(argument, Val::Nil) {
+            return Err(bad_argument(
+                1,
+                "SetPlayerModelHiddenState",
+                "Usage: C_CharacterCreation.SetPlayerModelHiddenState(hiddenState)",
+            ));
+        }
+        let _hidden = !matches!(argument, Val::Bool(false));
+        // R78b Q3/#222 VERIFIED: without a character-create player model, there is
+        // no effect, stored hidden flag, or event. This simulator has no such model
+        // object (as with SetModelDressState); do not invent one to store alpha.
+        Ok(0)
+    }
+
+    fn text_argument(state: &LuaState, index: i32) -> LuaResult<Vec<u8>> {
+        let value = stack_val(state, index);
+        match value {
+            Val::Str(reference) => state
+                .gc
+                .string_arena
+                .get(reference)
+                .map(|s| s.data().to_vec()),
+            // Val's formatter uses the VM's Lua numeric-text representation.
+            Val::Num(_) => Some(value.to_string().into_bytes()),
+            _ => None,
+        }
+        .ok_or_else(|| bad_argument(index, "CreateCharacter", CREATE_USAGE))
+    }
+
+    fn create_character(state: &mut LuaState) -> LuaResult<u32> {
+        let name = text_argument(state, 1)?;
+        #[cfg(feature = "client-wowforever")]
+        let (surname, use_npe_index) = (Some(text_argument(state, 2)?), 3);
+        #[cfg(feature = "retail-12-1-5")]
+        let (surname, use_npe_index) = (None, 2);
+        let use_npe_argument = stack_val(state, use_npe_index);
+        if matches!(use_npe_argument, Val::Nil) {
+            return Err(bad_argument(use_npe_index, "CreateCharacter", CREATE_USAGE));
+        }
+        let use_npe = !matches!(use_npe_argument, Val::Bool(false));
+        let faction_index = use_npe_index + 1;
+        let race_faction = match stack_val(state, faction_index) {
+            Val::Nil => None,
+            Val::Str(_) => Some(FactionArgument::String(text_argument(
+                state,
+                faction_index,
+            )?)),
+            Val::Num(number) => Some(FactionArgument::Number(number)),
+            _ => return Err(bad_argument(faction_index, "CreateCharacter", CREATE_USAGE)),
+        };
+        borrow_state_mut(state)?.character_creation.last_call = Some(CreateCharacterCall {
+            name,
+            surname,
+            use_npe,
+            race_faction,
+        });
+        // INFERRED zero native returns on success (R78b Q2/#222); not asserted.
+        // This preserves the explicit zero-return simulator policy from #208.
+        // No outcome, roster/name mutation, event, or network request is inferred.
+        Ok(0)
+    }
+
+    fn on_player_interaction(state: &mut LuaState) -> LuaResult<u32> {
+        borrow_state_mut(state)?
+            .character_creation
+            .interaction_state = 1;
+        Ok(0)
+    }
+
+    fn stop_all_spell_visual_kits(state: &mut LuaState) -> LuaResult<u32> {
+        let mut sim = borrow_state_mut(state)?;
+        sim.character_creation.visual_kit_active = false;
+        sim.character_creation.visual_kit_value = 0;
+        #[cfg(feature = "retail-12-1-5")]
+        {
+            sim.character_creation.requested_character_visual_kit = None;
+        }
+        Ok(0)
+    }
 }
 
 /// Deliver exactly the host-supplied result. The host chooses when to call this;

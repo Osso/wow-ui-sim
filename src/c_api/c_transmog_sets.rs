@@ -53,13 +53,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = ensure_namespace(state, "C_TransmogSets")?;
     table_set_rust_fn_static(state, namespace, "GetVariantSets", catalog::get_variants)?;
-    // PTR is deferred: it keeps the temporary Lua relation defaults.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+    {
         register_relation_queries(state, namespace)?;
     }
     register_available_sets(state, namespace)

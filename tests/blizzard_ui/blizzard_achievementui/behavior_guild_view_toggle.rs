@@ -83,6 +83,22 @@ post_wrath_ui_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn toggle_dispatches_base_tab_onclick_with_index_2_for_guild_and_index_1_for_player() {
+    if crate::common::wrath_achievement_fixtures::assert_native(
+        r#"
+        -- Mists opens the guild view with tab 2, not with a toggle argument.
+        AchievementFrame_ToggleAchievementFrame()
+        AchievementFrameTab2:Click()
+        assert(AchievementFrame.selectedTab == 2)
+        assert(achievementFunctions == GUILD_ACHIEVEMENT_FUNCTIONS)
+        assert(AchievementFrameHeaderTitle:GetText() == GUILD_ACHIEVEMENTS_TITLE)
+        AchievementFrameTab1:Click()
+        assert(AchievementFrame.selectedTab == 1)
+        assert(achievementFunctions == ACHIEVEMENT_FUNCTIONS)
+        assert(AchievementFrameHeaderTitle:GetText() == ACHIEVEMENT_TITLE)
+        "#,
+    ) {
+        return;
+    }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
         let observations: TabDispatchProbe = env
             .eval(
@@ -174,6 +190,27 @@ post_wrath_ui_fixture! {
 #[test]
 fn refresh_view_and_summary_status_bar_propagate_in_guild_view_to_total_points_and_num_completed_globals()
  {
+    if crate::common::wrath_achievement_fixtures::assert_native(
+        r#"
+        AchievementFrame_ToggleAchievementFrame()
+        local views = {}
+        for _, name in ipairs({"GetTotalAchievementPoints", "GetNumCompletedAchievements"}) do
+            local original = _G[name]
+            _G[name] = function(guild)
+                views[name] = guild or false
+                return original(guild)
+            end
+        end
+        AchievementFrameTab2:Click()
+        assert(views.GetTotalAchievementPoints == true)
+        assert(views.GetNumCompletedAchievements == true)
+        AchievementFrameTab1:Click()
+        assert(views.GetTotalAchievementPoints == false)
+        assert(views.GetNumCompletedAchievements == false)
+        "#,
+    ) {
+        return;
+    }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
         let observations: ForwardingProbe = env
             .eval(

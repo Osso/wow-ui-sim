@@ -28,12 +28,9 @@ pub(super) fn register(
     table_set_rust_fn_static(state, namespace, "GetProductIDsForBundle", bundle_children)?;
     table_set_rust_fn_static(state, namespace, "GetSectionIDsForCategory", section_ids)?;
     table_set_rust_fn_static(state, namespace, "GetCategorySectionInfo", section_info)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+    {
         table_set_rust_fn_static(
             state,
             namespace,

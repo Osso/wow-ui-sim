@@ -2431,3 +2431,15 @@ const ACHIEVEMENT_REWARD_FIELDS: &str = r#"
     assert(select('#', GetAchievementReward(99999999, 1)) == 1)
     assert(GetAchievementReward(99999999, 1) == nil)
 "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn social_settings_discord_label_formats_the_table_text() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"assert(string.format(SOCIAL_ENABLE_DISCORD_FUNCTIONALITY, 'x')
+                == 'Enable Discord x Functionality')"#,
+        )
+        .unwrap();
+}

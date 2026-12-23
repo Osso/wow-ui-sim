@@ -2,7 +2,7 @@
 use super::decor_instance::{PlacedDecorState, push_info};
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -30,7 +30,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         table_set_rust_fn_static(state, ns, "RemovePlacedDecorEntry", remove_entry)?;
         super::preview::register(state, ns)?;
@@ -153,7 +153,7 @@ fn publish_target(state: &mut LuaState, target: Target, enabled: bool) -> LuaRes
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn remove_entry(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let Some((selected, hovered)) = remove_record(state, &guid)? else {
@@ -170,7 +170,7 @@ fn remove_entry(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn remove_record(state: &mut LuaState, guid: &str) -> LuaResult<Option<(bool, bool)>> {
     let mut sim = borrow_state_mut(state)?;
     let model = &mut sim.housing.placed_decor;

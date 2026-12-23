@@ -9,8 +9,6 @@
 //! - `CastSpell(slot, bookType)`      — legacy spellbook signature
 //! - `CastSpellByID(id [, unit])`     — starts/executes the spell
 //! - `CastSpellByName(name [, unit])` — resolves and starts/executes the spell
-//! - `ClickSpecialAbility(index)`     — index 1 => Auto Attack toggle,
-//!   2 => Extra Attack marker
 //! - `SpellTargetUnit(unit)`  — no-op when no cast pending; consumes the
 //!   pending cast target when one exists
 //! - `SpellIsTargeting()`     — false until the sim models spell targeting
@@ -54,7 +52,6 @@ const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
 const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
-const EXTRA_ATTACK_NAME: &str = "Extra Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 const DEFAULT_GCD_SECONDS: f64 = 1.5;
 
@@ -458,9 +455,7 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
 }
 
 fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && dispatch_placed_macro(state, slot)?
-    {
+    if crate::client_profile::ACTIVE.uses_retail_model() && dispatch_placed_macro(state, slot)? {
         return Ok(true);
     }
     dispatch_nonmacro_action_slot(state, slot)
@@ -490,7 +485,7 @@ fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<b
         )
     };
     match collection {
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         Some(CollectionAction::BattlePet(guid)) => {
             return crate::c_api::c_pet_journal::activate_owned_pet(state, guid);
         }
@@ -589,7 +584,11 @@ fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
     catalogue_spell_in_slot(state, slot)
 }
 
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+)))]
 fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     let slot = i32::try_from(slot).ok()?;
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
@@ -610,30 +609,6 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         execute_spell_by_id(state, spell_id)?;
     } else {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
-    }
-    Ok(0)
-}
-
-/// `ClickSpecialAbility(index)` — 1 = auto-attack toggle, 2 = extra attack,
-/// other indices are silent no-ops.
-fn click_special_ability(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(index) = stack_u32(state, 1) else {
-        return Ok(0);
-    };
-    match index {
-        1 => {
-            let _ = start_cast(state, 0, AUTO_ATTACK_NAME, DEFAULT_ICON, f64::INFINITY);
-        }
-        2 => {
-            let _ = start_cast(
-                state,
-                0,
-                EXTRA_ATTACK_NAME,
-                DEFAULT_ICON,
-                DEFAULT_CAST_DURATION,
-            );
-        }
-        _ => {}
     }
     Ok(0)
 }
@@ -697,7 +672,7 @@ fn spell_can_target_item_id(state: &mut LuaState) -> LuaResult<u32> {
 /// Pet move-to has its own pending state, although Back/Escape use this verb
 /// to cancel targeting. Other profiles preserve their existing empty return.
 fn spell_stop_targeting(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::target_spell::clear_pending(state)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         let stopped = crate::c_api::pet_orders::cancel_move_to(state)?;
@@ -825,7 +800,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "MultiActionButtonUp", multi_action_button_up)?;
     LuaApiMut::register_function(lua, "ExtraActionButtonKey", extra_action_button_key)?;
     LuaApiMut::register_function(lua, "TryUseActionButton", try_use_action_button)?;
-    LuaApiMut::register_function(lua, "ClickSpecialAbility", click_special_ability)?;
     LuaApiMut::register_function(lua, "SpellTargetUnit", spell_target_unit)?;
     LuaApiMut::register_function(lua, "SpellIsTargeting", spell_is_targeting)?;
     register_spell_target_queries(lua)?;
@@ -858,5 +832,5 @@ fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn has_mainline_combat_commands() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }

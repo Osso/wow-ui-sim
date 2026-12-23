@@ -553,7 +553,7 @@ pub(super) fn set_minimum_width(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_minimum_width(state: &mut LuaState) -> LuaResult<u32> {
     // Keep the pre-lane one-result behavior on profiles without Retail R88n.7 evidence.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         let id = frame_id_from_stack(state, 1)?;
         let width = {
             let sim = borrow_state(state)?;

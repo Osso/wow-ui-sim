@@ -10,7 +10,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_expansion_queries(lua)?;
     // Retail and Forever ExpansionDocumentation.lua:10.
@@ -31,10 +31,10 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_expansion_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetExpansionLevel", get_expansion_level)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "GetServerExpansionLevel", get_server_expansion_level)?;
     LuaApiMut::register_function(
         lua,
@@ -57,7 +57,7 @@ fn register_expansion_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_expansion_for_level(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: select the smallest known cap covering the level; ties prefer newer expansions.
     let level = i32::from_stack(state, 1)?;
@@ -73,14 +73,14 @@ fn get_expansion_for_level(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     let expansion = crate::lua_api::methods::borrow_state(state)?.player_expansion_level;
     state.push(Val::Num(f64::from(expansion)));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_server_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: the default server runs the pinned Retail expansion, regardless of ownership.
     state.push(Val::Num(f64::from(
@@ -89,26 +89,26 @@ fn get_server_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_client_display_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(CLIENT_DISPLAY_EXPANSION_LEVEL)));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = account_expansion_level(state)?;
     state.push(Val::Num(f64::from(level)));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
     let account_level = crate::lua_api::methods::borrow_state(state)?.account_expansion_level;
     Ok(account_level.unwrap_or(CLIENT_DISPLAY_EXPANSION_LEVEL as i32))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_upgrade_expansion(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: compare ownership with the advertised expansion. Native offer gates are unknown.
     let can_upgrade = account_expansion_level(state)? < CLIENT_DISPLAY_EXPANSION_LEVEL as i32;
@@ -116,14 +116,14 @@ fn can_upgrade_expansion(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_max_player_level(state: &mut LuaState) -> LuaResult<u32> {
     let max_level = global_max_player_level(state);
     state.push(Val::Num(max_level));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_max_level_for_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     let expansion_level = i32::from_stack(state, 1)?;
     let max_level = max_level_for_expansion(state, expansion_level);
@@ -131,33 +131,33 @@ fn get_max_level_for_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_max_level_for_player_expansion(state: &mut LuaState) -> LuaResult<u32> {
     let max_level = max_level_for_expansion(state, CLIENT_DISPLAY_EXPANSION_LEVEL as i32);
     state.push(Val::Num(max_level));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_locale(state: &mut LuaState) -> LuaResult<u32> {
     let locale = create_string(state, SIMULATOR_LOCALE);
     state.push(locale);
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_mac_client(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(cfg!(target_os = "macos")));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_windows_client(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(cfg!(target_os = "windows")));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn core_max_player_level() -> f64 {
     crate::lua_api::globals::strings::string_data::GAME_INT_CONSTANTS
         .iter()
@@ -170,7 +170,7 @@ fn global_max_player_level(state: &mut LuaState) -> f64 {
     numeric_level(value)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn max_level_for_expansion(state: &mut LuaState, expansion_level: i32) -> f64 {
     let levels = table_get(state, Val::Table(state.global), "MAX_PLAYER_LEVEL_TABLE");
     let Val::Table(levels) = levels else {
@@ -199,7 +199,7 @@ fn pinned_expansion_level_cap(expansion_level: i32) -> Option<f64> {
         .map(|(_, cap)| f64::from(*cap))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn numeric_level(value: Val) -> f64 {
     match value {
         Val::Num(number) => number,

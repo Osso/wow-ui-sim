@@ -1,7 +1,7 @@
 //! Retail Pet Journal collection and loadout mutations from the original consumer.
 
 use crate::lua_api::globals::real::cursor_model;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -12,11 +12,11 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 // Blizzard_PetCollection.lua:2 declares MAX_ACTIVE_PETS = 3.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const LOADOUT_SIZE: usize = 3;
 
 #[derive(Debug, Clone, Default)]
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) struct PetJournalState {
     pub(super) filters: PetFilters,
     loadout: [Option<LoadoutPet>; LOADOUT_SIZE],
@@ -25,11 +25,11 @@ pub(crate) struct PetJournalState {
     retired_ids: std::collections::HashSet<String>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) const ABILITY_SLOT_COUNT: usize = 3;
 
 #[derive(Debug, Clone)]
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 struct LoadoutPet {
     id: String,
     abilities: [u32; ABILITY_SLOT_COUNT],
@@ -38,14 +38,14 @@ struct LoadoutPet {
 // LE_PET_JOURNAL_FILTER_* from enum_data/missing_constants.lua:1312–1315.
 // The default exposes the complete stock journal; the native defaults are unknown.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) struct PetFilters {
     collection: [bool; 4],
     families: [bool; 10],
     sources: [bool; 10],
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 impl Default for PetFilters {
     fn default() -> Self {
         Self {
@@ -56,7 +56,7 @@ impl Default for PetFilters {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 impl PetFilters {
     pub(super) fn includes(&self, pet: &PetData) -> bool {
         let collection_filter = if pet.is_collected { 0 } else { 1 };
@@ -144,7 +144,7 @@ fn set_ownership_checked(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [
         ("SetCustomName", set_custom_name as rilua::RustFn),
@@ -176,7 +176,7 @@ fn owned_pet_mut<'a>(sim: &'a mut SimState, id: &str) -> Option<&'a mut PetData>
 }
 
 // Blizzard_PetCollection.lua:20-32 passes the name or empty string to reset it.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_custom_name(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -256,7 +256,7 @@ fn pickup_pet(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn loadout_slot(state: &LuaState) -> LuaResult<Option<usize>> {
     let slot = u32::from_stack(state, 1)? as usize;
     Ok(slot.checked_sub(1).filter(|&slot| slot < LOADOUT_SIZE))
@@ -268,7 +268,7 @@ fn loadout_slot(state: &LuaState) -> LuaResult<Option<usize>> {
 // (Blizzard_PetCollection.lua:1057-1065) and clears petID in the
 // locked branch (:546-577), so no UI path assigns into a locked slot;
 // rejecting keeps GetPetLoadOutInfo (id, locked) coherent.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = loadout_slot(state)? else {
         return Ok(0);
@@ -309,7 +309,7 @@ fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED (R88h210): Shared/Blizzard_PetCollection.xml:773–783 passes the
 // loadout slot, ability position and chosen ID before it rereads the loadout.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_ability(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = loadout_slot(state)? else {
         return Ok(0);
@@ -324,7 +324,7 @@ fn set_ability(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_unlocked_ability(sim: &mut SimState, slot: usize, index: usize, ability: u32) -> Option<()> {
     let loadout = sim.world.pet_journal_state.loadout[slot].as_mut()?;
     let selected = loadout.abilities.get_mut(index)?;
@@ -349,7 +349,7 @@ fn set_unlocked_ability(sim: &mut SimState, slot: usize, index: usize, ability: 
 // gates slots 1-3 on knowing spell 119467 / earning achievements
 // 7433 / 6566; the fifth result is the locked flag it branches on.
 // INFERRED: native reads the same modeled earned/known state.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let (pet, locked) = {
         let sim = borrow_state(state)?;
@@ -370,7 +370,7 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(5)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn loadout_slot_locked(sim: &crate::lua_api::state::SimState, slot: usize) -> bool {
     match slot {
         0 => {
@@ -387,7 +387,7 @@ fn loadout_slot_locked(sim: &crate::lua_api::state::SimState, slot: usize) -> bo
 
 // INFERRED: average the levels of present, owned pets in the active loadout.
 // AreaLabelDataProvider.lua:104–121 handles nil for a missing team.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn team_average_level(state: &mut LuaState) -> LuaResult<u32> {
     let (total, count) = {
         let sim = borrow_state(state)?;
@@ -414,7 +414,7 @@ fn team_average_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_slotted(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let slotted = borrow_state(state)?
@@ -427,13 +427,13 @@ fn is_slotted(state: &mut LuaState) -> LuaResult<u32> {
     slotted.into_stack(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn filter_slot(state: &LuaState) -> LuaResult<Option<usize>> {
     let index = u32::from_stack(state, 1)? as usize;
     Ok(index.checked_sub(1).filter(|&index| index < 4))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_filter_checked(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let selected =
@@ -442,7 +442,7 @@ fn is_filter_checked(state: &mut LuaState) -> LuaResult<u32> {
     selected.into_stack(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = filter_slot(state)? else {
         return Ok(0);
@@ -461,20 +461,20 @@ fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn reset_filters(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.world.pet_journal_state.filters = PetFilters::default();
     publish_list_update(state);
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn uses_default_filters(state: &mut LuaState) -> LuaResult<u32> {
     let default = borrow_state(state)?.world.pet_journal_state.filters == PetFilters::default();
     default.into_stack(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_journal_filters(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [
         ("IsPetTypeChecked", is_family as rilua::RustFn),
@@ -491,7 +491,7 @@ fn register_journal_filters(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn selected(flags: &[bool], index: i32) -> bool {
     index
         .checked_sub(1)
@@ -500,7 +500,7 @@ fn selected(flags: &[bool], index: i32) -> bool {
         .unwrap_or(false)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_family(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let value = selected(
@@ -514,7 +514,7 @@ fn is_family(state: &mut LuaState) -> LuaResult<u32> {
     value.into_stack(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_source(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let value = selected(
@@ -524,7 +524,7 @@ fn is_source(state: &mut LuaState) -> LuaResult<u32> {
     value.into_stack(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn update_filter_group(state: &mut LuaState, family: bool, all: bool) -> LuaResult<u32> {
     let index = if all {
         None
@@ -553,31 +553,31 @@ fn update_filter_group(state: &mut LuaState, family: bool, all: bool) -> LuaResu
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_family(state: &mut LuaState) -> LuaResult<u32> {
     update_filter_group(state, true, false)
 }
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_source(state: &mut LuaState) -> LuaResult<u32> {
     update_filter_group(state, false, false)
 }
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_all_families(state: &mut LuaState) -> LuaResult<u32> {
     update_filter_group(state, true, true)
 }
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_all_sources(state: &mut LuaState) -> LuaResult<u32> {
     update_filter_group(state, false, true)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_sort(state: &mut LuaState) -> LuaResult<u32> {
     let parameter = borrow_state(state)?.world.pet_journal_state.sort_parameter;
     parameter.into_stack(state)
 }
 
 // LE_SORT_BY_{NAME,LEVEL,RARITY,PETTYPE} from enum_data/missing_constants.lua:1338–1341.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_sort(state: &mut LuaState) -> LuaResult<u32> {
     let parameter = i32::from_stack(state, 1)?;
     if (0..=4).contains(&parameter) {
@@ -590,7 +590,7 @@ fn set_sort(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn release_pet(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let released = {
@@ -603,7 +603,7 @@ fn release_pet(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn release_owned_pet(sim: &mut SimState, guid: &str) -> bool {
     if sim
         .world
@@ -628,7 +628,7 @@ fn release_owned_pet(sim: &mut SimState, guid: &str) -> bool {
     true
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn remember_release(sim: &mut SimState, guid: &str, species: u32) {
     sim.world
         .pet_journal_state
@@ -647,7 +647,7 @@ fn remember_release(sim: &mut SimState, guid: &str, species: u32) {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn recollect_released_catalog_pet(sim: &mut SimState, species: u32) {
     let Some(index) = sim
         .world

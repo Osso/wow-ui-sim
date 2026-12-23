@@ -1,0 +1,32 @@
+#[derive(Clone, Copy, Debug)]
+pub struct Db2Row {
+    pub id: u32,
+    pub visual: u32,
+    pub visual_scale: i32,
+    pub duration: i32,
+    pub trajectory: u32,
+    pub start_sound_kit_id: u32,
+    pub finish_sound_kit_id: u32,
+    pub start_behavior: u32,
+    pub finish_behavior: u32,
+    pub finish_effect_id: u32,
+    pub yaw_radians: f32,
+    pub pitch_radians: f32,
+    pub roll_radians: f32,
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub offset_z: f32,
+    pub animation_speed: f32,
+    pub animation: u32,
+    pub animation_start_offset: i32,
+    pub alpha: i32,
+    pub start_alpha_fade: i32,
+    pub start_alpha_fade_duration: i32,
+    pub end_alpha_fade: i32,
+    pub end_alpha_fade_duration: i32,
+    pub looping_sound_kit_id: u32,
+    pub particle_override_scale: i32,
+    pub flags: u32,
+}
+
+pub static ROWS: &[Db2Row] = &[];

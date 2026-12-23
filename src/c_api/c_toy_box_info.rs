@@ -41,7 +41,7 @@ pub(crate) fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
     };
     if changed
         && cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         ))
     {

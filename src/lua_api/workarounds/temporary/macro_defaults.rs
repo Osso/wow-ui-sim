@@ -109,7 +109,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[cfg(not(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     )))]

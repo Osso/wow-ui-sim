@@ -1,7 +1,7 @@
 //! Retail LFG reward writer from R88n.4/.4a/.4b (12.1.5.70688).
 //! Host decoding is explicit: no public packet identity or wire decoder is implied.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::state::{LfgTooltipRewardGroup, SimState};
 
@@ -49,5 +49,5 @@ fn replace_reward_group(groups: &mut Vec<LfgTooltipRewardGroup>, incoming: LfgTo
 }
 
 fn retail_writer_enabled() -> bool {
-    ACTIVE == ClientProfile::Retail
+    ACTIVE.uses_retail_model()
 }

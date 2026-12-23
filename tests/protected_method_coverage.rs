@@ -12,6 +12,8 @@ fn loaded_env() -> WowLuaEnv {
     )));
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     wow_ui_sim::xml::register_intrinsic_templates();
+    // Wrath FrameXML owns UIParent and its OnEvent handler.
+    crate::common::load_profile_framexml(&env);
     for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }

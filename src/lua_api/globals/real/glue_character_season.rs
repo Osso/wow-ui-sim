@@ -57,7 +57,7 @@ fn season_for_guid(state: &mut LuaState, guid: &str) -> LuaResult<Option<u32>> {
         .filter(|season| *season != 0))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn is_character_timerunning(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     let guid = match value {

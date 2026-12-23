@@ -78,12 +78,14 @@ fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
 fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
-        ClientProfile::Retail => crate::c_api::register_namespace_function_from_r88y(
-            state,
-            "C_CombatLog",
-            "DoesObjectMatchFilter",
-            does_object_match_filter,
-        ),
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            crate::c_api::register_namespace_function_from_r88y(
+                state,
+                "C_CombatLog",
+                "DoesObjectMatchFilter",
+                does_object_match_filter,
+            )
+        }
         ClientProfile::WowForever | ClientProfile::Mists => {
             // Both CombatLogDocumentation.lua files declare the predicate; the masks are in
             // CombatLogConstantsDocumentation.lua.

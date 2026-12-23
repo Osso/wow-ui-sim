@@ -1,3 +1,6 @@
+//! Wrath has no Blizzard_Dispatcher; every other client cache has it.
+#![cfg(not(feature = "client-wrath"))]
+
 use std::path::PathBuf;
 
 use wow_ui_sim::loader::load_addon;

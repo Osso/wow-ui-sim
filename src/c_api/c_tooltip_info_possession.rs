@@ -1,6 +1,6 @@
 //! Retail possession state writers. Upstream possession triggers remain UNKNOWN.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
@@ -35,7 +35,7 @@ pub struct PossessionObjectInput {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(builder);
     }
     builder

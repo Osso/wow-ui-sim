@@ -46,7 +46,7 @@ fn member(name: &str, buffs: Vec<AuraInfo>) -> PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: name.into(),
         name_cached: true,

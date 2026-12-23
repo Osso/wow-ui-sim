@@ -119,28 +119,28 @@ fn get_restricted_account_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_trial_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.account_type.account_type == 5;
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_veteran_trial_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.account_type.account_type == 4;
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_restricted_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.account_type.restricted;
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_expansion_trial(state: &mut LuaState) -> LuaResult<u32> {
     let active = {
         let sim = borrow_state(state)?;
@@ -152,7 +152,7 @@ fn is_expansion_trial(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_expansion_trial_info(state: &mut LuaState) -> LuaResult<u32> {
     let (enabled, expiry, now) = {
         let sim = borrow_state(state)?;
@@ -172,7 +172,7 @@ fn get_expansion_trial_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_account_type_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsTrialAccount", is_trial_account)?;
     LuaApiMut::register_function(lua, "IsVeteranTrialAccount", is_veteran_trial_account)?;
@@ -207,7 +207,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitTrialXP", unit_trial_xp)?;
     LuaApiMut::register_function(lua, "UnitTrialBankedLevels", unit_trial_banked_levels)?;
     LuaApiMut::register_function(lua, "GetRestrictedAccountData", get_restricted_account_data)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_account_type_apis(lua)?;
     Ok(())
 }

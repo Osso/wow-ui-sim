@@ -1,5 +1,5 @@
 //! Host-supplied inputs for the Retail C_StoreSecure catalog and list surface.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::WowLuaEnv;
 use rilua::Val;
 use std::collections::{HashMap, HashSet};
@@ -293,7 +293,7 @@ impl StoreSecureState {
 }
 
 pub fn receive_disconnect(env: &WowLuaEnv) {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return;
     }
     let mut sim = env.state().borrow_mut();
@@ -309,7 +309,7 @@ pub fn receive_disconnect(env: &WowLuaEnv) {
 }
 
 pub fn receive_availability(env: &WowLuaEnv, available: bool) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let notify = {
@@ -327,7 +327,7 @@ pub fn receive_product_list(
     env: &WowLuaEnv,
     response: StoreProductListResponse,
 ) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let notify = {
@@ -370,7 +370,7 @@ pub fn receive_purchase_list(
     env: &WowLuaEnv,
     response: StorePurchaseListResponse,
 ) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     {
@@ -382,7 +382,7 @@ pub fn receive_purchase_list(
 }
 
 pub fn flush_purchase_list_notification(env: &WowLuaEnv) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let pending = {
@@ -420,7 +420,7 @@ fn queue_purchase_list_notification(store: &mut super::store_glue_model::StoreGl
 }
 
 pub fn receive_dynamic_price(env: &WowLuaEnv, product_id: i32, data: Vec<u8>) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let notify = {

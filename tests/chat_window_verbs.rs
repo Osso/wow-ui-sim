@@ -14,7 +14,7 @@ fn chat_window_default_remains_white_and_opaque() {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
@@ -133,7 +133,7 @@ fn add_and_remove_chat_window_messages_mutates_unique_groups() {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
@@ -147,7 +147,7 @@ fn first_login_chat_windows_one_and_two_are_shown_and_docked() {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]

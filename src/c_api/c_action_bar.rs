@@ -256,13 +256,13 @@ pub(crate) fn read_action_cooldown(state: &LuaState) -> LuaResult<(f64, f64)> {
         return Ok(interval);
     }
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let include_item_interval = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let include_item_interval = ACTIVE.shares_retail_12_api();
     read_action_cooldown_with_gcd(state, false, include_item_interval)
 }
 
 fn simple_macro_action_cooldown(state: &LuaState) -> LuaResult<Option<(f64, f64)>> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(None);
     }
     let Val::Num(slot) = stack_val(state, 1) else {

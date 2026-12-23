@@ -58,7 +58,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     modern_engine_namespace_fixture! {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_transmog_sets_empty_inventory_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

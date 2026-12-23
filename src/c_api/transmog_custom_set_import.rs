@@ -17,7 +17,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             extract_ids,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::registers_retail_12_1_models() {
         return Ok(());
     }
     // Retail TransmogDocumentation.lua:26–38.

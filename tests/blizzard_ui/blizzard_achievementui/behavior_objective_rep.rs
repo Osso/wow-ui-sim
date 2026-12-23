@@ -111,6 +111,36 @@ type ObjectiveRepProbe = (String, String, String, String, String, bool, bool);
 post_wrath_ui_fixture! {
 #[test]
 fn display_criteria_branches_on_get_achievement_guild_rep_and_targets_rep_criteria_fontstring() {
+    if crate::common::wrath_achievement_fixtures::with_native(|env| {
+        let rep = wow_ui_sim::lua_api::state::AchievementGuildRep {
+            requires_rep: true,
+            has_rep: true,
+            rep_level: Some(5),
+        };
+        let display = r#"
+            local objectives = AchievementFrameAchievementsObjectives
+            objectives.completed = nil
+            objectives.repCriteria:Hide()
+            AchievementObjectives_DisplayCriteria(objectives, 6)
+        "#;
+        env.exec(&format!(
+            "{display} assert(not objectives.repCriteria:IsShown())"
+        ))
+        .expect("an achievement without a reputation rule shows no reputation row");
+        env.state().borrow_mut().achievement_guild_rep.insert(6, rep);
+        env.exec(&format!(
+            r#"{display}
+            assert(objectives.repCriteria:GetObjectType() == "FontString")
+            assert(objectives.repCriteria:IsShown())
+            assert(objectives.repCriteria:GetText():find(FACTION_STANDING_LABEL5, 1, true))
+            local r, g, b = objectives.repCriteria:GetTextColor()
+            assert(r == 0 and g == 1 and b == 0)
+            "#
+        ))
+        .expect("the Mists reputation rule should reach the repCriteria font string");
+    }) {
+        return;
+    }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
         let observations: ObjectiveRepProbe = env
             .eval(

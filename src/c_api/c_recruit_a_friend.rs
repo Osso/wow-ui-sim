@@ -2,7 +2,7 @@
 //! Empty catalogs, zero timing and disabled timers are simulator defaults, not native parity.
 
 use super::helpers::set_table_array;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -47,7 +47,7 @@ struct RafActivity {
 }
 
 fn has_activity_service() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn register_activity_service(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -67,13 +67,13 @@ pub(crate) fn register_activity_service(state: &mut LuaState, ns: GcRef<Table>) 
         "GenerateRecruitmentLink",
         request_recruitment_link,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, ns, "RemoveRAFRecruit", remove_recruit_account)?;
     register_legacy_requests(state, ns)
 }
 
 // Retail and Forever RecruitAFriendDocumentation.lua:168. INFERRED local removal only.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn remove_recruit_account(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let removed = borrow_state_mut(state)?.raf_recruit_accounts.remove(&guid);

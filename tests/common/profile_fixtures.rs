@@ -795,27 +795,6 @@ macro_rules! classic_secur_residue_map_lane_secure_util_fixture {
     };
 }
 
-/// Pinned `Blizzard_APIDocumentationGenerated/SimpleFrameScriptObjectAPIDocumentation.lua`
-/// declares `SetForbidden` with `HasRestrictions = true` on Retail/PTR/WowForever
-/// (`retail.txt` cache `:288-292`) but without it on Mists, Era and Anniversary
-/// (same file `:116-121`). Only the Mainline-family clients treat an insecure
-/// `SetForbidden` as a no-op. Wrath has no pinned documentation file, so its
-/// existing case stays enabled.
-#[macro_export]
-macro_rules! classic_secur_residue_set_forbidden_restriction_fixture {
-    ($($item:item)*) => {
-        $(
-            #[cfg(any(
-                feature = "profile-retail",
-                feature = "client-ptr",
-                feature = "client-wrath",
-                feature = "client-wowforever"
-            ))]
-            $item
-        )*
-    };
-}
-
 /// These Retail absence probes exercise the PTR compatibility bootstrap, which
 /// is available starting at the 12.1.0 API epoch.
 #[macro_export]

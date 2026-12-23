@@ -11,11 +11,7 @@ use rilua::{LuaResult, Val};
 use sim_inventory::ItemSocketProjectionRow;
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Retail and Forever ContainerDocumentation.lua:534–547.

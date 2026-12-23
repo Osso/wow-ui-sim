@@ -7,9 +7,9 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_AchievementInfo")?;
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     // Forever AchievementInfoDocumentation.lua:50–61.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,
@@ -76,7 +76,7 @@ fn query_guild_achievement(state: &mut LuaState) -> LuaResult<u32> {
         sim.achievements
             .get(&id)
             .is_some_and(|record| record.is_guild)
-            || (crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+            || (crate::client_profile::ACTIVE.uses_retail_model()
                 && RETAIL_GUILD_ACHIEVEMENTS.binary_search(&id).is_ok())
     });
     drop(sim);

@@ -20,7 +20,7 @@ fn retail_missing_anima_record_returns_currency_id_and_zero_limit() {
     assert_eq!(result, (1813, 0, 2));
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
     let env = env();
@@ -54,7 +54,14 @@ fn assert_current_tree_default(env: &WowLuaEnv) {
         .eval("return select('#', C_CovenantSanctumUI.GetCurrentTalentTreeID()), C_CovenantSanctumUI.GetCurrentTalentTreeID()")
         .unwrap();
     assert_eq!(count, 1);
-    assert_eq!(tree, if cfg!(feature = "client-wowforever") { None } else { Some(0) });
+    assert_eq!(
+        tree,
+        if cfg!(feature = "client-wowforever") {
+            None
+        } else {
+            Some(0)
+        }
+    );
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

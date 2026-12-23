@@ -420,7 +420,7 @@ fn fire_loaded_events(env: &WowLuaEnv) {
     }
     fire_simple_event(env, "VARIABLES_LOADED");
     // INFERRED order: the working map is ready before world entry.
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         fire_simple_event(env, "BINDINGS_LOADED");
     }
 }
@@ -718,11 +718,7 @@ fn fire_unit_aura(env: &WowLuaEnv) {
 /// This safety net shows each member frame individually with pcall wrappers.
 pub fn refresh_party_frames(env: &WowLuaEnv) {
     fire_simple_event(env, "GROUP_ROSTER_UPDATE");
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // INFERRED R88g8 (native evidence pending): GROUP_ROSTER_UPDATE can load RaidUI.
         fire_simple_event(env, "RAID_ROSTER_UPDATE");
     }

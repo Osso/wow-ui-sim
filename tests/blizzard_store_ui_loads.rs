@@ -236,6 +236,18 @@ fn toc_raw_bytes_pin_current_metadata_directives() {
 }
 
 post_wrath_ui_fixture! {
+/// The Classic TOC selects the store body by game type: `TBC` for Mists, `Vanilla` for
+/// Era and Anniversary.
+fn classic_store_folder() -> &'static str {
+    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Mists {
+        "TBC"
+    } else {
+        "Vanilla"
+    }
+}
+}
+
+post_wrath_ui_fixture! {
 #[test]
 fn retail_body_orders_seven_selected_entries_terminating_in_localization() {
     let toc = TocFile::from_file(&store_ui_toc()).expect("TOC parses");
@@ -245,6 +257,22 @@ fn retail_body_orders_seven_selected_entries_terminating_in_localization() {
         .iter()
         .map(|p| p.to_string_lossy().to_string())
         .collect();
+
+    if toc_layout::classic_cache() {
+        let flavor = classic_store_folder();
+        let expected = [
+            "Classic/StoreConstants.lua".to_string(),
+            "Classic/Blizzard_StoreUIPatchwerk.xml".to_string(),
+            "Classic/Blizzard_StoreUIInbound.lua".to_string(),
+            "Classic/Blizzard_StoreUIOutbound.lua".to_string(),
+            format!("{flavor}/Blizzard_StoreUISecure.lua"),
+            format!("{flavor}/Blizzard_StoreUI.xml"),
+            "Classic/Blizzard_StoreUIInsecure.lua".to_string(),
+            "Classic/Localization.lua".to_string(),
+        ];
+        assert_eq!(body, expected);
+        return;
+    }
 
     assert_eq!(
         body.len(),
@@ -356,7 +384,8 @@ fn store_button_mixin_publishes_with_six_atlas_swap_methods(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+// The Classic store has no Script elements in its XML: the TOC lists each Lua file.
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn store_ui_xml_script_file_includes_chain_through_seven_lua_files() {
     let templates_xml = store_ui_dir().join("Blizzard_Shared_StoreUITemplates.xml");
@@ -409,7 +438,13 @@ fn store_ui_xml_script_file_includes_chain_through_seven_lua_files() {
 post_wrath_ui_fixture! {
 #[test]
 fn store_ui_xml_wraps_body_in_scoped_modifier_forbidden() {
-    let main_xml = store_ui_dir().join("Blizzard_Shared_StoreUI.xml");
+    let main_xml = if toc_layout::classic_cache() {
+        store_ui_dir()
+            .join(classic_store_folder())
+            .join("Blizzard_StoreUI.xml")
+    } else {
+        store_ui_dir().join("Blizzard_Shared_StoreUI.xml")
+    };
     let raw = std::fs::read_to_string(&main_xml).expect("main XML reads");
 
     assert!(

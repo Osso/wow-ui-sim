@@ -28,7 +28,7 @@ const NUM_VALUES: i32 = 9;
 
 fn publishes_cached_enum_for_active_profile() -> bool {
     match ACTIVE {
-        ClientProfile::Retail => cfg!(feature = "client-retail"),
+        ClientProfile::Retail => cfg!(feature = "retail-12-1-5"),
         ClientProfile::Ptr | ClientProfile::WowForever => true,
         ClientProfile::Wrath
         | ClientProfile::Mists

@@ -1,6 +1,7 @@
 {
   "build": "12.1.7.70493",
   "source": "Wago DB2 CSV",
+  "retrieved": "2026-12-23",
   "urls": {
     "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=12.1.7.70493",
     "ItemAppearance": "https://wago.tools/db2/ItemAppearance/csv?build=12.1.7.70493",
@@ -15,7 +16,7 @@
   },
   "generator": "tools/gen_wardrobe.py",
   "output": "crates/sim-data-profile/data/wardrobe_ptr.rs",
-  "output_sha256": "40d56ffddfa7e340dba694bb86789b43108a4e4eee1391f06a8122f6090e1abc",
+  "output_sha256": "47c4d8de42894f4eede36d2ddb22a19d5bfe9413f9909ad1b3a496f0c2a3eaea",
   "sources": 384,
   "regenerate": "python3 tools/gen_wardrobe.py --client ptr --tables DIRECTORY"
 }

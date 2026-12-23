@@ -319,7 +319,7 @@ impl WidgetRegistry {
         if !profile.shares_retail_12_api() {
             return;
         }
-        let walk_dependents = profile == crate::client_profile::ClientProfile::Retail;
+        let walk_dependents = profile.uses_retail_model();
         let mut pending = vec![id];
         while let Some(id) = pending.pop() {
             let Some(frame) = self.widgets.get_mut(&id) else {

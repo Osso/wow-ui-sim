@@ -329,7 +329,7 @@ pub(super) fn uncollect_pet(state: &mut LuaState) -> LuaResult<u32> {
 fn update_pet_collection(state: &mut LuaState, species_id: u32, collected: bool) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         if collected {
             crate::c_api::c_pet_journal::mutations::recollect_released_catalog_pet(
                 &mut st, species_id,

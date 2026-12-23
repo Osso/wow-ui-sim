@@ -21,8 +21,12 @@ fn seed_two_talents(env: &WowLuaEnv) {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     {
         let mut sim = env.state().borrow_mut();
-        sim.garrison_talents.talents.insert(201, bolster_bastion_talent());
-        sim.garrison_talents.talents.insert(202, ascendant_echo_talent());
+        sim.garrison_talents
+            .talents
+            .insert(201, bolster_bastion_talent());
+        sim.garrison_talents
+            .talents
+            .insert(202, ascendant_echo_talent());
         sim.garrison_talents.unlock_world_quests.insert(202, 67890);
     }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -86,7 +90,7 @@ fn currency_cost(currency_type: i64, currency_quantity: i64) -> GarrisonTalentCu
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_talent_info_returns_seeded_shape() {
     let env = env();
     seed_two_talents(&env);
@@ -137,7 +141,7 @@ fn get_talent_info_returns_seeded_shape() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_talent_info_returns_nil_when_unknown() {
     let env = env();
     seed_two_talents(&env);

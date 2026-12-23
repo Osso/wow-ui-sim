@@ -209,13 +209,13 @@ fn restore_window_records(sim: &mut crate::lua_api::SimState, names: Vec<String>
 
 pub(super) fn register_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ResetChatWindows", reset_chat_windows)?;
-    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
     LuaApiMut::register_function(lua, "ResetChatColors", reset_chat_colors)?;
     LuaApiMut::register_function(lua, "GetChatWindowInfo", get_chat_window_info)?;
     LuaApiMut::register_function(lua, "SetChatWindowName", set_chat_window_name)?;
     LuaApiMut::register_function(lua, "SetChatWindowShown", set_chat_window_shown)?;
     LuaApiMut::register_function(lua, "SetChatWindowDocked", set_chat_window_docked)?;
-    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
     LuaApiMut::register_function(lua, "RedockChatWindows", redock_chat_windows)?;
     register_saved_geometry_verbs(lua)
 }
@@ -245,7 +245,7 @@ fn register_saved_geometry_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 // VERIFIED R88h165 §7 (Retail 70688), INFERRED on Mists: enabled slots keep their own numeric order.
-#[cfg(any(feature = "client-retail", feature = "client-mists"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
 fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -267,7 +267,7 @@ fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED on Mists, INFERRED on Retail: this reset sends no event.
-#[cfg(any(feature = "client-retail", feature = "client-mists"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
 fn reset_chat_colors(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.chat_type_colors.clear();
     Ok(0)

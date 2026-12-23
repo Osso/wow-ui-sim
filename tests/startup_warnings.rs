@@ -1,6 +1,9 @@
 //! Test that loading Blizzard addons and firing startup events produces no warnings.
 
 use crate::common;
+use crate::common::blizzard_addon_harness::{
+    is_addon_loaded, load_full_addon, register_load_with_followers,
+};
 use crate::common::blizzard_ui_dir;
 
 use std::collections::{HashMap, HashSet};
@@ -62,6 +65,7 @@ fn load_and_startup() -> StartupDiagnostics {
 
     let ui = blizzard_ui_dir();
     let addons = discover_blizzard_addons(&ui);
+    register_load_with_followers(&env, &ui);
     let mut diagnostics = StartupDiagnostics::default();
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
         let toc_path = wow_ui_sim::client_profile::blizzard_ui_framexml_toc()
@@ -69,6 +73,10 @@ fn load_and_startup() -> StartupDiagnostics {
         diagnostics.extend(collect_addon_load_diagnostics(&env, "FrameXML", &toc_path));
     }
     for (name, toc_path) in &addons {
+        // A LoadWith follower loads with its target.
+        if is_addon_loaded(&env, name) {
+            continue;
+        }
         diagnostics.extend(collect_addon_load_diagnostics(&env, name, toc_path));
     }
 
@@ -179,11 +187,12 @@ fn load_all_addons_except(excluded: Option<&str>) -> WowLuaEnv {
 
     let ui = blizzard_ui_dir();
     let addons = discover_blizzard_addons(&ui);
+    register_load_with_followers(&env, &ui);
     for (name, toc_path) in &addons {
-        if Some(name.as_str()) == excluded {
+        if Some(name.as_str()) == excluded || is_addon_loaded(&env, name) {
             continue;
         }
-        if let Err(e) = load_addon(&env.loader_env(), toc_path) {
+        if let Err(e) = load_full_addon(&env, toc_path) {
             eprintln!("[load {name}] FAILED: {e}");
         }
     }

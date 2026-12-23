@@ -44,7 +44,7 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
                 "CharacterBag1Slot",
                 "CharacterBag2Slot",
                 "CharacterBag3Slot",
-                "MainMenuExpBar",
+                "StatusTrackingBarManager",
                 "MainMenuBarPerformanceBarFrame",
             }) do
                 mustFrame(name)
@@ -135,4 +135,3 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
     );
     lua_error_output::assert_no_lua_errors("Action/bag/micro/status bar flow", &stdout, &stderr);
 }
-

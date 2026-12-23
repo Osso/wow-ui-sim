@@ -10,7 +10,7 @@ mod item_text;
 mod petition;
 mod session_timers;
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::TableBuilder;
@@ -18,7 +18,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub use item_text::ItemText;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use item_text::{open_copied_letter, receive_letter};
 pub use petition::Petition;
 pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
@@ -27,7 +27,7 @@ pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
 #[derive(Clone, Debug, Default)]
 pub struct DialogState {
     pub item_text: Option<ItemText>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     copied_letters: std::collections::HashMap<u64, ItemText>,
     pub petition: Option<Petition>,
     /// Last admitted name-and-GUID query; not proof of server acceptance.
@@ -39,8 +39,6 @@ pub struct DialogState {
 /// One event payload value; strings are interned and rooted at dispatch.
 pub(crate) enum Arg {
     Str(String),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    Num(f64),
 }
 
 /// Dispatch synchronously, keeping interned string payloads rooted on the stack.
@@ -54,8 +52,6 @@ pub(crate) fn fire(state: &mut LuaState, event: &str, args: Vec<Arg>) -> LuaResu
                 state.push(value);
                 value
             }
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-            Arg::Num(number) => Val::Num(number),
         })
         .collect();
     let result = dispatch_event_now(state, event, &values);
@@ -69,17 +65,17 @@ pub(crate) fn push_optional_string(state: &mut LuaState, text: Option<&str>) {
 }
 
 /// Petitions and `CancelDuel` use the Retail secure publication rows.
-const RETAIL_ONLY: bool = matches!(ACTIVE, ClientProfile::Retail);
+const RETAIL_ONLY: bool = ACTIVE.uses_retail_model();
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         item_text::register_all(lua)?;
     }
     if RETAIL_ONLY {
         petition::register_all(lua)?;
         duel::register_all(lua)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     duel::register_outgoing(lua)?;
     session_timers::register_all(lua)
 }

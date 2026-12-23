@@ -74,7 +74,7 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     // Retail 70783 SpellName and SpellMisc-class-spellbook-subset rows
     // 4416 and 167522. No target/subtext rows are available; use the generator's
     // missing-field representation (0 and empty string), not invented metadata.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (
         12846,
         SpellInfo {
@@ -86,7 +86,7 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
             attributes_9: Some(0),
         },
     ),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (
         193468,
         SpellInfo {
@@ -100,15 +100,15 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     ),
     // VERIFIED Retail 70783 GuildPerkSpells joined to SpellName, SpellMisc
     // and SpellEffect. See data/db2/retail-12.1.5.70783/guild-perks.provenance.json.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (78633, retail_perk_spell("Mount Up", 413588)),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (83944, retail_perk_spell("Hasty Hearth", 413582)),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (83950, retail_perk_spell("The Quick and the Dead", 413591)),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (83951, retail_perk_spell("Guild Mail", 413580)),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (83958, retail_perk_spell("Mobile Banking", 413587)),
     (114083, spell("Restorative Mists", 237590, 1)),
     // VERIFIED Retail 70783 SpellName row 119467 (Battle Pet Training),
@@ -116,7 +116,7 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     // No SpellMisc/SpellEffect row is pinned locally; use the generator's
     // missing-field representation (icon 136243 per
     // src/bin/wow_cli/gen_spells.rs:214-218, target 0), not invented data.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (119467, spell("Battle Pet Training", 136243, 0)),
     (114911, spell("Ancestral Guidance", 538564, 1)),
     (50769, spell("Revive", 132132, 5)),
@@ -184,7 +184,7 @@ const fn spell(name: &'static str, icon_file_data_id: u32, implicit_target: u8) 
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const fn retail_perk_spell(name: &'static str, icon_file_data_id: u32) -> SpellInfo {
     SpellInfo {
         name,
@@ -204,7 +204,7 @@ pub fn get_spell_name(id: u32) -> Option<&'static str> {
     if let Some(spell) = get_spell(id) {
         return Some(spell.name);
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         if let Some(name) = sim_data::spell_name_overrides_retail::get_spell_name(id) {
             return Some(name);
         }

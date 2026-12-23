@@ -13,7 +13,7 @@ Baseline:
 Current API shape:
 
 - `C_TransmogCollection.GetCategoryAppearances` returns seeded rows by category and active collection/source/search filters.
-- Retail, PTR and Forever start with up to 24 looks for each weapon type (12 Wand to 27 Crossbow) from the item tables of their own build, written by `tools/gen_wardrobe.py --client <client>`. A weapon slot opens its first valid type, so an empty type gives an empty panel. Which looks are collected is authored.
+- Retail, PTR and Forever start with up to 24 looks for each weapon type (12 Wand to 27 Crossbow) from the item tables of their own build, written by `tools/gen_wardrobe.py --client <client>`. A weapon slot opens its first valid type, so an empty type gives an empty panel. The generator leaves out placeholder items (`[PH]`, `UNUSED`, `Monster - `). Which looks are collected is authored: four of five for each weapon type.
 - Default appearance seeds include two Shirt rows and one Tabard row in addition to the five-row armor/weapon categories, so the Wardrobe shirt/tabard slots are no longer empty by default.
 - Source/collection/search filter setters now mutate `WorldState`, and category rows/counts apply collected/uncollected, source-type, and search-text filters.
 - `C_CreatureInfo.GetClassInfo()` must return localized `className` values (`Paladin`) plus uppercase `classFile` tokens (`PALADIN`). The Wardrobe class dropdown uses `className` for row text and `classFile` for class-color lookup.

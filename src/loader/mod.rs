@@ -90,7 +90,7 @@ pub fn addon_loaded_arguments(
     name_value: rilua::Val,
 ) -> Vec<rilua::Val> {
     let mut arguments = vec![name_value];
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         // Boolean type is authenticated; deriving its value from parsed bindings is INFERRED.
         let contains_bindings = state
             .addons

@@ -56,7 +56,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, ns, "GetItemCraftedQualityInfo", crafted_item_quality)?;
     }
     table_set_rust_fn_static(state, ns, "GetItemReagentQualityInfo", reagent_item_quality)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_quality_projections(state, ns)?;
     }
     Ok(())
@@ -80,7 +80,7 @@ fn register_quality_projections(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder.set_function("SetCraftingQualityRecord", set_crafting_quality_record)
     } else {
         Ok(builder)

@@ -1,7 +1,7 @@
 //! Owner-serviced UI lifecycle requests, shared with the legacy ReloadUI global.
 
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state, frame_ref};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
@@ -9,7 +9,7 @@ use rilua::vm::state::LuaState;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_UI")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         // UIDocumentation: byte-identical Retail/Forever blocks. Original consumers:
         // Blizzard_PingUI and Blizzard_RadialWheel (InputUtil.GetCursorPosition).
@@ -24,7 +24,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// The engine-owned frame registered under `name`, independent of the global.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_named_frame(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     let id = borrow_state(state)?
         .widgets

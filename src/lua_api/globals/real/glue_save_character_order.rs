@@ -1,7 +1,7 @@
 //! R76/R76b: save the host order without changing the live roster.
 
 use crate::c_api::c_login::character_roster::slots_for_sim;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -32,7 +32,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 fn entry(_state: &LuaState, value: Val) -> Option<i32> {
     let number = match value {
         Val::Num(n) => n,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         Val::Str(_) => val_to_string(_state, value)?.trim().parse().ok()?,
         _ => return None,
     };

@@ -1,7 +1,7 @@
 //! Per-environment click-binding profile used by secure unit interactions.
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::{combat_verbs, real::protected_globals};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
@@ -52,7 +52,7 @@ fn register_profile(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn has_modeled_click_execution() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 fn reset_profile(state: &mut LuaState) -> LuaResult<u32> {

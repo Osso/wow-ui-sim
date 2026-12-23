@@ -7,10 +7,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
-    ) {
+    if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists {
         let ns = super::ensure_namespace(state, "C_PlayerInfo")?;
         table_set_rust_fn_static(state, ns, "HasVisibleInvSlot", has_visible_slot)?;
         let transmog = super::ensure_namespace(state, "C_Transmog")?;

@@ -7,7 +7,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::WorldState;
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
 use rilua::LuaResult;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 
@@ -142,12 +142,12 @@ pub(crate) fn register_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetDefaultFilters", reset_category_filters)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetToyBoxCategories", supply_categories)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn supply_categories(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let source = u32::from_stack(state, 2)?;

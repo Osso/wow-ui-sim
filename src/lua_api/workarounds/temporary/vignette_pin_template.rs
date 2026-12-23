@@ -51,7 +51,7 @@ pub(crate) fn patch(env: &WowLuaEnv) {
 
 #[cfg(all(
     test,
-    not(feature = "client-retail"),
+    not(feature = "retail-12-1-5"),
     not(feature = "client-wowforever")
 ))]
 mod tests {

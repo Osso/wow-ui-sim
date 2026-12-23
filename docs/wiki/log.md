@@ -4879,3 +4879,7 @@ Updated [widget target state](systems/widget-system.md#vertexcolor-animation-tar
 ## [2026-12-23] fix | Chat button anchors come from the client XML
 
 Updated [ChatFrame Scrollbar Anchor Reapply](investigations/chatframe-scrollbar-anchor-reapply.md#chat-buttons-anchor--2026-12-23): the simulator no longer anchors `ResizeButton` and `ScrollToBottomButton`.
+
+## [2026-12-23] fix | Frame fields, Mixin and forbidden views tag like plain tables
+
+Added [table field tags](systems/taint-system.md#table-field-tags) and the [contract](../specs/table-field-taint.md).

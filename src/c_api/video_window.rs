@@ -1,12 +1,12 @@
 //! INFERRED window-size queries backed by the simulator's physical display.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Debug)]
 pub struct GxAdapterInfoDetails {
     pub name: String,
@@ -15,8 +15,8 @@ pub struct GxAdapterInfoDetails {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
@@ -24,7 +24,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetDefaultGameWindowSize", current_size)?;
     table_set_rust_fn_static(state, namespace, "GetGameWindowSizes", available_sizes)?;
     table_set_rust_fn_static(state, namespace, "SetGameWindowSize", set_size)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetGxAdapterInfo", adapter_info)?;
     Ok(())
 }
@@ -60,7 +60,7 @@ fn available_sizes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn default_gx_adapter_info() -> Vec<GxAdapterInfoDetails> {
     vec![GxAdapterInfoDetails {
         // INFERRED R88bx: use a descriptive simulator host adapter until aso
@@ -71,7 +71,7 @@ pub(crate) fn default_gx_adapter_info() -> Vec<GxAdapterInfoDetails> {
     }]
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn adapter_info(state: &mut LuaState) -> LuaResult<u32> {
     let adapters = borrow_state(state)?.gx_adapter_info.clone();
     let results = create_table(state);

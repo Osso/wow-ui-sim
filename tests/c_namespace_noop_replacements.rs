@@ -146,7 +146,7 @@ mod combatlog_settings_tests {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn perks_activities_remove_tracked_updates_state() {
     let env = env();
@@ -279,7 +279,7 @@ fn store_glue_methods_are_state_backed() {
 
 /// Covers the Lua `_state` fallback. Retail and Forever read the display
 /// model instead (ab05d8291e, 0c7a779843; tests/screen_mode.rs).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn video_options_set_window_size_updates_current_size() {
     let env = env();
@@ -350,7 +350,7 @@ fn video_options_set_window_size_updates_current_size() {
 
 /// Covers the Lua `_state` fallback. Retail and Forever read the display
 /// model instead (ab05d8291e, 0c7a779843; tests/screen_mode.rs).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn video_options_official_api_surface_returns_stable_shapes() {
     let env = env();
@@ -466,7 +466,7 @@ fn video_options_official_api_surface_returns_stable_shapes() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn perks_activities_monthly_accessors_return_stable_shapes() {
     let env = env();
@@ -539,7 +539,7 @@ fn perks_activities_monthly_accessors_return_stable_shapes() {
     assert_eq!(pending_count, 0, "pendingIDs should default to empty");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn perks_program_pending_chest_rewards_return_empty_table() {
     let env = env();
@@ -585,8 +585,10 @@ const EJ_FILTERS_AND_TIER_LUA: &str = r#"
 /// Retail and Forever validate a difficulty against the selected instance's
 /// supplied mask (9d2a9017dd, tests/c_encounter_journal_difficulty.rs); no
 /// instance is selected here, so only the fallback profiles accept 14.
-const UNSELECTED_DIFFICULTY_VALID: bool =
-    !cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+const UNSELECTED_DIFFICULTY_VALID: bool = !cfg!(any(
+    feature = "client-retail",
+    feature = "client-wowforever"
+));
 
 #[test]
 fn encounter_journal_global_filters_and_tier_are_numeric() {
@@ -605,8 +607,16 @@ fn encounter_journal_global_filters_and_tier_are_numeric() {
     assert_eq!(tier_type, "number", "EJ_GetCurrentTier should be numeric");
     assert!(filters_numeric, "default loot filters should be numeric");
     assert_eq!((class4, spec7), (4, 7), "numeric filters are preserved");
-    assert_eq!((class3, spec_nil), (3, 0), "numeric strings and nil normalize");
-    assert_eq!((class_bad, spec_frac), (0, 0), "invalid inputs normalize to 0");
+    assert_eq!(
+        (class3, spec_nil),
+        (3, 0),
+        "numeric strings and nil normalize"
+    );
+    assert_eq!(
+        (class_bad, spec_frac),
+        (0, 0),
+        "invalid inputs normalize to 0"
+    );
     assert_eq!(values.8, 11, "EJ_SelectTier should update current tier");
     assert_eq!(values.9, UNSELECTED_DIFFICULTY_VALID);
 }
@@ -732,7 +742,7 @@ fn combat_log_globals_have_stable_stub_behavior() {
 }
 
 #[cfg(not(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 )))]

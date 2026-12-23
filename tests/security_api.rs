@@ -144,7 +144,8 @@ fn test_securecmdoptionparse_single_option() {
 #[test]
 fn secure_cmd_option_empty_input_returns_two_values() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local function check(...)
             assert(select('#', ...) == 2)
             local value, unit = ...
@@ -152,7 +153,9 @@ fn secure_cmd_option_empty_input_returns_two_values() {
         end
         check(SecureCmdOptionParse(''))
         check(SecureCmdOptionParse(' '))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
@@ -296,6 +299,44 @@ fn test_secureexecuterange() {
         )
         .unwrap();
     assert_eq!(total, 60);
+}
+
+#[test]
+fn secureexecuterange_raises_callback_errors_as_warnings() {
+    let env = env();
+    env.exec(
+        r#"
+        WARNINGS, HANDLED = {}, 0
+        local visited = 0
+        seterrorhandler(function() HANDLED = HANDLED + 1 end)
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("LUA_WARNING")
+        listener:SetScript("OnEvent", function(_, _, text) WARNINGS[#WARNINGS + 1] = text end)
+        secureexecuterange({ 1, 2, 3 }, function(key)
+            visited = visited + 1
+            if key == 1 then error("first entry failed", 0) end
+            if key == 2 then local missing; missing() end
+        end)
+        assert(visited == 3, visited)
+        assert(#WARNINGS == 0, "queued, not synchronous")
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    env.exec(
+        r#"
+        assert(HANDLED == 0, HANDLED)
+        assert(#WARNINGS == 2, #WARNINGS)
+        assert(WARNINGS[1]:find("first entry failed\n|cffffd200Stack:|r\n", 1, true) == 1, WARNINGS[1])
+        assert(WARNINGS[2]:find("attempt to call"), WARNINGS[2])
+        "#,
+    )
+    .unwrap();
+
+    let state = env.state().borrow();
+    assert_eq!(state.lua_warnings[0], ("first entry failed".to_string(), 1));
+    assert_eq!(state.lua_warnings.len(), 2);
+    assert!(state.lua_error_records.is_empty());
 }
 
 // ============================================================================

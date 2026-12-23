@@ -5,49 +5,49 @@
 //! spell IDs and eligibility/grant outcomes remain host inputs. Forever validates
 //! its arguments and composes only supplied talent-to-spell rows.
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::tooltip_getter_args::lua_index;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::tooltip_getter_args::round7_optional_bool;
 use crate::c_api::tooltip_getter_args::{allowed_when_untainted, round7_signed};
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, empty_untyped_tooltip, format_global_numeric, format_global_text, global_text,
     named_color,
 };
 use crate::lua_api::methods::borrow_state;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_set;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::LuaResult;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::Val;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use std::collections::HashMap;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 include!("c_tooltip_info_pvp_talent_data.rs");
 
 const API_NAME: &str = "C_TooltipInfo.GetPvpTalent";
 const USAGE: &str = "Usage: local data = C_TooltipInfo.GetPvpTalent(talentID [, isInspect, groupIndex, talentIndex])";
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const PLAIN_LINE_TYPE: f64 = 0.0;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const BLANK_LINE_TYPE: f64 = 1.0;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const TALENT_POSITION_COUNT: i32 = 4;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const SUPPRESSED_OVERRIDE_ATTRIBUTE: u32 = 32768;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const BLANK_LINE_TEXT: &str = " ";
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 /// One catalogued PvP talent row plus host-supplied eligibility and grant outcomes.
 #[derive(Clone, Debug, Default)]
 pub struct PvpTalentTooltipRecord {
@@ -70,7 +70,7 @@ pub struct PvpTalentTooltipRecord {
     pub eligibility_level_failed: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 /// Host-supplied values with the pinned PvpTalentSlotInfo shape.
 #[derive(Clone, Debug)]
 pub struct PvpTalentSlotInput {
@@ -79,7 +79,7 @@ pub struct PvpTalentSlotInput {
     pub available_talent_ids: Vec<i32>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 /// Host inputs used by the Retail PvP talent tooltip producer.
 #[derive(Clone, Debug)]
 pub struct PvpTalentTooltipInputs {
@@ -99,7 +99,7 @@ pub struct PvpTalentTooltipInputs {
     pub inspect_grant_item_ids: HashMap<(String, i32), u32>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 impl Default for PvpTalentTooltipInputs {
     fn default() -> Self {
         let catalog = ROWS
@@ -141,9 +141,9 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "GetPvpTalent", get_pvp_talent)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(builder);
     }
     builder
@@ -154,7 +154,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_pvp_talent_tooltip_record(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_i32(state, 1, "talentID")?;
     let spell_id = read_u32(state, 2, "spellID")?;
@@ -178,7 +178,7 @@ fn set_pvp_talent_tooltip_record(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_pvp_talent_tooltip_resolution(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_u32(state, 1, "spellID")?;
     let resolved = if stack_val(state, 2).is_nil() {
@@ -197,12 +197,12 @@ fn set_pvp_talent_tooltip_resolution(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_u32(state: &LuaState, position: i32, field: &str) -> LuaResult<u32> {
     read_integer(state, position, field, 0.0, f64::from(u32::MAX)).map(|value| value as u32)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_i32(state: &LuaState, position: i32, field: &str) -> LuaResult<i32> {
     read_integer(
         state,
@@ -214,12 +214,12 @@ fn read_i32(state: &LuaState, position: i32, field: &str) -> LuaResult<i32> {
     .map(|value| value as i32)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_u8(state: &LuaState, position: i32, field: &str) -> LuaResult<u8> {
     read_integer(state, position, field, 0.0, f64::from(u8::MAX)).map(|value| value as u8)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_integer(
     state: &LuaState,
     position: i32,
@@ -241,7 +241,7 @@ fn read_integer(
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_group_index(state: &LuaState, position: i32) -> LuaResult<Option<usize>> {
     lua_index(state, position)
 }
@@ -254,11 +254,11 @@ fn read_group_index(state: &LuaState, position: i32) -> LuaResult<Option<usize>>
 #[derive(Clone, Copy)]
 struct PvpTalentArguments {
     talent_id: i32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     retail: RetailPvpTalentArguments,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Clone, Copy)]
 struct RetailPvpTalentArguments {
     is_inspect: bool,
@@ -267,7 +267,7 @@ struct RetailPvpTalentArguments {
     talent_position: i32,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 struct RetailPvpTalentContext {
     record: PvpTalentTooltipRecord,
     active_group_index: usize,
@@ -278,12 +278,12 @@ fn read_pvp_talent_arguments(state: &LuaState) -> LuaResult<PvpTalentArguments> 
     let talent_id = round7_signed(state, 1, USAGE)?;
     #[cfg(feature = "client-wowforever")]
     validate_forever_optional_pvp_talent_arguments(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let retail = read_retail_pvp_talent_arguments(state)?;
 
     Ok(PvpTalentArguments {
         talent_id,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         retail,
     })
 }
@@ -301,7 +301,7 @@ fn validate_forever_optional_pvp_talent_arguments(state: &LuaState) -> LuaResult
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_retail_pvp_talent_arguments(state: &LuaState) -> LuaResult<RetailPvpTalentArguments> {
     let is_inspect = round7_optional_bool(state, 2, USAGE)?;
     let group_value = allowed_when_untainted(state, 3, API_NAME)?;
@@ -334,7 +334,7 @@ fn get_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     {
         publish_forever_pvp_talent(state, arguments.talent_id)
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         publish_retail_pvp_talent(state, arguments)
     }
@@ -354,7 +354,7 @@ fn publish_forever_pvp_talent(state: &mut LuaState, talent_id: i32) -> LuaResult
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn publish_retail_pvp_talent(
     state: &mut LuaState,
     arguments: PvpTalentArguments,
@@ -392,7 +392,7 @@ fn publish_retail_pvp_talent(
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn compose_retail_pvp_talent(
     state: &mut LuaState,
     arguments: PvpTalentArguments,
@@ -428,7 +428,7 @@ fn compose_retail_pvp_talent(
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn resolve_spell_id(
     state: &LuaState,
     spell_id: u32,
@@ -447,7 +447,7 @@ fn resolve_spell_id(
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_replacement_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -476,7 +476,7 @@ fn append_replacement_line(
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_talent_annotation(
     state: &mut LuaState,
     tooltip: Val,
@@ -526,7 +526,7 @@ fn append_talent_annotation(
     append_local_eligibility_line(state, tooltip, context, record, eligibility)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Clone, Copy)]
 struct LocalAnnotationContext {
     active_group_index: usize,
@@ -536,7 +536,7 @@ struct LocalAnnotationContext {
     selected_talents: [Option<i32>; TALENT_POSITION_COUNT as usize],
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn local_annotation_context(
     state: &LuaState,
     group_index: usize,
@@ -562,7 +562,7 @@ fn local_annotation_context(
     }))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_unlock_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -574,7 +574,7 @@ fn append_unlock_line(
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_local_eligibility_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -600,7 +600,7 @@ fn append_local_eligibility_line(
     append_preview_line(state, tooltip)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_combat_error_line(state: &mut LuaState, tooltip: Val) -> LuaResult<()> {
     append_key_line(
         state,
@@ -611,7 +611,7 @@ fn append_combat_error_line(state: &mut LuaState, tooltip: Val) -> LuaResult<()>
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_rest_error_line(state: &mut LuaState, tooltip: Val) -> LuaResult<()> {
     append_key_line(
         state,
@@ -622,7 +622,7 @@ fn append_rest_error_line(state: &mut LuaState, tooltip: Val) -> LuaResult<()> {
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_preview_line(state: &mut LuaState, tooltip: Val) -> LuaResult<()> {
     append_key_line(
         state,
@@ -633,7 +633,7 @@ fn append_preview_line(state: &mut LuaState, tooltip: Val) -> LuaResult<()> {
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_local_grant_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -665,7 +665,7 @@ fn append_local_grant_line(
     Ok(true)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_inspect_grant_line(state: &mut LuaState, tooltip: Val, talent_id: i32) -> LuaResult<()> {
     let item_id = {
         let sim = borrow_state(state)?;
@@ -684,7 +684,7 @@ fn append_inspect_grant_line(state: &mut LuaState, tooltip: Val, talent_id: i32)
     append_item_grant_line(state, tooltip, item.name, "ITEM_LEGENDARY_COLOR")
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_item_grant_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -696,7 +696,7 @@ fn append_item_grant_line(
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_key_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -710,7 +710,7 @@ fn append_key_line(
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_colored_text_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -725,14 +725,14 @@ fn append_colored_text_line(
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn append_blank_line(state: &mut LuaState, tooltip: Val) {
     let color = named_color(state, "NORMAL_FONT_COLOR");
     append_line(state, tooltip, BLANK_LINE_TYPE, BLANK_LINE_TEXT, color);
 }
 
 // Retail SpecializationInfoDocumentation.lua:153-165,491-499.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_slot_info(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetPvpTalentSlotInfo", get_slot_info)
 }
@@ -808,7 +808,7 @@ fn push_forever_slot_info(
     result
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_table;
     // Preserve the old no-host call behavior; native argument failures are UNKNOWN.

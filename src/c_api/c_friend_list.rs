@@ -3,9 +3,9 @@
 
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set_static};
 use crate::lua_api::state::SocialFriend;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::state::{BnetBlockedEntry, BnetFriendInvite};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -25,7 +25,7 @@ pub(crate) fn show_friends(state: &mut LuaState) -> rilua::LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_social_ignore_name(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -44,7 +44,7 @@ pub(crate) fn set_social_ignore_name(state: &mut LuaState) -> rilua::LuaResult<u
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResult<u32> {
     use crate::lua_api::state_types::PlayerBattleNetInfo;
     let battle_tag = Option::<String>::from_stack(state, 1)?;
@@ -74,7 +74,7 @@ pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResu
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_account_features(state: &mut LuaState) -> rilua::LuaResult<u32> {
     use crate::lua_api::state_types::BattleNetAccountFeatures;
     let feature =
@@ -90,7 +90,7 @@ pub(crate) fn set_battle_net_account_features(state: &mut LuaState) -> rilua::Lu
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let invite = BnetFriendInvite {
@@ -122,7 +122,7 @@ pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaRe
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_friend_state(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let is_friend = bool::from_stack(state, 2)?;
@@ -146,7 +146,7 @@ pub(crate) fn set_battle_net_friend_state(state: &mut LuaState) -> rilua::LuaRes
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_social_blocked_entry(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let blocked_id = i32::from_stack(state, 2)?;
@@ -167,7 +167,6 @@ pub(crate) fn set_social_blocked_entry(state: &mut LuaState) -> rilua::LuaResult
     Ok(0)
 }
 
-#[cfg(not(feature = "client-ptr"))]
 pub(crate) mod selected_ignore {
     use crate::c_api::helpers::ensure_namespace;
     use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -300,7 +299,7 @@ pub(crate) fn build_friend_info_table(state: &mut LuaState, friend: &SocialFrien
     table
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_legacy_mode(state: &mut LuaState) -> rilua::LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_FriendList")?;
     crate::lua_bridge::table_set_rust_fn_static(
@@ -311,7 +310,7 @@ pub(crate) fn register_legacy_mode(state: &mut LuaState) -> rilua::LuaResult<()>
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin_legacy_mode(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
@@ -326,7 +325,7 @@ pub(crate) fn register_admin_legacy_mode(
         )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_legacy_friend_system_enabled(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.cvars.set_imported(
@@ -336,7 +335,7 @@ fn set_legacy_friend_system_enabled(state: &mut LuaState) -> rilua::LuaResult<u3
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_friend_list_manager_available(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let available = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.friend_list_manager_available = available;
@@ -344,7 +343,7 @@ fn set_friend_list_manager_available(state: &mut LuaState) -> rilua::LuaResult<u
 }
 
 // R88h148 (70688/70707): manager absence has zero results; cached integer nonzero enables the mode.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn legacy_mode(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let enabled = {
         let sim = crate::lua_api::methods::borrow_state(state)?;

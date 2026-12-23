@@ -258,6 +258,15 @@ pub fn sync_child_to_rilua(
     Ok(())
 }
 
+/// Slot taint of a field that a loader stored on a frame for the running source.
+pub fn taint_loader_field(state: &mut LuaState, frame_id: u64, key: &str) -> LuaResult<()> {
+    if let Val::Table(table_ref) = frame_ref(state, frame_id)? {
+        let key = Val::Str(intern_string_maybe_static(state, key));
+        rilua::api::taint_stored_slot(state, table_ref, key);
+    }
+    Ok(())
+}
+
 /// Remove `parent_table[key]` when it still points at the requested child.
 pub fn clear_child_from_rilua_parent_key(
     state: &mut LuaState,

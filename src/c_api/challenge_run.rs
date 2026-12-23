@@ -104,7 +104,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     scenario::register(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) use inputs::activate_run;
 
 pub(crate) fn register_maps(

@@ -43,18 +43,14 @@ const C_ADDONS_STATE_METHODS: &[(&str, RustLuaFn)] = &[
 pub(super) fn register_c_addons_methods(state: &mut LuaState, t: LuaTableRef) -> LuaResult<()> {
     register_method_group(state, t, C_ADDONS_QUERY_METHODS)?;
     register_method_group(state, t, C_ADDONS_STATE_METHODS)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         t,
         "GetAddOnOptionalDependencies",
         c_addons_get_optional_dependencies,
     )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, t, "DoesAddOnHaveLoadError", c_addons_has_load_error)?;
         table_set_rust_fn_static(
             state,

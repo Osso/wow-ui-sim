@@ -2,7 +2,7 @@
 
 pub(crate) mod direct;
 
-use crate::lua_api::methods::{frame_ref, sync_child_to_rilua, table_set};
+use crate::lua_api::methods::{frame_ref, sync_child_to_rilua, table_set, taint_loader_field};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -54,6 +54,22 @@ pub fn assign_parent_key(
     }
 
     sync_child_to_rilua(state, target_parent_id, &resolved_key, child_id)
+}
+
+/// A parentKey that a loader declares: the client stores it under the source of
+/// the declaration. Repairs and method-made children do not tag the slot.
+pub fn declare_parent_key(
+    state: &mut LuaState,
+    parent_id: u64,
+    parent_key: &str,
+    child_id: u64,
+) -> LuaResult<()> {
+    assign_parent_key(state, parent_id, parent_key, child_id)?;
+    let (target_parent_id, resolved_key) = resolve_parent_key_target(state, parent_id, parent_key);
+    match target_parent_id {
+        Some(target) => taint_loader_field(state, target, &resolved_key),
+        None => Ok(()),
+    }
 }
 
 pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> LuaResult<()> {

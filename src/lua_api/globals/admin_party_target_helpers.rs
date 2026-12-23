@@ -63,7 +63,7 @@ pub(super) fn default_party_member() -> PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: "Unknown".to_string(),
         name_cached: true,
@@ -255,7 +255,7 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         st.party_members.truncate(size);
         if size == 0 {
             #[cfg(any(
-                feature = "client-retail",
+                feature = "retail-12-1-5",
                 feature = "client-wowforever",
                 feature = "client-wrath"
             ))]
@@ -357,7 +357,7 @@ fn update_party_identity(
     changed
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn set_party_member_faction(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let faction_group = String::from_stack(state, 2)?;
@@ -370,7 +370,7 @@ pub(super) fn set_party_member_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn set_party_member_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let is_pvp = bool::from_stack(state, 2)?;

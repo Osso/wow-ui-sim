@@ -50,7 +50,7 @@ impl ProfessionSpecInputs {
             .get(&config)
             .map(|baseline| *baseline != self.current_ranks(config))
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn can_refund_path(&self, path: i32, config: i32) -> bool {
         let Some(baseline) = self.staged_baselines.get(&config) else {
             return false;
@@ -118,7 +118,7 @@ fn finish_edit(
 }
 #[cfg(modern_retail_api)]
 fn commit(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let config_id = i32::from_stack(state, 1)?;
         let combat_config = borrow_state_mut(state)?.talents.is_active_config(config_id);

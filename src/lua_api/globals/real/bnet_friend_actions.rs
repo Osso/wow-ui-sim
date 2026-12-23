@@ -20,7 +20,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(s, s.global, "BNSetFriendFavoriteFlag", set_favorite)?;
     table_set_rust_fn_static(s, s.global, "BNAcceptFriendInvite", accept_invite)?;
     table_set_rust_fn_static(s, s.global, "BNDeclineFriendInvite", decline_invite)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         table_set_rust_fn_static(s, s.global, "BNGetSelectedFriend", selected_friend)?;
         table_set_rust_fn_static(
@@ -78,7 +78,7 @@ fn is_self(s: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn selected_friend(s: &mut LuaState) -> LuaResult<u32> {
     let index = borrow_state(s)?.bnet_selected_friend_index.unwrap_or(0);
     s.push(Val::Num(f64::from(index)));

@@ -265,7 +265,7 @@ pub struct LfgQueueEntry {
     pub category_id: i32,
     pub entry_id: i32,
     pub hide_name: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub premade_launch_count: Option<usize>,
 }
 
@@ -777,7 +777,7 @@ pub struct MailMessage {
     pub cod_amount: u64,
     pub items: Vec<MailAttachment>,
     pub buyer_invoice: Option<BuyerInvoice>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub crafting_order: Option<CraftingOrderMail>,
     pub days_left: f32,
     pub was_read: bool,
@@ -789,7 +789,7 @@ pub struct MailMessage {
     pub stationery_icon: u32,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone, Default)]
 pub struct CraftingOrderMail {
     pub reason: i32,

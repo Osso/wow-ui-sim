@@ -125,7 +125,11 @@ fn test_get_instance_info_unknown_returns_nothing() {
 fn test_get_instance_info_links_current_dungeons_to_lfd_ids() {
     let env = env();
     // R88h254 verifies Retail normal Ara-Kara ID 2604.
-    let ara_kara_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    let ara_kara_id = if cfg!(feature = "client-retail") {
+        2604
+    } else {
+        1201
+    };
     env.exec(&format!("ARA_KARA_ID = {ara_kara_id}")).unwrap();
     let result: String = env
         .eval(
@@ -430,7 +434,7 @@ fn test_get_section_info_resolves_boss_spell_icon() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn adventure_journal_suggestions_seed_visible_cards() {
     let env = env();

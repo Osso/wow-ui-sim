@@ -41,9 +41,15 @@ local function settings_make_initializer_placeholder()
     return initializer
 end
 
+local function add_ping_sounds_initializer(settings)
+    rawset(settings, "PingSoundsInitializer", settings_make_initializer_placeholder())
+end
+
+-- Blizzard data in the client: an addon that assigns Settings or registers does
+-- not give it its source.
 local function ensure_ping_sounds_initializer(settings)
     if type(settings) == "table" and rawget(settings, "PingSoundsInitializer") == nil then
-        rawset(settings, "PingSoundsInitializer", settings_make_initializer_placeholder())
+        securecall(add_ping_sounds_initializer, settings)
     end
 end
 
@@ -392,7 +398,7 @@ end
 fn profile_source() -> std::borrow::Cow<'static, str> {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
-    if ACTIVE == ClientProfile::Retail || ACTIVE == ClientProfile::WowForever {
+    if ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::WowForever {
         format!("local function patch(...)\n{SETTINGS_SURFACE_DEFAULTS_LUA}\nend\npatch(\"model\")")
             .into()
     } else {
@@ -451,7 +457,7 @@ mod tests {
     fn installs_minimal_settings_categories_and_scopes_the_legacy_group_factory() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let model = cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         ));
         assert_eq!(

@@ -434,7 +434,7 @@ fn abbreviate_config_rejects_wrong_receiver() {
 /// Retail-only required table arg (VERIFIED, keepmodels86 answer:15,
 /// predicate `is_retail_profile`): missing/nil/non-table errors.
 /// Other profiles keep the base no-argument tolerance.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn abbreviate_config_requires_table_argument_on_retail() {
     let env = WowLuaEnv::new().unwrap();

@@ -36,7 +36,10 @@ pub(crate) struct ItemUpgradePreviews {
 pub(crate) fn is_supported() -> bool {
     matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
+            | ClientProfile::Mists
     )
 }
 

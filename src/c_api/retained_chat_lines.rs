@@ -7,11 +7,11 @@ use rilua::{LuaResult, Val};
 #[derive(Default)]
 pub(crate) struct RetainedChatLine {
     text: Option<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) sender: Option<ChatLineSender>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) struct ChatLineSender {
     pub(crate) guid: String,
     pub(crate) name: String,
@@ -21,9 +21,9 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "IsValidChatLine", is_valid_chat_line)?;
     table_set_rust_fn_static(state, namespace, "GetChatLineText", get_chat_line_text)?;
     // Retail and Forever ChatInfoDocumentation.lua:146–175.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetChatLineSenderGUID", sender_guid)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetChatLineSenderName", sender_name)?;
     Ok(())
 }
@@ -41,19 +41,19 @@ fn is_valid_chat_line(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = builder
         .set_function("SetChatLineRetained", set_retained)?
         .set_function("SetRetainedChatLineText", set_text)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("SetRetainedChatLineSender", set_sender)?;
     Ok(builder)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_retained(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;
@@ -87,7 +87,7 @@ fn get_chat_line_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;
@@ -101,17 +101,17 @@ fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn sender_guid(state: &mut LuaState) -> LuaResult<u32> {
     publish_sender_field(state, |sender| &sender.guid)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn sender_name(state: &mut LuaState) -> LuaResult<u32> {
     publish_sender_field(state, |sender| &sender.name)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn publish_sender_field(
     state: &mut LuaState,
     select: impl FnOnce(&ChatLineSender) -> &str,
@@ -137,7 +137,7 @@ fn publish_sender_field(
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_sender(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;

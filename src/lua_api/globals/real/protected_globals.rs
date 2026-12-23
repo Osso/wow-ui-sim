@@ -19,15 +19,15 @@ const PROTECTED: &[&str] = &[
     "C_CharacterServices.GetActiveClassTrialBoostType",
     "C_CharacterServices.GetAutomaticBoost",
     "C_CharacterServices.GetAutomaticBoostCharacter",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.GetCharacterServiceDisplayData",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.GetCharacterServiceDisplayInfo",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.GetVASDistributions",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.HasRequiredBoostForClassTrial",
     "C_CharacterServices.HasRequiredBoostForUnrevoke",
     "C_CharacterServices.SetAutomaticBoost",
@@ -35,7 +35,7 @@ const PROTECTED: &[&str] = &[
     "C_Club.CreateClub",
     "C_Club.KickMember",
     "C_Club.SetClubMemberNote",
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "C_CovenantSanctumUI.DepositAnima",
     "C_Debug.DashboardIsEnabled",
     "C_Debug.GetAllPortLocsForMap",
@@ -53,9 +53,9 @@ const PROTECTED: &[&str] = &[
     "C_Item.ConfirmNoRefundOnUse",
     "C_Item.UseItemByName",
     "C_ItemUpgrade.UpgradeItem",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "C_MountJournal.ApplyMountEquipment",
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "C_Ping.SendMacroPing",
     #[cfg(not(feature = "client-wowforever"))]
     "C_Ping.TogglePingListener",
@@ -229,40 +229,13 @@ fn invoke_secure_primitive(
     original: Val,
     arguments: &[Val],
 ) -> LuaResult<u32> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let start = state.top;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        invoke_secure_primitive_reporting_errors(state, original, arguments);
-    } else {
-        state.push(original);
-        for &argument in arguments {
-            state.push(argument);
-        }
-        state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
+    state.push(original);
+    for &argument in arguments {
+        state.push(argument);
     }
+    state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
     Ok((state.top - start) as u32)
-}
-
-fn invoke_secure_primitive_reporting_errors(
-    state: &mut LuaState,
-    original: Val,
-    arguments: &[Val],
-) {
-    use crate::lua_api::globals::utility_system_spell::securecall_error_message;
-    use crate::lua_api::script_helpers::{call_error_handler_raw_state, protected_call_state};
-    match protected_call_state(state, original, arguments) {
-        Ok(values) => {
-            for value in values {
-                state.push(value);
-            }
-        }
-        Err(error) => {
-            let frame = arguments.get(1).copied();
-            let message = securecall_error_message(state, frame, error);
-            call_error_handler_raw_state(state, &message);
-            state.push(Val::Nil);
-        }
-    }
 }
 
 /// Replaces `securecall`/`securecallfunction` with Rust wrappers around the
@@ -312,16 +285,39 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
     }
     let reentered = borrow_state(state)?.restriction_report_active;
     if !reentered {
-        report_forbidden_call(state, origin)?;
+        report_refused_call(state, "ADDON_ACTION_FORBIDDEN", origin)?;
     }
     Ok(true)
 }
 
-fn report_forbidden_call(state: &mut LuaState, origin: Val) -> LuaResult<()> {
+/// Clean room request 100: a tainted `SetForbidden` has no effect and no returns.
+/// Retail reports `ADDON_ACTION_FORBIDDEN` and Mists `ADDON_ACTION_BLOCKED`
+/// (VERIFIED). PTR and Forever follow Retail, and the other Classic clients follow
+/// Mists (INFERRED). Macro callers have no separate provenance here, so the
+/// `MACRO_ACTION_*` events are not sent.
+pub(crate) fn refuse_tainted_set_forbidden(state: &mut LuaState) -> LuaResult<bool> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if rilua::api::state_is_secure(state) {
+        return Ok(false);
+    }
+    let event = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            "ADDON_ACTION_FORBIDDEN"
+        }
+        _ => "ADDON_ACTION_BLOCKED",
+    };
+    if !borrow_state(state)?.restriction_report_active {
+        let origin = read_caller_origin(state);
+        report_refused_call(state, event, origin)?;
+    }
+    Ok(true)
+}
+
+fn report_refused_call(state: &mut LuaState, event: &str, origin: Val) -> LuaResult<()> {
     let function_name = read_live_function_name(state, state.ci);
     let function_name = Val::Str(state.gc.intern_string(&function_name));
     borrow_state_mut(state)?.restriction_report_active = true;
-    let dispatched = dispatch_event_now(state, "ADDON_ACTION_FORBIDDEN", &[origin, function_name]);
+    let dispatched = dispatch_event_now(state, event, &[origin, function_name]);
     borrow_state_mut(state)?.restriction_report_active = false;
     dispatched
 }

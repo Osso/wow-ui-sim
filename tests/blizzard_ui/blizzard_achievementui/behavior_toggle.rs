@@ -79,7 +79,7 @@ fn toggle_achievement_frame_cycles_show_hide_and_honors_guild_view_arg() {
         AchievementFrame_ToggleAchievementFrame()
         assert(not AchievementFrame:IsShown())
         AchievementFrame_ToggleAchievementFrame(true)
-        assert(AchievementFrame:IsShown() and AchievementFrame.selectedTab == 2)
+        assert(AchievementFrame:IsShown() and AchievementFrame.selectedTab == STATS_TAB)
         assert(achievementFunctions == STAT_FUNCTIONS and AchievementFrameStats:IsShown())
         AchievementFrame_ToggleAchievementFrame(true)
         assert(not AchievementFrame:IsShown())

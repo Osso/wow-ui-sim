@@ -45,7 +45,7 @@ fn visible_skill(sim: &SimState, index: i32) -> Option<usize> {
 }
 
 fn get_num_skill_lines(state: &mut LuaState) -> LuaResult<u32> {
-    let count = visible_skills(&borrow_state(state)?).len();
+    let count = visible_skills(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }

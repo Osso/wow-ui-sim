@@ -26,17 +26,17 @@ pub(crate) use renown_admin::register_admin as register_renown_admin;
 pub use renown_rewards::RenownRewardInfo;
 
 use crate::c_api::helpers::ensure_namespace;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, create_table_with_fields,
     table_set_num, table_set_static,
 };
 use crate::lua_api::state::RenownLevelInfo;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -44,7 +44,7 @@ use rilua::{LuaResult, Val};
 pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_MajorFactions")?;
     register_renown_query(state, ns)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, ns, "IsWeeklyRenownCapped", weekly_renown_capped)?;
     #[cfg(feature = "client-wowforever")]
     progression::register(state, ns)?;
@@ -57,7 +57,7 @@ pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResu
         renown_rewards::get_renown_rewards_for_level,
     )?;
     table_set_rust_fn_static(state, ns, "GetMajorFactionIDs", get_major_faction_ids)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_display_policy(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetCurrentRenownLevel", get_current_renown_level)?;
     table_set_rust_fn_static(state, ns, "HasMaximumRenown", has_maximum_renown)?;
@@ -69,11 +69,7 @@ fn register_renown_query(
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     // Forever 70707 MajorFactionsDocumentation.lua:70 has the same structure.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             ns,
@@ -84,7 +80,7 @@ fn register_renown_query(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_display_policy(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -110,7 +106,7 @@ fn register_display_policy(
     table_set_rust_fn_static(state, ns, "GetRenownNPCFactionID", renown_npc_faction_id)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetMajorFactionWeeklyRenownCap", set_weekly_renown_cap)?;
     builder
@@ -119,7 +115,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetRenownNPCFactionID", set_renown_npc_faction_id)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 // INFERRED (R88cu): unknown faction IDs return false; native evidence is pending.
 fn should_display_as_journey(state: &mut LuaState) -> LuaResult<u32> {
     let should_display = read_journey_flags(state)?.is_some_and(|(display, _)| display);
@@ -127,7 +123,7 @@ fn should_display_as_journey(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 // INFERRED (R88cu): read each supplied faction's reward-track selection.
 fn should_use_journey_reward_track(state: &mut LuaState) -> LuaResult<u32> {
     let should_use_track =
@@ -136,7 +132,7 @@ fn should_use_journey_reward_track(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_journey_flags(state: &LuaState) -> LuaResult<Option<(bool, bool)>> {
     let Ok(faction_id) = i64::from_stack(state, 1) else {
         return Ok(None);
@@ -152,7 +148,7 @@ fn read_journey_flags(state: &LuaState) -> LuaResult<Option<(bool, bool)>> {
         }))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_journey_flags(state: &mut LuaState) -> LuaResult<u32> {
     let faction_id = i64::from_stack(state, 1)?;
     let should_display = bool::from_stack(state, 2)?;
@@ -168,7 +164,7 @@ fn set_journey_flags(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn faction_is_hidden(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let hidden = borrow_state(state)?.major_factions_hidden.contains(&id);
@@ -176,14 +172,14 @@ fn faction_is_hidden(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn renown_npc_faction_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.renown_npc_faction_id;
     state.push(number(id));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_faction_hidden(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let Val::Bool(hidden) = crate::lua_bridge::stack_val(state, 2) else {
@@ -205,7 +201,7 @@ fn set_faction_hidden(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_renown_npc_faction_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
@@ -544,7 +540,7 @@ fn publish_highlights(state: &mut LuaState, table: Val, data: &MajorFactionData)
 }
 
 // MajorFactionsDocumentation.lua:141. INFERRED: a supplied weekly cap is inclusive.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn weekly_renown_capped(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let capped = {
@@ -558,7 +554,7 @@ fn weekly_renown_capped(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_weekly_renown_cap(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let cap = Option::<i32>::from_stack(state, 2)?;

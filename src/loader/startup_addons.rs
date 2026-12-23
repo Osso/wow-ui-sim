@@ -13,11 +13,7 @@ pub struct StartupAddon {
 }
 
 pub fn uses_verified_load_with_semantics() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 /// Whether runtime loading resolves registered TOC child declarations.

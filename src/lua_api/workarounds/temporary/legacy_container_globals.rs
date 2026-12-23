@@ -3,7 +3,7 @@
 //! `C_Container` is the state-backed API surface. These globals exist for older
 //! Blizzard/addon callers that still use pre-namespace names.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_LOCALE_DEFAULT_LUA: &str = r#"
 if GetLocale == nil then
     function GetLocale()
@@ -24,13 +24,13 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_LOCALE_DEFAULT_LUA)?;
     lua.exec(LEGACY_CONTAINER_GLOBALS_LUA)?;
     Ok(())
 }
 
-#[cfg(all(test, not(feature = "client-retail")))]
+#[cfg(all(test, not(feature = "retail-12-1-5")))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

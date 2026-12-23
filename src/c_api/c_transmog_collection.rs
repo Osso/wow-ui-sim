@@ -73,7 +73,7 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     register_category_counts(state, table)?;
     #[cfg(collections_api)]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         table,
@@ -95,7 +95,7 @@ fn hidden_enchantment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail TransmogItemsDocumentation.lua:495; INFERRED per inspected GUID.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let items = {
         let sim = borrow_state(state)?;
@@ -111,7 +111,7 @@ fn get_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn set_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let items = read_items(state, 2)?;
@@ -358,7 +358,7 @@ fn delete_custom_set(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_filter_aggregates(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_TransmogCollection")?;
     table_set_rust_fn_static(
@@ -382,7 +382,7 @@ pub(crate) fn register_filter_aggregates(state: &mut LuaState) -> LuaResult<()> 
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_all_collection_filters(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let Val::Bool(checked) = value else {
@@ -418,7 +418,7 @@ fn all_collection_filters_update_individual_controls() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn collection_filters_checked(state: &mut LuaState) -> LuaResult<u32> {
     let checked = {
         let sim = borrow_state(state)?;
@@ -428,7 +428,7 @@ fn collection_filters_checked(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn source_filters_checked(state: &mut LuaState) -> LuaResult<u32> {
     // Same supported source range as the existing SetAllSourceTypeFilters.
     let checked = {

@@ -253,7 +253,7 @@ fn a_cancelled_auction_mails_the_same_item() {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-mists",
     feature = "client-wrath"
 ))]
@@ -281,7 +281,7 @@ fn the_guild_bank_keeps_enchant_and_gems() {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]

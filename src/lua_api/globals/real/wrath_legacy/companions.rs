@@ -204,7 +204,7 @@ fn call_companion(state: &mut LuaState) -> LuaResult<u32> {
             }
         }
         CompanionKind::Critter => {
-            let spell = selected_companion_spell(&borrow_state(state)?, kind, index);
+            let spell = selected_companion_spell(&*borrow_state(state)?, kind, index);
             set_active_critter(state, spell)?;
         }
     }
@@ -245,7 +245,7 @@ fn pickup_companion(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = companion_index_argument(state)? else {
         return Ok(0);
     };
-    let spell = selected_companion_spell(&borrow_state(state)?, kind, index);
+    let spell = selected_companion_spell(&*borrow_state(state)?, kind, index);
     if let Some(spell_id) = spell {
         cursor_model::place(state, CursorInfo::Spell { spell_id })?;
     }

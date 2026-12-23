@@ -114,7 +114,7 @@ fn achievement_frame_plan_named_globals_are_functions() {
             assert(type(_G[name]) == "function", name)
         end
         AchievementFrame_OnLoad(AchievementFrame)
-        assert(AchievementFrame.selectedTab == 1 and AchievementFrame.numTabs == 2)
+        assert(AchievementFrame.selectedTab == 1 and AchievementFrame.numTabs == STATS_TAB)
         "#,
     ) {
         return;
@@ -275,6 +275,8 @@ fn achievement_frame_achievements_plan_named_globals_are_functions() {
         for _, name in ipairs({"AchievementFrameAchievements_OnLoad", "AchievementFrameAchievements_OnEvent", "AchievementFrameAchievements_Update", "AchievementFrameAchievements_ForceUpdate"}) do
             assert(type(_G[name]) == "function", name)
         end
+        AchievementFrame_ToggleAchievementFrame()
+        AchievementFrameAchievements:Show()
         AchievementFrameAchievements.selection = nil
         AchievementFrameAchievementsObjectives.id = 6
         AchievementFrameAchievements_OnEvent(AchievementFrameAchievements, "CRITERIA_UPDATE")

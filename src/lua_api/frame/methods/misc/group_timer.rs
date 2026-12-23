@@ -476,8 +476,8 @@ pub fn draw_none(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn install_scenario_blob_methods(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let is_scenario_poi = borrow_state(state)?.widgets.get(id).is_some_and(|frame| {

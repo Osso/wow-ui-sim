@@ -185,12 +185,12 @@ const CRAFTING_ORDER_METHODS: &[NamespaceMethod] = &[
 pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
     register_namespace_methods(state, table_ref, TRADE_SKILL_METHODS)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_legacy_trade_skill_globals(state)?;
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_legacy_trade_skill_globals(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,

@@ -178,7 +178,7 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 
 Source-inspected 2026-10-09: [`methods.rs::frame_ref`](src/lua_api/methods.rs) caches and returns actual `Val::Table` values. [`table_builder.rs::create_frame_table`](src/lua_bridge/table_builder.rs) allocates a Lua table with native `(index, generation)` backing and a separate identity token at slot `[0]`; the frame itself is not userdata. [`from_stack.rs::FrameRef<A>`](src/lua_bridge/from_stack.rs) is a Rust-side typed handle/extraction abstraction, not the Lua value type. Method lookup evidence lives in the [method-dispatch wiki](docs/wiki/investigations/method-dispatch-refactor.md).
 
-`methods.rs::get_frame_env_for_debug`, registered as `__wow_get_frame_env`, returns a new envelope table whose slot `[1]` contains the per-frame fields table. `env_init/frames.rs::frame_newindex` writes assignments handled by this metamethod to both the frame table and the fields table. This does not prove that clearing the fields mirror clears the raw frame entry.
+`methods.rs::get_frame_env_for_debug`, registered as `__wow_get_frame_env`, returns a new envelope table whose slot `[1]` contains the per-frame fields table. The fields table is the frame table itself. `env_init/frames.rs::frame_newindex` raw-writes an assignment handled by this metamethod once and tags the slot as a plain table store does ([table field taint](docs/specs/table-field-taint.md)).
 
 Public `rawget`, `rawset`, `type`, and `debug.getfenv` wrapper behavior is unverified here, including the public `debug.getfenv(frame)[1]` path. Table representation invalidates the old userdata-failure rationale; it does not establish unconditional raw-operation success, exact public `type` output, or native WoW parity.
 
@@ -202,7 +202,7 @@ WoW frames exist in **two parallel systems** that must stay in sync:
 
 ### Automatic Sync via `__newindex`
 
-[`env_init/frames.rs::frame_newindex`](src/lua_api/env_init/frames.rs) mirrors assignments it handles into the frame table and per-frame fields. For string keys, it resolves a frame-valued assignment with `extract_frame_id` and inserts the child ID into the parent's Rust `children_keys`; non-frame values remove that key. `sync_child_key` also sets the child's `parent_key` when absent. This describes the inspected metamethod path, not proof that every public assignment or raw operation traverses it.
+[`env_init/frames.rs::frame_newindex`](src/lua_api/env_init/frames.rs) stores assignments it handles into the frame table. For string keys, it resolves a frame-valued assignment with `extract_frame_id` and inserts the child ID into the parent's Rust `children_keys`; non-frame values remove that key. `sync_child_key` also sets the child's `parent_key` when absent. This describes the inspected metamethod path, not proof that every public assignment or raw operation traverses it.
 
 ### XML Script Inheritance (`inherit="prepend"` / `inherit="append"`)
 
@@ -225,7 +225,7 @@ The simulator uses **rilua** — a pure-Rust Lua 5.1 VM that bakes Elune-style t
 
 - **Rust** (`src/lua_api/globals/security.rs`): `securecallmethod`, `issecurevariable` overrides; permissive stubs for `issecretvalue`, `canaccessvalue`, `canaccessallvalues`, `canaccesstable`; SecureHandler / state-driver stubs.
 - **Rust** (`src/lua_api/env_init/mod.rs`): `forceinsecure` registration.
-- **Lua bootstrap** (`runtime_surface_bootstrap.lua`, `shared_bootstrap.lua`): Lua-level fallbacks for `issecure`, `hooksecurefunc`, and `secureexecuterange` (rilua's C-level `secureexecuterange` is a no-op stub, so the Lua impl is installed unconditionally).
+- **Lua bootstrap** (`runtime_surface_bootstrap.lua`, `shared_bootstrap.lua`): Lua-level fallbacks for `issecure` and `hooksecurefunc`. `secureexecuterange` is native in rilua.
 
 `issecure()` checks `debug.getstacktaint()` — returns true when stack taint is nil (Blizzard code), false when tainted (addon code). The Lua fallback in `runtime_surface_bootstrap.lua` matches this contract; Wowless tests verify it.
 

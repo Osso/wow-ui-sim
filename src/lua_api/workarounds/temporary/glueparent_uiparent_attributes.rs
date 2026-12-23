@@ -7,7 +7,7 @@
 use crate::lua_api::LoaderEnv;
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 use crate::lua_api::WowLuaEnv;
 
@@ -24,11 +24,7 @@ end
 "#;
 
 pub(crate) fn patch(env: &LoaderEnv<'_>) -> Result<(), crate::Error> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     env.exec(GLUEPARENT_UIPARENT_ATTRIBUTES_LUA)
@@ -36,7 +32,7 @@ pub(crate) fn patch(env: &LoaderEnv<'_>) -> Result<(), crate::Error> {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 fn patch_env(env: &WowLuaEnv) {
     env.exec(GLUEPARENT_UIPARENT_ATTRIBUTES_LUA)
@@ -45,7 +41,7 @@ fn patch_env(env: &WowLuaEnv) {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use super::*;

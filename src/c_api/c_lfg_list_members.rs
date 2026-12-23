@@ -38,7 +38,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 pub(crate) fn register_retail(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::registers_retail_12_1_models() {
         return Ok(());
     }
     // Retail LFGListInfoDocumentation.lua:428–443.

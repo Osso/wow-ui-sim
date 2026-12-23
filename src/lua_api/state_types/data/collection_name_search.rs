@@ -13,7 +13,7 @@ impl CollectionNameSearch {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn term(&self) -> &str {
         &self.term
     }

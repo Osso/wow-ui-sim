@@ -134,11 +134,11 @@ fn set_script_lock(state: &mut LuaState, slot: ItemSlot, locked: bool) -> LuaRes
 }
 
 fn reserve_cursor_for_script_lock(sim: &mut SimState, slot: ItemSlot) -> bool {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     return crate::c_api::scenario_observations::mount_equipment::reserve_cursor_for_lock(
         sim, slot,
     );
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     {
         #[cfg(feature = "client-wowforever")]
         reserve_cursor_item(sim, slot);

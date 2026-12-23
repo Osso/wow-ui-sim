@@ -10,8 +10,10 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import urllib.request
 from collections import defaultdict
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +28,10 @@ SET_TABLES = ["TransmogSet", "TransmogSetItem", "TransmogSetGroup", "ItemNameDes
 # One wardrobe page shows 18 models, so each sampled category has two pages.
 SAMPLE_SIZE = 24
 PRIMARY = 1
+# Names of items that players cannot get.
+PLACEHOLDER_NAME = re.compile(
+    r"\[PH\]|\bDNT\b|\bUNUSED\b|\bNYI\b|^Monster - |^TEST\b|^Test |^zz|\(OLD\)|^OLD\b|(?i:\bdeprecated\b|\bplaceholder\b)"
+)
 # Enum.TransmogSource (TransmogItems documentation) to the TRANSMOG_SOURCE_<n>
 # index of the filter menu. INFERRED from the string order in GlobalStrings.
 SOURCE_INDEX = {1: 1, 2: 2, 3: 3, 4: 4, 7: 5, 8: 6, 10: 7}
@@ -137,7 +143,8 @@ def sample_categories(sources, categories, newest=False):
     """SAMPLE_SIZE looks of each category in display order, one source for each look."""
     looks = defaultdict(dict)
     for source, row in sorted(sources.items()):
-        if row["category"] in categories and row["source_type"] and row["quality"] >= 1:
+        obtainable = row["source_type"] and row["quality"] >= 1 and not PLACEHOLDER_NAME.search(row["name"])
+        if row["category"] in categories and obtainable:
             looks[row["category"]].setdefault((row["order"], row["visual"]), source)
     return {
         source
@@ -224,12 +231,19 @@ def select_mists(directory, every_source):
     return selected | sample_categories(every_source, WEAPON_CATEGORIES | UNSET_ARMOR_CATEGORIES), sets
 
 
+def retrieved(directory, tables):
+    """UTC date of the newest input file."""
+    newest = max((directory / f"{table}.csv").stat().st_mtime for table in tables)
+    return datetime.fromtimestamp(newest, UTC).date().isoformat()
+
+
 def provenance(client, directory, tables, output_path, output, counts):
     build = BUILDS[client]
     digest = lambda data: hashlib.sha256(data).hexdigest()
     return {
         "build": build,
         "source": "Wago DB2 CSV",
+        "retrieved": retrieved(directory, tables),
         "urls": {table: table_url(build, table) for table in tables},
         "sha256": {table: digest((directory / f"{table}.csv").read_bytes()) for table in tables},
         "generator": "tools/gen_wardrobe.py",

@@ -28,7 +28,7 @@ pub struct MonumentTrophy {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_Trophy")?;

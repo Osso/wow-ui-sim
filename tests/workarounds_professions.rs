@@ -3,6 +3,14 @@
 //! Loads every Blizzard addon like the real client, then verifies that
 //! casting a profession opener spell (Blacksmithing) fires the chain
 //! UIParent expects and that `ProfessionsFrame` actually becomes visible.
+//!
+//! No Classic cache has Blizzard_Professions or Blizzard_ProfessionsBook, and no
+//! Classic vendor file names the recipe filter setters.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 use crate::common::blizzard_ui_dir;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};

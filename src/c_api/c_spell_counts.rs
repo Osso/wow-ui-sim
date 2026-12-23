@@ -106,7 +106,7 @@ fn read_cast_count_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
 
 #[cfg(feature = "retail-12-1-5")]
 fn secret_spell_identifier_fails_metadata_gate(state: &LuaState, value: Val) -> LuaResult<bool> {
-    let is_retail = ACTIVE == ClientProfile::Retail;
+    let is_retail = ACTIVE.uses_retail_model();
     let is_secret_number = rilua::table_security::secret_payload_kind(state, stack_val(state, 1))
         == Some(rilua::table_security::SecretPayloadKind::Number);
     if !is_retail || !is_secret_number {

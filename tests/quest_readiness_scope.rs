@@ -1,5 +1,5 @@
 //! Unapproved profiles retain their pre-QL2 surface and cached gossip policy.
-#![cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#![cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

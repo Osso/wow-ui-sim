@@ -164,7 +164,7 @@ fn warn_missing_texture_templates(env: &LoaderEnv<'_>, texture: &xml::TextureXml
 /// be created before any element that anchors to it. Iterating `layer.elements`
 /// directly preserves the XML order Blizzard authors rely on.
 fn append_layer_children_code<'a>(
-    frame: &'a xml::FrameXml,
+    layers: &'a xml::LayersXml,
     context: &LayerLoadContext<'_, '_>,
     batch: &mut LayerBatch<'a>,
     timing: &mut LoadTiming,
@@ -174,7 +174,7 @@ fn append_layer_children_code<'a>(
     } else {
         "ARTWORK"
     };
-    for layer in frame.layers().flat_map(|layers| &layers.layers) {
+    for layer in &layers.layers {
         let level = layer.level.as_deref().unwrap_or(default_level);
         append_layer_block(layer, level, context, batch, timing);
     }
@@ -283,6 +283,15 @@ fn attach_region(
     Ok(())
 }
 
+fn tag_declared_key(
+    state: &mut rilua::vm::state::LuaState,
+    parent_id: u64,
+    parent_key: &str,
+) -> Result<(), LoadError> {
+    crate::lua_api::methods::taint_loader_field(state, parent_id, parent_key)
+        .map_err(|error| LoadError::Lua(error.to_string()))
+}
+
 fn attach_parent_key(
     state: &mut rilua::vm::state::LuaState,
     parent_id: u64,
@@ -290,18 +299,20 @@ fn attach_parent_key(
     child_id: u64,
 ) -> Result<(), LoadError> {
     if child_is_direct(state, parent_id, child_id)? {
-        crate::lua_api::globals::template::assign_parent_key(
+        crate::lua_api::globals::template::declare_parent_key(
             state, parent_id, parent_key, child_id,
         )
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     } else {
         crate::lua_api::methods::sync_child_to_rilua(state, parent_id, parent_key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
+        tag_declared_key(state, parent_id, parent_key)?;
     }
 
     if let Some(target_parent_id) = transparent_wrapper_parent_id(state, parent_id)? {
         crate::lua_api::methods::sync_child_to_rilua(state, target_parent_id, parent_key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))?;
+        tag_declared_key(state, target_parent_id, parent_key)?;
     }
 
     Ok(())
@@ -419,9 +430,11 @@ pub(crate) enum LayerOwner {
     Runtime(u64),
 }
 
+/// Create the regions of one `<Layers>` section of `frame`.
 pub(crate) fn create_layer_children_batched_with_name_parent(
     env: &LoaderEnv<'_>,
     frame: &xml::FrameXml,
+    layers: &xml::LayersXml,
     parent_name: &str,
     owner: LayerOwner,
     name_parent: &str,
@@ -435,7 +448,7 @@ pub(crate) fn create_layer_children_batched_with_name_parent(
         parent_ref: &reference,
         name_parent,
     };
-    append_layer_children_code(frame, &context, &mut batch, timing);
+    append_layer_children_code(layers, &context, &mut batch, timing);
     if batch.children.is_empty() {
         return Ok(());
     }

@@ -51,7 +51,7 @@ const ERROR_TEXTS: [&str; 2] = if cfg!(feature = "client-wrath") {
 };
 
 pub(super) fn equip_carried_set(state: &mut LuaState, set: &EquipmentSet) -> LuaResult<bool> {
-    let plan = Plan::for_set(&borrow_state(state)?, set);
+    let plan = Plan::for_set(&*borrow_state(state)?, set);
     let Ok(plan) = plan else {
         publish_error(state, ERROR_TEXTS[0], &set.name)?;
         return Ok(false);

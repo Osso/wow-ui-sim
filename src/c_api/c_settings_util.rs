@@ -1,7 +1,7 @@
 //! `C_SettingsUtil` settings-panel actions.
 
 use crate::c_api::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{call_function_state, table_get_static};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -16,7 +16,8 @@ pub(crate) fn register_c_settings_util_surface(state: &mut LuaState) -> LuaResul
         "OpenSettingsPanel",
         open_settings_panel,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    // Classic Settings_Shared/Blizzard_SettingsRegistrar.lua:19 calls it too.
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             settings_util,

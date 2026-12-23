@@ -1,4 +1,4 @@
-//! Legacy state readers and tracked-achievement mutations; Wrath registration only.
+//! Legacy state readers; Wrath registration only.
 
 use crate::lua_api::globals::group_queries::relationships::is_group_leader;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -7,7 +7,6 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-const MAX_TRACKED_ACHIEVEMENTS: usize = 10;
 const OFFHAND_SLOT: i32 = 17;
 const SIMULATED_RAID_MIN_COMPANIONS: usize = 6;
 
@@ -15,15 +14,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_legacy_friend_count(lua)?;
     super::wrath_friends::register_all(lua)?;
     super::wrath_autocomplete::register_all(lua)?;
-    LuaApiMut::register_function(lua, "GetTrackedAchievements", get_tracked_achievements)?;
-    LuaApiMut::register_function(
-        lua,
-        "GetNumTrackedAchievements",
-        get_num_tracked_achievements,
-    )?;
-    LuaApiMut::register_function(lua, "IsTrackedAchievement", is_tracked_achievement)?;
-    LuaApiMut::register_function(lua, "AddTrackedAchievement", add_tracked_achievement)?;
-    LuaApiMut::register_function(lua, "RemoveTrackedAchievement", remove_tracked_achievement)?;
+    super::tracked_achievements::register_all(lua)?;
     LuaApiMut::register_function(lua, "OffhandHasWeapon", offhand_has_weapon)?;
     LuaApiMut::register_function(lua, "GetTrainerServiceTypeFilter", get_trainer_filter)?;
     LuaApiMut::register_function(lua, "SetTrainerServiceTypeFilter", set_trainer_filter)?;
@@ -59,89 +50,6 @@ fn register_legacy_friend_count(lua: &mut rilua::Lua) -> crate::Result<()> {
         "#,
     )?;
     Ok(())
-}
-
-fn get_tracked_achievements(state: &mut LuaState) -> LuaResult<u32> {
-    let ids = borrow_state(state)?.tracked_achievements.clone();
-    let count = ids.len() as u32;
-    for id in ids {
-        state.push(Val::Num(f64::from(id)));
-    }
-    Ok(count)
-}
-
-fn get_num_tracked_achievements(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.tracked_achievements.len();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
-fn tracked_achievement_id(state: &mut LuaState) -> LuaResult<i32> {
-    let argument = stack_val(state, 1);
-    let original_base = state.base;
-    let original_top = state.top;
-    // Use the VM's numeric conversion, isolated from extras and global overrides.
-    state.base = original_top;
-    state.push(argument);
-    let converted = rilua::stdlib::base::lua_tonumber(state)
-        .map(|_| state.stack_get(original_top + 1).as_number().unwrap_or(0.0) as i32);
-    state.base = original_base;
-    state.top = original_top;
-    converted
-}
-
-fn is_tracked_achievement(state: &mut LuaState) -> LuaResult<u32> {
-    let id = tracked_achievement_id(state)?;
-    let tracked = id != 0 && borrow_state(state)?.tracked_achievements.contains(&id);
-    state.push(Val::Bool(tracked));
-    Ok(1)
-}
-
-fn add_tracked_achievement(state: &mut LuaState) -> LuaResult<u32> {
-    let id = tracked_achievement_id(state)?;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if id == 0 || !sim.achievements.contains_key(&id) {
-            return Err(runtime_error("Usage: AddTrackedAchievement(achievementID)"));
-        }
-        if !sim.tracked_achievements.contains(&id) {
-            if sim.tracked_achievements.len() >= MAX_TRACKED_ACHIEVEMENTS {
-                return Ok(0);
-            }
-            sim.tracked_achievements.push(id);
-        }
-    }
-    // Build 12340 also dispatches for duplicate adds, including at capacity.
-    dispatch_event_now(
-        state,
-        "TRACKED_ACHIEVEMENT_UPDATE",
-        &[Val::Num(f64::from(id))],
-    )?;
-    Ok(0)
-}
-
-fn remove_tracked_achievement(state: &mut LuaState) -> LuaResult<u32> {
-    let id = tracked_achievement_id(state)?;
-    if id == 0 {
-        return Err(runtime_error(
-            "Usage: RemoveTrackedAchievement(achievementID)",
-        ));
-    }
-    let removed = {
-        let mut sim = borrow_state_mut(state)?;
-        let previous_count = sim.tracked_achievements.len();
-        sim.tracked_achievements
-            .retain(|tracked_id| *tracked_id != id);
-        sim.tracked_achievements.len() != previous_count
-    };
-    if removed {
-        dispatch_event_now(
-            state,
-            "TRACKED_ACHIEVEMENT_UPDATE",
-            &[Val::Num(f64::from(id))],
-        )?;
-    }
-    Ok(0)
 }
 
 fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {

@@ -25,7 +25,7 @@ fn get_num_talent_tabs_counts_the_classic_talent_trees() {
     assert_eq!(n, expected);
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_talent_info_returns_nil() {
     let env = env();
@@ -238,7 +238,7 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
 
 // ── PvP talents ───────────────────────────────────────────────────────────────
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
     let env = env();
@@ -256,7 +256,7 @@ fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
     assert_eq!(selected, 0);
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_pvp_talent_slot_info_nil_for_out_of_range_slot() {
     let env = env();

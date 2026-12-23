@@ -98,7 +98,10 @@ From [warcraft.wiki.gg/Category:API_functions/restricted](https://warcraft.wiki.
   - `SetScrollChild`
   - `SetHyperlinksEnabled`
   - `SetPropagateKeyboardInput`
-  - `SetForbidden`
+  - `SetForbidden` (tainted callers at any time, not only in combat: no effect, no
+    returns, no Lua error. Retail, PTR and Forever fire `ADDON_ACTION_FORBIDDEN`;
+    Mists fires `ADDON_ACTION_BLOCKED`. Wrath, Era and Anniversary follow Mists,
+    INFERRED. `IsForbidden` has no taint test.)
 
 ## Remaining Gaps
 

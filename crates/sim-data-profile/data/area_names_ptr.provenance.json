@@ -1,0 +1,9 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2/AreaTable/csv?build=12.1.7.70493",
+  "csv_sha256": "18a5fba3534a1f6e6b7731a3f758b4dd39b683e09e64dcbc2a04d7343d3f2d74",
+  "encoding": "gen_area_table.rs encode_area_names format; the same steps reproduce area_names_retail.bin byte for byte",
+  "named_rows": 10056,
+  "generated_index_sha256": "f8d84719a7e89385c716b606d30786a3d49b865af20e9c8d3e3f1294ada958b0"
+}

@@ -48,13 +48,13 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
     ),
     ("IsFailed", return_false),
     ("IsQuestDisabledForSession", return_false),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     // Camelot QuestLogDocumentation.lua:840; Retail uses supplied share flags.
     (
         "IsPushableQuest",
         crate::c_api::c_quest_log::share::is_pushable_quest,
     ),
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     ("IsPushableQuest", return_false),
     ("IsRepeatableQuest", return_false),
     ("IsImportantQuest", return_false),
@@ -119,12 +119,12 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("GetTaskInfo", get_task_info),
     ("IsQuestCompletable", is_quest_completable),
     ("CompleteQuest", complete_quest),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (
         "ShowQuestComplete",
         crate::c_api::quest_readiness::show_remote_completion,
     ),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     ("ShowQuestOffer", show_quest_offer),
 ];
 
@@ -239,14 +239,14 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "GetQuestLogSpecialItemInfo",
         get_quest_log_special_item_info,
     ),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     ("UseQuestLogSpecialItem", use_quest_log_special_item),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (
         "IsQuestLogSpecialItemInRange",
         is_quest_log_special_item_in_range,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "GetQuestLogSpecialItemCooldown",
         get_quest_log_special_item_cooldown,

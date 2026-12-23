@@ -48,7 +48,7 @@ pub(super) fn update_validation_registration(
     namespace: GcRef<Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     const MEMBER: &str = "IsCharacterNameValid";

@@ -32,7 +32,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     // ProfessionSpecUIDocumentation.lua:142 and :344 in Retail.
     let namespace = super::ensure_namespace(state, "C_ProfSpecs")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_prof_specs_presentation::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
