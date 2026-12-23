@@ -14,7 +14,7 @@ fn cached_unit_power_bar_setup_consumes_supplied_values() {
             tooltip: "Supplied power".into(), bar_value_text_type: 0, override_bar_text: String::new(),
             override_bar_text_shown_type: 0, tooltip_loc: 4, fill_motion_type: 0, flash_blend_mode_type: 0,
             spark_blend_mode_type: 0, flash_moment_type: 0,
-            widget_size_setting: 2.0, texture_kit: String::new(), frame_texture_kit: String::new(),
+            widget_size_setting: 2.0, texture_kit: "bastionanima-horizontal".into(), frame_texture_kit: String::new(),
             has_timer: false, order_index: 10.0, widget_tag: "power-bar".into(), in_anim_type: 0,
             out_anim_type: 0, widget_scale: 0, layout_direction: 1, model_scene_layer: 0, scripted_animation_effect_id: 0.0,
         });
