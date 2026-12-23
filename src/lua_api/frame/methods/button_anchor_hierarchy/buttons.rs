@@ -9,7 +9,10 @@ use crate::lua_api::methods::{
     frame_id_from_stack, frame_ref, get_or_create_frame_fields, table_get, table_set,
     val_to_string,
 };
-use crate::lua_api::script_helpers::{call_error_handler_state, get_scripts_for_dispatch};
+use crate::lua_api::script_helpers::{
+    ScriptSource, call_error_handler_state, get_scripts_for_dispatch, run_script_entry,
+    run_script_entry_from,
+};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -115,7 +118,9 @@ fn fire_enable_disable_script(state: &mut LuaState, id: u64, enabled: bool) -> L
     }
     let frame = frame_ref(state, id)?;
     for handler in handlers {
-        if let Err(error) = call_function_state(state, handler, &[frame]) {
+        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+            call_function_state(state, handler, &[frame])
+        }) {
             call_error_handler_state(state, &error.to_string());
         }
     }
@@ -335,8 +340,31 @@ pub(super) fn is_down_over(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED (requests 81 and 82): the refusal applies to secure callers too;
+/// Mists refuses a tainted caller with the text of the object resolver.
+fn ensure_click_not_forbidden(state: &LuaState, id: u64) -> LuaResult<()> {
+    let name = {
+        let sim = borrow_state(state)?;
+        let Some(frame) = sim.widgets.get(id).filter(|frame| frame.forbidden) else {
+            return Ok(());
+        };
+        let unnamed = || frame.widget_type.as_str().to_string();
+        frame.name.clone().unwrap_or_else(unnamed)
+    };
+    if cfg!(feature = "client-mists") && !rilua::api::state_is_secure(state) {
+        return Err(runtime_error(
+            "Attempt to access forbidden object from code tainted by an AddOn",
+        ));
+    }
+    Err(crate::lua_api::taint::runtime_error_with_taint(
+        state,
+        &format!("{name}:Click(): :Click cannot be called on Forbidden frames."),
+    ))
+}
+
 pub(super) fn click(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    ensure_click_not_forbidden(state, id)?;
     ensure_forbidden_aspect_absent(state, id, "ScriptedInput")?;
     crate::lua_api::frame::methods::widgets::toggle_checkbutton_for_click(state, id)?;
     if !begin_click(state, id)? {
@@ -377,7 +405,12 @@ fn dispatch_click_scripts(state: &mut LuaState, id: u64) -> LuaResult<()> {
 fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
     for script in ["PreClick", "OnClick", "PostClick"] {
         for handler in get_scripts_for_dispatch(state, id, script) {
-            if let Err(error) = call_function_state(state, handler, args) {
+            if let Err(error) = run_script_entry_from(
+                state,
+                ScriptSource::CallerOrStored,
+                &handler,
+                |state, handler| call_function_state(state, handler, args),
+            ) {
                 call_error_handler_state(state, &error.to_string());
             }
         }

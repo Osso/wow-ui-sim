@@ -234,6 +234,11 @@ local function namedForbiddenFrameMetatable(object, normal_index)
   }
 end
 
+local function createNamedForbiddenView(object, normal_index)
+  local view = { [0] = rawget(object, 0), __wowPublicObject = object }
+  return setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
+end
+
 local function makeForbiddenFrameView(object)
   local cached = __wow_forbidden_object_tables[object]
   if cached then
@@ -245,8 +250,9 @@ local function makeForbiddenFrameView(object)
   end
   local normal_index = rawget(normal_mt, "__index")
   if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
-  local view = { [0] = rawget(object, 0), __wowPublicObject = object }
-  setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
+  -- The XML loader publishes the view under the addon's source. Its metamethods
+  -- must not carry that source: a write through them takes the writer's taint.
+  local view = callPrivateProjectionFactory(createNamedForbiddenView, object, normal_index)
   __wow_forbidden_object_tables[object] = view
   return view
 end

@@ -501,7 +501,7 @@ fn store_product_card_buy_button_click_completes_without_store_upvalue_error(env
             assert(button, "expected at least one active store card buy button")
 
             return pcall(function()
-                button:Click()
+                button:GetScript('OnClick')(button, 'LeftButton', false)
             end)
             "#,
         )

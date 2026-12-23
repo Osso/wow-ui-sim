@@ -4,7 +4,7 @@ Registered `OnAttributeChanged` scripts on explicitly protected frames provide t
 
 ## What it must do
 
-- [ ] Run trusted registered handlers on explicitly protected or forbidden delegate frames without inheriting the setter's stack taint; restore the caller's taint afterward.
+- [ ] Run registered handlers under their [stored source](script-taint-source.md) on every frame, without inheriting the setter's stack taint; restore the caller's taint afterward.
 - [ ] Preserve the callback closure's own addon taint. An addon-supplied handler must not gain permission to mutate protected state in combat.
 - [ ] Enforce protected-write restrictions before dispatch; delegate handling cannot rescue a prohibited attribute write.
 - [ ] Allow unchanged Blizzard secure-handler execution and wrapping from an out-of-combat addon caller; a subsequent host click must execute the installed restricted wrapper.
@@ -16,8 +16,8 @@ Registered `OnAttributeChanged` scripts on explicitly protected frames provide t
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — eligible registered-callback boundary and protected write gate.
-- `src/lua_api/taint.rs` — save/clear/restore caller stack taint.
+- `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — registered-callback boundary and protected write gate.
+- `src/lua_api/script_helpers.rs` — `run_script_entry` saves, replaces and restores the stack taint.
 
 ## State snippet ownership
 

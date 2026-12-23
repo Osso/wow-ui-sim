@@ -133,10 +133,10 @@ pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) use template_chain::{
     apply_child_object_template, apply_runtime_template_chain,
-    apply_runtime_template_chain_with_frame_overrides, apply_template_scripts,
+    apply_runtime_template_chain_with_frame_overrides, apply_template_scripts, declaration_source,
     fire_template_on_load, first_fast_install_miss, has_named_font_global, is_actor_script_handler,
-    replay_runtime_template_parent_links, scripts_support_fast_install, unknown_child_template,
-    validate_optional_child_template,
+    replay_runtime_template_parent_links, scripts_support_fast_install, template_source,
+    unknown_child_template, validate_optional_child_template,
 };
 struct CreateFrameArgs {
     frame_type: String,
@@ -204,7 +204,9 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
     {
         if let Err(error) =
-            crate::lua_api::script_helpers::call_void_function_state(state, handler, &[frame])
+            crate::lua_api::script_helpers::run_script_entry(state, &handler, |state, handler| {
+                crate::lua_api::script_helpers::call_void_function_state(state, handler, &[frame])
+            })
         {
             crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
         }
