@@ -1,6 +1,6 @@
 # Mists R88ah C APIs
 
-This spec covers Mists-only `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo` in `src/c_api/mists_r88ah.rs`. The native answer is `pr46-49-decomp-answers.md` (untracked decomp handoff), section `R88ah`.
+This spec covers `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo` in `src/c_api/mists_r88ah.rs`, published on Mists, Era and Anniversary. The native answer is `pr46-49-decomp-answers.md` (untracked decomp handoff), section `R88ah`.
 
 ## What it must do
 
@@ -10,6 +10,7 @@ This spec covers Mists-only `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisib
 - [x] **VERIFIED (R88ah, Mists 5.5.4.70631):** with an active player, `GetVisibilityInfo` returns three booleans; a missing spell/type record returns `false, false, false`. Without an active player it returns zero values.
 - [x] **VERIFIED (R88ah, Mists 5.5.4.70631):** usage, range, integer-overflow, and tainted secret-argument failures include the verified usage or diagnostic text. Tests do not assert caller-name prefixes or `%f` rendering, which depend on runtime call information and formatting.
 - [x] **INFERRED (70631 evidence applied to the 70268 Mists cache):** the Mists registration is enabled because the cached declarations and visibility enum values match. Native behavior on 70268 was not verified.
+- [ ] **INFERRED (Mists evidence applied to Era and Anniversary):** both profiles publish the same two functions. VERIFIED: their `Blizzard_CombatAudioAlertManager.lua` and `CombatAudioAlertDocumentation.lua` are byte-identical to Mists, their `SpellDocumentation.lua` declares `GetVisibilityInfo` with the same signature, and `AuraUtil.lua:272` and the manager (line 181) call the functions without a nil check at startup.
 
 ## How it works
 
@@ -24,7 +25,7 @@ This spec covers Mists-only `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisib
 
 ## Tests asserting this spec
 
-- `tests/mists_r88ah.rs` — original Mists consumers, CVar results, visibility rows, absent player/spell, conversions, and argument errors.
+- `tests/mists_r88ah.rs` — original consumers on Mists, Era and Anniversary, CVar results, visibility rows, absent player/spell, conversions, and argument errors.
 
 ## Known gaps (current cycle)
 

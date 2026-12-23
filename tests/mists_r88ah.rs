@@ -1,11 +1,15 @@
-#![cfg(feature = "client-mists")]
+//! Classic clients share this behavior: VERIFIED on Mists, INFERRED on Era/Anniversary.
+#![cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 
 use std::collections::HashMap;
 
 use crate::common::lua_error_assertions::assert_lua_error_contains;
 use rilua::LuaApiMut;
 use rilua::table_security::wrap_host_secret_number;
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[path = "common/blizzard_addon_closure.rs"]
@@ -16,7 +20,6 @@ const COMBAT_AUDIO_CVAR_CASES: [(Option<&str>, bool); 3] =
     [(None, false), (Some("0"), false), (Some("1"), true)];
 
 fn load_mists_consumer(addon: &str) -> WowLuaEnv {
-    assert_eq!(ACTIVE, ClientProfile::Mists);
     let ui = closure::blizzard_ui_dir();
     let (env, loaded) = closure::build_blizzard_addon_closure_env(&ui, &[addon], &[]);
     assert!(loaded.iter().any(|name| name == addon), "{addon} must load");
@@ -24,7 +27,6 @@ fn load_mists_consumer(addon: &str) -> WowLuaEnv {
 }
 
 fn load_combat_audio_manager(enabled_cvar: Option<&str>) -> WowLuaEnv {
-    assert_eq!(ACTIVE, ClientProfile::Mists);
     let ui = closure::blizzard_ui_dir();
     let env = closure::new_blizzard_addon_env(&ui);
     {
@@ -167,7 +169,7 @@ fn assert_visibility_misses(env: &WowLuaEnv) {
 
 #[test]
 fn visibility_info_rejects_tainted_secret_arguments_with_native_text() {
-    let env = WowLuaEnv::new().expect("Mists C API should initialize");
+    let env = WowLuaEnv::new().expect("Classic C API should initialize");
     install_secret_visibility_number(&env);
     let call = "local function query() return C_Spell.GetVisibilityInfo(1, R88AHSecretVisibility) end; debug.setobjecttaint(query, 'R88ahSecretCaller'); query()";
     assert_lua_error_contains(
@@ -203,7 +205,7 @@ const VISIBILITY_ERROR_CASES: &[(&str, &[&str])] = &[
 
 #[test]
 fn visibility_info_errors_contain_verified_mists_text() {
-    let env = WowLuaEnv::new().expect("Mists C API should initialize");
+    let env = WowLuaEnv::new().expect("Classic C API should initialize");
     for &(call, fragments) in VISIBILITY_ERROR_CASES {
         assert_lua_error_contains(&env, call, fragments);
     }

@@ -177,6 +177,8 @@ The original startup RED above grounds this simulator-side change: successful no
 
 `active_nested_load_addon_xml_cursor_precedes_original_synchronous_consumer` adds an actual nested-loading/XML-binding fixture using the unchanged pinned scrolling consumer. That fixture and boundary were initially unexecuted with the guard retained; [bounded retirement acceptance](#wrath-nil-field-guard-retirement--accepted-bounded) below supersedes that checkpoint. No native timing or whole-profile acceptance follows.
 
+The boundary must deliver cursor geometry, not only pending text notifications: `5d969cfb9d` (2026-11-23) replaced its call with the text-only host-boundary drain, and the original startup error panel failed on nil `cursorOffset` again (VERIFIED: `lua-errors` of the Wrath build of `3a440134cd`, 3 occurrences). Wrath now runs both, geometry first.
+
 ### Wrath nil-field guard retirement — accepted (bounded)
 
 This retirement change removes the `ScrollingEdit_OnUpdate` wrapper, its private installation marker and the now-empty Wrath post-load module/registration. The removed guard skipped the original consumer for nil `self`, `cursorOffset` or `cursorHeight`; it neither initialized geometry nor queued a retry. Normal font-backed presentation, deferred text notification and original Blizzard Lua remain unchanged.

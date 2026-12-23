@@ -89,7 +89,7 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     super::c_spell_deadly_debuff::register(state)?;
     super::target_spell::register(state)?;
     // INFERRED: R88ah's 70631 behavior applies to the 70268 declarations and enum.
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     super::mists_r88ah::register_spell_visibility(state)?;
     // Forever 70707 MountJournalDocumentation.lua:234,249. INFERRED shared identity lookup.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -212,8 +212,8 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
         super::c_limited_input::register(state)?;
     }
     super::combat_audio_enabled::register(state)?;
-    #[cfg(feature = "client-mists")]
-    register_mists_combat_audio_alerts(state)?;
+    #[cfg(classic_client_api)]
+    register_classic_combat_audio_alerts(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::c_combat_audio_alert::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
@@ -223,8 +223,10 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-mists")]
-fn register_mists_combat_audio_alerts(state: &mut LuaState) -> LuaResult<()> {
+#[cfg(classic_client_api)]
+fn register_classic_combat_audio_alerts(state: &mut LuaState) -> LuaResult<()> {
+    // INFERRED: Era and Anniversary behave as Mists; their manager and API
+    // declarations are byte-identical to the Mists cache.
     // INFERRED: R88ah's 70631 behavior applies to the 70268 Mists cache.
     super::mists_r88ah::register_combat_audio_alert(state)?;
     // INFERRED: R88ai's 70631 spec-setting behavior applies to the 70268 Mists
