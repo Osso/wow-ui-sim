@@ -6,17 +6,38 @@ use super::helpers::{
     resolve_lua_escapes, resolve_region_name,
 };
 use super::xml_lua_args::XmlLuaArgs;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::methods::val_to_string;
 use crate::xml::{FontStringXml, get_font_string_template};
+use rilua::LuaApiMut;
 use std::collections::HashSet;
 
-/// Resolve a text key through the global strings table.
-pub(super) fn resolve_fontstring_text(text_key: Option<&str>) -> Option<String> {
-    text_key.map(|key| {
-        crate::global_strings::get_global_string(key)
-            .map(|s| resolve_lua_escapes(s).into_owned())
-            .unwrap_or_else(|| key.to_string())
+/// Resolve a text key through the global strings.
+///
+/// Wrath sets its strings in FrameXML/GlobalStrings.lua. The simulator table has
+/// strings of a later client, so the Lua value comes first there.
+pub(super) fn resolve_fontstring_text(
+    env: &LoaderEnv<'_>,
+    text_key: Option<&str>,
+) -> Option<String> {
+    let key = text_key?;
+    let text = client_string(env, key).or_else(|| {
+        crate::global_strings::get_global_string(key).map(|s| resolve_lua_escapes(s).into_owned())
+    });
+    Some(text.unwrap_or_else(|| key.to_string()))
+}
+
+fn client_string(env: &LoaderEnv<'_>, key: &str) -> Option<String> {
+    if ACTIVE != ClientProfile::Wrath {
+        return None;
+    }
+    env.with_state(|state| {
+        let value = LuaApiMut::get_global_val(state, key);
+        let text = matches!(value, rilua::Val::Str(_)).then(|| val_to_string(state, value));
+        text.flatten().ok_or(())
     })
+    .ok()
 }
 
 /// Generate Lua code for fontstring visual properties (justification, color, size, wrapping).
@@ -414,7 +435,7 @@ pub fn create_fontstring_from_xml_with_ref(
     }
 
     let name = resolve_region_name(fontstring.name.as_deref(), parent_name, "__fs_");
-    let text = resolve_fontstring_text(fontstring.text.as_deref());
+    let text = resolve_fontstring_text(env, fontstring.text.as_deref());
     let mut args = XmlLuaArgs::default();
     let mut code = build_fontstring_lua(
         fontstring,

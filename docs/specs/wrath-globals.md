@@ -17,6 +17,7 @@
 - [ ] A set contains locked items while one of its items is on the cursor (INFERRED).
 - [ ] The icon pickers offer the question mark and the icons of the spell catalog. INFERRED: the client has more icons in another order.
 - [ ] `GetNumMacros`, `GetMacroInfo`, `GetMacroBody` and `CursorHasMacro` read the shared macro records and cursor; `GetMacroInfo` gives an icon path. Account macros use slots 1-36 and character macros 37-54. `CreateMacro` and `EditMacro` take the picker index as icon. VERIFIED consumer: `Blizzard_MacroUI.lua:1-2,79,263-345`. The game scenario has three example macros.
+- [ ] A font string with `text="KEY"` in Wrath XML shows the string of the client's own `GlobalStrings.lua`. The simulator string table is of a later client; 38 keys in Wrath XML differed ("Warband Achievement Points").
 - [ ] Not done: the shared model on this client does not move items between bags and equipment when a set is used.
 
 ## How we count what is left
