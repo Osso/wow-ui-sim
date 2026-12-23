@@ -37,7 +37,7 @@ fn apply_system_anchors_maps_nil_system_index_to_saved_singleton_index() {
         end
 
         function frame:ApplySystemAnchor()
-            error("cast bar startup should not apply a scale-affecting anchor")
+            self.anchorApplied = true
         end
 
         function frame:UpdateSystemSetting(setting, entireSystemUpdate)
@@ -409,8 +409,8 @@ fn apply_system_anchors_replays_active_widescreen_singleton_settings() {
         "only the cast bar should use the direct startup replay branch"
     );
     assert_eq!(
-        anchor_calls, "1:0|2:1|8:1|12:1|13:1|14:1|16:1|17:1|18:1|19:1",
-        "ordinary singleton systems such as Minimap should apply saved anchors after UpdateSystem"
+        anchor_calls, "1:1|2:1|8:1|12:1|13:1|14:1|16:1|17:1|18:1|19:1",
+        "every singleton system should apply its saved anchor once"
     );
 }
 

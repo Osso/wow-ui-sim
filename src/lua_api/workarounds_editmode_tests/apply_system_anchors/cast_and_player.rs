@@ -168,7 +168,6 @@ fn apply_system_anchors_seeds_display_info_before_cast_bar_scale_replay() {
                 anchorInfo = { point = "BOTTOM", relativeTo = UIParent, relativePoint = "BOTTOM", offsetX = 0, offsetY = 0 },
             },
             dirtySettings = {},
-            setPointBaseCalls = 0,
         }
         function frame:GetName()
             return "PlayerCastingBarFrame"
@@ -202,24 +201,14 @@ fn apply_system_anchors_seeds_display_info_before_cast_bar_scale_replay() {
             self.scale = value
         end
         function frame:ClearAllPoints()
-            error("startup cast-bar anchor replay should not call the EditMode ClearAllPoints override")
-        end
-        function frame:ClearAllPointsBase()
-            self.clearedBasePoints = true
+            error("the startup replay should leave the anchor to ApplySystemAnchor, not call the EditMode ClearAllPoints override")
         end
         function frame:SetPoint()
-            error("startup cast-bar anchor replay should not call the EditMode SetPoint override")
-        end
-        function frame:SetPointBase(point, relativeTo, relativePoint, offsetX, offsetY)
-            self.setPointBaseCalls = self.setPointBaseCalls + 1
-            self.point = point
-            self.relativeTo = relativeTo
-            self.relativePoint = relativePoint
-            self.offsetX = offsetX
-            self.offsetY = offsetY
+            error("the startup replay should leave the anchor to ApplySystemAnchor, not call the EditMode SetPoint override")
         end
         function frame:ApplySystemAnchor()
             self.anchorCalls = (self.anchorCalls or 0) + 1
+            self.scaleAtAnchor = self.scale
         end
         function frame:UpdateSystemSetting(setting)
             if setting == Enum.EditModeCastBarSetting.BarSize then
@@ -246,36 +235,22 @@ fn apply_system_anchors_seeds_display_info_before_cast_bar_scale_replay() {
     env.exec(APPLY_SYSTEM_ANCHORS_LUA)
         .expect("apply system anchors should seed display info before cast bar scale replay");
 
-    let (scale, set_point_calls, anchor_calls, point, relative_point): (
-        f64,
-        i64,
-        i64,
-        String,
-        String,
-    ) = env
+    let (scale, anchor_calls, scale_at_anchor): (f64, i64, f64) = env
         .eval(
             r#"
             local f = EditModeManagerFrame.registeredSystemFrames[1]
-            return f.scale, f.setPointBaseCalls, f.anchorCalls or 0, f.point, f.relativePoint
+            return f.scale, f.anchorCalls or 0, f.scaleAtAnchor or 0
             "#,
         )
         .expect("read converted cast bar scale and anchor replay");
 
     assert_eq!(scale, 1.0);
-    assert_eq!(
-        set_point_calls, 1,
-        "unlocked cast bars should apply saved anchorInfo through base SetPoint"
-    );
-    assert_eq!(
-        anchor_calls, 0,
-        "direct cast-bar anchor replay should avoid the hookable ApplySystemAnchor path"
-    );
-    assert_eq!(point, "BOTTOM");
-    assert_eq!(relative_point, "BOTTOM");
+    assert_eq!(anchor_calls, 1, "ApplySystemAnchor places the cast bar");
+    assert_eq!(scale_at_anchor, 1.0, "the scale comes before the anchor");
 }
 
 #[test]
-fn apply_system_anchors_replays_player_frame_size_without_cast_bar_side_effect() {
+fn apply_system_anchors_replays_player_frame_size_before_its_anchor() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.exec(
         r#"
@@ -303,11 +278,11 @@ fn apply_system_anchors_replays_player_frame_size_without_cast_bar_side_effect()
                 }
             end,
         }
-        PlayerCastingBarFrame = {
-            UpdateSystemSettingBarSize = function()
-                error("player frame size replay should not update cast bar size during startup")
-            end,
-        }
+        PlayerCastingBarFrame = {}
+        function PlayerCastingBarFrame:UpdateSystemSettingBarSize() end
+        function PlayerCastingBarFrame:ApplySystemAnchor()
+            self.anchorCalls = (self.anchorCalls or 0) + 1
+        end
 
         local frame = {
             system = Enum.EditModeSystem.UnitFrame,
@@ -319,7 +294,6 @@ fn apply_system_anchors_replays_player_frame_size_without_cast_bar_side_effect()
                 anchorInfo = { point = "BOTTOM", relativeTo = UIParent, relativePoint = "BOTTOM", offsetX = 0, offsetY = 0 },
             },
             dirtySettings = {},
-            setPointBaseCalls = 0,
         }
         function frame:GetName() return "PlayerFrame" end
         function frame:SetHasActiveChanges() end
@@ -355,22 +329,10 @@ fn apply_system_anchors_replays_player_frame_size_without_cast_bar_side_effect()
                 offsetY = offsetY,
             }
         end
-        function frame:ClearAllPointsBase()
-            self.clearedPoints = true
-        end
-        function frame:SetPointBase(point, relativeTo, relativePoint, offsetX, offsetY)
-            self.setPointBaseCalls = self.setPointBaseCalls + 1
-            self.point = point
-            self.relativeTo = relativeTo
-            self.relativePoint = relativePoint
-            self.offsetX = offsetX
-            self.offsetY = offsetY
-        end
         function frame:ApplySystemAnchor()
             self.anchorCalls = (self.anchorCalls or 0) + 1
-            if PlayerCastingBarFrame.ApplySystemAnchor then
-                PlayerCastingBarFrame:ApplySystemAnchor()
-            end
+            self.scaleAtAnchor = self.scale
+            PlayerCastingBarFrame:ApplySystemAnchor()
         end
         function frame:UpdateSystemSetting(setting)
             if setting == Enum.EditModeUnitFrameSetting.FrameSize then
@@ -400,34 +362,25 @@ fn apply_system_anchors_replays_player_frame_size_without_cast_bar_side_effect()
     .expect("install player frame replay stubs");
 
     env.exec(APPLY_SYSTEM_ANCHORS_LUA)
-        .expect("apply system anchors should avoid player-frame cast-bar side effects");
+        .expect("apply the player frame size and anchor");
 
-    let (scale, set_point_calls, anchor_calls, point, relative_point): (
-        f64,
-        i64,
-        i64,
-        String,
-        String,
-    ) = env
+    let (scale, anchor_calls, scale_at_anchor, cast_bar_anchor_calls): (f64, i64, f64, i64) = env
         .eval(
             r#"
             local f = EditModeManagerFrame.registeredSystemFrames[1]
-            return f.scale, f.setPointBaseCalls, f.anchorCalls or 0, f.point, f.relativePoint
+            return f.scale, f.anchorCalls or 0, f.scaleAtAnchor or 0,
+                PlayerCastingBarFrame.anchorCalls or 0
             "#,
         )
-        .expect("read converted player frame scale and direct anchor replay");
+        .expect("read converted player frame scale and anchor replay");
 
     assert_eq!(scale, 1.0);
+    assert_eq!(anchor_calls, 1, "ApplySystemAnchor places the player frame");
+    assert_eq!(scale_at_anchor, 1.0, "the scale comes before the anchor");
     assert_eq!(
-        set_point_calls, 1,
-        "player frame should apply its saved anchorInfo through base SetPoint"
+        cast_bar_anchor_calls, 1,
+        "the player frame applies the cast bar anchor again, as in the vendor mixin"
     );
-    assert_eq!(
-        anchor_calls, 0,
-        "direct player-frame anchor replay should avoid cast-bar ApplySystemAnchor side effects"
-    );
-    assert_eq!(point, "BOTTOM");
-    assert_eq!(relative_point, "BOTTOM");
 }
 
 #[test]
@@ -456,7 +409,6 @@ fn apply_system_anchors_seeds_unit_frame_settings_without_full_startup_update() 
             systemIndex = 1,
             name = "PlayerFrame",
             anchorCalls = 0,
-            setPointBaseCalls = 0,
             updatedSettings = {},
         }
 
@@ -474,15 +426,6 @@ fn apply_system_anchors_seeds_unit_frame_settings_without_full_startup_update() 
 
         function frame:ApplySystemAnchor()
             self.anchorCalls = self.anchorCalls + 1
-        end
-
-        function frame:SetPointBase(point, relativeTo, relativePoint, offsetX, offsetY)
-            self.setPointBaseCalls = self.setPointBaseCalls + 1
-            self.point = point
-            self.relativeTo = relativeTo
-            self.relativePoint = relativePoint
-            self.offsetX = offsetX
-            self.offsetY = offsetY
         end
 
         function frame:UpdateSystemSetting(setting, entireSystemUpdate)
@@ -537,19 +480,17 @@ fn apply_system_anchors_seeds_unit_frame_settings_without_full_startup_update() 
 
     let (
         anchor_calls,
-        set_point_base_calls,
         has_active_changes,
         setting_map_updated,
         updated_setting,
         entire_update,
         buffs_on_top,
         buffs_attempted,
-    ): (i32, i32, bool, bool, i32, bool, bool, bool) = env
+    ): (i32, bool, bool, i32, bool, bool, bool) = env
         .eval(
             r#"
             local frame = EditModeManagerFrame.registeredSystemFrames[1]
             return frame.anchorCalls,
-                frame.setPointBaseCalls,
                 frame.hasActiveChanges,
                 frame.settingMapUpdated,
                 frame.updatedSettings[1] and frame.updatedSettings[1].setting,
@@ -560,14 +501,7 @@ fn apply_system_anchors_seeds_unit_frame_settings_without_full_startup_update() 
         )
         .expect("read unit frame state");
 
-    assert_eq!(
-        set_point_base_calls, 1,
-        "saved unit frame anchor should apply through base SetPoint"
-    );
-    assert_eq!(
-        anchor_calls, 0,
-        "PlayerFrame direct anchor replay should avoid ApplySystemAnchor side effects"
-    );
+    assert_eq!(anchor_calls, 1, "ApplySystemAnchor places the player frame");
     assert!(!has_active_changes, "system should be seeded as clean");
     assert!(
         setting_map_updated,
