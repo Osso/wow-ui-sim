@@ -118,3 +118,33 @@ fn allow_untainted_creation_keeps_a_template_secure_in_combat_lockdown() {
     let env = env_with_source_template(true);
     assert_eq!(child_sources(&env, true), sources("secure", "secure"));
 }
+
+#[test]
+fn xml_frame_runs_a_bound_intrinsic_method_once() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        IntrinsicRuns = { load = 0, show = 0 }
+        IntrinsicOnceMixin = {
+            OnLoad_Intrinsic = function() IntrinsicRuns.load = IntrinsicRuns.load + 1 end,
+            OnShow_Intrinsic = function() IntrinsicRuns.show = IntrinsicRuns.show + 1 end,
+        }
+        "#,
+    )
+    .unwrap();
+    let dir = create_test_addon(
+        r#"<Ui><Frame name="IntrinsicOnceFrame" parent="UIParent" mixin="IntrinsicOnceMixin">
+            <Scripts>
+                <OnLoad method="OnLoad_Intrinsic"/>
+                <OnShow method="OnShow_Intrinsic"/>
+            </Scripts>
+        </Frame></Ui>"#,
+        "IntrinsicOnce",
+    );
+    load_addon(&env.loader_env(), &dir.path().join("IntrinsicOnce.toc")).unwrap();
+    let runs: (i32, i32) = env
+        .eval("return IntrinsicRuns.load, IntrinsicRuns.show")
+        .unwrap();
+    assert_eq!(runs, (1, 1));
+}

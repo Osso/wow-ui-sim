@@ -1,7 +1,7 @@
 //! Precompiled rilua loader helpers.
 
 use crate::lua_api::methods::{
-    create_string, extract_frame_id, table_get_static, table_set_static, val_to_string,
+    extract_frame_id, table_get_static, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script_entry, protected_call_state, report_failed_handler_if_marked,
@@ -14,7 +14,6 @@ pub fn fire_onload(state: &mut LuaState, frame: Val) -> LuaResult<()> {
     let frame_id = extract_frame_id(state, frame);
     let old_self = set_global_self(state, frame);
     if let Some(frame_id) = frame_id {
-        call_intrinsic(state, frame, "OnLoad_Intrinsic", "[OnLoad_Intrinsic] ");
         call_handlers(state, frame_id, frame, "OnLoad", "[OnLoad] ");
         report_failed_handler_if_marked(state, frame_id, "OnLoad");
     }
@@ -30,32 +29,10 @@ pub fn fire_onshow(state: &mut LuaState, frame: Val) -> LuaResult<()> {
         }
         let old_self = set_global_self(state, frame);
         call_handlers(state, frame_id, frame, "OnShow", "[OnShow] ");
-        call_intrinsic(state, frame, "OnShow_Intrinsic", "[OnShow_Intrinsic] ");
         report_failed_handler_if_marked(state, frame_id, "OnShow");
         restore_global_self(state, old_self);
     }
     Ok(())
-}
-
-fn call_intrinsic(state: &mut LuaState, frame: Val, method: &str, label: &str) {
-    let binder = table_get_static(state, Val::Table(state.global), "__wow_bind_xml_method");
-    if !matches!(binder, Val::Function(_)) {
-        return;
-    }
-    let method_name = create_string(state, method);
-    let intrinsic = match call_protected(state, binder, &[frame, method_name]) {
-        Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
-        Err(raw) => {
-            report_handler_error(state, &format!("{label}{raw}"), &raw);
-            return;
-        }
-    };
-    if !matches!(intrinsic, Val::Function(_)) {
-        return;
-    }
-    if let Err(raw) = call_protected(state, intrinsic, &[frame]) {
-        report_handler_error(state, &format!("{label}{raw}"), &raw);
-    }
 }
 
 fn call_handlers(state: &mut LuaState, frame_id: u64, frame: Val, event: &str, label: &str) {
