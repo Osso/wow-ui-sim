@@ -1,18 +1,17 @@
-//! Reputation list of the Wrath character pane, over `SimState.factions`.
+//! Reputation list of the Wrath, Era and Anniversary character pane, over `SimState.factions`.
 //!
 //! The factions are a flat list: a header, then its factions. `is_child` marks a second
 //! level: a header inside a header, or a faction inside such a header. Lua sees only the
 //! rows that no collapsed header hides. Inactive factions have their own header at the end.
 
-use super::{Aliases, Functions, flag};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{FactionEntry, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 
-pub(super) const FUNCTIONS: Functions = &[
+const FUNCTIONS: &[(&str, RustFn)] = &[
     ("CollapseFactionHeader", collapse_faction_header),
     ("ExpandFactionHeader", expand_faction_header),
     ("FactionToggleAtWar", faction_toggle_at_war),
@@ -26,7 +25,12 @@ pub(super) const FUNCTIONS: Functions = &[
     ("SetWatchedFactionIndex", set_watched_faction_index),
 ];
 
-pub(super) const ALIASES: Aliases = &[];
+pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    for &(name, function) in FUNCTIONS {
+        LuaApiMut::register_function(lua, name, function)?;
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Row {
@@ -97,7 +101,8 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar,
-/// isHeader, isCollapsed, hasRep, isWatched, isChild`.
+/// isHeader, isCollapsed, hasRep, isWatched, isChild`. The Vanilla pane also reads a
+/// `factionID`, then two bonus fields that the model does not have.
 fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(row) = row_argument(state)? else {
         return Ok(0);
@@ -110,7 +115,11 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     push_faction(state, &faction);
-    Ok(13)
+    if cfg!(feature = "client-wrath") {
+        return Ok(13);
+    }
+    state.push(Val::Num(f64::from(faction.faction_id)));
+    Ok(14)
 }
 
 fn inactive_header(sim: &SimState) -> FactionEntry {
@@ -183,12 +192,22 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// An index after the last row selects the last row. Index 0 clears the selection.
 fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
-    let position = match row_argument(state)? {
-        Some(Row::Faction(position)) => position as i32 + 1,
+    let index = match stack_val(state, 1) {
+        Val::Num(index) => index as usize,
         _ => 0,
     };
-    borrow_state_mut(state)?.selected_faction_index = position;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let rows = visible_rows(&sim);
+        let row = index.min(rows.len()).checked_sub(1).map(|row| rows[row]);
+        sim.selected_faction_index = match row {
+            Some(Row::Faction(position)) => position as i32 + 1,
+            _ => 0,
+        };
+    }
+    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
     Ok(0)
 }
 
@@ -210,7 +229,8 @@ fn is_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
             .inactive_factions
             .contains(&sim.factions[position].faction_id))
     };
-    state.push(flag(inactive));
+    // 1 or nil, not a boolean.
+    state.push(if inactive { Val::Num(1.0) } else { Val::Nil });
     Ok(1)
 }
 

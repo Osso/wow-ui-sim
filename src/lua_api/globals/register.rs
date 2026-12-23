@@ -639,6 +639,12 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::wrath_containers::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
     super::real::wrath_globals::register_all(lua)?;
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::real::legacy_reputation::register_all(lua)?;
     Ok(())
 }
 

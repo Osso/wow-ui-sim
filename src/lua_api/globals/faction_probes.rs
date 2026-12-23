@@ -92,23 +92,6 @@ fn push_faction_info(state: &mut LuaState, entry: &crate::lua_api::state::Factio
     state.push(Val::Bool(entry.is_child)); // 13: isChild
 }
 
-fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.factions.len();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
-fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(index) = stack_u32(state, 1).and_then(|index| index.checked_sub(1)) else {
-        return Ok(0);
-    };
-    let Some(entry) = borrow_state(state)?.factions.get(index as usize).cloned() else {
-        return Ok(0);
-    };
-    push_faction_info(state, &entry);
-    Ok(13)
-}
-
 /// `GetGuildFactionInfo()` — retail: `(name, description, standingID,
 /// bottomValue, topValue, earnedValue)`. We synthesise a guild faction
 /// from `WorldState.guild_name` at Exalted (8) standing; the sim
@@ -368,10 +351,6 @@ fn is_account_wide_reputation_id(state: &mut LuaState, id: i32) -> LuaResult<boo
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        LuaApiMut::register_function(lua, "GetNumFactions", get_num_factions)?;
-        LuaApiMut::register_function(lua, "GetFactionInfo", get_faction_info)?;
-    }
     LuaApiMut::register_function(lua, "GetFactionInfoByID", get_faction_info_by_id)?;
     LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;
     LuaApiMut::register_function(lua, "GetSelectedFaction", get_selected_faction)?;

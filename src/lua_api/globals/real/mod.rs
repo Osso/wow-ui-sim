@@ -188,6 +188,12 @@ pub(crate) mod legacy_guild_selection;
     feature = "client-era",
     feature = "client-anniversary"
 ))]
+pub(crate) mod legacy_reputation;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
