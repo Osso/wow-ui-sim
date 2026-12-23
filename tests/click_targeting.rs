@@ -162,6 +162,9 @@ fn cast_spell_book_item_blocked_while_casting() {
         // Observe numeric castBarID on the new tuple, legacy castID otherwise.
         let identity_query = if cfg!(feature = "player-cast-durations") {
             "return select(10, UnitCastingInfo('player'))"
+        } else if cfg!(feature = "client-wrath") {
+            // Value 7 is isTradeSkill (FrameXML/CastingBarFrame.lua:76).
+            "return select(8, UnitCastingInfo('player'))"
         } else {
             "return select(7, UnitCastingInfo('player'))"
         };

@@ -87,7 +87,19 @@ fn key_blizzard_panels_registered() {
 fn show_ui_panel_named_securecall_keeps_panels_secure() {
     test_timeout! {
         let env = setup_env();
-        let result: (bool, bool, bool, bool, bool) = env.eval(r#"
+        // Only a full panel closes all windows. BarberShopFrame is a registered panel
+        // on Mainline only (Mainline/UIPanelWindows.lua:62); Classic registers no
+        // load-on-demand full panel, so CinematicFrame is shown again.
+        let full_panel = if cfg!(any(
+            feature = "client-retail",
+            feature = "client-ptr",
+            feature = "client-wowforever"
+        )) {
+            "BarberShopFrame"
+        } else {
+            "CinematicFrame"
+        };
+        let result: (bool, bool, bool, bool, bool) = env.eval(&format!(r#"
             local secureInside
             hooksecurefunc("CloseAllWindows", function()
                 secureInside = issecure()
@@ -99,8 +111,13 @@ fn show_ui_panel_named_securecall_keeps_panels_secure() {
             local loaded = C_AddOns.LoadAddOn("Blizzard_BarbershopUI")
             secureInside = nil
             ShowUIPanel(BarberShopFrame)
-            return firstShown, loaded, BarberShopFrame:IsShown(), firstSecure, secureInside
-        "#).unwrap();
+            local barberShown = BarberShopFrame:IsShown()
+            if {full_panel} ~= BarberShopFrame then
+                HideUIPanel(BarberShopFrame)
+                ShowUIPanel({full_panel})
+            end
+            return firstShown, loaded, barberShown, firstSecure, secureInside
+        "#)).unwrap();
         assert_eq!(result, (true, true, true, true, true));
     }
 }

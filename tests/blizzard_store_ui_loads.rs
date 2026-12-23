@@ -356,7 +356,8 @@ fn store_button_mixin_publishes_with_six_atlas_swap_methods(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+// The Classic store has no Script elements in its XML: the TOC lists each Lua file.
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn store_ui_xml_script_file_includes_chain_through_seven_lua_files() {
     let templates_xml = store_ui_dir().join("Blizzard_Shared_StoreUITemplates.xml");

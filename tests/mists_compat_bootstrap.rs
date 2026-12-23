@@ -647,6 +647,9 @@ fn mists_bootstrap_supplies_legacy_bank_and_aura_shapes() {
     let result: (i32, i32, i32, i32, i32, i32, String) = env
         .eval(
             r#"
+            -- The default buffs are picked at random; supply the one that is read.
+            A_Admin.ClearBuffs()
+            A_Admin.AddBuff(1459, "Fixture buff", 135932, 3600, 1)
             local _name, _icon, _count, _debuffType, duration, expirationTime,
                 caster, _stealable, _personal, _spellID, _unused1, _unused2, _unused3,
                 _unused4, timeMod = UnitBuff("player", 1)

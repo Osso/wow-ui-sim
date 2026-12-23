@@ -1,3 +1,6 @@
+//! Wrath has no FrameUtil top-level parent functions and no MenuUtil.
+#![cfg(not(feature = "client-wrath"))]
+
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
@@ -11,9 +14,19 @@ fn menu_util_hook_tooltip_uses_blizzard_provider() {
 }
 
 fn assert_original_top_level_parent_behavior(env: &WowLuaEnv) {
+    // On Mists, Era and Anniversary, SharedXML/Classic/SharedUIPanelTemplates.lua:748-757
+    // replaces the FrameUtil getter and setter: they always select UIParent.
+    let selects_alternate = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    env.exec(&format!("SelectsAlternate = {selects_alternate}"))
+        .unwrap();
     env.exec(
         r#"
         local alternate = CreateFrame("Frame", "TopLevelParentProbe", UIParent)
+        local selected = SelectsAlternate and alternate or UIParent
         alternate:Show()
         local alternateEventFired = false
         local originalTriggerEvent = EventRegistry.TriggerEvent
@@ -25,13 +38,13 @@ fn assert_original_top_level_parent_behavior(env: &WowLuaEnv) {
         SetAlternateTopLevelParent(alternate)
         EventRegistry.TriggerEvent = originalTriggerEvent
         assert(alternateEventFired, "FrameUtil must publish alternate-parent changes")
-        assert(GetAppropriateTopLevelParent() == alternate,
-            "FrameUtil must return the alternate top-level parent")
+        assert(GetAppropriateTopLevelParent() == selected,
+            "the client must select its top-level parent")
         assert(GetAppropriateTopLevelParent(alternate) == UIParent,
             "FrameUtil must honor the excluded alternate parent")
         local child = CreateFrame("Frame", "TopLevelParentChildProbe", UIParent)
         SetAppropriateTopLevelParent(child)
-        assert(child:GetParent() == alternate,
+        assert(child:GetParent() == selected,
             "FrameUtil must parent the frame to the selected top-level parent")
         ClearAlternateTopLevelParent()
         assert(GetAppropriateTopLevelParent() == UIParent,

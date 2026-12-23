@@ -72,6 +72,27 @@ fn assert_no_child_cycle(
 }
 
 post_wrath_ui_fixture! {
+/// Mainline lists the categories in a tree scroll box, Mists in a plain scroll box
+/// (TBC/Blizzard_StoreUI.xml:2080-2086), and Era and Anniversary in an array of
+/// buttons (Vanilla/Blizzard_StoreUI.xml:2053).
+fn category_list_script() -> &'static str {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Mists => {
+            "return StoreFrame.CategoryScrollBox ~= nil and StoreFrame.CategoryScrollBar ~= nil"
+        }
+        ClientProfile::Era | ClientProfile::Anniversary => {
+            "return StoreFrame.CategoryFrames ~= nil and StoreFrame.CategoryFrames[1] ~= nil"
+        }
+        _ => {
+            "local container = StoreFrame.CategoryTreeScrollContainer
+            return container ~= nil and container.ScrollBox ~= nil and container.ScrollBar ~= nil"
+        }
+    }
+}
+}
+
+post_wrath_ui_fixture! {
 #[test]
 fn store_frame_tree_contains_expected_panels_and_controls() {
     let env = load_store_ui_tree();
@@ -144,15 +165,17 @@ fn store_frame_tree_contains_expected_panels_and_controls() {
                 and StoreFrame.PrevPageButton ~= nil
                 and StoreFrame.NextPageButton ~= nil
                 and StoreFrame.CloseButton ~= nil
-                and StoreFrame.CategoryTreeScrollContainer ~= nil
-                and StoreFrame.CategoryTreeScrollContainer.ScrollBox ~= nil
-                and StoreFrame.CategoryTreeScrollContainer.ScrollBar ~= nil
             "#,
         )
         .expect("store tree should be queryable from Lua");
     assert!(
         tree_exists,
         "StoreFrame Lua subtree should expose the expected store controls"
+    );
+    assert!(
+        env.eval::<bool>(category_list_script())
+            .expect("store category list should be queryable from Lua"),
+        "StoreFrame should expose the category list of this client"
     );
 }
 }

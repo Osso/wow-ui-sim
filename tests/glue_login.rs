@@ -3,7 +3,9 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
+#[cfg(not(feature = "client-wrath"))]
 use iced::Point;
+#[cfg(not(feature = "client-wrath"))]
 use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -43,6 +45,7 @@ fn new_mists_api_env() -> common::LockedEnv {
     common::lock_env(|| WowLuaEnv::new().expect("Mists API environment should initialize"))
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn hit_test_like_gui(env: &WowLuaEnv, pos: Point) -> Option<u64> {
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
@@ -80,6 +83,7 @@ fn hit_test_like_gui(env: &WowLuaEnv, pos: Point) -> Option<u64> {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn frame_chain(env: &WowLuaEnv, frame_id: u64) -> Vec<String> {
     let state = env.state().borrow();
     let mut chain = Vec::new();
@@ -96,6 +100,7 @@ fn frame_chain(env: &WowLuaEnv, frame_id: u64) -> Vec<String> {
     chain
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn frame_center(env: &WowLuaEnv, frame_path: &str) -> Point {
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
@@ -352,6 +357,8 @@ fn forever_login_boot_has_no_lua_errors() {
     }
 }
 
+// The Wrath cache has no SettingsPanel.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn login_boot_keeps_settings_preview_panels_wired_to_settings_panel() {
     test_timeout! {
@@ -382,6 +389,8 @@ fn login_boot_keeps_settings_preview_panels_wired_to_settings_panel() {
 // original hit targets are used.
 // UNKNOWN (R88ao, Mists Classic 5.5.4.70631): results for available records and
 // files depend on data and playback state.
+// The Wrath cache has no GlueXML, so it has no AccountLogin frame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn login_editboxes_gain_focus_when_clicking_their_visible_centers() {
     test_timeout! {
@@ -400,6 +409,7 @@ fn login_editboxes_gain_focus_when_clicking_their_visible_centers() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn click_account_editbox_and_assert_focus(env: &WowLuaEnv, account_hit: u64) {
     env.send_click(account_hit)
         .expect("clicking the account edit box center should dispatch");
@@ -413,6 +423,7 @@ fn click_account_editbox_and_assert_focus(env: &WowLuaEnv, account_hit: u64) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn click_password_editbox_and_assert_focus(env: &WowLuaEnv, password_hit: u64) {
     env.send_click(password_hit)
         .expect("clicking the password edit box center should dispatch");
