@@ -1,7 +1,7 @@
 //! Actions of the Wrath unit right-click menus whose arguments or returns differ from the
 //! shared surface.
 
-use super::{flag, flag_argument};
+use super::{flag, flag_argument, system_line};
 use crate::lua_api::globals::channel_verbs::publish_chat_list_message;
 use crate::lua_api::globals::group_queries::relationships::is_group_assistant;
 use crate::lua_api::globals::real::loot_method::select_loot_method;
@@ -10,9 +10,7 @@ use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::globals::unit_api::{
     active_group_member_index, canonical_raid_player, is_raid_group,
 };
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, table_get,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -113,12 +111,7 @@ pub(super) fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() {
         return Ok(0);
     }
-    let globals = Val::Table(state.global);
-    let format = table_get(state, globals, "format");
-    let template = table_get(state, globals, "ERR_INVITE_PLAYER_S");
-    let name = create_string(state, &name);
-    let message = call_function_state(state, format, &[template, name])?;
-    publish_chat_list_message(state, "CHAT_MSG_SYSTEM", message, 0, "")?;
+    system_line(state, "ERR_INVITE_PLAYER_S", &name)?;
     Ok(0)
 }
 

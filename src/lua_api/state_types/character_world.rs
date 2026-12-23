@@ -948,6 +948,8 @@ pub struct WorldState {
     /// Guild long-form info / description text editable by officers via
     /// `C_GuildInfo.SetInfoText`. Drives `C_GuildInfo.GetInfoText()`.
     pub guild_info_text: String,
+    /// Member notes by name; a member without an entry has empty notes.
+    pub guild_member_notes: HashMap<String, GuildMemberNotes>,
     /// Active weekly guild challenges. Drives `GetNumGuildChallenges()` /
     /// `GetGuildChallengeInfo(orderIndex)`. Each entry corresponds to one
     /// challenge type id (`1`=Dungeon, `2`=Raid, `3`=Rated BG, `4`=Scenario,
@@ -977,6 +979,12 @@ pub struct GuildMember {
     pub guid: Option<String>,
     pub rank_index: i32,
     pub online: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct GuildMemberNotes {
+    pub public: String,
+    pub officer: String,
 }
 
 /// One entry of the guild event log returned by `GetGuildEventInfo(i)`:

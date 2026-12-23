@@ -1,0 +1,125 @@
+//! Wrath social frame: who, ignore, friend and guild globals over the shared models.
+#![cfg(feature = "client-wrath")]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::GuildMember;
+
+const SYSTEM_LINES: &str = r#"
+    Lines = {}
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("CHAT_MSG_SYSTEM")
+    frame:SetScript("OnEvent", function(_, _, text) Lines[#Lines + 1] = text end)
+"#;
+
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(SYSTEM_LINES).expect("record system lines");
+    env
+}
+
+#[test]
+fn who_rows_are_tuples_that_sort_and_filter() {
+    env()
+        .exec(
+            r#"
+        SetWhoToUI(1)
+        SendWho("")
+        local shown, total = GetNumWhoResults()
+        assert(shown == 2 and total == 2)
+        local name, guild, level, race, class, zone, file = GetWhoInfo(1)
+        assert(name == "Alyth" and guild == "Heroes of Azeroth" and level == 80)
+        assert(race == "Human" and class == "Paladin" and zone == "Stormwind City")
+        assert(file == "PALADIN")
+        SortWho("name")
+        SortWho("name")
+        assert(GetWhoInfo(1) == "Brennor", "a second click reverses the column")
+        SendWho("aly")
+        assert(GetNumWhoResults() == 1 and GetWhoInfo(1) == "Alyth")
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn ignore_list_edits_select_and_report() {
+    env()
+        .exec(
+            r#"
+        assert(GetNumIgnores() == 0 and GetSelectedIgnore() == 0)
+        AddIgnore("")
+        DelIgnore(nil)
+        assert(GetNumIgnores() == 0 and #Lines == 0)
+        AddIgnore("Garrosh")
+        assert(GetNumIgnores() == 1 and GetIgnoreName(1) == "Garrosh")
+        assert(Lines[#Lines] == format(ERR_IGNORE_ADDED_S, "Garrosh"), Lines[#Lines])
+        SetSelectedIgnore(1)
+        assert(GetSelectedIgnore() == 1)
+        AddOrDelIgnore("garrosh")
+        assert(GetNumIgnores() == 0 and GetSelectedIgnore() == 0)
+        assert(BNGetNumBlocked() == 0 and BNGetNumBlockedToons() == 0)
+        assert(BNGetSelectedBlock() == 0 and BNGetSelectedToonBlock() == 0)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_added_friend_can_be_selected_noted_and_removed() {
+    env()
+        .exec(
+            r#"
+        local before = GetNumFriends()
+        AddFriend("Newcomer")
+        assert(GetNumFriends() == before + 1)
+        assert(Lines[#Lines] == format(ERR_FRIEND_ADDED_S, "Newcomer"), Lines[#Lines])
+        local slot
+        for index = 1, GetNumFriends() do
+            if GetFriendInfo(index) == "Newcomer" then slot = index end
+        end
+        SetSelectedFriend(slot)
+        assert(GetSelectedFriend() == slot, "a new friend keeps the selection")
+        SetFriendNotes(slot, "from the who list")
+        assert(select(7, GetFriendInfo(slot)) == "from the who list")
+        RemoveFriend(slot)
+        assert(GetNumFriends() == before and select(1, GetFriendInfo("Newcomer")) == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn guild_roster_sorts_hides_notes_and_demotes() {
+    let env = env();
+    env.exec(r#"A_Admin.JoinGuild("Testers", "Guild Master", 5)"#)
+        .unwrap();
+    let member = |name: &str, rank_index, online| GuildMember {
+        name: name.into(),
+        guid: None,
+        rank_index,
+        online,
+    };
+    env.state().borrow_mut().world.guild_members =
+        vec![member("Zed", 2, false), member("Amy", 3, true)];
+    env.exec(
+        r#"
+        SetGuildRosterSelection(1)
+        SortGuildRoster("name")
+        assert(GetGuildRosterInfo(1) == "Amy" and GetGuildRosterSelection() == 2)
+        SortGuildRoster("name")
+        assert(GetGuildRosterInfo(1) == "Zed" and GetGuildRosterSelection() == 1)
+        GuildRosterSetPublicNote(1, "tank")
+        GuildRosterSetOfficerNote(1, "trial")
+        local _, _, rankIndex, _, _, _, note, officerNote = GetGuildRosterInfo(1)
+        assert(note == "tank" and officerNote == "trial" and rankIndex == 1)
+        GuildDemote("Zed")
+        assert(select(3, GetGuildRosterInfo(1)) == 2)
+        SetGuildRosterShowOffline(nil)
+        assert(not GetGuildRosterShowOffline())
+        SetGuildInfoText("Raid on Sunday")
+        assert(GetGuildInfoText() == "Raid on Sunday")
+        local years, months, days, hours = GetGuildRosterLastOnline(1)
+        assert(years == 0 and months == 0 and days == 0 and hours == 0)
+    "#,
+    )
+    .unwrap();
+}

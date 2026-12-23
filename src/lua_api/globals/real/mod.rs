@@ -16,7 +16,11 @@ pub(crate) mod battle_net_account;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod battle_net_friends;
 pub(crate) mod bit_library;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod bnet_blocked_list;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod bnet_friend_actions;

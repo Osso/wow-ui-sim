@@ -8,8 +8,13 @@ use super::unit_menu as menu;
 use super::{Aliases, Functions};
 
 pub(super) const FUNCTIONS: Functions = &[
+    ("AddFriend", social::add_friend),
+    ("AddIgnore", social::add_ignore),
+    ("AddOrDelIgnore", social::add_or_del_ignore),
+    ("AddOrRemoveFriend", social::add_or_remove_friend),
     ("CollapseQuestHeader", log::collapse_quest_header),
     ("DeclineQuest", actions::decline_quest),
+    ("DelIgnore", social::del_ignore),
     ("DemoteAssistant", menu::demote_assistant),
     ("ExpandQuestHeader", log::expand_quest_header),
     ("GetDungeonDifficulty", menu::get_dungeon_difficulty),
@@ -39,6 +44,14 @@ pub(super) const FUNCTIONS: Functions = &[
     ),
     ("GetRaidDifficulty", menu::get_raid_difficulty),
     ("GetRewardMoney", rewards::get_reward_money),
+    ("GetSelectedIgnore", social::get_selected_ignore),
+    (
+        "GetWhoInfo",
+        crate::lua_api::globals::missing_surface::friend_list::get_who_info_tuple,
+    ),
+    ("GuildDemote", guild::guild_demote),
+    ("GuildRosterSetOfficerNote", guild::set_officer_note),
+    ("GuildRosterSetPublicNote", guild::set_public_note),
     (
         "HasFullControl",
         crate::c_api::c_loss_of_control::has_full_control,
@@ -48,21 +61,37 @@ pub(super) const FUNCTIONS: Functions = &[
     ("IsUnitOnQuest", log::is_unit_on_quest),
     ("PromoteToAssistant", menu::promote_to_assistant),
     ("QuestLogPushQuest", actions::quest_log_push_quest),
+    ("RemoveFriend", social::remove_friend),
     ("ResetInstances", menu::reset_instances),
     ("SelectQuestLogEntry", log::select_quest_log_entry),
     ("SetDungeonDifficulty", menu::set_dungeon_difficulty),
+    ("SetFriendNotes", social::set_friend_notes),
+    (
+        "SetGuildRosterShowOffline",
+        guild::set_guild_roster_show_offline,
+    ),
     ("SetLootMethod", menu::set_loot_method),
     ("SetPVP", menu::set_pvp),
     ("SetRaidDifficulty", menu::set_raid_difficulty),
     ("ShiftQuestWatches", actions::shift_quest_watches),
+    ("SortGuildRoster", guild::sort_guild_roster),
+    ("SortWho", crate::c_api::who_routing::sort_who),
     ("StartDuel", menu::start_duel),
 ];
 
 pub(super) const ALIASES: Aliases = &[
+    ("CanEditOfficerNote", "C_GuildInfo", "CanEditOfficerNote"),
+    ("CanViewOfficerNote", "C_GuildInfo", "CanViewOfficerNote"),
     (
         "GetAutoCompletePresenceID",
         "C_AutoComplete",
         "GetAutoCompletePresenceID",
     ),
+    ("GetIgnoreName", "C_FriendList", "GetIgnoreName"),
+    ("GetNumIgnores", "C_FriendList", "GetNumIgnores"),
+    ("GetNumWhoResults", "C_FriendList", "GetNumWhoResults"),
+    ("GuildRoster", "C_GuildInfo", "GuildRoster"),
     ("PromoteToLeader", "C_PartyInfo", "PromoteToLeader"),
+    ("SetGuildInfoText", "C_GuildInfo", "SetInfoText"),
+    ("SetSelectedIgnore", "C_FriendList", "SetSelectedIgnore"),
 ];
