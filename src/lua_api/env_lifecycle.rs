@@ -94,21 +94,31 @@ impl WowLuaEnv {
         &mut self,
         saved_vars: &mut Option<SavedVariablesManager>,
     ) -> Result<()> {
-        {
-            let state = self.state.borrow();
-            match &state.session_lifecycle {
-                SessionLifecycle::Finished => return Ok(()),
-                SessionLifecycle::Incomplete(error) => return Err(Error::Other(error.clone())),
-                SessionLifecycle::Active => {}
-            }
+        let incomplete = match &self.state.borrow().session_lifecycle {
+            SessionLifecycle::Finished => return Ok(()),
+            SessionLifecycle::Incomplete(error) => Some(error.clone()),
+            SessionLifecycle::Active => None,
+        };
+        if let Some(error) = incomplete {
+            // The Edit Mode state is not part of the Lua environment that failed.
+            self.save_edit_mode_changes();
+            return Err(Error::Other(error));
         }
         let shutdown_state = self.capture_shutdown_state();
-        if let Err(error) = self.save_final_session(saved_vars) {
+        let saved = self.save_final_session(saved_vars);
+        self.save_edit_mode_changes();
+        if let Err(error) = saved {
             self.restore_shutdown_state(shutdown_state);
             return Err(error);
         }
         self.state.borrow_mut().session_lifecycle = SessionLifecycle::Finished;
         Ok(())
+    }
+
+    fn save_edit_mode_changes(&self) {
+        let rule_14 =
+            crate::c_api::c_edit_mode_cache::game_rule_14_active(self.rilua_mut().state_mut());
+        self.state.borrow_mut().save_edit_mode_changes(rule_14);
     }
 
     fn save_final_session(&mut self, saved_vars: &mut Option<SavedVariablesManager>) -> Result<()> {

@@ -180,12 +180,22 @@ pub(super) fn build_render_list(
         if eff_alpha <= 0.0 {
             continue;
         }
-        if clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none()) {
+        if clip_hides_frame(f, rect, clip_rect) {
             continue;
         }
         list.push((id, rect, clip_rect, eff_alpha));
     }
     list
+}
+
+/// Rotated and offset textures can reach a clip that their rect misses.
+fn clip_hides_frame(
+    frame: &wow_ui_sim::widget::Frame,
+    rect: wow_ui_sim::LayoutRect,
+    clip_rect: Option<wow_ui_sim::LayoutRect>,
+) -> bool {
+    let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
+    outside && !super::quad_builders::texture_is_deformed(frame)
 }
 
 fn render_rect_for_frame(
@@ -654,10 +664,10 @@ fn append_texture_hover_highlight(
 fn clip_hover_highlight(batch: &mut QuadBatch, before: usize, id: u64, registry: &WidgetRegistry) {
     if let Some(clip) = resolve_clip_rect(id, registry, &mut Default::default()) {
         let clip = layout_rect_to_screen_rect(clip);
-        if registry.get(id).is_some_and(|frame| {
-            frame.vertex_offsets.is_some()
-                && frame.widget_type == wow_ui_sim::widget::WidgetType::Texture
-        }) {
+        if registry
+            .get(id)
+            .is_some_and(super::quad_builders::texture_is_deformed)
+        {
             super::quad_builders::clip_deformed_texture(batch, before, clip);
         } else {
             super::quad_builders::clip_recent_quads(batch, before, clip);

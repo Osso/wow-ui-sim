@@ -2,6 +2,7 @@
 //!
 //! Original SpellBookFrameMixin:OnLoad defers in-world subscriptions until
 //! PLAYER_ENTERING_WORLD. Native flag mapping remains UNKNOWN (R88l.3).
+//! The value becomes true before EDIT_MODE_LAYOUTS_UPDATED and PLAYER_LOGIN.
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;

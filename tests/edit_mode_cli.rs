@@ -1,13 +1,5 @@
 use std::process::Command;
 
-fn cache_row() -> &'static str {
-    if cfg!(feature = "client-wowforever") {
-        "15 0 0 4 UIParent 0.0 0.0 #"
-    } else {
-        "15 0 0 4 4 UIParent 0.0 0.0 -1 #"
-    }
-}
-
 fn run_with_cache(temp: &tempfile::TempDir, wtf_path: &std::path::Path) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_wow-sim"))
         .arg("--session-wtf-path")
@@ -37,11 +29,14 @@ fn no_saved_vars_still_loads_edit_mode_cache() {
     let account_path = wtf_path.join("Account/TestAccount");
     let character_path = account_path.join("Test Realm/Testchar");
     std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    let cache = format!("2 0 1 Hidden 1 {}\0", cache_row());
+    let cache = "2 0 6 Hidden 1 15 0 0 4 4 UIParent 0.0 0.0 -1 #\0";
     std::fs::write(account_path.join("edit-mode-cache-account.txt"), cache)
         .expect("write account edit mode cache");
-    std::fs::write(character_path.join("edit-mode-cache-character.txt"), "1\0")
-        .expect("write character edit mode cache");
+    std::fs::write(
+        character_path.join("edit-mode-cache-character.txt"),
+        "2 1 1 1 1 1\0",
+    )
+    .expect("write character edit mode cache");
     let output = run_with_cache(&temp, &wtf_path);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(

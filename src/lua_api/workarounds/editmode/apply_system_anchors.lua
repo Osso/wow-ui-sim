@@ -382,9 +382,8 @@
                         setting,
                         settingInfo.value
                     )
-                    if systemFrame.SetScale then
-                        pcall(systemFrame.SetScale, systemFrame, frameSize / 100)
-                    end
+                    -- The vendor handler owns SetScale: FocusFrame keeps its small
+                    -- scale while UseLargerFrame is off.
                     update_system_setting_with_display_value(systemFrame, setting, frameSize)
                 elseif needsCastBarScaleReplay then
                     local barSize = positive_display_value_for_setting(

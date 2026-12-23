@@ -2,6 +2,7 @@
 
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::render::{BlendMode, QuadBatch};
+use wow_ui_sim::widget::WrapMode;
 
 pub(super) fn crop_path_for_subregion(tex_path: &str, uvs: &Rectangle) -> (String, Rectangle) {
     let is_full = (uvs.x).abs() < 0.001
@@ -226,13 +227,19 @@ pub(super) fn emit_tiled_texture(
     emit_standard_tiled_texture(batch, bounds, &config, f);
 }
 
+/// Whether an axis-aligned eight-corner range repeats on each axis that passes 1.
 pub(super) fn has_uv_repeat(f: &wow_ui_sim::widget::Frame) -> bool {
+    let tile_flags = [f.horiz_tile, f.vert_tile];
     f.tex_coords_quad.is_some_and(|raw| {
         let axis_aligned =
             raw[0] == raw[2] && raw[4] == raw[6] && raw[1] == raw[5] && raw[3] == raw[7];
         let quarter_turn =
             raw[0] == raw[4] && raw[2] == raw[6] && raw[1] == raw[3] && raw[5] == raw[7];
-        (axis_aligned || quarter_turn) && raw.iter().any(|&value| value > 1.0)
+        let repeats = |axis: usize| f.wrap_modes[axis] == WrapMode::Repeat || tile_flags[axis];
+        let mut beyond = raw.iter().enumerate().filter(|&(_, &value)| value > 1.0);
+        (axis_aligned || quarter_turn)
+            && raw.iter().any(|&value| value > 1.0)
+            && beyond.all(|(index, _)| repeats(index % 2))
     })
 }
 

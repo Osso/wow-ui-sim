@@ -33,6 +33,10 @@ python3 -m unittest tests.test_gen_limited_listfile tests.test_limited_listfile_
 
 Input changes require a reviewed provenance update along with regeneration. Verify the approved immutable source identity first. The generator exposes `file_identity`, `request_identity`, `load_source`, `load_listfile_overrides`, `collect_requests`, `collect_blizzard_ui_files`, `resolve_rows`, `serialize_rows`, and `write_rows` for computing the proposed metadata and artifact; do not edit CSV rows to satisfy the old digest. Preserve the exact source release/hash and fetch timestamp unless the source actually changes. Include extra row sources and effective request changes in the review. Then run normal generation and `--check` against the updated provenance.
 
+## Atlas coverage
+
+Texture requests come from every profile atlas (`crates/sim-data-profile/data/atlas*.rs`), not only Retail. `test_every_profile_atlas_file_has_a_row` fails when an atlas file has no row; `filedataid/8268365` is the one listed exception, because its path carries the FileDataID. The 2026-12-22 regeneration from the same pinned source added 272 Forever texture rows and dropped `interface/addons/blizzard_uiparent/mainline/uiparent.lua`, which no source or manifest requests since 4c0eff412e: 147,286 rows.
+
 ## Evidence and historical boundary
 
 At task base `892fd3e83df8439123fd41383623c06a18a27309`, the recovered source is 153,950,356 bytes, SHA-256 `c95a29658b1274d8c7cb33f1d629ffe8be8b6dcb2b7bb9177414dcd5a48e0e21`. Regeneration yields 147,015 rows and output SHA-256 `338b4f7894ba061c5cc007e4e13dc30cb88c930ea598eb9763018c3973cd651e`, byte-identical to the committed CSV. There is no current six-row deficit with those inputs.

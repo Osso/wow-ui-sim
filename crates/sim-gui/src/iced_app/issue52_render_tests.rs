@@ -68,7 +68,7 @@ impl Fixture {
 
     fn append(&self, batch: &mut QuadBatch, script: &str, bounds: Rectangle) {
         self.env
-            .exec("Issue52Texture = UIParent:CreateTexture('Issue52Texture')")
+            .exec("Issue52Texture = nil; Issue52Texture = UIParent:CreateTexture('Issue52Texture')")
             .unwrap();
         self.env.exec(script).unwrap();
         let state = self.env.state().borrow();

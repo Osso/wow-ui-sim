@@ -14,9 +14,12 @@ stores the callback used by :403 via rule-enabled :942 and OnEnter:1492.
 
 ## What it must do
 
-- [x] Publish the API on PTR only; Retail must reject the event registration and
-  expose neither an ordinary nor raw API member. PTR's existing event table
-  admits ACTION_COMBAT_ACTION_RANGE_CHECK_UPDATE; no Retail event is added.
+- [x] Publish the API on PTR only; Retail exposes neither an ordinary nor raw API
+  member and has no producer for the event.
+- [x] Accept the ACTION_COMBAT_ACTION_RANGE_CHECK_UPDATE name on Retail and PTR.
+  Mixed state on Retail: event-name validity follows the wowless product data
+  (12.1.7.71423), while the vendor UI and the API surface stay pinned to 12.1.5,
+  whose documentation does not declare this event.
 - [x] Read numeric/numeric-string action identifiers with WM92's unsigned-number
   validation and subtract-before-truncate conversion. Unlike Enter/Leave, retain
   converted keys outside 0–407: ordinary slot 0 registers key -1; 409 registers 408.

@@ -114,6 +114,13 @@ fn test_enable_keyboard_gates_on_key_down() {
     assert!(fired, "OnKeyDown should fire after EnableKeyboard(true)");
 }
 
+/// A plain Frame has no `SetFocus`, so select the key target in the simulator state.
+fn focus_frame(env: &WowLuaEnv, name: &str) {
+    let mut state = env.state().borrow_mut();
+    let id = state.widgets.get_id_by_name(name).expect("named frame");
+    state.focused_frame_id = Some(id);
+}
+
 #[test]
 fn test_propagate_keyboard_input() {
     let env = WowLuaEnv::new().unwrap();
@@ -136,13 +143,12 @@ fn test_propagate_keyboard_input() {
         child:SetScript("OnKeyDown", function(self, key)
             _G.child_key = key
         end)
-
-        -- Focus the child so it receives input first
-        child:SetFocus()
     "#,
     )
     .unwrap();
 
+    // Focus the child so it receives input first.
+    focus_frame(&env, "PropChild");
     env.send_key_press("X", None).unwrap();
 
     let child_key: String = env.eval("return _G.child_key").unwrap();
@@ -174,12 +180,11 @@ fn test_propagate_keyboard_input_stops_without_flag() {
         child:Show()
         -- propagate is false by default
         child:SetScript("OnKeyDown", function() end)
-
-        child:SetFocus()
     "#,
     )
     .unwrap();
 
+    focus_frame(&env, "NoPropChild");
     env.send_key_press("Y", None).unwrap();
 
     let parent_key: rilua::Val = env.eval("return _G.parent_key").unwrap();
@@ -201,10 +206,9 @@ fn create_forced_propagation_env() -> WowLuaEnv {
             table.insert(PropagationOrder, 'parent:' .. key)
         end)
         function CreatePropagationChild()
-            PropagationChild = CreateFrame('Frame', nil, PropagationParent)
+            PropagationChild = CreateFrame('Frame', 'PropagationChild', PropagationParent)
             PropagationChild:EnableKeyboard(true)
             PropagationChild:Show()
-            PropagationChild:SetFocus()
             PropagationChild:SetScript('OnKeyDown', function(_, key)
                 table.insert(PropagationOrder, 'child:' .. key)
             end)
@@ -217,6 +221,7 @@ fn create_forced_propagation_env() -> WowLuaEnv {
 
 #[cfg(feature = "retail-12-1-0")]
 fn assert_forced_key_route(env: &WowLuaEnv) {
+    focus_frame(env, "PropagationChild");
     env.send_key_press("F24", None).unwrap();
     let order: String = env
         .eval("return table.concat(PropagationOrder, ',')")

@@ -23,7 +23,8 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
         r#"
         DuplicateSecond = CreateFrame('Frame', 'DuplicateExplicit', DuplicateHost)
         assert(DuplicateFirst ~= DuplicateSecond)
-        assert(DuplicateExplicit == DuplicateSecond)
+        assert(DuplicateExplicit == DuplicateFirst, 'the first frame keeps the name')
+        assert(DuplicateSecond:GetName() == 'DuplicateExplicit')
         assert(DuplicateFirst:GetParent() == DuplicateHost, 'first parent lost')
         assert(DuplicateChild:GetParent() == DuplicateFirst, 'first child migrated')
         assert(DuplicateFirst:IsShown() and DuplicateFirst:IsVisible(), 'first hidden')
@@ -34,14 +35,19 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
     )
     .unwrap();
     let state = env.state().borrow();
-    let second_id = state.widgets.get_id_by_name("DuplicateExplicit").unwrap();
+    assert_eq!(
+        state.widgets.get_id_by_name("DuplicateExplicit"),
+        Some(first_id)
+    );
     let child_id = state
         .widgets
         .get_id_by_name("DuplicateExplicitChild")
         .unwrap();
     let first = state.widgets.get(first_id).unwrap();
+    let host = state.widgets.get(first.parent_id.unwrap()).unwrap();
+    assert!(host.children.contains(&first_id));
+    let second_id = *host.children.iter().find(|id| **id != first_id).unwrap();
     let second = state.widgets.get(second_id).unwrap();
-    assert_ne!(first_id, second_id);
     assert_eq!(first.parent_id, second.parent_id);
     assert!(first.visible);
     assert_eq!(first.children, vec![child_id]);
@@ -50,8 +56,6 @@ fn duplicate_explicit_frames_keep_parent_children_and_visibility() {
         Some(first_id)
     );
     assert!(second.children.is_empty());
-    let host = state.widgets.get(first.parent_id.unwrap()).unwrap();
-    assert!(host.children.contains(&first_id) && host.children.contains(&second_id));
 }
 
 #[test]
@@ -71,7 +75,7 @@ fn duplicate_explicit_frames_under_different_parents_keep_hidden_state() {
         assert(parent1:GetNumChildren() == 1 and parent2:GetNumChildren() == 1)
         first:Show()
         assert(first:IsVisible() and child:IsVisible())
-        assert(DuplicateDifferentParents == second)
+        assert(DuplicateDifferentParents == first)
     "#,
     )
     .unwrap();
@@ -95,7 +99,7 @@ fn bootstrap_placeholders_migrate_children_only_on_first_definition() {
             local duplicate = CreateFrame(kind, name, UIParent)
             assert(definition:IsShown() and definition:GetParent() == UIParent)
             assert(child:GetParent() == definition, name .. ' explicit child migrated')
-            assert(_G[name] == duplicate)
+            assert(duplicate ~= definition and _G[name] == definition)
         end
     "#,
     )
@@ -144,7 +148,7 @@ fn duplicate_native_aura_containers_keep_player_and_target_slots() {
             containers[unit], slots[unit] = container, slot
         end
         assert(containers.player ~= containers.target)
-        assert(DuplicateABAContainer == containers.target)
+        assert(DuplicateABAContainer == containers.player)
         assert(button:GetNumChildren() == 2, 'duplicate container retired')
         for _, unit in ipairs({'player', 'target'}) do
             local container = containers[unit]
@@ -154,4 +158,38 @@ fn duplicate_native_aura_containers_keep_player_and_target_slots() {
             assert(slots[unit]:GetParent() == container, 'aura slot migrated to other unit')
         end
     "#).unwrap();
+}
+
+#[test]
+fn named_frame_keeps_existing_non_frame_globals() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for label, value in pairs({Table = {}, Text = "text", False = false}) do
+            local name = "ExistingFrame" .. label
+            _G[name] = value
+            local frame = CreateFrame("Frame", name)
+            assert(_G[name] == value, name .. " was replaced")
+            assert(frame:GetName() == name)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// A plain table with one of these names would keep the vendor object out of its global.
+#[test]
+fn bootstrap_leaves_vendor_xml_names_vacant() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({
+            "ChatAlertFrame", "ContainerFrameContainer", "MiniMapTrackingBackground",
+            "MiniMapTrackingIcon", "UIFrameManager", "UIWidgetManager",
+        }) do
+            assert(rawget(_G, name) == nil, name .. " is occupied before the vendor XML loads")
+        end
+    "#,
+    )
+    .unwrap();
 }

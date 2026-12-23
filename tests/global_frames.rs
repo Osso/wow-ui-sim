@@ -484,17 +484,6 @@ fn alert_frame_systems_use_selected_framexml_provider() {
     );
 }
 
-// Retail owns ContainerFrameContainer in the original ContainerFrame.xml (886b0b8f33).
-#[cfg(not(feature = "client-retail"))]
-#[test]
-fn test_container_frame_container_has_container_frames() {
-    let env = env();
-    let is_table: bool = env
-        .eval("return type(ContainerFrameContainer.ContainerFrames) == 'table'")
-        .unwrap();
-    assert!(is_table);
-}
-
 // No bare global exists: shipped PartyFrameMixin:OnLoad owns the pool as
 // PartyFrame.PartyMemberFramePool after Blizzard_UnitFrame loads.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

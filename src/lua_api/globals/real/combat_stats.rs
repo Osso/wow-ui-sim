@@ -479,10 +479,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "GetOffhandHitModifier", get_offhand_hit_modifier)?;
         LuaApiMut::register_function(lua, "UnitUsesAmmo", unit_uses_ammo)?;
     }
-    #[cfg(feature = "explicit-stat-inputs")]
-    retail_inputs::register_all(lua)?;
     for &(name, function) in COMBAT_STAT_GLOBALS {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    // Registered last: Retail's restriction-aware handlers own the names they share
+    // with the table above.
+    #[cfg(feature = "explicit-stat-inputs")]
+    retail_inputs::register_all(lua)?;
     Ok(())
 }

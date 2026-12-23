@@ -14,11 +14,14 @@ fn assert_rgb(actual: (f64, f64, f64), expected: (f64, f64, f64), what: &str) {
     );
 }
 
-/// `NORMAL_FONT_COLOR` itself. Retail publishes it from GlobalColor row 1,
-/// packed 0xffffd200 (25de2cf94e, global_colors_retail.rs), since 7705112fd5
-/// retired the (1, .82, 0) fallback; literal `g=.82` fonts are unaffected.
+/// `NORMAL_FONT_COLOR` itself. Retail and Forever publish it from GlobalColor
+/// row 1, packed 0xffffd200 (global_colors_retail.rs and
+/// wowforever-1.60.1.70707/GlobalColor.tsv); literal `g=.82` fonts are unaffected.
 fn normal_font_color() -> (f64, f64, f64) {
-    if cfg!(feature = "client-retail") {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         (1.0, 210.0 / 255.0, 0.0)
     } else {
         (1.0, 0.82, 0.0)

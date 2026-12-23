@@ -180,6 +180,7 @@ macro_rules! build_empty_sim_state {
             edit_mode_cache: sim_edit_mode::EditModeCacheState::new(
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
+            edit_mode_store: None,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -299,6 +300,7 @@ macro_rules! build_empty_sim_state {
             addon_message_prefixes: Default::default(),
             unit_portraits: Default::default(),
             creature_portraits: Default::default(),
+            font_dependents: Default::default(),
             click_binding_profile: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_queue: Default::default(),

@@ -111,7 +111,8 @@ const POSITION_TESTS: &[TestCase] = &[
     // Player / Target / Group frames
     ("player_frame",               "PlayerFrame",                    268.0,  850.0,  232.0, 100.0, 1.0),
     ("target_frame",               "TargetFrame",                   1100.0,  850.0,  232.0, 100.0, 1.0),
-    ("focus_frame",                "FocusFrame",                    1320.0,  835.0, 232.0, 100.0, 1.0),
+    // The preset has UseLargerFrame off: TargetFrame.lua SetSmallSize scales 232x100 by 0.75. The bottom stays at 1200-265.
+    ("focus_frame",                "FocusFrame",                    1320.0,  860.0, 174.0,  75.0, 1.0),
     // VERIFIED in Retail source: PaladinPowerBarFrame inherits PlayerBottomManagedFrameTemplate without an EditMode system template, so the original OnShow -> AddManagedFrame path replaces its XML anchor with the player-container layout.
     ("paladin_power_bar",          "PaladinPowerBarFrame",           341.5,  922.0,  150.0,  43.0, 1.0),
     ("party_frame",                "PartyFrame",                      22.0,  147.0,  120.0, 244.0, 1.0),
@@ -142,8 +143,9 @@ const POSITION_TESTS: &[TestCase] = &[
     ("minor_encounter_warnings",   "MinorEncounterWarnings",         550.0,  130.0,  500.0,  36.0, 1.0),
     // Managed containers
     ("right_managed_container",    "RightManagedFrameContainer",     1335.0, 260.0, 260.0, 847.0, 1.0),
-    // Casting bar (hidden — no active cast; attached to PlayerFrame via PlayerFrame_AttachCastBar)
-    ("casting_bar",                "PlayerCastingBarFrame",              696.0,  594.5,  208.0,  11.0, 1.0),
+    // Shown cast bar in the managed container. From the screen bottom: MainActionBar 45+45, spacer 5, StanceBar 30,
+    // container margin 15, spacing 10 before EncounterBar and bottomPadding 8 = 158, so y = 1200-158-11.
+    ("casting_bar",                "PlayerCastingBarFrame",              696.0, 1031.0,  208.0,  11.0, 1.0),
 ];
 
 /// ActionButton1 only checks x position (y/size depend on bar layout).
@@ -332,6 +334,16 @@ fn expected_position(test: TestCase) -> TestCase {
         | (ClientProfile::Anniversary, "chat_edit_box") => {
             (name, frame, 30.0, 1152.0, 440.0, 32.0, 0.35)
         }
+        // Camelot measures the bottom bars from MicroMenuContainer (6+40). Margin 15,
+        // spacing 10 and bottomPadding 8 follow: 1200-79-11.
+        (ClientProfile::WowForever, "casting_bar") => {
+            (name, frame, 696.0, 1110.0, 208.0, 11.0, 1.0)
+        }
+        // Wrath has no Edit Mode, so nothing selects the small focus frame.
+        (ClientProfile::Wrath, "focus_frame") => (name, frame, 1320.0, 835.0, 232.0, 100.0, 1.0),
+        (ClientProfile::Mists | ClientProfile::Wrath, "casting_bar") => {
+            (name, frame, 696.0, 594.5, 208.0, 11.0, 1.0)
+        }
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
             (name, frame, 702.5, 593.5, 195.0, 13.0, 1.0)
         }
@@ -496,22 +508,24 @@ fn assert_chat_dock_layout(env: &WowLuaEnv) {
 /// Mists Classic/EditModePresetLayouts.lua:237-279 gives the modern preset
 /// anchors; Classic/PlayerFrame.xml:14 and TargetFrame.xml:147 give 232x100.
 /// At 1600x1200: Player=(800-300-232,1200-250-100),
-/// Target=(800+300,1200-250-100), Focus=(800+520,1200-265-100).
+/// Target=(800+300,1200-250-100), Focus=(800+520,1200-265-75).
+/// UseLargerFrame is off, so FocusFrame has scale 0.75, and ApplySystemAnchor divides
+/// the preset offsets by the scale.
 fn assert_mists_unit_frame_anchor(env: &WowLuaEnv, test: &str) {
-    let (frame, point, relative_point, x, y) = match test {
-        "player_frame" => ("PlayerFrame", "BOTTOMRIGHT", "BOTTOM", -300, 250),
-        "target_frame" => ("TargetFrame", "BOTTOMLEFT", "BOTTOM", 300, 250),
-        "focus_frame" => ("FocusFrame", "BOTTOMLEFT", "BOTTOM", 520, 265),
+    let (frame, point, relative_point, x, y, scale) = match test {
+        "player_frame" => ("PlayerFrame", "BOTTOMRIGHT", "BOTTOM", -300, 250, 1.0),
+        "target_frame" => ("TargetFrame", "BOTTOMLEFT", "BOTTOM", 300, 250, 1.0),
+        "focus_frame" => ("FocusFrame", "BOTTOMLEFT", "BOTTOM", 520, 265, 0.75),
         _ => return,
     };
     env.exec(&format!(
         r#"
         local frame = {frame}
         assert(frame:GetParent() == UIParent, "native unit-frame parent")
-        assert(frame:GetScale() == 1, "native default frame scale")
+        assert(frame:GetScale() == {scale}, "native default frame scale")
         local point, relative, relativePoint, x, y = frame:GetPoint(1)
         assert(point == "{point}" and relative == UIParent and relativePoint == "{relative_point}", "native unit-frame anchor")
-        assert(x == {x} and y == {y}, "native unit-frame anchor offsets")
+        assert(math.abs(x * {scale} - {x}) < 0.01 and math.abs(y * {scale} - {y}) < 0.01, "native unit-frame anchor offsets")
         "#
     ))
     .unwrap_or_else(|error| panic!("{test} native anchor: {error}"));
@@ -763,6 +777,18 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
         assert_below_minimap_widget_container_layout(env);
     }
     let assertion = match (ACTIVE, test) {
+        (ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever, "casting_bar") => {
+            // Mainline/EditModePresetLayouts.lua: the preset anchor "doesn't actually get applied
+            // because cast bar is a bottom managed frame". Only a shown frame is managed.
+            r#"
+            PlayerCastingBarFrame:Show()
+            assert(PlayerCastingBarFrame:IsVisible() and PlayerCastingBarFrame:IsInDefaultPosition())
+            assert(PlayerCastingBarFrame:GetParent() == BottomManagedFrameContainer)
+            local point, relative, relativePoint, x, y = PlayerCastingBarFrame:GetPoint(1)
+            assert(point == "TOP" and relative == BottomManagedFrameContainer and relativePoint == "TOP")
+            assert(x == 0 and y == 0)
+            "#
+        }
         (
             ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary,
             "raid_boss_emote_anchor",

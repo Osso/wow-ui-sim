@@ -30,11 +30,14 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::lua_api::methods::call_function_state;
+use crate::lua_api::methods::{borrow_state_mut, call_function_state};
 use rilua::LuaApiMut;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
+
+use crate::edit_mode_store::{EditModeCopyPaths, EditModeStorage};
+use sim_edit_mode::{CacheText, ImportProblems};
 
 use saved_variables_parse::parse_saved_variables_file_with_cache;
 use saved_variables_serialize::serialize_assignment;
@@ -154,6 +157,7 @@ pub struct SavedVariablesManager {
     max_load_bytes: Option<u64>,
     load_results: HashMap<(String, bool), LoadResult>,
     prefer_session_storage: bool,
+    edit_mode_storage: EditModeStorage,
 }
 
 /// Resolve simulator SavedVariables storage, preserving the legacy environment override.
@@ -187,6 +191,7 @@ impl SavedVariablesManager {
             max_load_bytes: max_load_bytes_from_env(),
             load_results: HashMap::new(),
             prefer_session_storage: false,
+            edit_mode_storage: EditModeStorage::Off,
         }
     }
 
@@ -357,29 +362,69 @@ impl SavedVariablesManager {
         }
     }
 
-    /// Load the EditMode layout caches host-side (no native Lua loader;
-    /// see `c_edit_mode_cache::load_caches`). The active layout comes
-    /// from the character cache slot for the player's current spec.
-    pub fn load_edit_mode_cache(&self, state: &mut LuaState) -> crate::Result<bool> {
-        let Some(config) = self.wtf_config.as_ref() else {
-            return Ok(false);
-        };
+    /// Use the simulator copies of the Edit Mode state in this session.
+    pub fn set_edit_mode_storage(&mut self, storage: EditModeStorage) {
+        self.edit_mode_storage = storage;
+    }
 
-        let account_cache = read_optional_file(&config.edit_mode_account_cache_file())?;
-        let character_cache = read_optional_file(&config.edit_mode_character_cache_file())?;
+    /// Load the EditMode layout caches host-side (no native Lua loader;
+    /// see `c_edit_mode_cache::load_caches`), then apply the simulator copies.
+    /// Returns whether a WTF file was imported and none had a problem. A problem
+    /// is reported and stops only the saving of its part.
+    pub fn load_edit_mode_cache(&self, state: &mut LuaState) -> crate::Result<bool> {
+        if self.wtf_config.is_none() && self.edit_mode_storage == EditModeStorage::Off {
+            return Ok(false);
+        }
+        // A new world entry in the same process ends the previous session.
+        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active(state);
+        borrow_state_mut(state)?.save_edit_mode_changes(rule_14);
+        let account = self.read_wtf_file(WtfConfig::edit_mode_account_cache_file);
+        let character = self.read_wtf_file(WtfConfig::edit_mode_character_cache_file);
+        let imported = matches!(account, Ok(Some(_))) || matches!(character, Ok(Some(_)));
         // VERIFIED (Q3/EM2): initialize the preset count even when both
         // files are absent, so SetActiveLayout(4) works without caches.
-        let truncated = crate::c_api::c_edit_mode_cache::load_caches(
+        let problems = crate::c_api::c_edit_mode_cache::load_caches(
             state,
-            account_cache.as_deref(),
-            character_cache.as_deref(),
+            cache_text(&account),
+            cache_text(&character),
         );
-        if truncated {
-            crate::logging::eprintln_elapsed(
-                "Warning: EditMode account cache declares layout rows that are missing",
-            );
+        let complete = problems == ImportProblems::default();
+        borrow_state_mut(state)?.open_edit_mode_store(
+            self.edit_mode_storage,
+            self.edit_mode_copy_paths(),
+            problems,
+        );
+        Ok(imported && complete)
+    }
+
+    /// The text of one WTF file, `None` without it, or the read error.
+    fn read_wtf_file(&self, path: fn(&WtfConfig) -> PathBuf) -> Result<Option<String>, String> {
+        let Some(config) = &self.wtf_config else {
+            return Ok(None);
+        };
+        match fs::read_to_string(path(config)) {
+            Ok(text) => Ok(Some(text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.to_string()),
         }
-        Ok(true)
+    }
+
+    fn edit_mode_copy_paths(&self) -> EditModeCopyPaths {
+        let account = self
+            .wtf_config
+            .as_ref()
+            .map_or("SimAccount", |config| config.account.as_str());
+        let directory = self
+            .storage_dir
+            .join("EditMode")
+            .join(crate::client_profile::ACTIVE.cache_subdir())
+            .join(account);
+        EditModeCopyPaths {
+            account: directory.join("account.json"),
+            character: directory
+                .join(&self.realm_name)
+                .join(format!("{}.json", self.character_name)),
+        }
     }
 
     /// Initialize saved variables for an addon before it loads.
@@ -909,12 +954,11 @@ fn verify_missing_file(path: &Path) -> crate::Result<()> {
     )))
 }
 
-fn read_optional_file(path: &Path) -> crate::Result<Option<String>> {
-    if !path.exists() {
-        return Ok(None);
+fn cache_text(file: &Result<Option<String>, String>) -> CacheText<'_> {
+    match file {
+        Ok(text) => Ok(text.as_deref()),
+        Err(error) => Err(error.clone()),
     }
-    let content = fs::read_to_string(path).map_err(|e| crate::Error::Other(e.to_string()))?;
-    Ok(Some(content))
 }
 
 fn get_global(state: &mut LuaState, name: &str) -> Val {

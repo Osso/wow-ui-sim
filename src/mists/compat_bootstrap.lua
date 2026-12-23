@@ -708,10 +708,6 @@ C_UIWidgetManager = C_UIWidgetManager or {}
 function C_UIWidgetManager.GetTopCenterWidgetSetID() return 0 end
 function C_UIWidgetManager.GetBelowMinimapWidgetSetID() return 0 end
 
-UIWidgetManager = UIWidgetManager or {}
-function UIWidgetManager:RegisterWidgetSetContainer(setID, container, layoutFunc) end
-function UIWidgetManager:UnregisterWidgetSetContainer(setID, container) end
-
 if rawget(_G, "UNIT_NAMEPLATES_MAX_DISTANCE") == nil then
   UNIT_NAMEPLATES_MAX_DISTANCE = "Nameplate maximum distance"
 end
@@ -1014,33 +1010,6 @@ end
 
 if rawget(_G, "RequestRatedInfo") == nil then
   function RequestRatedInfo() end
-end
-
--- ChatAlertFrame and MiniMapTrackingBackground are frame references that
--- mists's vendor never defines (verified via grep). Provide noop-method
--- proxy frames so callers like TextToSpeech.lua / MiniMapTrackingButton can
--- chain method calls without crashing.
---
--- This is the same proxy pattern the wrath bootstrap uses. It caused mists
--- recursion ONLY when applied to MiniMapTrackingIcon/PlayerArrowEffectFrame,
--- which mists's Blizzard_SharedXML does define as real frames; for the two
--- below the vendor never creates them, so the proxies don't conflict.
-local function noopFrame()
-  local t = {}
-  setmetatable(t, { __index = function() return function() end end })
-  return t
-end
-
-if rawget(_G, "MiniMapTrackingBackground") == nil then
-  MiniMapTrackingBackground = noopFrame()
-end
-
-if rawget(_G, "ChatAlertFrame") == nil then
-  ChatAlertFrame = noopFrame()
-end
-
-if rawget(_G, "MiniMapTrackingIcon") == nil then
-  MiniMapTrackingIcon = noopFrame()
 end
 
 local MISTS_TALENT_LEVELS = { 15, 30, 45, 60, 75, 90 }

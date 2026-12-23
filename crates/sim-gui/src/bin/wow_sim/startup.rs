@@ -384,21 +384,14 @@ mod tests {
         let account = wtf.join("Account/ReloadAccount");
         let character = account.join("Test Realm/ReloadChar");
         std::fs::create_dir_all(&character).unwrap();
-        let cache: &[u8] = if cfg!(feature = "client-wowforever") {
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account-forever.txt"
-            )
+        let cache = include_bytes!(
+            "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
+        );
+        // 0-based slot of the first saved layout after the presets (item 55).
+        let slots: &[u8] = if cfg!(any(feature = "client-wowforever", feature = "client-ptr")) {
+            b"5 3 3 3 3 3 -1 -1 -1 -1 -1\0"
         } else {
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
-            )
-        };
-        let slots: &[u8] = if cfg!(feature = "client-wowforever") {
-            b"4 4 4 4 4\0"
-        } else if cfg!(feature = "client-ptr") {
-            b"2 4 4 4 4\0"
-        } else {
-            b"2 3 3 3 3\0"
+            b"2 2 2 2 2 2\0"
         };
         std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
         std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();
@@ -441,9 +434,14 @@ mod tests {
             .eval("return EditModeManagerFrame:GetActiveLayoutInfo().layoutName")
             .unwrap();
         assert_eq!(before, "Ultrawide", "file-backed layout readiness");
+        // The files still select Ultrawide; only the memory holds this selection.
+        env.exec(
+            "EditModeManagerFrame:SelectLayout(#EditModePresetLayoutManager:GetCopyOfPresetLayouts() + 2)",
+        )
+        .expect("select the second saved layout");
         sim_gui::iced_app::run_headless_named_click_probe(
             env, saved_vars, iced::Size::new(1024.0, 768.0), "ReloadUI()", &[],
-            Some(&format!("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == {before:?}, 'ReloadUI changed the active file-backed EditMode layout')")),
+            Some("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Widescreen', 'ReloadUI changed the active EditMode layout')"),
         ).expect("original EditMode layout consumer after ReloadUI");
     }
     }
@@ -556,7 +554,6 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
-    state.sync_edit_mode_spec_slot();
     Ok(())
 }
 
@@ -578,13 +575,16 @@ fn configure_startup_state(
     // threshold hit.
     startup_trace::time_load_step("stop GC", || env.gc_stop());
     env.state().borrow_mut().save_failed_addons = saved_var_config::save_failed_addons();
-    let saved_vars = startup_trace::time_load_step("configure saved variables", || {
+    let mut saved_vars = startup_trace::time_load_step("configure saved variables", || {
         saved_var_config::configure_saved_vars(
             args.no_saved_vars,
             &env.state().borrow().session_wtf_path,
             args.session_wtf_path.is_some(),
         )
     })?;
+    if let Some(manager) = &mut saved_vars {
+        manager.set_edit_mode_storage(args.edit_mode_storage());
+    }
     startup_trace::time_load_step("load keybindings", || {
         saved_var_config::load_keybindings_from_wtf(&env, saved_vars.as_ref())
     });
@@ -679,11 +679,17 @@ fn load_edit_mode_cache_and_initial_snapshot(
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
 ) {
+    // A reload keeps the layouts and slots in memory and does not request the
+    // files again (VERIFIED item 62c: Forever; Retail keeps the same values).
+    if env.state().borrow().ui_reloaded {
+        return;
+    }
     startup_trace::time_load_step("load edit mode cache", || {
-        addon_loading::load_edit_mode_cache(env, edit_mode_cache_vars.or(saved_vars.as_ref()))
+        // Only the SavedVariables manager can save changes; world entry supplies both.
+        addon_loading::load_edit_mode_cache(env, saved_vars.as_ref().or(edit_mode_cache_vars))
     });
     // Host entry retains the model already imported during the initial Glue boot.
-    if !env.state().borrow().ui_reloaded && !env.is_host_world_entry_bootstrap() {
+    if !env.is_host_world_entry_bootstrap() {
         load_server_snapshot_state(env, saved_vars);
     }
 }

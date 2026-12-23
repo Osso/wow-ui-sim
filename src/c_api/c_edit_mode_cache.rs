@@ -5,6 +5,7 @@
 //! and -100b (handoff dirs). Cache loading is host-side only; there is
 //! no native `__LoadCache` Lua API.
 
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get_static, val_to_string,
 };
@@ -12,7 +13,8 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_edit_mode::{
-    CacheLoad, EditModeKey, EditModeProfile, EditModeValue, default_account_settings, spec_slot_for,
+    CacheLoad, CacheText, EditModeKey, EditModeProfile, EditModeValue, ImportProblems,
+    LayoutContext, default_account_settings,
 };
 
 mod additions;
@@ -70,7 +72,10 @@ fn is_valid_layout_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn on_edit_mode_exit(_state: &mut LuaState) -> LuaResult<u32> {
+/// VERIFIED (items 56e, 65): the native client saves here and at shutdown.
+fn on_edit_mode_exit(state: &mut LuaState) -> LuaResult<u32> {
+    let rule_14 = game_rule_14_active(state);
+    borrow_state_mut(state)?.save_edit_mode_changes(rule_14);
     Ok(0)
 }
 
@@ -92,17 +97,25 @@ fn get_layouts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn build_layout_info(state: &mut LuaState) -> LuaResult<Val> {
-    let rule_14 = game_rule_14_active(state);
-    let result = {
-        let mut sim = borrow_state_mut(state)?;
-        let spec_slot = spec_slot_for(sim.player.active_spec_index);
-        sim.edit_mode_cache.published_layouts(spec_slot, rule_14)
-    };
+    let context = layout_context(state)?;
+    let result = borrow_state(state)?
+        .edit_mode_cache
+        .published_layouts(context);
     value_to_lua(state, &result)
 }
 
-pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
-    // VERIFIED (Q4): the kind-2 bucket needs game rule 14 active.
+fn layout_context(state: &mut LuaState) -> LuaResult<LayoutContext> {
+    let rule_14 = game_rule_14_active(state);
+    let sim = borrow_state(state)?;
+    Ok(LayoutContext {
+        spec_index: sim.player.active_spec_index,
+        gamepad: sim.input_interface_style == sim_input::InputInterfaceStyle::Gamepad,
+        rule_14,
+    })
+}
+
+/// CharacterlessLogin. It hides Character layouts and stops every save (VERIFIED item 70).
+pub(crate) fn game_rule_14_active(state: &mut LuaState) -> bool {
     // Match C_GameRules.IsGameRuleActive on each profile: Forever tests
     // the stored value; other profiles treat presence as active.
     use super::c_game_rules::{key_from_id, uses_numeric_rule_activation};
@@ -113,18 +126,6 @@ pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
                 .rule_is_active(&key, uses_numeric_rule_activation())
         })
     })
-}
-
-pub(crate) fn game_rule_14_active_in(rules: &sim_game_rules::GameRulesState) -> bool {
-    use super::c_game_rules::uses_numeric_rule_activation;
-    use sim_game_rules::GameRuleKey;
-    let numeric_activation = uses_numeric_rule_activation();
-    let key = if numeric_activation {
-        GameRuleKey::Id(14)
-    } else {
-        GameRuleKey::Name("CharacterlessLogin".to_owned())
-    };
-    rules.rule_is_active(&key, numeric_activation)
 }
 
 fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
@@ -141,16 +142,56 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED (Q10): wrong type raises; out-of-range is a silent no-op.
-    let Val::Num(index) = stack_val(state, 1) else {
-        return Err(rilua::runtime_error("SetActiveLayout requires a number"));
+    // VERIFIED (item 56d): only a uint32 passes. 0 and an index above the last
+    // layout change nothing but still publish.
+    let index = match stack_val(state, 1) {
+        Val::Num(index) if (0.0..=f64::from(u32::MAX)).contains(&index) => index,
+        _ => {
+            return Err(rilua::runtime_error(
+                "SetActiveLayout requires a layout index",
+            ));
+        }
     };
-    let rule_14 = game_rule_14_active(state);
-    let mut sim = borrow_state_mut(state)?;
-    let spec_slot = spec_slot_for(sim.player.active_spec_index);
-    sim.edit_mode_cache
-        .set_active_layout(index, rule_14, spec_slot);
+    let context = layout_context(state)?;
+    borrow_state_mut(state)?
+        .edit_mode_cache
+        .set_active_layout(index, context);
+    if publish_gate_open(state, context.rule_14)? {
+        publish_layouts(state)?;
+    }
     Ok(0)
+}
+
+/// VERIFIED (item 56a): SetActiveLayout publishes only with both caches loaded
+/// and the player in the world; Retail also with game rule 14. The host loads
+/// the caches before world entry, so they need no separate state.
+fn publish_gate_open(state: &LuaState, rule_14: bool) -> LuaResult<bool> {
+    let retail_rule = rule_14 && PROFILE == EditModeProfile::Retail;
+    Ok(retail_rule || borrow_state(state)?.in_world)
+}
+
+/// Publish an added or deleted layout. VERIFIED (item 62a, Forever): an import
+/// before the client is ready waits for the next event. INFERRED: the other
+/// clients and deletions use the same gate.
+fn publish_layout_change(state: &mut LuaState, rule_14: bool) -> LuaResult<()> {
+    if publish_gate_open(state, rule_14)? {
+        publish_layouts(state)?;
+    }
+    Ok(())
+}
+
+/// VERIFIED (item 56a): handlers run before the calling function returns.
+fn publish_layouts(state: &mut LuaState) -> LuaResult<()> {
+    let args = take_layout_event_args(state)?;
+    dispatch_event_now(state, "EDIT_MODE_LAYOUTS_UPDATED", &args)
+}
+
+/// The full layout info and the reconcile flag, which this event clears
+/// (VERIFIED item 62a).
+pub(crate) fn take_layout_event_args(state: &mut LuaState) -> LuaResult<[Val; 2]> {
+    let layout_info = build_layout_info(state)?;
+    let reconcile = borrow_state_mut(state)?.edit_mode_cache.take_reconcile();
+    Ok([layout_info, Val::Bool(reconcile)])
 }
 
 fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
@@ -168,24 +209,22 @@ fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Host-side cache entry point (VERIFIED Q1: no native Lua `__LoadCache`).
-/// Returns true when declared layouts are missing.
+/// Returns why a file was not fully read.
 pub fn load_caches(
     state: &mut LuaState,
-    account_cache: Option<&str>,
-    character_cache: Option<&str>,
-) -> bool {
+    account_cache: CacheText<'_>,
+    character_cache: CacheText<'_>,
+) -> ImportProblems {
     let preset_count = preset_count_for(state);
     let default_settings = build_default_account_settings(state);
     let Ok(mut sim) = borrow_state_mut(state) else {
-        return false;
+        return ImportProblems::default();
     };
     let input = CacheLoad {
         account: account_cache,
         character: character_cache,
         preset_count,
         default_settings,
-        spec_slot: spec_slot_for(sim.player.active_spec_index),
-        rule_14: game_rule_14_active_in(&sim.game_rules),
     };
     sim.edit_mode_cache.load(input)
 }

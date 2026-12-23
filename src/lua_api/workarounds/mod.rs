@@ -578,8 +578,7 @@ fn apply_feature_ui_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::trade_skill_ui_fallbacks::apply_bootstrap(lua)?;
     temporary::transmog_util_defaults::apply_bootstrap(lua)?;
-    temporary::campaign_covenant_defaults::apply_bootstrap(lua)?;
-    temporary::ui_frame_manager_defaults::apply_bootstrap(lua)
+    temporary::campaign_covenant_defaults::apply_bootstrap(lua)
 }
 
 pub fn close_startup_special_windows_before_first_frame(env: &crate::lua_api::WowLuaEnv) {

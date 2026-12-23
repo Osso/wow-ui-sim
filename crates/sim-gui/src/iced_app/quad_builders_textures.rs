@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use wow_ui_sim::atlas::{AtlasSliceMode, get_atlas_slice_info};
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{
-    Color, Frame, Gradient, WidgetRegistry, texture_alpha_byte, texture_alpha_from_byte,
+    Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_byte, texture_alpha_from_byte,
 };
 
 use super::super::slice_render::{
@@ -13,6 +13,7 @@ use super::super::slice_render::{
 };
 use super::super::statusbar::StatusBarFill;
 use super::super::tiling::{emit_tiled_texture, has_uv_repeat};
+use super::clipping::{uv_outside_unit, wrap_texture_uvs};
 
 const TEXTURE_SLICE_MODE_STRETCHED: i32 = 0;
 const TEXTURE_SLICE_MODE_TILED: i32 = 1;
@@ -37,6 +38,42 @@ pub(crate) fn build_texture_quads(
             offsets,
             f.effective_scale,
         );
+    }
+    if f.rotation != 0.0 {
+        let region = apply_bar_fill(bounds, bar_fill);
+        rotate_texture(&mut batch.vertices[start..], region, f);
+    }
+}
+
+/// Whether a texture can draw triangles that are not axis-aligned rects:
+/// after rotation, vertex offsets or the split at wrapped UVs.
+pub(crate) fn texture_is_deformed(frame: &Frame) -> bool {
+    let wrapped = || {
+        let uvs = region_uv_quad(frame);
+        uvs.into_iter().flatten().any(uv_outside_unit) && !has_uv_repeat(frame)
+    };
+    frame.widget_type == WidgetType::Texture
+        && (frame.rotation != 0.0 || frame.vertex_offsets.is_some() || wrapped())
+}
+
+/// Turn the drawn vertices about the normalized pivot. The native formula is
+/// y-up with a positive angle counter-clockwise; screen y points down.
+fn rotate_texture(
+    vertices: &mut [wow_ui_sim::render::QuadVertex],
+    bounds: Rectangle,
+    frame: &Frame,
+) {
+    let (sin, cos) = frame.rotation.sin_cos();
+    let (point_x, point_y) = frame.rotation_point;
+    let center_x = bounds.x + point_x * bounds.width;
+    let center_y = bounds.y + (1.0 - point_y) * bounds.height;
+    for vertex in vertices {
+        let dx = vertex.position[0] - center_x;
+        let dy = vertex.position[1] - center_y;
+        vertex.position = [
+            center_x + dx * cos + dy * sin,
+            center_y - dx * sin + dy * cos,
+        ];
     }
 }
 
@@ -98,6 +135,20 @@ fn emit_texture_geometry(
     };
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
+    wrap_texture_uvs(batch, vertex_start, f.wrap_modes);
+    apply_texture_effects(batch, vertex_start, bounds, f, alpha);
+}
+
+fn apply_texture_effects(
+    batch: &mut QuadBatch,
+    vertex_start: usize,
+    bounds: Rectangle,
+    f: &wow_ui_sim::widget::Frame,
+    alpha: f32,
+) {
+    if f.desaturated {
+        apply_desaturate_flag(batch, vertex_start);
+    }
     if let Some(gradient) = &f.gradient {
         let gradient = scale_gradient_alpha(*gradient, alpha);
         apply_image_gradient(batch, vertex_start, bounds, &gradient);
@@ -255,7 +306,7 @@ fn apply_image_gradient(
     }
 }
 
-/// Emit a textured quad with atlas cropping, three-slice, tiling, rotation, desaturation.
+/// Emit a textured quad with atlas cropping, three-slice and tiling.
 fn emit_textured_quad(
     batch: &mut QuadBatch,
     bounds: Rectangle,
@@ -276,7 +327,6 @@ fn emit_textured_quad(
         let atlas_uv4 = map_quad_into_atlas(cropped_uv4, f.atlas_tex_coords);
         let (effective_path, effective_uv4) =
             remap_atlas_crop_uv4(tex_path, atlas_uv4, f.atlas_tex_coords);
-        let vert_before = batch.vertices.len();
         batch.push_textured_path_uv4(
             fill_bounds,
             effective_uv4,
@@ -284,7 +334,6 @@ fn emit_textured_quad(
             tint,
             f.blend_mode,
         );
-        finalize_textured_quad(batch, vert_before, f);
         return;
     }
 
@@ -293,15 +342,12 @@ fn emit_textured_quad(
     {
         let (effective_path, effective_uv4) =
             remap_atlas_crop_uv4(tex_path, uv4, f.atlas_tex_coords);
-        let vert_before = batch.vertices.len();
         batch.push_textured_path_uv4(bounds, effective_uv4, &effective_path, tint, f.blend_mode);
-        finalize_textured_quad(batch, vert_before, f);
         return;
     }
 
     let (fill_bounds, fill_uvs) = apply_bar_fill_with_uvs(bounds, f.tex_coords, bar_fill);
     let (effective_path, effective_uvs) = remap_atlas_crop(tex_path, fill_uvs, f.atlas_tex_coords);
-    let vert_before = batch.vertices.len();
     emit_texture_fill(
         batch,
         fill_bounds,
@@ -311,7 +357,6 @@ fn emit_textured_quad(
         tint,
         alpha,
     );
-    finalize_textured_quad(batch, vert_before, f);
 }
 
 fn emit_explicit_texture_slice(
@@ -325,31 +370,156 @@ fn emit_explicit_texture_slice(
     if bar_fill.is_some() {
         return false;
     }
-    let margins = frame.texture_slice_margins;
-    if margins == (0.0, 0.0, 0.0, 0.0) || !slice_margins_supported(margins) {
-        return false;
-    }
-    let Some((width, height, uvs)) = explicit_slice_source(frame) else {
+    let supported = |slice: &TextureSlice| {
+        slice_margins_supported(slice.margins)
+            && slice_dimensions_fit(bounds, slice.margins, slice.source_size)
+    };
+    let Some(slice) = texture_slice(frame).filter(supported) else {
         return false;
     };
-    if !slice_dimensions_fit(bounds, margins, (width, height)) {
-        return false;
-    }
-    let (left_px, right_px, top_px, bottom_px) = margins;
+    let (path, _) = remap_atlas_crop(tex_path, None, frame.atlas_tex_coords);
+    emit_mapped_texture_slice(batch, bounds, frame, slice, &path, tint)
+}
+
+/// The slice grid covers the whole texture or atlas entry. SetTexCoord maps
+/// that grid through its UV quad and does not change the margins.
+fn emit_mapped_texture_slice(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    frame: &wow_ui_sim::widget::Frame,
+    slice: TextureSlice,
+    path: &str,
+    tint: [f32; 4],
+) -> bool {
+    let TextureSlice {
+        margins,
+        mode,
+        source_size,
+    } = slice;
+    let quad = region_uv_quad(frame);
+    let crop = upright_crop(quad);
     let texture = TexturedSlice {
-        path: tex_path,
-        uvs,
+        path,
+        uvs: crop.unwrap_or(FULL_UVS),
+        isolate_tiles: crop.is_some(),
         tint,
         blend: frame.blend_mode,
     };
-    emit_explicit_texture_slice_mode(
-        batch,
-        frame.texture_slice_mode,
-        bounds,
-        texture,
-        (left_px, right_px, top_px, bottom_px),
-        (width, height),
-    )
+    let start = batch.vertices.len();
+    let emitted =
+        emit_explicit_texture_slice_mode(batch, mode, bounds, texture, margins, source_size);
+    if crop.is_none() {
+        map_uvs_through_quad(&mut batch.vertices[start..], quad);
+    }
+    emitted
+}
+
+const FULL_UVS: TextureUvs = (0.0, 1.0, 0.0, 1.0);
+
+struct TextureSlice {
+    /// Left, right, top, bottom.
+    margins: (f32, f32, f32, f32),
+    mode: i32,
+    source_size: (f32, f32),
+}
+
+/// Slice state of a texture. Atlas slice metadata without an eight-corner
+/// SetTexCoord keeps its own path in `emit_texture_fill`.
+fn texture_slice(frame: &wow_ui_sim::widget::Frame) -> Option<TextureSlice> {
+    let margins = frame.texture_slice_margins;
+    let explicit = margins != (0.0, 0.0, 0.0, 0.0);
+    if !explicit && frame.tex_coords_quad.is_none() {
+        return None;
+    }
+    let (margins, mode) = if explicit {
+        (margins, frame.texture_slice_mode)
+    } else {
+        atlas_slice_margins(frame.atlas.as_deref()?)?
+    };
+    Some(TextureSlice {
+        margins,
+        mode,
+        source_size: slice_source_size(frame)?,
+    })
+}
+
+/// Size in texels that the slice grid covers: the atlas entry or the whole texture.
+pub(in crate::iced_app) fn slice_source_size(
+    frame: &wow_ui_sim::widget::Frame,
+) -> Option<(f32, f32)> {
+    let (width, height) = match frame.atlas.as_deref() {
+        Some(name) => {
+            let lookup = wow_ui_sim::atlas::get_render_atlas_info(name)?;
+            (lookup.width(), lookup.height())
+        }
+        None => frame.texture_source_dimensions?,
+    };
+    Some((width as f32, height as f32))
+}
+
+fn atlas_slice_margins(atlas_name: &str) -> Option<((f32, f32, f32, f32), i32)> {
+    let slice = get_atlas_slice_info(atlas_name)?;
+    let margins = (
+        slice.left as f32,
+        slice.right as f32,
+        slice.top as f32,
+        slice.bottom as f32,
+    );
+    let mode = match slice.mode {
+        AtlasSliceMode::Stretch => TEXTURE_SLICE_MODE_STRETCHED,
+        AtlasSliceMode::Tile => TEXTURE_SLICE_MODE_TILED,
+    };
+    Some((margins, mode))
+}
+
+/// Corner UVs (TL, TR, BR, BL) relative to the texture or its atlas entry.
+fn region_uv_quad(frame: &wow_ui_sim::widget::Frame) -> [[f32; 2]; 4] {
+    if let Some(raw) = frame.tex_coords_quad {
+        return [
+            [raw[0], raw[1]],
+            [raw[4], raw[5]],
+            [raw[6], raw[7]],
+            [raw[2], raw[3]],
+        ];
+    }
+    let (region_left, region_right, region_top, region_bottom) =
+        frame.atlas_tex_coords.unwrap_or(FULL_UVS);
+    let (width, height) = (region_right - region_left, region_bottom - region_top);
+    let (left, right, top, bottom) = match frame.tex_coords {
+        Some((left, right, top, bottom)) if width > 0.0 && height > 0.0 => (
+            (left - region_left) / width,
+            (right - region_left) / width,
+            (top - region_top) / height,
+            (bottom - region_top) / height,
+        ),
+        _ => FULL_UVS,
+    };
+    [[left, top], [right, top], [right, bottom], [left, bottom]]
+}
+
+/// The quad as a crop rect when it is upright, not mirrored and inside the texture.
+fn upright_crop([tl, tr, br, bl]: [[f32; 2]; 4]) -> Option<TextureUvs> {
+    let upright = tl[0] == bl[0] && tr[0] == br[0] && tl[1] == tr[1] && bl[1] == br[1];
+    let inside = tl[0] >= 0.0 && tl[1] >= 0.0 && br[0] <= 1.0 && br[1] <= 1.0;
+    (upright && inside && br[0] > tl[0] && br[1] > tl[1]).then_some((tl[0], br[0], tl[1], br[1]))
+}
+
+/// Treat each vertex UV as a position in the unit square and move it into `quad`.
+fn map_uvs_through_quad(
+    vertices: &mut [wow_ui_sim::render::QuadVertex],
+    [tl, tr, br, bl]: [[f32; 2]; 4],
+) {
+    for vertex in vertices {
+        let [u, v] = vertex.tex_coords;
+        let weights = [(1.0 - u) * (1.0 - v), u * (1.0 - v), u * v, (1.0 - u) * v];
+        vertex.tex_coords = std::array::from_fn(|axis| {
+            [tl, tr, br, bl]
+                .iter()
+                .zip(weights)
+                .map(|(corner, weight)| corner[axis] * weight)
+                .sum()
+        });
+    }
 }
 
 fn slice_margins_supported((left, right, top, bottom): (f32, f32, f32, f32)) -> bool {
@@ -368,25 +538,6 @@ fn slice_dimensions_fit(
     let destination_has_center =
         bounds.width > left_px + right_px && bounds.height > top_px + bottom_px;
     source_is_valid && source_has_center && destination_has_center
-}
-
-fn explicit_slice_source(frame: &wow_ui_sim::widget::Frame) -> Option<(f32, f32, TextureUvs)> {
-    if frame.tex_coords_quad.is_some() {
-        return None;
-    }
-    if let Some(atlas_name) = frame.atlas.as_deref() {
-        if frame.tex_coords != frame.atlas_tex_coords {
-            return None;
-        }
-        let lookup = wow_ui_sim::atlas::get_render_atlas_info(atlas_name)?;
-        let uvs = frame.atlas_tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
-        return Some((lookup.width() as f32, lookup.height() as f32, uvs));
-    }
-    if frame.tex_coords.is_some() {
-        return None;
-    }
-    let (width, height) = frame.texture_source_dimensions?;
-    Some((width as f32, height as f32, (0.0, 1.0, 0.0, 1.0)))
 }
 
 fn emit_explicit_texture_slice_mode(
@@ -564,6 +715,7 @@ fn emit_texture_fill(
     let texture = TexturedSlice {
         path: effective_path,
         uvs,
+        isolate_tiles: true,
         tint,
         blend: f.blend_mode,
     };
@@ -698,19 +850,6 @@ fn uv_rect((left, right, top, bottom): TextureUvs) -> Rectangle {
     Rectangle::new(Point::new(left, top), Size::new(right - left, bottom - top))
 }
 
-fn finalize_textured_quad(
-    batch: &mut QuadBatch,
-    vert_before: usize,
-    f: &wow_ui_sim::widget::Frame,
-) {
-    if f.rotation != 0.0 {
-        apply_uv_rotation(batch, vert_before, f.rotation);
-    }
-    if f.desaturated {
-        apply_desaturate_flag(batch, vert_before);
-    }
-}
-
 /// Apply StatusBar fill clipping to bounds.
 fn apply_bar_fill(bounds: Rectangle, bar_fill: Option<&StatusBarFill>) -> Rectangle {
     let Some(fill) = bar_fill else { return bounds };
@@ -811,33 +950,6 @@ fn apply_bar_fill_with_uvs(
     (fill_bounds, Some(fill_uvs))
 }
 
-/// Rotate texture UV coordinates around their center for vertices added after `vert_before`.
-fn apply_uv_rotation(batch: &mut QuadBatch, vert_before: usize, radians: f32) {
-    let verts = &mut batch.vertices[vert_before..];
-    if verts.len() < 4 {
-        return;
-    }
-    let (sin_r, cos_r) = radians.sin_cos();
-    for chunk in verts.chunks_exact_mut(4) {
-        let cx = (chunk[0].tex_coords[0]
-            + chunk[1].tex_coords[0]
-            + chunk[2].tex_coords[0]
-            + chunk[3].tex_coords[0])
-            * 0.25;
-        let cy = (chunk[0].tex_coords[1]
-            + chunk[1].tex_coords[1]
-            + chunk[2].tex_coords[1]
-            + chunk[3].tex_coords[1])
-            * 0.25;
-        for v in chunk.iter_mut() {
-            let du = v.tex_coords[0] - cx;
-            let dv = v.tex_coords[1] - cy;
-            v.tex_coords[0] = cx + du * cos_r - dv * sin_r;
-            v.tex_coords[1] = cy + du * sin_r + dv * cos_r;
-        }
-    }
-}
-
 /// Apply the desaturation flag to vertices added after `vert_before`.
 fn apply_desaturate_flag(batch: &mut QuadBatch, vert_before: usize) {
     use wow_ui_sim::render::shader::FLAG_DESATURATE;
@@ -929,6 +1041,7 @@ mod tests {
                 lookup.info.top_tex_coord,
                 lookup.info.bottom_tex_coord,
             ),
+            isolate_tiles: true,
             tint: [1.0, 1.0, 1.0, 1.0],
             blend: BlendMode::Alpha,
         }
@@ -1549,6 +1662,8 @@ mod tests {
     fn uv_repeat_texcoords_emit_tiled_quads_without_tile_flags() {
         let mut batch = QuadBatch::new();
         let mut frame = Frame::new(WidgetType::Texture, None, None);
+        // VERIFIED: an omitted wrap argument selects CLAMP, so REPEAT is explicit.
+        frame.wrap_modes = [wow_ui_sim::widget::WrapMode::Repeat; 2];
         frame.texture = Some(r"Interface\AddOns\Details\images\background".to_string());
         frame.tex_coords = Some((0.0, 2.109, 0.0, 0.872));
         frame.tex_coords_quad = Some([0.0, 0.0, 0.0, 0.872, 2.109, 0.0, 2.109, 0.872]);

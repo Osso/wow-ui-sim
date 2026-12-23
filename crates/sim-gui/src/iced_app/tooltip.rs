@@ -720,7 +720,7 @@ fn emit_tooltip_segment_chunks(
     for chunk in tooltip_segment_chunks(&segment.text, segment_run.wrap) {
         let chunk_width = tr
             .font_sys
-            .measure_text_width(chunk, None, segment_run.font_size);
+            .measure_text_advance(chunk, None, segment_run.font_size);
         if starts_wrapped_tooltip_segment_line(
             segment_run.wrap,
             chunk,

@@ -1,11 +1,13 @@
 //! Script-object state for Fonts, which are tables but have no widget ID.
 
 use super::{FontTableRef, reset_font_style};
+use crate::lua_api::frame::methods::button_anchor_hierarchy::update_font_dependents;
 use crate::lua_api::frame::methods::forbidden_aspects::{
     ensure_mask_allows_aspect, resolve_aspect,
 };
 use crate::lua_api::methods::{borrow_state, table_set_num};
 use crate::lua_bridge::{FromStack, IntoStack, stack_val, table_set_rust_fn_static};
+use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::vm::value::Userdata;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
@@ -216,6 +218,8 @@ fn set_to_defaults(state: &mut LuaState) -> LuaResult<u32> {
     ensure_mask_allows_aspect(state, mask, "SetToDefaults")?;
     ensure_mask_allows_aspect(state, mask, "RemoveSecretAspects")?;
     backing(state)?.secret_aspects = 0;
-    reset_font_style(state, stack_val(state, 1));
+    let font = stack_val(state, 1);
+    reset_font_style(state, font);
+    update_font_dependents(state, font, FontProperties::ALL)?;
     Ok(0)
 }

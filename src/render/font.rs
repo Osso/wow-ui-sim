@@ -518,26 +518,79 @@ impl WowFontSystem {
             .iter()
             .find_map(|root| resolve_case_insensitive(root, &relative))
             .and_then(|file| std::fs::read(file).ok());
-        let Some((family, face)) = data.as_deref().and_then(font_face_identity) else {
+        if !data.is_some_and(|data| self.register_font(wow_path, data)) {
             tracing::warn!("Addon font {wow_path} not found, using the default font");
             self.missing_addon_fonts.insert(key);
-            return;
-        };
-        if let Some(data) = data {
-            self.font_system.db_mut().load_font_data(data);
         }
-        self.font_map.insert(key, FontEntry { family, face });
     }
 
-    /// Measure the pixel width of a text string using cosmic-text shaping.
+    /// Use font file bytes for a WoW font path. Returns false for unreadable data.
+    pub fn register_font(&mut self, wow_path: &str, data: Vec<u8>) -> bool {
+        let Some((family, face)) = font_face_identity(&data) else {
+            return false;
+        };
+        self.font_system.db_mut().load_font_data(data);
+        self.font_map
+            .insert(normalize_wow_path(wow_path), FontEntry { family, face });
+        true
+    }
+
+    /// Natural width of the first line, as `GetStringWidth` reports it: the
+    /// advances, or the right edge of the last glyph's bitmap when that is
+    /// farther right.
     ///
     /// `font_path` is the WoW font path (e.g. `Fonts\\FRIZQT__.TTF`).
-    /// Returns the width of the first layout line.
     pub fn measure_text_width(
         &mut self,
         text: &str,
         font_path: Option<&str>,
         font_size: f32,
+    ) -> f32 {
+        self.measure_first_line(text, font_path, font_size, Self::natural_line_width)
+    }
+
+    /// Advance width of the first line. Text that continues on the same line
+    /// starts here.
+    pub fn measure_text_advance(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+    ) -> f32 {
+        self.measure_first_line(text, font_path, font_size, |_, run| run.line_w)
+    }
+
+    /// VERIFIED (Retail 70688, Forever 70707): only the last glyph of a line
+    /// adds its overhang to the width.
+    pub(crate) fn natural_line_width(&mut self, run: &cosmic_text::LayoutRun<'_>) -> f32 {
+        let Some(glyph) = run.glyphs.last() else {
+            return run.line_w;
+        };
+        let physical = glyph.physical((0.0, 0.0), 1.0);
+        // Bound the raster em size before Swash allocates a bitmap.
+        if !(glyph.font_size > 0.0
+            && glyph.font_size <= crate::render::glyph::GLYPH_ATLAS_SIZE as f32)
+        {
+            return run.line_w;
+        }
+        let image = self
+            .swash_cache
+            .get_image(&mut self.font_system, physical.cache_key);
+        match image {
+            Some(image) if image.placement.width > 0 => {
+                let right = physical.x + image.placement.left + image.placement.width as i32;
+                run.line_w.max(right as f32)
+            }
+            _ => run.line_w,
+        }
+    }
+
+    fn measure_first_line(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        width: impl Fn(&mut Self, &cosmic_text::LayoutRun<'_>) -> f32,
     ) -> f32 {
         let Some(line_height) = line_height_for_font_size(font_size, false) else {
             return 0.0;
@@ -546,9 +599,26 @@ impl WowFontSystem {
             return 0.0;
         }
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
+        let buffer = self.shape_first_line(text, font_path, metrics);
+        buffer
+            .layout_runs()
+            .next()
+            .map_or(0.0, |run| width(self, &run))
+    }
+
+    fn shape_first_line(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        metrics: cosmic_text::Metrics,
+    ) -> cosmic_text::Buffer {
         let attrs = self.attrs_owned(font_path);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(10000.0), Some(line_height));
+        buffer.set_size(
+            &mut self.font_system,
+            Some(10000.0),
+            Some(metrics.line_height),
+        );
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -557,12 +627,7 @@ impl WowFontSystem {
             None,
         );
         buffer.shape_until_scroll(&mut self.font_system, true);
-
         buffer
-            .layout_runs()
-            .map(|run| run.line_w)
-            .next()
-            .unwrap_or(0.0)
     }
 
     /// Width of the first line of text that may hold WoW escapes: colors and
@@ -581,7 +646,7 @@ impl WowFontSystem {
         }
         let line_height = line_height_for_font_size(font_size, false).unwrap_or(font_size);
         first_line_width(text, line_height, |piece| {
-            self.measure_text_width(piece, font_path, font_size)
+            self.measure_text_advance(piece, font_path, font_size)
         })
     }
 
@@ -673,7 +738,7 @@ impl WowFontSystem {
         buffer.shape_until_scroll(&mut self.font_system, true);
         buffer
             .layout_runs()
-            .map(|run| run.line_w)
+            .map(|run| self.natural_line_width(&run))
             .fold(0.0, f32::max)
     }
 

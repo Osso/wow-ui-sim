@@ -8,55 +8,66 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
+/// Object types that share a `WidgetType` with another type but have their own methods.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MethodVariant {
+    Standard,
+    WrathMessageFrame,
+    CinematicModel,
+    ModelSceneActor,
+    Browser,
+    Checkout,
+}
+
+impl MethodVariant {
+    pub(super) fn of(frame: &crate::widget::Frame) -> Self {
+        if crate::lua_api::message_frame::uses_wrath_row_lifecycle(frame) {
+            return Self::WrathMessageFrame;
+        }
+        let Some(name) = frame.object_type_name.as_deref() else {
+            return Self::Standard;
+        };
+        let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+        match frame.widget_type {
+            WidgetType::PlayerModel if !is_wrath && name.eq_ignore_ascii_case("CinematicModel") => {
+                Self::CinematicModel
+            }
+            WidgetType::Frame if !is_wrath && name == "ModelSceneActor" => Self::ModelSceneActor,
+            WidgetType::Frame if name.eq_ignore_ascii_case("Browser") => Self::Browser,
+            WidgetType::Frame if name.eq_ignore_ascii_case("Checkout") => Self::Checkout,
+            _ => Self::Standard,
+        }
+    }
+
+    fn cache_key(self, widget_type: WidgetType) -> &'static str {
+        match self {
+            Self::Standard => widget_type.as_str(),
+            Self::WrathMessageFrame => "WrathMessageFrame",
+            Self::CinematicModel => "CinematicModel",
+            Self::ModelSceneActor => "ModelSceneActor",
+            Self::Browser => "Browser",
+            Self::Checkout => "Checkout",
+        }
+    }
+}
+
 pub(super) fn frame_metatable_for_widget_type(
     state: &mut LuaState,
     base_mt_ref: GcRef<Table>,
     widget_type: WidgetType,
-    plain_wrath_message_frame: bool,
-    cinematic_model: bool,
-    model_scene_actor: bool,
+    variant: MethodVariant,
 ) -> Val {
-    let cinematic_model = cinematic_model_for_widget(widget_type, cinematic_model);
     let effective = effective_frame_widget_type(widget_type);
-    let key = metatable_cache_key(
-        effective,
-        plain_wrath_message_frame,
-        cinematic_model,
-        model_scene_actor,
-    );
+    let key = variant.cache_key(effective);
     let cache = registry_table_or_create(state, FRAME_MT_CACHE_KEY);
-    let options = (
-        plain_wrath_message_frame,
-        cinematic_model,
-        model_scene_actor,
-    );
-    match cached_or_built_widget_metatable(state, base_mt_ref, effective, cache, key, options) {
-        Some(mt) => mt,
-        None => Val::Table(base_mt_ref),
-    }
-}
-
-fn cached_or_built_widget_metatable(
-    state: &mut LuaState,
-    base_mt_ref: GcRef<Table>,
-    widget_type: WidgetType,
-    cache: Val,
-    key: &'static str,
-    options: (bool, bool, bool),
-) -> Option<Val> {
     if let cached @ Val::Table(_) = table_get_static(state, cache, key) {
-        return Some(cached);
+        return cached;
     }
-    let (plain, cinematic, actor) = options;
-    let mt = build_widget_metatable(state, base_mt_ref, widget_type, plain, cinematic, actor)?;
+    let Some(mt) = build_widget_metatable(state, base_mt_ref, effective, variant) else {
+        return Val::Table(base_mt_ref);
+    };
     table_set_static(state, cache, key, mt);
-    Some(mt)
-}
-
-fn cinematic_model_for_widget(widget_type: WidgetType, cinematic_model: bool) -> bool {
-    cinematic_model
-        && widget_type == WidgetType::PlayerModel
-        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
+    mt
 }
 
 fn effective_frame_widget_type(widget_type: WidgetType) -> WidgetType {
@@ -64,20 +75,6 @@ fn effective_frame_widget_type(widget_type: WidgetType) -> WidgetType {
         WidgetType::Frame
     } else {
         widget_type
-    }
-}
-
-fn metatable_cache_key(
-    widget_type: WidgetType,
-    plain_wrath_message_frame: bool,
-    cinematic_model: bool,
-    model_scene_actor: bool,
-) -> &'static str {
-    match widget_type {
-        WidgetType::PlayerModel if cinematic_model => "CinematicModel",
-        WidgetType::Frame if model_scene_actor => "ModelSceneActor",
-        WidgetType::MessageFrame if plain_wrath_message_frame => "WrathMessageFrame",
-        _ => widget_type.as_str(),
     }
 }
 
@@ -108,8 +105,8 @@ fn copy_world_frame_methods(
         let Some(name) = string_key_name(state, key) else {
             continue;
         };
-        if hidden_method_for_widget(WidgetType::Frame, name)
-            && !hidden_method_for_widget(WidgetType::WorldFrame, name)
+        if hidden_method_for_widget(WidgetType::Frame, MethodVariant::Standard, name)
+            && !hidden_method_for_widget(WidgetType::WorldFrame, MethodVariant::Standard, name)
         {
             raw_set(state, table_ref, key, value);
         }
@@ -121,30 +118,23 @@ fn build_widget_metatable(
     state: &mut LuaState,
     base_mt_ref: GcRef<Table>,
     widget_type: WidgetType,
-    plain_wrath_message_frame: bool,
-    cinematic_model: bool,
-    model_scene_actor: bool,
+    variant: MethodVariant,
 ) -> Option<Val> {
+    use crate::lua_api::frame::methods::widgets;
+
     let source_index = metatable_index_table(state, base_mt_ref)?;
-    let index_clone = clone_index_for_widget(state, source_index, widget_type)?;
-    if plain_wrath_message_frame {
-        crate::lua_api::frame::methods::widgets::message_frame::retain_plain_message_frame_methods(
-            state,
-            index_clone,
-        );
-    }
-    if cinematic_model {
-        crate::lua_api::frame::methods::widgets::register_cinematic_methods(state, index_clone)
-            .expect("register CinematicModel methods");
-    }
-    if model_scene_actor
-        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
-    {
-        crate::lua_api::frame::methods::widgets::register_model_scene_actor_methods(
-            state,
-            index_clone,
-        )
-        .expect("register ModelSceneActor methods");
+    let index_clone = clone_index_for_widget(state, source_index, widget_type, variant)?;
+    match variant {
+        MethodVariant::WrathMessageFrame => {
+            widgets::message_frame::retain_plain_message_frame_methods(state, index_clone);
+        }
+        MethodVariant::CinematicModel => widgets::register_cinematic_methods(state, index_clone)
+            .expect("register CinematicModel methods"),
+        MethodVariant::ModelSceneActor => {
+            widgets::register_model_scene_actor_methods(state, index_clone)
+                .expect("register ModelSceneActor methods");
+        }
+        MethodVariant::Standard | MethodVariant::Browser | MethodVariant::Checkout => {}
     }
     let mt_clone = clone_metatable_with_index(state, base_mt_ref, index_clone)?;
     Some(Val::Table(mt_clone))
@@ -190,7 +180,14 @@ fn hidden_message_frame_method(name: &str) -> bool {
     )
 }
 
-fn hidden_method_for_widget(widget_type: WidgetType, name: &str) -> bool {
+fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, name: &str) -> bool {
+    if matches!(name, "NavigateHome" | "NavigateTo") {
+        return variant != MethodVariant::Browser;
+    }
+    if name == "SetFocus" {
+        return widget_type != WidgetType::EditBox
+            && !matches!(variant, MethodVariant::Browser | MethodVariant::Checkout);
+    }
     if matches!(name, "GetFileWidth" | "GetFileHeight") {
         return widget_type != WidgetType::Texture;
     }
@@ -213,13 +210,14 @@ fn clone_index_for_widget(
     state: &mut LuaState,
     source_index: GcRef<Table>,
     widget_type: WidgetType,
+    variant: MethodVariant,
 ) -> Option<GcRef<Table>> {
     let Val::Table(index_clone) = create_table(state) else {
         return None;
     };
 
     for (entry_key, entry_value) in table_entries(state, source_index) {
-        if !is_hidden_string_key(state, entry_key, widget_type) {
+        if !is_hidden_string_key(state, entry_key, widget_type, variant) {
             raw_set(state, index_clone, entry_key, entry_value);
         }
     }
@@ -270,8 +268,14 @@ fn table_str_value(
         .unwrap_or(Val::Nil)
 }
 
-fn is_hidden_string_key(state: &LuaState, key: Val, widget_type: WidgetType) -> bool {
-    string_key_name(state, key).is_some_and(|name| hidden_method_for_widget(widget_type, name))
+fn is_hidden_string_key(
+    state: &LuaState,
+    key: Val,
+    widget_type: WidgetType,
+    variant: MethodVariant,
+) -> bool {
+    string_key_name(state, key)
+        .is_some_and(|name| hidden_method_for_widget(widget_type, variant, name))
 }
 
 fn is_string_key(state: &LuaState, key: Val, expected: &str) -> bool {

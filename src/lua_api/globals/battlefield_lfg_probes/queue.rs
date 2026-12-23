@@ -417,7 +417,10 @@ pub(super) fn get_lfg_proposal(state: &mut LuaState) -> LuaResult<u32> {
 fn proposal_status(state: &LuaState) -> LuaResult<(&'static str, usize, usize)> {
     let sim = borrow_state(state)?;
     let role = proposal_player_role(&sim);
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         return Ok((role, 3, 0));
     }
     let rows = &sim

@@ -188,7 +188,11 @@ fn assert_seeded_quest_blocks(env: &WowLuaEnv) {
         )
         .expect("the original tracker block state should be readable");
     let expected_titles = if cfg!(feature = "client-wowforever") {
-        ("[80] The Lost Expedition", "[80] Defending the Gates")
+        // Forever defaults showQuestDifficultyColor to 1; level 80 is red for a level 20 player.
+        (
+            "|cffff1919[80] The Lost Expedition|r",
+            "|cffff1919[80] Defending the Gates|r",
+        )
     } else {
         ("The Lost Expedition", "Defending the Gates")
     };

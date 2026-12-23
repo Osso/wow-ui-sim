@@ -109,6 +109,28 @@ fn test_three_slice_button_texture_scaling() {
     );
 }
 
+/// The Controller child belongs to ThreeSliceButtonTemplate, so its handlers see the
+/// 20 px height of that template and not the height of a derived template.
+#[test]
+fn template_children_see_the_size_of_their_own_template() {
+    let env = setup_three_slice_env();
+    let heights: (f64, f64) = env
+        .eval(
+            r#"
+        local loadHeight, showHeight = -1, -1
+        function ButtonControllerMixin:OnLoad()
+            loadHeight = self:GetParent():GetHeight()
+            self:SetScript("OnShow", function() showHeight = self:GetParent():GetHeight() end)
+        end
+        local button = CreateFrame("Button", nil, UIParent, "SharedButtonSmallTemplate")
+        assert(button:GetHeight() == 28)
+        return loadHeight, showHeight
+    "#,
+        )
+        .unwrap();
+    assert_eq!(heights, (20.0, 20.0));
+}
+
 /// The three-slice template should end up with Left/Right/Center atlases set
 /// after the real InitButton + UpdateButton lifecycle runs.
 #[test]

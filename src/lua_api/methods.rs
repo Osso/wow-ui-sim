@@ -24,7 +24,7 @@ mod frame_fields;
 mod frame_metatable;
 mod hot_static_literals;
 pub use frame_fields::get_or_create_frame_fields;
-use frame_metatable::{frame_metatable_for_widget_type, seed_world_frame_methods};
+use frame_metatable::{MethodVariant, frame_metatable_for_widget_type, seed_world_frame_methods};
 
 /// Extract the frame ID (u64) from a Lua argument (a backed table).
 ///
@@ -331,9 +331,7 @@ pub(crate) fn widget_metatable(state: &mut LuaState, widget_type: WidgetType) ->
         state,
         base,
         widget_type,
-        false,
-        false,
-        false,
+        MethodVariant::Standard,
     ))
 }
 
@@ -350,31 +348,14 @@ pub(crate) fn attach_frame_metatable(state: &mut LuaState, table_ref: GcRef<Tabl
         .map(|reg| reg.get_str(mt_key, &state.gc.string_arena))
         .unwrap_or(Val::Nil);
     if let Val::Table(mt_ref) = mt_val {
-        let (widget_type, plain_wrath_message_frame, cinematic_model, model_scene_actor) =
-            borrow_state(state)
-                .ok()
-                .and_then(|sim| {
-                    sim.widgets.get(id).map(|frame| {
-                        (
-                            frame.widget_type,
-                            super::message_frame::uses_wrath_row_lifecycle(frame),
-                            frame
-                                .object_type_name
-                                .as_deref()
-                                .is_some_and(|name| name.eq_ignore_ascii_case("CinematicModel")),
-                            frame.object_type_name.as_deref() == Some("ModelSceneActor"),
-                        )
-                    })
-                })
-                .unwrap_or((WidgetType::Frame, false, false, false));
-        let type_mt = frame_metatable_for_widget_type(
-            state,
-            mt_ref,
-            widget_type,
-            plain_wrath_message_frame,
-            cinematic_model,
-            model_scene_actor,
-        );
+        let (widget_type, variant) = borrow_state(state)
+            .ok()
+            .and_then(|sim| {
+                let frame = sim.widgets.get(id)?;
+                Some((frame.widget_type, MethodVariant::of(frame)))
+            })
+            .unwrap_or((WidgetType::Frame, MethodVariant::Standard));
+        let type_mt = frame_metatable_for_widget_type(state, mt_ref, widget_type, variant);
         if let Some(t) = state.gc.tables.get_mut(table_ref) {
             if let Val::Table(type_mt_ref) = type_mt {
                 t.set_metatable(Some(type_mt_ref));

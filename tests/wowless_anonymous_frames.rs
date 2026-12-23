@@ -80,3 +80,41 @@ fn xml_children_keep_parent_identity_without_public_aliases() {
     )
     .unwrap();
 }
+
+const BUILTIN_XML: &str = r#"<Ui>
+  <Frame name="UIParent"><Scripts><OnLoad>XmlUIParent = self</OnLoad></Scripts></Frame>
+  <Frame name="WorldFrame"><Scripts><OnLoad>XmlWorldFrame = self</OnLoad></Scripts></Frame>
+  <GameTooltip name="GameTooltip"><Scripts><OnLoad>XmlGameTooltip = self</OnLoad></Scripts></GameTooltip>
+</Ui>"#;
+
+/// XML UIParent and WorldFrame configure the built-in frames; GameTooltip is a placeholder that XML replaces.
+#[test]
+fn xml_recreation_of_builtin_frames_keeps_globals_and_name_lookup_consistent() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("BuiltinUIParent, BuiltinWorldFrame, BuiltinGameTooltip = UIParent, WorldFrame, GameTooltip")
+        .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let toc = dir.path().join("BuiltinFrames.toc");
+    std::fs::write(&toc, "## Title: BuiltinFrames\nFrames.xml\n").unwrap();
+    std::fs::write(dir.path().join("Frames.xml"), BUILTIN_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        local function found(name)
+            local probe = CreateFrame('Frame')
+            probe:SetPoint('CENTER', name)
+            return select(2, probe:GetPoint())
+        end
+        for _, name in ipairs({'UIParent', 'WorldFrame'}) do
+            local xml, builtin = _G['Xml' .. name], _G['Builtin' .. name]
+            assert(xml == builtin and xml:GetName() == name, name .. ' XML frame')
+            assert(_G[name] == builtin, name .. ' global')
+            assert(found(name) == builtin, name .. ' lookup')
+        end
+        assert(XmlGameTooltip ~= BuiltinGameTooltip, 'GameTooltip XML frame')
+        assert(GameTooltip == XmlGameTooltip, 'GameTooltip global')
+        assert(found('GameTooltip') == XmlGameTooltip, 'GameTooltip lookup')
+        "#,
+    )
+    .unwrap();
+}

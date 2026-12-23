@@ -8,6 +8,7 @@ use crate::lua_api::methods::{call_function_state_multi, create_table};
 use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::Val;
+use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut};
 use std::cell::{Ref, RefMut};
@@ -20,7 +21,12 @@ use super::state::SimState;
 pub(crate) enum GeneratedChunkArg {
     String(String),
     Number(f64),
-    FontStringCreator,
+    /// A native function. XML regions never call the public `Create*` and `Set*Texture`
+    /// methods, so replacing those methods in Lua does not affect XML loading.
+    NativeFunction {
+        key: &'static str,
+        function: RustFn,
+    },
 }
 
 pub struct LoaderEnv<'a> {
@@ -167,14 +173,15 @@ impl<'a> LoaderEnv<'a> {
     ) -> Result<Vec<Val>> {
         self.with_state(|state| {
             let evaluate = crate::loader::helpers::uses_native_xml_wrapper_text();
-            let source;
-            let code = if evaluate {
-                source = format!("local __xml_args, __wow_evaluate_xml_wrapper = ...\n{code}");
-                source.as_str()
+            // Generated code reads its arguments through the `__args` local, so no
+            // statement starts with `(`, which Lua 5.1 can reject as ambiguous.
+            let locals = if evaluate {
+                "local __args, __wow_evaluate_xml_wrapper = ...\n"
             } else {
-                code
+                "local __args = ... "
             };
-            let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
+            let source = format!("{locals}{code}");
+            let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
             let values = Self::generated_values(state, args, evaluate)?;
             call_function_state_multi(state, Val::Function(func.gc_ref()), &values)
@@ -330,14 +337,9 @@ fn create_generated_args_table(state: &mut LuaState, args: &[GeneratedChunkArg])
         let value = match arg {
             GeneratedChunkArg::String(text) => create_string(state, text),
             GeneratedChunkArg::Number(number) => Val::Num(*number),
-            GeneratedChunkArg::FontStringCreator => {
-                table_set_rust_fn_static(
-                    state,
-                    table_ref,
-                    "__createFontString",
-                    crate::lua_api::frame::methods::button_anchor_hierarchy::create_font_string_for_xml,
-                )
-                .map_err(|error| crate::Error::Other(error.to_string()))?;
+            GeneratedChunkArg::NativeFunction { key, function } => {
+                table_set_rust_fn_static(state, table_ref, key, *function)
+                    .map_err(|error| crate::Error::Other(error.to_string()))?;
                 continue;
             }
         };

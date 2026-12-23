@@ -15,7 +15,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use super::font_strings::resolve_child_name;
-use super::shared::{bind_named_child_global, opt_string, resolve_region_frame_template};
+use super::shared::{bind_named_region_global, opt_string, resolve_region_frame_template};
+use crate::lua_api::globals::create_frame::helpers_shared::register_region;
 use crate::lua_api::globals::create_frame::validate_optional_child_template;
 
 // ── Hierarchy methods ─────────────────────────────────────────────────────────
@@ -488,12 +489,12 @@ fn register_child_with_strata(
     child_id: u64,
     widget: crate::widget::Frame,
 ) -> LuaResult<()> {
+    register_region(state, widget)?;
     let mut sim = borrow_state_mut(state)?;
     let parent_props = sim
         .widgets
         .get(parent_id)
         .map(|p| (p.frame_strata, p.frame_level));
-    sim.widgets.register(widget);
     sim.widgets.add_child(parent_id, child_id);
     sim.invalidate_strata_buckets();
     if let Some((parent_strata, parent_level)) = parent_props {
@@ -505,11 +506,11 @@ fn register_child_with_strata(
     Ok(())
 }
 
-pub(super) fn create_texture(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_texture(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, None)
 }
 
-pub(super) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, Some("VectorGraphics"))
 }
 
@@ -607,7 +608,7 @@ fn register_texture_child(
     let child_id = texture.id;
     register_child_with_strata(state, options.parent_id, child_id, texture)?;
     if let Some(name) = options.name.as_deref() {
-        bind_named_child_global(state, name, child_id)?;
+        bind_named_region_global(state, name, child_id)?;
     }
     let texture_ref = frame_ref(state, child_id)?;
     state.push(texture_ref);
@@ -627,14 +628,14 @@ fn register_child_widget(
     child_id: u64,
     widget: crate::widget::Frame,
 ) -> LuaResult<()> {
+    register_region(state, widget)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.widgets.register(widget);
     sim.widgets.add_child(parent_id, child_id);
     sim.invalidate_strata_buckets();
     Ok(())
 }
 
-pub(super) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, Some("MaskTexture"))
 }
 
@@ -712,7 +713,7 @@ pub(super) fn get_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     use crate::widget::{Frame, WidgetType};
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
@@ -724,6 +725,9 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     apply_draw_layer(&mut line, layer);
     let child_id = line.id;
     register_child_widget(state, parent_id, child_id, line)?;
+    if let Some(name) = name.as_deref() {
+        bind_named_region_global(state, name, child_id)?;
+    }
     let val = frame_ref(state, child_id)?;
     state.push(val);
     apply_region_template(state, child_id, val, inherits.as_deref(), frame_template)?;

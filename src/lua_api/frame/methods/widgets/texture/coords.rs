@@ -66,6 +66,7 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         (2..=9).filter_map(|index| opt_f32(state, index)).collect()
     };
+    reject_tex_coords_out_of_range(&coords)?;
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
         return Ok(0);
@@ -82,6 +83,19 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
         _ => {}
     }
     Ok(0)
+}
+
+/// VERIFIED on Retail 70688 and Forever 70707 for four and eight arguments.
+/// The Wrath reader reports its own error first.
+fn reject_tex_coords_out_of_range(coords: &[f32]) -> LuaResult<()> {
+    const MAX_COORDINATE: f32 = 10000.0;
+    if coords
+        .iter()
+        .any(|coordinate| coordinate.abs() > MAX_COORDINATE)
+    {
+        return Err(rilua::runtime_error("TexCoord out of range"));
+    }
+    Ok(())
 }
 
 fn read_wrath_tex_coords(state: &mut LuaState) -> LuaResult<Vec<f32>> {

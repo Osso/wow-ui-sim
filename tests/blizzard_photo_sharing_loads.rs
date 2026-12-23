@@ -373,47 +373,35 @@ fn blizzard_photo_sharing_creates_named_frames(env: &WowLuaEnv) {
              from Blizzard_PhotoSharingBrowser.xml, inherits DefaultPanelTemplate), \
              PhotoSharingBrowser (the Browser child INSIDE PhotoSharingBrowserFrame, \
              registered globally via `name=\"PhotoSharingBrowser\"`), and \
-             PhotoSharingBrowserPopup (resolves to the inner Browser child due to a \
-             name COLLISION with the outer top-level Frame; the late-registered \
-             child Browser overwrites the earlier top-level Frame in `_G` — verified \
-             separately by its parent identity)"
+              PhotoSharingBrowserPopup (the outer top-level Frame; its Browser child \
+              has the same name and does not take the global)"
         );
     }
 }
 }
 
 prefork_full_ui_case! {
-fn blizzard_photo_sharing_browser_popup_global_pins_inner_browser_collision_winner(env: &WowLuaEnv) {
+fn blizzard_photo_sharing_browser_popup_global_keeps_outer_frame(env: &WowLuaEnv) {
 
-    // The XML declares both a top-level Frame and its nested Browser child with
-    // name="PhotoSharingBrowserPopup". The child is registered last and owns the
-    // shared global, which is required by Blizzard_PhotoSharingBrowser.lua:73-74.
-    let parent_name: String = env
-        .eval("return PhotoSharingBrowserPopup:GetParent():GetName()")
-        .expect("popup Browser ownership probe succeeds");
-    assert_eq!(
-        parent_name, "PhotoSharingBrowserPopup",
-        "The nested Browser must own `_G.PhotoSharingBrowserPopup`; its parent is the \
-         same-named outer Frame rather than UIParent"
-    );
-
-    let navigation_contract: (String, String, bool) = env
+    // The XML names both a top-level Frame and its nested Browser child
+    // "PhotoSharingBrowserPopup". The outer frame is named first and keeps the
+    // global (clean-room item 63).
+    let ownership: (bool, String, bool, bool) = env
         .eval(
             r#"
-            local navigateToResult = PhotoSharingBrowserPopup:NavigateTo("https://example.invalid")
-            local navigateHomeResult = PhotoSharingBrowser:NavigateHome("PhotoSharing")
-            return type(PhotoSharingBrowserPopup.NavigateTo),
-                type(PhotoSharingBrowser.NavigateHome),
-                navigateToResult == nil and navigateHomeResult == nil
+            local outer = PhotoSharingBrowserPopup
+            return outer:GetParent() == UIParent,
+                outer.Browser:GetName(),
+                outer.NavigateTo == nil,
+                outer.Browser:NavigateTo("https://example.invalid") == nil
+                    and PhotoSharingBrowser:NavigateHome("PhotoSharing") == nil
             "#,
         )
-        .expect("Browser navigation methods should be callable");
+        .expect("popup Browser ownership probe succeeds");
     assert_eq!(
-        navigation_contract,
-        ("function".to_string(), "function".to_string(), true),
-        "Browser:NavigateTo and Browser:NavigateHome must be callable no-result methods. \
-         Blizzard_PhotoSharingBrowser.lua calls them for popup URLs and the PhotoSharing \
-         home page; the simulator performs no external browser navigation"
+        ownership,
+        (true, "PhotoSharingBrowserPopup".to_string(), true, true),
+        "outer frame owns the global; both Browser children navigate"
     );
 }
 }

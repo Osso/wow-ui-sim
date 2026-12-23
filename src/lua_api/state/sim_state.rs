@@ -13,6 +13,11 @@ pub struct SimState {
         std::collections::BTreeMap<u32, crate::c_api::c_encounter_events::EncounterEvent>,
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
+    /// FontStrings linked to each Font object. The Lua font-object store keeps the keys alive.
+    pub(crate) font_dependents: HashMap<
+        rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+        std::collections::BTreeSet<u64>,
+    >,
     pub click_binding_profile: Vec<ClickBindingInfo>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
@@ -117,6 +122,8 @@ pub struct SimState {
     ))]
     pub(crate) gamepad_cursor_control_enabled: bool,
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
+    /// Set only in a session that saves Edit Mode changes.
+    pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,
@@ -2060,13 +2067,6 @@ impl SimState {
         }
     }
 
-    /// Synchronize Edit Mode selection from the player's current spec slot.
-    pub fn sync_edit_mode_spec_slot(&mut self) {
-        let slot = sim_edit_mode::spec_slot_for(self.player.active_spec_index);
-        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active_in(&self.game_rules);
-        self.edit_mode_cache.refresh_active_layout(slot, rule_14);
-    }
-
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         #[cfg(feature = "client-wowforever")]
@@ -2092,7 +2092,6 @@ impl SimState {
             if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
                 self.talents.switch_camelot_class(spec.id);
             }
-            self.sync_edit_mode_spec_slot();
         }
         changed
     }

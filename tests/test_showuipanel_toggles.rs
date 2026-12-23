@@ -5,7 +5,11 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::loader::{discover_blizzard_addon_closure_for_screen, load_addon};
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::loader::{
+    StartupAddon, StartupAddonLoadKind, discover_blizzard_addon_closure_for_screen,
+    discover_blizzard_startup_addons_for_screen, load_addon,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
@@ -18,7 +22,8 @@ fn load_player_spells(env: &WowLuaEnv) {
     assert!(loaded, "Blizzard_PlayerSpells should load: {reason:?}");
 }
 
-/// Eager panel publishers. The loader resolves each root's declared TOC
+/// Eager panel publishers for PTR and Classic. Retail and Forever load the
+/// production startup inventory instead. The loader resolves each root's declared TOC
 /// dependencies and the real `LoadFirst`/dependency order, so the fixture does
 /// not hand-order the shared FrameXML / ChatFrame / AutoComplete chain.
 const PANEL_ADDONS: &[&str] = &[
@@ -89,6 +94,11 @@ fn setup_env() -> WowLuaEnv {
         return env;
     }
 
+    if common::panel_fixtures::load_production_panel_ui(&env) {
+        assert_production_startup_owners();
+        return env;
+    }
+
     load_panel_publishers(&env);
 
     env.apply_post_load_workarounds();
@@ -98,14 +108,39 @@ fn setup_env() -> WowLuaEnv {
     env
 }
 
+fn assert_production_startup_owners() {
+    let startup = discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
+    // The simulator starts this load-on-demand addon in full
+    // (`implicit_blizzard_startup_dependencies`).
+    assert_startup_kind(
+        &startup,
+        "Blizzard_AchievementUI",
+        StartupAddonLoadKind::Full,
+    );
+    if ACTIVE == ClientProfile::Retail {
+        assert_housing_startup_owner(&startup);
+    } else {
+        // Forever's Camelot toggle calls ToggleLegacyChallenges from this bootstrap.
+        assert_startup_kind(
+            &startup,
+            "Blizzard_LegacySystem",
+            StartupAddonLoadKind::BootstrapOnly,
+        );
+    }
+}
+
+fn assert_startup_kind(startup: &[StartupAddon], owner: &str, kind: StartupAddonLoadKind) {
+    let addon = startup
+        .iter()
+        .find(|addon| addon.name == owner)
+        .unwrap_or_else(|| panic!("normal startup includes the original {owner}"));
+    assert_eq!(addon.kind, kind, "{owner}");
+}
+
 fn load_panel_publishers(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
-    let mut roots = PANEL_ADDONS.to_vec();
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
-        roots.push("Blizzard_HousingTutorials");
-    }
     for (name, toc_path) in
-        discover_blizzard_addon_closure_for_screen(&ui, ScreenKind::Game, &roots)
+        discover_blizzard_addon_closure_for_screen(&ui, ScreenKind::Game, PANEL_ADDONS)
     {
         load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|error| panic!("[load {name}] FAILED: {error}"));
@@ -122,8 +157,6 @@ fn load_panel_publishers(env: &WowLuaEnv) {
     }
     load_lod_bootstrap(env, &ui, "Blizzard_Collections");
     load_lod_bootstrap(env, &ui, "Blizzard_Professions");
-
-    load_achievement_bootstrap(env, &ui);
 }
 
 fn load_lod_bootstrap(env: &WowLuaEnv, ui: &std::path::Path, addon_name: &str) {
@@ -152,44 +185,7 @@ fn load_lod_bootstrap(env: &WowLuaEnv, ui: &std::path::Path, addon_name: &str) {
         .unwrap_or_else(|error| panic!("failed to load {}: {error}", path.display()));
 }
 
-fn load_achievement_bootstrap(env: &WowLuaEnv, ui: &std::path::Path) {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    // Forever's Camelot toggle calls ToggleLegacyChallenges, published by the
-    // Blizzard_LegacySystem bootstrap (the 9003cf923b-retired toggle copy used
-    // to stand in for both bootstraps).
-    let owners: &[&str] = match ACTIVE {
-        ClientProfile::Retail => &["Blizzard_AchievementUI"],
-        ClientProfile::WowForever => &["Blizzard_AchievementUI", "Blizzard_LegacySystem"],
-        _ => return,
-    };
-    let startup =
-        wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(ui, ScreenKind::Game);
-    if ACTIVE == ClientProfile::Retail {
-        assert_housing_startup_owner(&startup);
-    }
-    for owner in owners {
-        load_startup_bootstrap(env, &startup, owner);
-    }
-}
-
-fn load_startup_bootstrap(
-    env: &WowLuaEnv,
-    startup: &[wow_ui_sim::loader::StartupAddon],
-    owner: &str,
-) {
-    let addon = startup
-        .iter()
-        .find(|addon| addon.name == owner)
-        .unwrap_or_else(|| panic!("normal startup includes the original {owner} bootstrap"));
-    // Full startup promotes this owner via implicit prerequisites; the partial
-    // fixture needs only its original TOC bootstrap before the lazy toggle.
-    let toc = wow_ui_sim::toc::TocFile::from_file(&addon.toc_path).unwrap();
-    assert!(toc.is_load_on_demand() && toc.has_bootstrap_files());
-    wow_ui_sim::loader::load_addon_bootstrap_from_toc(&env.loader_env(), &toc)
-        .unwrap_or_else(|error| panic!("original {owner} bootstrap loads: {error}"));
-}
-
-fn assert_housing_startup_owner(startup: &[wow_ui_sim::loader::StartupAddon]) {
+fn assert_housing_startup_owner(startup: &[StartupAddon]) {
     let tutorials = startup
         .iter()
         .position(|addon| addon.name == "Blizzard_Tutorials")
@@ -202,10 +198,7 @@ fn assert_housing_startup_owner(startup: &[wow_ui_sim::loader::StartupAddon]) {
         tutorials < housing,
         "original dependency precedes housing tutorial owner"
     );
-    assert_eq!(
-        startup[housing].kind,
-        wow_ui_sim::loader::StartupAddonLoadKind::Full
-    );
+    assert_eq!(startup[housing].kind, StartupAddonLoadKind::Full);
 }
 
 fn assert_retail_provider(env: &WowLuaEnv, function: &str, suffix: &str) {
@@ -243,6 +236,9 @@ fn fire_startup_events(env: &WowLuaEnv) {
 fn show_ui_panel_displaces_previous_occupant() {
     test_timeout! {
         let env = setup_env();
+        // The pushed panel stays open only when CENTER_OFFSET + its width is below the screen
+        // width - 80. On Forever that is 16 + 385 (FriendsFrame) + 713 (CharacterFrame) = 1114.
+        env.set_screen_size(1600.0, 1200.0);
         // UIParentPanelManager manages left/center/right slots. When two panels both
         // have pushable=0 and a left slot is occupied, the new panel replaces the old.
         // CharacterFrame (pushable=3) gets pushed to center instead of replaced.
@@ -1092,10 +1088,6 @@ fn toggle_lfd_parent_frame_opens_and_closes_group_finder_panel() {
 fn toggle_character_reputation_frame_selects_and_toggles_reputation_panel() {
     test_timeout! {
         let env = setup_env();
-        if !cfg!(feature = "client-wrath") {
-            env.exec(r#"CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }"#)
-                .expect("modern character subframe fixture");
-        }
 
         let result: String = env.eval(r#"
             if not ToggleCharacter then
@@ -1152,7 +1144,6 @@ fn character_reputation_tab_click_selects_reputation_panel() {
             // (Camelot/CharacterFrame.lua:959,219), not the Retail CharacterFrameTab2.
             let result: String = env
                 .eval(r#"
-                    CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }
                     ToggleCharacter("PaperDollFrame", true)
                     local tab = CharacterFrame and CharacterFrame.ModeTabs
                         and CharacterFrame.ModeTabs.ReputationTab
@@ -1183,7 +1174,6 @@ fn character_reputation_tab_click_selects_reputation_panel() {
         }
 
         let result: String = env.eval(r#"
-            CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }
             ToggleCharacter("PaperDollFrame", true)
             if not CharacterFrameTab2 then
                 return "missing_reputation_tab"

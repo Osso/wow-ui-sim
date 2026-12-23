@@ -4,8 +4,10 @@ use sim_widget::widget::anchor;
 pub mod clamp_geometry;
 pub(crate) mod editbox;
 mod editbox_history;
+mod font_properties;
 mod frame;
 mod frame_id_cache;
+mod wrap_mode;
 pub(crate) use frame_id_cache::FrameIdCache;
 use sim_widget::widget::frame_enums;
 mod frame_size;
@@ -17,6 +19,7 @@ pub use crate::atlas::NineSliceAtlasInfo;
 pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
+pub use font_properties::FontProperties;
 pub use frame::{
     AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
     LineAnchor, MinimapBlobLayerStyle, MinimapBlobRingStyle, TextJustify, TextOutline,
@@ -28,5 +31,6 @@ pub(crate) use registry::has_queryable_rect;
 pub use registry::{AnchorCyclePath, RenderDirtyBatch, RenderDirtySource, WidgetRegistry};
 pub use vertex_color::VertexColor;
 pub(crate) use vertex_color::decode_vertex_color_byte;
+pub use wrap_mode::WrapMode;
 
 pub use sim_widget::widget::{WidgetType, next_region_order, next_widget_id};

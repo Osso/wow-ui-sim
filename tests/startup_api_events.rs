@@ -425,7 +425,8 @@ fn forever_known_startup_names_preserve_other_profile_registration_policy() {
         feature = "client-anniversary"
     ));
     // PTR 12.1.7 APIDocumentation declares all five: System:85-90, PvpInfo:1385-1390,
-    // SocialRestrictions:120-125, VoiceChat:918-923 and :1397-1402.
+    // SocialRestrictions:120-125, VoiceChat:918-923 and :1397-1402. Retail event-name
+    // validity follows the wowless product data (12.1.7.71423).
     for event in [
         "ALERT_AGE_VERIFICATION_RESTRICTED",
         "GLOBAL_REGION_MOUSE_DOWN",
@@ -444,10 +445,8 @@ fn forever_known_startup_names_preserve_other_profile_registration_policy() {
                 "#
             ))
             .unwrap();
-        let retail_age_verification =
-            cfg!(feature = "retail-12-1-5") && event == "ALERT_AGE_VERIFICATION_RESTRICTED";
-        let ptr_documented_event = cfg!(feature = "client-ptr");
-        let expected = permissive_classic || retail_age_verification || ptr_documented_event;
+        let expected =
+            permissive_classic || cfg!(any(feature = "client-retail", feature = "client-ptr"));
         assert_eq!(accepted, expected, "{event}: registration policy");
         assert_eq!(registered, expected, "{event}: listener state");
         assert!(
@@ -455,6 +454,15 @@ fn forever_known_startup_names_preserve_other_profile_registration_policy() {
             "{event}: listener state after unregister"
         );
     }
+    let invented: bool = env
+        .eval(
+            r#"
+            local frame = CreateFrame("Frame")
+            return (pcall(frame.RegisterEvent, frame, "GLOBAL_REGION_MOUSE_DOWN_INVENTED"))
+            "#,
+        )
+        .unwrap();
+    assert_eq!(invented, permissive_classic, "invented event name");
 }
 
 #[test]

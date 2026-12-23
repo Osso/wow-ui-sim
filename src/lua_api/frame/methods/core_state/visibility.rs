@@ -250,6 +250,15 @@ fn fire_visibility_handler_recursive(
     frame_id: u64,
     handler_name: &str,
 ) -> LuaResult<()> {
+    fire_children_visibility_handlers(state, frame_id, handler_name)?;
+    fire_visibility_bindings(state, frame_id, handler_name)
+}
+
+fn fire_children_visibility_handlers(
+    state: &mut LuaState,
+    frame_id: u64,
+    handler_name: &str,
+) -> LuaResult<()> {
     let children = {
         let sim = borrow_state(state)?;
         sim.widgets
@@ -273,8 +282,30 @@ fn fire_visibility_handler_recursive(
     for child_id in children {
         fire_visibility_handler_recursive(state, child_id, handler_name)?;
     }
+    Ok(())
+}
 
-    fire_visibility_bindings(state, frame_id, handler_name)
+/// Apply the `hidden` attribute of an XML node to a frame under construction.
+///
+/// A node can show a frame that an earlier node hid. The children of the earlier node
+/// then become visible and get OnShow here. The frame gets its own OnShow after OnLoad.
+/// The client sends the OnShow of the children at this point: VERIFIED on Mists and Retail
+/// (item 75). On Forever and PTR the steps are VERIFIED and the sequence INFERRED. INFERRED for
+/// Era, Anniversary and Wrath.
+pub(crate) fn apply_xml_node_hidden(
+    state: &mut LuaState,
+    state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    node: &crate::xml::FrameXml,
+    inherits: &str,
+) -> LuaResult<()> {
+    let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
+    crate::lua_api::globals::template::direct::apply_xml_hidden(state_rc, frame_id, node, inherits);
+    let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
+    if !was_visible && is_visible {
+        fire_children_visibility_handlers(state, frame_id, "OnShow")?;
+    }
+    Ok(())
 }
 
 /// Deliver an effective-visibility transition caused by SetParent without changing shown state.

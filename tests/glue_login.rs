@@ -1739,6 +1739,8 @@ fn glue_character_timerunning_season_uses_requested_record_without_active_fallba
         let mut sim = env.state().borrow_mut();
         sim.glue_login.characters = slots;
         sim.timerunning_season_id = Some(99);
+        // Forever keeps the active season apart from the season of the player.
+        sim.active_timerunning_season_id = 99;
     }
     env.exec(r#"
         SelectCharacter(1)

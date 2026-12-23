@@ -94,5 +94,6 @@ mod modern {
 #[cfg(feature = "client-wowforever")]
 contract!(
     friend_tag_game_type_capability_is_explicitly_unavailable,
-    "assert(C_BattleNet.IsFriendTagSupportedForCurrentGameType(0) == false)"
+    // docs/specs/forever-startup-inputs.md: IDs 0-9 are supported except Delves (4).
+    "assert(C_BattleNet.IsFriendTagSupportedForCurrentGameType(4) == false); assert(C_BattleNet.IsFriendTagSupportedForCurrentGameType(0) == true)"
 );

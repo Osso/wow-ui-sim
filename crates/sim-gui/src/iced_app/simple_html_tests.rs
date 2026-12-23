@@ -59,18 +59,16 @@ fn load_consumer(app: &App, retail: bool) {
         "fixture XML: {:?}",
         loaded.warnings
     );
-    let name = {
-        let state = env.state().borrow();
-        state.widgets.iter_ids().find_map(|id| {
-            let frame = state.widgets.get(id).unwrap();
-            (frame.widget_type == wow_ui_sim::widget::WidgetType::SimpleHTML)
-                .then(|| frame.name.clone())
-                .flatten()
-        })
-    }
-    .expect("original SimpleHTML child must be instantiated");
-    env.exec(&format!("H1HTML = _G[{name:?}]; assert(H1HTML ~= nil)"))
-        .unwrap();
+    // The Retail region has a parentKey only, so it gets no global name.
+    let child = if retail {
+        "H1FixtureRoot.HtmlText"
+    } else {
+        "ItemTextPageText"
+    };
+    env.exec(&format!(
+        "H1HTML = assert({child}, 'original SimpleHTML child must be instantiated')"
+    ))
+    .unwrap();
     env.exec(
         r#"
         H1FixtureRoot:SetAllPoints(UIParent)
@@ -105,18 +103,20 @@ fn load_consumer(app: &App, retail: bool) {
     }
 }
 
+fn simple_html_id(widgets: &wow_ui_sim::widget::WidgetRegistry) -> u64 {
+    widgets
+        .iter_ids()
+        .find(|id| {
+            widgets.get(*id).unwrap().widget_type == wow_ui_sim::widget::WidgetType::SimpleHTML
+        })
+        .expect("original SimpleHTML widget")
+}
+
 fn rendered_html(app: &App) -> QuadBatch {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
-    let id = state
-        .widgets
-        .iter_ids()
-        .find(|id| {
-            state.widgets.get(*id).unwrap().widget_type
-                == wow_ui_sim::widget::WidgetType::SimpleHTML
-        })
-        .unwrap();
+    let id = simple_html_id(&state.widgets);
     let widget = state.widgets.get(id).unwrap();
     let rect = widget.layout_rect.unwrap();
     let mut batch = QuadBatch::new();
@@ -252,15 +252,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         quads.iter().any(|p| p.y > quads[0].y + 24.0),
         "link must wrap"
     );
-    let html_name: String = app.env.borrow().eval("return H1HTML:GetName()").unwrap();
-    let html_id = app
-        .env
-        .borrow()
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name(&html_name)
-        .unwrap();
+    let html_id = simple_html_id(&app.env.borrow().state().borrow().widgets);
     assert_eq!(
         app.hit_test_mouse_button(quads[0], "LeftButton", true),
         Some(html_id),

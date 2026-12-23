@@ -92,7 +92,7 @@ elseif FOREVER_CASE == "toy_drag" then
 elseif FOREVER_CASE == "pet_drag" then
     open(2)
     local first
-    for _, name in ipairs({"Mechanical Squirrel", "Phoenix Hatchling"}) do
+    for _, name in ipairs({"Mechanical Squirrel", "Sprite Darter Hatchling"}) do
         local button = findPet(name)
         local guid = button.petID
         assert(guid ~= first)

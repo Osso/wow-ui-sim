@@ -5,6 +5,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::widget::WrapMode;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -29,7 +30,8 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         return push_atlas_application_result(state, false);
     };
     let use_atlas_size = opt_bool(state, 3).unwrap_or(false);
-    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, secret)?;
+    let wrap_modes = [6, 7].map(|index| wrap_mode_arg(state, index));
+    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, wrap_modes, secret)?;
     if input == Val::Nil {
         return Ok(0);
     }
@@ -41,6 +43,7 @@ fn apply_atlas_name(
     id: u64,
     atlas_name: String,
     use_atlas_size: bool,
+    wrap_modes: [Option<WrapMode>; 2],
     secret: bool,
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
@@ -53,17 +56,26 @@ fn apply_atlas_name(
         return Ok(false);
     }
     let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
-        if let Some(frame) = widgets.get_mut_visual(id) {
-            frame.atlas = Some(atlas_name);
-            frame.texture = None;
-            frame.texture_source_dimensions = None;
-            frame.tex_coords = None;
-            frame.atlas_tex_coords = None;
-        }
+        store_unknown_atlas(widgets, id, atlas_name);
         return Ok(false);
     };
+    if let Some(frame) = widgets.get_mut(id) {
+        for (current, given) in frame.wrap_modes.iter_mut().zip(wrap_modes) {
+            *current = given.unwrap_or(*current);
+        }
+    }
     apply_atlas(widgets, id, &atlas_name, &lookup, use_atlas_size);
     Ok(true)
+}
+
+fn store_unknown_atlas(widgets: &mut crate::widget::WidgetRegistry, id: u64, atlas_name: String) {
+    if let Some(frame) = widgets.get_mut_visual(id) {
+        frame.atlas = Some(atlas_name);
+        frame.texture = None;
+        frame.texture_source_dimensions = None;
+        frame.tex_coords = None;
+        frame.atlas_tex_coords = None;
+    }
 }
 
 fn push_atlas_application_result(state: &mut LuaState, applied: bool) -> LuaResult<u32> {
@@ -175,8 +187,7 @@ pub(crate) fn apply_atlas_to_frame(
     frame.texture_source_dimensions = None;
     frame.tex_coords = Some(tex_coords);
     frame.atlas_tex_coords = Some(tex_coords);
-    frame.horiz_tile = info.tiles_horizontally;
-    frame.vert_tile = info.tiles_vertically;
+    replace_tile_and_slice_state(frame, info);
     if use_atlas_size {
         let width = lookup.width() as f32;
         let height = lookup.height() as f32;
@@ -185,6 +196,21 @@ pub(crate) fn apply_atlas_to_frame(
             widgets.mark_rect_dirty(id);
         }
     }
+}
+
+fn replace_tile_and_slice_state(frame: &mut crate::widget::Frame, info: &crate::atlas::AtlasInfo) {
+    frame.horiz_tile = info.tiles_horizontally;
+    frame.vert_tile = info.tiles_vertically;
+    if info.tiles_horizontally {
+        frame.wrap_modes[0] = WrapMode::Repeat;
+    }
+    if info.tiles_vertically {
+        frame.wrap_modes[1] = WrapMode::Repeat;
+    }
+    // A successful SetAtlas replaces the slice state. Slice metadata of the new
+    // atlas is read from the atlas itself.
+    frame.texture_slice_margins = (0.0, 0.0, 0.0, 0.0);
+    frame.texture_slice_mode = 0;
 }
 
 /// Copy atlas texture/UV data from a child texture onto the parent Button's
@@ -350,57 +376,95 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let (success, texture_source_dimensions, prevents_secret_values) = {
-        let sim = borrow_state(state)?;
-        let success = texture_source_resolves(path.as_deref(), file_data_id, &sim);
-        let dimensions = load_texture_dimensions_for_slice_assignment(&sim, id, path.as_deref());
-        let prevents_secret_values = secret
-            && sim
-                .widgets
-                .get(id)
-                .is_some_and(|frame| frame.prevent_secret_values);
-        (success, dimensions, prevents_secret_values)
+    let success = check_texture_assignment(state, id, path.as_deref(), file_data_id, secret)?;
+    let wrap_modes = [3, 4].map(|index| wrap_mode_arg(state, index).unwrap_or_default());
+    let assignment = TextureAssignment {
+        path,
+        file_data_id,
+        secret,
+        wrap_modes,
     };
-    if prevents_secret_values {
+    store_texture(&mut *borrow_state_mut(state)?, id, assignment);
+    state.push(Val::Bool(success));
+    Ok(1)
+}
+
+struct TextureAssignment {
+    path: Option<String>,
+    file_data_id: Option<i64>,
+    secret: bool,
+    wrap_modes: [WrapMode; 2],
+}
+
+/// Whether the source resolves. A secret source fails on an object that refuses secrets.
+fn check_texture_assignment(
+    state: &LuaState,
+    id: u64,
+    path: Option<&str>,
+    file_data_id: Option<i64>,
+    secret: bool,
+) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let refuses_secrets = sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.prevent_secret_values);
+    if secret && refuses_secrets {
         return Err(runtime_error(
             "Attempt to set secret values on an object that prevents secret values",
         ));
     }
-    let horiz_tile = opt_bool(state, 3);
-    let vert_tile = opt_bool(state, 4);
-    let mut sim = borrow_state_mut(state)?;
-    let mut order_changed = false;
-    let mut changed = false;
-    if let Some(frame) = sim.widgets.get_mut(id) {
-        let had_render_source = texture_has_render_source(frame);
-        let has_render_source = path.is_some() || file_data_id.is_some();
-        changed = texture_assignment_changed(frame, &path, file_data_id, horiz_tile, vert_tile)
-            || frame.secret_texture != secret
-            || frame.texture_source_dimensions != texture_source_dimensions;
-        frame.texture = path;
-        frame.texture_source_dimensions = texture_source_dimensions;
-        frame.texture_file_data_id = file_data_id;
-        frame.secret_texture = secret;
-        frame.color_texture = None;
-        clear_atlas_owned_tex_coords(frame);
-        frame.atlas = None;
-        frame.atlas_tex_coords = None;
-        apply_texture_tiling_flags(frame, horiz_tile, vert_tile);
-        order_changed = changed && !had_render_source && has_render_source;
-        if order_changed {
-            frame.region_order = crate::widget::next_region_order();
-        }
-    }
+    Ok(texture_source_resolves(path, file_data_id, &sim))
+}
+
+fn store_texture(
+    sim: &mut crate::lua_api::state::SimState,
+    id: u64,
+    assignment: TextureAssignment,
+) {
+    let dimensions =
+        load_texture_dimensions_for_slice_assignment(sim, id, assignment.path.as_deref());
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return;
+    };
+    let had_render_source = texture_has_render_source(frame);
+    let has_render_source = assignment.path.is_some() || assignment.file_data_id.is_some();
     // Re-applying the current texture leaves the region as drawn.
-    if changed {
-        sim.widgets.mark_visual_dirty(id);
+    if !assign_texture(frame, assignment, dimensions) {
+        return;
     }
+    let order_changed = !had_render_source && has_render_source;
+    if order_changed {
+        frame.region_order = crate::widget::next_region_order();
+    }
+    sim.widgets.mark_visual_dirty(id);
     if order_changed {
         sim.invalidate_strata_buckets();
     }
-    drop(sim);
-    state.push(Val::Bool(success));
-    Ok(1)
+}
+
+/// Write the texture source and return whether the drawn state changed.
+fn assign_texture(
+    frame: &mut crate::widget::Frame,
+    mut assignment: TextureAssignment,
+    dimensions: Option<(u32, u32)>,
+) -> bool {
+    // Clearing the texture keeps its wrap modes.
+    if assignment.path.is_none() && assignment.file_data_id.is_none() {
+        assignment.wrap_modes = frame.wrap_modes;
+    }
+    let changed = texture_assignment_changed(frame, &assignment)
+        || frame.texture_source_dimensions != dimensions;
+    frame.texture = assignment.path;
+    frame.texture_source_dimensions = dimensions;
+    frame.texture_file_data_id = assignment.file_data_id;
+    frame.secret_texture = assignment.secret;
+    frame.wrap_modes = assignment.wrap_modes;
+    frame.color_texture = None;
+    clear_atlas_owned_tex_coords(frame);
+    frame.atlas = None;
+    frame.atlas_tex_coords = None;
+    changed
 }
 
 pub(super) fn load_texture_source_dimensions(
@@ -471,30 +535,26 @@ fn texture_has_render_source(frame: &crate::widget::Frame) -> bool {
 
 fn texture_assignment_changed(
     frame: &crate::widget::Frame,
-    path: &Option<String>,
-    file_data_id: Option<i64>,
-    horiz_tile: Option<bool>,
-    vert_tile: Option<bool>,
+    assignment: &TextureAssignment,
 ) -> bool {
-    frame.texture.as_ref() != path.as_ref()
-        || frame.texture_file_data_id != file_data_id
+    frame.texture != assignment.path
+        || frame.texture_file_data_id != assignment.file_data_id
+        || frame.secret_texture != assignment.secret
+        || frame.wrap_modes != assignment.wrap_modes
         || frame.color_texture.is_some()
         || frame.atlas.is_some()
         || frame.atlas_tex_coords.is_some()
-        || horiz_tile.is_some_and(|enabled| frame.horiz_tile != enabled)
-        || vert_tile.is_some_and(|enabled| frame.vert_tile != enabled)
 }
 
-fn apply_texture_tiling_flags(
-    frame: &mut crate::widget::Frame,
-    horiz_tile: Option<bool>,
-    vert_tile: Option<bool>,
-) {
-    if let Some(enabled) = horiz_tile {
-        frame.horiz_tile = enabled;
-    }
-    if let Some(enabled) = vert_tile {
-        frame.vert_tile = enabled;
+/// `true` selects REPEAT and `false` CLAMP. INFERRED: an unknown name selects CLAMP.
+fn wrap_mode_arg(state: &LuaState, index: i32) -> Option<WrapMode> {
+    match stack_val(state, index) {
+        Val::Nil => None,
+        Val::Bool(true) => Some(WrapMode::Repeat),
+        value => {
+            let mode = val_to_string(state, value).and_then(|name| WrapMode::from_wow_str(&name));
+            Some(mode.unwrap_or_default())
+        }
     }
 }
 

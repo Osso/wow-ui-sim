@@ -14,6 +14,7 @@ use crate::lua_api::methods::{
     get_or_create_frame_fields, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -99,6 +100,15 @@ pub(crate) fn get_hyperlink_format(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if !is_simple_html_frame(state, id) {
+        let enabled = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(frame) = sim.widgets.get_mut_visual(id) {
+            frame.indented_word_wrap = enabled;
+            frame.own_font_property(FontProperties::INDENTED_WORD_WRAP);
+        }
+        return Ok(0);
+    }
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let enabled = matches!(stack_val(state, 3), Val::Bool(true));
     let fields = get_or_create_frame_fields(state, id);
@@ -109,6 +119,14 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn get_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if !is_simple_html_frame(state, id) {
+        let enabled = borrow_state(state)?
+            .widgets
+            .get(id)
+            .is_some_and(|frame| frame.indented_word_wrap);
+        state.push(Val::Bool(enabled));
+        return Ok(1);
+    }
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let fields = get_or_create_frame_fields(state, id);
     let key = format!("__indented_word_wrap_{text_type}");
@@ -147,10 +165,10 @@ pub(crate) fn set_text_color(state: &mut LuaState) -> LuaResult<u32> {
         };
     let new_color = crate::widget::Color::new(r, g, b, a);
     let mut sim = borrow_state_mut(state)?;
-    let changed = sim
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.text_color != new_color);
+    let changed = sim.widgets.get_mut(id).is_some_and(|frame| {
+        frame.own_font_property(FontProperties::TEXT_COLOR);
+        frame.text_color != new_color
+    });
     if changed && let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.text_color = new_color;
     }
@@ -221,6 +239,7 @@ pub(crate) fn set_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.shadow_color = new_color;
+        frame.own_font_property(FontProperties::SHADOW);
     }
     Ok(0)
 }
@@ -255,6 +274,7 @@ pub(crate) fn set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.shadow_offset = (x, y);
+        frame.own_font_property(FontProperties::SHADOW);
     }
     Ok(0)
 }
@@ -354,8 +374,14 @@ fn apply_justification(
     justify: crate::widget::TextJustify,
 ) {
     match axis {
-        JustifyAxis::Horizontal => frame.justify_h = justify,
-        JustifyAxis::Vertical => frame.justify_v = justify,
+        JustifyAxis::Horizontal => {
+            frame.justify_h = justify;
+            frame.own_font_property(FontProperties::JUSTIFY_H);
+        }
+        JustifyAxis::Vertical => {
+            frame.justify_v = justify;
+            frame.own_font_property(FontProperties::JUSTIFY_V);
+        }
     }
 }
 

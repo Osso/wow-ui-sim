@@ -155,7 +155,7 @@ fn finalize_runtime_template_child(
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
     let child_ref = super::frame_lookup_name(state, child_id);
-    apply_runtime_child_direct_properties(state_rc, child_id, frame, child_subst);
+    apply_runtime_child_direct_properties(state, state_rc, child_id, frame, child_subst)?;
     ensure_runtime_button_texture_slots(state, child_id, frame)?;
     create_template_child_frames(
         state,
@@ -566,70 +566,84 @@ fn publish_runtime_button_texture_aliases(
     Ok(())
 }
 
-pub(super) fn apply_runtime_template_direct_properties(
+/// Apply the layout properties of one template node, without its inherited nodes.
+pub(super) fn apply_template_node_layout(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    node: &crate::xml::FrameXml,
+    frame_name: &str,
+    positions_frame: bool,
+) -> LuaResult<()> {
+    let apply_anchors = positions_frame && !state_rc.borrow().defer_xml_frame_anchors;
+    apply_layout_properties(
+        state,
+        state_rc,
+        frame_id,
+        node,
+        "",
+        frame_name,
+        apply_anchors,
+    )
+}
+
+/// Apply the other template properties. Some of them combine values of several nodes.
+pub(super) fn apply_template_widget_properties(
     state: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     inherits: &str,
-    frame_name: &str,
 ) {
-    let frame = crate::xml::FrameXml::default();
-    let apply_anchors = !state.borrow().defer_xml_frame_anchors;
-    apply_runtime_xml_properties(state, frame_id, &frame, inherits, frame_name, apply_anchors);
+    apply_widget_properties(state, frame_id, &crate::xml::FrameXml::default(), inherits);
 }
 
 fn apply_runtime_child_direct_properties(
-    state: &Rc<RefCell<crate::lua_api::SimState>>,
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     frame_name: &str,
-) {
+) -> LuaResult<()> {
     let inherits = frame.inherits.as_deref().unwrap_or("");
-    apply_runtime_xml_properties(state, frame_id, frame, inherits, frame_name, true);
+    apply_layout_properties(state, state_rc, frame_id, frame, inherits, frame_name, true)?;
+    apply_widget_properties(state_rc, frame_id, frame, inherits);
+    Ok(())
 }
 
-fn apply_runtime_xml_properties(
-    state: &Rc<RefCell<crate::lua_api::SimState>>,
+fn apply_layout_properties(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     inherits: &str,
     frame_name: &str,
     apply_anchors: bool,
-) {
-    apply_runtime_child_direct_properties_with_inherits(
-        state,
-        frame_id,
-        frame,
-        inherits,
-        frame_name,
-        apply_anchors,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_enable_mouse_motion(
-        state, frame_id, frame, inherits,
-    );
+) -> LuaResult<()> {
+    use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
+    use crate::lua_api::globals::template::direct;
+    direct::apply_xml_size(state_rc, frame_id, frame, inherits);
+    direct::apply_xml_set_all_points(state_rc, frame_id, frame, inherits);
+    if apply_anchors {
+        direct::apply_xml_anchors(state_rc, frame_id, frame, inherits, frame_name);
+    }
+    apply_xml_node_hidden(state, state_rc, frame_id, frame, inherits)?;
+    direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);
+    direct::apply_xml_scale(state_rc, frame_id, frame, inherits);
+    Ok(())
 }
 
-fn apply_runtime_child_direct_properties_with_inherits(
+fn apply_widget_properties(
     state: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    frame_name: &str,
-    apply_anchors: bool,
 ) {
     use crate::lua_api::globals::template::direct;
-    direct::apply_xml_size(state, frame_id, frame, inherits);
-    direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
-    if apply_anchors {
-        direct::apply_xml_anchors(state, frame_id, frame, inherits, frame_name);
-    }
-    direct::apply_xml_hidden(state, frame_id, frame, inherits);
-    direct::apply_xml_alpha(state, frame_id, frame, inherits);
-    direct::apply_xml_scale(state, frame_id, frame, inherits);
     direct::apply_xml_editbox_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
     apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);
+    direct::apply_xml_enable_mouse_motion(state, frame_id, frame, inherits);
 }
 
 fn apply_runtime_child_input_and_layers(

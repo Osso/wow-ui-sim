@@ -97,6 +97,24 @@ local name, _, _, _, numW, remW = GetGuildBankTabInfo(1)
 assert(numW == 50 and remW == 50, "money withdrawal must not consume stack withdrawals")
 "#;
 
+/// Camelot/ReputationFrame.lua:641-656 gives the bar a fill share and a text, not a range.
+const FOREVER_REPUTATION_BAR_VALUES: &str = r#"
+local panel = assert(ReputationFrame)
+local character = assert(CharacterFrame)
+character.activeSubframe = "ReputationFrame"
+ShowUIPanel(character)
+panel:Show()
+panel:Update()
+for _, case in ipairs({{901, 0.25, "1,500 / 6,000"}, {902, 0.4, "1,200 / 3,000"}}) do
+    local id, fill, text = unpack(case)
+    local row = assert(panel.ScrollBox:FindFrameByPredicate(
+        function(_, entry) return entry.factionID == id end), "row " .. id)
+    local bar = row.Content.ReputationBar
+    assert(math.abs(bar.fillPercent - fill) < 0.0001, id .. " fill " .. tostring(bar.fillPercent))
+    assert(bar.barProgressText:find(text, 1, true), id .. " text " .. tostring(bar.barProgressText))
+end
+"#;
+
 const REPUTATION_BAR_VALUES: &str = r#"
 local panel = assert(ReputationFrame)
 local character = assert(CharacterFrame)
@@ -191,7 +209,12 @@ fn guild_bank_stacks_label_separate_from_money_allowance(env: &WowLuaEnv) {
 #[test]
 fn reputation_bars_receive_original_values() {
     let env = load_reputation_panel();
-    env.exec(REPUTATION_BAR_VALUES).unwrap();
+    env.exec(if cfg!(feature = "client-wowforever") {
+        FOREVER_REPUTATION_BAR_VALUES
+    } else {
+        REPUTATION_BAR_VALUES
+    })
+    .unwrap();
 }
 
 prefork_full_ui_case! {

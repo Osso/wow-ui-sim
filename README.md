@@ -66,7 +66,8 @@ one Lua file, a `tests/` folder, and a workflow that calls this action.
 
 ### WoW install location
 
-CASC profiles need a local WoW installation. `wow-sim` and `wow-cli` resolve the install
+CASC profiles need a local WoW installation. Without one, `wow-sim` still uses textures that an
+earlier run extracted to its cache; they can be from another game version. `wow-sim` and `wow-cli` resolve the install
 root for the compiled client profile in this order:
 
 1. CLI override (library callers only; `wow-sim` passes none)
@@ -135,6 +136,14 @@ the next valid source. A missing file means no stored entries; malformed content
 reported and ignored, and startup continues. `WOW_SIM_CASC=0` neither reads nor writes the
 file.
 
+### Edit Mode layouts
+
+Edit Mode changes are kept between GUI sessions in `SavedVariables/EditMode/<profile>/<account>/`
+below the session directory (default on Linux: `~/.local/share/wow-sim`). These files win over the
+Edit Mode files of a WoW installation, which are never changed. To import the WoW layouts again,
+close the simulator and delete that directory. `--no-saved-vars`
+neither reads nor writes these files. See the [contract](docs/specs/edit-mode-save.md).
+
 ### Environment variables
 
 These are the variables a player normally sets:
@@ -151,7 +160,7 @@ These are the variables a player normally sets:
 | `WOW_SIM_ADDONS_PATH` | Extra third-party addon root during default discovery. |
 | `WOW_SIM_ADDONS_PATH_EXCLUSIVE` | `1` or `true` makes `WOW_SIM_ADDONS_PATH` the only addon root. |
 
-`WOW_SIM_CASC=0` disables CASC asset loading, for example when game assets are unavailable.
+`WOW_SIM_CASC=0` disables CASC asset loading, including textures that an earlier run extracted.
 
 <details>
 <summary>Development and debugging variables</summary>
@@ -159,7 +168,7 @@ These are the variables a player normally sets:
 | Variable | Effect |
 | --- | --- |
 | `WOW_SIM_NO_ADDONS` | `1` or `true` skips third-party addon loading. |
-| `WOW_SIM_NO_SAVED_VARS` | `1` or `true` skips loading WTF SavedVariables. |
+| `WOW_SIM_NO_SAVED_VARS` | `1` skips the Lua SavedVariables. The Edit Mode layout files and the character identity are still imported from WTF. |
 | `WOW_SIM_SAVE_FAILED_ADDONS` | `1` or `true` saves the SavedVariables of addons that raised Lua errors or named missing files while loading, as the client does. Failed SavedVariables input stays protected. |
 | `WOW_SIM_DEBUG_ELEMENTS` | `1` draws element borders and anchor points; see [debug tools](docs/debug-tools.md). |
 | `WOW_SIM_DEBUG_BORDERS` | `1` draws element borders only. |

@@ -138,6 +138,8 @@ pub(crate) fn setup_env() -> WowLuaEnv {
             eprintln!("[load {name}] FAILED: {e}");
         }
     }
+    // SETTINGS_LOADED calls NPE_LoadUI, published by this LoD bootstrap at startup.
+    common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_NewPlayerExperience");
 
     env.apply_post_load_workarounds();
     fire_startup_events(&env);
@@ -567,18 +569,15 @@ fn test_chat_background_uses_default_black_tint_and_alpha(env: &WowLuaEnv) {
             r.abs() < 0.01 && g.abs() < 0.01 && b.abs() < 0.01,
             "ChatFrame1Background should be tinted black after startup, got ({r}, {g}, {b}, {a})"
         );
-        assert!(
-            (a - 1.0).abs() < 0.01,
-            "ChatFrame1Background vertex alpha should stay 1.0, got {a}"
-        );
+        // Both getters decode the shared scalar alpha byte of SetAlpha(0.25), which is 64
+        // (docs/specs/texture-scalar-alpha.md).
+        let expected = crate::vertex_color_animation::vertex_color_expected::decoded(64);
+        assert_eq!(a, expected, "ChatFrame1Background vertex alpha after startup");
 
         let alpha: f64 = env
             .eval("return ChatFrame1Background:GetAlpha()")
             .expect("ChatFrame1Background:GetAlpha failed");
-        assert!(
-            (alpha - 0.25).abs() < 0.01,
-            "ChatFrame1Background alpha should be 0.25 after startup, got {alpha}"
-        );
+        assert_eq!(alpha, expected, "ChatFrame1Background alpha after startup");
 }
 }
 

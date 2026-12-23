@@ -1,3 +1,23 @@
+## [2026-12-23] implementation | Named objects on all clients
+
+The first non-nil global keeps a frame name on every client. Removed bootstrap tables and the Mists CharacterFrame preload that took names of vendor XML ([rule](investigations/duplicate-named-region-binding.md)).
+
+## [2026-12-22] implementation | Named regions and special textures
+
+Updated [Duplicate Named Region Binding](investigations/duplicate-named-region-binding.md): the first non-nil global keeps a region name, and XML special textures no longer call public setters.
+
+## [2026-12-22] implementation | Edit Mode session copies
+
+Linked the [Edit Mode crate](design/api-domain-crates.md#edit-mode) to the contract for changes kept between sessions.
+
+## [2026-12-22] implementation | Cached textures without an install
+
+Documented the [read-only extract-cache lookup](systems/casc-asset-cache.md#without-an-install).
+
+## [2026-12-22] investigation | Edit Mode unset layout
+
+Updated [EditMode Layout](investigations/editmode-layout.md): file slots are 0-based, an unset layout reads 1, and the October reading of file value 2 is superseded.
+
 ## [2026-12-22] implementation | Addon source domain
 
 Documented the [addon file, chunk and module identity crate](design/api-domain-crates.md#addon-source) and updated the module import page and specification.

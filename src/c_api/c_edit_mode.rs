@@ -6,11 +6,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// VERIFIED (Q8): a native `GetEditModeDefaultLayout` exists on Forever
-/// and PTR only and returns one number: 2 when the global flag byte == 1,
-/// otherwise the manager's +0x72 byte. GetLayouts' Q3 fallback reads +0x72
-/// only (no flag override); both native writers are UNKNOWN. Forever static
-/// initialization sets +0x72 to 0 (C Q3 addendum); PTR initial byte is
-/// UNKNOWN and shares the modeled 0 until evidence distinguishes it.
+/// and PTR only and returns one 0-based number: 2 when the global byte == 1
+/// (INFERRED: the gamepad interface style, see item 55), otherwise the
+/// manager's +0x72 byte (1 with the experience preset). GetLayouts falls back
+/// to the same default. PTR's initial byte is UNKNOWN and shares the modeled 0.
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // VERIFIED (Q8): Forever and PTR only; absent on Retail and Mists.
@@ -26,7 +25,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn default_layout(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.edit_mode_cache.default_layout_number();
+    let value = {
+        let sim = borrow_state(state)?;
+        let gamepad = sim.input_interface_style == sim_input::InputInterfaceStyle::Gamepad;
+        sim.edit_mode_cache.default_layout_number(gamepad)
+    };
     state.push(Val::Num(value));
     Ok(1)
 }

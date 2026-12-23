@@ -500,11 +500,13 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env");
         // Retail 12.1.5 PingManagerSecureDocumentation.lua lists no
         // ClearPendingPingOffScreenCallback; its checks belong to the 12.0.7 epoch.
-        let retail_12_1_5 = crate::client_profile::ACTIVE
-            == crate::client_profile::ClientProfile::Retail
-            && cfg!(feature = "retail-12-1-5");
-        env.exec(&format!("PendingClearPublished = {}", !retail_12_1_5))
-            .expect("record pending-clear publication");
+        // The Forever 70707 document does not list it either.
+        let pending_clear_published =
+            !super::is_retail_12_1_5() && !cfg!(feature = "client-wowforever");
+        env.exec(&format!(
+            "PendingClearPublished = {pending_clear_published}"
+        ))
+        .expect("record pending-clear publication");
         let result: String = env
             .eval(
                 r#"

@@ -46,7 +46,7 @@ fn drain_test_ui_errors(env: &WowLuaEnv) -> Vec<String> {
 fn setup_full_ui() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
-    load_all_blizzard_addons(&env);
+    load_click_surface_addons(&env);
     preload_click_panels(&env);
     install_test_error_handler(&env);
     install_test_ui_error_capture(&env);
@@ -152,6 +152,19 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_UnitFrame",
     "Blizzard_ObjectiveTracker",
 ];
+
+fn load_click_surface_addons(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        // The focused list omits Forever dependencies of the world map and Edit Mode.
+        common::load_game_startup_inventory(env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        // Blizzard_Game/Mainline/Game.lua:15 refuses the guild panel without a connection.
+        common::supply_connected_battle_net(env);
+    } else {
+        load_all_blizzard_addons(env);
+    }
+}
 
 fn load_all_blizzard_addons(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();

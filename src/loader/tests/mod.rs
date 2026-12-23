@@ -13,7 +13,9 @@ mod runtime_template_anchors;
 mod runtime_template_misc;
 mod runtime_template_parenting;
 mod runtime_template_xml;
+mod runtime_templates;
 mod screen_selection;
+mod special_texture_natives;
 mod toc_discovery;
 mod xml_basics;
 mod xml_template_onload_order;
@@ -49,6 +51,19 @@ impl TestCtx {
     pub(super) fn assert_lua_str(&self, expr: &str, expected: &str) {
         let result: String = self.env.eval(expr).unwrap();
         assert_eq!(result, expected);
+    }
+
+    /// Assert that the registry holds an anonymous frame and `_G` has no `__frame_<id>` alias.
+    pub(super) fn assert_registry_only_frame(&self, expr: &str) {
+        let frame: Val = self.env.eval(&format!("return {expr}")).unwrap();
+        let id = crate::lua_api::methods::extract_frame_id(self.env.rilua_mut().state_mut(), frame)
+            .expect("frame id");
+        self.assert_lua_true(
+            &format!(
+                "debug.getregistry().__frame_refs[{id}] == {expr} and _G[\"__frame_{id}\"] == nil"
+            ),
+            "anonymous frame should use registry frame refs without a global alias",
+        );
     }
 
     /// Assert that a script handler is set on a frame.
