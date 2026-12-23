@@ -56,6 +56,60 @@ fn mists_r21_reputation_original_frame_tracks_header_visibility() {
     });
 }
 
+/// The header button only collapses the header; the rows follow the event.
+#[test]
+fn a_click_after_a_header_click_selects_the_faction_of_the_row() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        supply_rows(env);
+        env.exec(
+            r#"
+            ToggleCharacter('ReputationFrame')
+            assert(ReputationFrame:IsVisible())
+            local function select_row(row, name)
+                assert(_G['ReputationBar' .. row .. 'FactionName']:GetText() == name, name)
+                _G['ReputationBar' .. row]:Click()
+                assert(GetFactionInfo(GetSelectedFaction()) == name, GetSelectedFaction())
+                assert(ReputationDetailFactionName:GetText() == name)
+            end
+            ReputationBar1ExpandOrCollapseButton:Click()
+            assert(GetNumFactions() == 3 and not ReputationBar4:IsShown())
+            select_row(3, 'Stormwind')
+            ReputationBar1ExpandOrCollapseButton:Click()
+            assert(GetNumFactions() == 5 and ReputationBar5:IsShown())
+            select_row(3, 'Shado-Pan')
+            "#,
+        )
+        .unwrap();
+    });
+}
+
+#[test]
+fn only_a_changed_header_state_fires_update_faction() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_rows(&env);
+    env.exec(
+        r#"
+        local events = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UPDATE_FACTION')
+        listener:SetScript('OnEvent', function() events = events + 1 end)
+        local function check(change, index, expected)
+            events = 0
+            _G[change](index)
+            assert(events == expected, change .. ' ' .. tostring(index) .. ': ' .. events)
+        end
+        check('ExpandFactionHeader', 1, 0)
+        check('CollapseFactionHeader', 1, 1)
+        check('CollapseFactionHeader', 1, 0)
+        check('CollapseAllFactionHeaders', nil, 1)
+        check('CollapseFactionHeader', 0, 0)
+        check('ExpandFactionHeader', 0, 1)
+        check('ExpandAllFactionHeaders', nil, 0)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn mists_r21_reputation_headers_follow_native_sort_keys() {
     let env = WowLuaEnv::new().unwrap();

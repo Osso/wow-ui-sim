@@ -514,36 +514,37 @@ fn expand_faction_header(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_faction_header_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let list = rebuild_faction_list(state);
-    if let Some(row) = row_at(&list.rows, index).filter(|&row| is_header(state, row)) {
-        table_set_static(state, row, "isCollapsed", Val::Bool(collapsed));
-    } else {
-        set_all_headers_collapsed(state, &list.rows, collapsed);
-    }
-    rebuild_faction_list(state);
-    Ok(0)
+    let rows = rebuild_faction_list(state).rows;
+    let header = row_at(&rows, index).filter(|&row| is_header(state, row));
+    collapse_headers(state, &header.map_or(rows, |row| vec![row]), collapsed)
 }
 
 fn collapse_all_faction_headers(state: &mut LuaState) -> LuaResult<u32> {
-    let list = rebuild_faction_list(state);
-    set_all_headers_collapsed(state, &list.rows, true);
-    rebuild_faction_list(state);
-    Ok(0)
+    let rows = rebuild_faction_list(state).rows;
+    collapse_headers(state, &rows, true)
 }
 
 fn expand_all_faction_headers(state: &mut LuaState) -> LuaResult<u32> {
-    let list = rebuild_faction_list(state);
-    set_all_headers_collapsed(state, &list.rows, false);
-    rebuild_faction_list(state);
-    Ok(0)
+    let rows = rebuild_faction_list(state).rows;
+    collapse_headers(state, &rows, false)
 }
 
-fn set_all_headers_collapsed(state: &mut LuaState, rows: &[Val], collapsed: bool) {
+/// Collapse or expand the headers in `rows`. INFERRED: a change fires `UPDATE_FACTION`,
+/// because the header button of the original panel only calls this function and the panel
+/// draws its rows again on that event. The native event is UNKNOWN.
+fn collapse_headers(state: &mut LuaState, rows: &[Val], collapsed: bool) -> LuaResult<u32> {
+    let mut changed = false;
     for &row in rows {
-        if is_header(state, row) {
+        if is_header(state, row) && is_collapsed(state, row) != collapsed {
             table_set_static(state, row, "isCollapsed", Val::Bool(collapsed));
+            changed = true;
         }
     }
+    if changed {
+        rebuild_faction_list(state);
+        dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    }
+    Ok(0)
 }
 
 /// The position of the first visible row with the stored faction ID, else 0. The reset state
