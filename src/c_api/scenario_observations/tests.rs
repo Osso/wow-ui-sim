@@ -642,15 +642,15 @@ fn campaign_membership_reads_shared_quest_associations() {
 fn account_wide_currency_reads_currency_row() {
     run_scenario(
         r##"
-        A_Admin.SetCurrencyAccountWide(2245, true)
-        A_Admin.SetCurrencyAccountWide(3089, false)
-        assert(C_CurrencyInfo.IsAccountWideCurrency(2245) == true)
-        assert(C_CurrencyInfo.GetCurrencyInfo(2245).isAccountWide == true)
-        assert(C_CurrencyInfo.IsAccountWideCurrency(3089) == false)
-        A_Admin.SetCurrencyAccountWide(2245, false)
-        A_Admin.SetCurrencyAccountWide(3089, true)
-        assert(C_CurrencyInfo.IsAccountWideCurrency(2245) == false)
-        assert(C_CurrencyInfo.IsAccountWideCurrency(3089) == true)
+        A_Admin.SetCurrencyAccountWide(738, true)
+        A_Admin.SetCurrencyAccountWide(777, false)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(738) == true)
+        assert(C_CurrencyInfo.GetCurrencyInfo(738).isAccountWide == true)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(777) == false)
+        A_Admin.SetCurrencyAccountWide(738, false)
+        A_Admin.SetCurrencyAccountWide(777, true)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(738) == false)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(777) == true)
     "##,
     );
 }

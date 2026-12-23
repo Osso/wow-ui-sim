@@ -193,19 +193,19 @@ fn currency_list_info_preserves_watched_flags_in_namespace_and_legacy_tuple() {
         bounded_field(&legacy_watched_name),
         bounded_field(&legacy_unwatched_name),
     );
-    assert_eq!(watched_name, "Valorstones");
-    assert_eq!(legacy_watched_name, "Valorstones");
-    assert_eq!(unwatched_name, "Weathered Harbinger Crest");
-    assert_eq!(legacy_unwatched_name, "Weathered Harbinger Crest");
+    assert_eq!(watched_name, "Lesser Charm of Good Fortune");
+    assert_eq!(legacy_watched_name, "Lesser Charm of Good Fortune");
+    assert_eq!(unwatched_name, "Elder Charm of Good Fortune");
+    assert_eq!(legacy_unwatched_name, "Elder Charm of Good Fortune");
     assert_eq!(
         (watched.as_str(), legacy_watched.as_str()),
         ("true", "true"),
-        "Valorstones must be watched in namespace isShowInBackpack and legacy position 5"
+        "The Lesser Charm must be watched in namespace isShowInBackpack and legacy position 5"
     );
     assert_eq!(
         (unwatched.as_str(), legacy_unwatched.as_str()),
         ("false", "false"),
-        "Weathered Harbinger Crest must not be watched at either API boundary"
+        "Elder Charm of Good Fortune must not be watched at either API boundary"
     );
 }
 
@@ -232,12 +232,12 @@ fn currency_list_info_preserves_max_quantity_in_namespace_and_legacy_tuple() {
         bounded_field(&name),
         bounded_field(&legacy_name),
     );
-    assert_eq!(name, "Weathered Harbinger Crest");
-    assert_eq!(legacy_name, "Weathered Harbinger Crest");
+    assert_eq!(name, "Elder Charm of Good Fortune");
+    assert_eq!(legacy_name, "Elder Charm of Good Fortune");
     assert_eq!(
         (max_quantity.as_str(), legacy_max_quantity.as_str()),
-        ("90", "90"),
-        "crest cap must be 90 in namespace maxQuantity and legacy position 8"
+        ("3", "3"),
+        "the Elder Charm maximum must be 3 in namespace maxQuantity and legacy position 8"
     );
 }
 
@@ -252,22 +252,22 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
             unwatched = { GetCurrencyListInfo(3) },
             neighbor = { GetBackpackCurrencyInfo(2) },
         }
-        assert(currencyPreservationBaseline.neighbor[4] == 3089)
+        assert(currencyPreservationBaseline.neighbor[4] == 776)
         "#,
     )
     .expect("static currency rows should be available without loading addons");
 
     for (name, quantity, max_quantity, icon_file_id) in [
-        ("Updated Valorstones", 123, 456, 134400),
-        ("Zero Valorstones", 0, 0, 134401),
+        ("Updated Lesser Charm", 123, 456, 134400),
+        ("Zero Lesser Charm", 0, 0, 134401),
     ] {
         {
             let state = env.state();
             let mut state = state.borrow_mut();
             let info = state
                 .currency_info
-                .get_mut(&2245)
-                .expect("Valorstones should already exist in the currency map");
+                .get_mut(&738)
+                .expect("The Lesser Charm should already exist in the currency map");
             info.name = name.to_string();
             info.quantity = quantity;
             info.max_quantity = max_quantity;
@@ -285,7 +285,7 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
             assert(legacy[6] == {quantity} and legacy[6] == info.quantity)
             assert(legacy[7] == {icon_file_id} and legacy[7] == info.iconFileID)
             assert(legacy[8] == {max_quantity} and legacy[8] == info.maxQuantity)
-            assert(legacy[12] == 2245 and legacy[12] == info.currencyTypesID)
+            assert(legacy[12] == 738 and legacy[12] == info.currencyTypesID)
             assert(legacy[2] == false and info.isHeader == false)
             assert(legacy[3] == false and info.isHeaderExpanded == false)
             assert(legacy[4] == false and legacy[11] == false)
@@ -296,7 +296,7 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
             assert(legacyBackpack[1] == "{name}" and legacyBackpack[1] == backpack.name)
             assert(legacyBackpack[2] == {quantity} and legacyBackpack[2] == backpack.quantity)
             assert(legacyBackpack[3] == {icon_file_id} and legacyBackpack[3] == backpack.iconFileID)
-            assert(legacyBackpack[4] == 2245 and legacyBackpack[4] == backpack.currencyTypesID)
+            assert(legacyBackpack[4] == 738 and legacyBackpack[4] == backpack.currencyTypesID)
 
             local baseline = currencyPreservationBaseline
             assert(GetCurrencyListSize() == baseline.size)
@@ -317,7 +317,7 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
                 assert(neighbor[slot] == baseline.neighbor[slot])
             end
             local neighborInfo = C_CurrencyInfo.GetBackpackCurrencyInfo(2)
-            assert(neighborInfo.currencyTypesID == 3089)
+            assert(neighborInfo.currencyTypesID == 776)
             assert(neighborInfo.name == neighbor[1])
             assert(neighborInfo.quantity == neighbor[2])
             assert(neighborInfo.iconFileID == neighbor[3])
@@ -376,9 +376,9 @@ fn token_row_chat_link_click_inserts_supplied_currency_link_into_chat() {
         let mut state = state.borrow_mut();
         state
             .currency_info
-            .get_mut(&2245)
-            .expect("Valorstones should already exist in the currency map")
-            .name = "Seeded Valorstones".to_string();
+            .get_mut(&738)
+            .expect("The Lesser Charm should already exist in the currency map")
+            .name = "Seeded Lesser Charm".to_string();
         state.modifier_keys.shift = true;
     }
 
@@ -395,7 +395,7 @@ fn token_row_chat_link_click_inserts_supplied_currency_link_into_chat() {
             assert(editBox, "chat edit box should be active")
             assert(IsModifiedClick("CHATLINK"))
             local rows = TokenFrameContainer.buttons
-            assert(rows[2].name:GetText() == "Seeded Valorstones")
+            assert(rows[2].name:GetText() == "Seeded Lesser Charm")
             rows[2]:Click("LeftButton")
             local rowText = editBox:GetText()
             editBox:SetText("")
@@ -411,17 +411,17 @@ fn token_row_chat_link_click_inserts_supplied_currency_link_into_chat() {
         .expect("modified TokenUI row clicks should reach the chat edit box");
 
     assert!(
-        row_text.contains("|Hcurrency:2245:0|h[Seeded Valorstones]|h"),
-        "row click should insert the seeded Valorstones link: {row_text:?}"
+        row_text.contains("|Hcurrency:738:0|h[Seeded Lesser Charm]|h"),
+        "row click should insert the seeded Lesser Charm link: {row_text:?}"
     );
     assert_eq!(
         link_button_text, row_text,
         "LinkButton click should insert the same row link"
     );
-    assert_ne!(other_id, 2245);
+    assert_ne!(other_id, 738);
     assert!(
         other_text.contains(&format!(
-            "|Hcurrency:{other_id}:0|h[Weathered Harbinger Crest]|h"
+            "|Hcurrency:{other_id}:0|h[Elder Charm of Good Fortune]|h"
         )),
         "third row click should insert its own currency link: {other_text:?}"
     );

@@ -238,15 +238,15 @@ fn profession_quality_projects_existing_overlay_row() {
 #[test]
 fn currency_cap_queries_read_same_currency_row() {
     crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
-        A_Admin.SetCurrencyQuantityObservation('{"currencyId":2245,"quantity":399,"maxQuantity":400,"quantityEarnedThisWeek":100,"maxWeeklyQuantity":100,"totalEarned":405,"useTotalEarnedForMaxQty":false}')
-        assert(C_CurrencyInfo.GetCurrencyInfo(2245).quantity == 399)
-        assert(not C_CurrencyInfo.PlayerHasMaxQuantity(2245))
-        assert(C_CurrencyInfo.PlayerHasMaxWeeklyQuantity(2245))
-        A_Admin.SetCurrencyQuantityObservation('{"currencyId":2245,"quantity":399,"maxQuantity":400,"quantityEarnedThisWeek":99,"maxWeeklyQuantity":100,"totalEarned":405,"useTotalEarnedForMaxQty":true}')
-        assert(C_CurrencyInfo.PlayerHasMaxQuantity(2245))
-        assert(not C_CurrencyInfo.PlayerHasMaxWeeklyQuantity(2245))
-        A_Admin.SetCurrencyQuantityObservation('{"currencyId":2245,"quantity":0,"maxQuantity":0,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}')
-        assert(not C_CurrencyInfo.PlayerHasMaxQuantity(2245) and not C_CurrencyInfo.PlayerHasMaxWeeklyQuantity(2245))
+        A_Admin.SetCurrencyQuantityObservation('{"currencyId":738,"quantity":399,"maxQuantity":400,"quantityEarnedThisWeek":100,"maxWeeklyQuantity":100,"totalEarned":405,"useTotalEarnedForMaxQty":false}')
+        assert(C_CurrencyInfo.GetCurrencyInfo(738).quantity == 399)
+        assert(not C_CurrencyInfo.PlayerHasMaxQuantity(738))
+        assert(C_CurrencyInfo.PlayerHasMaxWeeklyQuantity(738))
+        A_Admin.SetCurrencyQuantityObservation('{"currencyId":738,"quantity":399,"maxQuantity":400,"quantityEarnedThisWeek":99,"maxWeeklyQuantity":100,"totalEarned":405,"useTotalEarnedForMaxQty":true}')
+        assert(C_CurrencyInfo.PlayerHasMaxQuantity(738))
+        assert(not C_CurrencyInfo.PlayerHasMaxWeeklyQuantity(738))
+        A_Admin.SetCurrencyQuantityObservation('{"currencyId":738,"quantity":0,"maxQuantity":0,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}')
+        assert(not C_CurrencyInfo.PlayerHasMaxQuantity(738) and not C_CurrencyInfo.PlayerHasMaxWeeklyQuantity(738))
     "#).unwrap();
 }
 

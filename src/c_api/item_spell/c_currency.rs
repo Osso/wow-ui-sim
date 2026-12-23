@@ -1101,7 +1101,7 @@ fn get_mists_currency_list_info(state: &mut LuaState) -> LuaResult<u32> {
     ];
     if !entry.is_header {
         row.extend([
-            Val::Num(f64::from(display.quantity)),
+            mists_currency_count(&display),
             mists_currency_icon(&display),
             Val::Num(f64::from(display.max_quantity)),
             Val::Bool(display.max_weekly_quantity > 0),
@@ -1115,6 +1115,18 @@ fn get_mists_currency_list_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(value);
     }
     Ok(count)
+}
+
+/// VERIFIED on Mists 5.5.4 (clean room request 104): the legacy getters divide the
+/// count of a scaled currency by 100, not the maximum. INFERRED: integer division.
+#[cfg(feature = "client-mists")]
+fn mists_currency_count(display: &CurrencyInfo) -> Val {
+    let divisor = if currency_data::mists::scales_count(display.currency_id) {
+        100
+    } else {
+        1
+    };
+    Val::Num(f64::from(display.quantity / divisor))
 }
 
 #[cfg(feature = "client-mists")]
@@ -1140,7 +1152,7 @@ fn get_mists_backpack_currency_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let name = create_string(state, &display.name);
     state.push(name);
-    state.push(Val::Num(display.quantity as f64));
+    state.push(mists_currency_count(&display));
     state.push(mists_currency_icon(&display));
     state.push(Val::Num(f64::from(entry.currency_id)));
     Ok(4)
@@ -1526,16 +1538,10 @@ mod tests {
     #[test]
     fn get_currency_info_returns_seeded_full_row() {
         let env = WowLuaEnv::new().expect("env should initialize");
-        let (id, expected) = if cfg!(feature = "client-wowforever") {
-            (515, "Darkmoon Prize Ticket")
-        } else {
-            (2245, "Valorstones")
-        };
-        env.exec(&format!("FirstWatchedID={id}")).unwrap();
         let (name, field_count): (String, i32) = env
             .eval(
                 r#"
-                local info = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
+                local info = C_CurrencyInfo.GetCurrencyInfo(515)
                 local count = 0
                 for _ in pairs(info) do
                     count = count + 1
@@ -1545,7 +1551,7 @@ mod tests {
             )
             .expect("currency info should evaluate");
 
-        assert_eq!(name, expected);
+        assert_eq!(name, "Darkmoon Prize Ticket");
         assert_eq!(field_count, CURRENCY_INFO_HASH_FIELDS as i32);
     }
 

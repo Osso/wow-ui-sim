@@ -101,7 +101,7 @@ fn currency_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
     collect_in_colors(&env);
     let retail_tooltip = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    let (id, name) = if ACTIVE == ClientProfile::WowForever { (515, "Darkmoon Prize Ticket") } else { (2245, "Valorstones") };
+    let (id, name) = if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Mists) { (515, "Darkmoon Prize Ticket") } else { (2245, "Valorstones") };
     env.exec(&format!("R84RetailCurrencyTooltip={retail_tooltip}; FixtureCurrencyID={id}; FixtureCurrencyName={name:?}")).unwrap();
     // WM97 DQ6: the title's allocated color parent must survive collection.
     // VERIFIED — R84 Q2/Q4: Retail emits title/description rows and omits top-level

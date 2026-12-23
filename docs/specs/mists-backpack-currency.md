@@ -31,5 +31,5 @@ None.
 ## Out of scope
 
 - VERIFIED native behavior, not modeled here: `SetCurrencyBackpack` can send a flag update to the server when connected. This simulator surface models local flags only and adds no network dispatch.
-- Native currency catalog contents, quantities, and any server-side cap.
+- Any server-side cap. The currency catalog is in [currency-list-field-projection.md](currency-list-field-projection.md).
 - Era, Anniversary and other profile behavior; this implementation is Mists-only.

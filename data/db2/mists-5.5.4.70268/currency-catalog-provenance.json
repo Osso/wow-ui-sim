@@ -1,0 +1,15 @@
+{
+  "build": "5.5.4.70268",
+  "sources": {
+    "CurrencyTypes.csv": {
+      "url": "https://wago.tools/db2/CurrencyTypes/csv?build=5.5.4.70268",
+      "sha256": "73522c87ed7fe229c5cc1efe32550aef083b2ff742ff70139138e4d8e4aa94af"
+    },
+    "CurrencyCategory.csv": {
+      "url": "https://wago.tools/db2/CurrencyCategory/csv?build=5.5.4.70268",
+      "sha256": "da6667c2fd5218ba699354e45fcc858430694a8806e28e84cd23873bcaf41dd7"
+    }
+  },
+  "generator": "tools/gen_mists_currencies.py",
+  "projection": "VERIFIED: category names, currency names, descriptions, maximums, qualities, icons and flags from CSV. INFERRED scenario in src/lua_api/globals/currency_data/mists.rs: which currencies the character holds, the amounts, the watched rows and the category order. The categories Unused, Test and Meta are not shown."
+}

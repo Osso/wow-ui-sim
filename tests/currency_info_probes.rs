@@ -17,7 +17,15 @@ use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::CurrencyInfo;
 
-const FIRST_WATCHED_ID: i32 = if cfg!(feature = "client-wowforever") { 515 } else { 2245 };
+/// The first watched row: ID, name, held amount, quality and icon.
+const FIRST_WATCHED: (i32, &str, i32, i32, i32) = if cfg!(feature = "client-wowforever") {
+    (515, "Darkmoon Prize Ticket", 3, 1, 134481)
+} else if cfg!(feature = "client-mists") {
+    (738, "Lesser Charm of Good Fortune", 45, 1, 237282)
+} else {
+    (2245, "Valorstones", 1847, 3, 5868905)
+};
+const FIRST_WATCHED_ID: i32 = FIRST_WATCHED.0;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -40,15 +48,14 @@ fn get_currency_info_returns_seeded_first_watched_row() {
             "#,
         )
         .unwrap();
-    let expected = if cfg!(feature = "client-wowforever") {
-        ("Darkmoon Prize Ticket", 3, 1, 134481)
-    } else {
-        ("Valorstones", 1847, 3, 5868905)
-    };
+    let (_, expected_name, held, expected_quality, expected_icon) = FIRST_WATCHED;
+    let expected = (expected_name, held, expected_quality, expected_icon);
     assert_eq!((name.as_str(), quantity, quality, icon), expected);
     assert!(is_show_in_backpack, "the first watched currency is in the backpack");
 }
 
+// The addon's list has later currencies that the Mists client does not know.
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn get_currency_info_covers_saved_instances_currency_ids() {
     let env = env();
@@ -95,6 +102,7 @@ fn get_currency_info_covers_saved_instances_currency_ids() {
     );
 }
 
+#[cfg(not(feature = "client-mists"))]
 #[derive(serde::Deserialize)]
 struct ExpectedCurrencyMetadata {
     id: i32,
@@ -107,6 +115,7 @@ struct ExpectedCurrencyMetadata {
     transfer_percentage: Option<f64>,
 }
 
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn get_currency_info_matches_new_saved_instances_currency_metadata() {
     let env = env();
@@ -158,7 +167,7 @@ fn get_currency_info_exposes_all_retail_fields() {
     ) = env
         .eval(
             r#"
-            local info = C_CurrencyInfo.GetCurrencyInfo(2245)
+            local info = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
             return info.currencyID ~= nil,
                    info.name ~= nil,
                    info.description ~= nil,
@@ -196,7 +205,8 @@ fn get_basic_currency_info_returns_display_info_for_saved_instances_hover() {
         .unwrap();
 
     assert!(!description.is_empty());
-    let expected = if cfg!(feature = "client-wowforever") { ("Darkmoon Prize Ticket", 134481, 1) } else { ("Valorstones", 5868905, 3) };
+    let (_, expected_name, _, expected_quality, expected_icon) = FIRST_WATCHED;
+    let expected = (expected_name, expected_icon, expected_quality);
     assert_eq!((name.as_str(), icon, quality), expected);
     assert_eq!(display, 17);
     assert_eq!(actual, 17);
@@ -278,11 +288,36 @@ fn assert_currency_membership_preserved(env: &WowLuaEnv) {
         assert_forever_currency_membership_preserved(env);
         return;
     }
-    env.eval::<()>(
-        SHARED_CURRENCY_MEMBERSHIP,
-    )
-    .unwrap();
+    let membership = if ACTIVE == ClientProfile::Mists {
+        MISTS_CURRENCY_MEMBERSHIP
+    } else {
+        SHARED_CURRENCY_MEMBERSHIP
+    };
+    env.eval::<()>(membership).unwrap();
 }
+
+const MISTS_CURRENCY_MEMBERSHIP: &str = r#"
+        local C = C_CurrencyInfo
+        assert(C.GetCurrencyListSize() == 16)
+        local header = C.GetCurrencyListInfo(1)
+        assert(header.currencyTypesID == 0 and header.name == "Mists of Pandaria")
+        assert(header.isHeader and header.isHeaderExpanded and not header.isShowInBackpack)
+        local listed = C.GetCurrencyListInfo(5)
+        assert(listed.currencyTypesID == 776 and listed.name == "Warforged Seal")
+        assert(listed.quantity == 2 and listed.maxQuantity == 3)
+        assert(listed.iconFileID == 514015 and listed.quality == 1)
+        assert(not listed.isHeader and listed.isShowInBackpack)
+        local watched = C.GetBackpackCurrencyInfo(2)
+        assert(watched.currencyTypesID == 776 and watched.quantity == 2)
+        assert(C.GetBackpackCurrencyInfo(3).currencyTypesID == 395)
+        for _, index in ipairs({0, 17}) do
+            assert(select('#', C.GetCurrencyListInfo(index)) == 1)
+            assert(C.GetCurrencyListInfo(index) == nil)
+        end
+        for _, index in ipairs({0, 4}) do
+            assert(select('#', C.GetBackpackCurrencyInfo(index)) == 0)
+        end
+        "#;
 
 fn assert_forever_currency_membership_preserved(env: &WowLuaEnv) {
     env.exec(r#"
@@ -474,12 +509,7 @@ fn get_currency_info_from_link_parses_currency_hyperlink() {
             "#,
         )
         .unwrap();
-    let expected = if cfg!(feature = "client-wowforever") {
-        ("Darkmoon Prize Ticket", 3)
-    } else {
-        ("Valorstones", 1847)
-    };
-    assert_eq!((name.as_str(), qty), expected);
+    assert_eq!((name.as_str(), qty), (FIRST_WATCHED.1, FIRST_WATCHED.2));
 }
 
 #[test]
@@ -525,7 +555,8 @@ fn get_currency_container_info_returns_display_info_with_passed_quantity() {
         .unwrap();
     assert_eq!(actual, 250);
     assert_eq!(display, 250);
-    let expected = if cfg!(feature = "client-wowforever") { ("Darkmoon Prize Ticket", 134481, 1) } else { ("Valorstones", 5868905, 3) };
+    let (_, expected_name, _, expected_quality, expected_icon) = FIRST_WATCHED;
+    let expected = (expected_name, expected_icon, expected_quality);
     assert_eq!((name.as_str(), icon, quality), expected);
 }
 

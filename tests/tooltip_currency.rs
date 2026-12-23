@@ -36,10 +36,10 @@ const CURRENCY_TOOLTIP_ROWS: &str = r#"
 #[test]
 fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
     let env = env();
-    let (id, watched) = if ACTIVE == ClientProfile::WowForever {
-        (515, "Darkmoon Prize Ticket")
-    } else {
-        (2245, "Valorstones")
+    let (id, watched) = match ACTIVE {
+        ClientProfile::WowForever => (515, "Darkmoon Prize Ticket"),
+        ClientProfile::Mists => (738, "Lesser Charm of Good Fortune"),
+        _ => (2245, "Valorstones"),
     };
     env.exec(&format!(
         "ExpectedWatchedID={id}; ExpectedWatchedName={watched:?}"
