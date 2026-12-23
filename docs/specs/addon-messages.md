@@ -33,13 +33,15 @@ Every limit, validation/result mapping, channel rule and local acceptance rule b
 
 ## Returned messages
 
-The legacy global and `C_ChatInfo.SendAddonMessage` (Retail, Forever) queue `CHAT_MSG_ADDON` only when the message comes back to the player. `C_ChatInfo.SendAddonMessageLogged` queues `CHAT_MSG_ADDON_LOGGED` with the same payload (VERIFIED payload: `ChatInfoDocumentation.lua:821`). A nil or empty legacy channel means `PARTY`. The `C_Commentator` senders queue no event.
+The return to the sender is a simulator choice. VERIFIED on Retail, Forever, PTR and Mists: the send function makes no local echo, and the receive path does not drop the player's own message. UNKNOWN: which messages the server returns to their sender, and all of this on Era, Anniversary and Wrath.
+
+The legacy global and `C_ChatInfo.SendAddonMessage` (Retail, Forever) queue `CHAT_MSG_ADDON` only when the message comes back to the player. `C_ChatInfo.SendAddonMessageLogged` queues `CHAT_MSG_ADDON_LOGGED` with the same payload (VERIFIED payload: `ChatInfoDocumentation.lua:821`). A logged message sends only this event, never `CHAT_MSG_ADDON` too (VERIFIED on Retail, Forever, PTR and Mists). A nil or empty legacy channel means `PARTY`. The `C_Commentator` senders queue no event.
 
 - [x] `PARTY` returns in an active group, `RAID` in a raid group, `GUILD` in a guild (INFERRED routing).
 - [x] `WHISPER` returns only when the target is the player (INFERRED). A whisper to another player sends no event.
 - [x] Other channels send no event.
-- [x] Except on Wrath 3.3.5a, the prefix must be registered (INFERRED from the documented subscription contract).
-- [x] Payload: `prefix, text, channel, sender, target, zoneChannelID, localID, name, instanceID`. `sender` is `Name-NormalizedRealm`; `target` equals it for a whisper and is empty otherwise; the channel values are `0, 0, "", 0` (INFERRED values).
+- [x] Except on Wrath 3.3.5a, the prefix must be registered (INFERRED: the client sends its prefix list to the server and does not filter at receipt, so the server filters). An empty prefix is dropped and one of more than 16 bytes is invalid (VERIFIED on the same four builds), so neither can be registered.
+- [x] Payload: `prefix, text, channel, sender, target, zoneChannelID, localID, name, instanceID`. `sender` is `Name-NormalizedRealm`; `target` equals it for a whisper and is empty otherwise (INFERRED; the native value for each chat type is UNKNOWN). The channel values are `0, 0, "", 0`: VERIFIED for a message without a channel object, INFERRED that these chat types have none.
 - [x] Wrath 3.3.5a: `prefix, text, channel, sender`, without realm or registration (INFERRED; that client has no API documentation).
 
 ## How it works
