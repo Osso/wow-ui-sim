@@ -1,5 +1,5 @@
 local function tick() A_Admin.AdvanceTime(.4) end
-local pets={{39,'Mechanical Squirrel','BattlePet-0-00000001'}, {87,'Phoenix Hatchling','BattlePet-0-00000002'}}
+local pets={{39,'Mechanical Squirrel','BattlePet-0-00000001'}, {87,'Sprite Darter Hatchling','BattlePet-0-00000002'}}
 ToggleCollectionsJournal(2); tick()
 local function selectPet(id)
     local f=EnumerateFrames()
