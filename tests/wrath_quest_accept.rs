@@ -491,7 +491,7 @@ fn original_combined_lifecycle_accept_progress_turn_in() {
     }
     exec(
         &env,
-        "assert(QuestFrameProgressPanel:IsShown(), 'progress panel'); QuestFrameProgressPanel:Hide(); QuestFrameProgressPanel:Show(); assert(QuestFrameCompleteButton:IsEnabled(), 'complete enabled'); QuestFrameCompleteButton:Click(); assert(A_Admin.OfferQuestReward(), 'server offer')",
+        "assert(QuestFrameProgressPanel:IsShown(), 'progress panel'); QuestFrameProgressPanel:Hide(); QuestFrameProgressPanel:Show(); assert(QuestFrameCompleteButton:IsEnabled() == 1, 'complete enabled'); QuestFrameCompleteButton:Click(); assert(A_Admin.OfferQuestReward(), 'server offer')",
     );
     dispatch_queued(&env);
     exec(

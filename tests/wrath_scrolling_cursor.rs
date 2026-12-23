@@ -20,13 +20,17 @@ fn original_wrath_send_mail_selects_supplied_stationery() {
         .expect("SETUP FAILURE: Wrath FrameXML cache");
     wow_ui_sim::loader::load_addon(&env.loader_env(), &toc)
         .expect("SETUP FAILURE: load native FrameXML");
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetStationeryCatalog({
             { name = 'Scarlet', texture = 'Scarlet' },
             { name = 'Azure', texture = 'Azure' },
         })
-    "#).unwrap();
-    env.exec(r#"
+    "#,
+    )
+    .unwrap();
+    env.exec(
+        r#"
         StationeryPopupButton_OnClick(nil, 1)
         assert(GetSelectedStationeryTexture() == 'Scarlet')
         StationeryPopupButton_OnClick(nil, 2)
@@ -36,7 +40,9 @@ fn original_wrath_send_mail_selects_supplied_stationery() {
         StationeryPopupButton_OnClick(nil, 1)
         assert(GetSelectedStationeryTexture() == 'Scarlet')
         assert(SendStationeryBackgroundLeft:GetTexture() == STATIONERY_PATH..'Scarlet1')
-    "#).expect("original consumer selects both catalog entries");
+    "#,
+    )
+    .expect("original consumer selects both catalog entries");
 }
 
 #[test]
@@ -70,8 +76,8 @@ fn original_wrath_stationery_popup_renders_supplied_catalog() {
         assert(StationeryPopupButton2Icon:GetTexture() == 'Interface\\Icons\\INV_Misc_Note_02')
         assert(StationeryPopupButton1MoneyFrame.staticMoney == 250)
         assert(StationeryPopupButton2MoneyFrame.staticMoney == 0)
-        assert(not StationeryPopupButton1:IsEnabled())
-        assert(StationeryPopupButton2:IsEnabled())
+        assert(StationeryPopupButton1:IsEnabled() == 0)
+        assert(StationeryPopupButton2:IsEnabled() == 1)
         local red = StationeryPopupButton1MoneyFrame.small and NumberFontNormalRightRed or NumberFontNormalLargeRightRed
         assert(StationeryPopupButton1MoneyFrameCopperButton:GetNormalFontObject() == red)
         assert(StationeryPopupButton1:IsShown() and StationeryPopupButton2:IsShown())
