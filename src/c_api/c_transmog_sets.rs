@@ -48,7 +48,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Forever declares the same members at the same lines except IsBaseSetCollected
     // at line 367. TransmogDocumentation.lua:41 declares GetAllSetAppearancesByID.
     // Mists 5.5.4 declares them with the same arguments and results.
-    if !cfg!(any(feature = "retail-12-0-0", wardrobe_api)) {
+    if !cfg!(any(feature = "retail-12-0-0", collections_api)) {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_TransmogSets")?;
@@ -147,7 +147,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
         "IsBaseSetCollected",
         catalog::is_base_set_collected,
     )?;
-    #[cfg(any(feature = "retail-12-0-0", wardrobe_api))]
+    #[cfg(any(feature = "retail-12-0-0", collections_api))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -159,7 +159,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
 
 fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     let transmog = ensure_namespace(state, "C_Transmog")?;
-    #[cfg(wardrobe_api)]
+    #[cfg(collections_api)]
     {
         table_set_rust_fn_static(
             state,
@@ -181,7 +181,7 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED R88h117: TransmogDocumentation.lua:56–67 (Retail and Forever).
 // The source record's item hyperlink supplies identity; no catalog match yields nil.
 // The source-record module is not compiled for Wrath.
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
     let source = super::c_transmog_collection::appearance_sources::read_source_id(state)?;
     let item = {
@@ -197,7 +197,7 @@ fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
 // the one-based slot from TransmogConstantsDocumentation.lua:13–25.
 // Forever 70707 TransmogDocumentation.lua:71 and TransmogConstantsDocumentation.lua:13–26.
 // Mists 5.5.4 declares the same thirteen slots plus Ranged.
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let inv = i32::from_stack(state, 1)?;
@@ -208,10 +208,10 @@ fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 const HAS_RANGED_SLOT: bool = cfg!(any(feature = "client-wowforever", feature = "client-mists"));
 
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 pub(crate) fn transmog_slot_for_inventory_type(inv: i32) -> Option<i32> {
     let zero_based = match inv {
         1 => 0,                                // Head

@@ -222,6 +222,58 @@ fn mists_collections_pet_row_selects_and_shows_tooltip() {
     assert_no_lua_errors(&stdout, &stderr);
 }
 
+#[test]
+fn mists_collections_summon_pets_and_pick_up_a_mount() {
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
+            "--no-saved-vars",
+            "--exec-lua",
+            r#"
+            ToggleCollectionsJournal(2)
+            local petID
+            for index = 1, C_PetJournal.GetNumPets() do
+                local id, _, owned = C_PetJournal.GetPetInfoByIndex(index)
+                if owned then petID = id break end
+            end
+            PetJournal_ShowPetCardByID(petID)
+            local summon = PetJournal.SummonButton
+            summon:Click()
+            assert(C_PetJournal.GetSummonedPetGUID() == petID, "the button summons the pet")
+            assert(C_PetJournal.IsCurrentlySummoned(petID), "the pet is current")
+            assert(summon:GetText() == PET_DISMISS, "the button offers dismiss")
+            summon:Click()
+            assert(C_PetJournal.GetSummonedPetGUID() == nil, "the button dismisses the pet")
+            C_PetJournal.SummonPetByGUID(petID)
+            C_PetJournal.DismissSummonedPet(petID)
+            assert(not C_PetJournal.IsCurrentlySummoned(petID), "the pet is dismissed")
+            local link = C_PetJournal.GetNonBattlePetLinkByIndex(1)
+            assert(link:find("|Hnonbattlepet:%d+|h%[.+%]|h"), link)
+
+            ToggleCollectionsJournal(1)
+            for index = 1, C_MountJournal.GetNumDisplayedMounts() do
+                if select(11, C_MountJournal.GetDisplayedMountInfo(index)) then
+                    C_MountJournal.Pickup(index)
+                    break
+                end
+            end
+            assert(GetCursorInfo() == "mount", "a mount is on the cursor")
+            ClearCursor()
+            "#,
+            "lua-errors",
+        ]),
+    )
+    .expect("failed to run wow-sim");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    assert_no_lua_errors(&stdout, &stderr);
+}
+
 /// The `lua-errors` command writes the authoritative JSON array on stdout and
 /// always writes a summary banner to stderr, whose `Lua errors: N unique` line
 /// contains the `Lua error` substring. Judge the array and the exit status

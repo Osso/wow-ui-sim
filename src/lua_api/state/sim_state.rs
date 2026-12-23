@@ -19,7 +19,7 @@ pub struct SimState {
         std::collections::BTreeSet<u64>,
     >,
     pub click_binding_profile: Vec<ClickBindingInfo>,
-    #[cfg(wardrobe_api)]
+    #[cfg(collections_api)]
     pub(crate) collection_observation: crate::c_api::collection_observation::CollectionObservation,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
@@ -693,7 +693,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_illusions: Vec<crate::c_api::c_transmog_collection::IllusionInfo>,
-    #[cfg(wardrobe_api)]
+    #[cfg(collections_api)]
     pub transmog_collectable_sources: HashMap<i64, bool>,
     /// Explicit itemModifiedAppearanceID-keyed inputs only.
     #[cfg(any(

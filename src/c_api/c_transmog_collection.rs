@@ -6,7 +6,7 @@ mod illusion_info;
 #[cfg(feature = "retail-12-0-5")]
 mod illusions;
 pub use illusion_info::IllusionInfo;
-#[cfg(any(feature = "retail-12-0-5", wardrobe_api))]
+#[cfg(any(feature = "retail-12-0-5", collections_api))]
 pub(crate) use illusion_info::write_illusion_fields;
 
 mod appearance_source_info;
@@ -69,9 +69,9 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         hidden_enchantment,
     )?;
     appearance_sources::register(state, table)?;
-    #[cfg(wardrobe_api)]
+    #[cfg(collections_api)]
     register_category_counts(state, table)?;
-    #[cfg(wardrobe_api)]
+    #[cfg(collections_api)]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(
@@ -467,7 +467,7 @@ fn aggregate_filters_follow_existing_individual_controls() {
 
 // Retail TransmogItemsDocumentation.lua:866; Forever:876. Source presence
 // and player eligibility are separate observations; absent policy is not eligible.
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
     let id = appearance_sources::read_source_id(state)?;
     let host = borrow_state(state)?;
@@ -486,7 +486,7 @@ fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
 
 // TransmogItemsDocumentation.lua:264,316. INFERRED: count distinct visuals, not sources,
 // and ignore the display search and filters (the filtered queries are separate APIs).
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 fn register_category_counts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "GetCategoryCollectedCount", |state| {
         category_count(state, true)
@@ -496,7 +496,7 @@ fn register_category_counts(state: &mut LuaState, table: GcRef<Table>) -> LuaRes
     })
 }
 
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 fn category_count(state: &mut LuaState, collected_only: bool) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
     let count = {

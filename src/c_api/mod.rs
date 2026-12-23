@@ -58,7 +58,7 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 pub(crate) mod collection_observation;
 pub(crate) mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -116,7 +116,7 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
@@ -897,7 +897,7 @@ pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResu
 fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_observation_query_tables(state)?;
-    #[cfg(wardrobe_api)]
+    #[cfg(collections_api)]
     collection_observation::register(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;

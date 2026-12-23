@@ -1,6 +1,6 @@
 pub use crate::lua_api::state_types::data::transmog_collection_types::IllusionInfo;
 
-#[cfg(any(feature = "retail-12-0-5", wardrobe_api))]
+#[cfg(any(feature = "retail-12-0-5", collections_api))]
 pub(crate) fn write_illusion_fields(
     state: &mut rilua::vm::state::LuaState,
     row: rilua::Val,

@@ -738,14 +738,14 @@ mod json_records;
 pub(crate) use json_records::allocate_lua_value_from_json;
 
 /// Decode the JSON document of a host observation setter.
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 pub(crate) fn read_input<T: serde::de::DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {
     let json = <String as crate::lua_bridge::FromStack>::from_stack(state, 1)?;
     serde_json::from_str(&json)
         .map_err(|error| rilua::runtime_error(format!("invalid scenario observation: {error}")))
 }
 
-#[cfg(wardrobe_api)]
+#[cfg(collections_api)]
 pub(crate) fn register_methods(
     state: &mut LuaState,
     namespace: &'static str,
