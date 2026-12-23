@@ -238,7 +238,7 @@ fn an_unreadable_copy_is_kept_and_does_not_stop_the_exit() {
     session.run("SaveNamed('A', 'B') C_EditMode.SetActiveLayout(2)");
     session.close();
     assert_eq!(std::fs::read(&account).unwrap(), b"{ not a copy");
-    assert!(character.is_file(), "the other part is saved");
+    assert!(!character.exists(), "its slots need the account layouts");
 }
 
 /// Changes one setting and one selection, which belong to different files.

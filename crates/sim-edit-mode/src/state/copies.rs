@@ -34,12 +34,6 @@ impl EditModeCacheState {
         }
     }
 
-    /// False when an account file was not fully read and no copy replaced it. The
-    /// slots then belong to a list that a later start does not have.
-    pub fn knows_all_layouts(&self) -> bool {
-        self.all_layouts_known
-    }
-
     pub fn character_copy(&self) -> EditModeCharacterCopy {
         EditModeCharacterCopy {
             slots: self.character_slots,

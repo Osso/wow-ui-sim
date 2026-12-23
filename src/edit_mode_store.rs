@@ -46,7 +46,7 @@ pub(crate) struct EditModeStore {
 impl SimState {
     /// Apply the copies over the imported state. Only `ReadWrite` saves later. A
     /// part with an import problem and no copy is not saved. The character part names
-    /// layouts by index, so it also needs all account layouts.
+    /// layouts by index, so it is not saved without the account part.
     pub(crate) fn open_edit_mode_store(
         &mut self,
         storage: EditModeStorage,
@@ -56,16 +56,14 @@ impl SimState {
         self.edit_mode_store = None;
         let (account, account_block) =
             open_part(storage, &paths.account, "account", problems.account);
-        let (character, mut character_block) =
+        let (character, character_block) =
             open_part(storage, &paths.character, "character", problems.character);
         if storage == EditModeStorage::Off {
             return;
         }
+        let character_block = character_block.or_else(|| account_block.clone());
         let cache = &mut self.edit_mode_cache;
         cache.apply_copies(account, character);
-        if !cache.knows_all_layouts() {
-            character_block.get_or_insert("the account layouts were not fully read".to_owned());
-        }
         if storage == EditModeStorage::ReadWrite {
             self.edit_mode_store = Some(EditModeStore {
                 account: StoredPart::new(paths.account, cache.account_copy(), account_block),

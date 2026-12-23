@@ -22,7 +22,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] The WTF files or the defaults load first. Each existing copy then replaces its part. A setting
   that the account copy does not name keeps its imported value.
 - [ ] An unreadable copy is reported and never overwritten. Its part starts from the import, and
-  changes to it are not saved until the user moves or deletes the file.
+  changes to it are not saved until the user moves or deletes the file. An unreadable account copy
+  also stops the save of the character part, because the layout slots are indexes into the account list.
 - [ ] A WTF file that was skipped or read in part (read error, unsupported format version, missing or
   damaged values) gives one warning with the reason. Without a readable copy of that part, the
   session writes none: such a copy would hide the WTF data at every later start. A change to that part,
@@ -66,8 +67,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 
 ## Known limits
 
-- An account file with a problem and without a readable copy stops every Edit Mode save, also of a new
-  selection, until the file is repaired or removed.
+- An unreadable account copy, or an account file with a problem and without a readable copy, stops every
+  Edit Mode save, also of a new selection, until the file is repaired or removed.
 - INFERRED native limit too: deleting an account layout shifts the slots of the current character
   only. The file of another character can then select a different layout.
 - Two GUI sessions with the same character do not see each other: the last save of a part replaces it.
