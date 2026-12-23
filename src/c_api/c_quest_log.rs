@@ -438,6 +438,14 @@ pub(crate) fn classify_quest_log_index(
     (quest_index < log.entries.len()).then_some(QuestLogIndexKind::Quest(quest_index))
 }
 
+/// 1-based log row of an active quest, after the header rows.
+pub(crate) fn quest_log_row(log: &QuestLogState, quest_id: i32) -> Option<usize> {
+    log.entries
+        .iter()
+        .position(|row| row.quest_id == quest_id)
+        .map(|index| index + log.campaign_headers.visible_count() + 2)
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn title_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = super::helpers::read_untainted_signed32_argument(

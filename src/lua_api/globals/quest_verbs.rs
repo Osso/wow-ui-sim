@@ -22,21 +22,16 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
+use crate::c_api::c_quest_log::quest_log_row;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::event::{Event, EventArg};
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
 use crate::lua_api::methods::{borrow_state_mut, extract_frame_id};
+use crate::lua_api::sim_substates::QuestLogState;
 use crate::lua_api::state::QuestPortraitState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
-
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
-}
 
 fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     match stack_val(state, index) {
@@ -64,29 +59,49 @@ fn stack_bool(state: &mut LuaState, index: i32) -> Option<bool> {
 /// Consume the selected snapshot and publish rich/lightweight membership before
 /// the existing queued QUEST_ACCEPTED. No pending offer remains a silent no-op.
 fn confirm_accept_quest(state: &mut LuaState) -> LuaResult<u32> {
+    let mut st = borrow_state_mut(state)?;
+    let Some(offer) = st.pending_quest_offer.as_ref() else {
+        return Ok(0);
+    };
+    let quest_id = offer.quest_id;
+    let id = u32::try_from(quest_id)
+        .map_err(|_| rilua::runtime_error("pending quest ID must be nonnegative"))?;
+    let offer = st
+        .pending_quest_offer
+        .take()
+        .expect("validated pending offer");
+    append_quest_log_entry(&mut st.quest_log, id);
+    if !st
+        .quest_log_entries
+        .entries
+        .iter()
+        .any(|entry| entry.quest_id == quest_id)
     {
-        let mut st = borrow_state_mut(state)?;
-        let Some(offer) = st.pending_quest_offer.as_ref() else {
-            return Ok(0);
-        };
-        let id = u32::try_from(offer.quest_id)
-            .map_err(|_| rilua::runtime_error("pending quest ID must be nonnegative"))?;
-        let offer = st
-            .pending_quest_offer
-            .take()
-            .expect("validated pending offer");
-        append_quest_log_entry(&mut st.quest_log, id);
-        if !st
-            .quest_log_entries
-            .entries
-            .iter()
-            .any(|entry| entry.quest_id == offer.quest_id)
-        {
-            st.quest_log_entries.entries.push(offer);
+        st.quest_log_entries.entries.push(offer);
+    }
+    let args = quest_accepted_args(&st.quest_log_entries, quest_id);
+    st.events.push(Event {
+        name: "QUEST_ACCEPTED".to_string(),
+        args,
+    });
+    Ok(0)
+}
+
+/// `QUEST_ACCEPTED` payload: the retail line sends the quest ID, Mists, Era and
+/// Anniversary send the log row and the quest ID, and Wrath sends its row.
+fn quest_accepted_args(log: &QuestLogState, quest_id: i32) -> Vec<EventArg> {
+    let id = EventArg::Number(f64::from(quest_id));
+    let row = EventArg::Number(quest_log_row(log, quest_id).unwrap_or_default() as f64);
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => vec![id],
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => vec![row, id],
+        ClientProfile::Wrath => {
+            let position = log.entries.iter().position(|row| row.quest_id == quest_id);
+            vec![EventArg::Number(
+                position.map_or(0, |index| index + 1) as f64
+            )]
         }
     }
-    push_event(state, "QUEST_ACCEPTED")?;
-    Ok(0)
 }
 
 pub(crate) fn append_quest_log_entry(quest_log: &mut Vec<u32>, quest_id: u32) {
@@ -160,27 +175,24 @@ fn publish_accept_response(state: &mut LuaState, index: Option<usize>) -> LuaRes
 pub(super) fn notify_wrath_log_changed(state: &mut LuaState) -> LuaResult<()> {
     let player = crate::lua_api::methods::create_string_static(state, "player");
     super::state_backed_queries::dispatch_event_now(state, "UNIT_QUEST_LOG_CHANGED", &[player])?;
-    let mut sim = borrow_state_mut(state)?;
-    if !sim
+    borrow_state_mut(state)?
         .events
-        .pending()
-        .iter()
-        .any(|event| event.name == "QUEST_LOG_UPDATE")
-    {
-        sim.events.push_simple("QUEST_LOG_UPDATE");
-    }
+        .push_unique("QUEST_LOG_UPDATE");
     Ok(())
 }
 
-/// `CloseQuestFrame()` — fires `QUEST_FINISHED`. WoW also nils the pending
-/// offer; mirror that here.
+/// `CloseQuestFrame()` — clear the pending offer and dialog. `QUEST_FINISHED`
+/// is sent at the call, and only when one of them was open.
 fn close_quest_frame(state: &mut LuaState) -> LuaResult<u32> {
-    {
+    let had_dialog = {
         let mut sim = borrow_state_mut(state)?;
-        sim.pending_quest_offer = None;
-        sim.quest_log_entries.readiness.dialog = None;
+        let offer = sim.pending_quest_offer.take();
+        let dialog = sim.quest_log_entries.readiness.dialog.take();
+        offer.is_some() || dialog.is_some()
+    };
+    if had_dialog {
+        crate::lua_api::client_events::signal(state, "QUEST_FINISHED", &[])?;
     }
-    push_event(state, "QUEST_FINISHED")?;
     Ok(0)
 }
 
@@ -216,7 +228,7 @@ fn quest_map_log_title_button_on_click(state: &mut LuaState) -> LuaResult<u32> {
 /// full commitment.
 #[cfg(not(feature = "client-wrath"))]
 fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
-    let (removed, marked_id) = {
+    let (removed, id) = {
         let mut st = borrow_state_mut(state)?;
         let Some(id) = st.selected_quest_log_id else {
             return Ok(0);
@@ -245,10 +257,26 @@ fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
         (removed, id)
     };
     if removed {
-        push_event(state, "QUEST_REMOVED")?;
+        borrow_state_mut(state)?.events.push(Event {
+            name: "QUEST_REMOVED".to_string(),
+            args: quest_removed_args(id),
+        });
     }
-    let _ = marked_id; // kept for future admin hooks
     Ok(0)
+}
+
+/// `QUEST_REMOVED` payload. The retail line adds `wasReplayQuest`; the model
+/// has no replay quests.
+#[cfg(not(feature = "client-wrath"))]
+fn quest_removed_args(quest_id: u32) -> Vec<EventArg> {
+    let mut args = vec![EventArg::Number(f64::from(quest_id))];
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        args.push(EventArg::Boolean(false));
+    }
+    args
 }
 
 /// Wrath selection marks an active identity; it does not commit abandonment.

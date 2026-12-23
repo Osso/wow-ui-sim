@@ -33,7 +33,7 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index};
+use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index, quest_log_row};
 
 pub(super) fn register_quest_log_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_QuestLog")?;
@@ -283,14 +283,7 @@ fn get_quest_id_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
-    let index = {
-        let sim = borrow_state(state)?;
-        let log = &sim.quest_log_entries;
-        log.entries
-            .iter()
-            .position(|row| row.quest_id == quest_id)
-            .map(|index| index + log.campaign_headers.visible_count() + 2)
-    };
+    let index = quest_log_row(&borrow_state(state)?.quest_log_entries, quest_id);
     let Some(index) = index else { return Ok(0) };
     state.push(Val::Num(index as f64));
     Ok(1)
