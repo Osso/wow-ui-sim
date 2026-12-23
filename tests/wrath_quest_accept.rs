@@ -195,7 +195,7 @@ fn open_detail(env: &ConsumerEnv, event: &str, button: &str, title: &str) {
         assert(QuestFrame:IsShown() and QuestFrameDetailPanel:IsShown(), 'original detail panel shown')
         -- Original detail disables Accept until its original fading OnUpdate completes.
         QuestInfoFadingFrame:GetScript('OnUpdate')(QuestInfoFadingFrame, 1)
-        assert(QuestFrameAcceptButton:IsShown() and QuestFrameAcceptButton:IsEnabled(), 'original accept button usable')
+        assert(QuestFrameAcceptButton:IsShown() and QuestFrameAcceptButton:IsEnabled() == 1, 'original accept button usable')
         assert(not QuestGetAutoAccept() and not QuestFrame.autoQuest and not QuestFlagsPVP(), 'ordinary non-PvP offer')
         SelectQuestLogEntry(1)
         -- Keep the real log listener visible alongside detail; execute its original OnShow.
