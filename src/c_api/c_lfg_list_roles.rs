@@ -27,8 +27,21 @@ pub struct LfgListRoles {
     pub saved: LfgRoles,
 }
 
+/// Clients whose `Blizzard_GroupFinder_VanillaStyle` and generated documentation
+/// use `C_LFGListRoles`.
+pub(crate) fn has_solo_roles() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::WowForever
+            | ClientProfile::Mists
+            | ClientProfile::Era
+            | ClientProfile::Anniversary
+    )
+}
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    if !has_solo_roles() {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_LFGListRoles")?;
@@ -39,7 +52,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 /// `A_Admin.SetSavedLFGListRoles(roles)`: the roles persisted by an earlier session.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    if !has_solo_roles() {
         return Ok(builder);
     }
     builder.set_function("SetSavedLFGListRoles", admin_set_saved_roles)
