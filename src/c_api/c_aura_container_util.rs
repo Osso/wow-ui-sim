@@ -351,6 +351,9 @@ fn validate_object_reference(
     {
         return Err(invalid(path, name));
     }
+    if name == "NumericFormatter" && !super::numeric_formatter::is_formatter(state, value)? {
+        return Err(invalid(path, name));
+    }
     for method in methods {
         let key = create_string(state, method);
         if !matches!(state.gettable(value, key)?, Val::Function(_)) {
