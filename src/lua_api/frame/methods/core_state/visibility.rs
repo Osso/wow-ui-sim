@@ -289,7 +289,9 @@ fn fire_children_visibility_handlers(
 ///
 /// A node can show a frame that an earlier node hid. The children of the earlier node
 /// then become visible and get OnShow here. The frame gets its own OnShow after OnLoad.
-/// INFERRED: the client sends the OnShow of the children at this point.
+/// The client sends the OnShow of the children at this point: VERIFIED on Mists and Retail
+/// (item 75). On Forever and PTR the steps are VERIFIED and the sequence INFERRED. INFERRED for
+/// Era, Anniversary and Wrath.
 pub(crate) fn apply_xml_node_hidden(
     state: &mut LuaState,
     state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
