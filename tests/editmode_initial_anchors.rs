@@ -6,7 +6,11 @@ fn editmode_initial_anchors_precede_queue_status_consumer() {
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &ui,
-        &["Blizzard_QueueStatusFrame", "Blizzard_MicroMenu"],
+        &[
+            "Blizzard_QueueStatusFrame",
+            "Blizzard_MicroMenu",
+            "Blizzard_Minimap",
+        ],
         &[],
     );
     env.set_screen_size(1600.0, 1200.0);
