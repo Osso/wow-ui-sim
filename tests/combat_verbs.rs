@@ -7,7 +7,8 @@ fn env() -> WowLuaEnv {
 }
 
 /// Wrath `UnitCastingInfo` reports only spells of its catalogue and has no spell ID
-/// (docs/specs/wrath-casting-aura-contracts.md), so its casts use Flash of Light Rank 1.
+/// (docs/specs/wrath-casting-aura-contracts.md), so its casts use Flash of Light. Rank 2 is not
+/// in the short list of the other clients (docs/specs/spell-cast-times.md).
 struct NamedCast {
     argument: &'static str,
     reported: &'static str,
@@ -16,7 +17,7 @@ struct NamedCast {
 const fn named_cast(name: &'static str) -> NamedCast {
     if cfg!(feature = "client-wrath") {
         NamedCast {
-            argument: "Flash of Light(Rank 1)",
+            argument: "Flash of Light(Rank 2)",
             reported: "Flash of Light",
         }
     } else {
@@ -39,17 +40,19 @@ fn cast_marker(env: &WowLuaEnv) -> Option<String> {
 #[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_cast_spell_by_id_populates_the_nine_casting_values() {
-    env()
-        .exec(
-            r#"
-            CastSpellByID(19750)
+    for (spell_id, rank) in [(19750, "Rank 1"), (19939, "Rank 2")] {
+        env()
+            .exec(&format!(
+                r#"
+            CastSpellByID({spell_id})
             assert(select('#', UnitCastingInfo("player")) == 9)
             local name, rank, text, _, startTime, endTime = UnitCastingInfo("player")
-            assert(name == "Flash of Light" and rank == "Rank 1" and text == name)
+            assert(name == "Flash of Light" and rank == "{rank}" and text == name)
             assert(math.abs(endTime - startTime - 1500) < 0.01)
-            "#,
-        )
-        .unwrap();
+            "#
+            ))
+            .unwrap();
+    }
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -282,7 +285,7 @@ fn successive_casts_advance_cast_id() {
         10
     };
     let (first, second) = if cfg!(feature = "client-wrath") {
-        (19750, 19750)
+        (19750, 19939)
     } else {
         (1, 2)
     };
