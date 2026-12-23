@@ -27,7 +27,9 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
   damaged values) gives one warning with the reason. Without a readable copy of that part, the
   session writes none: such a copy would hide the WTF data at every later start. A change to that part,
   also a changed setting, works in the session but is not saved. The warning says so, and each save
-  point that has such a change says it again. The other part is saved as usual.
+  point that has such a change says it again. A problem in the character file does not stop the save of
+  the account part. A problem in the account file stops both: the layout slots are indexes into a list
+  that is not complete.
 - [ ] The log line for an imported WTF file is written only when each existing file was fully read.
 
 ### Save
@@ -64,8 +66,8 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 
 ## Known limits
 
-- When the account file has a problem, a new layout is not saved, but its selection is a slot of the
-  character part and is saved. A later start can then select a different layout or the default.
+- An account file with a problem and without a readable copy stops every Edit Mode save, also of a new
+  selection, until the file is repaired or removed.
 - INFERRED native limit too: deleting an account layout shifts the slots of the current character
   only. The file of another character can then select a different layout.
 - Two GUI sessions with the same character do not see each other: the last save of a part replaces it.

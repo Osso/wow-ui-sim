@@ -249,7 +249,7 @@ fn change_both_parts(session: &Session, layout: i32) {
 }
 
 #[test]
-fn a_part_with_a_failed_import_is_not_saved() {
+fn a_failed_import_blocks_its_part_and_a_failed_account_import_both() {
     let intact_character = character_file("0 0 0 0 0");
     let intact = ("2 0 1 A 0 1 B 0\0", intact_character.as_str());
     for (account, character) in [("9 0\0", intact.1), (intact.0, "0 0\0")] {
@@ -260,11 +260,7 @@ fn a_part_with_a_failed_import_is_not_saved() {
         session.close();
         let (account_copy, character_copy) = copies(root.path());
         assert_eq!(account_copy.exists(), account == intact.0, "{account}");
-        assert_eq!(
-            character_copy.exists(),
-            character == intact.1,
-            "{character}"
-        );
+        assert!(!character_copy.exists(), "{character}");
 
         write_wtf(root.path(), intact.0, intact.1);
         let session = Session::start(root.path(), EditModeStorage::ReadWrite);
@@ -273,7 +269,7 @@ fn a_part_with_a_failed_import_is_not_saved() {
 }
 
 #[test]
-fn a_read_error_keeps_the_other_file() {
+fn an_account_read_error_keeps_the_character_import_and_saves_nothing() {
     let root = tempfile::tempdir().unwrap();
     write_wtf(root.path(), "", &character_file("1 1 1 1 1"));
     let account = wtf_config(root.path()).edit_mode_account_cache_file();
@@ -283,9 +279,7 @@ fn a_read_error_keeps_the_other_file() {
     session.run("assert(C_EditMode.GetLayouts().activeLayout == 2)");
     change_both_parts(&session, 1);
     session.close();
-    let (account_copy, character_copy) = copies(root.path());
-    assert!(!account_copy.exists());
-    assert!(character_copy.is_file());
+    assert_no_copies(root.path());
 }
 
 #[test]
