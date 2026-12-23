@@ -22,7 +22,13 @@ fn chat_frame_layout_stays_locked(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(not(feature = "client-retail"))]
+// Mists, Era and Anniversary start with the Classic preset, which has another chat layout;
+// frame_positions checks it. Retail runs the case in the prefork harness.
+#[cfg(any(
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 #[test]
 fn chat_frame_layout_stays_locked() {
     let env = setup_env();
