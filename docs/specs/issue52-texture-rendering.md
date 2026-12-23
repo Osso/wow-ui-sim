@@ -7,16 +7,17 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - [x] Follow the exact RGB and image-tint contract in [shader colour output](shader-colour-roundtrip.md).
 - [x] `SetGradient` multiplies image RGB and vertex tint. Vertical min is bottom/max is top; horizontal min is left/max is right. [Texture gradient alpha](texture-scalar-alpha.md) has a separate contract.
 - [x] `SetTextureSliceMargins(left, top, right, bottom)` uses fixed pixel-size corners. Slice mode 0 stretches sides and centre; mode 1 tiles them. `ClearTextureSlice` restores single-quad rendering.
-- [ ] VERIFIED (Retail 70688, Forever 70707): `SetTexCoord` with four or eight arguments changes UVs only. Slice margins and mode stay, in either call order.
-- [ ] INFERRED: the slice grid covers the whole texture or atlas entry and maps through the UV quad, so margins keep their screen size and a mirrored or partial range mirrors or crops the source.
-- [ ] VERIFIED: a coordinate outside -10000..10000 raises `TexCoord out of range`. The simulator leaves the UVs unchanged.
+- [x] VERIFIED (Retail 70688, Forever 70707): `SetTexCoord` with four or eight arguments changes UVs only. Slice margins and mode stay, in either call order.
+- [x] INFERRED: the slice grid covers the whole texture or atlas entry and maps through the UV quad, so margins keep their screen size and a mirrored or partial range mirrors or crops the source.
+- [x] VERIFIED: a coordinate outside -10000..10000 raises `TexCoord out of range`. The simulator leaves the UVs unchanged.
 - [ ] VERIFIED: a successful `SetAtlas` replaces slice state with the atlas metadata, which the renderer uses. The slice getters return only values that the caller set or cleared after it; UNKNOWN: whether they return the atlas metadata natively. VERIFIED on Forever only: `SetAtlas(nil)` keeps slice state; Retail follows it (INFERRED).
-- [ ] VERIFIED: `SetRotation(radians[, point])` turns the drawn vertices counter-clockwise about the normalized `point` (default 0.5, 0.5; y up). UVs, `GetRect` and `GetSize` stay. The shape is not cut at the original rect.
-- [ ] INFERRED: masks and clipping parents cut the rotated shape. `RotateTextures(radians, x, y)` uses x and y as the pivot of each texture.
+- [x] VERIFIED: `SetRotation(radians[, point])` turns the drawn vertices counter-clockwise about the normalized `point` (default 0.5, 0.5; y up). UVs, `GetRect` and `GetSize` stay. The shape is not cut at the original rect.
+- [x] INFERRED: masks and clipping parents cut the rotated shape.
+- [ ] INFERRED: `RotateTextures(radians, x, y)` uses x and y as the pivot of each texture.
 - [ ] Profiles: the slicing, rotation and wrap rules in this list are VERIFIED on Retail 70688 and Forever 70707 and INFERRED elsewhere, with one exception. `SetTexture(path, true, true)` selects REPEAT and leaves the tile flags alone: also VERIFIED on PTR 12.1.7 and Mists 5.5.4; INFERRED on Era, Anniversary and Wrath.
-- [ ] VERIFIED: `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.
-- [ ] VERIFIED: `SetAtlas` keeps the current wrap modes, except for given modes and axes that the atlas tiles.
-- [ ] INFERRED: outside 0..1, REPEAT tiles, MIRROR tiles with every second repeat reversed, and the other modes hold the edge pixel. A texture never shows pixels of another image.
+- [x] VERIFIED: `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.
+- [x] VERIFIED: `SetAtlas` keeps the current wrap modes, except for given modes and axes that the atlas tiles.
+- [x] INFERRED: outside 0..1, REPEAT tiles, MIRROR tiles with every second repeat reversed, and the other modes hold the edge pixel. A texture never shows pixels of another image.
 - [x] `SetTextureSliceMode` values follow `UITextureSliceMode`: Stretched is 0, Tiled is 1. The default is Stretched.
 - [x] `OnGamePadButtonDown` and `OnGamePadButtonUp` register on Frame and Button for profiles whose pinned UI.xsd declares them. Registration does not create a gamepad input source.
 

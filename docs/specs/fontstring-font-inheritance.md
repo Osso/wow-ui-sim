@@ -4,9 +4,9 @@ A FontString keeps the properties that a script set on it when its linked Font c
 
 ## What it must do
 
-- [ ] VERIFIED (Retail 70688, Forever 70707): each setter makes its own property explicit: `SetFont`, `SetJustifyH`, `SetJustifyV`, `SetTextColor`, `SetSpacing`, `SetIndentedWordWrap`. `SetShadowColor` and `SetShadowOffset` share one property group.
-- [ ] VERIFIED: `SetFontObject(font)` and later changes of that Font update only properties that are not explicit.
-- [ ] VERIFIED: `SetFontObject(nil)` removes the link and keeps values and explicit properties. `GetFontObject` then returns nil.
+- [x] VERIFIED (Retail 70688, Forever 70707): each setter makes its own property explicit: `SetFont`, `SetJustifyH`, `SetJustifyV`, `SetTextColor`, `SetSpacing`, `SetIndentedWordWrap`. `SetShadowColor` and `SetShadowOffset` share one property group.
+- [x] VERIFIED: `SetFontObject(font)` and later changes of that Font update only properties that are not explicit.
+- [x] VERIFIED: `SetFontObject(nil)` removes the link and keeps values and explicit properties. `GetFontObject` then returns nil.
 - [ ] VERIFIED: `SetIndentedWordWrap` converts its argument. INFERRED: the conversion follows Lua, so nil and `false` disable it and other values enable it. UNKNOWN: the result for `0`.
 - [ ] INFERRED: justification, height and colour from XML are explicit.
 
