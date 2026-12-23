@@ -9,6 +9,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - [x] VERIFIED (FrameXML `FriendsFrame.lua:504`): `GetSelectedIgnore` returns 0 without a selection.
 - [x] VERIFIED (FrameXML `FriendsFrame.lua:1409`, `StaticPopup.lua:1757`): `RemoveFriend` and `SetFriendNotes` take a list index or a name.
 - [x] INFERRED: an accepted friend or ignore change prints the client's `ERR_FRIEND_*` or `ERR_IGNORE_*` line; an empty name does nothing.
+- [x] INFERRED: a sent whisper returns as `CHAT_MSG_WHISPER_INFORM`, which the chat frame shows as "To [name]: text". Other chat types still print the raw text.
 - [x] INFERRED: a friend added in the session can be selected, although it has no GUID.
 - [x] INFERRED: the guild roster sorts by name, rank or online state and keeps the selected member; notes and guild info text persist.
 

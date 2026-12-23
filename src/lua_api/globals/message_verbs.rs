@@ -144,6 +144,7 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
     if chat_type == "AFK" {
         toggle_afk(state, &message)?;
     }
+    let whisper_to = whisper_echo_target(&chat_type, &target);
     append_message(
         state,
         "chat",
@@ -152,10 +153,25 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
         chat_type,
         target,
     )?;
-    if !message.is_empty() {
-        append_chat_frame_message(state, message)?;
+    match whisper_to {
+        _ if message.is_empty() => {}
+        Some(target) => publish_whisper_inform(state, &message, &target)?,
+        None => append_chat_frame_message(state, message)?,
     }
     Ok(0)
+}
+
+/// Wrath shows a sent whisper through the server's echo, "To [name]: text".
+fn whisper_echo_target(chat_type: &str, target: &str) -> Option<String> {
+    let echoes = cfg!(feature = "client-wrath") && chat_type == "WHISPER";
+    (echoes && !target.is_empty()).then(|| target.to_owned())
+}
+
+fn publish_whisper_inform(state: &mut LuaState, message: &str, target: &str) -> LuaResult<()> {
+    let mut payload = super::channel_verbs::local_chat_payload(state);
+    payload[0] = create_string(state, message);
+    payload[1] = create_string(state, target);
+    super::state_backed_queries::dispatch_event_now(state, "CHAT_MSG_WHISPER_INFORM", &payload)
 }
 
 fn toggle_afk(state: &mut LuaState, message: &str) -> LuaResult<()> {

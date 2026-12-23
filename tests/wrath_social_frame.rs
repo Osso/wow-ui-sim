@@ -123,3 +123,19 @@ fn guild_roster_sorts_hides_notes_and_demotes() {
     )
     .unwrap();
 }
+
+#[test]
+fn a_sent_whisper_returns_as_an_inform_event() {
+    env()
+        .exec(
+            r#"
+        local text, target
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("CHAT_MSG_WHISPER_INFORM")
+        frame:SetScript("OnEvent", function(_, _, message, name) text, target = message, name end)
+        SendChatMessage("on my way", "WHISPER", nil, "Arthax")
+        assert(text == "on my way" and target == "Arthax", tostring(text))
+    "#,
+        )
+        .unwrap();
+}
