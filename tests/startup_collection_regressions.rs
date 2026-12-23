@@ -177,6 +177,12 @@ fn startup_wardrobe_can_switch_from_armor_to_weapon_slot(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn startup_wardrobe_weapon_slots_open_with_looks(env: &WowLuaEnv) {
+    env.exec(include_str!("fixtures/wardrobe_weapon_slots.lua")).unwrap();
+}
+}
+
+prefork_full_ui_case! {
 fn startup_wardrobe_new_badge_tracks_supplied_source(env: &WowLuaEnv) {
     let visual_id: i32 = env.eval(r#"
         ToggleCollectionsJournal(5)
@@ -646,43 +652,64 @@ fn forever_original_consumer(case: &str, script: &str) {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_mount_search() {
-    forever_original_consumer("mount_search", include_str!("fixtures/forever/collection_actions.lua"));
+    forever_original_consumer(
+        "mount_search",
+        include_str!("fixtures/forever/collection_actions.lua"),
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_toy_search() {
-    forever_original_consumer("toy_search", include_str!("fixtures/forever/collection_actions.lua"));
+    forever_original_consumer(
+        "toy_search",
+        include_str!("fixtures/forever/collection_actions.lua"),
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_mount_drag() {
-    forever_original_consumer("mount_drag", include_str!("fixtures/forever/collection_actions.lua"));
+    forever_original_consumer(
+        "mount_drag",
+        include_str!("fixtures/forever/collection_actions.lua"),
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_toy_drag() {
-    forever_original_consumer("toy_drag", include_str!("fixtures/forever/collection_actions.lua"));
+    forever_original_consumer(
+        "toy_drag",
+        include_str!("fixtures/forever/collection_actions.lua"),
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_pet_drag() {
-    forever_original_consumer("pet_drag", include_str!("fixtures/forever/collection_actions.lua"));
+    forever_original_consumer(
+        "pet_drag",
+        include_str!("fixtures/forever/collection_actions.lua"),
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_favorite() {
-    forever_original_consumer("favorite", include_str!("fixtures/forever/collection_actions.lua"));
+    forever_original_consumer(
+        "favorite",
+        include_str!("fixtures/forever/collection_actions.lua"),
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_reputation_at_war() {
-    forever_original_consumer("reputation_at_war", include_str!("fixtures/forever/reputation_at_war.lua"));
+    forever_original_consumer(
+        "reputation_at_war",
+        include_str!("fixtures/forever/reputation_at_war.lua"),
+    );
 }
 
 #[cfg(feature = "client-retail")]

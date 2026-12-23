@@ -5,9 +5,10 @@ use crate::c_api::c_transmog_sets::{
     TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo,
     transmog_slot_for_inventory_type,
 };
+use crate::c_api::wardrobe_items::source_info;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::state_types::TransmogAppearance;
-use sim_data_profile::wardrobe_mists::{SETS, SOURCES, WardrobeSet, WardrobeSource};
+use sim_data_profile::wardrobe::{SETS, SOURCES, WardrobeSet, WardrobeSource};
 
 // TransmogSet.Flags. INFERRED from the paired faction sets and Gladiator sets.
 const HIDDEN_UNTIL_COLLECTED: i32 = 0x2;
@@ -164,20 +165,5 @@ fn equipment_slot(inventory_type: i32) -> i32 {
         14 | 22 | 23 => 17,
         13 | 15 | 17 | 21 | 25 | 26 => 16,
         armor => armor,
-    }
-}
-
-fn source_info(source: &WardrobeSource, collected: bool) -> AppearanceSourceInfo {
-    AppearanceSourceInfo {
-        category: source.category,
-        item_appearance_id: i64::from(source.visual),
-        can_have_illusion: matches!(source.inventory_type, 13 | 17 | 21 | 22),
-        icon: source.icon,
-        is_collected: collected,
-        item_link: format!("item:{}", source.item),
-        transmoglink: String::new(),
-        source_type: (source.source_type != 0).then_some(source.source_type),
-        item_subclass: source.subclass,
-        ignore_model_attachment_checks_for_illusion: false,
     }
 }

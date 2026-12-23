@@ -822,17 +822,7 @@ pub(super) fn get_available(state: &mut LuaState) -> LuaResult<u32> {
             .entries
             .iter()
             .filter(|entry| matches_search(entry, search))
-            .filter(|entry| {
-                let collection_filter = if entry.collected { 1 } else { 2 };
-                let content_filter = if entry.is_pvp { 4 } else { 3 };
-                let checked = |index| {
-                    sim.transmog_set_filters
-                        .get(&index)
-                        .copied()
-                        .unwrap_or(true)
-                };
-                is_available(entry) && checked(collection_filter) && checked(content_filter)
-            })
+            .filter(|entry| is_available(entry) && set_filters_allow(&sim, entry))
             .cloned()
             .collect::<Vec<_>>()
     };
@@ -846,6 +836,14 @@ pub(super) fn get_available(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(array);
     Ok(1)
+}
+
+fn set_filters_allow(sim: &crate::lua_api::SimState, entry: &TransmogSetInfo) -> bool {
+    let collection_filter = if entry.collected { 1 } else { 2 };
+    let content_filter = if entry.is_pvp { 4 } else { 3 };
+    [collection_filter, content_filter]
+        .iter()
+        .all(|index| sim.transmog_set_filters.get(index).copied().unwrap_or(true))
 }
 
 fn is_available(entry: &TransmogSetInfo) -> bool {

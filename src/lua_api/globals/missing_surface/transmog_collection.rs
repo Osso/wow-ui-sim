@@ -835,8 +835,9 @@ impl CategoryInfo {
         }
     }
 
-    /// INFERRED: only a client with a ranged transmog slot reports `canRanged`;
-    /// the others use bows and guns in the main hand.
+    /// INFERRED: only a client that shows a ranged transmog slot reports `canRanged`;
+    /// the others use bows and guns in the main hand. PTR vendor code has the slot too,
+    /// but skips it while `C_PaperDollInfo.IsRangedSlotShown()` is false, as it is there.
     const fn ranged(name: &'static str) -> Self {
         let has_slot = cfg!(any(feature = "client-mists", feature = "client-wowforever"));
         Self {

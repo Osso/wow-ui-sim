@@ -1,23 +1,19 @@
 //! Item facts of wardrobe sources: name, quality and the class that shows them.
 
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+use crate::c_api::c_transmog_collection::AppearanceSourceInfo;
 use crate::lua_api::SimState;
 use crate::lua_api::state_types::TransmogAppearance;
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+use sim_data_profile::wardrobe::{SOURCES, WardrobeSource};
 
-/// Name and quality of the item behind a source.
-#[cfg(not(feature = "client-mists"))]
+/// Name and quality of the item behind a source. The wardrobe rows come from the
+/// client's own item table; the shared catalog holds Retail rows.
 pub(crate) fn identity(appearance: &TransmogAppearance) -> Option<(&'static str, i32)> {
-    catalog_identity(appearance)
-}
-
-/// Mists names come from its own item table; the shared catalog holds Retail rows.
-#[cfg(feature = "client-mists")]
-pub(crate) fn identity(appearance: &TransmogAppearance) -> Option<(&'static str, i32)> {
-    source(appearance)
-        .map(|row| (row.name, row.quality))
-        .or_else(|| catalog_identity(appearance))
-}
-
-fn catalog_identity(appearance: &TransmogAppearance) -> Option<(&'static str, i32)> {
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    if let Some(row) = source(appearance) {
+        return Some((row.name, row.quality));
+    }
     let item = crate::items::get_item(appearance.item_id as u32)?;
     Some((item.name, i32::from(item.quality)))
 }
@@ -50,13 +46,26 @@ fn armor_subclass(class: i32) -> i32 {
     }
 }
 
-#[cfg(feature = "client-mists")]
-fn source(
-    appearance: &TransmogAppearance,
-) -> Option<&'static sim_data_profile::wardrobe_mists::WardrobeSource> {
-    let rows = sim_data_profile::wardrobe_mists::SOURCES;
-    let index = rows
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+pub(crate) fn source(appearance: &TransmogAppearance) -> Option<&'static WardrobeSource> {
+    let index = SOURCES
         .binary_search_by_key(&appearance.source_id, |row| row.id)
         .ok()?;
-    Some(&rows[index]).filter(|row| row.item == appearance.item_id)
+    Some(&SOURCES[index]).filter(|row| row.item == appearance.item_id)
+}
+
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+pub(crate) fn source_info(source: &WardrobeSource, collected: bool) -> AppearanceSourceInfo {
+    AppearanceSourceInfo {
+        category: source.category,
+        item_appearance_id: i64::from(source.visual),
+        can_have_illusion: matches!(source.inventory_type, 13 | 17 | 21 | 22),
+        icon: source.icon,
+        is_collected: collected,
+        item_link: format!("item:{}", source.item),
+        transmoglink: String::new(),
+        source_type: (source.source_type != 0).then_some(source.source_type),
+        item_subclass: source.subclass,
+        ignore_model_attachment_checks_for_illusion: false,
+    }
 }
