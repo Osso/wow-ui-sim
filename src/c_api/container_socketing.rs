@@ -10,11 +10,7 @@ use rilua::{LuaResult, Val};
 use sim_inventory::ItemSocketProjectionRow;
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Retail and Forever ContainerDocumentation.lua:534–547.
@@ -163,12 +159,12 @@ fn open_socket_panel(
 
 // INFERRED (R88h247): snapshot the selected copy's level with the dialog.
 fn owned_description_level(state: &LuaState, location: ItemSlot) -> LuaResult<Option<u32>> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return Ok(super::item_upgrade_preview::owned_level(
         &*borrow_state(state)?,
         location,
     ));
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = (state, location);
         Ok(None)
