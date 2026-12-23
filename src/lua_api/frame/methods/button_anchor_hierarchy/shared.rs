@@ -1,7 +1,11 @@
 //! Shared helper functions used across submodules.
 
+use crate::lua_api::globals::create_frame::helpers_shared::{
+    global_owns_name, is_retail_secure_named_object_publication, publish_global_name_if_vacant,
+    publish_named_object_to_global_env, remember_ordinary_xml_name,
+};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, frame_ref, val_to_string,
+    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -177,27 +181,20 @@ fn publish_retail_secure_named_child(
     name: &str,
     child_ref: Val,
     hide_from_global_env: bool,
-    existing_sibling: bool,
 ) -> LuaResult<()> {
-    if !hide_from_global_env && !existing_sibling {
-        crate::lua_api::globals::create_frame::helpers_shared::publish_global_name_if_vacant(
-            state, name, child_ref,
-        );
+    if !hide_from_global_env {
+        publish_global_name_if_vacant(state, name, child_ref);
     }
     crate::lua_api::globals::security::publish_secure_env_key_if_vacant(state, name, child_ref)?;
     Ok(())
 }
 
-fn publish_named_child_to_global(state: &mut LuaState, name: &str, child_ref: Val) {
-    let key = state.gc.intern_string(name.as_bytes());
-    let global = state.global;
-    if let Some(globals) = state.gc.tables.get_mut(global) {
-        let _ = globals.raw_set(Val::Str(key), child_ref, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(global);
-}
-
+/// Which existing global keeps a name that a new child object declares.
+#[derive(Clone, Copy)]
 enum ExistingGlobalPolicy {
+    /// The rule of named frames and regions.
+    Native,
+    /// Any non-nil value, simulator placeholders included.
     Keep,
     Replace,
 }
@@ -209,19 +206,18 @@ fn publish_ordinary_named_child(
     child_ref: Val,
     policy: ExistingGlobalPolicy,
 ) -> LuaResult<()> {
-    use crate::lua_api::globals::create_frame::helpers_shared::{
-        publish_global_name_if_vacant, remember_ordinary_xml_name,
-    };
-    match policy {
-        ExistingGlobalPolicy::Keep => {
-            let published = publish_global_name_if_vacant(state, name, child_ref);
-            if !published {
-                return Ok(());
-            }
+    let published = match policy {
+        ExistingGlobalPolicy::Native if global_owns_name(state, name)? => false,
+        ExistingGlobalPolicy::Keep => publish_global_name_if_vacant(state, name, child_ref),
+        ExistingGlobalPolicy::Native | ExistingGlobalPolicy::Replace => {
+            publish_named_object_to_global_env(state, name, child_ref, false)?;
+            true
         }
-        ExistingGlobalPolicy::Replace => publish_named_child_to_global(state, name, child_ref),
+    };
+    if published {
+        remember_ordinary_xml_name(state, name, child_id)?;
     }
-    remember_ordinary_xml_name(state, name, child_id)
+    Ok(())
 }
 
 fn named_child_global_publication_state(state: &mut LuaState) -> LuaResult<(bool, bool)> {
@@ -229,19 +225,36 @@ fn named_child_global_publication_state(state: &mut LuaState) -> LuaResult<(bool
         let sim = borrow_state(state)?;
         return Ok((
             sim.loading_hide_from_global_env,
-            crate::lua_api::globals::create_frame::helpers_shared::
-                is_retail_secure_named_object_publication(&sim),
+            is_retail_secure_named_object_publication(&sim),
         ));
     }
     Ok((false, false))
 }
 
+/// Publish a named texture, mask, line or font string.
+pub(super) fn bind_named_region_global(
+    state: &mut LuaState,
+    name: &str,
+    region_id: u64,
+) -> LuaResult<()> {
+    bind_named_global_with_policy(state, name, region_id, ExistingGlobalPolicy::Native)
+}
+
+/// XML-only native step: publish the declared name of a special texture (texture, name).
+pub(crate) fn publish_region_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let region_id = frame_id_from_stack(state, 1)?;
+    let name = String::from_stack(state, 2)?;
+    bind_named_region_global(state, &name, region_id)?;
+    Ok(0)
+}
+
+/// Publish a named animation group or control point.
 pub(super) fn bind_named_child_global(
     state: &mut LuaState,
     name: &str,
     child_id: u64,
 ) -> LuaResult<()> {
-    bind_named_child_global_with_policy(state, name, child_id, ExistingGlobalPolicy::Replace)
+    bind_named_global_with_policy(state, name, child_id, ExistingGlobalPolicy::Replace)
 }
 
 pub(super) fn bind_named_animation_global(
@@ -249,10 +262,10 @@ pub(super) fn bind_named_animation_global(
     name: &str,
     child_id: u64,
 ) -> LuaResult<()> {
-    bind_named_child_global_with_policy(state, name, child_id, ExistingGlobalPolicy::Keep)
+    bind_named_global_with_policy(state, name, child_id, ExistingGlobalPolicy::Keep)
 }
 
-fn bind_named_child_global_with_policy(
+fn bind_named_global_with_policy(
     state: &mut LuaState,
     name: &str,
     child_id: u64,
@@ -260,54 +273,9 @@ fn bind_named_child_global_with_policy(
 ) -> LuaResult<()> {
     let (hide_from_global_env, retail_secure_xml_name) =
         named_child_global_publication_state(state)?;
-    let existing_sibling = existing_named_sibling_region_owns_global(state, name, child_id)?;
-    if existing_sibling && !retail_secure_xml_name {
-        return Ok(());
-    }
-
     let child_ref = frame_ref(state, child_id)?;
     if retail_secure_xml_name {
-        return publish_retail_secure_named_child(
-            state,
-            name,
-            child_ref,
-            hide_from_global_env,
-            existing_sibling,
-        );
+        return publish_retail_secure_named_child(state, name, child_ref, hide_from_global_env);
     }
-
     publish_ordinary_named_child(state, name, child_id, child_ref, policy)
-}
-
-fn existing_named_sibling_region_owns_global(
-    state: &mut LuaState,
-    name: &str,
-    child_id: u64,
-) -> LuaResult<bool> {
-    let key = state.gc.intern_string(name.as_bytes());
-    let existing = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    let Some(existing_id) = extract_frame_id(state, existing) else {
-        return Ok(false);
-    };
-
-    let sim = borrow_state(state)?;
-    let Some(existing_region) = sim.widgets.get(existing_id) else {
-        return Ok(false);
-    };
-    let Some(new_region) = sim.widgets.get(child_id) else {
-        return Ok(false);
-    };
-    let both_regions = matches!(
-        (existing_region.widget_type, new_region.widget_type),
-        (
-            crate::widget::WidgetType::Texture | crate::widget::WidgetType::FontString,
-            crate::widget::WidgetType::Texture | crate::widget::WidgetType::FontString
-        )
-    );
-    Ok(both_regions && existing_region.parent_id == new_region.parent_id)
 }

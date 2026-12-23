@@ -440,22 +440,23 @@ pub(crate) fn remember_ordinary_xml_name(
 }
 
 pub(crate) fn publish_global_name_if_vacant(state: &mut LuaState, name: &str, value: Val) -> bool {
-    let key = state.gc.intern_string(name.as_bytes());
-    let global = state.global;
-    let existing = state.gc.tables.get(global).map_or(Val::Nil, |globals| {
-        globals.get_str(key, &state.gc.string_arena)
-    });
-    if !matches!(existing, Val::Nil) {
+    if !matches!(global_value(state, name), Val::Nil) {
         return false;
     }
+    set_global_value(state, name, value);
+    true
+}
+
+fn set_global_value(state: &mut LuaState, name: &str, value: Val) {
+    let key = state.gc.intern_string(name.as_bytes());
+    let global = state.global;
     if let Some(globals) = state.gc.tables.get_mut(global) {
         let _ = globals.raw_set(Val::Str(key), value, &state.gc.string_arena);
     }
     state.gc.barrier_back(global);
-    true
 }
 
-fn publish_named_frame_to_global_env(
+pub(crate) fn publish_named_object_to_global_env(
     state: &mut LuaState,
     name: &str,
     frame_val: Val,
@@ -464,12 +465,7 @@ fn publish_named_frame_to_global_env(
     let published = if only_if_vacant {
         publish_global_name_if_vacant(state, name, frame_val)
     } else {
-        let key = state.gc.intern_string(name.as_bytes());
-        let global = state.global;
-        if let Some(globals) = state.gc.tables.get_mut(global) {
-            let _ = globals.raw_set(Val::Str(key), frame_val, &state.gc.string_arena);
-        }
-        state.gc.barrier_back(global);
+        set_global_value(state, name, frame_val);
         true
     };
     if published {
@@ -559,7 +555,7 @@ fn bind_created_public_frame(
     if let Some(placeholder_id) = replaced_placeholder {
         publish_global_replacement_if_placeholder(state, name, frame, placeholder_id)
     } else {
-        publish_named_frame_to_global_env(state, name, frame, only_if_vacant)
+        publish_named_object_to_global_env(state, name, frame, only_if_vacant)
     }
 }
 
@@ -569,15 +565,11 @@ fn publish_global_replacement_if_placeholder(
     frame_val: Val,
     placeholder_id: u64,
 ) -> LuaResult<()> {
-    let key = state.gc.intern_string(name.as_bytes());
-    let global = state.global;
-    let current = state.gc.tables.get(global).map_or(Val::Nil, |globals| {
-        globals.get_str(key, &state.gc.string_arena)
-    });
+    let current = global_value(state, name);
     if matches!(current, Val::Nil)
         || crate::lua_api::methods::extract_frame_id(state, current) == Some(placeholder_id)
     {
-        publish_named_frame_to_global_env(state, name, frame_val, false)?;
+        publish_named_object_to_global_env(state, name, frame_val, false)?;
     }
     Ok(())
 }
@@ -596,16 +588,45 @@ fn should_preserve_existing_frame_name(
     if matches!(name, "UIParent" | "WorldFrame") {
         return Ok(existing_id.is_some());
     }
-    if existing_id.is_none() {
-        return Ok(false);
-    }
     if existing_is_placeholder {
         return Ok(false);
     }
     if !crate::client_profile::ACTIVE.first_named_frame_keeps_global() {
         return Ok(false);
     }
-    Ok(public_name_destination_is_occupied(state, name))
+    global_owns_name(state, name)
+}
+
+/// Native publication rule for named frames and regions: an existing non-nil global stays,
+/// `false` included. VERIFIED for frames and regions on Retail and Forever (clean-room items
+/// 60 and 64c) and for frames on PTR and Mists (item 66a). INFERRED for regions on PTR and
+/// Mists, and for both on Wrath, Era and Anniversary.
+/// A simulator placeholder is not a native object, so it never keeps its name.
+pub(crate) fn global_owns_name(state: &mut LuaState, name: &str) -> LuaResult<bool> {
+    let existing = global_value(state, name);
+    if matches!(existing, Val::Nil) {
+        return Ok(false);
+    }
+    let existing_id = crate::lua_api::methods::extract_frame_id(state, existing);
+    let sim = borrow_state(state)?;
+    Ok(!existing_id
+        .and_then(|id| sim.widgets.get(id))
+        .is_some_and(|frame| frame.is_simulator_placeholder))
+}
+
+/// Register a region. The widget-name index stays on the object that owns the global name.
+pub(crate) fn register_region(state: &mut LuaState, region: Frame) -> LuaResult<()> {
+    let name_is_owned = match region.name.as_deref() {
+        Some(name) => global_owns_name(state, name)?,
+        None => false,
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if name_is_owned {
+        sim.widgets.register_preserving_existing_name(region);
+    } else {
+        sim.widgets.register(region);
+    }
+    Ok(())
 }
 
 fn existing_frame_name_state(state: &mut LuaState, name: &str) -> LuaResult<(Option<u64>, bool)> {
@@ -617,16 +638,15 @@ fn existing_frame_name_state(state: &mut LuaState, name: &str) -> LuaResult<(Opt
     Ok((existing_id, is_placeholder))
 }
 
-fn public_name_destination_is_occupied(state: &mut LuaState, name: &str) -> bool {
+fn global_value(state: &mut LuaState, name: &str) -> Val {
     let key = state.gc.intern_string(name.as_bytes());
-    let global_value = state
+    state
         .gc
         .tables
         .get(state.global)
-        .map_or(Val::Nil, |global| {
-            global.get_str(key, &state.gc.string_arena)
-        });
-    !matches!(global_value, Val::Nil)
+        .map_or(Val::Nil, |globals| {
+            globals.get_str(key, &state.gc.string_arena)
+        })
 }
 
 pub(crate) fn apply_parent_sub(name: &str, parent_id: Option<u64>, state: &SimState) -> String {

@@ -21,6 +21,7 @@ pub use buttons::refresh_button_font;
 pub(crate) use hierarchy::{
     apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
 };
+pub(crate) use shared::publish_region_for_xml;
 
 pub(crate) use animations::{
     advance_animation_groups, advance_animation_groups_state,
@@ -118,55 +119,38 @@ fn register_button_misc(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
 
 fn register_textures(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     register_texture_button_slots(state, table)?;
-    register_texture_checked(state, table)?;
     register_texture_atlas(state, table)?;
     register_texture_clear(state, table)?;
     register_texture_three_slice(state, table)?;
     Ok(())
 }
 
-fn register_texture_button_slots(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    let entries: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-        ("GetNormalTexture", textures::get_normal_texture),
-        ("GetHighlightTexture", textures::get_highlight_texture),
-        ("GetPushedTexture", textures::get_pushed_texture),
-        ("GetDisabledTexture", textures::get_disabled_texture),
-        ("SetNormalTexture", textures::set_normal_texture),
-        ("SetHighlightTexture", textures::set_highlight_texture),
-        ("SetPushedTexture", textures::set_pushed_texture),
-        ("SetDisabledTexture", textures::set_disabled_texture),
-    ];
-    for (name, func) in entries {
-        table_set_rust_fn_static(state, table, name, *func)?;
-    }
-    Ok(())
-}
-
-fn register_texture_checked(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table,
-        "GetCheckedTexture",
-        textures::get_checked_texture,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table,
-        "SetCheckedTexture",
-        textures::set_checked_texture,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table,
-        "SetDisabledCheckedTexture",
-        textures::set_disabled_checked_texture,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table,
+/// Button state texture methods. XML state textures use the same functions natively.
+pub(super) const BUTTON_TEXTURE_METHODS: &[(&str, RustFn)] = &[
+    ("GetNormalTexture", textures::get_normal_texture),
+    ("GetHighlightTexture", textures::get_highlight_texture),
+    ("GetPushedTexture", textures::get_pushed_texture),
+    ("GetDisabledTexture", textures::get_disabled_texture),
+    ("GetCheckedTexture", textures::get_checked_texture),
+    (
         "GetDisabledCheckedTexture",
         textures::get_disabled_checked_texture,
-    )?;
+    ),
+    ("SetNormalTexture", textures::set_normal_texture),
+    ("SetHighlightTexture", textures::set_highlight_texture),
+    ("SetPushedTexture", textures::set_pushed_texture),
+    ("SetDisabledTexture", textures::set_disabled_texture),
+    ("SetCheckedTexture", textures::set_checked_texture),
+    (
+        "SetDisabledCheckedTexture",
+        textures::set_disabled_checked_texture,
+    ),
+];
+
+fn register_texture_button_slots(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    for &(name, function) in BUTTON_TEXTURE_METHODS {
+        table_set_rust_fn_static(state, table, name, function)?;
+    }
     Ok(())
 }
 

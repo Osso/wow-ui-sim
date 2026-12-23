@@ -40,6 +40,15 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
+/// The function behind a special-texture method of a StatusBar, Slider or ColorSelect.
+pub(super) fn special_texture_methods()
+-> impl Iterator<Item = &'static (&'static str, rilua::vm::closure::RustFn)> {
+    statusbar::STATUSBAR_METHODS
+        .iter()
+        .chain(slider::THUMB_TEXTURE_METHODS)
+        .chain(slider::COLORSELECT_TEXTURE_METHODS)
+}
+
 pub(crate) fn refresh_scroll_frames_for_resized_frame(
     state: &mut LuaState,
     resized_id: u64,
