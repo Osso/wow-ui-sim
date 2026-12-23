@@ -28,6 +28,8 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_barber_shop::register(lua)?;
     #[cfg(feature = "client-wrath")]
+    crate::lua_api::globals::real::wrath_item_socketing::register(lua)?;
+    #[cfg(feature = "client-wrath")]
     crate::lua_api::workarounds::wrath_arena_roster::register(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::workarounds::wrath_trade_skill_filters::register(lua)?;

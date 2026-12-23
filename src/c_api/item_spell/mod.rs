@@ -22,6 +22,7 @@ mod item_drop_on_unit;
 mod item_effects;
 pub mod item_equip;
 mod item_gem;
+pub(crate) use item_gem::lookup_gem;
 mod item_guid;
 mod item_pickup;
 pub mod item_range;
