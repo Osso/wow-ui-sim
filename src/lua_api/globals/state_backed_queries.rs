@@ -80,6 +80,22 @@ fn register_loot_slot_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// Queues an event for host observers. Nothing delivers that queue to Lua
+/// handlers, so Wrath also signals the event at once.
+pub(crate) fn queue_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
+    let event = crate::event::Event {
+        name: name.to_string(),
+        args: Vec::new(),
+    };
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .events
+        .push(event);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        dispatch_event_now(state, name, &[])?;
+    }
+    Ok(())
+}
+
 /// Signals an event synchronously with the ambient stack taint cleared, so each
 /// handler runs with its own stored taint. Native evidence (aso, 4.3.4.15595,
 /// `vFrameScript_SignalEvent`): ambient taint is saved, cleared and restored

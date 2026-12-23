@@ -51,6 +51,9 @@ fn initiate_trade_while_already_open_is_silent_noop() {
 
 // ── AcceptTrade ───────────────────────────────────────────────────────────────
 
+// Wrath `AcceptTrade` signals its events at once and queues none
+// (`real/wrath_trade.rs`); `tests/wrath_world_trade/trade.rs` covers it.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn accept_trade_flags_player_accepted_and_fires_accept_update() {
     let env = env();
@@ -63,6 +66,9 @@ fn accept_trade_flags_player_accepted_and_fires_accept_update() {
     assert!(fired(&env, "TRADE_ACCEPT_UPDATE"));
 }
 
+// Wrath `AcceptTrade` signals its events at once and queues none
+// (`real/wrath_trade.rs`); `tests/wrath_world_trade/trade.rs` covers it.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn accept_trade_finalizes_when_both_sides_accepted() {
     let env = env();

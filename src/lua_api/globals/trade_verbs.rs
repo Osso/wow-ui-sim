@@ -22,6 +22,7 @@
 use crate::c_api::ensure_namespace;
 use crate::event::{Event, EventArg};
 use crate::items;
+use crate::lua_api::globals::state_backed_queries::queue_event as push_event;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::TradeBagOffer;
@@ -34,14 +35,6 @@ use sim_inventory::BagItem;
 use std::collections::{BTreeMap, BTreeSet};
 
 const TRADE_SLOTS: usize = 7;
-
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
-}
 
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
