@@ -201,15 +201,22 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
+/// The Classic clients find only known spells.
 pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
-    if let Some(spell_id) = super::real::wrath_spell_slots::spell_id_for_text(state, name) {
-        return Some(spell_id);
-    }
-    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-    if let Some(spell_id) = super::real::classic_spellbook::known_spell_for_text(state, name) {
-        return Some(spell_id);
-    }
+    return super::real::wrath_spell_slots::spell_id_for_text(state, name);
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    return super::real::known_spell_names::known_spell_for_text(state, name);
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
@@ -599,7 +606,8 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
-/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell.
+/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. On Classic
+/// a name or rank that the player does not know casts nothing (clean room request 105).
 pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
@@ -612,7 +620,7 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
         let _unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_by_id(state, spell_id)?;
-    } else {
+    } else if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }
     Ok(0)
