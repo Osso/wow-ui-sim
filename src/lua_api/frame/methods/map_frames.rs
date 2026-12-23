@@ -95,10 +95,8 @@ const MAP_FRAME_METHODS: &[MethodBinding] = &[
     method!("SetArchBlobRingTexture", set_arch_blob_ring_texture),
     method!("SetArchBlobRingAlpha", set_arch_blob_ring_alpha),
     method!("SetArchBlobRingScalar", set_arch_blob_ring_scalar),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     method!("SetIconScale", set_icon_scale),
-    #[cfg(feature = "retail-12-1-0")]
-    method!("GetIconScale", get_icon_scale),
     method!("SetZoom", set_zoom),
     method!("GetZoom", get_zoom),
     method!("GetZoomLevels", get_zoom_levels),
@@ -119,27 +117,19 @@ fn register_methods(
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
+/// `Minimap:SetIconScale(scale)`. Stored only: the simulator draws no minimap icons.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn set_icon_scale(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let scale = match stack_val(state, 2) {
-        Val::Num(value) => value,
-        _ => 1.0,
-    };
-    let fields = get_or_create_frame_fields(state, id);
-    table_set(state, fields, "__minimapIconScale", Val::Num(scale));
-    Ok(0)
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn get_icon_scale(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let fields = get_or_create_frame_fields(state, id);
-    match table_get(state, fields, "__minimapIconScale") {
-        Val::Num(value) => state.push(Val::Num(value)),
-        _ => state.push(Val::Num(1.0)),
+    // NaN, infinity and magnitudes above FLT_MAX are outside this range.
+    let bound = f64::from(f32::MAX);
+    let scale = super::methods_helpers::numeric_f64(state, stack_val(state, 2))
+        .filter(|scale| (-bound..=bound).contains(scale))
+        .ok_or_else(|| rilua::runtime_error("Usage: Minimap:SetIconScale(scale)"))?;
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
+        frame.minimap_icon_scale = scale as f32;
     }
-    Ok(1)
+    Ok(0)
 }
 
 fn get_ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -716,6 +706,7 @@ fn set_to_defaults(state: &mut LuaState) -> LuaResult<u32> {
             frame.minimap_blip_texture = None;
             frame.minimap_mask_texture = None;
             frame.minimap_icon_texture = None;
+            frame.minimap_icon_scale = 1.0;
             frame.minimap_player_texture = None;
             frame.minimap_poi_arrow_texture = None;
             frame.minimap_corpse_poi_arrow_texture = None;

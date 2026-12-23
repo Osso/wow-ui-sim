@@ -8,6 +8,8 @@ The native widget metatable queries return simulator widget method tables withou
 
 - [x] **INFERRED:** On Retail and Forever, `GetButtonMetatable()` returns the shared Button metatable. Loading the original restricted frame module must not create a live Button just to query its methods.
 
+- [ ] On every client, `GetFrameMetatable()`, `GetButtonMetatable()`, `GetEditBoxMetatable()` and `GetFontStringMetatable()` return the widget type's metatable, and calls create no widget. Retail, PTR and Forever also have `GetTextureMetatable()`. PTR, Mists, Wrath, Era and Anniversary behavior is **INFERRED** from the Retail decision.
+
 ## How it works
 
 - [Lua API](../lua-api.md)
@@ -19,6 +21,7 @@ The native widget metatable queries return simulator widget method tables withou
 
 ## Tests asserting this spec
 
+- `tests/widget_metatable_getters.rs`: identity and widget count after ten calls on each client.
 - `tests/workaround_consumer_models.rs`: numeric spinner disabled and enabled states; restricted addon setup with and without a preexisting button.
 
 ## Known gaps (current cycle)

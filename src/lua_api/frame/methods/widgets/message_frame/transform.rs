@@ -138,6 +138,44 @@ pub(super) fn adjust_message_colors(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `UpdateColorByID(id, r, g, b)` — recolor stored lines of one chat type.
+/// INFERRED from Wrath ChatFrame.lua's `UPDATE_CHAT_COLOR` handler.
+#[cfg(feature = "client-wrath")]
+pub(super) fn update_color_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let Some(message_id) = super::add::read_optional_id(state, 2) else {
+        return Err(runtime_error("UpdateColorByID requires a numeric ID"));
+    };
+    let [r, g, b] = [3, 4, 5].map(|index| match stack_val(state, index) {
+        Val::Num(channel) => channel as f32,
+        _ => 1.0,
+    });
+    if recolor_lines(&mut *borrow_state_mut(state)?, id, message_id, (r, g, b)) {
+        set_display_dirty_and_fire_callbacks(state, id)?;
+    }
+    Ok(0)
+}
+
+/// Whether the frame has a line with this id.
+#[cfg(feature = "client-wrath")]
+fn recolor_lines(
+    sim: &mut crate::lua_api::SimState,
+    frame_id: u64,
+    message_id: i64,
+    (r, g, b): (f32, f32, f32),
+) -> bool {
+    let Some(data) = sim.message_frames.get_mut(&frame_id) else {
+        return false;
+    };
+    let mut found = false;
+    let lines = data.messages.iter_mut();
+    for message in lines.filter(|message| message.message_id == Some(message_id)) {
+        (message.r, message.g, message.b) = (r, g, b);
+        found = true;
+    }
+    found
+}
+
 // ── Message snapshot / replace helpers ───────────────────────────────────────
 
 pub(super) fn get_message_snapshot(state: &mut LuaState, frame_id: u64) -> Vec<Message> {

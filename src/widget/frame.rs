@@ -359,6 +359,8 @@ pub struct FrameCold {
     pub minimap_mask_texture: Option<String>,
     /// Stored Minimap icon texture asset.
     pub minimap_icon_texture: Option<String>,
+    /// `Minimap:SetIconScale` value. No minimap icons are drawn.
+    pub minimap_icon_scale: f32,
     /// Stored Minimap player arrow texture asset.
     pub minimap_player_texture: Option<String>,
     /// Stored Minimap POI arrow texture asset.

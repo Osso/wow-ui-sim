@@ -28,7 +28,6 @@ pub(crate) mod break_up_large_numbers;
 pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "client-retail")]
 pub(crate) mod channel_invites;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod client_info;

@@ -1,7 +1,6 @@
 local projectForbiddenDelegateArguments, retiredPortraitGlobal,
   callPrivateProjectionFactory, retireGlueOwnerDefaults, retireGlueStateDefaults,
-  retireCreateAndInitFromMixinFallback, retireGenericFrameHelpers,
-  retireFontStringMetatableFallback, retireFrameMetatableFallback = ...
+  retireCreateAndInitFromMixinFallback, retireGenericFrameHelpers = ...
 
 local function __wow_public_global_path(path)
   local first, rest = string.match(path, "^([^.]+)%.?(.*)$")
@@ -1228,31 +1227,6 @@ if CopyTable == nil then
       return __wow_shallow_copy_table(source)
     end
     return __wow_deep_copy_table(source)
-  end
-end
-
-if GetFrameMetatable == nil and not retireFrameMetatableFallback then
-  function GetFrameMetatable(frame)
-    if frame == nil then
-      if CreateFrame == nil then
-        return nil
-      end
-      frame = CreateFrame("Frame")
-    end
-    return frame and getmetatable(frame) or nil
-  end
-end
-
-if GetFontStringMetatable == nil and not retireFontStringMetatableFallback then
-  function GetFontStringMetatable(fontString)
-    if fontString == nil then
-      if CreateFrame == nil then
-        return nil
-      end
-      local frame = CreateFrame("Frame")
-      fontString = frame and frame:CreateFontString()
-    end
-    return fontString and getmetatable(fontString) or nil
   end
 end
 

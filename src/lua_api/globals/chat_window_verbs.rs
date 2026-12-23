@@ -31,6 +31,7 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+pub(crate) mod chat_colors;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod retail_defaults;
 
@@ -220,8 +221,8 @@ fn remove_chat_window_messages(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `ChangeChatColor(channel, r, g, b)` — record per-chat-type color
-/// override. Keyed by uppercase channel/type name.
+/// `ChangeChatColor(channel, r, g, b)` — record a user color, keyed by
+/// uppercase type name. INFERRED: the chat frames learn it from the event.
 fn change_chat_color(state: &mut LuaState) -> LuaResult<u32> {
     let Some(channel) = required_string(state, 1) else {
         return Ok(0);
@@ -229,9 +230,12 @@ fn change_chat_color(state: &mut LuaState) -> LuaResult<u32> {
     let r = stack_f32(state, 2).unwrap_or(1.0).clamp(0.0, 1.0);
     let g = stack_f32(state, 3).unwrap_or(1.0).clamp(0.0, 1.0);
     let b = stack_f32(state, 4).unwrap_or(1.0).clamp(0.0, 1.0);
-    let mut st = borrow_state_mut(state)?;
-    st.chat_type_colors
-        .insert(channel.to_uppercase(), (r, g, b));
+    let name = channel.to_uppercase();
+    borrow_state_mut(state)?
+        .chat_type_colors
+        .insert(name.clone(), (r, g, b));
+    let color = chat_colors::color_arguments((r, g, b));
+    chat_colors::fire_record(state, "UPDATE_CHAT_COLOR", &name, &color);
     Ok(0)
 }
 
@@ -246,13 +250,20 @@ fn set_chat_color_name_by_class(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let on = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
-    let name = crate::lua_api::methods::create_string(state, &group);
-    crate::lua_api::script_helpers::fire_named_event_state(
-        state,
-        "UPDATE_CHAT_COLOR_NAME_BY_CLASS",
-        &[name, Val::Bool(on)],
-    );
+    store_class_color_flag(&mut *borrow_state_mut(state)?, &group, on);
+    let event = "UPDATE_CHAT_COLOR_NAME_BY_CLASS";
+    chat_colors::fire_record(state, event, &group, &[Val::Bool(on)]);
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn store_class_color_flag(sim: &mut crate::lua_api::SimState, group: &str, on: bool) {
+    let name = group.to_uppercase();
+    if on {
+        sim.chat_type_class_colors.insert(name);
+    } else {
+        sim.chat_type_class_colors.remove(&name);
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -468,12 +479,9 @@ fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         restore_window_records(&mut sim, names, size);
         retail_defaults::restore_routing(&mut sim);
-        #[cfg(feature = "client-retail")]
-        retail_defaults::restore_palette(&mut sim);
-        #[cfg(feature = "client-wowforever")]
         sim.chat_type_colors.clear();
     }
-    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
+    chat_colors::publish_chat_settings(state)?;
     Ok(0)
 }
 
@@ -595,9 +603,9 @@ fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// VERIFIED on Mists, INFERRED on Retail: this reset sends no event.
 #[cfg(feature = "client-retail")]
 fn reset_chat_colors(state: &mut LuaState) -> LuaResult<u32> {
-    retail_defaults::restore_palette(&mut *borrow_state_mut(state)?);
-    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
+    borrow_state_mut(state)?.chat_type_colors.clear();
     Ok(0)
 }

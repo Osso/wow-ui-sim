@@ -1502,6 +1502,7 @@ macro_rules! build_empty_sim_state {
             chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),
+            chat_type_class_colors: ::std::collections::HashSet::new(),
             pending_duel: None,
             pending_resurrect: None,
             corpse_available: false,

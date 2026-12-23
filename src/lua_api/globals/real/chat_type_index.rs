@@ -1,10 +1,12 @@
-//! Retail/Forever chat-type lookup.
+//! Chat-type lookup on every client.
 //!
 //! `ChatTypeInfoColors.lua` consumes this while assigning `ChatTypeInfo[name].id`.
 //! INFERRED "R88g9 (native evidence pending)": the fixed-name order projects the
 //! pinned Retail `Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua`
-//! declaration order. `SMART_WHISPER` aliases `WHISPER`; `GUILD_ITEM_LOOTED`
-//! aliases `GUILD_ACHIEVEMENT`. Channel slots follow `CHANNEL1`..`CHANNEL20`.
+//! declaration order. `SMART_WHISPER` aliases `WHISPER`. Channel slots follow
+//! `CHANNEL1`..`CHANNEL20`. INFERRED: every client uses this order. The names
+//! after `PING` are not in those constants; each has its own id so that one
+//! type's color event does not recolor another type's lines.
 
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -80,16 +82,35 @@ const CHAT_TYPE_NAMES: &[&str] = &[
     "COMMUNITIES_CHANNEL",
     "VOICE_TEXT",
     "PING",
+    "WHISPER_FOREIGN",
+    "BATTLENET",
+    "ARENA_POINTS",
+    "BN_INLINE_TOAST_CONVERSATION",
+    "ENCOUNTER_RAID_BOSS_EMOTE",
+    "ENCOUNTER_RAID_BOSS_WHISPER",
+    "COLLECTED_APPEARANCE",
+    "DISCORD_PLAYER_NAME",
+    // Declared by Wrath's ChatFrame.lua only.
+    "BATTLEGROUND",
+    "BATTLEGROUND_LEADER",
+    "BN_CONVERSATION",
+    "BN_CONVERSATION_NOTICE",
+    "BN_CONVERSATION_LIST",
+    // A vendor CopyTable of GUILD_ACHIEVEMENT with its own color. INFERRED id.
+    "GUILD_ITEM_LOOTED",
 ];
 
 pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetChatTypeIndex", get_chat_type_index)?;
-    register_chat_info_queries(lua.state_mut())
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    register_chat_info_queries(lua.state_mut())?;
+    Ok(())
 }
 
 /// ChatInfoDocumentation: byte-identical Retail/Forever blocks. Original consumers:
 /// TextToSpeechFrame.lua (GetChatTypeName) and Blizzard_Channels ChannelButton /
 /// VoiceChatPrompt (IsPartyChannelType).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_chat_info_queries(state: &mut LuaState) -> LuaResult<()> {
     let namespace = crate::c_api::ensure_namespace(state, "C_ChatInfo")?;
     crate::lua_bridge::table_set_rust_fn_static(
@@ -107,6 +128,7 @@ fn register_chat_info_queries(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// Inverse of `GetChatTypeIndex`; nil for ids no chat type occupies.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_chat_type_name(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(id) = stack_val(state, 1) else {
         return Err(runtime_error(
@@ -118,6 +140,7 @@ fn get_chat_type_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn chat_type_name(id: f64) -> Option<String> {
     if id.fract() != 0.0 || id < 1.0 {
         return None;
@@ -131,6 +154,7 @@ fn chat_type_name(id: f64) -> Option<String> {
 }
 
 /// Enum.ChatChannelType: PrivateParty (2) and PublicParty (3) are party channels.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_party_channel_type(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(kind) = stack_val(state, 1) else {
         return Err(runtime_error(
@@ -151,9 +175,7 @@ fn get_chat_type_index(state: &mut LuaState) -> LuaResult<u32> {
                 .get(interned)
                 .map(|bytes| String::from_utf8_lossy(bytes.data()).to_ascii_uppercase())
                 .unwrap_or_default();
-            lookup_fixed_type(&name)
-                .or_else(|| lookup_channel_type(&name))
-                .unwrap_or(0)
+            lookup_type(&name).unwrap_or(0)
         }
         value => {
             let got = if state.top <= state.base {
@@ -170,12 +192,14 @@ fn get_chat_type_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The index of an uppercase type name; `None` when there is no such type.
+pub(crate) fn lookup_type(name: &str) -> Option<u32> {
+    lookup_fixed_type(name).or_else(|| lookup_channel_type(name))
+}
+
 fn lookup_fixed_type(name: &str) -> Option<u32> {
     if name == "SMART_WHISPER" {
         return lookup_fixed_type("WHISPER");
-    }
-    if name == "GUILD_ITEM_LOOTED" {
-        return lookup_fixed_type("GUILD_ACHIEVEMENT");
     }
     CHAT_TYPE_NAMES
         .iter()
@@ -194,5 +218,21 @@ fn chat_type_index(zero_based: usize) -> u32 {
         (index + 20) as u32
     } else {
         index as u32
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CHAT_TYPE_NAMES, lookup_type};
+    use std::collections::HashSet;
+
+    #[test]
+    fn only_smart_whisper_shares_an_id() {
+        let fixed = CHAT_TYPE_NAMES.iter().map(|name| name.to_string());
+        let slots = (1..=20).map(|slot| format!("CHANNEL{slot}"));
+        let names: Vec<String> = fixed.chain(slots).collect();
+        let ids: HashSet<u32> = names.iter().filter_map(|name| lookup_type(name)).collect();
+        assert_eq!(ids.len(), names.len());
+        assert_eq!(lookup_type("SMART_WHISPER"), lookup_type("WHISPER"));
     }
 }

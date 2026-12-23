@@ -3,6 +3,7 @@
 
 use super::helpers::set_table_array;
 use crate::c_api::ensure_namespace;
+use crate::lua_api::globals::chat_window_verbs::chat_colors::color_of;
 use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -353,7 +354,7 @@ fn reserved_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: ChangeChatColor supplies the per-type palette; absent observations return nil.
+// The user's ChangeChatColor value, else the native default; nil for an unknown type.
 fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
@@ -368,7 +369,7 @@ fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
     let key = std::str::from_utf8(key.data())
         .map_err(|_| runtime_error("GetColorForChatType: invalid chat type"))?
         .to_uppercase();
-    let color = borrow_state(state)?.chat_type_colors.get(&key).copied();
+    let color = color_of(&*borrow_state(state)?, &key);
     let Some((red, green, blue)) = color else {
         state.push(Val::Nil);
         return Ok(1);

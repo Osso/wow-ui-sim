@@ -1,7 +1,7 @@
 //! Chat frame initialization — simulator features, not workarounds.
 //!
-//! Sets up ChatFrame1 position/size, chat type colors, and fake chat
-//! messages for a realistic UI appearance.
+//! Sets up ChatFrame1 position/size and fake chat messages for a realistic UI
+//! appearance.
 //!
 use super::WowLuaEnv;
 
@@ -16,7 +16,6 @@ pub fn show_chat_frame(env: &WowLuaEnv) {
 
 /// Prepare the real Blizzard chat frame before third-party addons run.
 pub fn prepare_for_third_party_addons(env: &WowLuaEnv) {
-    init_chat_type_colors(env);
     activate_chat_frame(env);
 }
 
@@ -40,41 +39,6 @@ pub(crate) fn normalize_chat_editbox_width(env: &WowLuaEnv, require_chat_frame: 
     let _ = env.exec(&format!(
         "if ChatFrame1EditBox {frame_check} then ChatFrame1EditBox:SetWidth(447) end"
     ));
-}
-
-/// Initialize r,g,b on ChatTypeInfo entries.
-pub fn init_chat_type_colors(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if not ChatTypeInfo then return end
-        local defaults = {
-            SYSTEM={1,1,0}, SAY={1,1,1}, PARTY={.67,.67,1}, RAID={1,.5,0},
-            GUILD={.25,1,.25}, OFFICER={.25,.75,.25}, YELL={1,.25,.25},
-            WHISPER={1,.5,1}, WHISPER_INFORM={1,.5,1}, EMOTE={1,.5,.25},
-            TEXT_EMOTE={1,.5,.25}, CHANNEL={1,.75,.5}, LOOT={0,.67,0},
-            MONEY={1,1,0}, SKILL={.33,.33,1}, ACHIEVEMENT={1,1,0},
-            GUILD_ACHIEVEMENT={.25,1,.25}, BN_WHISPER={0,.8,1},
-            BN_WHISPER_INFORM={0,.8,1}, INSTANCE_CHAT={1,.5,0},
-            INSTANCE_CHAT_LEADER={1,.5,0},
-        }
-        local function applyDefaults(chatTypeInfo)
-            for key, info in pairs(chatTypeInfo) do
-                local d = defaults[key]
-                if d or rawget(info, "r") == nil then
-                    d = d or {1, 1, 1}
-                    info.r, info.g, info.b = d[1], d[2], d[3]
-                end
-            end
-        end
-
-        applyDefaults(ChatTypeInfo)
-
-        local mt = getmetatable(ChatTypeInfo)
-        if type(mt) == "table" and type(mt.__index) == "table" then
-            applyDefaults(mt.__index)
-        end
-    "#,
-    );
 }
 
 fn start_fake_chat(env: &WowLuaEnv) {
