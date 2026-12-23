@@ -22,6 +22,8 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] Show each service as available, unavailable or used, and filter by these types. Used services start hidden.
 - [ ] `BuyTrainerService` of an available, affordable service takes the money, adds the recipe to its window and sends `PLAYER_MONEY` and `TRAINER_UPDATE`. Otherwise change nothing.
 
+- [ ] The items of the client's profession table also answer `GetItemInfo` and the other item lookups. The shared item table is of a later client and does not have them.
+
 ## Evidence
 
 - VERIFIED: the window calls and return orders (`Blizzard_TradeSkillUI` and `Blizzard_CraftUI` of each client).

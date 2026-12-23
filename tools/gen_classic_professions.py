@@ -10,8 +10,8 @@ trainer teaches the other recipes with a grey rank up to TRAINER_TRIVIAL_LOW:
 trainer lists are server data, so this selection is a simulator scenario.
 
 A `P` row is a profession: skill line ID and name. An `I` row is an item: ID,
-name, icon, quality, item level, inventory type, subclass name. An `R` row is a
-recipe: spell ID, skill line, yellow rank, grey rank, name, icon, created item
+name, icon, quality, item level, inventory type, subclass name, required level,
+sell price, stack size, binding, class ID, subclass ID. An `R` row is a recipe: spell ID, skill line, yellow rank, grey rank, name, icon, created item
 (0 for an enchantment), minimum made, maximum made, spell focus, tool item IDs,
 `item:count` reagents, description. A `T` row is a recipe that the trainer
 teaches, with the fields of an `R` row.
@@ -34,6 +34,8 @@ TAUGHT_BY_ITEM = "6"
 FIRST_SEASONAL_ITEM = 200000
 # Mists keeps the character in the first tier: no recipe with Pandaria reagents.
 FIRST_PANDARIA_REAGENT = 70000
+# Quest reward of the Wrath quest log scenario (quest_log/wrath_seed.rs).
+SCENARIO_ITEMS = {858}
 
 
 class Recipes:
@@ -137,6 +139,12 @@ def item_rows(tables, item_ids):
             text["ItemLevel"],
             item["InventoryType"],
             subclasses[(item["ClassID"], item["SubclassID"])],
+            text["RequiredLevel"],
+            text["SellPrice"],
+            text["Stackable"],
+            text["Bonding"],
+            item["ClassID"],
+            item["SubclassID"],
         ]
         yield "\t".join(["I", *map(str, fields)])
 
@@ -170,7 +178,7 @@ def generate(client, cache):
     skills = tables.by_id("SkillLine")
     known = profession_abilities(tables, recipes.known)
     trainable = profession_abilities(tables, recipes.trainable)
-    item_ids = used_items(recipes, known + trainable)
+    item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
     body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_LINES]
     body += item_rows(tables, item_ids)
     body += [recipes.row("R", row) for row in known]

@@ -115,6 +115,13 @@ pub(crate) fn catalog_ids() -> impl Iterator<Item = u32> {
         feature = "client-wrath"
     ))]
     let ids = ids.chain(std::iter::once(PLAIN_LETTER_ID));
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    let ids = ids.chain(crate::c_api::classic_professions::catalog::item_ids());
     ids
 }
 
@@ -130,6 +137,15 @@ pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
     #[cfg(feature = "client-wowforever")]
     if let Some(row) = FOREVER_ITEMS.get(&id) {
         return Some(row);
+    }
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    if let Some(item) = crate::c_api::classic_professions::catalog::item(id) {
+        return Some(&item.info);
     }
     sim_data::items::get_item(id)
 }
