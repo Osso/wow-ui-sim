@@ -533,7 +533,8 @@ fn party_frame_member_frame1_uses_semantic_child_names(env: &WowLuaEnv) {
         );
         for expected in [
             ".background [Texture] (0x0) hidden LOW:4",
-            ".fill [Texture] (0x0) hidden LOW:4",
+            // `$parentFill` names the nearest named ancestor (PartyFrame).
+            "PartyFrameFill [Texture] (0x0) hidden LOW:4",
             ".frame [Texture] (0x0) hidden LOW:4",
             ".spark [Texture] (0x0) hidden LOW:4",
             ".BG [Texture] (16x64) hidden LOW:5",
