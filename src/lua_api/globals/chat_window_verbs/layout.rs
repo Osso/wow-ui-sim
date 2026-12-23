@@ -215,6 +215,12 @@ pub(super) fn register_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SetChatWindowName", set_chat_window_name)?;
     LuaApiMut::register_function(lua, "SetChatWindowShown", set_chat_window_shown)?;
     LuaApiMut::register_function(lua, "SetChatWindowDocked", set_chat_window_docked)?;
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
+    LuaApiMut::register_function(lua, "RedockChatWindows", redock_chat_windows)?;
+    register_saved_geometry_verbs(lua)
+}
+
+fn register_saved_geometry_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(
         lua,
         "GetChatWindowSavedDimensions",
@@ -235,8 +241,6 @@ pub(super) fn register_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
         "SetChatWindowSavedPosition",
         set_chat_window_saved_position,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
-    LuaApiMut::register_function(lua, "RedockChatWindows", redock_chat_windows)?;
     Ok(())
 }
 
