@@ -112,9 +112,9 @@ fn register_match_status(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()
 /// reward-cache blocks; Forever declares byte-identical blocks. Every query
 /// reads supplied SimState inputs, so both profiles share the model.
 fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     register_match_observations(state, ns)?;
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "SetPVP", set_pvp)?;
