@@ -14,29 +14,68 @@ fn test_retail_create_forbidden_frame_is_absent() {
     assert_eq!(constructor_type, "nil");
 }
 
-classic_secur_residue_set_forbidden_restriction_fixture! {
+/// Clean room request 100. Retail, PTR and Forever report FORBIDDEN, Mists reports
+/// BLOCKED; the other Classic clients follow Mists (INFERRED).
 #[test]
-fn test_insecure_addon_created_normal_frame_set_forbidden_is_noop() {
+fn test_tainted_set_forbidden_has_no_effect_and_reports_the_caller() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let event = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            "ADDON_ACTION_FORBIDDEN"
+        }
+        _ => "ADDON_ACTION_BLOCKED",
+    };
     let env = env();
-    let (before, after_true, after_false): (bool, bool, bool) = env
+    let (returns, forbidden, reports): (i32, bool, String) = env
+        .eval(
+            r##"
+            local reports = {}
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+            listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+            listener:SetScript("OnEvent", function(_, event, addon, name)
+                table.insert(reports, event .. "|" .. addon .. "|" .. name)
+            end)
+
+            local frame = CreateFrame("Frame", "TaintedSetForbiddenProbe", UIParent)
+            local returns
+            local function addon() returns = select("#", frame:SetForbidden(true)) end
+            debug.setobjecttaint(addon, "ForbiddenFixture")
+            addon()
+            return returns, frame:IsForbidden(), table.concat(reports, ";")
+            "##,
+        )
+        .unwrap();
+
+    assert_eq!(returns, 0);
+    assert!(!forbidden);
+    assert_eq!(reports, format!("{event}|ForbiddenFixture|SetForbidden()"));
+}
+
+/// `IsForbidden` has no taint test: a tainted caller reads the real state.
+#[test]
+fn test_tainted_caller_reads_and_cannot_clear_forbidden_state() {
+    let env = env();
+    let (seen, after): (bool, bool) = env
         .eval(
             r#"
-            local frame = CreateFrame("Frame", "NormalSetForbiddenProbe", UIParent)
-            local before = frame:IsForbidden()
-            forceinsecure()
+            local frame = CreateFrame("Frame", "TaintedIsForbiddenProbe", UIParent)
+            local isForbidden, setForbidden = frame.IsForbidden, frame.SetForbidden
             frame:SetForbidden(true)
-            local afterTrue = frame:IsForbidden()
-            frame:SetForbidden(false)
-            local afterFalse = frame:IsForbidden()
-            return before, afterTrue, afterFalse
+            local seen
+            local function addon()
+                seen = isForbidden(frame)
+                setForbidden(frame, false)
+            end
+            debug.setobjecttaint(addon, "ForbiddenFixture")
+            addon()
+            return seen, isForbidden(frame)
             "#,
         )
         .unwrap();
 
-    assert!(!before);
-    assert!(!after_true);
-    assert!(!after_false);
-}
+    assert!(seen);
+    assert!(after);
 }
 
 #[test]

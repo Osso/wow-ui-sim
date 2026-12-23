@@ -312,16 +312,39 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
     }
     let reentered = borrow_state(state)?.restriction_report_active;
     if !reentered {
-        report_forbidden_call(state, origin)?;
+        report_refused_call(state, "ADDON_ACTION_FORBIDDEN", origin)?;
     }
     Ok(true)
 }
 
-fn report_forbidden_call(state: &mut LuaState, origin: Val) -> LuaResult<()> {
+/// Clean room request 100: a tainted `SetForbidden` has no effect and no returns.
+/// Retail reports `ADDON_ACTION_FORBIDDEN` and Mists `ADDON_ACTION_BLOCKED`
+/// (VERIFIED). PTR and Forever follow Retail, and the other Classic clients follow
+/// Mists (INFERRED). Macro callers have no separate provenance here, so the
+/// `MACRO_ACTION_*` events are not sent.
+pub(crate) fn refuse_tainted_set_forbidden(state: &mut LuaState) -> LuaResult<bool> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if rilua::api::state_is_secure(state) {
+        return Ok(false);
+    }
+    let event = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            "ADDON_ACTION_FORBIDDEN"
+        }
+        _ => "ADDON_ACTION_BLOCKED",
+    };
+    if !borrow_state(state)?.restriction_report_active {
+        let origin = read_caller_origin(state);
+        report_refused_call(state, event, origin)?;
+    }
+    Ok(true)
+}
+
+fn report_refused_call(state: &mut LuaState, event: &str, origin: Val) -> LuaResult<()> {
     let function_name = read_live_function_name(state, state.ci);
     let function_name = Val::Str(state.gc.intern_string(&function_name));
     borrow_state_mut(state)?.restriction_report_active = true;
-    let dispatched = dispatch_event_now(state, "ADDON_ACTION_FORBIDDEN", &[origin, function_name]);
+    let dispatched = dispatch_event_now(state, event, &[origin, function_name]);
     borrow_state_mut(state)?.restriction_report_active = false;
     dispatched
 }
