@@ -195,7 +195,8 @@ pub(crate) enum ScriptSource {
 
 /// The order after the closure's own taint, which the VM installs on its frame.
 /// INFERRED (request 81): a function that addon B installed and addon A fires
-/// runs under B on Retail (value tag before caller), under A on Mists.
+/// runs under B on Retail (value tag before caller), under A on Mists. `Click` on
+/// Forever: native UNKNOWN (request 82), the simulator uses the Retail rule.
 fn installer_wins_over_caller(entry: &ScriptDispatchHandler) -> bool {
     entry.source.is_some() && crate::client_profile::ACTIVE.shares_retail_12_api()
 }
