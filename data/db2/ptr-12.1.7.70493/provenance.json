@@ -8,6 +8,9 @@
     "AreaNames.csv": "cf83015cc2a086024c1b93a771498cdf2cf1412bf68291338982d05bfada1866",
     "UiMapAssignment.csv": "72fedd503ab0be097d0ce2677a160084cfd645cddd9921400489f39118d3b5c9",
     "BattlePetAbility.csv": "5b3420de4693a34f752f257e7b509d43eb5d72c1518f19a494831994fb22abe7",
-    "BattlePetSpeciesXAbility.csv": "8412fa1f2af9c16879827e984a14b4b10c30764c9c6226937e3f9b735c8656e7"
+    "BattlePetSpeciesXAbility.csv": "8412fa1f2af9c16879827e984a14b4b10c30764c9c6226937e3f9b735c8656e7",
+    "Covenant.csv": "557d7efd3c97c127a644be73600b634a9985e4f9afdc9d9f29ecf75da47faa44",
+    "UiCovenantDisplayInfo.csv": "86bef797855e7ef8af764445fe39db2bad63f9efd03d025c3499fb3653692aaf",
+    "GlobalColor.csv": "6f7e4692a0734037f15c2a334d5d0ce3cd261b2bac41efc450e55cd74bd94664"
   }
 }
