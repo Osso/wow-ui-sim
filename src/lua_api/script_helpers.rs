@@ -873,27 +873,21 @@ fn augment_error_with_traceback(state: &mut LuaState, error_msg: &str) -> String
     if error_msg.contains("stack traceback:") {
         return error_msg.to_string();
     }
-
-    let Ok(func) = state.load("return debug and debug.traceback and debug.traceback() or ''")
-    else {
-        return error_msg.to_string();
-    };
-    let Ok(results) = protected_call_state(state, Val::Function(func.gc_ref()), &[]) else {
-        return error_msg.to_string();
-    };
-    let Some(traceback) = results
-        .into_iter()
-        .next()
-        .and_then(|value| val_to_string(state, value))
-    else {
-        return error_msg.to_string();
-    };
-    let traceback = traceback.trim();
-    if traceback.is_empty() {
-        return error_msg.to_string();
+    match current_traceback(state) {
+        Some(traceback) => format!("{error_msg}\n{traceback}"),
+        None => error_msg.to_string(),
     }
+}
 
-    format!("{error_msg}\n{traceback}")
+/// `debug.traceback()` of the running Lua stack.
+pub(crate) fn current_traceback(state: &mut LuaState) -> Option<String> {
+    let func = state
+        .load("return debug and debug.traceback and debug.traceback() or ''")
+        .ok()?;
+    let results = protected_call_state(state, Val::Function(func.gc_ref()), &[]).ok()?;
+    let traceback = val_to_string(state, results.into_iter().next()?)?;
+    let traceback = traceback.trim();
+    (!traceback.is_empty()).then(|| traceback.to_string())
 }
 
 pub fn protected_call_state(

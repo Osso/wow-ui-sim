@@ -31,12 +31,12 @@ pub(super) fn init_registry_tables(
     super::super::on_update::register(lua_state, state)
 }
 
-/// rilua's `secureexecuterange` hands each callback error to this function. It
-/// takes the `securecallfunction` path: record it, then call the error handler.
+/// rilua's `secureexecuterange` hands each callback error to this function.
+/// The client raises it as a warning; the error handler is not called.
 fn report_callback_error(state: &mut rilua::vm::state::LuaState, error: rilua::Val) {
     use crate::lua_api::globals::utility_system_spell::securecall_error_message;
     let message = securecall_error_message(state, None, error);
-    crate::lua_api::script_helpers::call_error_handler_raw_state(state, &message);
+    crate::lua_api::warnings::report_callback_warning_state(state, message);
 }
 
 fn register_chained_script_builder(state: &mut rilua::vm::state::LuaState) {

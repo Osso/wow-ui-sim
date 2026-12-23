@@ -302,42 +302,41 @@ fn test_secureexecuterange() {
 }
 
 #[test]
-fn secureexecuterange_reports_each_failing_entry_and_runs_the_later_ones() {
+fn secureexecuterange_raises_callback_errors_as_warnings() {
     let env = env();
     env.exec(
         r#"
-        local seen, visited = {}, 0
-        seterrorhandler(function(message) seen[#seen + 1] = message end)
+        WARNINGS, HANDLED = {}, 0
+        local visited = 0
+        seterrorhandler(function() HANDLED = HANDLED + 1 end)
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("LUA_WARNING")
+        listener:SetScript("OnEvent", function(_, _, text) WARNINGS[#WARNINGS + 1] = text end)
         secureexecuterange({ 1, 2, 3 }, function(key)
             visited = visited + 1
             if key == 1 then error("first entry failed", 0) end
             if key == 2 then local missing; missing() end
         end)
         assert(visited == 3, visited)
-        assert(#seen == 2, #seen)
-        assert(seen[1] == "first entry failed", seen[1])
-        assert(seen[2]:find("attempt to call"), seen[2])
+        assert(#WARNINGS == 0, "queued, not synchronous")
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.01).unwrap();
+    env.exec(
+        r#"
+        assert(HANDLED == 0, HANDLED)
+        assert(#WARNINGS == 2, #WARNINGS)
+        assert(WARNINGS[1]:find("first entry failed\n|cffffd200Stack:|r\n", 1, true) == 1, WARNINGS[1])
+        assert(WARNINGS[2]:find("attempt to call"), WARNINGS[2])
         "#,
     )
     .unwrap();
 
     let state = env.state().borrow();
-    assert_eq!(state.lua_error_counts.get("first entry failed"), Some(&1));
-    assert_eq!(state.lua_error_records.len(), 2);
-}
-
-#[test]
-fn secureexecuterange_survives_a_failing_error_handler() {
-    env()
-        .exec(
-            r#"
-        local handled, visited = 0, 0
-        seterrorhandler(function() handled = handled + 1; error("handler failed") end)
-        secureexecuterange({ 1, 2 }, function() visited = visited + 1; error("entry failed") end)
-        assert(visited == 2 and handled == 2, visited .. " " .. handled)
-        "#,
-        )
-        .unwrap();
+    assert_eq!(state.lua_warnings[0], ("first entry failed".to_string(), 1));
+    assert_eq!(state.lua_warnings.len(), 2);
+    assert!(state.lua_error_records.is_empty());
 }
 
 // ============================================================================
