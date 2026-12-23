@@ -23,6 +23,24 @@ fn interface_paths_return_the_catalog_id() {
     assert_eq!(file_id(&env, "Interface/Icons/Temp"), 136235);
 }
 
+/// `inv_belt_57.blp` (323402) and `inv_belt_57.tga.blp` (323403) are two files.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_dot_in_the_name_is_not_an_extension() {
+    let env = WowLuaEnv::new().unwrap();
+    assert_eq!(file_id(&env, "Interface/Icons/INV_Belt_57"), 323402);
+    assert_eq!(file_id(&env, "Interface/Icons/INV_Belt_57.tga"), 323403);
+}
+
+/// The catalog has `minimaparrow.blp`, but not the model of the same name.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_model_path_does_not_return_the_texture_of_the_same_name() {
+    let env = WowLuaEnv::new().unwrap();
+    assert_eq!(file_id(&env, "Interface/Minimap/MinimapArrow"), 136431);
+    assert!(file_id(&env, "Interface/Minimap/MinimapArrow.m2") < 0);
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn paths_outside_the_catalog_return_a_stable_negative_id() {
