@@ -1838,7 +1838,10 @@ pub struct SimState {
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
     /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
     pub chat_reserved_windows: u32,
+    /// User color changes only; defaults come from the native tables.
     pub chat_type_colors: ::std::collections::HashMap<String, (f32, f32, f32)>,
+    /// Chat types the user set to color names by class.
+    pub chat_type_class_colors: ::std::collections::HashSet<String>,
     pub pending_duel: Option<String>,
     pub pending_resurrect: Option<String>,
     pub corpse_available: bool,

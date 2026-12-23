@@ -97,6 +97,9 @@ const METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ),
     ("TransformMessages", transform::transform_messages),
     ("AdjustMessageColors", transform::adjust_message_colors),
+    // Wrath's ChatFrame.lua recolors stored lines; later clients do that in Lua.
+    #[cfg(feature = "client-wrath")]
+    ("UpdateColorByID", transform::update_color_by_id),
 ];
 
 pub fn register_message_frame(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {

@@ -550,20 +550,12 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
             super::real::widget_metatables::frame_metatable,
         )?;
     }
-    #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(
-        lua,
-        "GetFrameMetatable",
-        super::real::widget_metatables::frame_metatable,
-    )?;
-    // Other profiles keep the Lua helper (UNKNOWN natively).
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "CreateFrameWithOptions",
         options::create_frame_with_options,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::widget_metatables::register(lua)?;
     LuaApiMut::register_function(lua, "CreateWindow", simple_window::create_window)
 }

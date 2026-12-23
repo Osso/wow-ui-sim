@@ -25,11 +25,6 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let args = shared_bootstrap_arguments(secure_projection, delegate_projection);
     lua.call_function(&bootstrap, &args)?;
     LuaApiMut::set_global_val(lua, "__wow_internal_projection_call", Val::Nil)?;
-    #[cfg(any(
-        all(feature = "retail-12-1-5", not(feature = "client-retail")),
-        feature = "client-wowforever"
-    ))]
-    lua.exec(include_str!("texture_metatable.lua"))?;
     register_distinct_gfind(lua)
 }
 
@@ -53,7 +48,7 @@ fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 9] {
+fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 7] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
@@ -67,13 +62,6 @@ fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) 
             ACTIVE,
             ClientProfile::Retail | ClientProfile::WowForever
         )),
-        Val::Bool(matches!(
-            ACTIVE,
-            ClientProfile::Retail | ClientProfile::WowForever
-        )),
-        Val::Bool(
-            crate::client_profile::is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever,
-        ),
     ]
 }
 

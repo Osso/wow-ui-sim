@@ -3,7 +3,7 @@
 ## Contract
 
 - Retail 12.1.5+ and Forever expose `GetTextureMetatable()` before addon loading.
-- It returns the actual per-type metatable, not a fabricated method table. **INFERRED (Retail):** the no-argument query resolves the widget metatable cache without creating a live Texture or Frame. Forever retains the existing factory helper.
+- It returns the actual per-type metatable, not a fabricated method table. **INFERRED (Retail):** the no-argument query resolves the widget metatable cache without creating a live Texture or Frame. PTR and Forever use the same query (before, a Lua helper created a Frame and a Texture on each call).
 - Like the existing FontString helper, an optional Texture argument selects that object's metatable.
 - Repeated calls and calls with different ordinary textures return the same per-type metatable. Its `__index` methods operate on real Texture objects.
 - Earlier Retail epochs and other profiles retain their prior global surface.
@@ -20,7 +20,7 @@ This preserves simulator metatable-helper behavior; optional-argument validation
 
 ## Related widget queries
 
-- **INFERRED:** Retail and Forever `GetFontStringMetatable()` and Retail 12.1.5 / Forever `GetFrameMetatable()` select the actual widget-type method cache without creating a live region or frame. Explicit object arguments keep the existing `getmetatable` behavior except for Forever `GetFontStringMetatable()`, which ignores them. Other profiles retain their former surfaces.
+- **INFERRED:** Retail and Forever `GetFontStringMetatable()` and Retail 12.1.5 / Forever `GetFrameMetatable()` select the actual widget-type method cache without creating a live region or frame. Explicit object arguments keep the existing `getmetatable` behavior except for Forever `GetFontStringMetatable()`, which ignores them. [Other clients](widget-metatable-queries.md) use the same queries.
 - **VERIFIED (publication):** Retail `data/secure-publication/retail-12-1-5-70688.csv:5298` identifies FontString flag 3/both. The existing Retail Frame pair-list registration is preserved (R88i.1). Neither name has a pinned generated documentation declaration; the selected SharedXML `SecureUtil.lua:54–62` and RestrictedAddOnEnvironment `RestrictedFrames.lua:56` / `RestrictedExecution.lua:387` / `SecureHoverDriver.lua:28` use their no-argument method indices. Native allocation and optional argument rules are UNKNOWN.
 - `tests/workaround_consumer_models.rs` exercises the original text scaling mixin with two strings and counts extra FontStrings; it also counts anonymous unparented Frame allocations during the actual selected restricted addon load with two different prior widgets.
 
