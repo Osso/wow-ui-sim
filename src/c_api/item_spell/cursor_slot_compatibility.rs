@@ -6,13 +6,13 @@
 use std::ops::RangeInclusive;
 
 use super::item_spec_derive::{ItemSpecInput, item_spec_input};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model::{MODE_ITEM, native_mode};
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
-use rilua::LuaResult;
-#[cfg(modern_retail_api)]
-use rilua::Val;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 use sim_data::profession_rows::PROFESSION_ROWS;
 
 /// Compatibility masks for InventoryType 0–30; bit N is native slot N (WM67).
@@ -77,6 +77,38 @@ pub(crate) fn can_cursor_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
     let compatible = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
         is_cursor_compatible(&sim, native_slot, primaries)
+    };
+    state.push(Val::Bool(compatible));
+    Ok(1)
+}
+
+/// Classic paper dolls ask with the native global; the Cata variant that
+/// Mists, Era and Anniversary ship also asks through `C_PaperDollInfo`.
+pub(crate) fn register_classic(state: &mut LuaState) -> LuaResult<()> {
+    let has_namespace = match ACTIVE {
+        ClientProfile::Wrath => false,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => true,
+        _ => return Ok(()),
+    };
+    let globals = state.global;
+    table_set_rust_fn_static(state, globals, "CursorCanGoInSlot", classic_can_go_in_slot)?;
+    if has_namespace {
+        let ns = crate::c_api::ensure_namespace(state, "C_PaperDollInfo")?;
+        table_set_rust_fn_static(state, ns, "CanCursorCanGoInSlot", classic_can_go_in_slot)?;
+    }
+    Ok(())
+}
+
+// Slot 0 is the classic ammo slot, which no modeled item fits.
+fn classic_can_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let primaries = primary_profession_skill_lines(state);
+    let compatible = match slot.checked_sub(1) {
+        Some(native_slot) => {
+            let sim = crate::lua_api::methods::borrow_state(state)?;
+            is_cursor_compatible(&sim, native_slot, primaries)
+        }
+        None => false,
     };
     state.push(Val::Bool(compatible));
     Ok(1)

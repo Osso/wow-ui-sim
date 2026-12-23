@@ -1,5 +1,6 @@
 mod c_container;
 mod c_currency;
+pub(crate) mod classic_item_catalog;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::build_currency_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -57,7 +58,6 @@ pub(crate) use c_item::format_spell_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_item::item_id_by_name;
 pub(crate) use c_item::location_item;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use c_item::{
     c_item_get_item_id, c_item_is_consumable_item, c_item_is_equippable_item,
@@ -81,6 +81,8 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     super::item_set_bonuses::register(state)?;
     c_container::register_c_item_upgrade(state)?;
     super::item_upgrade_eligibility::register(state)?;
+    super::c_reforge::register(state)?;
+    cursor_slot_compatibility::register_classic(state)?;
     c_container::register_c_container(state)?;
     c_currency::register_c_currency_info(state)?;
     c_equipment_set::register_c_equipment_set(state)?;

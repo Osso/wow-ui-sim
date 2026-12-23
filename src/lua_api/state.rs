@@ -292,7 +292,6 @@ macro_rules! build_empty_sim_state {
             unit_power_bars: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_bank_logs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             global_observations: Default::default(),
@@ -953,8 +952,8 @@ macro_rules! build_empty_sim_state {
             cursor_storage: Default::default(),
             container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             item_upgrade_previews: Default::default(),
+            reforge: Default::default(),
             r88s_inventory_inputs: Default::default(),
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,
@@ -1179,7 +1178,12 @@ macro_rules! build_empty_sim_state {
             guild_bank_money: 123_456,
             #[cfg(not(feature = "client-mists"))]
             guild_bank_money: 0,
-            guild_bank_withdraw_money_remaining: 0,
+            // Mists starts with no money limit, as before rank inputs.
+            guild_bank_withdraw_money_remaining: if cfg!(feature = "client-mists") {
+                -1
+            } else {
+                0
+            },
             guild_bank_can_repair: false,
             guild_bank_tab_cost: 0,
             guild_bank_text: ::std::collections::HashMap::new(),
@@ -1383,6 +1387,7 @@ macro_rules! build_empty_sim_state {
             auction_favorites: HashSet::new(),
             auction_sell_quote: None,
             auction_sell_item: None,
+            legacy_auction: LegacyAuctionState::default(),
             selected_auction_list: 0,
             selected_auction_bidder: 0,
             selected_auction_owner: 0,
@@ -1691,6 +1696,7 @@ pub use super::state_types::{
     EquippedItem, GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember,
     GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildNewsRow,
     GuildRank, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo,
+    LegacyAuctionCategory, LegacyAuctionQuery, LegacyAuctionSort, LegacyAuctionState,
     LfdDungeonInfo, LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication,
     LfgBootProposal, LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup,
     LoadDiagnosticAttribution, LoadDiagnostics, LootHistoryState, LootRollEligibility,

@@ -122,5 +122,8 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn(state, metatable, "SetSpell", set_wrath_spell)?;
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
+        table_set_rust_fn(state, metatable, "SetReforgeItem", set_reforge_item)?;
+    }
     Ok(())
 }

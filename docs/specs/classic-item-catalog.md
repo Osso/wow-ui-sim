@@ -1,0 +1,17 @@
+# Classic item classes and subclasses
+
+Clients: Era, Anniversary (vanilla content), Mists.
+
+## Data
+
+- VERIFIED: `data/db2/<build>/ItemClass.csv` and `ItemSubClass.csv` are wago.tools exports; provenance is beside them.
+- `tools/gen_classic_item_catalog.py` writes `data/classic-item-catalog-{era,mists}.json`.
+- VERIFIED: Anniversary uses the Era rows because the simulator's Anniversary profile runs vanilla content. A 2.5.5 export was not available.
+
+## Behavior
+
+- `GetItemClassInfo` / `C_Item.GetItemClassInfo` return `ClassName_lang`.
+- `C_Item.GetItemSubClassInfo` returns the verbose name, else the display name (INFERRED); an unknown pair returns nil.
+- `GetAuctionItemSubClasses(classID)` returns the subclass IDs without `DisplayFlags` bit 2, ordered by `AuctionHouseSortOrder` and then subclass ID (INFERRED).
+- INFERRED: Mists class 17 subclasses are the ten `BATTLE_PET_NAME_*` families.
+- `C_Item.GetItemInventorySlotInfo` returns the `INVTYPE_*` string of the inventory type.

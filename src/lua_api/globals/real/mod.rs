@@ -112,7 +112,6 @@ pub mod glue_state;
 pub mod glyph_state;
 pub mod gossip_probes;
 pub(crate) mod group_role_counts;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_bank_logs;
 pub(crate) mod guild_bank_withdrawal;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -147,6 +146,7 @@ pub mod interaction_dialogs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
+pub(crate) mod legacy_auction;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_gamma;
 pub(crate) mod legacy_guild_selection;

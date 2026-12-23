@@ -97,6 +97,9 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
     }
+    if crate::lua_api::globals::real::legacy_auction::use_bag_item(state, (bag, slot))? {
+        return Ok(0);
+    }
     submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);
     Ok(0)
 }
@@ -336,6 +339,14 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let next = swap_equipped_item_from_cursor(&mut *borrow_state_mut(state)?, slot, true);
     publish_equipment_swap(state, slot, next)?;
     Ok(0)
+}
+
+/// Return the cursor item to the equipment slot it was picked up from.
+pub(crate) fn restore_cursor_to_equipment_slot(state: &mut LuaState, slot: i32) -> LuaResult<bool> {
+    let next = swap_equipped_item_from_cursor(&mut *borrow_state_mut(state)?, slot, false);
+    let restored = next.is_some();
+    publish_equipment_swap(state, slot, next)?;
+    Ok(restored)
 }
 
 pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {

@@ -32,7 +32,6 @@ pub struct SimState {
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) global_observations:
@@ -1185,8 +1184,8 @@ pub struct SimState {
     pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
     pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) item_upgrade_previews: crate::c_api::item_upgrade_preview::ItemUpgradePreviews,
+    pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
     pub loading_addon_index: Option<u16>,
@@ -1707,6 +1706,8 @@ pub struct SimState {
     pub auction_favorites: HashSet<ItemSearchKey>,
     pub auction_sell_quote: Option<AuctionSellQuote>,
     pub auction_sell_item: Option<BagItem>,
+    /// Sort, query and tab state of the classic auction frames.
+    pub legacy_auction: LegacyAuctionState,
     pub selected_auction_list: i32,
     pub selected_auction_bidder: i32,
     pub selected_auction_owner: i32,

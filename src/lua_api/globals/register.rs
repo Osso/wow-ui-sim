@@ -612,10 +612,13 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
         super::real::bit_library::register_all(lua)?;
     }
     super::bank_storage_verbs::register_guild_tabard_files(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
-    #[cfg(any(feature = "client-mists", feature = "client-wrath"))]
-    super::auction_verbs::register_all(lua)?;
+    super::real::legacy_auction::register_all(lua)?;
     #[cfg(feature = "client-mists")]
     super::bank_storage_verbs::register_all(lua)?;
     super::debug_api::register_all(lua)?;

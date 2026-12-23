@@ -190,16 +190,10 @@ fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
 
 // INFERRED (R88h247): snapshot the selected copy's level with the dialog.
 fn owned_description_level(state: &LuaState, location: ItemSlot) -> LuaResult<Option<u32>> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    return Ok(super::item_upgrade_preview::owned_level(
+    Ok(super::item_upgrade_preview::owned_level(
         &*borrow_state(state)?,
         location,
-    ));
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    {
-        let _ = (state, location);
-        Ok(None)
-    }
+    ))
 }
 
 pub(crate) fn item_info(state: &mut LuaState, id: u32) -> Val {

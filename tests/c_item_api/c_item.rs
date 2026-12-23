@@ -404,7 +404,14 @@ fn test_c_item_get_item_sub_class_info_armor() {
     assert_eq!(name, "Plate");
 }
 
+// Classic clients publish their own ItemClass/ItemSubClass rows (data/db2/),
+// covered by tests/classic_item_catalog.rs.
 #[test]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists"
+)))]
 fn test_c_item_get_item_sub_class_info_valid_auction_subclass_fallback() {
     let env = env();
     let name: String = env
@@ -414,6 +421,11 @@ fn test_c_item_get_item_sub_class_info_valid_auction_subclass_fallback() {
 }
 
 #[test]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists"
+)))]
 fn test_c_item_get_item_sub_class_info_profession() {
     let env = env();
     let names = [
@@ -451,6 +463,11 @@ fn test_c_item_get_item_sub_class_info_profession() {
 }
 
 #[test]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists"
+)))]
 fn test_c_item_get_item_sub_class_info_syndicator_search_bootstrap_labels() {
     let env = env();
     let mismatches: String = env
@@ -529,13 +546,20 @@ fn test_c_item_get_item_class_info() {
 }
 
 #[test]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists"
+)))]
 fn test_c_item_get_item_class_info_retail_tradeskill() {
     let env = env();
     let name: String = env.eval("return C_Item.GetItemClassInfo(7)").unwrap();
     assert_eq!(name, "Tradeskill");
 }
 
+// Vanilla ItemClass (data/db2/era-1.15.9.70576) has no class 17.
 #[test]
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 fn test_c_item_get_item_class_info_retail_battle_pets() {
     let env = env();
     let name: String = env.eval("return C_Item.GetItemClassInfo(17)").unwrap();

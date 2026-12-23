@@ -32,6 +32,7 @@ pub mod c_lore_text;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
+pub(crate) mod c_reforge;
 #[cfg(feature = "client-wowforever")]
 pub mod c_skill_info;
 pub(crate) mod c_tooltip_comparison;
@@ -722,7 +723,6 @@ pub mod item_spell;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
