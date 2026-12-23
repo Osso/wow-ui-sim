@@ -22,3 +22,4 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 - Mists, Era and Anniversary have no model for the slots of the pet spellbook, so `(slot, bookType)` finds no action there.
 - `CancelDuel` does not end a duel that has started; there is no model for it.
 - The use of an item casts no spell and starts no cooldown. The target argument has no effect.
+- `PetDismiss` does not exist on the four Classic clients (Wrath `UnitPopup.lua:1274`). `PetMoveTo`, `PetDefensiveAssistMode` and `IsPetAssistAvailable` do not exist on Mists, Era and Anniversary.
