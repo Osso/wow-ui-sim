@@ -161,13 +161,13 @@ fn finalize_runtime_template_child(
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
     let child_ref = super::frame_lookup_name(state, child_id);
     apply_runtime_child_direct_properties(state, state_rc, child_id, frame, child_subst)?;
-    ensure_runtime_button_texture_slots(state, child_id, frame)?;
     let node_frame = NodeFrame {
         id: child_id,
         lookup_name: &child_ref,
         subst_parent: child_subst,
     };
     create_template_node_content(state, state_rc, node_frame, frame, None, deferred_on_loads)?;
+    ensure_runtime_button_texture_slots(state, child_id, frame)?;
     finish_direct_child(state, child_id, &child_ref, child_subst, frame)?;
     deferred_on_loads.push(child_id);
     publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)

@@ -158,8 +158,9 @@ fn apply_runtime_template_chain_impl(
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
-    // Button parts, animations and bar textures follow the whole frame load,
-    // and the key repair needs the regions of every chain entry.
+    // Button texture slots, ButtonText, animations and bar textures follow the
+    // whole frame load; the key repair needs the regions of every chain entry.
+    ensure_chain_button_texture_slots(state, frame_id, &chain)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     apply_options_hidden(state, frame_id, overrides)?;
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
@@ -365,12 +366,24 @@ fn apply_chain_entries(
     Ok(())
 }
 
+fn ensure_chain_button_texture_slots(
+    state: &mut LuaState,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+) -> LuaResult<()> {
+    for entry in chain {
+        with_template_source(state, entry, |state| {
+            runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)
+        })?;
+    }
+    Ok(())
+}
+
 fn apply_template_entry_data(
     state: &mut LuaState,
     frame_id: u64,
     entry: &crate::xml::TemplateEntry,
 ) -> LuaResult<()> {
-    runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)?;
     apply_template_partition_marker(state, frame_id, &entry.frame);
     apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
     let previous_local_source = install_template_local_source(state, entry.local_source);
