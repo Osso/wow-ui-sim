@@ -42,6 +42,7 @@ fn seed_two_races(env: &WowLuaEnv) {
         keystone_value: 0,
         history_available: false,
         last_close_request: None,
+        on_dig_site: false,
     };
 }
 
