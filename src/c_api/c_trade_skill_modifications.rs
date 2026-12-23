@@ -14,7 +14,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let trade = crate::c_api::ensure_namespace(state, "C_TradeSkillUI")?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         // TradeSkillUIDocumentation.lua:941 (Retail), :956 (Forever).
         table_set_rust_fn_static(
             state,
