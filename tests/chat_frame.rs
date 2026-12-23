@@ -169,7 +169,10 @@ fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_login_events(env);
     common::call_global_if_present(env, "RequestTimePlayed");
     common::fire_player_entering_world(env, true, false);
+    // The login sends this after world entry (`startup::fire_post_login_events`); the
+    // action bar controller then updates the stance bar, which the chat anchor sits on.
     for event in [
+        "UPDATE_BONUS_ACTIONBAR",
         "UPDATE_BINDINGS",
         "DISPLAY_SIZE_CHANGED",
         "UI_SCALE_CHANGED",
