@@ -23,23 +23,7 @@ impl SimState {
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         self.seed_scenario_social();
         #[cfg(feature = "client-retail")]
-        {
-            self.seed_scenario_endgame_level();
-            self.seed_scenario_dungeon_rewards();
-            self.seed_scenario_achievements();
-            self.seed_scenario_catalog_shop();
-            self.seed_scenario_delve_background();
-            self.seed_scenario_reputation();
-            self.seed_scenario_journeys();
-            self.seed_scenario_bank();
-            self.seed_scenario_bags();
-            self.seed_scenario_merchant();
-            self.seed_scenario_raid_finder();
-            self.seed_scenario_vault();
-            self.seed_scenario_mythic_plus();
-            self.seed_scenario_wardrobe();
-            self.seed_scenario_honor();
-        }
+        self.seed_retail_scenario();
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         #[cfg(feature = "client-mists")]
@@ -54,6 +38,25 @@ impl SimState {
             self.seed_scenario_achievements();
         }
         self.seed_scenario_mail();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_retail_scenario(&mut self) {
+        self.seed_scenario_endgame_level();
+        self.seed_scenario_dungeon_rewards();
+        self.seed_scenario_achievements();
+        self.seed_scenario_catalog_shop();
+        self.seed_scenario_delve_background();
+        self.seed_scenario_reputation();
+        self.seed_scenario_journeys();
+        self.seed_scenario_bank();
+        self.seed_scenario_bags();
+        self.seed_scenario_merchant();
+        self.seed_scenario_raid_finder();
+        self.seed_scenario_vault();
+        self.seed_scenario_mythic_plus();
+        self.seed_scenario_wardrobe();
+        self.seed_scenario_honor();
     }
 
     #[cfg(feature = "client-wowforever")]
