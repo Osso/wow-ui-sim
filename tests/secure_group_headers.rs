@@ -1,10 +1,7 @@
 use crate::common;
-#[cfg(feature = "client-wrath")]
-use crate::common::blizzard_addon_harness::new_blizzard_addon_env;
 #[cfg(not(feature = "client-wrath"))]
-use crate::common::blizzard_addon_harness::{
-    build_blizzard_addon_closure_env, load_blizzard_addon_closure_into_env,
-};
+use crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env;
+use crate::common::blizzard_addon_harness::new_blizzard_addon_env;
 use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
@@ -128,59 +125,20 @@ fn load_auto_hide_real_dependencies() -> WowLuaEnv {
 fn load_auto_hide_real_dependencies() -> WowLuaEnv {
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .expect("auto-hide fixture requires the active profile Blizzard UI cache");
-    let (env, mut loaded) =
-        build_blizzard_addon_closure_env(&ui, &["Blizzard_RestrictedAddOnEnvironment"], &[]);
-    // Classic `Blizzard_UIParent/Classic/WorldFrame.lua:47` ticks `ItemTextFrame` on every
-    // OnUpdate; the eager `Blizzard_UIPanels_Game` addon owns that frame
-    // (`Classic/ItemTextFrame.xml:3`). Load that real eager root after the closure on the
-    // classic profiles.
-    if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Mists
-            | wow_ui_sim::client_profile::ClientProfile::Era
-            | wow_ui_sim::client_profile::ClientProfile::Anniversary
-    ) {
-        if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Mists
-        ) {
-            // Native `Blizzard_UIParentPanelManager_Classic.toc:5` declares
-            // `## LoadWith: Blizzard_UIParent`, so it loads with UIParent before
-            // Blizzard_UIPanels_Game. Its `UIParent_ManageFramePositions` sizes
-            // `UIParentRightManagedFrameContainer`
-            // (`Shared/UIParentPanelManager.lua:780-787`), which
-            // `Wrath/WatchFrame.lua:471` reads.
-            loaded.extend(load_blizzard_addon_closure_into_env(
-                &env,
-                &ui,
-                &["Blizzard_UIParentPanelManager"],
-                &[],
-            ));
-        }
-        loaded.extend(load_blizzard_addon_closure_into_env(
-            &env,
-            &ui,
-            &["Blizzard_UIPanels_Game"],
-            &[],
-        ));
-        if matches!(
-            wow_ui_sim::client_profile::ACTIVE,
-            wow_ui_sim::client_profile::ClientProfile::Mists
-        ) {
-            // Native startup calls this from `Blizzard_ActionBar/Classic/MainMenuBar.xml:47`
-            // (OnShow) and again once `StatusTrackingBarManager` exists. The partial closure
-            // does not fire startup events, so apply the same native layout entry point.
-            assert!(
-                env.exec("UIParent_ManageFramePositions()").is_ok(),
-                "native UIParent layout entry point"
-            );
-        }
-    }
+    // UIParent.lua and WorldFrame.lua of these clients call Edit Mode, the panel manager and
+    // ItemTextFrame, so they need the real startup set.
+    let env = if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        let env = new_blizzard_addon_env(&ui);
+        common::load_game_startup_inventory(&env);
+        env
+    } else {
+        build_blizzard_addon_closure_env(&ui, &["Blizzard_RestrictedAddOnEnvironment"], &[]).0
+    };
     for prerequisite in ["Blizzard_FrameXML", "Blizzard_RestrictedAddOnEnvironment"] {
-        assert!(
-            loaded.iter().any(|name| name == prerequisite),
-            "missing {prerequisite}"
-        );
         assert!(
             env.state()
                 .borrow()
