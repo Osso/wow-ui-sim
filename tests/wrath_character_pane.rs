@@ -119,7 +119,7 @@ fn faction_info_without_a_record_has_thirteen_values() {
                 assert(values[i] == expected[i], index .. ": value " .. i .. " is " .. tostring(values[i]))
             end
         end
-        for _, index in ipairs({0, -1, 2, 999}) do check(index, {nil, nil, 1, 0, 0, 0}) end
+        for _, index in ipairs({0, -1, 3, 999}) do check(index, {nil, nil, 1, 0, 0, 0}) end
 
         SetFactionInactive(1)
         check(1, {"Inactive", "", 1, 0, 0, 0, nil, nil, true, false, nil, nil, nil})
