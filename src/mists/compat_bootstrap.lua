@@ -367,19 +367,6 @@ if rawget(_G, "AreHighResTexturesAvailable") == nil then
   function AreHighResTexturesAvailable() return true end
 end
 
-if rawget(_G, "CreateForbiddenFrame") == nil then
-  function CreateForbiddenFrame(frameType, name, parent, template, id)
-    if type(CreateFrame) ~= "function" then
-      return {}
-    end
-    local frame = CreateFrame(frameType, name, parent, template, id)
-    if frame and type(frame.SetForbidden) == "function" then
-      frame:SetForbidden(true)
-    end
-    return frame
-  end
-end
-
 if rawget(_G, "FCF_StripChatMsg") == nil then
   function FCF_StripChatMsg(msg) return msg end
 end

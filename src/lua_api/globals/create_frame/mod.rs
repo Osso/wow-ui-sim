@@ -40,6 +40,18 @@ pub fn create_frame(state: &mut LuaState) -> LuaResult<u32> {
     create_frame_from_args(state, args)
 }
 
+/// Global of the Mists, Era and Anniversary clients. INFERRED: the frame is forbidden for
+/// every caller. See docs/specs/set-forbidden-restriction.md.
+#[cfg(classic_client_api)]
+fn create_forbidden_frame(state: &mut LuaState) -> LuaResult<u32> {
+    let mut args = parse_create_frame_args(state)?;
+    args.initial_flags = Some(InitialFrameFlags {
+        hidden: false,
+        forbidden: true,
+    });
+    create_frame_from_args(state, args)
+}
+
 fn create_frame_from_args(state: &mut LuaState, args: CreateFrameArgs) -> LuaResult<u32> {
     let is_xml_creation = borrow_state(state)?.suppress_runtime_on_load_depth > 0;
     if !is_xml_creation {
@@ -558,6 +570,8 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "CreateFrameWithOptions",
         options::create_frame_with_options,
     )?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "CreateForbiddenFrame", create_forbidden_frame)?;
     super::real::widget_metatables::register(lua)?;
     LuaApiMut::register_function(lua, "CreateWindow", simple_window::create_window)
 }
