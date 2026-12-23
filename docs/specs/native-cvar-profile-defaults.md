@@ -19,6 +19,10 @@ The Retail pitch, yaw, and kiosk entries are native string literals and retain t
 
 INFERRED: the six-decimal text for float-registered defaults follows the general float CVar convention in `data/patch-api/sources/12.1.0-api-changes.wikitext:1322` (`nameplateNotSelectedAlpha default=-1.000000`), which is also confirmed for Retail `userFontScaleGlue` at `:1333` (`userFontScaleGlue default=1.390000`). That basis applies the same convention to Retail `userFontScale` (`"1.000000"`) and to the Forever float texts. Round-to-nearest binary32 round-trip alone does not select six decimals because `"1.39"` and `"1.3"` also round-trip to the registered values. The exact native float-to-string conversion is UNKNOWN. `data/patch-api/sources/11.2.0-api-changes.wikitext:232` lists Retail `userFontScale default=1`, which is consistent only if that epoch registered a string; this change stays within the 12.1.5 epoch.
 
+## Classic world map
+
+- [ ] `worldMapOpacity` is `"0"`, so the windowed map opens opaque. VERIFIED for Mists, Era and Anniversary: `default: '0'` in the wowless captures `wow_classic`, `wow_classic_era` and `wow_anniversary` (`data/products/*/cvars.yaml`, `74352f0`). INFERRED for Wrath: its `WorldMapFrame_SetOpacity` uses the same scale. Test: `tests/mists_world_map_opacity.rs`.
+
 ## Implementation and tests
 
 - `src/cvars.rs`: profile defaults loaded before per-environment overrides. `GamePadCameraPitchSpeed`, `GamePadCameraYawSpeed`, and `KioskLobbyKickSeconds` already have the verified Retail literals. Forever's kiosk default already matches its verified value.

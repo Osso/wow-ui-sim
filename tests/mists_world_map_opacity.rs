@@ -53,8 +53,8 @@ fn world_map_opacity_default_feeds_set_opacity() {
 
     assert_eq!(
         (opacity, ok, err),
-        ("1".to_string(), true, "nil".to_string()),
-        "Mists WorldMap opacity should be seeded before minimized map sync"
+        ("0".to_string(), true, "nil".to_string()),
+        "the Classic clients start with an opaque map (wowless wow_classic/cvars.yaml)"
     );
-    assert_eq!((frame_alpha, scroll_alpha, quest_alpha), (0.5, 0.35, 0.45));
+    assert_eq!((frame_alpha, scroll_alpha, quest_alpha), (1.0, 1.0, 1.0));
 }

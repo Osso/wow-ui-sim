@@ -96,6 +96,9 @@ fn assert_map_tile_quad_bounds(bounds: (f32, f32, f32, f32), rect: (f32, f32, f3
 #[test]
 fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     let env = env_with_isolated_world_map_ui();
+    // `open_world_map` ticks once: give the baseline the same tick.
+    wow_ui_sim::startup::process_pending_timers(&env);
+    wow_ui_sim::startup::fire_one_on_update_tick(&env);
 
     let baseline_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     let mut baseline_mgr = make_texture_manager();
@@ -166,6 +169,12 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     );
 }
 
+// The quest log of these clients has no questlog-icon-ticksquare atlas.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn world_map_quest_track_checkboxes_use_high_res_checkbox_atlas() {
     let env = env_with_isolated_world_map();
@@ -216,6 +225,12 @@ fn world_map_quest_track_checkboxes_use_high_res_checkbox_atlas() {
     }
 }
 
+// The quest log of these clients has no questlog-icon-ticksquare atlas.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn world_map_quest_track_checkbox_quads_match_texture_layout_bounds() {
     let env = env_with_isolated_world_map();
@@ -322,10 +337,16 @@ fn voice_chat_prompt_renders_below_world_map_panel_in_combined_stack() {
         .widgets
         .get_id_by_name("WorldMapFrame")
         .expect("world map should exist");
+    // The windowed Classic map shows its own border and stays in the MEDIUM strata.
+    let (border_key, border_strata) = if common::is_classic_ui_profile() {
+        ("MiniBorderFrame", "MEDIUM")
+    } else {
+        ("BorderFrame", "HIGH")
+    };
     let border_id = state
         .widgets
         .get(world_map_id)
-        .and_then(|frame| frame.children_keys.get("BorderFrame"))
+        .and_then(|frame| frame.children_keys.get(border_key))
         .copied()
         .expect("world map border frame should exist");
 
@@ -333,7 +354,7 @@ fn voice_chat_prompt_renders_below_world_map_panel_in_combined_stack() {
     let border = state.widgets.get(border_id).unwrap();
 
     assert_eq!(prompt.frame_strata.as_str(), "LOW");
-    assert_eq!(border.frame_strata.as_str(), "HIGH");
+    assert_eq!(border.frame_strata.as_str(), border_strata);
 
     let prompt_pos = flattened
         .iter()
