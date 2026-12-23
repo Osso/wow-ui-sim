@@ -1,6 +1,6 @@
 //! The rating functions follow the `CR_*` constants of the client's own PaperDollFrame.lua.
-//! Era loads the Vanilla file, which has no such constant.
-#![cfg(not(feature = "client-era"))]
+//! Era and Anniversary load the Vanilla file, which has no such constant.
+#![cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 
 use crate::common;
 

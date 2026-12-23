@@ -13,11 +13,11 @@
 
 | Set | Clients | File |
 |---|---|---|
-| TBC and Wrath | Anniversary, Wrath | `TBC/PaperDollFrame.lua`, `FrameXML/PaperDollFrame.lua` |
+| Wrath | Wrath | `FrameXML/PaperDollFrame.lua` |
 | Cata | Mists | `Cata/PaperDollFrame.lua` |
 | Mainline | Retail, PTR, Forever | `Mainline/PaperDollFrame.lua`, `Camelot/PaperDollFrame.lua` |
 
-- **INFERRED:** Era uses the TBC set. Its `Vanilla/PaperDollFrame.lua` has no `CR_*` constant and does not call these functions.
+- **INFERRED:** Era and Anniversary use the TBC set, which has the Wrath numbers. They load `Vanilla/PaperDollFrame.lua` (`Blizzard_CharacterFrame.toc`, game type `vanilla`), which has no `CR_*` constant and does not call these functions.
 - **UNKNOWN:** the different percentage of index 31. The simulator gives the same percentage for 29 and 31.
 
 ## Code and tests
