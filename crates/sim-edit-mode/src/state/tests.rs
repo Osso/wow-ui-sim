@@ -223,8 +223,9 @@ fn set_active_layout_accepts_only_new_indices_in_the_visible_list() {
 }
 
 /// An unset slot reads 1. Forever compares the raw slot, so selecting 1 writes
-/// it (VERIFIED item 61b). INFERRED: the other profiles compare the published
-/// value, so 1 is already active (Q10 and item 56d do not name the value).
+/// it (VERIFIED item 61b). Retail compares the published value, so 1 is already
+/// active and no slot changes, also when other slots are set (VERIFIED item 65).
+/// INFERRED: PTR and the Classic profiles follow Retail.
 #[test]
 fn set_active_layout_one_is_new_for_unset_slots_only_on_forever() {
     for profile in PROFILES {
@@ -237,6 +238,9 @@ fn set_active_layout_one_is_new_for_unset_slots_only_on_forever() {
         };
         assert_eq!(cache.character_slots, [slot; 5], "{profile:?}");
         assert_eq!(active(&cache, 1), 1.0, "{profile:?}");
+        cache.character_slots = [1, UNSET_SLOT, 1, UNSET_SLOT, 1];
+        cache.set_active_layout(1.0, context(1));
+        assert_eq!(cache.character_slots, [1, slot, 1, slot, 1], "{profile:?}");
     }
 }
 
