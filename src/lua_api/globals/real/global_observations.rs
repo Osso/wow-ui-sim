@@ -267,6 +267,18 @@ fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// PTR does not run `register_all`; publish the globals its UI calls.
+/// Mainline/Blizzard_PVPUI.lua:1242, Mainline/RaidFrame.lua:44.
+#[cfg(feature = "client-ptr")]
+pub(crate) fn register_ptr_queries(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetCurrentArenaSeason", current_arena_season)?;
+    LuaApiMut::register_function(
+        lua,
+        "ShouldDisplayRaidRolesInSocialFrame",
+        display_raid_roles,
+    )
+}
+
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
