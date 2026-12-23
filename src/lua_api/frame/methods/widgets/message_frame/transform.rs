@@ -150,16 +150,30 @@ pub(super) fn update_color_by_id(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(channel) => channel as f32,
         _ => 1.0,
     });
-    let mut messages = get_message_snapshot(state, id);
-    for message in messages
-        .iter_mut()
-        .filter(|message| message.message_id == Some(message_id))
-    {
-        (message.r, message.g, message.b) = (r, g, b);
+    if recolor_lines(&mut *borrow_state_mut(state)?, id, message_id, (r, g, b)) {
+        set_display_dirty_and_fire_callbacks(state, id)?;
     }
-    replace_messages(state, id, messages);
-    set_display_dirty_and_fire_callbacks(state, id)?;
     Ok(0)
+}
+
+/// Whether the frame has a line with this id.
+#[cfg(feature = "client-wrath")]
+fn recolor_lines(
+    sim: &mut crate::lua_api::SimState,
+    frame_id: u64,
+    message_id: i64,
+    (r, g, b): (f32, f32, f32),
+) -> bool {
+    let Some(data) = sim.message_frames.get_mut(&frame_id) else {
+        return false;
+    };
+    let mut found = false;
+    let lines = data.messages.iter_mut();
+    for message in lines.filter(|message| message.message_id == Some(message_id)) {
+        (message.r, message.g, message.b) = (r, g, b);
+        found = true;
+    }
+    found
 }
 
 // ── Message snapshot / replace helpers ───────────────────────────────────────
