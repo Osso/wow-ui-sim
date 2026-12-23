@@ -24,7 +24,7 @@ fn install_quality_channels(env: &WowLuaEnv) {
     );
     env.exec("qualityBytes = {}").unwrap();
     for byte in 0..=255 {
-        let channel = if ACTIVE == ClientProfile::Retail | ClientProfile::Ptr {
+        let channel = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
             f64::from(byte as f32 * (1.0_f32 / 255.0))
         } else {
             f64::from(byte as f32 / 255.0)
