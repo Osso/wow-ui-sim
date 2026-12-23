@@ -73,7 +73,11 @@ fn addon_xml_frame_scripts_run_under_the_addon() {
         </Frame></Ui>"#,
         "AddonXmlSource",
     );
-    load_addon(&env.loader_env(), &dir.path().join("AddonXmlSource.toc")).unwrap();
+    // The source of an addon is its folder name.
+    let addons = tempfile::tempdir().unwrap();
+    let addon_dir = addons.path().join("AddonXmlSource");
+    std::fs::rename(dir.path(), &addon_dir).unwrap();
+    load_addon(&env.loader_env(), &addon_dir.join("AddonXmlSource.toc")).unwrap();
     env.exec("AddonXmlSourceFrame:RegisterEvent('PLAYER_LOGIN')")
         .unwrap();
     env.fire_event("PLAYER_LOGIN").unwrap();
