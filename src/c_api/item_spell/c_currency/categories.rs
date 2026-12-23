@@ -7,9 +7,9 @@ use super::{
 mod forever;
 #[cfg(feature = "client-wowforever")]
 use forever::CATEGORIES;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod retail;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use retail::CATEGORIES;
 
 struct Category {
