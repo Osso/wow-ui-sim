@@ -388,6 +388,38 @@ pub(super) fn c_tooltip_get_merchant_item(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(super) fn c_tooltip_get_talent(state: &mut LuaState) -> LuaResult<u32> {
+    let first = u32::from_stack(state, 1)?;
+    let second = Option::<u32>::from_stack(state, 2)
+        .unwrap_or(None)
+        .unwrap_or(0);
+    let lines = {
+        use crate::c_api::classic_talents;
+        let sim = borrow_state(state)?;
+        let group = classic_talents::active_group(&sim);
+        classic_talents::tooltip_talent_id(&sim, first, second).and_then(|talent_id| {
+            classic_talents::tooltip_lines(&sim.classic_talents, group, talent_id)
+        })
+    };
+    let tooltip = empty_tooltip(state, TOOLTIP_TYPE_SPELL);
+    let table = table_get(state, tooltip, "lines");
+    for (index, line) in lines.unwrap_or_default().iter().enumerate() {
+        push_plain_line(state, table, index as i64 + 1, line);
+    }
+    state.push(tooltip);
+    Ok(1)
+}
+
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 pub(super) fn c_tooltip_get_talent(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = u32::from_stack(state, 1)?;
     let tooltip = spell_id_for_talent_id(state, talent_id)

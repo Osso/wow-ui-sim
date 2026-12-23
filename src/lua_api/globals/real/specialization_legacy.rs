@@ -126,7 +126,14 @@ fn get_num_spec_groups(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Vanilla and TBC have talent trees and no specializations. Their
+/// `TalentFrame_UpdateSpecInfoCache` reads a zero count as "handle pre-Mists
+/// data" and takes the tabs from `GetNumTalentTabs`.
 fn get_num_specializations(state: &mut LuaState) -> LuaResult<u32> {
+    if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        state.push(Val::Num(0.0));
+        return Ok(1);
+    }
     let class_id = borrow_state(state)?.player.class_index.max(1) as u32;
     let count = specializations::specs_for_class(class_id).count() as f64;
     state.push(Val::Num(count));

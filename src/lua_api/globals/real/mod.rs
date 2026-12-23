@@ -159,6 +159,18 @@ pub(crate) mod legacy_guild_selection;
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod legacy_talent_actions;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub mod legacy_talents;
 pub(crate) mod lfd_deserter;
 #[cfg(feature = "client-retail")]
 pub mod lfd_lock_requests;
@@ -372,8 +384,6 @@ pub mod wrath_spell_slots;
 pub(crate) mod wrath_spellbook;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_queries;
-#[cfg(feature = "client-wrath")]
-pub mod wrath_talent_groups;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_voice;
 pub mod xp_honor_rest;

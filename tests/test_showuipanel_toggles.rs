@@ -378,11 +378,11 @@ fn toggle_player_spells_frame_opens_and_closes_talent_panel() {
                 assert(not PlayerTalentFrame:IsShown(), "native talent panel should close")
                 assert(GetNumTalentTabs() == 3)
                 local name, icon, _, background = GetTalentTabInfo(1)
-                assert(name == 'Retribution' and icon == 135873 and background == 'PaladinCombat')
+                assert(name == 'Holy' and icon == 135920 and background == 'PaladinHoly')
                 local talent, talentIcon, tier, column, _, maximum = GetTalentInfo(1, 1)
-                assert(talent == 'Improved Blessing of Might' and talentIcon == 135906)
-                assert(tier == 2 and column == 3 and maximum == 2)
-                assert(GetNumTalents(1) == 26 and GetNumTalents(2) == 26)
+                assert(talent == 'Spiritual Focus' and talentIcon == 135736)
+                assert(tier == 1 and column == 2 and maximum == 5)
+                assert(GetNumTalents(1) == 26 and GetNumTalents(3) == 26)
             "#).expect("native talent lazy loader and toggle");
             return;
         }

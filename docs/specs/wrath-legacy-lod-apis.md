@@ -31,7 +31,7 @@ Wrath-only APIs used by unchanged 3.3.5a LoD addons. Native static evidence: lap
 - `tools/gen_wrath_auction_catalog.py`: hash-pinned read-only WDBC decoding and minimal projection.
 - `data/wrath-auction-catalog.json`, `data/wrath-auction-catalog.provenance.json`: 12 class records, native selectors and 112 relevant subclass records, with source/derived hashes and loader-layout provenance.
 - `src/lua_api/globals/real/wrath_auction_catalog.rs`: DBC-backed selectors/names, numeric validation, native sparse inventory pairs and ordinal fall-through. The old numeric Mists adapter remains Mists-only, not a Wrath fallback.
-- `src/lua_api/globals/real/wrath_talent_groups.rs`: cached group/count projections, pet predicate and StringToBOOL.
+- `src/lua_api/globals/real/legacy_talents.rs`: cached group/count projections, pet predicate and StringToBOOL.
 - `src/lua_api/globals/real/wrath_legacy_state.rs`: supplied zero-based player/inspect indices, independently mutable from fixtures.
 - `src/wrath/compat_bootstrap.rs`: Wrath-only registration.
 - `src/lua_api/globals/real/wrath_legacy.rs`: native math alias publication before original consumer chunks.

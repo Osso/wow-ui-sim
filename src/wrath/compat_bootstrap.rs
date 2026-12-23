@@ -20,7 +20,7 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_legacy_lfg::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
-    crate::lua_api::globals::real::wrath_talent_groups::register(lua)?;
+    crate::lua_api::globals::real::legacy_talents::register_wrath(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_minimap_arrows::register(lua)?;
     #[cfg(feature = "client-wrath")]
