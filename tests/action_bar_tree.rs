@@ -115,7 +115,6 @@ fn load_settled_game_ui() -> common::LockedEnv {
         env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
 
         if !common::load_non_retail_game_startup_inventory(&env) {
-            common::load_edit_mode_startup_fixture(&env);
             let ui = blizzard_ui_dir();
             for addon_name in action_bar_addons() {
                 common::load_required_blizzard_addon(&env, &ui, addon_name);

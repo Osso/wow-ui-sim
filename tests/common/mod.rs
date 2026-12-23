@@ -12,8 +12,6 @@ pub mod auction_fixtures;
 pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
-pub mod edit_mode_fixture;
-mod edit_mode_startup;
 mod event_helpers;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
@@ -32,7 +30,6 @@ pub mod wrath_achievement_fixtures;
 pub mod wrath_autocomplete;
 pub mod wrath_watch_fixture;
 
-pub use edit_mode_startup::load_edit_mode_startup_fixture;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
@@ -408,7 +405,6 @@ pub fn load_game_startup_inventory(env: &WowLuaEnv) {
     use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
-    load_edit_mode_startup_fixture(env);
     load_profile_framexml(env);
     for addon in
         discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game)

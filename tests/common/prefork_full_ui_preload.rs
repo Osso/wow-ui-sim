@@ -18,7 +18,6 @@ pub(crate) fn load_full_game_ui() -> Result<WowLuaEnv, String> {
     let blizzard_ui = wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .map_err(|error| format!("resolve synced Blizzard UI addon path: {error}"))?;
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui.clone()];
-    crate::common::load_edit_mode_startup_fixture(&env);
     env.gc_stop();
 
     // Same discovery as the wow-sim Game startup, including LoD bootstrap-only nodes.
