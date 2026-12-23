@@ -116,6 +116,11 @@ assert(header:GetAttribute("child" .. #packed), "the aura header sorts and shows
 
 ToggleCharacter("PaperDollFrame")
 assert(CharacterFrame:IsShown() and not CharacterFrameTab2:IsShown(), "no pet tab without a pet")
+local titles = 0
+for _, region in ipairs({CharacterFrame.TitleText, CharacterFrame.TitleContainer.TitleText}) do
+    if region:IsVisible() and (region:GetText() or "") ~= "" then titles = titles + 1 end
+end
+assert(titles == 1 and CharacterFrameTitleText:GetText() == UnitPVPName("player"), "one character title")
 ToggleCharacter("PaperDollFrame")
 ToggleWorldMap()
 WorldMapFrame:Maximize()

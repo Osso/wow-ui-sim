@@ -52,22 +52,6 @@ if type(LoadMicroButtonTextures) == "function"
   rawset(_G, "__wow_sim_mists_micro_button_textures_wrapped", true)
 end
 
-local function HideDuplicateCharacterFrameTitle()
-  if type(CharacterFrame) ~= "table" then
-    return
-  end
-
-  local directTitle = CharacterFrame.TitleText
-  local titleContainer = CharacterFrame.TitleContainer
-  local containerTitle = type(titleContainer) == "table" and titleContainer.TitleText or nil
-  if directTitle ~= nil and containerTitle ~= nil and directTitle ~= containerTitle
-     and type(containerTitle.Hide) == "function" then
-    containerTitle:Hide()
-  end
-end
-
-HideDuplicateCharacterFrameTitle()
-
 local function ResizeVisibleSpellBookBottomTabs()
   if type(SpellBookFrame) ~= "table" or type(PanelTemplates_TabResize) ~= "function" then
     return

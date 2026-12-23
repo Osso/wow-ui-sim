@@ -51,41 +51,6 @@ mod tests {
     }
 
     #[test]
-    fn post_load_hides_duplicate_character_frame_title() {
-        let env = WowLuaEnv::new().expect("env");
-        env.exec(
-            r#"
-            CharacterFrame = CreateFrame("Frame", "CharacterFrame", UIParent)
-            CharacterFrame.TitleText = CharacterFrame:CreateFontString("CharacterFrameDirectTitle")
-            CharacterFrame.TitleText:Show()
-            CharacterFrame.TitleContainer = CreateFrame("Frame", "CharacterFrameTitleContainer", CharacterFrame)
-            CharacterFrame.TitleContainer.TitleText = CharacterFrame.TitleContainer:CreateFontString("CharacterFrameContainerTitle")
-            CharacterFrame.TitleContainer.TitleText:Show()
-            "#,
-        )
-        .expect("character title setup should run");
-
-        super::apply(&env);
-
-        let (direct_shown, container_shown): (bool, bool) = env
-            .eval(
-                r#"
-                return CharacterFrame.TitleText:IsShown(),
-                       CharacterFrame.TitleContainer.TitleText:IsShown()
-                "#,
-            )
-            .expect("title visibility probe should run");
-        assert!(
-            direct_shown,
-            "direct CharacterFrame title should remain visible"
-        );
-        assert!(
-            !container_shown,
-            "stale TitleContainer title should be hidden to avoid doubled panel titles"
-        );
-    }
-
-    #[test]
     fn post_load_keeps_main_backpack_slot_normal_textures_after_update() {
         let env = WowLuaEnv::new().expect("env");
         env.exec(
