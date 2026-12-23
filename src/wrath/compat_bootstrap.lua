@@ -18,6 +18,28 @@ if strrev == nil and string ~= nil then strrev = string.reverse end
 if mod == nil and math ~= nil then mod = math.fmod end
 if rawget(_G, "PI") == nil then PI = math.pi end
 
+-- Math aliases with the semantics of later clients' `Compat.lua`: angles are degrees.
+local math = math
+local mathAliases = {
+  acos = function(x) return math.deg(math.acos(x)) end,
+  asin = function(x) return math.deg(math.asin(x)) end,
+  atan = function(x) return math.deg(math.atan(x)) end,
+  atan2 = function(x, y) return math.deg(math.atan2(x, y)) end,
+  cos = function(x) return math.cos(math.rad(x)) end,
+  sin = function(x) return math.sin(math.rad(x)) end,
+  tan = function(x) return math.tan(math.rad(x)) end,
+  deg = math.deg,
+  exp = math.exp,
+  frexp = math.frexp,
+  ldexp = math.ldexp,
+  log = math.log,
+  log10 = math.log10,
+  rad = math.rad,
+}
+for name, alias in pairs(mathAliases) do
+  if rawget(_G, name) == nil then _G[name] = alias end
+end
+
 -- strjoin and strsplit are registered from Rust (utility_system_spell).
 -- strconcat is registered from Rust (missing_surface.rs).
 
