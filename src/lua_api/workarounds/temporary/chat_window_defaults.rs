@@ -1,6 +1,6 @@
-//! Chat type defaults and non-Retail chat-window fallback behavior.
+//! Chat type defaults and the chat-window fallback behavior.
 //!
-//! Retail and WoW Forever chat-window state is backed by `SimState.chat_windows`.
+//! Retail, WoW Forever and Mists chat-window state is backed by `SimState.chat_windows`.
 //! Other profiles keep the temporary Lua compatibility state.
 
 const CHAT_WINDOW_DEFAULTS_LUA: &str = r#"
@@ -18,7 +18,11 @@ if ChatFrameUtil.GetChatWindowName == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+)))]
 const CHAT_WINDOW_STATE_LUA: &str = r#"
 local __wow_chat_window_state = __wow_chat_window_state or {}
 local function shown_by_default(id) return id == 1 end
@@ -104,7 +108,11 @@ pub(crate) fn apply_bootstrap(
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
     lua.exec(CHAT_WINDOW_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )))]
     lua.exec(CHAT_WINDOW_STATE_LUA)?;
     if !skip_chat_frame_placeholder {
         lua.exec(CHAT_FRAME_PLACEHOLDER_LUA)?;

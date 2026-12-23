@@ -84,7 +84,7 @@ The remaining installer/raid-control placement issue was a startup-state mismatc
 - [env_runtime.rs](../../../src/lua_api/env_runtime.rs) — runtime screen-size globals and resize event dispatch
 - [state.rs](../../../src/lua_api/state.rs) — default backing screen dimensions for built-in root frames
 - [frame_collect.rs](../../../src/iced_app/frame_collect.rs) — scaled hit-rect inset conversion for hit testing
-- [mists/post_load.lua](../../../src/mists/post_load.lua) — Mists `RedockChatWindows` compatibility
+- [chat_window_verbs/layout.rs](../../../src/lua_api/globals/chat_window_verbs/layout.rs) — native `RedockChatWindows` on Retail and Mists
 - [PLAN.md](../../../PLAN.md) — remaining Mists full-addon error list
 
 ## See Also

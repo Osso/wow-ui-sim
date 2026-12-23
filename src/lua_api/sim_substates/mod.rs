@@ -722,7 +722,8 @@ impl ChatWindow {
     pub fn for_index(index: i32) -> Self {
         let (alpha, r, g, b) = match crate::client_profile::ACTIVE {
             crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever => (0.25, 0.0, 0.0, 0.0),
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists => (0.25, 0.0, 0.0, 0.0),
             _ => (1.0, 1.0, 1.0, 1.0),
         };
         Self {

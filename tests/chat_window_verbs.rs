@@ -13,7 +13,11 @@ fn chat_window_default_remains_white_and_opaque() {
     assert_eq!((window.alpha, window.r, window.g, window.b), (1.0, 1.0, 1.0, 1.0));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 #[test]
 fn chat_window_info_preserves_legacy_presentation_defaults() {
     let env = env();
@@ -128,7 +132,11 @@ fn add_and_remove_chat_window_messages_mutates_unique_groups() {
     assert_eq!(w.messages, vec!["SAY".to_string()]);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 #[test]
 fn first_login_chat_windows_one_and_two_are_shown_and_docked() {
     let env = env();
@@ -138,7 +146,11 @@ fn first_login_chat_windows_one_and_two_are_shown_and_docked() {
     assert_eq!(states, (true, 1.0, true, 2.0, false));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 #[test]
 fn chat_window_layout_verbs_round_trip_distinct_records() {
     let env = env();
