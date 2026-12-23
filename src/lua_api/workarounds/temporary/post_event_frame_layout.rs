@@ -35,7 +35,6 @@ end
 
 pub(crate) fn patch(env: &WowLuaEnv) {
     let _ = env.exec(POST_EVENT_FRAME_LAYOUT_WORKAROUND_LUA);
-    crate::lua_api::chat_init::normalize_chat_editbox_width(env, true);
 }
 
 #[cfg(test)]
