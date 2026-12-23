@@ -2,11 +2,13 @@
 //! See `docs/specs/item-attachments.md`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::BagItem;
+use wow_ui_sim::lua_api::state::{BagItem, EquipmentSet, EquippedItem};
 
 /// Skinning Knife with enchant 1900 (Crusader) and the gems 23094 and 22459.
 const KNIFE: u32 = 7005;
 const PAYLOAD: &str = "item:7005:1900:23094:22459:";
+
+const COPPER_AXE: u32 = 2845;
 
 const HELPERS: &str = r#"
 function bagLink()
@@ -152,4 +154,156 @@ fn worn_item_moves_to_the_bank_and_back() {
         "#,
     )
     .unwrap();
+}
+
+/// The set puts the knife on; the worn axe with enchant 803 goes to the bags.
+#[test]
+fn an_equipment_set_keeps_the_attachments_of_both_items() {
+    let env = env_with_knife();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.player.equipped_items.clear();
+        let axe = EquippedItem {
+            owned_identity: Some(7002),
+            item_id: COPPER_AXE,
+            enchant_id: 803,
+            gem_ids: [0; 3],
+            applied_transmog: None,
+        };
+        sim.player.equipped_items.insert(16, axe);
+        let knife = sim.bag_items.get_mut(&(0, 1)).unwrap();
+        knife.owned_identity = Some(7001);
+        sim.equipment_manager.sets = vec![EquipmentSet {
+            id: 71,
+            name: "Knife".into(),
+            icon: String::new(),
+            spec_index: None,
+            ignored_slots: Default::default(),
+            item_locations: Default::default(),
+            item_ids: [(16, KNIFE)].into(),
+            item_identities: [(16, 7001)].into(),
+        }];
+    }
+    env.exec(
+        r#"
+        assert(C_EquipmentSet.UseEquipmentSet(71))
+        assertAttached(GetInventoryItemLink("player", 16), "worn by set")
+        local axe = C_Container.GetContainerItemLink(0, 1)
+        assert(axe and axe:find("item:2845:803:", 1, true), tostring(axe))
+        "#,
+    )
+    .unwrap();
+}
+
+/// The classic auction house mails a withdrawn item back.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn a_cancelled_auction_mails_the_same_item() {
+    let env = env_with_knife();
+    env.exec(
+        r#"
+        A_Admin.ClearOwnedAuctions()
+        pickupKnife()
+        ClickAuctionSellItemButton()
+        local post = PostAuction or StartAuction
+        post(100, 200, 1, 1, 1)
+        assert(GetNumAuctionItems("owner") == 1 and bagLink() == nil)
+        CancelAuction(1)
+        assertAttached(GetInboxItemLink(1, 1), "auction mail")
+        TakeInboxItem(1, 1)
+        assertAttached(bagLink(), "returned")
+        "#,
+    )
+    .unwrap();
+    assert_eq!(knife_in_bags(&env).durability, Some((12, 20)));
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-mists",
+    feature = "client-wrath"
+))]
+#[test]
+fn the_guild_bank_keeps_enchant_and_gems() {
+    let env = env_with_knife();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.guild_bank_items.clear();
+        sim.guild_bank_tabs.clear();
+        sim.guild_bank_frame_open = true;
+    }
+    env.exec(
+        r#"
+        A_Admin.AddGuildBankTab("Weapons", "Interface\\Icons\\INV_Misc_Bag_10", true, true, -1, -1, false)
+        pickupKnife()
+        PickupGuildBankItem(1, 1)
+        assertAttached(GetGuildBankItemLink(1, 1), "guild bank")
+        AutoStoreGuildBankItem(1, 1)
+        assertAttached(bagLink(), "withdrawn")
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+#[test]
+fn a_bought_back_item_keeps_enchant_and_gems() {
+    let env = env_with_knife();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.merchant_frame_open = true;
+        sim.merchant_buyback_items.clear();
+    }
+    env.exec(
+        r#"
+        local _, bag, slot = bagLink()
+        C_Container.UseContainerItem(bag, slot)
+        assert(bagLink() == nil, "the knife is sold")
+        assertAttached(GetBuybackItemLink(1), "buyback")
+        BuybackItem(1)
+        assertAttached(bagLink(), "bought back")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Eye of Midnight has one prismatic socket; the gem is Bold Blood Garnet.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
+    let env = env_with_knife();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 249920)
+        A_Admin.AddBagItem(0, 2, 23095)
+        SocketContainerItem(0, 1)
+        assert(GetNumSockets() == 1 and GetExistingSocketInfo(1) == nil)
+        C_Container.PickupContainerItem(0, 2)
+        ClickSocketButton(1)
+        AcceptSockets()
+        assert(GetExistingSocketInfo(1) == "Bold Blood Garnet")
+        assert(C_Container.GetContainerItemID(0, 2) == nil, "the gem is used")
+        local link = C_Container.GetContainerItemLink(0, 1)
+        assert(link:find("item:249920::23095:", 1, true), link)
+        C_Container.PickupContainerItem(0, 1)
+        EquipCursorItem(11)
+        "#,
+    )
+    .unwrap();
+    let state = env.state();
+    let sim = state.borrow();
+    assert_eq!(sim.player.equipped_items[&11].gem_ids, [23095, 0, 0]);
 }

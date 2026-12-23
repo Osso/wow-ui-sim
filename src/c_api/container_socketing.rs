@@ -1,5 +1,6 @@
 //! Owned-item socket selection and shared socket panel publication.
 use super::item_location::ItemSlot;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::call_function_state;
@@ -39,6 +40,15 @@ pub(crate) fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
+    // Wrath has no supplied rows: a bag item reads its record and link, as a worn one.
+    if ACTIVE == ClientProfile::Wrath {
+        let gems = super::item_spell::equipped_from_bag_item(item).gem_ids;
+        let rows = sim
+            .item_info(item.item_id)
+            .and_then(|info| equipped_socket_rows(info.socket_types, gems))
+            .filter(|rows| !rows.is_empty());
+        return Ok(rows.map(|rows| (item.item_id, rows)));
+    }
     let rows = sim.inventory().owned_socket_rows(item.owned_identity);
     // INFERRED: only an owned item with supplied, typed sockets is eligible.
     if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {

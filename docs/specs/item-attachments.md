@@ -18,14 +18,14 @@ INFERRED: gem fields hold gem item IDs on all clients, as `C_Item.GetItemGemID` 
 - [ ] A letter carries the whole item: link, durability and identity. The draft, the inbox and the received item show the same link. A letter supplied by the admin API has a catalog item.
 - [ ] A cancelled classic auction mails the same item back.
 - [ ] Guild bank and buyback links are the item's own link.
-- [ ] Wrath: a gem set into a bag item is also written to its link, so it stays when the item is put on.
+- [ ] Wrath: the socket panel of a bag item reads the socket types of the item record and the gems of the link. An accepted gem is written to the link, so it stays when the item is put on.
 
 ## Known gaps
 
 - A worn item keeps no other link data. Suffix, bonus IDs and modifiers of a bag item are lost when it is put on.
 - Retail `GetCursorInfo` gives a link built from the item ID (WM46).
 - An item bought at the auction house, received in a trade or looted has no enchant or gems, because its source has only an item ID.
-- The socket panel of a bag item reads the supplied socket rows, not the link.
+- Retail and Forever: the socket panel of a bag item reads the supplied socket rows, not the link.
 
 ## Implementation inventory
 
@@ -35,4 +35,4 @@ INFERRED: gem fields hold gem item IDs on all clients, as `C_Item.GetItemGemID` 
 
 ## Tests
 
-- `tests/item_attachments.rs`. Not run yet. Equipment sets, auction return, guild bank, buyback and the Wrath bag socket have no test of their own.
+- `tests/item_attachments.rs`. Not run yet. The modern auction house return has no test of its own.

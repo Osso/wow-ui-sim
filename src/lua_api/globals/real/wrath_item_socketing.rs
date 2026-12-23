@@ -208,26 +208,19 @@ fn set_gem(
     }
 }
 
-/// The panel reads the socket rows; the link keeps the gem when the item is worn.
+/// The link of a bag item holds its gems.
 fn set_bag_gem(
     sim: &mut crate::lua_api::state::SimState,
     slot: (i32, i32),
     row: usize,
     gem: u32,
 ) -> bool {
-    let Some(item) = sim.bag_items.get(&slot) else {
+    let item_id = sim.bag_items.get(&slot).map(|item| item.item_id);
+    let position = item_id.and_then(|item_id| gem_position(sim, item_id, row));
+    let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) else {
         return false;
     };
-    let (item_id, identity) = (item.item_id, item.owned_identity);
-    let rows = identity.and_then(|id| sim.item_tooltip_socket_projections.get_mut(&id));
-    let Some(socket) = rows.and_then(|rows| rows.get_mut(row)) else {
-        return false;
-    };
-    socket.gem_item_id = Some(gem);
-    let position = gem_position(sim, item_id, row);
-    if let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) {
-        crate::c_api::item_spell::set_bag_item_gem(item, position, gem);
-    }
+    crate::c_api::item_spell::set_bag_item_gem(item, position, gem);
     true
 }
 
