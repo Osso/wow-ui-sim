@@ -703,7 +703,6 @@ pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
 fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
     temporary::post_event_action_button_refresh::patch(env);
     crate::lua_api::workarounds_editmode::init_edit_mode_layout(env);
-    crate::lua_api::workarounds_editmode::reapply_player_frame_anchor(env);
     crate::lua_api::chat_init::init_chat_type_colors(env);
     let screen = env.state().borrow().screen_kind;
     // Retail/PTR/Forever Login's GlueParent owns chat visibility. Preserve the

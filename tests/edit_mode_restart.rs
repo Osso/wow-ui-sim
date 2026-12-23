@@ -241,6 +241,21 @@ fn a_system_frame_moves_through_its_vendor_set_point() {
     }
 }
 
+/// PlayerFrame.lua sets the unit of the bar; ApplySystemAnchor leaves it.
+#[test]
+fn the_player_health_bar_keeps_its_unit_after_startup() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.exec(r#"
+            local bar = PlayerFrame_GetHealthBar()
+            assert(bar.unit == "player", "unit " .. tostring(bar.unit))
+            local _, most = bar:GetMinMaxValues()
+            assert(most == UnitHealthMax("player") and bar:GetValue() == UnitHealth("player"))
+        "#).expect("the live health of the player");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",
