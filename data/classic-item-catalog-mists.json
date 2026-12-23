@@ -914,13 +914,6 @@
   },
   {
    "class_id": 16,
-   "subclass_id": 6,
-   "name": "Death Knight",
-   "auction_order": 0,
-   "display_flags": 0
-  },
-  {
-   "class_id": 16,
    "subclass_id": 7,
    "name": "Shaman",
    "auction_order": 0,
@@ -942,15 +935,22 @@
   },
   {
    "class_id": 16,
-   "subclass_id": 10,
-   "name": "Monk",
+   "subclass_id": 11,
+   "name": "Druid",
    "auction_order": 0,
    "display_flags": 0
   },
   {
    "class_id": 16,
-   "subclass_id": 11,
-   "name": "Druid",
+   "subclass_id": 6,
+   "name": "Death Knight",
+   "auction_order": 0,
+   "display_flags": 0
+  },
+  {
+   "class_id": 16,
+   "subclass_id": 10,
+   "name": "Monk",
    "auction_order": 0,
    "display_flags": 0
   },

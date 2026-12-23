@@ -158,9 +158,7 @@ fn set_from_cursor(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let Some((item_id, origin)) = held else {
-        borrow_state_mut(state)?.reforge.selected = None;
-        dispatch_event_now(state, "FORGE_MASTER_SET_ITEM", &[])?;
-        return Ok(0);
+        return empty_slot(state);
     };
     if !borrow_state(state)?.reforge.supplied.contains_key(&item_id) {
         return Ok(0);
@@ -175,6 +173,12 @@ fn set_from_cursor(state: &mut LuaState) -> LuaResult<u32> {
     }
     let payload = [Val::Num(f64::from(item_id))];
     dispatch_event_now(state, "FORGE_MASTER_SET_ITEM", &payload)?;
+    Ok(0)
+}
+
+fn empty_slot(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.reforge.selected = None;
+    dispatch_event_now(state, "FORGE_MASTER_SET_ITEM", &[])?;
     Ok(0)
 }
 
@@ -353,7 +357,7 @@ fn row_effect(selected: &Selection, id: u32) -> Option<(u8, u8, u32)> {
 fn options(selected: &Selection) -> Vec<u32> {
     let rows = (STATS.len() * (STATS.len() - 1)) as u32;
     (FIRST_REFORGE_ID..FIRST_REFORGE_ID + rows)
-        .filter(|&id| row_effect(selected, id).is_some_and(|effect| effect.2 > 0))
+        .filter(|&id| row_effect(selected, id).is_some_and(|(_, _, amount)| amount > 0))
         .collect()
 }
 

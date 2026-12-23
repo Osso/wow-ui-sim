@@ -12,6 +12,6 @@ Clients: Era, Anniversary (vanilla content), Mists.
 
 - `GetItemClassInfo` / `C_Item.GetItemClassInfo` return `ClassName_lang`.
 - `C_Item.GetItemSubClassInfo` returns the verbose name, else the display name (INFERRED); an unknown pair returns nil.
-- `GetAuctionItemSubClasses(classID)` returns the subclass IDs without `DisplayFlags` bit 2, ordered by `AuctionHouseSortOrder` and then subclass ID (INFERRED).
+- `GetAuctionItemSubClasses(classID)` returns the subclass IDs without `DisplayFlags` bit 2, sorted stably by `AuctionHouseSortOrder` (VERIFIED on Mists, INFERRED on Era and Anniversary). INFERRED: equal values keep the record order.
 - INFERRED: Mists class 17 subclasses are the ten `BATTLE_PET_NAME_*` families.
 - `C_Item.GetItemInventorySlotInfo` returns the `INVTYPE_*` string of the inventory type.

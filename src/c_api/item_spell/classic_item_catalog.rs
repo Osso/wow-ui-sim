@@ -11,7 +11,7 @@ const HIDDEN_SUBCLASS: u32 = 0x2;
 #[derive(Deserialize)]
 pub(crate) struct Catalog {
     classes: Vec<ItemClass>,
-    /// Sorted by class, auction house order and subclass.
+    /// Sorted by class and auction house order; ties keep the DB2 record order.
     subclasses: Vec<ItemSubclass>,
 }
 

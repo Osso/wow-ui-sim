@@ -14,6 +14,8 @@ const UNKNOWN_ITEM_ICON: u32 = 134400;
 /// `AuctionHouse` deposit rate of a faction house. The neutral house uses 25;
 /// the simulator models no neutral auctioneer.
 const DEPOSIT_RATE: u32 = 5;
+/// The auction length that costs one times the deposit rate.
+const MINUTES_PER_DEPOSIT_STEP: f32 = 240.0;
 
 pub(super) const GLOBALS: &[(&str, RustFn)] = &[
     ("IsUsingLegacyAuctionClient", is_using_legacy_auction_client),
@@ -262,7 +264,8 @@ pub(super) fn stack_deposit(duration: i64, sell_price: u32, count: i64) -> i64 {
     let value = (count.max(0) as u32)
         .wrapping_mul(sell_price)
         .wrapping_mul(DEPOSIT_RATE);
-    let factor = (duration_hours(duration) * 60) as f32 / 240.0;
+    let minutes = duration_hours(duration) * 60;
+    let factor = minutes as f32 / MINUTES_PER_DEPOSIT_STEP;
     i64::from(((value / 100) as f32 * factor) as u32)
 }
 

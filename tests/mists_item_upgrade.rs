@@ -77,3 +77,19 @@ fn an_upgrade_charges_valor_and_an_unaffordable_one_does_nothing() {
         assert(C_ItemUpgrade.GetItemUpgradeItemInfo() == nil)
     "#);
 }
+
+/// Each rank row holds the difference to the previous rank (the client data's
+/// cumulative 0, 4, 8 become 0, 4, 4): two ranks add 8 item levels, not 12.
+#[test]
+fn two_ranks_add_the_sum_of_their_increments() {
+    run(r#"
+        A_Admin.SetCurrencyQuantity(396, 500)
+        C_ItemUpgrade.UpgradeItem(2)
+        assert(Valor() == 0, Valor())
+        local location = ItemLocation:CreateFromBagAndSlot(0, 1)
+        local level = C_Item.GetCurrentItemLevel(location)
+        assert(level == 484, level)
+        assert(ItemUpgradeFrame.UpgradeStatus:GetText() == "2/2")
+        assert(ItemUpgradeFrame.LeftItemLevel.iLvlText:GetText() == "484")
+    "#);
+}
