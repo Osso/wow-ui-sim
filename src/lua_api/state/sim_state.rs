@@ -1918,6 +1918,10 @@ pub struct SimState {
     pub ptr_party_lfg_backfill_allowed: bool,
     #[cfg(feature = "client-ptr")]
     pub(crate) ptr_character_newly_boosted: bool,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) ptr_current_arena_season: u32,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) ptr_display_raid_roles_in_social_frame: bool,
     #[cfg(feature = "client-retail")]
     pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
     #[cfg(feature = "client-retail")]
