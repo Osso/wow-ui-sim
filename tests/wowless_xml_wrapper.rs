@@ -283,13 +283,15 @@ const WRAP_ERROR_XML: &str = r#"<Ui>
 
 const WRAP_ERROR_ASSERT: &str = r#"
     assert(Log[#Log] == "after", "loading must continue past wrap error")
-    assert(#Log == 2, "expected one reported wrap error, got " .. #Log)
+    assert(#Log == 3, "expected the wrap error and the nil OnLoad call, got " .. #Log)
     assert(string.find(Log[1], "wrap boom", 1, true), "wrap error not reported: " .. tostring(Log[1]))
+    assert(Log[2] == "attempt to call a nil value", "nil OnLoad call not reported: " .. tostring(Log[2]))
     assert(F:GetScript("OnLoad") == nil, "failed wrap must not install a handler")
 "#;
 
 /// Reviewer repro (6): immediate evaluation in the fast template path
-/// is protected; the error is reported and loading continues.
+/// is protected; the error is reported and loading continues. The client then
+/// calls the missing handler, as in `error_handler_semantics` (ad384657b6).
 #[test]
 fn xml_wrapper_fast_path_wrap_error_is_reported_not_raised() {
     load_and_assert("W13WrapError", WRAP_ERROR_XML, WRAP_ERROR_ASSERT);

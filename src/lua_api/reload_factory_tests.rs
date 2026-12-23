@@ -38,14 +38,16 @@ fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() 
             '1:base:1,1:hook:1,1:last:1,2:base:1,2:hook:1,2:last:1,1:base:2,1:hook:2,1:last:2')
 
         local solo = create('Frame')
+        local soloCalls = 0
         local hook = function(self, value)
             assert(self == solo and value == payload)
+            soloCalls = soloCalls + 1
             return 'solo', nil, 13
         end
         assert(solo:HookScript('OnEvent', hook) == true)
-        assert(solo:GetScript('OnEvent') == hook)
-        local text, missing, number = solo:GetScript('OnEvent')(solo, payload)
-        assert(text == 'solo' and missing == nil and number == 13)
+        assert(solo:GetScript('OnEvent') ~= hook, 'GetScript returns the composite')
+        assert(select('#', solo:GetScript('OnEvent')(solo, payload)) == 0)
+        assert(soloCalls == 1)
         assert(CreateFrame == create and type == luaType)
         "#,
     )
@@ -78,9 +80,10 @@ fn reload_factory_hook_errors_abort_the_chain_but_not_other_event_listeners() {
         local hooked = CreateFrame('Frame')
         hooked:SetScript('OnEvent', function() end)
         hooked:HookScript('OnEvent', function() error('factory hook failure') end)
-        hooked:HookScript('OnEvent', function() error('unreachable last hook') end)
-        local success, failure = pcall(hooked:GetScript('OnEvent'), hooked)
-        assert(not success and tostring(failure):find('factory hook failure', 1, true))
+        local lastHookRan = false
+        hooked:HookScript('OnEvent', function() lastHookRan = true end)
+        assert(pcall(hooked:GetScript('OnEvent'), hooked), 'a hook error must not propagate')
+        assert(lastHookRan, 'outer hook levels must continue after a hook error')
         "#,
     )
     .unwrap();
@@ -93,13 +96,13 @@ fn reload_factory_hook_errors_abort_the_chain_but_not_other_event_listeners() {
         )
         .unwrap()
     );
-    assert!(
-        env.state()
-            .borrow()
-            .lua_errors
-            .iter()
-            .any(|error| error.contains("factory old-handler failure"))
-    );
+    let state = env.state().borrow();
+    for message in ["factory hook failure", "factory old-handler failure"] {
+        assert!(
+            state.lua_errors.iter().any(|error| error.contains(message)),
+            "{message} must be reported"
+        );
+    }
 }
 
 #[test]

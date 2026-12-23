@@ -20,7 +20,7 @@ DEFAULT_SOURCE = (
 DEFAULT_OUTPUT = ROOT / "data/wow-ui-sim-listfile.csv"
 DEFAULT_PROVENANCE = ROOT / "data/wow-ui-sim-listfile.provenance.json"
 MANIFEST_PATH = ROOT / "crates/sim-data/data/manifest_interface_data.rs"
-ATLAS_PATH = ROOT / "crates/sim-data-profile/data/atlas.rs"
+ATLAS_DIR = ROOT / "crates/sim-data-profile/data"
 BLIZZARD_UI_FILE_MANIFEST_DIR = ROOT / "data/blizzard-ui-files"
 LISTFILE_OVERRIDES = ROOT / "data/listfile-overrides.csv"
 SCAN_PATHS = [
@@ -210,11 +210,11 @@ def collect_manifest_fdids() -> set[int]:
 
 
 def collect_atlas_paths() -> set[str]:
-    text = ATLAS_PATH.read_text(encoding="utf-8")
+    """Texture files of every profile atlas (atlas.rs, atlas_wowforever.rs)."""
     return {
         normalize_path(match)
-        for match in re.findall(r'file:\s*r"([^"]+)"', text)
-        if match
+        for atlas in ATLAS_DIR.glob("atlas*.rs")
+        for match in re.findall(r'file:\s*r"([^"]+)"', atlas.read_text(encoding="utf-8"))
     }
 
 

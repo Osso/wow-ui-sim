@@ -5,7 +5,8 @@
 //! (handoff `questie-login-perf/PROOF/bit-golden-base.stdout`). The cases cover
 //! nil holes in variadic calls, numeric strings, non-number arguments, NaN,
 //! infinities, negative and fractional input, values past 2^32 and 2^53, and
-//! `bit.mod` divisors that truncate to zero.
+//! `bit.mod` divisors that truncate to zero. The one later change: the product
+//! API declares `arshift` and `rshift` as distinct C closures (9f773f6aca).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -37,7 +38,7 @@ local cases = {
     {"bit.mod(5, -0.5)", "-2"}, {"bit.mod(5, '-0')", "-inf"}, {"bit.mod(-3, 5)", "3"},
     {"bit.mod(17, -5)", "17"}, {"bit.mod(5, nil)", "nan"}, {"bit.mod(5, 'x')", "nan"},
     {"bit.mod(0/0, 3)", "nan"},
-    {"bit.arshift == bit.rshift", "true"}, {"select('#', bit.band(1, 1))", "1"},
+    {"bit.arshift == bit.rshift", "false"}, {"select('#', bit.band(1, 1))", "1"},
 }
 local function show(value)
     if type(value) ~= "number" then return tostring(value) end

@@ -1,4 +1,4 @@
-use super::build_layout_info;
+use super::{build_layout_info, layout_context};
 use crate::c_api::helpers::{read_untainted_signed32_argument, read_untainted_truthy_argument};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
@@ -19,10 +19,10 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
     let added = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
     let activate = read_untainted_truthy_argument(state, 2, NAME, USAGE)?;
     read_untainted_truthy_argument(state, 3, NAME, USAGE)?;
-    let rule_14 = super::game_rule_14_active(state);
+    let context = layout_context(state)?;
     let accepted = borrow_state_mut(state)?
         .edit_mode_cache
-        .accept_added_layout(f64::from(added), activate, rule_14);
+        .accept_added_layout(f64::from(added), activate, context);
     if !accepted {
         return Ok(0);
     }

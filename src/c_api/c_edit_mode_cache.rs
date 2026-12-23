@@ -12,7 +12,7 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_edit_mode::{
-    CacheLoad, EditModeKey, EditModeProfile, EditModeValue, default_account_settings, spec_slot_for,
+    CacheLoad, EditModeKey, EditModeProfile, EditModeValue, LayoutContext, default_account_settings,
 };
 
 mod additions;
@@ -92,13 +92,21 @@ fn get_layouts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn build_layout_info(state: &mut LuaState) -> LuaResult<Val> {
-    let rule_14 = game_rule_14_active(state);
-    let result = {
-        let mut sim = borrow_state_mut(state)?;
-        let spec_slot = spec_slot_for(sim.player.active_spec_index);
-        sim.edit_mode_cache.published_layouts(spec_slot, rule_14)
-    };
+    let context = layout_context(state)?;
+    let result = borrow_state(state)?
+        .edit_mode_cache
+        .published_layouts(context);
     value_to_lua(state, &result)
+}
+
+fn layout_context(state: &mut LuaState) -> LuaResult<LayoutContext> {
+    let rule_14 = game_rule_14_active(state);
+    let sim = borrow_state(state)?;
+    Ok(LayoutContext {
+        spec_index: sim.player.active_spec_index,
+        gamepad: sim.input_interface_style == sim_input::InputInterfaceStyle::Gamepad,
+        rule_14,
+    })
 }
 
 pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
@@ -113,18 +121,6 @@ pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
                 .rule_is_active(&key, uses_numeric_rule_activation())
         })
     })
-}
-
-pub(crate) fn game_rule_14_active_in(rules: &sim_game_rules::GameRulesState) -> bool {
-    use super::c_game_rules::uses_numeric_rule_activation;
-    use sim_game_rules::GameRuleKey;
-    let numeric_activation = uses_numeric_rule_activation();
-    let key = if numeric_activation {
-        GameRuleKey::Id(14)
-    } else {
-        GameRuleKey::Name("CharacterlessLogin".to_owned())
-    };
-    rules.rule_is_active(&key, numeric_activation)
 }
 
 fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
@@ -145,11 +141,10 @@ fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(index) = stack_val(state, 1) else {
         return Err(rilua::runtime_error("SetActiveLayout requires a number"));
     };
-    let rule_14 = game_rule_14_active(state);
-    let mut sim = borrow_state_mut(state)?;
-    let spec_slot = spec_slot_for(sim.player.active_spec_index);
-    sim.edit_mode_cache
-        .set_active_layout(index, rule_14, spec_slot);
+    let context = layout_context(state)?;
+    borrow_state_mut(state)?
+        .edit_mode_cache
+        .set_active_layout(index, context);
     Ok(0)
 }
 
@@ -184,8 +179,6 @@ pub fn load_caches(
         character: character_cache,
         preset_count,
         default_settings,
-        spec_slot: spec_slot_for(sim.player.active_spec_index),
-        rule_14: game_rule_14_active_in(&sim.game_rules),
     };
     sim.edit_mode_cache.load(input)
 }

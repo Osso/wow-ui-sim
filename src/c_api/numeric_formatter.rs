@@ -38,11 +38,14 @@ pub(crate) fn shared_format_number(state: &mut LuaState) -> Val {
     closure
 }
 
-fn format_optional_formatters(
-    _state: &mut LuaState,
-    _object: Val,
-    _input: Val,
-) -> LuaResult<Option<Val>> {
+type FormatFn = fn(&mut LuaState, Val, Val) -> LuaResult<Val>;
+
+/// The host formatter behind an authentic object. Objects that only share a
+/// metatable, such as a `newproxy` copy, have none.
+fn formatter_for(state: &mut LuaState, object: Val) -> LuaResult<Option<FormatFn>> {
+    if seconds_formatter::is_formatter(state, object)? {
+        return Ok(Some(seconds_formatter::call_format_number));
+    }
     #[cfg(any(
         feature = "retail-12-0-5",
         feature = "client-wowforever",
@@ -50,10 +53,8 @@ fn format_optional_formatters(
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    if abbreviated_number_formatter::is_formatter(_state, _object) {
-        let result =
-            abbreviated_number_formatter::abbreviated_format_input(_state, _object, _input)?;
-        return Ok(Some(result));
+    if abbreviated_number_formatter::is_formatter(state, object) {
+        return Ok(Some(abbreviated_number_formatter::abbreviated_format_input));
     }
     #[cfg(any(
         feature = "numeric-rule-formatters",
@@ -61,23 +62,24 @@ fn format_optional_formatters(
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    if numeric_rule_formatter::is_formatter(_state, _object) {
-        return numeric_rule_formatter::format_stack_input(_state, _object).map(Some);
+    if numeric_rule_formatter::is_formatter(state, object) {
+        return Ok(Some(|state, object, _| {
+            numeric_rule_formatter::format_stack_input(state, object)
+        }));
     }
     Ok(None)
+}
+
+pub(crate) fn is_formatter(state: &mut LuaState, object: Val) -> LuaResult<bool> {
+    Ok(formatter_for(state, object)?.is_some())
 }
 
 fn format_number(state: &mut LuaState) -> LuaResult<u32> {
     let object = stack_val(state, 1);
     let input = stack_val(state, 2);
-    let result = if seconds_formatter::is_formatter(state, object)? {
-        Some(seconds_formatter::call_format_number(state, object, input)?)
-    } else {
-        format_optional_formatters(state, object, input)?
-    };
-    let Some(result) = result else {
-        return Err(runtime_error("expected a NumericFormatter"));
-    };
+    let format = formatter_for(state, object)?
+        .ok_or_else(|| runtime_error("expected a NumericFormatter"))?;
+    let result = format(state, object, input)?;
     state.push(result);
     Ok(1)
 }

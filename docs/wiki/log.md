@@ -1,3 +1,7 @@
+## [2026-12-22] investigation | Edit Mode unset layout
+
+Updated [EditMode Layout](investigations/editmode-layout.md): file slots are 0-based, an unset layout reads 1, and the October reading of file value 2 is superseded.
+
 ## [2026-12-22] implementation | Addon source domain
 
 Documented the [addon file, chunk and module identity crate](design/api-domain-crates.md#addon-source) and updated the module import page and specification.

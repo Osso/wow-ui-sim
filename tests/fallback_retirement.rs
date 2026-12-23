@@ -149,8 +149,14 @@ fn assert_startup_producers(env: &WowLuaEnv) {
     env.exec(
         r#"
         assert(debug.iscfunction(DropCursorMoney))
-        assert(debug.iscfunction(ToggleCollectionsJournal))
-        assert(debug.iscfunction(ToggleEncounterJournal))
+        -- Globals absent from the product API are Lua closures that forward to
+        -- the registered producer (2301ce9512, api_surface_wrapper.lua).
+        local function is_registered_producer(fn)
+            local _, forwarded = debug.getupvalue(fn, 1)
+            return debug.iscfunction(fn) or debug.iscfunction(forwarded)
+        end
+        assert(is_registered_producer(ToggleCollectionsJournal))
+        assert(is_registered_producer(ToggleEncounterJournal))
         if C_CVar and C_CVar.AreCVarsLoaded then
             assert(debug.iscfunction(C_CVar.AreCVarsLoaded))
             assert(C_CVar.AreCVarsLoaded() == true)

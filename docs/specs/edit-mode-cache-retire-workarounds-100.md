@@ -24,7 +24,7 @@ It served PTR + Mists/Era/Anniversary/Wrath only (Retail/Forever already used th
 | 5 | `SetAccountSetting` | Rust model; type error raises; unknown setting creates (INFERRED Q10) |
 | 6 | `__LoadCache` | **Deleted.** No native Lua API exists (VERIFIED Q1). Loading is host-side via `c_edit_mode_cache::load_caches` |
 | 7 | Account-cache decode | Rewritten to EM1/EM2/EM3 grammar (below) |
-| 8 | Character-cache selection | Five slots (VERIFIED Q3); zero-based spec slot selects; fallback slot 4; `-1` reads 0; profile rules below |
+| 8 | Character-cache selection | Five 0-based slots (VERIFIED Q3, item 55); zero-based spec slot selects; fallback slot 4; `-1` is unset; profile rules below |
 | 9 | Preferred-layout override | **Deleted.** No native parameter exists (VERIFIED Q4) |
 | 10 | Default account settings | Corrected (below) |
 
@@ -108,28 +108,29 @@ UNKNOWN).
   repeated setting; pair (setting, value); setting byte 34 is the −1 escape that adds
   90 × chunk to the previous value. Other out-of-range bytes drop the pair (native rejection
   UNKNOWN).
-- Character cache: exactly five integer tokens, no count token, stopping at NUL; slot
-  `specIdx` (zero-based, converted from the one-based player spec) selects (fallback 4).
-  Missing/`-1` reads active 0. The player's `active_spec_index` is the single source of the
-  current spec: startup seeding, `A_Admin.SetSpec`, `SetSpecialization`, cast completion and
-  class-talent switches all read/write that field and resync the card slot from it; no second
-  cache copy is stored.
+- Character cache: exactly five integer tokens, no count token, stopping at NUL. Each token is
+  a 0-based layout index (VERIFIED item 55); slot `specIdx` (zero-based, converted from the
+  one-based player spec) selects (fallback 4). A missing slot stays `-1` (unset). The model
+  stores only these slots; Lua indices are slot + 1 and convert only in the Lua-facing calls.
+  The simulator reads this file and never writes it. The player's `active_spec_index` is the
+  single source of the current spec.
   - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
-    (EM2 literal 2; the one-custom value 3 case resets). This file rule is not re-applied to
-    live selections; selecting the last custom index after import survives a spec round-trip.
-  - Live refresh and every `GetLayouts` read validate the stored selection against the live
-    visible combined list (`presets + visible custom rows`). Out-of-range clears the current
-    spec slot to 0 and publishes 0 (base clear behaviour); no replacement preset is invented.
-    This also applies when deactivating rule 14 hides a selected Character row; the native
-    replacement choice is **UNKNOWN**, but the model never publishes an index with no row.
-  - Forever Q3 validation runs on every `GetLayouts` read and refresh: selected < 3 publishes
-    the preferred byte, except spec slot index 1 forces 2 and selected 2 uses the preferred
-    byte; selected >= 3 maps to the visible row at max(selected - presets - 1, 0) — so
-    selection 3 is not exempt and validates the first visible row byte against the slot —
-    and keeps the index only when that row exists and its spec byte matches, otherwise it
-    publishes the preferred byte (or 2 for slot 1). The preferred fallback reads only
-    manager +0x72 (not the global Q8 flag). Its static initialization is 0 (VERIFIED Q3).
-    No host writer is modeled. Native Forever `customCount` relation remains UNKNOWN.
+    (EM2). This file rule is not re-applied to live selections.
+  - Every `GetLayouts` read validates the slot against the visible combined list
+    (`presets + visible custom rows`). An unset or out-of-range slot publishes 1; the read
+    does not change the slot (VERIFIED item 55 for unset). This also applies when rule 14
+    becomes inactive and hides a selected Character row.
+  - Forever keeps one bank of slots per interface style (`InputDeviceInterfaceStyle`, the same
+    input state as `C_InputInterfaceStyle.GetCurrentStyle`, default 0) and selects the slot in
+    the bank by specialization (VERIFIED item 61). `SetActiveLayout` stores the raw slot; these
+    rules apply only to the published value:
+    - Style 1: presets and an empty slot publish 3. A saved row publishes itself only when its
+      style is 1, otherwise 3.
+    - Other styles: 1, 2 and rows of the other styles publish themselves. 3, an empty slot and
+      gamepad rows publish the default: 1, or 2 with the experience preset (+0x72 = 1).
+    - No active specialization: 3 for style 1, otherwise 1; `SetActiveLayout` writes nothing.
+    - A row's style is its `interfaceStyle` field, or the header byte of the account cache.
+    - INFERRED: the character file has no tokens for the style-1 bank, so that bank starts unset.
   - Per-row spec bytes stay attached to their rows across `SaveLayouts` and
     `OnLayoutDeleted`, so validation reads the row that exists at that index. On an
     unchanged round trip each saved row consumes at most one existing row occurrence in
@@ -156,12 +157,13 @@ UNKNOWN).
     save preserves the surviving `Acct` row's byte; and deleting either equal Account in mixed
     storage preserves the surviving Account's byte (including byte 0 when the later equal row
     is deleted).
-    `OnLayoutDeleted` clears every spec slot that references the deleted index to 0 and
-    shifts higher spec slots by -1 because the shipped `EditModeManager:DeleteLayout` calls
-    `table.remove` and shifts higher indices.
-  - PTR bytes are UNKNOWN; PTR uses the same live visible-list validation/clear model.
+    `OnLayoutDeleted` sets a slot that selects the deleted layout to 0 and shifts higher slots
+    by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1 (VERIFIED item 56e).
+  - PTR bytes are UNKNOWN; PTR uses the Retail read rule with three presets.
+- `SaveLayouts` does not apply the `activeLayout` field (VERIFIED item 56e).
 - `SetActiveLayout` accepts the combined manager-list 1-based range
-  `0..=presets + visibleCustomCount`; `visibleCustomCount` excludes the kind-2 Character
+  `1..=presets + visibleCustomCount` (VERIFIED item 56d: 0 and larger values change nothing);
+  `visibleCustomCount` excludes the kind-2 Character
   bucket unless game rule 14 is active. **UNKNOWN:** how native Forever `customCount` in
   ApplyLayoutInfo relates to the manager combined list; the model keeps the base
   manager-list range contract instead of using the EM2 `selected-3 < customCount` form.
@@ -172,15 +174,12 @@ UNKNOWN).
   slots; a non-equal write updates the current spec slot (and `-1` slots per Q10).
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
   when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
-  is 0 (VERIFIED Q7). Visible rows are ordered Account before Character, so the manager puts
+  is 1 (VERIFIED item 55, supersedes Q7). Visible rows are ordered Account before Character, so the manager puts
   the first Account row at combined index presets+1 and the Character row after it.
-- `GetEditModeDefaultLayout` (PTR/Forever only) reads one shared modeled pair: the global
-  flag byte and manager +0x72; it returns 2 when the flag byte is 1, otherwise +0x72.
-  `GetLayouts`' Q3 fallback reads only +0x72; a native flag effect on `GetLayouts` is
-  UNKNOWN. Forever static initialization sets +0x72 to 0 (VERIFIED C Q3 addendum); +0x72 is
-  the layout-kind byte, not proof that the active ID is 0. The flag writer is UNKNOWN and
-  modeled 0; PTR's initial +0x72 is UNKNOWN and shares the modeled 0. Tests may seed the
-  pair directly in Rust; no Lua-visible setter or native host writer is modeled.
+- `GetEditModeDefaultLayout` (PTR/Forever only) returns a 0-based layout: 2 when a flag byte is
+  1, otherwise +0x72 (VERIFIED Q8). INFERRED: the flag byte is the interface style, because
+  `GetLayouts` uses the same default. +0x72 is 0, or 1 with the experience preset; its writer is
+  not modeled. PTR's initial +0x72 is UNKNOWN and shares the modeled 0.
 
 ## Defaults (VERIFIED Q5, 70688 seed)
 
@@ -204,22 +203,21 @@ and uncached paths); the cache overwrites supplied ids.
       no-file case (2 on Retail/Mists/Era/Anniversary, 3 on PTR/Forever).
 - [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` as a
       modeled no-op on the supported profiles.
-- [x] Remove the manager-copy `activeLayout == 0 → 1` fallback; the raw getter and manager
-      copy retain 0. Startup tests enter Edit Mode through the real Game Menu opener and exercise
-      the real New Layout dropdown row; its nil-layout consumer error is recorded as a known gap.
+- [x] Publish 1 for an unset layout (item 55); the manager copy is not remapped. Startup tests
+      enter Edit Mode through the real Game Menu opener and open the real New Layout dialog on a
+      new account.
 - [x] Keep file-import reset separate from live selection; seed live spec slot; live
       selection survives spec round-trips after file import.
 - [x] Exclude hidden Character rows from both `GetLayouts` and the selectable index range;
       rule 14 activity matches `C_GameRules.IsGameRuleActive` on each profile (presence on
       non-Forever, value on Forever).
-- [x] Forever rejected/mismatched selections publish the preferred byte (static 0, no host
-      writer, slot index 1 forces 2), validate on every `GetLayouts` read, reject type > 5
+- [x] Forever rejected/mismatched selections publish the default (static 1), validate on every
+      `GetLayouts` read, reject type > 5
       even with zero systems, and do not publish a rejected index.
 - [x] Decode the −1 setting escape and merge continuation settings into the previous system.
 - [x] Use the player spec as the single current-spec source, validate stored slots against
       the live visible list, and decode the full Q1 layout stream.
-- [x] Keep one shared +0x72 state; only `GetEditModeDefaultLayout` applies the Q8 global
-      flag override, while `GetLayouts` Q3 fallback reads +0x72 alone.
+- [x] Use one default-layout rule for `GetEditModeDefaultLayout` and `GetLayouts`.
 
 ## Implementation inventory
 
@@ -229,10 +227,9 @@ and uncached paths); the cache overwrites supplied ids.
   arguments and events.
 - `src/c_api/registration.rs` — profile registration including Wrath exclusion.
 - `src/saved_variables.rs` — host import + truncation warning.
-- `src/lua_api/workarounds/editmode/setup_layout_info.lua` — prepends presets only; no
-  unset-sentinel remap.
+- `src/lua_api/workarounds/editmode/setup_layout_info.lua` — prepends presets only.
 - `src/lua_api/env_runtime.rs` — no preferred-byte host setter (writer UNKNOWN).
-- `src/bin/wow_sim/startup.rs` — initial spec sync and profile-specific GUI reload fixture.
+- `src/bin/wow_sim/startup.rs` — profile-specific GUI reload fixture.
 
 ## Tests asserting this spec
 
@@ -270,21 +267,6 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] Forever startup through the original `EditModeManagerFrame:SelectLayout` hits a nil
-  dereference in `NotifyChatOfLayoutChange` because the manager reads its stale
-  `layoutInfo.layouts[0]` after `C_EditMode.SetActiveLayout` while `activeLayout` was
-  published as 0. Native `SetActiveLayout` notification/refresh timing is **UNKNOWN**; the
-  original selector stores the combined index in Rust state first, then the observable
-  manager notify error is recorded as a KNOWN GAP. No workaround and no direct setter
-  bypass are used.
-- [ ] Empty-cache New Layout native manager choice and fresh-account first `GetLayouts`
-  ordering are UNKNOWN: no evidence shows native code writes 0 or 1 before the UI reads it.
-  Manager +0x72 (layout-kind choice) is not proof the active ID is 0; Retail GetActiveLayout
-  behavior is not represented, and no load-time SetActiveLayout caller or server default was
-  established. With the invented 0→1 remap removed, the real dropdown action errors at
-  `EditModeManager.lua:1200: attempt to index local 'layout' (a nil value)` on Retail because
-  `activeLayout` stays 0 and no row 0 exists. No fallback value is invented; the startup test
-  records and labels this observable error as UNKNOWN native.
 - [ ] Q1 (Retail and Forever): header optional-int versus numeric-name order is UNKNOWN.
   Per-row fallback recovery is not a native precedence claim; `2 0 1 7 0` has no asserted
   reading.
@@ -299,11 +281,9 @@ and uncached paths); the cache overwrites supplied ids.
 - [ ] Per-profile default seeds beyond 70688 are UNKNOWN; the 70688 seed applies to all six.
 - [ ] `GetLayouts` kind-2 bucket flag source is UNKNOWN (game rule 14 matches
   `C_GameRules.IsGameRuleActive` per profile).
-- [ ] `GetEditModeDefaultLayout` inputs (flag byte, manager +0x72 byte) are UNKNOWN; writers
-  are not modeled, and PTR initial +0x72 is UNKNOWN.
-- [ ] Rule-14 deactivation replacement when a selected Character row becomes hidden is
-  UNKNOWN; the model clears the out-of-range slot to 0 instead of publishing an index with
-  no row.
+- [ ] The experience-preset writer of +0x72 is not modeled, and PTR initial +0x72 is UNKNOWN.
+- [ ] The replacement for a selected Character row that rule 14 hides is UNKNOWN; the model
+  publishes 1 instead of an index with no row.
 - [ ] `OnEditModeExit` native side-effects beyond callability are UNKNOWN.
 - [ ] `systemId == -1` continuation prefix token shape is INFERRED; the settings merge is
   INFERRED native behavior.

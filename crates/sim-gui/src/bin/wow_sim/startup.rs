@@ -393,12 +393,11 @@ mod tests {
                 "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
             )
         };
-        let slots: &[u8] = if cfg!(feature = "client-wowforever") {
-            b"4 4 4 4 4\0"
-        } else if cfg!(feature = "client-ptr") {
-            b"2 4 4 4 4\0"
+        // 0-based slot of the first saved layout after the presets (item 55).
+        let slots: &[u8] = if cfg!(any(feature = "client-wowforever", feature = "client-ptr")) {
+            b"3 3 3 3 3\0"
         } else {
-            b"2 3 3 3 3\0"
+            b"2 2 2 2 2\0"
         };
         std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
         std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();
@@ -556,7 +555,6 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
-    state.sync_edit_mode_spec_slot();
     Ok(())
 }
 

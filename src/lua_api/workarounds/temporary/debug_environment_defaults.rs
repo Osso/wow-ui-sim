@@ -146,7 +146,7 @@ if debuglocals == nil then
     if not debug or not debug.getinfo or not debug.getlocal then
       return ""
     end
-    local start = (tonumber(level) or 1) + 1
+    local start = (tonumber(level) or 1) + 1 + debugstack_forwarding_frames
     local info = debug.getinfo(start, "fS")
     if not info then return "" end
     local parts = {}
@@ -238,7 +238,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(WIDGET_METATABLE_DEFAULTS)?;
-    // A declared Lua debugstack runs behind one C call frame.
+    // Declared Lua debugstack and debuglocals run behind one C call frame.
     let forwarding_frames = crate::lua_api::env_init::wraps_declared_lua("debugstack");
     let defaults = lua.load_bytes(DEBUG_ENVIRONMENT_DEFAULTS_LUA.as_bytes(), "=(string)")?;
     lua.call_function(

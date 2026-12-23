@@ -403,13 +403,13 @@ fn adversarial_ambiguous_blocks_system_reads_stay_linear() {
 }
 
 #[test]
-fn character_slots_stop_at_nul_and_read_zero_for_other_tokens() {
+fn character_slots_stop_at_nul_and_stay_unset_when_missing() {
     for (text, expected) in [
-        (None, [0.0; 5]),
-        (Some(""), [0.0; 5]),
-        (Some("3 x 2.5 -1"), [3.0, 0.0, 0.0, -1.0, 0.0]),
-        (Some("1 2\0 3 4 5"), [1.0, 2.0, 0.0, 0.0, 0.0]),
-        (Some("1 2 3 4 5 6"), [1.0, 2.0, 3.0, 4.0, 5.0]),
+        (None, [-1; 5]),
+        (Some(""), [-1; 5]),
+        (Some("3 x 2.5 -1"), [3, 0, 0, -1, -1]),
+        (Some("1 2\0 3 4 5"), [1, 2, -1, -1, -1]),
+        (Some("1 2 3 4 5 6"), [1, 2, 3, 4, 5]),
     ] {
         assert_eq!(parse_character_slots(text), expected, "{text:?}");
     }
