@@ -46,6 +46,10 @@ def class_abilities(tables):
     return abilities
 
 
+def race_mask(row):
+    return max(int(row.get("RaceMask_0", row.get("RaceMask", 0))), 0)
+
+
 def without_stats(text):
     """Values that scale with character stats or server variables are unknown."""
     text = re.sub(r"\$\{[^}]*\}(?:\.\d)?", "?", text)
@@ -66,10 +70,22 @@ class Catalog:
         self.misc = self.text.misc
         self.talents = talent_spells(tables)
         self.abilities = class_abilities(tables)
+        self.costly = {int(r["SpellID"]) for r in tables.rows("SpellPower")}
+        self.cast = {}
+        for key in sorted(self.abilities):
+            self.cast.setdefault(self.identity(*key), []).append(key[1])
+        self.cast = {key: min(spells, key=self.helper_order) for key, spells in self.cast.items()}
         self.ranks = {}
-        for class_id, spell in sorted(self.abilities):
-            key = (class_id, self.name(spell), rank_of(self.subtext(spell)))
-            self.ranks.setdefault(key, spell)
+        for (class_id, _, name, subtext), spell in self.cast.items():
+            self.ranks.setdefault((class_id, name, rank_of(subtext)), spell)
+
+    def identity(self, class_id, spell):
+        race = race_mask(self.abilities[class_id, spell][0])
+        return (class_id, race, self.name(spell), self.subtext(spell))
+
+    def helper_order(self, spell):
+        """Spells that share name and rank: the cast one has a cost, its helpers do not."""
+        return (spell not in self.costly, spell not in self.talents, spell)
 
     def name(self, spell):
         return self.names.get(spell, {}).get("Name_lang", "")
@@ -86,9 +102,11 @@ class Catalog:
         by_name = self.ranks.get((class_id, self.name(spell), rank - 1), 0) if rank > 1 else 0
         return int(row["SupercedesSpell"]) or by_name
 
-    def teaches(self, spell, row):
+    def teaches(self, class_id, spell):
+        row = self.abilities[class_id, spell][0]
         return (
             row["AcquireMethod"] == "0"
+            and spell == self.cast[self.identity(class_id, spell)]
             and spell not in self.talents
             and 1 < self.level(spell) <= MAX_LEVEL[self.tables.client]
             and self.name(spell)
@@ -102,9 +120,8 @@ class Catalog:
         talent = previous in self.talents
         if not talent and self.level(previous) <= 1:
             previous = 0  # a starting spell
-        race = int(ability.get("RaceMask_0", ability.get("RaceMask", 0)))
         fields = [class_id, spell, self.level(spell), previous, "talent" if talent else "",
-                  max(race, 0), line, self.misc[spell]["SpellIconFileDataID"], self.name(spell),
+                  race_mask(ability), line, self.misc[spell]["SpellIconFileDataID"], self.name(spell),
                   self.subtext(spell), without_stats(self.text.description(spell))]
         return "\t".join(map(str, fields))
 
@@ -112,7 +129,7 @@ class Catalog:
 def generate(client, cache):
     tables = Tables(client, cache)
     catalog = Catalog(tables)
-    rows = [catalog.row(*key) for key, (row, _) in sorted(catalog.abilities.items()) if catalog.teaches(key[1], row)]
+    rows = [catalog.row(*key) for key in sorted(catalog.abilities) if catalog.teaches(*key)]
     header = tables.header(f"Class trainer spells of the {client} client")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / f"{client}.tsv").write_text("\n".join(header + rows) + "\n")

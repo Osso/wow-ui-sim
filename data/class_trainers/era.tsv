@@ -9,6 +9,7 @@
 # SpellLevels sha256 c852c8d3a169b5887d04407aaabdc570ad8d8f05331b8d816c518b5fdc8261f7
 # SpellMisc sha256 ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb
 # SpellName sha256 5ac8f81bc9b8aae4838c40cceb2e97bf5ca461838d9133eb2dd602cc7b0ebdd8
+# SpellPower sha256 da7bcf68a340b72d69ab4057e71cffb857b5a51b66e1c6594d21195c4f6dab2d
 # SpellRadius sha256 ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695
 # Talent sha256 5f654fcc5e20adf187618fc626770c79ef5292a7ea853da94cc33cef8d69bccb
 1	71	10	0		0	Protection	132341	Defensive Stance		A defensive combat stance.  Decreases damage taken by 10% and damage caused by 10%.  Increases threat generated.
@@ -375,7 +376,6 @@
 3	20736	12	0		0	Marksmanship	135736	Distracting Shot	Rank 1	Distract the target, causing threat.
 3	20909	42	19306	talent	0	Survival	132336	Counterattack	Rank 2	A strike that becomes active after parrying an opponent's attack.  This attack deals 70 damage and immobilizes the target for 5 sec.  Counterattack cannot be blocked, dodged, or parried.
 3	20910	54	20909		0	Survival	132336	Counterattack	Rank 3	A strike that becomes active after parrying an opponent's attack.  This attack deals 110 damage and immobilizes the target for 5 sec.  Counterattack cannot be blocked, dodged, or parried.
-3	24131	40	0		0	Survival	135125	Wyvern Sting	Rank 1	A stinging shot that puts the target to sleep for 12 sec.  Any damage will cancel the effect.  When the target wakes up, the Sting causes 300 Nature damage over 6 sec.  Only one Sting per Hunter can be active on the target at a time.
 3	24132	50	19386	talent	0	Survival	135125	Wyvern Sting	Rank 2	A stinging shot that puts the target to sleep for 12 sec.  Any damage will cancel the effect.  When the target wakes up, the Sting causes 420 Nature damage over 12 sec.  Only usable out of combat.  Only one Sting per Hunter can be active on the target at a time.
 3	24133	60	24132		0	Survival	135125	Wyvern Sting	Rank 3	A stinging shot that puts the target to sleep for 12 sec.  Any damage will cancel the effect.  When the target wakes up, the Sting causes 600 Nature damage over 12 sec.  Only usable out of combat.  Only one Sting per Hunter can be active on the target at a time.
 3	24424	8	0		0	Beast Training	132182	Screech	Rank 1	Blasts a single enemy for 7 to 9 damage and lowers the attack power of all enemies in melee range by 25.  Effect lasts 4 sec.
@@ -402,7 +402,6 @@
 3	24514	30	24490		0	Beast Training	136121	Shadow Resistance	Rank 2	Increases Shadow resistance by 60.
 3	24515	40	24514		0	Beast Training	136121	Shadow Resistance	Rank 3	Increases Shadow resistance by 90.
 3	24516	50	24515		0	Beast Training	136121	Shadow Resistance	Rank 4	Increases Shadow resistance by 120.
-3	24547	10	0		0	Beast Training	136094	Natural Armor	Rank 1	Armor increased by 50.
 3	24549	12	0		0	Pet - Generic	136094	Natural Armor	Rank 2	Armor increased by 100.
 3	24550	18	24549		0	Pet - Generic	136094	Natural Armor	Rank 3	Armor increased by 160.
 3	24551	24	24550		0	Pet - Generic	136094	Natural Armor	Rank 4	Armor increased by 240.
@@ -410,13 +409,6 @@
 3	24553	36	24552		0	Pet - Generic	136094	Natural Armor	Rank 6	Armor increased by 430.
 3	24554	42	24553		0	Pet - Generic	136094	Natural Armor	Rank 7	Armor increased by 550.
 3	24555	48	24554		0	Pet - Generic	136094	Natural Armor	Rank 8	Armor increased by 675.
-3	24556	12	0		0	Beast Training	136094	Natural Armor	Rank 2	Armor increased by 100.
-3	24557	18	24549		0	Beast Training	136094	Natural Armor	Rank 3	Armor increased by 160.
-3	24558	24	24550		0	Beast Training	136094	Natural Armor	Rank 4	Armor increased by 240.
-3	24559	30	24551		0	Beast Training	136094	Natural Armor	Rank 5	Armor increased by 330.
-3	24560	36	24552		0	Beast Training	136094	Natural Armor	Rank 6	Armor increased by 430.
-3	24561	42	24553		0	Beast Training	136094	Natural Armor	Rank 7	Armor increased by 550.
-3	24562	48	24554		0	Beast Training	136094	Natural Armor	Rank 8	Armor increased by 675.
 3	24580	24	24424		0	Beast Training	132182	Screech	Rank 2	Blasts a single enemy for 12 to 16 damage and lowers the attack power of all enemies in melee range by 50.  Effect lasts 4 sec.
 3	24581	40	24580		0	Beast Training	132182	Screech	Rank 3	Blasts a single enemy for 19 to 25 damage and lowers the attack power of all enemies in melee range by 75.  Effect lasts 4 sec.
 3	24582	56	24581		0	Beast Training	132182	Screech	Rank 4	Blasts a single enemy for 26 to 46 damage and lowers the attack power of all enemies in melee range by 100.  Effect lasts 4 sec.
@@ -688,10 +680,10 @@
 5	19242	50	19241		5	Holy	135954	Desperate Prayer	Rank 6	Instantly heals the caster for 1101 to 1305.
 5	19243	58	19242		5	Holy	135954	Desperate Prayer	Rank 7	Instantly heals the caster for 1324 to 1562.
 5	19261	20	2652		16	Shadow Magic	136143	Touch of Weakness	Rank 2	The next melee attack against the caster will cause 15 Shadow damage and reduce the damage caused by the attacker by 4 for 2 min.
-5	19262	30	19249		16	Shadow Magic	136143	Touch of Weakness	Rank 3	The next melee attack against the caster will cause 24 Shadow damage and reduce the damage caused by the attacker by 7 for 2 min.
-5	19264	40	19251		16	Shadow Magic	136143	Touch of Weakness	Rank 4	The next melee attack against the caster will cause 35 Shadow damage and reduce the damage caused by the attacker by 11 for 2 min.
-5	19265	50	19252		16	Shadow Magic	136143	Touch of Weakness	Rank 5	The next melee attack on the caster will cause 48 Shadow damage and reduce the damage caused by the attacker by 15 for 2 min.
-5	19266	60	19253		16	Shadow Magic	136143	Touch of Weakness	Rank 6	The next melee attack on the caster will cause 64 Shadow damage and reduce the damage caused by the attacker by 20 for 2 min.
+5	19262	30	19261		16	Shadow Magic	136143	Touch of Weakness	Rank 3	The next melee attack against the caster will cause 24 Shadow damage and reduce the damage caused by the attacker by 7 for 2 min.
+5	19264	40	19262		16	Shadow Magic	136143	Touch of Weakness	Rank 4	The next melee attack against the caster will cause 35 Shadow damage and reduce the damage caused by the attacker by 11 for 2 min.
+5	19265	50	19264		16	Shadow Magic	136143	Touch of Weakness	Rank 5	The next melee attack on the caster will cause 48 Shadow damage and reduce the damage caused by the attacker by 15 for 2 min.
+5	19266	60	19265		16	Shadow Magic	136143	Touch of Weakness	Rank 6	The next melee attack on the caster will cause 64 Shadow damage and reduce the damage caused by the attacker by 20 for 2 min.
 5	19271	30	13896		1	Discipline	136189	Feedback	Rank 2	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 35 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 5	19273	40	19271		1	Discipline	136189	Feedback	Rank 3	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 54 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
 5	19274	50	19273		1	Discipline	136189	Feedback	Rank 4	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 77 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
@@ -735,12 +727,6 @@
 5	27841	60	14819		0	Discipline	135898	Divine Spirit	Rank 4	Holy power infuses the target, increasing their Spirit by 40 for 30 min.
 5	27870	50	724	talent	0	Holy	135980	Lightwell	Rank 2	Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore 1165 health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges.
 5	27871	60	27870		0	Holy	135980	Lightwell	Rank 3	Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore 1600 health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges.
-5	28377	20	0		128	Shadow Magic	136051	Shadowguard	Rank 1	Casts a bolt of shadow at the target for 20 Shadow damage.
-5	28378	28	18137		128	Shadow Magic	136051	Shadowguard	Rank 2	Casts a bolt of shadow at the target for 35 Shadow damage.
-5	28379	36	19308		128	Shadow Magic	136051	Shadowguard	Rank 3	Casts a bolt of shadow at the target for 51 Shadow damage.
-5	28380	44	19309		128	Shadow Magic	136051	Shadowguard	Rank 4	Casts a bolt of shadow at the target for 70 Shadow damage.
-5	28381	52	19310		128	Shadow Magic	136051	Shadowguard	Rank 5	Casts a bolt of shadow at the target for 90 Shadow damage.
-5	28382	60	19311		128	Shadow Magic	136051	Shadowguard	Rank 6	Casts a bolt of shadow at the target for 116 Shadow damage.
 7	131	22	0		0	Enhancement	136148	Water Breathing		Allows the target to breathe underwater for 10 min.
 7	324	8	0		0	Enhancement	136051	Lightning Shield	Rank 1	The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 13 Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.
 7	325	16	324		0	Enhancement	136051	Lightning Shield	Rank 2	The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 29 Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.
