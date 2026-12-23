@@ -121,16 +121,6 @@ pub(super) fn get_facing(state: &mut LuaState) -> LuaResult<u32> {
     v.into_stack(state)
 }
 
-pub(super) fn set_rotation(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let rad = val_to_f64(stack_val(state, 2)) as f32;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.rotation = rad;
-    }
-    Ok(0)
-}
-
 pub(super) fn set_animation(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let anim_id = val_to_f64(stack_val(state, 2)) as i32;
@@ -752,7 +742,6 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetPosition", get_position),
     ("SetFacing", set_facing),
     ("GetFacing", get_facing),
-    ("SetRotation", set_rotation),
     // Animation / display info
     ("SetAnimation", set_animation),
     ("ApplySpellVisualKit", apply_spell_visual_kit),
