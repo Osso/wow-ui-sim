@@ -32,7 +32,8 @@ fn env() -> WowLuaEnv {
 }
 
 fn state_after(env: &WowLuaEnv, script: &str) -> String {
-    env.eval(&format!("{script} return State()")).unwrap()
+    env.exec(script).unwrap();
+    env.eval("return State()").unwrap()
 }
 
 #[test]

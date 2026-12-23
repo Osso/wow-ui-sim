@@ -7,7 +7,7 @@ A FontString keeps the properties that a script set on it when its linked Font c
 - [ ] VERIFIED (Retail 70688, Forever 70707): each setter makes its own property explicit: `SetFont`, `SetJustifyH`, `SetJustifyV`, `SetTextColor`, `SetSpacing`, `SetIndentedWordWrap`. `SetShadowColor` and `SetShadowOffset` share one property group.
 - [ ] VERIFIED: `SetFontObject(font)` and later changes of that Font update only properties that are not explicit.
 - [ ] VERIFIED: `SetFontObject(nil)` removes the link and keeps values and explicit properties. `GetFontObject` then returns nil.
-- [ ] INFERRED: `SetFontHeight` and `SetTextHeight` make the font group explicit. Justification, height and colour from XML are explicit.
+- [ ] INFERRED: justification, height and colour from XML are explicit.
 
 ## How it works
 
@@ -22,6 +22,7 @@ A FontString keeps the properties that a script set on it when its linked Font c
 
 ## Out of scope
 
+- UNKNOWN: whether `SetFontHeight` and `SetTextHeight` make the font explicit natively. In the simulator they do not, so a new Font replaces the height.
 - UNKNOWN: the native alternate renderer path of a non-nil `SetFontObject`.
 - Widgets other than FontString keep their earlier behaviour. The evidence covers FontString only.
 - A Font linked to another Font does not pass on later changes of the other Font.

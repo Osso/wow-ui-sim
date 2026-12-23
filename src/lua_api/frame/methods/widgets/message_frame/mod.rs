@@ -66,8 +66,6 @@ const METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetScrollAllowed", scroll::set_scroll_allowed),
     ("IsScrollAllowed", scroll::is_scroll_allowed),
     // Callbacks / word-wrap
-    ("SetIndentedWordWrap", getters::set_indented_word_wrap),
-    ("GetIndentedWordWrap", getters::get_indented_word_wrap),
     (
         "SetOnScrollChangedCallback",
         callbacks::set_on_scroll_changed_callback,
@@ -123,8 +121,6 @@ pub(crate) fn retain_plain_message_frame_methods(state: &mut LuaState, index: Gc
                 | "GetFadeDuration"
                 | "SetInsertMode"
                 | "GetInsertMode"
-                | "SetIndentedWordWrap"
-                | "GetIndentedWordWrap"
         );
         if !shared {
             table_set_static(state, rilua::Val::Table(index), name, rilua::Val::Nil);

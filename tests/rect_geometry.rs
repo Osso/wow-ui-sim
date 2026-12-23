@@ -764,11 +764,10 @@ fn fontstring_non_space_wrap_preserves_stored_extent_and_rect() {
         .unwrap();
 }
 
-// Preservation: FontString dispatches SetIndentedWordWrap/GetIndentedWordWrap
-// to the shared message-frame methods (pre-existing method-index shadowing).
+// SetIndentedWordWrap stores the FontString flag and leaves the rect valid.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn fontstring_indented_word_wrap_preserves_message_frame_dispatch() {
+fn fontstring_indented_word_wrap_keeps_the_rect_valid() {
     fontstring_with_pending_wrap()
         .exec(
             r#"

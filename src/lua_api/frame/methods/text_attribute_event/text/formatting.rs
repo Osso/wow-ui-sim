@@ -513,8 +513,6 @@ pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    // INFERRED: the height belongs to the font group that SetFont owns.
-    frame.own_font_property(FontProperties::FONT);
     if frame.font_size == height {
         return Ok(0);
     }
