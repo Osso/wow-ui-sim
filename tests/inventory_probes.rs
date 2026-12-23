@@ -167,15 +167,8 @@ fn can_inspect_false_for_empty_target() {
 #[test]
 fn notify_inspect_queues_inspect_ready_for_player_guid() {
     let env = env();
-    let player_guid: String = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
-        env.eval(r#"return UnitGUID("player")"#).unwrap()
-    } else {
-        // The other profiles still use the legacy inspect GUID.
-        "Player-0000-00000001".into()
-    };
+    // Blizzard_InspectUI accepts INSPECT_READY only for UnitGUID(InspectFrame.unit).
+    let player_guid: String = env.eval(r#"return UnitGUID("player")"#).unwrap();
     env.exec(r#"NotifyInspect("player")"#).unwrap();
 
     let has_event = env.state().borrow().events.pending().iter().any(|event| {

@@ -8,8 +8,8 @@
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
 //! - `CanMerchant()`               — `SimState.merchant_frame_open`.
 //! - `CanInspect(unit, showError?)` — unit resolves to a player-like entity.
-//! - `NotifyInspect(unit)`         — queue `INSPECT_READY` for inspectable
-//!                                   units.
+//! - `NotifyInspect(unit)`         — signal `INSPECT_READY` with the unit's
+//!                                   GUID at the next timer boundary.
 //! - `GetInventoryItemID/Link/Texture/Quality/Count` — player equipment
 //!   queries plus bag-slot texture fallbacks.
 
@@ -18,8 +18,11 @@ use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_i
 use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::SimState;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state_types::CursorInfo;
+use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -119,7 +122,7 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         if !can_inspect_unit(&st, &unit) {
             return Ok(0);
         }
-        inspect_guid_for_unit(&st, &unit)
+        existing_guid_for_unit(&st, &unit).unwrap_or_default()
     };
     if guid.is_empty() {
         return Ok(0);
@@ -133,6 +136,29 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         name: "INSPECT_READY".to_string(),
         args: vec![EventArg::String(guid)],
     });
+    drop(sim);
+    defer_rust_event(state, deliver_inspect_ready, "INSPECT_READY")?;
+    Ok(0)
+}
+
+/// Signal the queued `INSPECT_READY` replies at the next timer boundary; the
+/// native reply is asynchronous and nothing else drains the event queue.
+fn deliver_inspect_ready(state: &mut LuaState) -> LuaResult<u32> {
+    let mut replies = Vec::new();
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let queued = sim.events.drain();
+        for event in queued {
+            match (event.name.as_str(), event.args.first()) {
+                ("INSPECT_READY", Some(EventArg::String(guid))) => replies.push(guid.clone()),
+                _ => sim.events.push(event),
+            }
+        }
+    }
+    for guid in replies {
+        let guid = create_string(state, &guid);
+        dispatch_event_now(state, "INSPECT_READY", &[guid])?;
+    }
     Ok(0)
 }
 
@@ -150,31 +176,6 @@ fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
         other => crate::lua_api::globals::unit_api::parse_party_index(other)
             .is_some_and(|idx| st.party_group_active && idx < st.party_members.len()),
     }
-}
-
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
-    match unit {
-        "player" | "pet" | "vehicle" => "Player-0000-00000001".to_string(),
-        "target" => st
-            .current_target
-            .as_ref()
-            .map(|target| target.guid.clone())
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .map(|focus| focus.guid.clone())
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other)
-            .map(|idx| format!("Player-0000-000000{:02}", idx + 2))
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-    }
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
-    super::unit_misc::existing_guid_for_unit(st, unit).unwrap_or_default()
 }
 
 pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {

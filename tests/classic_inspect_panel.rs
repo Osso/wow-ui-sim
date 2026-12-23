@@ -1,0 +1,72 @@
+//! Original `Blizzard_InspectUI` and `PVPHonorFrame` on Mists.
+#![cfg(feature = "client-mists")]
+
+#[path = "common/lua_error_output.rs"]
+mod lua_error_output;
+
+use std::process::Command;
+
+#[path = "common/bounded_process.rs"]
+mod bounded_process;
+
+#[path = "common/wow_sim_binary.rs"]
+mod wow_sim_binary;
+
+fn assert_flow_has_no_lua_errors(label: &str, script: &str) {
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
+            "--no-saved-vars",
+            "--exec-lua",
+            script,
+            "lua-errors",
+        ]),
+    )
+    .expect("failed to run wow-sim");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+
+    assert!(
+        output.status.success(),
+        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    lua_error_output::assert_no_lua_errors(label, &stdout, &stderr);
+}
+
+/// `TBC/Blizzard_InspectUI.lua` shows the frame only for an `INSPECT_READY`
+/// whose GUID is `UnitGUID(InspectFrame.unit)`.
+#[test]
+fn mists_inspect_opens_and_anchors_the_talent_rows() {
+    assert_flow_has_no_lua_errors(
+        "inspect panel",
+        r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"))
+        InspectUnit("party1")
+        C_Timer.After(0, function()
+            assert(InspectFrame:IsShown(), "InspectFrame did not open for party1")
+            assert(InspectNameText:GetText() == GetUnitName("party1", true), InspectNameText:GetText())
+            InspectFrameTab3:Click()
+            local rows = InspectTalentFrame.InspectTalents
+            for tier = 2, 6 do
+                local _, relativeTo = rows["tier" .. tier]:GetPoint(1)
+                assert(relativeTo == rows["tier" .. (tier - 1)], "tier " .. tier .. " anchor")
+            end
+        end)
+        "#,
+    );
+}
+
+/// `Cata/PVPFrame.xml:242-250` anchors `WinReward` to a sibling label.
+#[test]
+fn mists_honor_reward_frame_anchors_to_its_label() {
+    assert_flow_has_no_lua_errors(
+        "honor reward anchors",
+        r#"
+        local info = PVPHonorFrameInfoScrollFrameChildFrameRewardsInfo
+        local _, relativeTo = info.winReward:GetPoint(1)
+        assert(relativeTo == info.rewardsLabel, "winReward anchor")
+        "#,
+    );
+}
