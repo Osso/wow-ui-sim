@@ -897,6 +897,13 @@ fn test_achievement_criteria_by_id_returns_nil_for_missing_id_or_achievement() {
 // A_Admin.EarnAchievement
 // ============================================================================
 
+/// The documented payload is `achievementID, alreadyEarned`; the Wrath UI reads only the ID.
+const FIRST_EARN_EVENT: &str = if cfg!(feature = "client-wrath") {
+    "ACHIEVEMENT_EARNED|6"
+} else {
+    "ACHIEVEMENT_EARNED|6|false"
+};
+
 #[test]
 fn test_earn_achievement_sets_earned_and_fires_event() {
     let env = env();
@@ -911,7 +918,7 @@ fn test_earn_achievement_sets_earned_and_fires_event() {
         )
         .unwrap();
     assert!(completed);
-    assert_eq!(event_log::take(&env), ["ACHIEVEMENT_EARNED|6"]);
+    assert_eq!(event_log::take(&env), [FIRST_EARN_EVENT]);
 }
 
 #[test]
@@ -927,5 +934,24 @@ fn test_earn_achievement_does_not_fire_duplicate_event() {
     .unwrap();
 
     env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["ACHIEVEMENT_EARNED|6"]);
+    assert_eq!(event_log::take(&env), [FIRST_EARN_EVENT]);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn repeated_achievement_input_reports_already_earned() {
+    let env = env();
+    event_log::install(&env);
+    env.exec(
+        r#"
+        A_Admin.SetAchievementEarned(6, true)
+        A_Admin.SetAchievementEarned(6, true)
+        A_Admin.SetAchievementEarned(6, false)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        ["ACHIEVEMENT_EARNED|6|false", "ACHIEVEMENT_EARNED|6|true"]
+    );
 }
