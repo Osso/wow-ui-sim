@@ -665,7 +665,7 @@ fn spell_is_targeting(state: &mut LuaState) -> LuaResult<u32> {
 
 /// On the Classic clients the Auto Attack marker is not a cast. INFERRED: native auto
 /// attack has no cast bar and `/stopcasting` does not end it.
-fn can_stop_casting(cast: &CastingState) -> bool {
+pub(crate) fn can_stop_casting(cast: &CastingState) -> bool {
     crate::client_profile::ACTIVE.shares_retail_12_api() || cast.spell_id != 0
 }
 

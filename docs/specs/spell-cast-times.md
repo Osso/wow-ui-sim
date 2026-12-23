@@ -13,8 +13,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   request 106, item 6; the server order is INFERRED). Retail, PTR and Forever send STOP first;
   their native order is UNKNOWN.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
-- [x] Spell tooltips show the time. An instant spell gets no row: the rule that
-  selects `SPELL_CAST_TIME_INSTANT` or `SPELL_CAST_TIME_INSTANT_NO_MANA` is UNKNOWN.
+- [x] Spell tooltips show the time. An instant spell gets no row (known gap).
 - [x] Classic `CastSpellByName` finds known spells only (clean room request 105, VERIFIED on
   Mists, INFERRED on Wrath, Era and Anniversary). The whole text is a name first. Then
   `Name(Rank 2)` casts that rank, and `Name()` is the same as `Name`. An unknown name or rank
@@ -37,6 +36,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `UNIT_SPELLCAST_CHANNEL_STOP` with nil for the cast GUID and for `interruptedBy`. A channel
   without a cast time sends no START and no STOP. The Wrath payload is unit, name, rank and
   cast count 0.
+- [x] INFERRED: a Classic channel that starts during auto attack sends no cancel event, and
+  the attack goes on.
 - [x] After the end time, the Classic `UnitChannelInfo` gives nothing, also before the event.
 - [x] Classic `SpellStopCasting` on a channel gives true and ends the channel at once.
   INFERRED: the native client waits for the server (VERIFIED on Mists); the simulator stands
@@ -53,8 +54,9 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   Classic tables have all spells.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
-- Haste, talents and forms do not change the time. The native rule for
-  `GetSpellInfo` is UNKNOWN.
+- Haste, talents and forms do not change the time. The native
+  `GetSpellInfo` applies the modifiers and the cast speed (clean room request 106, item 1,
+  VERIFIED on Mists): known gap.
 
 ## Known gaps
 
@@ -66,7 +68,12 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   (UNKNOWN), and an instant spell sends none here either.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
   `UNIT_SPELLCAST_CHANNEL_UPDATE`.
-- [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel.
+- [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel, and on Mists, Era and
+  Anniversary `UnitCastingInfo` gives the attack, also during a channel.
+- [ ] The instant text of the tooltip. VERIFIED on Mists (clean room request 106, item 3): a
+  time of zero gives `SPELL_CAST_TIME_INSTANT` if the spell has a positive mana cost line, else
+  `SPELL_CAST_TIME_INSTANT_NO_MANA`; a negative time gives `SPELL_CAST_TIME_INSTANT`. Channeled,
+  next melee and next ranged spells have their own texts.
 - [ ] The cast time does not include modifiers, haste, the level rule (`PerLevel`, `Minimum`,
   `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
 - [ ] The Classic tooltip has one cast time row. It has no combined cost, range and cooldown
@@ -96,7 +103,8 @@ Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 - No row: a duration of 0 or -1, no duration record (Mists Fishing 7620), and Lock Jaw
   (48628, Wrath), whose duration has a range.
 - Some spells have both times (Mind Control 605: 3 seconds, then the channel).
-- Haste, talents and combo points do not change the value; the native rule is UNKNOWN.
+- Haste, talents and combo points do not change the value; the native rule for the duration is
+  UNKNOWN.
 
 | Client | Original consumer | What it reads |
 |---|---|---|

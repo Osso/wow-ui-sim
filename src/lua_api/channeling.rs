@@ -22,6 +22,7 @@ use rilua::{LuaResult, Val};
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 use super::game_data::CastingState;
+use super::globals::combat_verbs::can_stop_casting;
 use super::methods::{borrow_state, borrow_state_mut, create_string};
 use super::script_helpers::fire_named_event_state;
 use super::spellcast_events::{
@@ -124,12 +125,13 @@ fn install_incoming(
     sim.next_cast_id = sim.next_cast_id.wrapping_add(1);
     let id = incoming.cast_id;
     super::spellcast_events::clear_replaced_specialization(&mut sim);
-    let old_cast = sim.casting.take();
+    let old_cast = sim.casting.take_if(|cast| can_stop_casting(cast));
     let old_channel = sim.channeling.replace(incoming);
     Ok((old_cast, old_channel, id))
 }
 
-/// Install `incoming` in place of the active cast or channel and publish its start.
+/// Install `incoming` in place of the active cast or channel and publish its start. The Auto
+/// Attack marker of the Classic clients stays.
 pub(crate) fn replace(state: &mut LuaState, incoming: CastingState) -> LuaResult<()> {
     let spell = incoming.spell_id;
     let empowered = incoming.empower.is_some();

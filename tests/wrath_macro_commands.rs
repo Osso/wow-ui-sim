@@ -106,6 +106,20 @@ fn use_line_uses_the_carried_item() {
     assert!(sim.casting.is_none(), "an item name casts no spell");
 }
 
+/// `click` fails for a Lua error. A name that no item has changes nothing.
+#[test]
+fn equip_line_with_an_unknown_name_does_nothing() {
+    let env = macro_env();
+    let equipped = env.state().borrow().player.equipped_items.len();
+    run(
+        &env,
+        r#"click("/equip No Such Item") assert(not CursorHasItem())"#,
+    );
+    let sim = env.state().borrow();
+    assert!(sim.item_equip.requests.is_empty());
+    assert_eq!(sim.player.equipped_items.len(), equipped);
+}
+
 #[test]
 fn startattack_and_stopattack_lines_change_the_attack() {
     let env = macro_env();
