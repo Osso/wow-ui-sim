@@ -346,6 +346,8 @@ pub mod wrath_auction_catalog;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_autocomplete;
 #[cfg(feature = "client-wrath")]
+pub mod wrath_barber_shop;
+#[cfg(feature = "client-wrath")]
 pub mod wrath_calendar;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_friends;

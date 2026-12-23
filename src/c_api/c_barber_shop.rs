@@ -24,17 +24,32 @@
 //!   addon's one-shot listener resets the model rotation.
 
 use crate::c_api::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
     table_set_num,
 };
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+use crate::lua_api::methods::{table_get, val_to_string};
 use crate::lua_api::state_types::{
     BarberShopAlternateFormRace, BarberShopCategory, BarberShopCharacterData, BarberShopOption,
 };
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod classic_styles;
 
 type BarberShopMethod = fn(&mut LuaState) -> LuaResult<u32>;
 
@@ -83,7 +98,45 @@ pub(crate) fn register_c_barber_shop_surface(state: &mut LuaState) -> LuaResult<
     for &(name, func) in BARBER_SHOP_METHODS {
         table_set_rust_fn_static(state, ns, name, func)?;
     }
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    classic_styles::register(state, ns)?;
     Ok(())
+}
+
+/// Localized attribute label, previewed style name and whether it differs from the
+/// worn style. `None` for an attribute without a modeled style ring.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) fn classic_style(
+    state: &mut LuaState,
+    ring: usize,
+) -> LuaResult<Option<(String, String, bool)>> {
+    const LABELS: [&str; 3] = [
+        "HAIR_NORMAL_STYLE",
+        "HAIR_NORMAL_COLOR",
+        "FACIAL_HAIR_NORMAL",
+    ];
+    let style = borrow_state(state)?
+        .barber_shop
+        .classic_styles
+        .get(ring)
+        .copied();
+    let (Some(style), Some(key)) = (style, LABELS.get(ring)) else {
+        return Ok(None);
+    };
+    let value = table_get(state, Val::Table(state.global), key);
+    let label = val_to_string(state, value).unwrap_or_default();
+    // INFERRED: real style names come from client data; number the styles instead.
+    let name = format!("{label} {}", style.selected + 1);
+    Ok(Some((label, name, style.selected != style.worn)))
 }
 
 fn has_customization_feature(state: &mut LuaState) -> LuaResult<u32> {
@@ -126,7 +179,15 @@ fn get_viewing_chr_model(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cancel(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.barber_shop.discard_styles();
     dispatch_event_now(state, "BARBER_SHOP_RESULT", &[Val::Bool(false)])?;
+    // Classic UIParent closes the chair on this event, not on the result.
+    if matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        dispatch_event_now(state, "BARBER_SHOP_CLOSE", &[])?;
+    }
     Ok(0)
 }
 
@@ -136,6 +197,7 @@ fn reset_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
         sim.barber_shop.choices.clear();
         sim.barber_shop.preview_choices.clear();
         sim.barber_shop.has_changes = false;
+        sim.barber_shop.discard_styles();
     }
     dispatch_event_now(state, "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE", &[])?;
     Ok(0)
@@ -149,6 +211,11 @@ fn apply_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
             sim.barber_shop.choices.insert(option_id, choice_id);
         }
         sim.barber_shop.has_changes = false;
+        sim.barber_shop.keep_styles();
+        if let Some(sex) = sim.barber_shop.selected_sex.take() {
+            // `UnitSex` is `Enum.UnitSex` plus two.
+            sim.player.sex = sex + 2;
+        }
     }
     dispatch_event_now(state, "BARBER_SHOP_RESULT", &[Val::Bool(true)])?;
     dispatch_event_now(state, "BARBER_SHOP_APPEARANCE_APPLIED", &[])?;
@@ -307,6 +374,7 @@ fn set_selected_sex(state: &mut LuaState) -> LuaResult<u32> {
     let sex_id = i32::from_stack(state, 1)?;
     {
         let mut sim = borrow_state_mut(state)?;
+        sim.barber_shop.selected_sex = Some(sex_id);
         if let Some(character) = sim.barber_shop.current_character.as_mut() {
             character.sex = sex_id;
         }
