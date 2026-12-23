@@ -132,17 +132,18 @@ fn mists_character_bottom_tabs_size_their_text() {
                 if not normalVisible and not activeVisible then
                     error(name .. " has no visible tab texture set")
                 end
-                for _, suffix in ipairs({
-                    "Left",
-                    "Middle",
-                    "Right",
-                    "LeftDisabled",
-                    "MiddleDisabled",
-                    "RightDisabled",
+                -- File IDs of UI-Character-InActiveTab and UI-Character-ActiveTab.
+                for suffix, fileID in pairs({
+                    Left = 136564,
+                    Middle = 136564,
+                    Right = 136564,
+                    LeftDisabled = 136544,
+                    MiddleDisabled = 136544,
+                    RightDisabled = 136544,
                 }) do
                     local texture = _G[name .. suffix]
-                    if not texture or type(texture:GetTexture()) ~= "string" then
-                        error(name .. suffix .. " has no texture")
+                    if not texture or texture:GetTexture() ~= fileID then
+                        error(name .. suffix .. " has the wrong texture")
                     end
                 end
             end
@@ -370,6 +371,9 @@ fn mists_character_subpanels_drive_titles_and_equipment_sets() {
             if not setID then
                 error("equipment set was not created")
             end
+            for _, itemID in pairs(C_EquipmentSet.GetItemIDs(setID)) do
+                A_Admin.SetEquipmentItemLock(itemID, false)
+            end
 
             PaperDollFrame_SetSidebar(PaperDollFrame, 3)
             local equipmentPane = PaperDollFrame.EquipmentManagerPane
@@ -418,4 +422,3 @@ fn mists_character_subpanels_drive_titles_and_equipment_sets() {
         "character dump did not include the selected equipment-manager row\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
 }
-
