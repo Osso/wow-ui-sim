@@ -255,3 +255,49 @@ fn continuable_container_satisfies_mixed_item_and_spell_loads() {
     );
 }
 }
+
+#[test]
+fn quest_load_result_reports_a_listener_error() {
+    let env = env_with_object_api();
+    let (calls, error): (i32, String) = env
+        .eval(
+            r#"
+            local calls, reported = 0, ''
+            seterrorhandler(function(message) reported = tostring(message) end)
+            local failing = CreateFrame('Frame')
+            failing:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+            failing:SetScript('OnEvent', function() error('listener failed') end)
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+            listener:SetScript('OnEvent', function() calls = calls + 1 end)
+            C_QuestLog.RequestLoadQuestByID(80000)
+            return calls, reported
+            "#,
+        )
+        .unwrap();
+    assert_eq!(calls, 1, "the next listener still receives the event");
+    assert!(error.contains("listener failed"), "reported: {error}");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn quest_load_result_reaches_event_callbacks() {
+    let env = env_with_object_api();
+    let (quest_id, success): (i32, bool) = env
+        .eval(
+            r#"
+            local quest, loaded
+            RegisterEventCallback('QUEST_DATA_LOAD_RESULT', function(_, id, ok)
+                quest, loaded = id, ok
+            end)
+            C_QuestLog.RequestLoadQuestByID(80000)
+            return quest, loaded
+            "#,
+        )
+        .unwrap();
+    assert_eq!((quest_id, success), (80000, true));
+}
