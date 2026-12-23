@@ -91,7 +91,9 @@ const CURRENCY_GC_PROBE: &str = r#"
             assert(hasDescription, 'R84 Q2: wrapped description row follows the title')
         else
             assert(t.quantity == 99)
-            assert(#t.lines == 1 and t.lines[1].leftText == FixtureCurrencyName)
+            assert(t.lines[1].leftText == FixtureCurrencyName)
+            local amount = t.lines[2] and t.lines[2].leftText:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
+            assert(#t.lines == (FixtureAmountLine and 2 or 1) and amount == FixtureAmountLine, amount)
         end
         assert(t.lines[1].leftColor ~= nil and colorCalls > 0)
         "#;
@@ -103,6 +105,11 @@ fn currency_parent_survives_color_collection() {
     let retail_tooltip = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let (id, name) = if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Mists) { (515, "Darkmoon Prize Ticket") } else { (2245, "Valorstones") };
     env.exec(&format!("R84RetailCurrencyTooltip={retail_tooltip}; FixtureCurrencyID={id}; FixtureCurrencyName={name:?}")).unwrap();
+    if ACTIVE == ClientProfile::Mists {
+        // VERIFIED (clean room answer 110): a held currency without a maximum has a total line,
+        // and the optional amount does not change it.
+        env.exec("FixtureAmountLine = 'Total: 3'").unwrap();
+    }
     // WM97 DQ6: the title's allocated color parent must survive collection.
     // VERIFIED — R84 Q2/Q4: Retail emits title/description rows and omits top-level
     // quantity for an amount. See docs/specs/tooltip-currency.md.
