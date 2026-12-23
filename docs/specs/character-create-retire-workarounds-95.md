@@ -189,8 +189,8 @@ Screen transitions Game -> Glue -> Game set and clear both members.
 
 On Retail and WowForever the temporary Lua definitions of these five
 members are removed; on every other profile the temporary Lua fallback
-stays byte-identical in behaviour (publication equal to base). PTR
-publication therefore stays at base.
+stays byte-identical in behaviour (publication equal to base). PTR compiles
+the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
 
 ## Kept in the temporary workaround (not retired here)
 
