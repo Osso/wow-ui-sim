@@ -29,12 +29,41 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Known gaps
 
-- [ ] Channels: the Classic clients have no channel producer, so a channeled spell
-  (Drain Life, Arcane Missiles) stays instant.
+- [ ] Channels: the data is ready (see below), but the Classic clients have no channel
+  producer, so a channeled spell (Drain Life, Arcane Missiles) stays instant.
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
   a negative base (hunter shots), have no row and stay instant. No class spell
   has a `PerLevel` time.
-- [ ] Retail, PTR and Forever know three spells (19750, 82326, 7328).
+- [ ] Retail, PTR and Forever know the time of three spells only: 19750 (1.5 seconds),
+  82326 (2.5 seconds) and 7328 (10 seconds). All other catalogue spells there are instant,
+  and `C_Spell.GetSpellInfo` gives `castTime` 0 for them, also for a spell that has a cast
+  time in the real client (Frostbolt). There is no generated table for these clients.
+
+## Channels on Classic: data and consumers
+
+No code reads `data/channel_times/` now. The event order waits for native evidence.
+
+- Data: `SpellDuration.Duration` of the spells with bit 0x4 or 0x40 in
+  `SpellMisc.Attributes_1`, same generator and builds as the cast times.
+- INFERRED: the two bits mean "channeled". On each client the known channels have one of
+  them (Drain Life, Arcane Missiles, Mind Flay, Blizzard, Hurricane, Evocation,
+  Tranquility, First Aid, Fishing), and nine known other spells have none. Mend Pet has
+  the bit only on Era.
+- No row: a duration of 0 or -1, no duration record (Mists Fishing 7620), and Lock Jaw
+  (48628, Wrath), whose duration has a range.
+- Some spells have both times (Mind Control 605: 3 seconds, then the channel).
+- Haste, talents and combo points do not change the value; the native rule is UNKNOWN.
+
+| Client | Original consumer | What it reads |
+|---|---|---|
+| Wrath | `FrameXML/CastingBarFrame.lua:189-245` | START and UPDATE read `UnitChannelInfo` (text, icon, start, end); without a name, START hides the bar, and so does UPDATE. STOP (`:119`) needs only `self.channeling`, not the cast count |
+| Wrath | `TargetFrame.lua:876`, `FocusFrame.lua:330` | `UnitChannelInfo` when the unit changes, then a CHANNEL_START call to the bar |
+| Wrath | `RestrictedEnvironment.lua:197` | `UnitChannelInfo("player")` for the secure condition |
+| Mists, Era, Anniversary | `Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua:118-145,343,429` | START and UPDATE read `UnitChannelInfo`. STOP takes `(unit, castGUID, spellID, interruptedBy)`: nil means complete, a value shows the interrupted bar |
+| Mists, Era, Anniversary | `Blizzard_ActionBar/Shared/ActionButton.lua:1088-1091,1695` | START and STOP of the player; start and end from `UnitChannelInfo` |
+| Mists, Era, Anniversary | `Blizzard_UnitFrame/Classic/TargetFrame.lua:1055` | `UnitChannelInfo` when the target changes |
+| Mists, Era, Anniversary | `Blizzard_CombatAudioAlertManager.lua:101-105,936` | START, STOP and `UnitChannelInfo` for the audio alert |
+| Mists, Era, Anniversary | `Deprecated_UnitScriptOverrides.lua:13` | `UnitChannelInfo("player")` behind an old global |
 
 ## Tests asserting this spec
 
