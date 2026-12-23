@@ -298,6 +298,23 @@ fn an_edit_mode_session_saves_its_change_for_the_next_start() {
     }
 }
 
+/// A saved place says nothing about visibility: StatusTrackingManager decides it.
+#[test]
+fn a_moved_status_tracking_bar_stays_shown_after_a_restart() {
+    test_timeout! {
+        let is_shown = |env: &WowLuaEnv| -> bool {
+            env.eval("return MainStatusTrackingBarContainer:IsShown()").expect("read visibility")
+        };
+        let (before, env) = save_layout_and_restart(r#"
+            change(Enum.EditModeSystem.StatusTrackingBar,
+                Enum.EditModeStatusTrackingBarSystemIndices.StatusTrackingBar1, {}, "CENTER", 0, 200)
+        "#, is_shown);
+        assert!(before && is_shown(&env), "the bar is shown before and after the restart");
+        let place = place_and_size(&env, "MainStatusTrackingBarContainer");
+        assert!(place.starts_with("1 CENTER UIParent CENTER 0 200 "), "{place}");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",
