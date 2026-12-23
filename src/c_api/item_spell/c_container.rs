@@ -24,14 +24,14 @@ pub(crate) fn register_c_item_upgrade(state: &mut LuaState) -> LuaResult<()> {
         c_item_upgrade_set_location,
     )?;
     table_set_rust_fn_static(state, table_ref, "ClearItemUpgrade", c_item_upgrade_clear)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         register_modern_item_upgrade(state, table_ref)?;
     }
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_modern_item_upgrade(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     crate::c_api::item_upgrade_preview::register(state)?;
     table_set_rust_fn_static(state, ns, "CloseItemUpgrade", c_item_upgrade_close)?;
@@ -43,7 +43,7 @@ fn register_modern_item_upgrade(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn select_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::{c_cursor, item_location::ItemSlot, item_upgrade_eligibility};
     let slot = item_upgrade_eligibility::eligible_cursor_slot(&*borrow_state(state)?);
@@ -69,7 +69,7 @@ fn select_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<u32
 }
 
 fn store_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         let slot = crate::c_api::item_location::read_numeric_item_slot(state, location);
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
@@ -88,11 +88,7 @@ fn c_item_upgrade_clear(state: &mut LuaState) -> LuaResult<u32> {
 fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: ItemUpgradeDocumentation.lua declares the synchronous event;
     // the original ItemUpgradeMixin OnEvent refreshes the selected preview.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         crate::lua_api::globals::state_backed_queries::dispatch_event_now(
             state,
             "ITEM_UPGRADE_MASTER_SET_ITEM",
@@ -102,7 +98,7 @@ fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_item_upgrade_close(state: &mut LuaState) -> LuaResult<u32> {
     store_upgrade_location(state, Val::Nil)?;
     crate::c_api::c_player_interaction_manager::clear_interaction_type(state, 53)?;
@@ -113,7 +109,7 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Container")?;
     register_container_query_methods(state, table_ref)?;
     register_cleanup_and_search_methods(state, table_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         register_bank_sorts(state, table_ref)?;
         crate::c_api::container_purchase::register(state, table_ref)?;
@@ -127,7 +123,7 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::container_inventory::register(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_bank_sorts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "SortBags", sort::sort_bags)?;
     table_set_rust_fn_static(state, table, "SortBank", sort::sort_bank)?;
@@ -136,11 +132,7 @@ fn register_bank_sorts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
 }
 
 fn register_battle_pay(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -161,7 +153,7 @@ pub(crate) fn has_modern_container_queries() -> bool {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod sort;
 
 type ContainerScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
@@ -218,7 +210,7 @@ fn register_cleanup_and_search_methods(
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     crate::c_api::container_preferences::register(state)?;
