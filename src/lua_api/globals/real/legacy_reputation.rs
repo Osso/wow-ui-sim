@@ -101,8 +101,8 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar,
-/// isHeader, isCollapsed, hasRep, isWatched, isChild`. The Vanilla pane also reads a
-/// `factionID`, then two bonus fields that the model does not have.
+/// isHeader, isCollapsed, hasRep, isWatched, isChild`. The Vanilla pane also reads
+/// `factionID, hasBonusRepGain, canBeLFGBonus`.
 fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(row) = row_argument(state)? else {
         return Ok(0);
@@ -119,7 +119,9 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(13);
     }
     state.push(Val::Num(f64::from(faction.faction_id)));
-    Ok(14)
+    state.push(Val::Bool(faction.has_bonus_rep_gain));
+    state.push(Val::Bool(faction.can_be_lfg_bonus));
+    Ok(16)
 }
 
 fn inactive_header(sim: &SimState) -> FactionEntry {

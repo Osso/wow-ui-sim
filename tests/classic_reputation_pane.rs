@@ -55,6 +55,7 @@ fn rows_show_the_supplied_standing_and_headers_collapse() {
         .exec(
             r#"
             assert(GetNumFactions() == 5 and select(14, GetFactionInfo(2)) == 72)
+            assert(select("#", GetFactionInfo(2)) == 16)
             assert(ReputationHeader1:IsShown() and ReputationHeader1.Text:GetText() == "Alliance")
             assert(BarText(2) == "Stormwind" and BarText(5) == "Booty Bay")
             assert(ReputationBar2:GetValue() == 1200, "value above the standing minimum")

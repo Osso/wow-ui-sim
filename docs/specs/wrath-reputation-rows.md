@@ -6,7 +6,7 @@ The initial empty list and the absence of Lua return values for indices outside 
 
 Headers collapse and expand, a faction can move to the "Inactive" header at the end, and the selection stays on its faction when rows move. `src/lua_api/globals/real/legacy_reputation.rs` implements the list for all three clients.
 
-Era and Anniversary load `Blizzard_UIPanels_Game/Vanilla/ReputationFrame.lua` (VERIFIED from the TOC). It reads `factionID` as the 14th value, so these clients get 14 values. It also names two bonus values after it and does not use them; the model has no such data and returns nothing for them.
+Era and Anniversary load `Blizzard_UIPanels_Game/Vanilla/ReputationFrame.lua` (VERIFIED from the TOC). It unpacks 16 values, so these clients also get `factionID`, `hasBonusRepGain` and `canBeLFGBonus`.
 
 INFERRED: `SetSelectedFaction` with an index after the last row selects the last row, and it fires `UPDATE_FACTION`.
 
