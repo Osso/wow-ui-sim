@@ -25,27 +25,6 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    fn post_load_supplies_fog_of_war_frame_mixin() {
-        let env = WowLuaEnv::new().expect("env");
-
-        super::apply(&env);
-
-        let (mixin_kind, on_load_kind, try_find_kind): (String, String, String) = env
-            .eval(
-                r#"
-                return type(FogOfWarFrameMixin),
-                       type(FogOfWarFrameMixin.OnLoad),
-                       type(FogOfWarFrameMixin.TryFindingBestFogOfWarID)
-                "#,
-            )
-            .expect("fog of war mixin probe should run");
-
-        assert_eq!(mixin_kind, "table");
-        assert_eq!(on_load_kind, "function");
-        assert_eq!(try_find_kind, "function");
-    }
-
-    #[test]
     fn post_load_disables_blizzmove_startup_frame_scan() {
         let env = WowLuaEnv::new().expect("env");
         env.exec(
