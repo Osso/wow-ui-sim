@@ -1,13 +1,17 @@
 //! Integration tests for Blizzard_ZoneAbility and the C_ZoneAbility stub.
 
 use crate::common;
+#[cfg(not(feature = "client-wowforever"))]
 use crate::common::blizzard_ui_dir;
 
+#[cfg(not(feature = "client-wowforever"))]
 use std::path::Path;
 
+#[cfg(not(feature = "client-wowforever"))]
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(not(feature = "client-wowforever"))]
 const ZONE_ABILITY_ADDONS: &[(&str, &str)] = &[
     ("Blizzard_SharedXMLBase", "Blizzard_SharedXMLBase.toc"),
     ("Blizzard_Colors", "Blizzard_Colors_Mainline.toc"),
@@ -77,6 +81,13 @@ const ZONE_ABILITY_ADDONS: &[(&str, &str)] = &[
     ("Blizzard_ZoneAbility", "Blizzard_ZoneAbility_Mainline.toc"),
 ];
 
+/// The Retail list below does not give the Forever addons their dependencies.
+#[cfg(feature = "client-wowforever")]
+fn setup_env() -> WowLuaEnv {
+    common::forever_game_env()
+}
+
+#[cfg(not(feature = "client-wowforever"))]
 fn setup_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
@@ -90,6 +101,7 @@ fn setup_env() -> WowLuaEnv {
     env
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn load_blizzard_addons(env: &WowLuaEnv, ui: &Path) {
     for (name, toc) in ZONE_ABILITY_ADDONS {
         let addon_dir = ui.join(name);
@@ -108,6 +120,7 @@ fn load_blizzard_addons(env: &WowLuaEnv, ui: &Path) {
     }
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_addon_loaded(env, "WoWUISim");
     for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
