@@ -195,6 +195,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// PTR (12.1.7) uses the Retail 12.1 models. Compile-time counterpart:
+    /// `feature = "retail-12-1-5"`, which only `client-retail` and `client-ptr` enable.
+    pub const fn uses_retail_model(self) -> bool {
+        matches!(self, Self::Retail | Self::Ptr)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)

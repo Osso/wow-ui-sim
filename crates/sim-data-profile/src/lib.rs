@@ -108,6 +108,21 @@ pub mod global_colors_retail;
 #[path = "../data/spell_aura_secrecy.rs"]
 pub mod spell_aura_secrecy;
 
+// PTR compiles the Retail models. No PTR export is known to equal these Retail
+// DB2 rows, so PTR reads empty tables.
+#[cfg(feature = "client-ptr")]
+#[path = "ptr_empty/scripted_animation_effects.rs"]
+pub mod scripted_animation_effects;
+#[cfg(feature = "client-ptr")]
+#[path = "ptr_empty/ui_map_assignments.rs"]
+pub mod ui_map_assignments;
+#[cfg(feature = "client-ptr")]
+#[path = "ptr_empty/area_names.rs"]
+pub mod area_names_retail;
+#[cfg(feature = "client-ptr")]
+#[path = "ptr_empty/achievement_summary.rs"]
+pub mod achievement_summary_retail;
+
 #[cfg(test)]
 mod cvar_info_tests;
 #[cfg(test)]
