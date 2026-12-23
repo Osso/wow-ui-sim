@@ -123,8 +123,8 @@ pub(crate) fn read_rule_key(state: &mut LuaState) -> Option<GameRuleKey> {
 }
 
 /// The rule id of argument 1. Numeric strings convert and fractions truncate. Every other
-/// value, and an id that the client does not know, raises on argument 1: VERIFIED on Forever,
-/// INFERRED on Retail (item 73, addendum). The text is INFERRED.
+/// value, and an id that the client does not know, raises on argument 1: VERIFIED on Forever
+/// (item 73, addendum) and PTR (item 78 B, also the text), INFERRED on Retail.
 pub(super) fn read_rule_id(
     state: &mut LuaState,
     function: &str,
@@ -143,7 +143,7 @@ pub(super) fn read_rule_id(
     .ok_or_else(|| bad_argument(1, function, usage))?;
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(
-            "{usage} - integer overflow attempting to store {number}"
+            "integer overflow attempting to store {number:.6}"
         )));
     }
     let id = number.trunc() as i64;

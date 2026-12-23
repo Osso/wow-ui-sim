@@ -14,7 +14,7 @@ const FLOAT_FUNCTION: &str = "GetGameRuleAsFloat";
 const FLOAT_USAGE: &str =
     "Usage: local value = C_GameRules.GetGameRuleAsFloat(gameRule [, decimalPlaces])";
 
-/// Retail and Forever raise for a value that is no accepted rule id. The other clients keep
+/// Retail, PTR and Forever raise for a value that is no accepted rule id. The other clients keep
 /// the lookup by name and read an unknown rule as missing; their errors are UNKNOWN.
 fn read_queried_rule(
     state: &mut LuaState,
@@ -22,7 +22,7 @@ fn read_queried_rule(
     usage: &str,
 ) -> LuaResult<Option<GameRuleKey>> {
     match ACTIVE {
-        ClientProfile::Retail | ClientProfile::WowForever => {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
             read_rule_id(state, function, usage).map(Some)
         }
         _ => Ok(read_rule_key(state)),

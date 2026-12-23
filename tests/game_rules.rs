@@ -239,6 +239,59 @@ fn ptr_game_rule_enum_has_the_native_names_and_values() {
         .unwrap();
 }
 
+/// VERIFIED (item 78 B), also the error texts.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_rule_queries_raise_for_rejected_rule_ids() {
+    env()
+        .exec(
+            r#"
+            local rejected = {
+                0, -1, 15, 95, 267, 269, "MicrobarScale", {}, true, false, function() end,
+            }
+            for _, name in ipairs({ "IsGameRuleActive", "GetGameRuleAsFloat", "GetGameRuleAsFrameStrata" }) do
+                local query = C_GameRules[name]
+                local function assert_raises(text, ...)
+                    local ok, err = pcall(query, ...)
+                    assert(not ok, name)
+                    assert(err:find(text, 1, true), err)
+                end
+                local bad_argument = "bad argument #1 to '" .. name .. "' (Usage: "
+                assert_raises(bad_argument)
+                assert_raises(bad_argument, nil)
+                for _, value in ipairs(rejected) do
+                    assert_raises(bad_argument, value)
+                end
+                assert_raises("integer overflow attempting to store 2147483648.000000", 2^31)
+                assert_raises("integer overflow attempting to store -2147483649.000000", -2^31 - 1)
+                assert_raises("integer overflow attempting to store", 0 / 0)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 78 B): an accepted id without an entry, and numeric strings.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_rule_queries_accept_ids_without_an_entry_and_numeric_strings() {
+    env()
+        .exec(
+            r#"
+            for _, id in ipairs({ 1, 137, 268, "268" }) do
+                assert(C_GameRules.IsGameRuleActive(id) == false, id)
+                assert(C_GameRules.GetGameRuleAsFloat(id) == 0, id)
+                assert(C_GameRules.GetGameRuleAsFrameStrata(id) == nil, id)
+            end
+            A_Admin.SetGameRule(268, 4)
+            assert(C_GameRules.IsGameRuleActive("268"))
+            assert(C_GameRules.GetGameRuleAsFloat("268") == 4)
+            assert(C_GameRules.GetGameRuleAsFrameStrata("268") == "HIGH")
+            "#,
+        )
+        .unwrap();
+}
+
 /// VERIFIED (item 73, addendum). The error text is INFERRED.
 #[cfg(feature = "client-wowforever")]
 #[test]
