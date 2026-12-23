@@ -1,8 +1,7 @@
 use super::drain_test_errors;
+use crate::common::blizzard_addon_harness::load_full_addon;
 use std::path::Path;
-use wow_ui_sim::loader::{
-    LoadDiagnostics, LoadResult, MissingRequirement, NilSymbolObservation, load_addon,
-};
+use wow_ui_sim::loader::{LoadDiagnostics, LoadResult, MissingRequirement, NilSymbolObservation};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[derive(Debug, Default)]
@@ -68,7 +67,7 @@ pub(super) fn collect_addon_load_diagnostics(
     name: &str,
     toc_path: &Path,
 ) -> StartupDiagnostics {
-    let result = load_addon(&env.loader_env(), toc_path);
+    let result = load_full_addon(env, toc_path);
     let load_handler_diagnostics =
         collect_handler_and_runtime_diagnostics(env, &format!("load {name} handler"));
 
