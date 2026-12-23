@@ -182,7 +182,7 @@ fn wrath_group_header_config_sets_attributes_on_new_child_in_combat() {
         // Scale stays 1: the grant covers attributes, no other protected method.
         assert_eq!(
             configured_child_report(&env),
-            "true,true,111,1,nil,false,true,false,false"
+            "true,true,111,1,player,false,true,false,false"
         );
         assert_eq!(late_addon_write_report(&env), "false,true");
     }
@@ -197,7 +197,7 @@ fn wrath_group_header_config_applies_out_of_combat() {
 
         assert_eq!(
             configured_child_report(&env),
-            "true,true,111,2,nil,false,true,true,true"
+            "true,true,111,2,player,false,true,true,true"
         );
         assert_eq!(late_addon_write_report(&env), "true,late");
     }
