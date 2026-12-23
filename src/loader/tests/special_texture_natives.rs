@@ -104,6 +104,11 @@ fn special_textures_do_not_call_replaced_public_methods() {
         ))
         .unwrap();
     assert_eq!(missing, "", "every declared texture must be bound");
+    t.assert_lua_true(
+        "rawget(_G, '__args') == nil and issecurevariable(XmlSlider, 'ThumbTexture') \
+         and issecurevariable(XmlBar, 'Bar') and issecurevariable('XmlSliderThumb')",
+        "generated chunk arguments stay local and Blizzard-loaded fields stay secure",
+    );
 }
 
 #[test]

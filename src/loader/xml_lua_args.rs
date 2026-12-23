@@ -25,7 +25,7 @@ impl XmlLuaArgs {
     pub fn bind_string(&mut self, value: &str) -> String {
         self.values
             .push(GeneratedChunkArg::String(value.to_string()));
-        format!("(...)[{}]", self.positional_count())
+        format!("__args[{}]", self.positional_count())
     }
 
     pub fn bind_font_string_creator(&mut self) -> String {
@@ -64,7 +64,7 @@ impl XmlLuaArgs {
             self.values
                 .push(GeneratedChunkArg::NativeFunction { key, function });
         }
-        format!("(...).{key}")
+        format!("__args.{key}")
     }
 
     fn frame_id(name: &str) -> Option<u64> {
@@ -84,7 +84,7 @@ impl XmlLuaArgs {
         if let Some(id) = Self::frame_id(name) {
             self.values.push(GeneratedChunkArg::Number(id as f64));
             let index = self.positional_count();
-            return format!("debug.getregistry().__rilua_frame_refs[(...)[{index}]]");
+            return format!("debug.getregistry().__rilua_frame_refs[__args[{index}]]");
         }
         let argument = self.bind_string(name);
         format!("_G[{argument}]")

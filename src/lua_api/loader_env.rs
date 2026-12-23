@@ -173,14 +173,15 @@ impl<'a> LoaderEnv<'a> {
     ) -> Result<Vec<Val>> {
         self.with_state(|state| {
             let evaluate = crate::loader::helpers::uses_native_xml_wrapper_text();
-            let source;
-            let code = if evaluate {
-                source = format!("local __xml_args, __wow_evaluate_xml_wrapper = ...\n{code}");
-                source.as_str()
+            // Generated code reads its arguments through the `__args` local, so no
+            // statement starts with `(`, which Lua 5.1 can reject as ambiguous.
+            let locals = if evaluate {
+                "local __args, __wow_evaluate_xml_wrapper = ...\n"
             } else {
-                code
+                "local __args = ... "
             };
-            let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
+            let source = format!("{locals}{code}");
+            let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
             let values = Self::generated_values(state, args, evaluate)?;
             call_function_state_multi(state, Val::Function(func.gc_ref()), &values)
