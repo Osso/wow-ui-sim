@@ -1283,10 +1283,17 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
         return false;
     }
 
-    // PTR PrivateAurasUI declares SharedXMLGame as a dependency. Its Mainline
-    // tooltip registers an accessor from TooltipDataHandler.lua in secureenv.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
-        && folder_name == "Blizzard_SharedXMLGame"
+    // PrivateAurasUI declares SharedXMLGame as a dependency. The PTR tooltip registers
+    // an accessor from TooltipDataHandler.lua in secureenv; the Classic
+    // Blizzard_PrivateAurasUI.lua:386 reads CompactRaidGroupTypeEnum there.
+    if folder_name == "Blizzard_SharedXMLGame"
+        && matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::Mists
+                | crate::client_profile::ClientProfile::Era
+                | crate::client_profile::ClientProfile::Anniversary
+        )
     {
         return true;
     }
