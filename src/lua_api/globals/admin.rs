@@ -1913,6 +1913,9 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     }
     let (power_type, max_changed) = update_player_power(state, cur, max, power_type)?;
     dispatch_power_events(state, "player", power_type, max_changed)?;
+    if power_type == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
+        super::real::combo_points::dispatch_combo_point_events(state, max_changed)?;
+    }
     Ok(0)
 }
 
