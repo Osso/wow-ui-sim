@@ -259,8 +259,11 @@ fn get_lfg_mode(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetLFGDungeonNumEncounters(dungeonID)` → `(numEncounters, numCompleted)`.
 fn get_lfg_dungeon_num_encounters(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = stack_i32(state, 1).unwrap_or(0);
-    if cfg!(feature = "client-retail") {
-        let (total, completed) = retail_encounter_counts(state, dungeon_id)?;
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        let (total, completed) = supplied_encounter_counts(state, dungeon_id)?;
         state.push(Val::Num(total as f64));
         state.push(Val::Num(completed as f64));
         return Ok(2);
@@ -364,7 +367,7 @@ fn publish_forever_encounter(
     Ok(4)
 }
 
-fn retail_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usize, usize)> {
+fn supplied_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usize, usize)> {
     let sim = borrow_state(state)?;
     let counts = sim
         .lfg_proposal_encounters

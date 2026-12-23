@@ -382,6 +382,7 @@ fn test_anonymous_runtime_template_uses_registry_frame_refs_without_global_alias
         "return __test_frame ~= nil and __test_frame.Child ~= nil",
         "anonymous runtime template frame should stay reachable",
     );
+    t.assert_registry_only_frame("__test_frame");
 }
 
 #[test]

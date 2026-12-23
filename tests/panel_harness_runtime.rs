@@ -222,13 +222,45 @@ fn pet_collection_consumer_uses_profile_selected_surface() {
     .expect("Retail pet collection consumer should follow supplied UI access");
 }
 
+/// Blizzard_GroupFinder.toc:10 excludes camelot, so AJ_DUNGEON_ACTION has no LFD
+/// consumer. The group finder button opens the Blizzard_GroupFinder_VanillaStyle frame.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
+    let env = common::forever_game_env();
+    env.exec(
+        r#"
+        assert(not C_AddOns.LoadAddOn("Blizzard_GroupFinder"))
+        assert(PVEFrame == nil and LFDParentFrame == nil)
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder_VanillaStyle"))
+        assert(LFDMicroButton:IsVisible() and not LFGParentFrame:IsVisible())
+        "#,
+    )
+    .expect("Forever group finder selection");
+    env.state().borrow_mut().lua_errors.clear();
+    env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(1201.0)])
+        .expect("AJ_DUNGEON_ACTION without a consumer");
+    env.exec(
+        r#"
+        assert(not LFGParentFrame:IsVisible(), "the event must open nothing")
+        LFDMicroButton:Click()
+        assert(LFGParentFrame:IsVisible(), "the button must open the group finder")
+        "#,
+    )
+    .expect("Forever group finder button");
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "group finder Lua errors: {errors:?}");
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn achievement_microbutton_uses_supplied_ui_access() {
     let env = load_achievement_ui_consumer();
     env.exec(
         r#"
-        A_Admin.SetAchievementEarned(6, true)
+        -- The consumer env earned achievement 6 before load. On Forever a new
+        -- ACHIEVEMENT_EARNED makes AlertFrames.lua:543 load the panel itself.
+        assert(HasCompletedAnyAchievement())
         assert(CanShowAchievementUI())
         A_Admin.SetCanShowAchievementUI(false)
         AchievementMicroButton:Click()
@@ -865,6 +897,7 @@ fn encounter_toggle_loads_and_shows_frame() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

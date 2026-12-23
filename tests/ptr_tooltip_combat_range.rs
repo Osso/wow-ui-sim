@@ -252,12 +252,14 @@ fn ptr_tooltip_combat_range_monitor_requires_supplied_results_and_reports_invali
 
 #[cfg(feature = "client-retail")]
 #[test]
-fn tooltip_combat_range_api_and_event_are_absent_on_retail() {
+fn tooltip_combat_range_api_is_absent_and_event_name_is_valid_on_retail() {
     let env = WowLuaEnv::new().unwrap();
-    assert!(!wow_ui_sim::event::is_registerable_event(
+    // Retail event-name validity follows the wowless product data
+    // (12.1.7.71423); the API surface stays pinned to 12.1.5.
+    assert!(wow_ui_sim::event::is_registerable_event(
         "ACTION_COMBAT_ACTION_RANGE_CHECK_UPDATE"
     ));
-    assert!(!wow_ui_sim::event::is_valid_event(
+    assert!(wow_ui_sim::event::is_valid_event(
         "ACTION_COMBAT_ACTION_RANGE_CHECK_UPDATE"
     ));
     env.exec(
@@ -265,7 +267,8 @@ fn tooltip_combat_range_api_and_event_are_absent_on_retail() {
         assert(rawget(C_ActionBar, 'EnableActionCombatActionRangeCheck') == nil)
         assert(C_ActionBar.EnableActionCombatActionRangeCheck == nil)
         local frame = CreateFrame('Frame')
-        assert(not pcall(frame.RegisterEvent, frame, 'ACTION_COMBAT_ACTION_RANGE_CHECK_UPDATE'))
+        assert(pcall(frame.RegisterEvent, frame, 'ACTION_COMBAT_ACTION_RANGE_CHECK_UPDATE'))
+        assert(not pcall(frame.RegisterEvent, frame, 'ACTION_COMBAT_ACTION_RANGE_CHECK_INVENTED'))
     "#,
     )
     .unwrap();

@@ -82,27 +82,18 @@ fn load_game_screen() -> WowLuaEnv {
 
 fn load_blizzard_game_addons(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
-    if cfg!(feature = "client-wowforever") {
-        // GroupFinderVanillaStyle_LoadUI is published by its LoD bootstrap.
-        // The shipped Camelot startup stream includes that bootstrap before world entry.
-        for addon in
-            wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game)
-        {
-            wow_ui_sim::loader::load_startup_addon(
-                &env.loader_env(),
-                &addon.toc_path,
-                addon.kind,
-                None,
-            )
-            .unwrap_or_else(|err| panic!("[load {}] FAILED: {err}", addon.name));
-        }
-    } else {
-        let blizzard = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-        for (name, toc_path) in &blizzard {
-            if let Err(err) = load_addon(&env.loader_env(), toc_path) {
-                panic!("[load {name}] FAILED: {err}");
-            }
-        }
+    // LoD bootstraps publish loaders such as NPE_LoadUI, which world entry calls.
+    // Load the same startup stream as the simulator binary.
+    for addon in
+        wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game)
+    {
+        wow_ui_sim::loader::load_startup_addon(
+            &env.loader_env(),
+            &addon.toc_path,
+            addon.kind,
+            None,
+        )
+        .unwrap_or_else(|err| panic!("[load {}] FAILED: {err}", addon.name));
     }
 }
 

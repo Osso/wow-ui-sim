@@ -447,7 +447,7 @@ fn pet_table_species_queries_use_distinct_catalog_rows() {
         local b = C_PetJournal.GetPetInfoTableBySpeciesID(87)
         -- PetJournalPetInfo.petType is a luaIndex, not the zero-based DB2 enum.
         assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 10)
-        assert(b.speciesID == 87 and b.name == 'Phoenix Hatchling' and b.petType == 7)
+        assert(b.speciesID == 87 and b.name == 'Sprite Darter Hatchling' and b.petType == 7)
         assert(C_PetJournal.GetPetInfoTableBySpeciesID(999999) == nil)
     "#).unwrap();
 }
@@ -461,7 +461,7 @@ fn pet_table_guid_queries_use_distinct_owned_records() {
         local a = C_PetJournal.GetPetInfoTableByPetID(guidA)
         local b = C_PetJournal.GetPetInfoTableByPetID(guidB)
         assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petLevel == 25)
-        assert(b.speciesID == 68 and b.name == 'Cat' and b.petLevel == 1)
+        assert(b.speciesID == 68 and b.name == 'Great Horned Owl' and b.petLevel == 1)
         assert(C_PetJournal.GetPetInfoTableByPetID('BattlePet-0-FFFFFFFF') == nil)
     "#).unwrap();
 }

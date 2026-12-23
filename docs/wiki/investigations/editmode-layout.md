@@ -59,7 +59,22 @@ compact system/anchor/settings rows, and seeds `C_EditMode`. Blizzard addons
 are also loaded through the saved-variable-aware loader so Blizzard-owned WTF
 SavedVariables participate in full UI startup.
 
+### Unset layout and file slots — 2026-12-22
+
+`GetLayouts().activeLayout` returned 0 on a new account. The Blizzard manager then had no active
+layout, so Edit Mode systems got no anchors and settings, and many full-UI tests failed.
+
+VERIFIED (native, item 55): each specialization has a 0-based slot that starts at -1, the
+character file stores these slots, and Lua sees slot + 1. An unset slot reads 1. The model now
+stores only the slots. The rules are in the
+[cache spec](../../specs/edit-mode-cache-retire-workarounds-100.md).
+
 ### Active selection correction — 2026-10-12
+
+**Superseded 2026-12-22:** this section reads file value 2 as Lua index 2 (Classic). The file is
+0-based, so on Retail value 2 is Lua index 3, the first saved layout (Ultrawide). The user report
+of a horizontal Micro Menu did not separate the two: the Ultrawide menu is horizontal too
+(VERIFIED 329×40). The removal of the manager remap stays correct.
 
 **Superseded rationale:** the earlier investigation treated character-cache
 index2 as a saved-layout ordinal and required remapping after preset insertion,

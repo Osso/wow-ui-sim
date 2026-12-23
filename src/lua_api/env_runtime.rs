@@ -238,15 +238,15 @@ impl WowLuaEnv {
         self.update_screen_mode_registrations(screen_kind);
     }
 
-    /// Test-only Rust fixture seed for shared Forever/PTR default-layout
-    /// inputs; this is not a Lua API or a modeled native writer.
+    /// Test-only Rust fixture seed for the Forever/PTR experience-preset
+    /// choice; this is not a Lua API or a modeled native writer.
     #[doc(hidden)]
     #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
-    pub fn seed_edit_mode_default_layout_fixture(&self, preferred: u8, flag: u8) {
+    pub fn seed_edit_mode_default_layout_fixture(&self, preferred: u8) {
         self.state()
             .borrow_mut()
             .edit_mode_cache
-            .seed_default_layout_fixture(preferred, flag);
+            .seed_default_layout_fixture(preferred);
     }
 
     fn republish_db2_global_strings(&self, screen_kind: ScreenKind) {

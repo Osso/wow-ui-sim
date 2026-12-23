@@ -4,13 +4,23 @@ use std::collections::{HashMap, VecDeque};
 
 use crate::value::{EditModeKey, EditModeValue, lua_table_value_eq};
 
-/// One saved account row with its Forever header spec byte (EM2: header
-/// byte when type>=4, else 0). The byte stays attached to the row through
+/// One saved account row with its Forever header byte (EM2: header byte when
+/// type>=4, else 0), the row's interface style (VERIFIED item 61). The byte stays attached to the row through
 /// SaveLayouts and deletion shifting.
 #[derive(Clone)]
 pub(crate) struct LayoutRow {
     pub(crate) value: EditModeValue,
     pub(crate) spec_byte: f64,
+}
+
+impl LayoutRow {
+    /// The manager copies `interfaceStyle` of the source preset into new rows.
+    pub(crate) fn interface_style(&self) -> f64 {
+        let field = self.value.field("interfaceStyle");
+        field
+            .and_then(EditModeValue::number)
+            .unwrap_or(self.spec_byte)
+    }
 }
 
 /// Storage positions in published visible order: Account rows first, then

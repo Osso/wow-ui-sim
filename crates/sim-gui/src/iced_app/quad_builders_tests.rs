@@ -308,6 +308,9 @@ fn segmented_fontstring_spacing_moves_colored_second_line() {
         },
     ];
     let width = WowFontSystem::new_without_casc().measure_text_width("H ", None, 16.0) + 1.0;
+    // Only a constrained FontString wraps (f244c4223e).
+    frame.width = width;
+    frame.width_is_text_auto = false;
     let zero = render_fontstring_spacing(&frame, "H H", width);
     frame.text_line_spacing = 6.0;
     let spaced = render_fontstring_spacing(&frame, "H H", width);

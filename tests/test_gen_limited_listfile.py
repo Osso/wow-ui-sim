@@ -30,7 +30,7 @@ class LimitedListfileGenerationTests(unittest.TestCase):
             with (
                 patch.object(gen_limited_listfile, "LISTFILE_OVERRIDES", override),
                 patch.object(gen_limited_listfile, "MANIFEST_PATH", root / "manifest.rs"),
-                patch.object(gen_limited_listfile, "ATLAS_PATH", root / "atlas.rs"),
+                patch.object(gen_limited_listfile, "ATLAS_DIR", root),
                 patch.object(gen_limited_listfile, "SCAN_PATHS", [root / "empty"]),
                 patch.object(gen_limited_listfile, "BLIZZARD_UI_FILE_MANIFEST_DIR", root / "empty"),
                 patch.object(

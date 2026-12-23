@@ -107,6 +107,15 @@ class CommittedLimitedListfileTests(unittest.TestCase):
         self.assertEqual(pin["output"]["sha256"], hashlib.sha256(data).hexdigest())
         self.assertEqual(pin["output"]["rows"], len(data.splitlines()))
 
+    def test_every_profile_atlas_file_has_a_row(self):
+        by_path, _ = generator.load_source(generator.DEFAULT_OUTPUT)
+        missing = {
+            path for path in generator.collect_atlas_paths()
+            if generator.resolve_path(by_path, path) is None
+        }
+        # No listfile name exists for this file; its path carries the FileDataID.
+        self.assertEqual({"filedataid/8268365"}, missing)
+
     def test_full_generation_matches_the_committed_artifact(self):
         source = Path(os.environ.get("WOW_UI_SIM_LISTFILE_SOURCE", str(generator.DEFAULT_SOURCE)))
         self.assertTrue(source.is_file(), "Install the pinned source described by data/wow-ui-sim-listfile.provenance.json first")

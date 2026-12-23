@@ -532,8 +532,9 @@ fn emit_handler_with_compile_marker(
     new_handler: &str,
 ) {
     let failed_key = format!("__wow_failed_{handler_name}");
+    // Assign fields directly: a `scriptsUseGivenEnv` chunk may see no globals.
     code.push_str(&format!(
-        "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then rawset({target}, \"{failed_key}\", nil); {target}:SetScript(\"{handler_name}\", __wow_handler) else rawset({target}, \"{failed_key}\", true); {target}:SetScript(\"{handler_name}\", nil) end end\n        "
+        "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then {target}.{failed_key} = nil; {target}:SetScript(\"{handler_name}\", __wow_handler) else {target}.{failed_key} = true; {target}:SetScript(\"{handler_name}\", nil) end end\n        "
     ));
 }
 

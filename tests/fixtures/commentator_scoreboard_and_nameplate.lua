@@ -67,7 +67,12 @@ for _, case in ipairs({
     assert(plate.name:GetText() == case.alias)
     plate:SetBorderColors()
     local r,g,b,a = plate.teamBorder:GetVertexColor()
-    assert(r==case.color[1] and g==case.color[2] and b==case.color[3] and a==case.color[4])
+    -- Texture vertex colour is stored as bytes: floor(v*255 + 0.5) (clean-room
+    -- items 48/49, 71f2c295de). The tolerance covers only float32 n/255.
+    for i, stored in ipairs({r, g, b, a}) do
+        local byte = math.floor(case.color[i] * 255 + 0.5)
+        assert(math.abs(stored - byte / 255) < 1e-6, 'border colour byte '..i)
+    end
     plate:UpdateCrowdControlAuras()
     assert(plate.ccSpellID == case.spell and plate.CCIcon:IsShown())
     assert(math.abs(plate.ccExpirationTime - expiration) < 0.001)

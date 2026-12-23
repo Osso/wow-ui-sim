@@ -69,15 +69,14 @@ fn load_captured_configuration() -> WowLuaEnv {
 }
 
 fn load_captured_layout(env: &WowLuaEnv) {
-    // Host-side load (VERIFIED Q1: no native Lua loader). The character
-    // cache slot index 0 selects combined index presets+1,
-    // i.e. the first saved layout (Ultrawide in this fixture).
+    // Host-side load (VERIFIED Q1: no native Lua loader). File slots are
+    // 0-based (item 55), so the preset count is the first saved layout
+    // (Ultrawide in this fixture).
     let account = ACCOUNT_CACHE.to_owned();
-    let presets: f64 = env
+    let slot: i32 = env
         .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
         .expect("read preset layout count");
-    let active = presets + 1.0;
-    let character = format!("{active} {active} {active} {active} {active}\0");
+    let character = format!("{slot} {slot} {slot} {slot} {slot}\0");
     env.state().borrow_mut().player.active_spec_index = 1;
     env.loader_env()
         .with_state(|state| {

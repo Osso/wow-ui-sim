@@ -15,22 +15,27 @@ mod tests;
 
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
+/// VERIFIED (item 55d): every specialization starts here.
+const UNSET_SLOT: i32 = -1;
+/// Forever and PTR insert the Gamepad preset third.
+const GAMEPAD_PRESET_SLOT: i32 = 2;
 
 #[derive(Clone)]
 pub struct EditModeCacheState {
     profile: EditModeProfile,
     layouts: Vec<LayoutRow>,
     pre_save_rows: Vec<LayoutRow>,
-    active_layout: EditModeValue,
     account_settings: Option<Vec<EditModeValue>>,
-    character_slots: [f64; 5],
+    /// Native 0-based layout index per specialization, -1 when unset. Lua sees
+    /// slot + 1 (VERIFIED item 55); only the Lua-facing methods convert.
+    character_slots: [i32; 5],
+    /// Forever slots for the gamepad interface. INFERRED: the file has no
+    /// tokens for them, so they start unset.
+    gamepad_slots: [i32; 5],
     preset_count: f64,
-    /// Forever manager +0x72 preferred fallback byte; static startup
-    /// initializes it to 0 (C Q3 addendum). No host writer is modeled.
+    /// Forever manager +0x72 byte, 0-based; the experience preset sets it to 1
+    /// (item 55). Static startup is 0 and no host writer is modeled.
     forever_preferred_layout: u8,
-    /// Global flag byte used only by GetEditModeDefaultLayout (Q8):
-    /// 1 selects 2. Its writer is UNKNOWN (modeled 0).
-    forever_default_layout_flag: u8,
 }
 
 /// Host inputs for one cache import.
@@ -39,14 +44,29 @@ pub struct CacheLoad<'a> {
     pub character: Option<&'a str>,
     pub preset_count: f64,
     pub default_settings: Vec<EditModeValue>,
-    pub spec_slot: usize,
+}
+
+/// Host inputs that choose the selection slot and the visible rows.
+#[derive(Clone, Copy, Default)]
+pub struct LayoutContext {
+    /// One-based player specialization; below 1 when none is active.
+    pub spec_index: i32,
+    /// InputDeviceInterfaceStyle selects the gamepad interface.
+    pub gamepad: bool,
+    /// Game rule 14 publishes Character layouts.
     pub rule_14: bool,
 }
 
 /// Map the player's one-based spec index to the zero-based character-cache slot.
-pub fn spec_slot_for(active_spec_index: i32) -> usize {
+fn spec_slot_for(active_spec_index: i32) -> usize {
     let slot = active_spec_index.max(1) - 1;
     if slot <= 4 { slot as usize } else { 4 }
+}
+
+/// The 0-based slot of a one-based Lua layout index.
+fn lua_index_to_slot(index: f64) -> Option<i32> {
+    let valid = index.fract() == 0.0 && (0.0..=f64::from(i32::MAX)).contains(&index);
+    valid.then(|| index as i32 - 1)
 }
 
 impl EditModeCacheState {
@@ -55,17 +75,16 @@ impl EditModeCacheState {
             profile,
             layouts: Vec::new(),
             pre_save_rows: Vec::new(),
-            active_layout: EditModeValue::Nil,
             account_settings: None,
-            character_slots: [0.0; 5],
+            character_slots: [UNSET_SLOT; 5],
+            gamepad_slots: [UNSET_SLOT; 5],
             preset_count: 0.0,
             forever_preferred_layout: 0,
-            forever_default_layout_flag: 0,
         }
     }
 
-    /// Account first (defaults seeded, cache overwrites), then character slots
-    /// select the active layout. Returns true when declared layouts are missing.
+    /// Account first (defaults seeded, cache overwrites), then the character
+    /// slots. Returns true when declared layouts are missing.
     pub fn load(&mut self, input: CacheLoad<'_>) -> bool {
         let account = decode_account_cache(input.account, self.profile);
         self.layouts = account.layouts;
@@ -77,7 +96,6 @@ impl EditModeCacheState {
         self.character_slots = parse_character_slots(input.character);
         self.reset_retail_file_slots();
         self.preset_count = input.preset_count;
-        self.refresh_active_layout(input.spec_slot, input.rule_14);
         account.missing_layouts
     }
 
@@ -89,106 +107,114 @@ impl EditModeCacheState {
         self.account_settings = Some(settings);
     }
 
-    /// Validate the selection, then return the visible layouts and active index.
-    pub fn published_layouts(&mut self, spec_slot: usize, rule_14: bool) -> EditModeValue {
-        self.validate_active_on_read(spec_slot, rule_14);
-        let active = self.initial_active_layout();
-        let layouts = EditModeValue::array(self.visible_layouts(rule_14));
-        EditModeValue::object([("layouts", layouts), ("activeLayout", active)])
+    /// The visible saved layouts and the one-based active index.
+    pub fn published_layouts(&self, context: LayoutContext) -> EditModeValue {
+        let active = f64::from(self.active_slot(context) + 1);
+        let layouts = EditModeValue::array(self.visible_layouts(context.rule_14));
+        EditModeValue::object([
+            ("layouts", layouts),
+            ("activeLayout", EditModeValue::Number(active)),
+        ])
     }
 
+    /// VERIFIED (item 56e): slots at or after the new layout shift up.
+    /// INFERRED: activation then selects it like SetActiveLayout.
     /// Returns false when the index names no visible custom layout.
-    pub fn accept_added_layout(&mut self, added: f64, activate: bool, rule_14: bool) -> bool {
-        let presets = self.preset_count();
-        let first = presets + 1.0;
-        let end = presets + self.visible_layout_count(rule_14) as f64;
-        if !(first..=end).contains(&added) {
+    pub fn accept_added_layout(
+        &mut self,
+        added: f64,
+        activate: bool,
+        context: LayoutContext,
+    ) -> bool {
+        let Some(added) = lua_index_to_slot(added)
+            .filter(|slot| (self.preset_count()..self.slot_count(context.rule_14)).contains(slot))
+        else {
             return false;
+        };
+        for slot in self.all_slots_mut() {
+            if *slot >= added {
+                *slot += 1;
+            }
         }
         if activate {
-            self.active_layout = EditModeValue::Number(added);
+            self.write_slot(added, context);
         }
         true
     }
 
-    /// INFERRED: deleting the active layout selects the first preset. Deleting an
-    /// earlier layout preserves active identity by shifting its one-based index.
     /// Returns false when the index was not a custom layout before the deletion.
     pub fn delete_layout(&mut self, deleted: f64, rule_14: bool) -> bool {
         let presets = self.preset_count();
-        let end = presets + self.layouts.len() as f64;
-        if deleted <= presets || deleted > end + 1.0 {
+        // The manager saves before this call, so one more row existed.
+        let end = presets + self.layouts.len() as i32 + 1;
+        let Some(deleted) = lua_index_to_slot(deleted).filter(|slot| (presets..end).contains(slot))
+        else {
             return false;
-        }
-        self.preserve_deleted_row_bytes((deleted - presets) as usize, rule_14);
-        let active = self.current_active();
-        // PRESERVATION (base shim additions): deleting the active custom row
-        // selects index 1 (first preset), not the Q7 unset sentinel 0.
-        let next = if active == deleted {
-            1.0
-        } else if active > deleted {
-            active - 1.0
-        } else {
-            active
         };
-        self.active_layout = EditModeValue::Number(next);
+        self.preserve_deleted_row_bytes((deleted - presets) as usize, rule_14);
         self.shift_deleted_slots(deleted);
         true
     }
 
-    /// Vendor DeleteLayout removes the row and shifts higher indices.
-    fn shift_deleted_slots(&mut self, deleted: f64) {
-        for slot in &mut self.character_slots {
+    fn all_slots_mut(&mut self) -> impl Iterator<Item = &mut i32> {
+        self.character_slots
+            .iter_mut()
+            .chain(&mut self.gamepad_slots)
+    }
+
+    /// VERIFIED (item 56e): the deleted slot becomes 0, greater slots shift down.
+    fn shift_deleted_slots(&mut self, deleted: i32) {
+        for slot in self.all_slots_mut() {
             if *slot == deleted {
-                *slot = 0.0;
+                *slot = 0;
             } else if *slot > deleted {
-                *slot -= 1.0;
+                *slot -= 1;
             }
         }
     }
 }
 
 impl EditModeCacheState {
-    /// VERIFIED (Q7): unset active layout is 0.
-    fn initial_active_layout(&self) -> EditModeValue {
-        if self.active_layout == EditModeValue::Nil {
-            EditModeValue::Number(0.0)
-        } else {
-            self.active_layout.clone()
-        }
-    }
-
     pub fn account_settings(&mut self, defaults: Vec<EditModeValue>) -> Vec<EditModeValue> {
         self.account_settings.get_or_insert(defaults).clone()
     }
 
-    /// VERIFIED (Q10): slot `spec_slot` wins; `spec_slot == 4` or a `-1`
-    /// slot writes all five; otherwise only that slot (and `-1` slots).
-    pub fn set_active_layout(&mut self, index: f64, rule_14: bool, spec_slot: usize) {
-        if !self.accept_set_active(index, rule_14) {
-            return;
-        }
-        self.active_layout = EditModeValue::Number(index);
-        for (slot, value) in self.character_slots.iter_mut().enumerate() {
-            if spec_slot == 4 || slot == spec_slot || *value == -1.0 {
-                *value = index;
-            }
+    /// One-based Lua index. 0, an index above the last layout and the active
+    /// index leave the slots unchanged (VERIFIED item 56d).
+    pub fn set_active_layout(&mut self, index: f64, context: LayoutContext) {
+        let accepted = lua_index_to_slot(index).filter(|slot| {
+            (0..self.slot_count(context.rule_14)).contains(slot)
+                && *slot != self.compared_slot(context)
+        });
+        if let Some(slot) = accepted {
+            self.write_slot(slot, context);
         }
     }
 
-    /// SetActiveLayout accepts the combined 1-based range
-    /// `0..=presets + customCount` (the manager's prepended presets plus
-    /// saved rows); equal-to-current is a no-op (VERIFIED Q10/EM2).
-    /// The character-cache reset is a separate rule (see
-    /// `reset_retail_file_slots`/`forever_refreshed`).
-    fn accept_set_active(&self, index: f64, rule_14: bool) -> bool {
-        if index < 0.0 || index.fract() != 0.0 || index == self.current_active() {
-            return false;
+    /// The setter compares the raw slot on Forever (VERIFIED item 61) and the
+    /// published slot elsewhere (Q10).
+    fn compared_slot(&self, context: LayoutContext) -> i32 {
+        if self.profile == EditModeProfile::WowForever {
+            self.slots(context.gamepad)[spec_slot_for(context.spec_index)]
+        } else {
+            self.active_slot(context)
         }
-        let custom = self.visible_layout_count(rule_14) as f64;
-        // Base manager combined-list contract: presets + saved rows.
-        // UNKNOWN: how native Forever customCount relates to this list.
-        index <= self.preset_count() + custom
+    }
+
+    /// VERIFIED (Q10): slot 4 (no specialization) writes all five; otherwise
+    /// the current slot and every unset slot. Forever writes nothing without
+    /// an active specialization (VERIFIED item 61).
+    fn write_slot(&mut self, value: i32, context: LayoutContext) {
+        if self.profile == EditModeProfile::WowForever && context.spec_index < 1 {
+            return;
+        }
+        let spec_slot = spec_slot_for(context.spec_index);
+        let slots = self.slots_mut(context.gamepad);
+        for (index, slot) in slots.iter_mut().enumerate() {
+            if spec_slot == 4 || index == spec_slot || *slot == UNSET_SLOT {
+                *slot = value;
+            }
+        }
     }
 
     fn visible_layout_count(&self, rule_14: bool) -> usize {
@@ -198,91 +224,102 @@ impl EditModeCacheState {
             .count()
     }
 
-    fn current_active(&self) -> f64 {
-        self.initial_active_layout().number().unwrap_or(0.0)
-    }
-
-    fn preset_count(&self) -> f64 {
+    fn preset_count(&self) -> i32 {
         if self.preset_count > 0.0 {
-            self.preset_count
+            self.preset_count as i32
         } else {
-            self.profile.preset_count()
+            self.profile.preset_count() as i32
         }
     }
 
-    /// VERIFIED Q8: 2 when the global flag byte is 1, otherwise the
-    /// manager's +0x72 byte. Writers for either input are UNKNOWN.
-    pub fn default_layout_number(&self) -> f64 {
-        if self.forever_default_layout_flag == 1 {
-            2.0
+    /// Presets plus visible saved layouts.
+    fn slot_count(&self, rule_14: bool) -> i32 {
+        self.preset_count() + self.visible_layout_count(rule_14) as i32
+    }
+
+    /// 0-based default. INFERRED: the flag byte of Q8 is the interface style
+    /// that selects the same default in GetLayouts (item 55).
+    pub fn default_layout_number(&self, gamepad: bool) -> f64 {
+        f64::from(self.default_slot(gamepad))
+    }
+
+    fn default_slot(&self, gamepad: bool) -> i32 {
+        if gamepad {
+            GAMEPAD_PRESET_SLOT
         } else {
-            f64::from(self.forever_preferred_layout)
+            i32::from(self.forever_preferred_layout)
         }
     }
 
-    /// Test-only Rust fixture seed for the two shared default-layout
-    /// inputs; no Lua-visible setter or native host writer is modeled.
-    pub fn seed_default_layout_fixture(&mut self, preferred: u8, flag: u8) {
+    /// Test-only Rust fixture seed for the experience-preset choice; no native
+    /// writer is modeled.
+    pub fn seed_default_layout_fixture(&mut self, preferred: u8) {
         self.forever_preferred_layout = preferred;
-        self.forever_default_layout_flag = flag;
     }
 
-    fn live_max_index(&self, rule_14: bool) -> f64 {
-        self.preset_count() + self.visible_layout_count(rule_14) as f64
-    }
-
-    /// Validate a stored selection against the live visible combined list.
-    /// Out-of-range values clear the spec slot to 0 (base behaviour).
-    fn clear_out_of_range(&mut self, spec_slot: usize, value: f64, rule_14: bool) -> f64 {
-        if value == -1.0 {
-            return 0.0;
-        }
-        let invalid = !value.is_finite()
-            || value < 0.0
-            || value.fract() != 0.0
-            || value > self.live_max_index(rule_14);
-        if invalid {
-            self.character_slots[spec_slot] = 0.0;
-            0.0
+    /// VERIFIED (item 61): Forever keeps one bank of slots per interface style.
+    fn slots(&self, gamepad: bool) -> &[i32; 5] {
+        if gamepad && self.profile == EditModeProfile::WowForever {
+            &self.gamepad_slots
         } else {
-            value
+            &self.character_slots
         }
     }
 
-    fn effective_active(&self, spec_slot: usize, selected: f64, rule_14: bool) -> f64 {
+    fn slots_mut(&mut self, gamepad: bool) -> &mut [i32; 5] {
+        if gamepad && self.profile == EditModeProfile::WowForever {
+            &mut self.gamepad_slots
+        } else {
+            &mut self.character_slots
+        }
+    }
+
+    /// Published 0-based layout. PTR and the Classic profiles follow the
+    /// Retail rule; their native bytes are UNKNOWN.
+    fn active_slot(&self, context: LayoutContext) -> i32 {
+        let slot = self.slots(context.gamepad)[spec_slot_for(context.spec_index)];
         if self.profile == EditModeProfile::WowForever {
-            self.forever_refreshed(spec_slot, selected, rule_14)
+            return self.forever_active_slot(slot, context);
+        }
+        if (0..self.slot_count(context.rule_14)).contains(&slot) {
+            slot
         } else {
-            selected
+            0
         }
     }
 
-    /// Re-read the current spec slot, validate it against the live visible
-    /// list, and publish the profile-specific result.
-    pub fn refresh_active_layout(&mut self, spec_slot: usize, rule_14: bool) {
-        let stored = self.character_slots[spec_slot];
-        let selected = self.clear_out_of_range(spec_slot, stored, rule_14);
-        let active = self.effective_active(spec_slot, selected, rule_14);
-        self.active_layout = EditModeValue::Number(active);
+    /// VERIFIED (item 61): the gamepad interface accepts only gamepad rows,
+    /// the other interface only the first two presets and its own rows.
+    /// Everything else reads the default; the stored slot does not change.
+    fn forever_active_slot(&self, slot: i32, context: LayoutContext) -> i32 {
+        let gamepad = context.gamepad;
+        if context.spec_index < 1 {
+            return if gamepad { GAMEPAD_PRESET_SLOT } else { 0 };
+        }
+        let accepted = match slot {
+            0 | 1 => !gamepad,
+            3.. => self
+                .visible_rows(context.rule_14)
+                .get((slot - 3) as usize)
+                .is_some_and(|row| row.interface_style() == f64::from(u8::from(gamepad))),
+            _ => false,
+        };
+        if accepted {
+            slot
+        } else {
+            self.default_slot(gamepad)
+        }
     }
 
-    /// Validate the current selection on every GetLayouts read. This
-    /// clears an out-of-range spec slot and applies Forever Q3 row checks.
-    fn validate_active_on_read(&mut self, spec_slot: usize, rule_14: bool) {
-        let active = self.current_active();
-        let selected = self.clear_out_of_range(spec_slot, active, rule_14);
-        let published = self.effective_active(spec_slot, selected, rule_14);
-        self.active_layout = EditModeValue::Number(published);
-    }
-
+    /// VERIFIED (Q3, 70688): two presets precede the saved layouts.
     fn reset_retail_file_slots(&mut self) {
         if self.profile != EditModeProfile::Retail {
             return;
         }
-        let custom = self.layouts.len() as f64;
-        for value in &mut self.character_slots {
-            if *value >= 2.0 && *value - 2.0 >= custom {
-                *value = 0.0;
+        let end = 2 + self.layouts.len() as i32;
+        for slot in &mut self.character_slots {
+            if *slot >= end {
+                *slot = 0;
             }
         }
     }
@@ -303,34 +340,6 @@ impl EditModeCacheState {
         rows
     }
 
-    /// Forever ApplyLayoutInfo: selected < 3 publishes the preferred byte
-    /// (+0x72 only) except slot 1 forces 2 and selected 2 uses preferred;
-    /// selected >= 3 always validates the mapped visible row byte against
-    /// the slot (selection 3 maps to the first visible row); otherwise
-    /// publishes preferred (or 2 for slot 1).
-    fn forever_refreshed(&self, spec: usize, selected: f64, rule_14: bool) -> f64 {
-        if selected < 0.0 {
-            return 0.0;
-        }
-        let preferred = f64::from(self.forever_preferred_layout);
-        if selected < 3.0 {
-            if spec == 1 {
-                return 2.0;
-            }
-            return if selected == 1.0 { selected } else { preferred };
-        }
-        let presets = self.preset_count();
-        let index = (selected - presets - 1.0).max(0.0) as usize;
-        let visible = self.visible_rows(rule_14);
-        if visible
-            .get(index)
-            .is_some_and(|row| row.spec_byte == spec as f64)
-        {
-            return selected;
-        }
-        if spec == 1 { 2.0 } else { preferred }
-    }
-
     /// VERIFIED (Q4): kind-1 (Account) bucket first; the kind-2 bucket is
     /// included only when game rule 14 is set. Stored order is the decode
     /// order; the visible order groups type 1 before type 2 (stable).
@@ -343,6 +352,7 @@ impl EditModeCacheState {
 }
 
 impl EditModeCacheState {
+    /// VERIFIED (item 56e): `activeLayout` of the saved table is not applied.
     pub fn save_layouts(&mut self, save_info: EditModeValue) {
         let values = save_info
             .field("layouts")
@@ -365,22 +375,14 @@ impl EditModeCacheState {
             .zip(bytes)
             .map(|(value, spec_byte)| LayoutRow { value, spec_byte })
             .collect();
-        let active = save_info
-            .field("activeLayout")
-            .cloned()
-            .filter(|value| !matches!(value, EditModeValue::Nil | EditModeValue::Boolean(false)))
-            .unwrap_or_else(|| self.initial_active_layout());
-        self.active_layout = active;
     }
 
     /// Preserve a surviving row occurrence across DeleteLayout: the shipped
     /// manager saves after table.remove, then calls OnLayoutDeleted(index).
-    /// The index addresses the prior visible order, not storage order.
-    fn preserve_deleted_row_bytes(&mut self, deleted_custom_index: usize, rule_14: bool) {
+    /// `visible_index` is 0-based and addresses the prior visible order, not
+    /// storage order.
+    fn preserve_deleted_row_bytes(&mut self, visible_index: usize, rule_14: bool) {
         let previous = std::mem::take(&mut self.pre_save_rows);
-        let Some(visible_index) = deleted_custom_index.checked_sub(1) else {
-            return;
-        };
         let order = visible_storage_order(&previous, rule_14);
         let Some(&storage_index) = order.get(visible_index) else {
             return;

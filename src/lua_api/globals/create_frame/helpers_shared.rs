@@ -582,7 +582,8 @@ fn publish_global_replacement_if_placeholder(
     Ok(())
 }
 
-/// INFERRED (simulator mapping from R88t.t1/t2): preserve the widget-name index when secure publication keeps an occupied public name.
+/// Native named-frame publication keeps an existing non-nil global (VERIFIED Retail and
+/// Forever, clean-room item 60). Keep the widget-name index on the frame that owns the name.
 fn should_preserve_existing_frame_name(
     state: &mut LuaState,
     name: &Option<String>,
@@ -590,8 +591,7 @@ fn should_preserve_existing_frame_name(
     let Some(name) = name.as_deref() else {
         return Ok(false);
     };
-    let (existing_id, existing_is_placeholder, secure_mode) =
-        existing_frame_name_state(state, name)?;
+    let (existing_id, existing_is_placeholder) = existing_frame_name_state(state, name)?;
     if matches!(name, "UIParent" | "WorldFrame") {
         return Ok(existing_id.is_some());
     }
@@ -601,26 +601,19 @@ fn should_preserve_existing_frame_name(
     if existing_is_placeholder {
         return Ok(false);
     }
-    if !secure_mode {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(false);
     }
     Ok(public_name_destination_is_occupied(state, name))
 }
 
-fn existing_frame_name_state(
-    state: &mut LuaState,
-    name: &str,
-) -> LuaResult<(Option<u64>, bool, bool)> {
+fn existing_frame_name_state(state: &mut LuaState, name: &str) -> LuaResult<(Option<u64>, bool)> {
     let sim = borrow_state(state)?;
     let existing_id = sim.widgets.get_id_by_name(name);
     let is_placeholder = existing_id
         .and_then(|id| sim.widgets.get(id))
         .is_some_and(|frame| frame.is_simulator_placeholder);
-    Ok((
-        existing_id,
-        is_placeholder,
-        is_retail_secure_named_object_publication(&sim),
-    ))
+    Ok((existing_id, is_placeholder))
 }
 
 fn public_name_destination_is_occupied(state: &mut LuaState, name: &str) -> bool {

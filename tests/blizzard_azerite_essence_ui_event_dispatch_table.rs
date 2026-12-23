@@ -29,6 +29,12 @@ fn blizzard_azerite_essence_ui_dispatches_registered_events_to_expected_refresh_
 
                 install_dispatch_spies(env);
 
+                // AzeriteItemDocumentation.lua: azeriteItemLocation is not nilable.
+                env.exec("TestAzeriteItemLocation = ItemLocation:CreateFromEquipmentSlot(2)")
+                    .expect("item location input");
+                let location: Val = env
+                    .eval("return TestAzeriteItemLocation")
+                    .expect("item location value");
                 let cases = [
                     EventCase::new(
                         "AZERITE_ESSENCE_CHANGED",
@@ -48,7 +54,7 @@ fn blizzard_azerite_essence_ui_dispatches_registered_events_to_expected_refresh_
                     ),
                     EventCase::new(
                         "AZERITE_ITEM_POWER_LEVEL_CHANGED",
-                        vec![Val::Nil, Val::Num(50.0), Val::Num(50.0)],
+                        vec![location, Val::Num(50.0), Val::Num(50.0)],
                     ),
                     EventCase::new("AZERITE_ITEM_ENABLED_STATE_CHANGED", Vec::new()),
                 ];

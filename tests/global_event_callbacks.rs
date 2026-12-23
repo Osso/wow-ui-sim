@@ -523,6 +523,29 @@ fn restricted_registration_never_delivers() {
 
 #[cfg(not(feature = "client-ptr"))]
 #[test]
+fn restricted_combat_log_callback_admits_secure_callers_only() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local secureCalls, taintedCalls = 0, 0
+        local registered = RegisterEventCallback('COMBAT_LOG_REFILTER_ENTRIES',
+            function() secureCalls = secureCalls + 1 end)
+        assert(registered == true, 'secure registration returns true')
+        local function registerTainted()
+            forceinsecure()
+            return RegisterEventCallback('COMBAT_LOG_REFILTER_ENTRIES',
+                function() taintedCalls = taintedCalls + 1 end)
+        end
+        assert(registerTainted() == false, 'tainted registration returns false')
+        FireEvent('COMBAT_LOG_REFILTER_ENTRIES')
+        assert(secureCalls == 1 and taintedCalls == 0, secureCalls .. '/' .. taintedCalls)
+        "#,
+    )
+    .expect("only the secure caller is stored");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
 fn combat_log_callback_denied_under_combat_lockdown() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(

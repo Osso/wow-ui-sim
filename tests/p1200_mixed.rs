@@ -39,22 +39,32 @@ fn p1200_mixed_event_publication() {
             assert(pcall(f.RegisterEvent, f, encounterEvent), encounterEvent)
             f:UnregisterEvent(encounterEvent)
         end
-        for _, event in ipairs({{
-            'COMBAT_LOG_APPLY_FILTER_SETTINGS',
-            'COMBAT_LOG_EVENT_INTERNAL_UNFILTERED', 'COMBAT_LOG_REFILTER_ENTRIES',
-            'TOOLTIP_SHOW_ITEM_COMPARISON',
-        }}) do
+        local function assertFrameEvent(event)
             assert(pcall(f.RegisterEvent, f, event), event)
             assert(f:IsEventRegistered(event), event)
             f:UnregisterEvent(event)
             assert(not f:IsEventRegistered(event), event)
+        end
+        assertFrameEvent('COMBAT_LOG_EVENT_INTERNAL_UNFILTERED')
+        -- Retail declares these `CallbackEvent`: RegisterEvent refuses them.
+        for _, event in ipairs({{
+            'COMBAT_LOG_APPLY_FILTER_SETTINGS', 'COMBAT_LOG_REFILTER_ENTRIES',
+            'TOOLTIP_SHOW_ITEM_COMPARISON',
+        }}) do
+            if {retail} then
+                assert(not pcall(f.RegisterEvent, f, event), event)
+                f:RegisterEventCallback(event, function() end)
+            else
+                assertFrameEvent(event)
+            end
         end
         -- Contradictory removed rows remain registerable for current consumers.
         for _, event in ipairs({{'HOUSE_LEVEL_CHANGED', 'SETTINGS_LOADED',
             'TRANSMOG_OUTFITS_CHANGED', 'UNIT_SPELLCAST_SENT'}}) do
             assert(pcall(f.RegisterEvent, f, event), event)
         end
-    "#
+    "#,
+        retail = cfg!(feature = "client-retail"),
     ))
     .unwrap();
 }

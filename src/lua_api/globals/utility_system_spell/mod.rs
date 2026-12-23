@@ -902,7 +902,9 @@ mod tests {
 
         let error = call_function_with_secure_taint(lua.state_mut(), failing, &[])
             .expect_err("genuine Lua failure should be returned");
-        assert!(error.to_string().contains("genuine secure failure"));
+        let message = crate::lua_api::methods::val_to_string(lua.state(), error)
+            .expect("Lua failure should carry its string value");
+        assert!(message.contains("genuine secure failure"), "{message}");
         assert_eq!(
             lua.state().call_stack[0].taint.as_deref(),
             Some("SecureProbe"),
