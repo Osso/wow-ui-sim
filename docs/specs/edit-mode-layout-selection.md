@@ -35,7 +35,7 @@ Current Retail/PTR startup must preserve the active-layout index supplied by the
 
 ## Test environments
 
-- Full-UI test environments describe a player who has a saved, selected layout. `tests/common/mod.rs::load_edit_mode_startup_fixture` writes the account and character caches to a temporary WTF directory and imports them through `SavedVariablesManager::load_edit_mode_cache`; every specialization selects combined index 1 (Modern). `load_game_startup_inventory` and the prefork full-UI preload call it. The files come from `tests/common/edit_mode_fixture.rs`, which the app's ReloadUI test also uses.
+- Full-UI test environments describe a player who has a saved, selected layout. `tests/common/edit_mode_startup.rs::load_edit_mode_startup_fixture` writes the account and character caches to a temporary WTF directory and imports them through `SavedVariablesManager::load_edit_mode_cache`; every specialization selects combined index 1 (Modern). `load_game_startup_inventory` and the prefork full-UI preload call it. The files come from `tests/common/edit_mode_fixture.rs`, which the app's ReloadUI test also uses.
 - Without that input the caches are empty, `activeLayout` stays 0, and no system anchors or settings are applied. Expectations about HUD geometry therefore need the fixture.
 - Empty-cache tests (`edit_mode_cache_startup.rs::empty_cache_edit_mode_opens_through_game_menu`, `edit_mode_api/cache.rs`) use their own environments and must not call it. Native empty-cache behaviour stays UNKNOWN (clean-room item 55 is open).
 

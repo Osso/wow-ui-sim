@@ -12,6 +12,11 @@
 #[cfg(target_os = "linux")]
 extern crate wow_ui_sim_dylib;
 
+#[path = "common/edit_mode_fixture.rs"]
+mod edit_mode_fixture;
+#[path = "common/edit_mode_startup.rs"]
+mod edit_mode_startup;
+
 use std::path::PathBuf;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -26,7 +31,7 @@ fn blizzard_ui_dir() -> PathBuf {
 fn create_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1600.0, 1200.0);
-    crate::common::load_edit_mode_startup_fixture(&env);
+    edit_mode_startup::load_edit_mode_startup_fixture(&env);
 
     {
         let mut state = env.state().borrow_mut();
