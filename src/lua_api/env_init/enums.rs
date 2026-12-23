@@ -302,9 +302,10 @@ fn register_enum_compatibility(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         exec_source_in_both_environments(lua, RETAIL_12_0_0_ENUM_OVERRIDES_LUA)?;
     }
-    lua.exec(COMPAT_ENUMS_LUA)?;
     if crate::client_profile::is_active_retail_12_1_5() {
-        exec_source_in_secure_environment(lua, COMPAT_ENUMS_LUA)?;
+        exec_source_in_both_environments(lua, COMPAT_ENUMS_LUA)?;
+    } else {
+        lua.exec(COMPAT_ENUMS_LUA)?;
     }
     Ok(())
 }
@@ -464,17 +465,22 @@ fn publish_retail_account_store_constants(lua: &mut rilua::Lua) -> crate::Result
     Ok(())
 }
 
+/// Compile `source` once and run it for `_G`, then for the secure environment.
+/// Closures keep the environment that was active when the chunk created them.
 fn exec_source_in_both_environments(lua: &mut rilua::Lua, source: &str) -> crate::Result<()> {
-    lua.exec(source)?;
-    exec_source_in_secure_environment(lua, source)
+    let chunk = rilua::LuaApiMut::load(lua, source)?;
+    lua.call_function(&chunk, &[])?;
+    run_in_secure_environment(lua, &chunk)
 }
 
 fn exec_source_in_secure_environment(lua: &mut rilua::Lua, source: &str) -> crate::Result<()> {
-    use rilua::LuaApiMut;
+    let chunk = rilua::LuaApiMut::load(lua, source)?;
+    run_in_secure_environment(lua, &chunk)
+}
 
-    let chunk = LuaApiMut::load(lua, source)?;
-    crate::lua_api::globals::security::mark_secure(lua, &chunk)?;
-    lua.call_function(&chunk, &[])?;
+fn run_in_secure_environment(lua: &mut rilua::Lua, chunk: &rilua::Function) -> crate::Result<()> {
+    crate::lua_api::globals::security::mark_secure(lua, chunk)?;
+    lua.call_function(chunk, &[])?;
     Ok(())
 }
 
