@@ -75,4 +75,29 @@ mod tests {
             .unwrap();
         assert_eq!(returns, expected());
     }
+
+    /// `LE_EXPANSION_LEVEL_CURRENT`, `GetExpansionLevel`,
+    /// `GetClassicExpansionLevel`, then AtLeast(4) and AtMost(2).
+    fn expected_expansion() -> &'static str {
+        match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => "11 11 10 true false",
+            ClientProfile::WowForever => "0 0 10 true false",
+            ClientProfile::Wrath => "2 2 2 false true",
+            ClientProfile::Mists => "4 4 4 true false",
+            ClientProfile::Era | ClientProfile::Anniversary => "0 0 0 false true",
+        }
+    }
+
+    #[test]
+    fn expansion_queries_return_this_clients_expansion() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let values: String = env
+            .eval(
+                "return string.format('%d %d %d %s %s', LE_EXPANSION_LEVEL_CURRENT, \
+                 GetExpansionLevel(), GetClassicExpansionLevel(), \
+                 tostring(ClassicExpansionAtLeast(4)), tostring(ClassicExpansionAtMost(2)))",
+            )
+            .unwrap();
+        assert_eq!(values, expected_expansion());
+    }
 }

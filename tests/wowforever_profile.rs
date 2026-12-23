@@ -7,24 +7,17 @@ use wow_ui_sim::toc::TocFile;
 fn expansion_identity_policy_preserves_other_profiles() {
     use wow_ui_sim::client_profile::ClientProfile;
 
-    for profile in [
-        ClientProfile::Retail,
-        ClientProfile::Ptr,
-        ClientProfile::Wrath,
-        ClientProfile::Mists,
-        ClientProfile::Era,
-        ClientProfile::Anniversary,
+    for (profile, expansion) in [
+        (ClientProfile::Retail, 11),
+        (ClientProfile::Ptr, 11),
+        (ClientProfile::Wrath, 2),
+        (ClientProfile::Mists, 4),
+        (ClientProfile::Era, 0),
+        (ClientProfile::Anniversary, 0),
+        (ClientProfile::WowForever, 0),
     ] {
-        assert_eq!(profile.current_expansion_level(), 11);
-        let expected = if profile == ClientProfile::Retail {
-            11
-        } else {
-            10
-        };
-        assert_eq!(profile.expansion_level(), expected);
+        assert_eq!(profile.current_expansion_level(), expansion);
     }
-    assert_eq!(ClientProfile::WowForever.current_expansion_level(), 0);
-    assert_eq!(ClientProfile::WowForever.expansion_level(), 0);
 }
 
 #[test]

@@ -161,13 +161,13 @@ pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
     "68256"
 };
 
-pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = if cfg!(feature = "client-retail") {
-    ACTIVE.current_expansion_level() as u32
-} else if cfg!(feature = "client-mists") {
-    4
-} else {
-    10
-};
+/// Forever keeps its earlier compatibility value; no source gives the native one.
+pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 =
+    if matches!(ACTIVE, ClientProfile::WowForever) {
+        10
+    } else {
+        ACTIVE.current_expansion_level() as u32
+    };
 
 pub(crate) const CLIENT_INTERFACE: u32 =
     if matches!(ACTIVE, ClientProfile::Retail) && !cfg!(feature = "retail-12-1-0") {
@@ -260,21 +260,15 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Forever Classic identity is an inferred cached-addon compatibility policy,
-    /// not a native-client measurement. Preserve other profiles' existing values.
+    /// Expansion that the client runs: wowless `LE_EXPANSION_LEVEL_CURRENT`.
+    /// Wrath has no wowless product; 2 is the 3.3.5a expansion. Anniversary
+    /// follows the loaded 1.15.9 data, not the live 2.5 client.
     pub const fn current_expansion_level(self) -> i32 {
         match self {
-            Self::WowForever => 0,
-            _ => 11,
-        }
-    }
-
-    /// INFERRED: owned expansion matches the current profile on Retail and Forever.
-    /// Preserve the legacy default on other profiles.
-    pub const fn expansion_level(self) -> i32 {
-        match self {
-            Self::Retail | Self::WowForever => self.current_expansion_level(),
-            _ => 10,
+            Self::Retail | Self::Ptr => 11,
+            Self::Mists => 4,
+            Self::Wrath => 2,
+            Self::Era | Self::Anniversary | Self::WowForever => 0,
         }
     }
 
@@ -562,6 +556,12 @@ mod tests {
         } else {
             assert_eq!(cached, Some(format!("{version}.{build}").as_str()));
         }
+    }
+
+    #[test]
+    fn each_client_runs_its_own_expansion() {
+        let levels = ClientProfile::ALL.map(ClientProfile::current_expansion_level);
+        assert_eq!(levels, [11, 11, 2, 4, 0, 0, 0]);
     }
 
     #[test]
