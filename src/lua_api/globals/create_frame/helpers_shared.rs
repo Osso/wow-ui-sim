@@ -256,12 +256,12 @@ fn register_and_attach_parent(
     if let Some(replaced_frame_id) = replaced_frame_id {
         retire_replaced_named_frame(&mut sim, replaced_frame_id, frame_id);
     }
+    sim.invalidate_strata_buckets();
     let Some(parent_id) = parent_id else {
         return Ok(replaced_frame_id);
     };
     sim.widgets.add_child(parent_id, frame_id);
     inherit_parent_render_state(&mut sim, frame_id, parent_id, parent_explicit);
-    sim.invalidate_strata_buckets();
     Ok(replaced_frame_id)
 }
 

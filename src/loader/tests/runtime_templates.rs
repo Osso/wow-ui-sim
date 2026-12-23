@@ -756,6 +756,30 @@ fn on_load_decides_whether_the_frame_gets_on_show() {
     );
 }
 
+/// The form of BarberShopFrame. The frame has no parent from the start, so its children see no
+/// hidden ancestor and its own scripts wait for OnLoad.
+#[test]
+fn parentless_hidden_instance_under_hidden_ui_parent_gets_no_on_show_before_on_load() {
+    let t = load_show_transition_xml(
+        "show-transition-parentless",
+        r#"
+        <Script>UIParent:Hide()</Script>
+        <Frame name="TopLevelParentScaleFrameTemplate" virtual="true"/>
+        <Frame name="ParentlessInstance" toplevel="true" setAllPoints="true" hidden="true"
+            inherits="PlainNodeTemplate, TopLevelParentScaleFrameTemplate"/>
+        "#,
+    );
+    let loaded = "plain child load, plain child show, plain child hide, plain parent load";
+    assert_eq!(show_order(&t), loaded);
+    t.env
+        .exec("assert(ParentlessInstance:GetParent() == nil); ParentlessInstance:Show()")
+        .unwrap();
+    assert_eq!(
+        show_order(&t),
+        format!("{loaded}, plain child show, plain parent show")
+    );
+}
+
 #[test]
 fn child_on_show_error_does_not_stop_the_shown_instance() {
     let t = load_show_transition_xml(
