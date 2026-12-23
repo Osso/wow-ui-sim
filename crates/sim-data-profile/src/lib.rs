@@ -74,6 +74,12 @@ pub mod cvar_info;
     feature = "client-wowforever",
     path = "../data/cvar_profile_wowforever.rs"
 )]
+#[cfg_attr(feature = "client-mists", path = "../data/cvar_profile_mists.rs")]
+#[cfg_attr(feature = "client-era", path = "../data/cvar_profile_era.rs")]
+#[cfg_attr(
+    feature = "client-anniversary",
+    path = "../data/cvar_profile_anniversary.rs"
+)]
 pub mod cvar_profile;
 
 #[cfg_attr(feature = "profile-retail", path = "../data/api_profile_retail.rs")]

@@ -1,5 +1,6 @@
 //! Native CVar defaults and flags for ptr, product wowt.
-//! Source: wowless data/products/wowt/cvars.yaml.
+//! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
+//! data/products/wowt/cvars.yaml, client build 12.1.7.71238.
 //! Regenerate with `python3 tools/gen_cvar_profiles.py`.
 
 #[rustfmt::skip]

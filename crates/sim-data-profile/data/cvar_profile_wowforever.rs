@@ -1,5 +1,6 @@
 //! Native CVar defaults and flags for wowforever, product wowf.
-//! Source: wowless data/products/wowf/cvars.yaml.
+//! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
+//! data/products/wowf/cvars.yaml, client build 1.60.1.71427.
 //! Regenerate with `python3 tools/gen_cvar_profiles.py`.
 
 #[rustfmt::skip]

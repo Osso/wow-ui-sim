@@ -5,13 +5,21 @@ Usage: python3 tools/gen_cvar_profiles.py [WOWLESS_REPO]
 Default repo path is ~/Repos/wowless (honoring HOME). Standard library only.
 """
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.path.expanduser("~/Repos/wowless"))
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
-PRODUCTS = (("retail", "wow"), ("ptr", "wowt"), ("wowforever", "wowf"))
+PRODUCTS = (
+    ("retail", "wow"),
+    ("ptr", "wowt"),
+    ("wowforever", "wowf"),
+    ("mists", "wow_classic"),
+    ("era", "wow_classic_era"),
+    ("anniversary", "wow_anniversary"),
+)
 FLAG_BITS = {"account": 1, "character": 2, "locked": 4, "secure": 8, "readonly": 16}
 
 
@@ -108,11 +116,25 @@ def rust_string(value):
     return "".join(out)
 
 
-def render(profile, product):
+def capture_build(product):
+    fields = {}
+    for line in (REPO / "data" / "products" / product / "build.yaml").read_text().splitlines():
+        key, _, value = line.partition(":")
+        fields[key] = value.strip().strip("'")
+    return f"{fields['version']}.{fields['build']}"
+
+
+def wowless_commit():
+    command = ["git", "-C", str(REPO), "rev-parse", "HEAD"]
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def render(profile, product, commit):
     data = parse_cvars(REPO / "data" / "products" / product / "cvars.yaml")
     lines = [
         f"//! Native CVar defaults and flags for {profile}, product {product}.",
-        "//! Source: wowless data/products/%s/cvars.yaml." % product,
+        f"//! Source: wowless {commit},",
+        f"//! data/products/{product}/cvars.yaml, client build {capture_build(product)}.",
         "//! Regenerate with `python3 tools/gen_cvar_profiles.py`.",
         "",
         "#[rustfmt::skip]",
@@ -132,8 +154,9 @@ def render(profile, product):
 
 
 def main():
+    commit = wowless_commit()
     for profile, product in PRODUCTS:
-        render(profile, product)
+        render(profile, product, commit)
 
 
 if __name__ == "__main__":
