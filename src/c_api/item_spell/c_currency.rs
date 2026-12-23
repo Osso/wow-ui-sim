@@ -1027,6 +1027,12 @@ pub(crate) fn register_mists_legacy_globals(state: &mut LuaState) -> LuaResult<(
     table_set_rust_fn_static(
         state,
         state.global,
+        "GetCurrencyListInfo",
+        get_mists_currency_list_info,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        state.global,
         "GetBackpackCurrencyInfo",
         get_mists_backpack_currency_info,
     )?;
@@ -1072,6 +1078,53 @@ fn set_mists_currency_backpack(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `name, isHeader, isExpanded, isUnused, isWatched`; a currency adds `count, icon,
+/// maximum, hasWeeklyMaximum, earnedThisWeek, isTradeable, currencyID`. An index outside
+/// the list gives no values. VERIFIED on Mists 5.5.4 (clean room request 104).
+#[cfg(feature = "client-mists")]
+fn get_mists_currency_list_info(state: &mut LuaState) -> LuaResult<u32> {
+    let index = read_mists_currency_index(state, "GetCurrencyListInfo")?;
+    let Some(entry) = read_currency_list_entry(state, index)? else {
+        return Ok(0);
+    };
+    let Some(display) = read_currency_list_display_info(state, &entry)? else {
+        return Ok(0);
+    };
+    let watched = mists_currency_is_watched(&borrow_state(state)?, &entry);
+    let name = create_string(state, &display.name);
+    let mut row = vec![
+        name,
+        Val::Bool(entry.is_header),
+        Val::Bool(entry.is_header_expanded),
+        Val::Bool(display.is_type_unused),
+        Val::Bool(watched),
+    ];
+    if !entry.is_header {
+        row.extend([
+            Val::Num(f64::from(display.quantity)),
+            mists_currency_icon(&display),
+            Val::Num(f64::from(display.max_quantity)),
+            Val::Bool(display.max_weekly_quantity > 0),
+            Val::Num(f64::from(display.quantity_earned_this_week)),
+            Val::Bool(display.is_tradeable),
+            Val::Num(f64::from(entry.currency_id)),
+        ]);
+    }
+    let count = row.len() as u32;
+    for value in row {
+        state.push(value);
+    }
+    Ok(count)
+}
+
+#[cfg(feature = "client-mists")]
+fn mists_currency_icon(display: &CurrencyInfo) -> Val {
+    match display.icon_file_id {
+        0 => Val::Nil,
+        icon => Val::Num(f64::from(icon)),
+    }
+}
+
 #[cfg(feature = "client-mists")]
 fn get_mists_backpack_currency_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_mists_currency_index(state, "GetBackpackCurrencyInfo")?;
@@ -1088,7 +1141,7 @@ fn get_mists_backpack_currency_info(state: &mut LuaState) -> LuaResult<u32> {
     let name = create_string(state, &display.name);
     state.push(name);
     state.push(Val::Num(display.quantity as f64));
-    state.push(Val::Num(f64::from(display.icon_file_id)));
+    state.push(mists_currency_icon(&display));
     state.push(Val::Num(f64::from(entry.currency_id)));
     Ok(4)
 }

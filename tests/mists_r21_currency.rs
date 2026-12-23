@@ -107,3 +107,34 @@ fn mists_r21_currency_original_backpack_ui_observes_watch_changes() {
         },
     );
 }
+
+#[test]
+fn legacy_currency_rows_have_the_native_result_shape() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        let info = state.currency_info.get_mut(&2245).unwrap();
+        info.icon_file_id = 0;
+        info.max_weekly_quantity = 1000;
+        info.quantity_earned_this_week = 250;
+        info.is_tradeable = true;
+    }
+    env.exec(
+        r#"
+        local header = {GetCurrencyListInfo(1)}
+        assert(select('#', GetCurrencyListInfo(1)) == 5, 'header without a currency')
+        assert(header[2] == true and header[3] == true and header[4] == false and header[5] == false)
+        local row = {GetCurrencyListInfo(2)}
+        assert(row[7] == nil and row[9] == true and row[10] == 250)
+        assert(row[11] == true and row[12] == 2245)
+        assert(select(9, GetCurrencyListInfo(3)) == false, 'no weekly maximum')
+        for _, index in ipairs({0, -1, GetCurrencyListSize() + 1}) do
+            assert(select('#', GetCurrencyListInfo(index)) == 0, index)
+        end
+        assert(not pcall(GetCurrencyListInfo) and not pcall(GetCurrencyListInfo, {}))
+        local name, _, icon, id = GetBackpackCurrencyInfo(1)
+        assert(name == 'Valorstones' and icon == nil and id == 2245)
+        "#,
+    )
+    .unwrap();
+}

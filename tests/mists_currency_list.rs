@@ -300,9 +300,9 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
 
             local baseline = currencyPreservationBaseline
             assert(GetCurrencyListSize() == baseline.size)
-            for _, row in ipairs({{ {{1, baseline.header}}, {{3, baseline.unwatched}} }}) do
+            for _, row in ipairs({{ {{1, baseline.header, 5}}, {{3, baseline.unwatched, 12}} }}) do
                 local unchanged = {{ GetCurrencyListInfo(row[1]) }}
-                assert(select('#', GetCurrencyListInfo(row[1])) == 12)
+                assert(select('#', GetCurrencyListInfo(row[1])) == row[3])
                 for slot = 1, 12 do
                     assert(unchanged[slot] == row[2][slot])
                 end

@@ -9,7 +9,7 @@ fn mists_bootstrap_supplies_interactive_legacy_panel_apis() {
     let result: Vec<bool> = env
         .eval(
             r##"
-            local currencyReturns = select("#", GetCurrencyListInfo(1))
+            local currencyReturns = select("#", GetCurrencyListInfo(2))
             local baseSpeed, runSpeed, flightSpeed, swimSpeed = GetUnitSpeed("player")
             local factionName, factionDescription, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild, factionID = GetFactionInfo(2)
             local setActionOk = pcall(function() GameTooltip:SetAction(1) end)
@@ -20,7 +20,7 @@ fn mists_bootstrap_supplies_interactive_legacy_panel_apis() {
                 type(HasPetUI) == "function" and HasPetUI() == false,
                 type(GetNumFactions) == "function" and GetNumFactions() == C_Reputation.GetNumFactions(),
                 type(GetFactionInfo) == "function" and type(factionName) == "string" and factionName ~= "" and type(factionDescription) == "string" and type(standingID) == "number" and type(barMin) == "number" and type(barMax) == "number" and type(barValue) == "number" and type(atWarWith) == "boolean" and type(canToggleAtWar) == "boolean" and type(isHeader) == "boolean" and type(isCollapsed) == "boolean" and type(hasRep) == "boolean" and type(isChild) == "boolean" and type(factionID) == "number",
-                type(GetCurrencyListInfo) == "function" and currencyReturns >= 7,
+                type(GetCurrencyListInfo) == "function" and currencyReturns == 12,
                 type(SelectQuestLogEntry) == "function" and SelectQuestLogEntry(1) == nil,
                 type(GetGuildInfoText) == "function" and GetGuildInfoText() == "",
                 type(GameTooltip.SetAction) == "function",

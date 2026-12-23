@@ -55,6 +55,12 @@ const TOKEN_UI: &str = r#"
     assert(GetNumWatchedTokens() == 2 and BackpackTokenFrameToken2.itemID == 20559)
     assert(BackpackTokenFrameToken2.count:GetText() == "*", "more than five digits")
 
+    assert(select("#", GetCurrencyListInfo(1)) == 5 and select("#", GetCurrencyListInfo(2)) == 12)
+    assert(select(8, GetCurrencyListInfo(2)) == 0 and select(9, GetCurrencyListInfo(2)) == false)
+    assert(select("#", GetCurrencyListInfo(0)) == 0 and select("#", GetCurrencyListInfo(4)) == 0)
+    assert(select("#", GetBackpackCurrencyInfo(3)) == 4 and GetBackpackCurrencyInfo(3) == nil)
+    assert(select("#", GetBackpackCurrencyInfo(0)) == 4)
+
     TokenButton_OnClick(rows[1])
     assert(GetCurrencyListSize() == 1 and not rows[2]:IsShown(), "the category closes")
     assert(GetBackpackCurrencyInfo(1) == "Warsong Gulch Mark", "a closed category keeps its watches")

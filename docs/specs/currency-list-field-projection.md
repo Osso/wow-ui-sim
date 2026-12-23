@@ -7,6 +7,8 @@ Expose existing currency-list backing fields through `C_CurrencyInfo.GetCurrency
 - [x] Return non-nil boolean `isShowInBackpack`, initially from `CurrencyEntry.is_show_in_backpack`, preserving true and false. Explicit [Retail watched mutations](currency-watched-mutations.md) own subsequent overrides.
 - [x] Return non-nil number `maxQuantity`, preserving zero and positive caps. Static header values come from `CurrencyEntry`; ordinary rows use supplied-state values.
 - [x] Forward those fields directly through Mists `GetCurrencyListInfo` tuple positions 5 and 8.
+- [ ] VERIFIED on Mists 5.5.4 (clean room request 104): the legacy tuple is name, isHeader, isExpanded, isUnused, isWatched; a currency adds count, icon (nil if 0), maximum, has-weekly-maximum (boolean), earned this week, a boolean (INFERRED: tradeable) and the currency ID. A header without a currency returns five values, an index outside the list none, and a non-number is a usage error.
+- [ ] Gap: the client divides the count by 100 for currencies with record flag 8. The Mists catalog has no flags; the supplied quantity is the displayed one.
 - [ ] Preserve all other fields, unsupported tuple slots, catalog data, defaults, and registrations.
 
 ### Supplied-state display projection
