@@ -15,6 +15,7 @@ use crate::lua_api::methods::{call_function_state, table_get, table_get_static, 
 
 mod event_dispatch;
 mod on_update_cache;
+mod script_taint;
 mod source_metadata;
 #[cfg(test)]
 mod tests;
@@ -31,6 +32,8 @@ pub(crate) use event_dispatch::registered_frame_ids;
 pub(crate) use event_dispatch::{dispatch_named_event_handlers, event_matches_unit_filter};
 pub use event_dispatch::{dispatch_on_update, fire_named_event_state, get_event_listeners};
 pub use on_update_cache::{frames_with_on_post_update, reconcile_on_update_runtime_cache_if_dirty};
+pub(crate) use script_taint::get_script_taint;
+use script_taint::store_script_taint;
 pub use source_metadata::get_script_source_binding;
 use source_metadata::{remove_script_source_binding, set_script_source_binding};
 
@@ -232,12 +235,33 @@ pub fn set_script(state: &mut LuaState, widget_id: u64, handler_name: &str, func
     set_script_binding(state, widget_id, handler_name, ScriptBinding::Normal, func);
 }
 
+/// Install a script under the source that is current now.
 pub fn set_script_binding(
     state: &mut LuaState,
     widget_id: u64,
     handler_name: &str,
     binding: ScriptBinding,
     func: Val,
+) {
+    let taint = crate::lua_api::taint::current_stack_taint(state);
+    set_script_binding_with_taint(
+        state,
+        widget_id,
+        handler_name,
+        binding,
+        func,
+        taint.as_deref(),
+    );
+}
+
+/// Replace the function of an entry whose source is already known.
+pub(crate) fn set_script_binding_with_taint(
+    state: &mut LuaState,
+    widget_id: u64,
+    handler_name: &str,
+    binding: ScriptBinding,
+    func: Val,
+    taint: Option<&str>,
 ) {
     // Fast-installed script handlers are often freshly-allocated closures.
     // Root them on the Lua stack before any key interning/allocation below,
@@ -254,6 +278,7 @@ pub fn set_script_binding(
     let handler_key = script_handler_key_ref(state, handler_name);
     table_set_str_ref(state, handlers, handler_key, func);
     set_script_source_binding(state, widget_id, handler_name, binding, func);
+    store_script_taint(state, widget_id, handler_name, binding, taint);
     sync_on_update_cache(state, widget_id, handler_name);
 
     state.top = stack_slot;
@@ -271,11 +296,13 @@ pub fn remove_all_scripts(state: &mut LuaState, widget_id: u64) {
         ScriptBinding::Normal,
         ScriptBinding::Postcall,
     ] {
-        if let Some(scripts) = registry_table(state, binding.registry_key())
-            && let Some(table) = state.gc.tables.get_mut(scripts)
-        {
-            let _ = table.raw_set(Val::Num(widget_id as f64), Val::Nil, &state.gc.string_arena);
-            state.gc.barrier_back(scripts);
+        for key in [binding.registry_key(), binding.taint_registry_key()] {
+            if let Some(entries) = registry_table(state, key)
+                && let Some(table) = state.gc.tables.get_mut(entries)
+            {
+                let _ = table.raw_set(Val::Num(widget_id as f64), Val::Nil, &state.gc.string_arena);
+                state.gc.barrier_back(entries);
+            }
         }
     }
     sync_on_update_cache(state, widget_id, "OnUpdate");
@@ -295,6 +322,7 @@ pub fn remove_script_binding(
         }
     }
     remove_script_source_binding(state, widget_id, handler_name, binding);
+    store_script_taint(state, widget_id, handler_name, binding, None);
     sync_on_update_cache(state, widget_id, handler_name);
 }
 

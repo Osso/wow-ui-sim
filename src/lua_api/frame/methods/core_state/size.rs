@@ -17,7 +17,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, frame_ref, table_get_static,
 };
 use crate::lua_api::script_helpers::{
-    get_script as get_rilua_script, set_script as set_rilua_script,
+    ScriptBinding, get_script as get_rilua_script, get_script_taint, set_script_binding_with_taint,
 };
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -354,7 +354,9 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
     }
 }
 
-fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<(u64, Val)> {
+type OnUpdateEntry = (u64, Val, Option<String>);
+
+fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<OnUpdateEntry> {
     let ancestor_ids = {
         let Ok(sim) = borrow_state(state) else {
             return Vec::new();
@@ -371,17 +373,25 @@ fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<(u64, Val)> {
     ancestor_ids
         .into_iter()
         .filter_map(|frame_id| {
-            get_rilua_script(state, frame_id, "OnUpdate")
-                .map(|previous_on_update| (frame_id, previous_on_update))
+            let handler = get_rilua_script(state, frame_id, "OnUpdate")?;
+            let taint = get_script_taint(state, frame_id, "OnUpdate", ScriptBinding::Normal);
+            Some((frame_id, handler, taint))
         })
         .collect()
 }
 
-fn restore_custom_on_updates(state: &mut LuaState, previous_on_updates: Vec<(u64, Val)>) {
-    for (frame_id, previous_on_update) in previous_on_updates {
+fn restore_custom_on_updates(state: &mut LuaState, previous_on_updates: Vec<OnUpdateEntry>) {
+    for (frame_id, previous_on_update, taint) in previous_on_updates {
         let current_on_update = get_rilua_script(state, frame_id, "OnUpdate");
         if current_on_update != Some(previous_on_update) {
-            set_rilua_script(state, frame_id, "OnUpdate", previous_on_update);
+            set_script_binding_with_taint(
+                state,
+                frame_id,
+                "OnUpdate",
+                ScriptBinding::Normal,
+                previous_on_update,
+                taint.as_deref(),
+            );
         }
     }
 }
