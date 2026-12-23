@@ -174,7 +174,6 @@ impl InitialFrameFlags {
 pub(crate) fn clear_xml_creation_context(state: &mut LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     sim.suppress_runtime_on_load_depth = 0;
-    sim.create_frame_initial_hidden = None;
     Ok(())
 }
 

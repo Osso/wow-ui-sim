@@ -136,10 +136,22 @@ Known differences:
 - Strata, level and the widget-specific properties of all nodes apply before the first child. Several of them combine values of more than one node.
 - Only the last node with anchors applies them, so children of earlier nodes do not see the earlier anchors. Whether native anchors of several nodes accumulate is **UNKNOWN**.
 - The children of one node are all created before their OnLoad and OnShow run. A nested child gets its own KeyValues and mixins after the child frames of its templates.
-- If a later node shows a parent that an earlier node hid (`hidden="false"` over a hidden template), the existing children get OnShow when that node applies `hidden`, before the parent OnLoad. The parent gets its own OnShow after its OnLoad. `apply_xml_node_hidden` in `src/lua_api/frame/methods/core_state/visibility.rs` does this for template and instance nodes. The time of the child OnShow is **INFERRED**.
-- If a later node hides the parent, the client runs the child OnHide (**INFERRED**). The simulator does not.
 
-Tests: `src/loader/tests/runtime_templates.rs` (`templates_apply_in_order_with_their_children`, `template_hidden_parent_delays_child_on_show`, `instance_shown_over_hidden_template_sends_child_on_show_once`, `later_template_shows_children_of_hidden_template_once`, `nested_child_shown_over_hidden_template_sends_on_show_once`, `instance_hidden_over_shown_template_sends_no_child_script`), `tests/classic_chat_button_frame.rs` and `tests/xml_templates/three_slice.rs`.
+### Visibility while a frame is created
+
+A frame is created shown. Each node then applies its `hidden` before its own child frames. If this changes the visibility of the frame, `apply_xml_node_hidden` in `src/lua_api/frame/methods/core_state/visibility.rs` sends OnShow or OnHide to the existing children. The frame itself gets neither at that point.
+
+**VERIFIED (native, Mists 5.5.4.70631 and Retail 12.1.5.70688, clean-room item 75).** On Forever 1.60.1.70707 the mechanisms for each node are **VERIFIED** and the sequences below **INFERRED**; on PTR, Era, Anniversary and Wrath all is **INFERRED**. T is the template, C its child, X the instance, D a child that the instance declares:
+
+- T hidden, X `hidden="false"`: C OnLoad, C OnShow, X OnLoad, X OnShow. C gets its OnShow when the `hidden` of X is processed, exactly once (**INFERRED** on Mists). If C comes from a shown base of T, it gets OnShow, OnHide and then OnShow again (**INFERRED** on Mists).
+- T shown, X `hidden="true"`: C OnLoad, C OnShow, C OnHide, X OnLoad. X gets no OnShow and no OnHide. A template that hides a shown base template does the same (**INFERRED** on Mists).
+- Each D runs OnLoad and OnShow before the next D and before the OnLoad of X.
+- `Hide()` and `Show()` in the OnLoad of X: C OnHide, X OnHide, C OnShow, X OnShow, and then the OnShow of X after its OnLoad. The client reads the visibility for this last OnShow after OnLoad (**INFERRED** on Mists), so a `Hide()` alone in OnLoad prevents it. If X is hidden before OnLoad, `Hide()` does nothing and C gets one OnShow, X two.
+- **UNKNOWN**: the order of siblings in one transition.
+
+Known difference: if a queued OnShow or OnHide batch creates X, its scripts wait for the end of the batch, so C OnShow can come after X OnLoad (mechanism **VERIFIED** on Retail, order **INFERRED**). The simulator does not queue.
+
+Tests: `src/loader/tests/runtime_templates.rs` (`templates_apply_in_order_with_their_children`, `template_hidden_parent_delays_child_on_show`, `instance_shown_over_hidden_template_sends_child_on_show_once`, `later_template_shows_children_of_hidden_template_once`, `nested_child_shown_over_hidden_template_sends_on_show_once`, `instance_hidden_over_shown_template_shows_and_hides_the_child`, `instance_shown_over_hidden_template_shows_the_child_of_a_shown_base_again`, `template_hidden_over_shown_base_shows_and_hides_the_child`, `instance_children_load_and_show_one_by_one_before_the_parent`, `hide_and_show_in_on_load_send_a_second_on_show`, `on_load_decides_whether_the_frame_gets_on_show`), `tests/classic_chat_button_frame.rs` and `tests/xml_templates/three_slice.rs`.
 
 ## Partitioned 12.1 Mixins
 

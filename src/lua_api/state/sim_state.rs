@@ -915,7 +915,6 @@ pub struct SimState {
     pub action_profession_quality: HashMap<i32, ProfessionQualityInfo>,
     pub addon_base_paths: Vec<PathBuf>,
     pub texture_manager: std::rc::Rc<std::cell::RefCell<crate::texture::TextureManager>>,
-    pub create_frame_initial_hidden: Option<bool>,
     pub suppress_runtime_on_load_depth: u32,
     pub defer_xml_frame_anchors: bool,
     pub xml_load_addon_depth: u32,

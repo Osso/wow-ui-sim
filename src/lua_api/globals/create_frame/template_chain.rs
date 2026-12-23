@@ -990,25 +990,6 @@ pub(super) fn build_child_inherits(
     }
 }
 
-pub(super) fn resolve_inherited_hidden(
-    frame: &crate::xml::FrameXml,
-    inherits: Option<&str>,
-) -> bool {
-    if let Some(hidden) = frame.hidden {
-        return hidden;
-    }
-
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
-        return false;
-    };
-
-    crate::xml::get_template_chain(inherits)
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.hidden)
-        .unwrap_or(false)
-}
-
 fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
     if !crate::loader::helpers::private_xml_children() {
         return Ok(frame_lookup_name(state, id));

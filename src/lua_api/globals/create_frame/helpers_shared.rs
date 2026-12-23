@@ -25,7 +25,6 @@ fn build_initial_frame(
     if should_preserve_object_type_name(widget_type, frame_type) {
         frame.object_type_name = Some(frame_type.to_string());
     }
-    apply_initial_visibility(state, &mut frame)?;
     apply_addon_ownership(state, parent_id, &mut frame)?;
     if let Some(user_id) = id {
         frame.user_id = user_id;
@@ -218,17 +217,6 @@ fn should_preserve_object_type_name(widget_type: WidgetType, frame_type: &str) -
             | "eventbutton"
             | "itembutton"
     )
-}
-
-fn apply_initial_visibility(state: &mut LuaState, frame: &mut Frame) -> LuaResult<()> {
-    let initial_hidden = borrow_state(state)?
-        .create_frame_initial_hidden
-        .unwrap_or(false);
-    if initial_hidden {
-        frame.visible = false;
-        frame.effective_alpha = 0.0;
-    }
-    Ok(())
 }
 
 fn apply_addon_ownership(

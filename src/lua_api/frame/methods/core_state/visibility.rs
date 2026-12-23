@@ -287,9 +287,11 @@ fn fire_children_visibility_handlers(
 
 /// Apply the `hidden` attribute of an XML node to a frame under construction.
 ///
-/// A node can show a frame that an earlier node hid. The children of the earlier node
-/// then become visible and get OnShow here. The frame gets its own OnShow after OnLoad.
-/// INFERRED: the client sends the OnShow of the children at this point.
+/// A frame is created shown, and each node can then hide or show it. The children of the
+/// earlier nodes get OnHide or OnShow here, before the OnLoad of the frame. The frame itself
+/// gets nothing here: its OnShow comes after its OnLoad. VERIFIED on Mists and Retail
+/// (item 75); on Forever the mechanism is VERIFIED and the sequence INFERRED. INFERRED for the
+/// other clients.
 pub(crate) fn apply_xml_node_hidden(
     state: &mut LuaState,
     state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
@@ -300,8 +302,9 @@ pub(crate) fn apply_xml_node_hidden(
     let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
     crate::lua_api::globals::template::direct::apply_xml_hidden(state_rc, frame_id, node, inherits);
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
-    if !was_visible && is_visible {
-        fire_children_visibility_handlers(state, frame_id, "OnShow")?;
+    if was_visible != is_visible {
+        let handler_name = if is_visible { "OnShow" } else { "OnHide" };
+        fire_children_visibility_handlers(state, frame_id, handler_name)?;
     }
     Ok(())
 }

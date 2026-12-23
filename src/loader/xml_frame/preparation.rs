@@ -10,7 +10,6 @@ pub(super) struct PreparedFrameCreation {
     pub(super) explicit_parent: Option<String>,
     pub(super) parent: String,
     pub(super) inherits: String,
-    pub(super) initial_hidden: bool,
 }
 
 pub(super) fn prepare_frame_creation(
@@ -44,7 +43,6 @@ pub(super) fn prepare_frame_creation(
         .as_deref()
         .unwrap_or(frame.inherits.as_deref().unwrap_or(""))
         .to_string();
-    let initial_hidden = resolve_xml_hidden(frame, &inherits);
 
     Some(PreparedFrameCreation {
         name,
@@ -52,7 +50,6 @@ pub(super) fn prepare_frame_creation(
         explicit_parent,
         parent,
         inherits,
-        initial_hidden,
     })
 }
 
@@ -217,17 +214,4 @@ fn resolve_parent(frame: &crate::xml::FrameXml, parent_override: Option<&str>) -
             .iter()
             .find_map(|entry| entry.frame.parent.clone())
     })
-}
-
-fn resolve_xml_hidden(frame: &crate::xml::FrameXml, inherits: &str) -> bool {
-    let mut hidden = frame.hidden;
-    if hidden.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(h) = entry.frame.hidden {
-                hidden = Some(h);
-                break;
-            }
-        }
-    }
-    hidden == Some(true)
 }

@@ -17,7 +17,6 @@ pub(super) struct SetupFrame<'a> {
     pub(super) widget_type: &'a str,
     pub(super) name: &'a str,
     pub(super) explicit_parent: Option<&'a str>,
-    pub(super) initial_hidden: bool,
     pub(super) frame: &'a crate::xml::FrameXml,
     pub(super) inherits: &'a str,
     pub(super) parent: &'a str,
@@ -166,32 +165,25 @@ fn exec_create_frame(
     timing: &mut LoadTiming,
 ) -> Result<u64, LoadError> {
     let slow_source = build_slow_creation_chunk(setup, timing);
-    let previous = install_xml_creation_flags(env, setup.initial_hidden, slow_source.is_some());
+    let previous = install_xml_creation_flags(env, slow_source.is_some());
     let exec_result = match slow_source.as_deref() {
         Some(source) => execute_frame_creation_lua(env, setup.name, source),
         None => fast_create_frame(env, setup),
     };
     let mut state = env.state().borrow_mut();
     (
-        state.create_frame_initial_hidden,
         state.suppress_runtime_on_load_depth,
         state.defer_xml_frame_anchors,
     ) = previous;
     exec_result
 }
 
-fn install_xml_creation_flags(
-    env: &LoaderEnv<'_>,
-    initial_hidden: bool,
-    uses_lua: bool,
-) -> (Option<bool>, u32, bool) {
+fn install_xml_creation_flags(env: &LoaderEnv<'_>, uses_lua: bool) -> (u32, bool) {
     let mut state = env.state().borrow_mut();
     let previous = (
-        state.create_frame_initial_hidden,
         state.suppress_runtime_on_load_depth,
         state.defer_xml_frame_anchors,
     );
-    state.create_frame_initial_hidden = Some(initial_hidden);
     // Direct construction already passes fire_on_load=false explicitly.
     // Generated Lua consumes this marker when registering its root frame.
     state.suppress_runtime_on_load_depth = u32::from(uses_lua);
