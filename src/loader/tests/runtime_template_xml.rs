@@ -38,7 +38,7 @@ const PARTITIONED_INTRINSIC_ONLOAD_XML: &str = r#"
             <Script>
                 PartitionedIntrinsicPrivateMixin = {}
                 function PartitionedIntrinsicPrivateMixin:OnLoad_Intrinsic()
-                    self.intrinsicLoaded = true
+                    self.intrinsicLoads = (self.intrinsicLoads or 0) + 1
                 end
             </Script>
             <ScopedModifier useForbiddenObjectTable="true">
@@ -47,7 +47,7 @@ const PARTITIONED_INTRINSIC_ONLOAD_XML: &str = r#"
                         <Mixin key="PartitionedIntrinsicPrivateMixin" source="secure"/>
                     </Mixins>
                     <Scripts>
-                        <OnLoad/>
+                        <OnLoad method="OnLoad_Intrinsic"/>
                     </Scripts>
                 </Frame>
             </ScopedModifier>
@@ -284,12 +284,12 @@ fn test_xml_partitioned_intrinsic_onload_uses_forbidden_self() {
         "private intrinsic method should be installed on forbidden frame table",
     );
     t.assert_lua_true(
-        "return PartitionedIntrinsicFrame.intrinsicLoaded == nil",
+        "return PartitionedIntrinsicFrame.intrinsicLoads == nil",
         "private intrinsic OnLoad should not write to public frame",
     );
     t.assert_lua_true(
-        "return (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(PartitionedIntrinsicFrame).intrinsicLoaded == true",
-        "private intrinsic OnLoad should run with forbidden self",
+        "return (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(PartitionedIntrinsicFrame).intrinsicLoads == 1",
+        "private intrinsic OnLoad should run once with forbidden self",
     );
 }
 

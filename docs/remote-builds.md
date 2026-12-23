@@ -80,7 +80,7 @@ window. Do not claim on `HOLD`.
 
 Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
-launcher refuses a launch while `MemAvailable` is below 12 GiB. Before admission,
+launcher refuses a launch while `MemAvailable` is below 6 GiB. Before admission,
 it sets three Cargo jobs for ordinary builds and honors lower job counts for
 `optional-tests`. To avoid concurrent Retail links that once hit the former 9 GiB unit limit,
 the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
