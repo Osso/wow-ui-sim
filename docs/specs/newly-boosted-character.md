@@ -15,7 +15,7 @@ Generated declarations: Retail, Forever and PTR `PlayerScriptDocumentation.lua:1
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/global_observations.rs` (Retail/Forever) and `ptr_party_lfg_backfill.rs` (PTR): supplied status and query.
+- `src/lua_api/globals/real/global_observations.rs` (Retail, PTR and Forever): supplied status and query.
 
 ## Tests asserting this spec
 
