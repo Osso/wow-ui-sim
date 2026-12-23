@@ -336,6 +336,8 @@ struct PaidRanks {
 
 // Mists rows are absolute: row `currUpgrade` is the current rank
 // (`Blizzard_ItemUpgradeUI.lua` `ItemUpgradeFrame_GetUpgradeInfo`).
+// VERIFIED (request 92): a row's `itemLevelIncrement` is the difference to the
+// previous rank, so bought ranks add their sum.
 fn paid_ranks(info: &serde_json::Value, count: usize) -> Option<PaidRanks> {
     let rank = usize::try_from(info["currUpgrade"].as_u64()?).ok()?;
     let target = rank.checked_add(count)?;

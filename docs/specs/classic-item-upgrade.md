@@ -8,7 +8,8 @@ The model is the Retail one: supplied previews and eligibility, not an upgrade t
 - `A_Admin.SetItemUpgradeEligibility(location, true)` lets the bag item enter the slot.
 - `A_Admin.SetCurrencyQuantity(currencyID, quantity)` supplies Justice or Valor.
 - `A_Admin.OpenItemUpgrade()` fires `ITEM_UPGRADE_MASTER_OPENED`.
-- `UpgradeItem` charges the currencies of each bought rank, adds its `itemLevelIncrement`, and fires `ITEM_UPGRADE_MASTER_UPDATE`. INFERRED. An unaffordable or excess request changes nothing and fires `ITEM_UPGRADE_FAILED`.
+- VERIFIED: a rank's `itemLevelIncrement` is the difference to the previous rank. The client data stores cumulative values (0, 4, 8); supplied rows hold the differences (0, 4, 4).
+- INFERRED: `UpgradeItem` charges the currencies of each bought rank, adds the sum of their increments, and fires `ITEM_UPGRADE_MASTER_UPDATE`. An unaffordable or excess request changes nothing and fires `ITEM_UPGRADE_FAILED`.
 
 ## Not modeled
 
