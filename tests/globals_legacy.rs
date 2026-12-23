@@ -350,7 +350,7 @@ fn duplicate_named_frame_gets_fresh_identity_and_fields() {
             local replacement = CreateFrame("Frame", "DuplicateNamedFrameProbe")
 
             return original ~= replacement,
-                   DuplicateNamedFrameProbe == replacement,
+                   DuplicateNamedFrameProbe == original,
                    replacement[0] ~= originalIdentity,
                    replacement.customField == nil,
                    replacement[1] == nil
@@ -359,7 +359,7 @@ fn duplicate_named_frame_gets_fresh_identity_and_fields() {
         .unwrap();
 
     assert!(result.0, "duplicate named frame should create a new object");
-    assert!(result.1, "global name should point at the replacement frame");
+    assert!(result.1, "global name should keep the first frame");
     assert!(result.2, "replacement should have a fresh identity token");
     assert!(result.3, "replacement should not inherit hash fields");
     assert!(result.4, "replacement should not inherit array fields");

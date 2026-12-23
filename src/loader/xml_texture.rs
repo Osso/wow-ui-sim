@@ -241,7 +241,7 @@ fn generate_mixin_code(texture: &crate::xml::TextureXml) -> String {
 fn emit_create_header(
     tex_name: Option<&str>,
     parent_ref_name: &str,
-    create_method: &str,
+    create_region: &str,
     draw_layer: &str,
     sub_level: i32,
     args: &mut XmlLuaArgs,
@@ -249,10 +249,10 @@ fn emit_create_header(
     let mut code = format!(
         r#"
         local parent = {}
-        local tex = parent:{}({}, "{}")
+        local tex = {}(parent, {}, "{}")
         "#,
         args.bind_frame_ref(parent_ref_name),
-        create_method,
+        create_region,
         args.bind_region_name(tex_name),
         escape_lua_string(draw_layer)
     );
@@ -323,10 +323,11 @@ pub(super) fn build_texture_lua(
     sub_level: i32,
     args: &mut XmlLuaArgs,
 ) -> String {
+    let create_region = args.bind_texture_creator(is_mask, is_line);
     let mut code = emit_create_header(
         tex_name,
         parent_ref_name,
-        texture_create_method(is_mask, is_line),
+        &create_region,
         draw_layer,
         sub_level,
         args,
@@ -335,16 +336,6 @@ pub(super) fn build_texture_lua(
     append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
     append_texture_finalize(&mut code, texture, is_mask);
     code
-}
-
-fn texture_create_method(is_mask: bool, is_line: bool) -> &'static str {
-    if is_line {
-        "CreateLine"
-    } else if is_mask {
-        "CreateMaskTexture"
-    } else {
-        "CreateTexture"
-    }
 }
 
 fn append_texture_properties(

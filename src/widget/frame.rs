@@ -212,6 +212,9 @@ pub struct FrameCold {
     pub justify_h: TextJustify,
     /// Vertical text justification (TOP, MIDDLE, BOTTOM).
     pub justify_v: TextJustify,
+    pub indented_word_wrap: bool,
+    /// Font properties set on this FontString; its linked Font does not change them.
+    pub explicit_font_properties: super::FontProperties,
     /// Named attributes (for secure frames, unit frames, etc.).
     pub attributes: HashMap<String, AttributeValue>,
     /// Backdrop configuration.
@@ -302,6 +305,8 @@ pub struct FrameCold {
     pub disabled_draw_layers: BTreeSet<DrawLayer>,
     /// Tile texture horizontally.
     pub horiz_tile: bool,
+    /// Horizontal and vertical wrap modes for UVs outside 0..1.
+    pub wrap_modes: [super::WrapMode; 2],
     /// Tile texture vertically.
     pub vert_tile: bool,
     /// Texture coordinates (left, right, top, bottom) — final UV coords used for rendering.
@@ -390,6 +395,8 @@ pub struct FrameCold {
     pub mask_textures: Vec<u64>,
     /// Texture rotation in radians (for SetRotation on Texture widgets).
     pub rotation: f32,
+    /// Normalized pivot of `rotation`; y counts up from the bottom edge.
+    pub rotation_point: (f32, f32),
     /// Lazily allocated model, actor, scene, and player-model state.
     pub model_state: Option<Box<ModelWidgetState>>,
     /// MovieFrame subtitle preference; playback and subtitles are not rendered.

@@ -2,6 +2,7 @@
 
 use iced::Rectangle;
 
+use super::quad_builders::clip_deformed_texture_to_cells;
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{QuadBatch, TextureRequest};
 
@@ -85,6 +86,8 @@ struct MaskSlice {
     bottom: f32,
     width: f32,
     height: f32,
+    /// SetTexCoord rect (left, right, top, bottom) that the slice grid maps through.
+    uvs: (f32, f32, f32, f32),
 }
 
 const TEXTURE_SLICE_MODE_STRETCHED: i32 = 0;
@@ -98,7 +101,6 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
     if margins.iter().all(|m| *m == 0.0)
         || margins.iter().any(|m| !m.is_finite() || *m < 0.0)
         || mask_frame.texture_slice_mode != TEXTURE_SLICE_MODE_STRETCHED
-        || mask_frame.tex_coords.is_some()
     {
         return None;
     }
@@ -114,6 +116,7 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
         bottom,
         width,
         height,
+        uvs: mask_frame.tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0)),
     })
 }
 
@@ -142,14 +145,81 @@ fn resolve_mask_info(
 }
 
 fn truncate_masked_vertices(batch: &mut QuadBatch, vert_before: usize) {
-    batch.vertices.truncate(vert_before);
-    batch.indices.truncate(vert_before / 4 * 6);
+    truncate_quads(batch, vert_before);
     // Remove texture requests that reference the truncated vertices.
     // Without this, orphaned requests resolve later frames' vertices
     // to the wrong texture (the truncated frame's texture instead of
     // the correct one).
     let vb = vert_before as u32;
     batch.texture_requests.retain(|r| r.vertex_start < vb);
+}
+
+/// Clipped deformed textures leave unindexed vertices, so the index count does
+/// not follow from the vertex count.
+fn truncate_quads(batch: &mut QuadBatch, vert_before: usize) {
+    batch.vertices.truncate(vert_before);
+    while batch
+        .indices
+        .last()
+        .is_some_and(|&index| index as usize >= vert_before)
+    {
+        batch.indices.pop();
+    }
+}
+
+/// Apply a mask to rotated or offset texture quads. Triangles are cut at the
+/// mask cells, and each vertex takes the mask UV of its screen position.
+pub fn apply_mask_to_deformed_texture(
+    batch: &mut QuadBatch,
+    vert_before: usize,
+    mask_textures: &[u64],
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) {
+    let Some(bounds) = vertex_bounds(&batch.vertices[vert_before..]) else {
+        return;
+    };
+    let Some(mask) = resolve_mask_info(mask_textures, registry, bounds, batch, vert_before) else {
+        return;
+    };
+    let cells = match mask.slice {
+        Some(slice) => slice_cells(mask.screen_rect, slice),
+        None => vec![mask.screen_rect],
+    };
+    clip_deformed_texture_to_cells(batch, vert_before, &cells);
+    for vertex in &mut batch.vertices[vert_before..] {
+        let [x, y] = vertex.position;
+        let point = Rectangle::new(iced::Point::new(x, y), iced::Size::ZERO);
+        let uvs = match mask.slice {
+            Some(slice) => sliced_mask_uvs(mask.screen_rect, slice, point),
+            None => {
+                let (left, right, top, bottom) = mask.tex_coords;
+                compute_mask_uvs_from_rects(mask.screen_rect, point, left, right, top, bottom)
+            }
+        };
+        vertex.mask_tex_index = -2;
+        vertex.mask_tex_coords = uvs[0];
+    }
+    let count = batch.vertices.len() - vert_before;
+    batch.mask_texture_requests.push(TextureRequest::new(
+        mask.path,
+        vert_before as u32,
+        count as u32,
+    ));
+}
+
+fn vertex_bounds(vertices: &[wow_ui_sim::render::shader::QuadVertex]) -> Option<Rectangle> {
+    let [x, y] = vertices.first()?.position;
+    let (mut min, mut max) = ([x, y], [x, y]);
+    for vertex in vertices {
+        for axis in 0..2 {
+            min[axis] = min[axis].min(vertex.position[axis]);
+            max[axis] = max[axis].max(vertex.position[axis]);
+        }
+    }
+    Some(Rectangle::new(
+        iced::Point::new(min[0], min[1]),
+        iced::Size::new(max[0] - min[0], max[1] - min[1]),
+    ))
 }
 
 fn apply_mask_to_quads(batch: &mut QuadBatch, vert_before: usize, mask_info: MaskInfo) {
@@ -252,8 +322,7 @@ fn replace_quad_tail(
     vert_before: usize,
     replacement: &[[wow_ui_sim::render::shader::QuadVertex; 4]],
 ) {
-    batch.vertices.truncate(vert_before);
-    batch.indices.truncate(vert_before / 4 * 6);
+    truncate_quads(batch, vert_before);
     for (index, piece) in replacement.iter().enumerate() {
         let base = (vert_before + index * 4) as u32;
         batch.vertices.extend_from_slice(piece);
@@ -293,17 +362,20 @@ fn slice_cells(mask: Rectangle, slice: MaskSlice) -> Vec<Rectangle> {
 
 /// Mask UVs of a rect that lies within one slice cell.
 fn sliced_mask_uvs(mask: Rectangle, slice: MaskSlice, rect: Rectangle) -> [[f32; 2]; 4] {
+    let (uv_left, uv_right, uv_top, uv_bottom) = slice.uvs;
     let u = |x: f32| {
-        sliced_texel(x - mask.x, mask.width, slice.left, slice.right, slice.width) / slice.width
+        let texel = sliced_texel(x - mask.x, mask.width, slice.left, slice.right, slice.width);
+        uv_left + texel / slice.width * (uv_right - uv_left)
     };
     let v = |y: f32| {
-        sliced_texel(
+        let texel = sliced_texel(
             y - mask.y,
             mask.height,
             slice.top,
             slice.bottom,
             slice.height,
-        ) / slice.height
+        );
+        uv_top + texel / slice.height * (uv_bottom - uv_top)
     };
     let (u0, u1) = (u(rect.x), u(rect.x + rect.width));
     let (v0, v1) = (v(rect.y), v(rect.y + rect.height));

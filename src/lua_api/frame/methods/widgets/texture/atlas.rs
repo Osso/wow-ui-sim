@@ -5,6 +5,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::widget::WrapMode;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -29,7 +30,8 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         return push_atlas_application_result(state, false);
     };
     let use_atlas_size = opt_bool(state, 3).unwrap_or(false);
-    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, secret)?;
+    let wrap_modes = [6, 7].map(|index| wrap_mode_arg(state, index));
+    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, wrap_modes, secret)?;
     if input == Val::Nil {
         return Ok(0);
     }
@@ -41,6 +43,7 @@ fn apply_atlas_name(
     id: u64,
     atlas_name: String,
     use_atlas_size: bool,
+    wrap_modes: [Option<WrapMode>; 2],
     secret: bool,
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
@@ -62,6 +65,11 @@ fn apply_atlas_name(
         }
         return Ok(false);
     };
+    if let Some(frame) = widgets.get_mut(id) {
+        for (current, given) in frame.wrap_modes.iter_mut().zip(wrap_modes) {
+            *current = given.unwrap_or(*current);
+        }
+    }
     apply_atlas(widgets, id, &atlas_name, &lookup, use_atlas_size);
     Ok(true)
 }
@@ -177,6 +185,16 @@ pub(crate) fn apply_atlas_to_frame(
     frame.atlas_tex_coords = Some(tex_coords);
     frame.horiz_tile = info.tiles_horizontally;
     frame.vert_tile = info.tiles_vertically;
+    if info.tiles_horizontally {
+        frame.wrap_modes[0] = WrapMode::Repeat;
+    }
+    if info.tiles_vertically {
+        frame.wrap_modes[1] = WrapMode::Repeat;
+    }
+    // A successful SetAtlas replaces the slice state. Slice metadata of the new
+    // atlas is read from the atlas itself.
+    frame.texture_slice_margins = (0.0, 0.0, 0.0, 0.0);
+    frame.texture_slice_mode = 0;
     if use_atlas_size {
         let width = lookup.width() as f32;
         let height = lookup.height() as f32;
@@ -366,15 +384,14 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
             "Attempt to set secret values on an object that prevents secret values",
         ));
     }
-    let horiz_tile = opt_bool(state, 3);
-    let vert_tile = opt_bool(state, 4);
+    let wrap_modes = [3, 4].map(|index| wrap_mode_arg(state, index).unwrap_or_default());
     let mut sim = borrow_state_mut(state)?;
     let mut order_changed = false;
     let mut changed = false;
     if let Some(frame) = sim.widgets.get_mut(id) {
         let had_render_source = texture_has_render_source(frame);
         let has_render_source = path.is_some() || file_data_id.is_some();
-        changed = texture_assignment_changed(frame, &path, file_data_id, horiz_tile, vert_tile)
+        changed = texture_assignment_changed(frame, &path, file_data_id, wrap_modes)
             || frame.secret_texture != secret
             || frame.texture_source_dimensions != texture_source_dimensions;
         frame.texture = path;
@@ -385,7 +402,10 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         clear_atlas_owned_tex_coords(frame);
         frame.atlas = None;
         frame.atlas_tex_coords = None;
-        apply_texture_tiling_flags(frame, horiz_tile, vert_tile);
+        // Clearing the texture keeps its wrap modes.
+        if has_render_source {
+            frame.wrap_modes = wrap_modes;
+        }
         order_changed = changed && !had_render_source && has_render_source;
         if order_changed {
             frame.region_order = crate::widget::next_region_order();
@@ -473,28 +493,25 @@ fn texture_assignment_changed(
     frame: &crate::widget::Frame,
     path: &Option<String>,
     file_data_id: Option<i64>,
-    horiz_tile: Option<bool>,
-    vert_tile: Option<bool>,
+    wrap_modes: [WrapMode; 2],
 ) -> bool {
     frame.texture.as_ref() != path.as_ref()
         || frame.texture_file_data_id != file_data_id
         || frame.color_texture.is_some()
         || frame.atlas.is_some()
         || frame.atlas_tex_coords.is_some()
-        || horiz_tile.is_some_and(|enabled| frame.horiz_tile != enabled)
-        || vert_tile.is_some_and(|enabled| frame.vert_tile != enabled)
+        || frame.wrap_modes != wrap_modes
 }
 
-fn apply_texture_tiling_flags(
-    frame: &mut crate::widget::Frame,
-    horiz_tile: Option<bool>,
-    vert_tile: Option<bool>,
-) {
-    if let Some(enabled) = horiz_tile {
-        frame.horiz_tile = enabled;
-    }
-    if let Some(enabled) = vert_tile {
-        frame.vert_tile = enabled;
+/// `true` selects REPEAT and `false` CLAMP. INFERRED: an unknown name selects CLAMP.
+fn wrap_mode_arg(state: &LuaState, index: i32) -> Option<WrapMode> {
+    match stack_val(state, index) {
+        Val::Nil => None,
+        Val::Bool(true) => Some(WrapMode::Repeat),
+        value => {
+            let mode = val_to_string(state, value).and_then(|name| WrapMode::from_wow_str(&name));
+            Some(mode.unwrap_or_default())
+        }
     }
 }
 

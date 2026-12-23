@@ -1,0 +1,28 @@
+# FontString font inheritance
+
+A FontString keeps the properties that a script set on it when its linked Font changes.
+
+## What it must do
+
+- [ ] VERIFIED (Retail 70688, Forever 70707): each setter makes its own property explicit: `SetFont`, `SetJustifyH`, `SetJustifyV`, `SetTextColor`, `SetSpacing`, `SetIndentedWordWrap`. `SetShadowColor` and `SetShadowOffset` share one property group.
+- [ ] VERIFIED: `SetFontObject(font)` and later changes of that Font update only properties that are not explicit.
+- [ ] VERIFIED: `SetFontObject(nil)` removes the link and keeps values and explicit properties. `GetFontObject` then returns nil.
+- [ ] INFERRED: justification, height and colour from XML are explicit.
+
+## How it works
+
+- `src/widget/font_properties.rs` — the set of property groups.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — links, unlinks and applies Font values.
+- `src/lua_api/globals/font_strings_collection/fonts.rs` — Font setters pass their property group to linked FontStrings.
+
+## Tests asserting this spec
+
+- `tests/fontstring_font_inheritance.rs`
+- `crates/sim-gui/src/iced_app/issue89_render_tests.rs` — right-aligned pixels after `SetFontObject`.
+
+## Out of scope
+
+- UNKNOWN: whether `SetFontHeight` and `SetTextHeight` make the font explicit natively. In the simulator they do not, so a new Font replaces the height.
+- UNKNOWN: the native alternate renderer path of a non-nil `SetFontObject`.
+- Widgets other than FontString keep their earlier behaviour. The evidence covers FontString only.
+- A Font linked to another Font does not pass on later changes of the other Font.

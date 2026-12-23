@@ -358,6 +358,9 @@ fn test_runtime_template_local_mixin_and_key_value_apply() {
     let _ = std::fs::remove_dir_all(&temp_dir);
 }
 
+/// The factory applies the mixins of all template nodes before it processes any
+/// node (clean-room item 57, VERIFIED on Retail and Forever), and `method=` binds
+/// the composed method. So the base node also binds the child mixin's `OnLoad`.
 #[test]
 fn test_runtime_template_inherited_method_onload_append_chain_runs() {
     let t = load_test_xml(
@@ -398,7 +401,8 @@ fn test_runtime_template_inherited_method_onload_append_chain_runs() {
             local onLoad = frame:GetScript("OnLoad")
             assert(type(onLoad) == "function", "runtime template OnLoad handler should stay callable")
             onLoad(frame)
-            assert(table.concat(RuntimeMethodScriptOrder, ",") == "child,base,child,base", "append chain should run child then base both on creation and direct call")
+            local order = table.concat(RuntimeMethodScriptOrder, ",")
+            assert(order == "child,child,child,child", "both chained handlers should bind the composed OnLoad: " .. order)
         "#,
         )
         .unwrap();

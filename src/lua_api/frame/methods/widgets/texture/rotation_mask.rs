@@ -14,11 +14,24 @@ use rilua::{LuaResult, Val};
 pub(super) fn set_rotation(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let radians = opt_f32(state, 2).unwrap_or(0.0);
+    let point = normalized_rotation_point(state, stack_val(state, 3));
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.rotation = radians;
+        frame.rotation_point = point;
     }
     Ok(0)
+}
+
+fn normalized_rotation_point(state: &mut LuaState, value: Val) -> (f32, f32) {
+    let mut component = |key| match value {
+        Val::Table(_) => match table_get(state, value, key) {
+            Val::Num(number) => number as f32,
+            _ => 0.5,
+        },
+        _ => 0.5,
+    };
+    (component("x"), component("y"))
 }
 
 pub(super) fn get_rotation(state: &mut LuaState) -> LuaResult<u32> {

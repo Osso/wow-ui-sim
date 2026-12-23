@@ -66,7 +66,7 @@ fn seed_action_slot(env: &WowLuaEnv, slot: u32, spell_id: u32) {
 fn load_action_bar_addons(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
-    if !common::load_classic_game_startup_inventory(env) {
+    if !common::load_non_retail_game_startup_inventory(env) {
         for addon_name in ACTION_BAR_ADDONS {
             common::load_required_blizzard_addon(env, &ui, addon_name);
         }

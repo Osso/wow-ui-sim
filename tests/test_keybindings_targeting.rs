@@ -140,7 +140,6 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_PrivateAurasUI",
     "Blizzard_AuraContainer",
     // Mainline UnitFrame TOC declares PingUI; its template supplies SetGUIDMatch.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     "Blizzard_PingUI",
     "Blizzard_UnitFrame",
 ];
@@ -177,7 +176,7 @@ fn load_targeting_ui(env: &WowLuaEnv, ui: &std::path::Path) {
         // simulator's synthetic enemy1 binding. Supply a selectable enemy.
         env.exec("A_Admin.SetEnemyPool({name='Targeting fixture enemy', level=11, class_index=1})")
             .expect("seed the native nearest-enemy binding fixture");
-    } else if !common::load_classic_game_startup_inventory(env) {
+    } else if !common::load_non_retail_game_startup_inventory(env) {
         for name in BLIZZARD_ADDONS {
             if *name == "Blizzard_UnitFrame" {
                 common::load_blizzard_addon_bootstrap(env, ui, name, "Mainline/TargetFrame.lua");

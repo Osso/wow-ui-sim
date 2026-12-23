@@ -1,36 +1,13 @@
 //! Simple getters/setters: clear, num_messages, max_lines, fading, time_visible,
 //! fade_duration, fade_power, insert_mode, text_copyable, has_message_by_id,
-//! get_message_info, indented_word_wrap.
+//! get_message_info.
 
 use super::super::shared::{opt_string, val_to_bool, val_to_f64};
 use super::scroll::message_frame_scroll_limit;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, frame_id_from_stack, get_or_create_frame_fields,
-    table_get, table_set,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-const INDENTED_WORD_WRAP_FIELD: &str = "_mf_indented_word_wrap";
-
-fn indented_word_wrap_field_name(state: &LuaState) -> String {
-    match stack_val(state, 2) {
-        Val::Bool(_) | Val::Nil => INDENTED_WORD_WRAP_FIELD.to_string(),
-        value => {
-            let suffix = match value {
-                Val::Str(raw) => state
-                    .gc
-                    .string_arena
-                    .get(raw)
-                    .map(|text| String::from_utf8_lossy(text.data()).to_string())
-                    .unwrap_or_default(),
-                _ => String::new(),
-            };
-            format!("{INDENTED_WORD_WRAP_FIELD}_{suffix}")
-        }
-    }
-}
 
 pub(in super::super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -338,28 +315,4 @@ fn push_filtered_message_info(
     message.message_id.into_stack(state)?;
     message.extra_data.into_stack(state)?;
     Ok(4)
-}
-
-pub(super) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let value_index = match stack_val(state, 2) {
-        Val::Bool(_) => 2,
-        _ => 3,
-    };
-    let v = val_to_bool(stack_val(state, value_index));
-    let fields = get_or_create_frame_fields(state, id);
-    let field_name = indented_word_wrap_field_name(state);
-    table_set(state, fields, &field_name, Val::Bool(v));
-    Ok(0)
-}
-
-pub(super) fn get_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let fields = get_or_create_frame_fields(state, id);
-    let field_name = indented_word_wrap_field_name(state);
-    let v = match table_get(state, fields, &field_name) {
-        Val::Bool(b) => b,
-        _ => false,
-    };
-    v.into_stack(state)
 }

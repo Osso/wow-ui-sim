@@ -1,7 +1,9 @@
 //! Instance identities passed to generated XML Lua as data, never source text.
 
 use super::helpers::generate_set_point_code_with_refs;
+use crate::lua_api::frame::methods::button_anchor_hierarchy as regions;
 use crate::lua_api::loader_env::GeneratedChunkArg;
+use rilua::vm::closure::RustFn;
 
 #[derive(Default)]
 pub(super) struct XmlLuaArgs {
@@ -12,7 +14,7 @@ impl XmlLuaArgs {
     fn positional_count(&self) -> usize {
         self.values
             .iter()
-            .filter(|arg| !matches!(arg, GeneratedChunkArg::FontStringCreator))
+            .filter(|arg| !matches!(arg, GeneratedChunkArg::RegionCreator { .. }))
             .count()
     }
 
@@ -27,8 +29,32 @@ impl XmlLuaArgs {
     }
 
     pub fn bind_font_string_creator(&mut self) -> String {
-        self.values.push(GeneratedChunkArg::FontStringCreator);
-        "(...).__createFontString".to_string()
+        self.bind_region_creator("__createFontString", regions::create_font_string_for_xml)
+    }
+
+    pub fn bind_texture_creator(&mut self, is_mask: bool, is_line: bool) -> String {
+        if is_line {
+            self.bind_region_creator("__createLine", regions::create_line)
+        } else if is_mask {
+            self.bind_region_creator("__createMaskTexture", regions::create_mask_texture)
+        } else {
+            self.bind_region_creator("__createTexture", regions::create_texture)
+        }
+    }
+
+    pub fn bind_vector_graphics_creator(&mut self) -> String {
+        self.bind_region_creator("__createVectorGraphics", regions::create_vector_graphics)
+    }
+
+    fn bind_region_creator(&mut self, key: &'static str, create: RustFn) -> String {
+        let is_bound = self.values.iter().any(
+            |arg| matches!(arg, GeneratedChunkArg::RegionCreator { key: bound, .. } if *bound == key),
+        );
+        if !is_bound {
+            self.values
+                .push(GeneratedChunkArg::RegionCreator { key, create });
+        }
+        format!("(...).{key}")
     }
 
     fn frame_id(name: &str) -> Option<u64> {

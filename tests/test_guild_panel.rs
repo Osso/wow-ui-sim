@@ -91,6 +91,11 @@ fn load_guild_ui(env: WowLuaEnv) -> WowLuaEnv {
         return env;
     }
 
+    if common::panel_fixtures::load_production_panel_ui(&env) {
+        install_dropdown_test_helpers(&env);
+        return env;
+    }
+
     if !common::load_classic_game_startup_inventory(&env) {
         let ui = blizzard_ui_dir();
         for addon_name in GUILD_ADDONS {

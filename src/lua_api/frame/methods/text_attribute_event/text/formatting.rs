@@ -4,7 +4,8 @@ use super::{
     measure_text_width, refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_source_to_frame, read_font_object_fields,
+    apply_font_source_to_frame, is_font_string, read_font_object_fields,
+    store_font_object_for_frame,
 };
 use crate::lua_api::globals::font_strings_collection::fonts::{
     create_font_object, link_font_source,
@@ -15,6 +16,7 @@ use crate::lua_api::methods::{
     table_get_static, table_set, table_set_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -382,7 +384,10 @@ fn set_frame_font(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     let changed = borrow_state_mut(state)?
         .widgets
         .get_mut(id)
-        .is_some_and(|frame| apply_font_args(frame, Some(font), size, flags));
+        .is_some_and(|frame| {
+            frame.own_font_property(FontProperties::FONT);
+            apply_font_args(frame, Some(font), size, flags)
+        });
     if changed {
         refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     }
@@ -540,6 +545,11 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
         return set_simple_html_font_object(state, id);
     }
 
+    // Nil removes the link of a FontString and keeps its current values.
+    if stack_val(state, 2) == Val::Nil && is_font_string(&*borrow_state(state)?, id) {
+        store_font_object_for_frame(state, id, Val::Nil)?;
+        return Ok(0);
+    }
     let font_object = resolve_font_object_arg(state, stack_val(state, 2))?;
     if !bind_frame_font_source(state, id, font_object)? {
         return Ok(0);
@@ -561,15 +571,9 @@ fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResu
             return Ok(false);
         }
         link_font_source(state, font, source)?;
-    } else {
-        let store = get_or_create_font_object_store(state);
-        let key = id.to_string();
-        if table_get(state, store, &key) == source {
-            return Ok(false);
-        }
-        table_set(state, store, &key, source);
+        return Ok(true);
     }
-    Ok(true)
+    store_font_object_for_frame(state, id, source)
 }
 
 fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
@@ -612,7 +616,12 @@ fn simple_html_font_flags(outline: crate::widget::TextOutline) -> String {
 
 pub(crate) fn get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let font_object = get_or_create_frame_font(state, id);
+    let font_object = if is_font_string(&*borrow_state(state)?, id) {
+        let store = get_or_create_font_object_store(state);
+        table_get(state, store, &id.to_string())
+    } else {
+        get_or_create_frame_font(state, id)
+    };
     state.push(font_object);
     Ok(1)
 }
@@ -634,8 +643,7 @@ pub(crate) fn set_font_objects_to_try(state: &mut LuaState) -> LuaResult<u32> {
     for index in 2..=8 {
         let font_object = stack_val(state, index);
         if !matches!(font_object, Val::Nil) {
-            let store = get_or_create_font_object_store(state);
-            table_set(state, store, &id.to_string(), font_object);
+            store_font_object_for_frame(state, id, font_object)?;
             break;
         }
     }

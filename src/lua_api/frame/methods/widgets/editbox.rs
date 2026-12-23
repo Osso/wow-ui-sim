@@ -692,6 +692,7 @@ pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
+    frame.own_font_property(crate::widget::FontProperties::SPACING);
     if frame.text_line_spacing == spacing {
         return Ok(0);
     }

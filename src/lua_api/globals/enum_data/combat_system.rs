@@ -175,6 +175,20 @@ pub const ENCOUNTER_TIMELINE_EVENT_STATE: SeqEnumDef = (
 pub const ENCOUNTER_EVENT_SEVERITY: SeqEnumDef =
     ("EncounterEventSeverity", &["Low", "Medium", "High"]);
 
+/// Declared with the same values by EncounterEventsSharedDocumentation.lua in every
+/// profile cache except Wrath, which has no encounter-event files.
+#[cfg(not(feature = "client-wrath"))]
+pub const ENCOUNTER_EVENT_COLOR_TRIGGER: SeqEnumDef = (
+    "EncounterEventColorTrigger",
+    &["TextWarning", "TimelineEvent", "TimelineEventHighlight"],
+);
+
+#[cfg(not(feature = "client-wrath"))]
+pub const ENCOUNTER_EVENT_COLOR_TRIGGER_META: EnumDef = (
+    "EncounterEventColorTriggerMeta",
+    &[("MinValue", 0), ("MaxValue", 2), ("NumValues", 3)],
+);
+
 pub const ENCOUNTER_TIMELINE_ICON_SET: SeqEnumDef = (
     "EncounterTimelineIconSet",
     &[

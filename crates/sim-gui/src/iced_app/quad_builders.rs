@@ -11,7 +11,7 @@ use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{TextJustify, WidgetType};
 
-use super::masking::apply_mask_texture;
+use super::masking::{apply_mask_texture, apply_mask_to_deformed_texture};
 use super::message_frame_render::{MessageFrameTextRenderer, emit_message_frame_text};
 use super::statusbar::StatusBarFill;
 use super::tooltip::TooltipRenderData;
@@ -20,7 +20,7 @@ mod clipping;
 
 #[path = "quad_builders_textures.rs"]
 mod textures;
-pub(super) use textures::texture_render_alpha;
+pub(super) use textures::{texture_is_deformed, texture_render_alpha};
 
 #[path = "quad_builders_cooldown.rs"]
 mod cooldown;
@@ -29,7 +29,9 @@ mod cooldown;
 mod button;
 
 pub(super) use button::emit_button_highlight;
-pub(super) use clipping::{clip_deformed_texture, clip_recent_quads};
+pub(super) use clipping::{
+    clip_deformed_texture, clip_deformed_texture_to_cells, clip_recent_quads,
+};
 pub(super) use textures::{build_minimap_quads, build_texture_quads};
 
 /// Build quads for a Frame widget (backdrop).
@@ -346,7 +348,7 @@ fn emit_widget_text_segment_quads(
             let width =
                 text_renderer
                     .font_sys
-                    .measure_text_width(chunk, f.font.as_deref(), font_size);
+                    .measure_text_advance(chunk, f.font.as_deref(), font_size);
             if starts_new_segment_line(&layout, chunk, x, width, right) {
                 x = layout.bounds.x;
                 y += line_height + f.text_line_spacing * f.effective_scale;
@@ -457,13 +459,11 @@ pub fn emit_frame_quads(
     dispatch_widget_quads(batch, text_ctx, &frame);
 
     if let Some(clip_bounds) = frame.clip_bounds
-        && frame.widget.rotation == 0.0
         // clip_recent_quads assumes axis-aligned quad vertex ordering.
         // Line widgets emit rotated quads and need a different clip path.
         && frame.widget.widget_type != WidgetType::Line
     {
-        if frame.widget.vertex_offsets.is_some() && frame.widget.widget_type == WidgetType::Texture
-        {
+        if texture_is_deformed(frame.widget) {
             clip_deformed_texture(batch, vert_before, clip_bounds);
         } else {
             clip_recent_quads(batch, vert_before, clip_bounds);
@@ -572,7 +572,17 @@ fn emit_texture_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>
         frame.bar_fill,
         texture_render_alpha(frame.widget, frame.registry, frame.eff_alpha),
     );
-    if !frame.widget.mask_textures.is_empty() {
+    if frame.widget.mask_textures.is_empty() {
+        return;
+    }
+    if texture_is_deformed(frame.widget) {
+        apply_mask_to_deformed_texture(
+            batch,
+            vert_before,
+            &frame.widget.mask_textures,
+            frame.registry,
+        );
+    } else {
         apply_mask_texture(
             batch,
             vert_before,

@@ -178,7 +178,10 @@ UNKNOWN).
   numeric rule value (`zero` inactive); other profiles treat key presence as active. The
   simulator uses the same profile-neutral key resolution as `C_GameRules` (`Id` on Forever,
   enum-name key elsewhere). An equal current index is a silent no-op and must not write `-1`
-  slots; a non-equal write updates the current spec slot (and `-1` slots per Q10).
+  slots. Forever compares the raw slot, so selecting 1 on unset slots writes 0 (VERIFIED item
+  61b). INFERRED: the other profiles compare the published value, so there 1 changes nothing
+  (Q10 and item 56d do not name the compared value). A non-equal write updates the current
+  spec slot (and `-1` slots per Q10).
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
   when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
   is 1 (VERIFIED item 55, supersedes Q7). Visible rows are ordered Account before Character, so the manager puts
