@@ -88,19 +88,17 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
     let runtime_inherits = build_runtime_inherits(&args.frame_type, args.inherits.as_deref());
-    let template_initializer = args.template_initializer;
-    let initial_flags = args.initial_flags;
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
     let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
-    let frame_id = register_runtime_frame(state, args, parent_id, parent_explicit)?;
+    let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
     initialize_runtime_frame(
         state,
         frame_id,
         runtime_inherits.as_deref(),
         fire_on_load,
-        template_initializer,
-        initial_flags,
+        &args,
     )?;
+    write_frame_id_again(state, frame_id, args.id)?;
     let frame_val = frame_ref(state, frame_id)?;
     #[cfg(feature = "forbidden-aspects")]
     let frame_val = crate::lua_api::script_object_transfer::project_created_frame(
@@ -154,7 +152,6 @@ struct CreateFrameArgs {
 
 #[derive(Clone, Copy)]
 struct InitialFrameFlags {
-    id: Option<i32>,
     hidden: bool,
     forbidden: bool,
 }
@@ -174,16 +171,6 @@ impl InitialFrameFlags {
         };
         let state_rc = template_chain::sim_state_rc(state)?;
         apply_xml_node_hidden(state, &state_rc, frame_id, &node, "")
-    }
-
-    /// The client writes the id again after the creator returns, so it wins over a `SetID` in
-    /// OnLoad. VERIFIED on PTR, INFERRED on Retail and Forever (item 77).
-    fn write_id_again(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-        if let Some(id) = self.id {
-            let state_rc = template_chain::sim_state_rc(state)?;
-            crate::lua_api::globals::template::direct::set_id(&state_rc, frame_id, id);
-        }
-        Ok(())
     }
 
     fn apply_forbidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
@@ -227,7 +214,7 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
 
 fn register_runtime_frame(
     state: &mut LuaState,
-    args: CreateFrameArgs,
+    args: &CreateFrameArgs,
     parent_id: u64,
     parent_explicit: bool,
 ) -> LuaResult<u64> {
@@ -235,7 +222,7 @@ fn register_runtime_frame(
         state,
         args.widget_type,
         &args.frame_type,
-        args.name,
+        args.name.clone(),
         (parent_id != 0).then_some(parent_id),
         parent_explicit,
         args.id,
@@ -267,11 +254,10 @@ fn initialize_runtime_frame(
     frame_id: u64,
     runtime_inherits: Option<&str>,
     fire_on_load: bool,
-    template_initializer: Val,
-    initial_flags: Option<InitialFrameFlags>,
+    args: &CreateFrameArgs,
 ) -> LuaResult<()> {
     clear_xml_creation_context(state)?;
-    if let Some(flags) = initial_flags {
+    if let Some(flags) = args.initial_flags {
         flags.apply_forbidden(state, frame_id)?;
     }
     apply_runtime_frame_templates(
@@ -279,11 +265,21 @@ fn initialize_runtime_frame(
         frame_id,
         runtime_inherits,
         fire_on_load,
-        template_initializer,
-        initial_flags,
+        args.template_initializer,
+        args.initial_flags,
     )?;
-    dispatch_runtime_initial_show(state, frame_id, initial_flags.is_some(), fire_on_load)?;
-    initial_flags.map_or(Ok(()), |flags| flags.write_id_again(state, frame_id))
+    let has_options = args.initial_flags.is_some();
+    dispatch_runtime_initial_show(state, frame_id, has_options, fire_on_load)
+}
+
+/// The client writes a given id again after the creator returns, so it wins over a `SetID` in
+/// OnLoad. VERIFIED on Retail, PTR and Forever (item 79), INFERRED on the other clients.
+fn write_frame_id_again(state: &mut LuaState, frame_id: u64, id: Option<i32>) -> LuaResult<()> {
+    if let Some(id) = id {
+        let state_rc = template_chain::sim_state_rc(state)?;
+        crate::lua_api::globals::template::direct::set_id(&state_rc, frame_id, id);
+    }
+    Ok(())
 }
 
 fn dispatch_runtime_initial_show(

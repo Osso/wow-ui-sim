@@ -152,7 +152,7 @@ fn create_frame_options_hidden_true_hides_the_children_of_a_shown_template() {
     .unwrap();
 }
 
-/// VERIFIED on PTR (item 77): OnLoad reads the option, and the client writes it again afterwards.
+/// VERIFIED (item 79): OnLoad reads the option, and the client writes a given id again afterwards.
 #[test]
 fn create_frame_options_id_wins_over_set_id_in_on_load() {
     let env = options_env();
@@ -161,6 +161,36 @@ fn create_frame_options_id_wins_over_set_id_in_on_load() {
         local f = CreateFrameWithOptions({frameType="Frame", id=37,
             inherits={"OptionsSetIDTemplate"}})
         assert(OptionsLoadID == 37 and f:GetID() == 37)
+        local zero = CreateFrameWithOptions({frameType="Frame", id=0,
+            inherits={"OptionsSetIDTemplate"}})
+        assert(zero:GetID() == 0)
+        local omitted = CreateFrameWithOptions({frameType="Frame",
+            inherits={"OptionsSetIDTemplate"}})
+        assert(omitted:GetID() == 5)
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail (item 79), the text INFERRED on PTR and Forever.
+#[test]
+fn create_frame_options_forbidden_raises_for_a_tainted_caller() {
+    let env = options_env();
+    env.exec(
+        r#"
+        assert(CreateFrameWithOptions({frameType="Frame", forbidden=0}):IsForbidden())
+        local function create(forbidden)
+            return CreateFrameWithOptions({frameType="Frame", name="OptionsTainted",
+                forbidden=forbidden})
+        end
+        debug.setobjecttaint(create, "OptionsAddon")
+        for _, forbidden in ipairs({true, 0}) do
+            local ok, err = pcall(create, forbidden)
+            assert(not ok and err:find("CreateFrameWithOptions(): Cannot create a forbidden " ..
+                "frame from a tainted context.", 1, true), tostring(err))
+            assert(OptionsTainted == nil)
+        end
+        assert(not create(false):IsForbidden())
     "#,
     )
     .unwrap();
@@ -194,7 +224,6 @@ fn create_frame_options_rejects_malformed_fields_before_creation() {
             {frameType="Frame", inherits={"OptionsFirstTemplate", false}},
             {frameType="Frame", inherits={[2]="OptionsFirstTemplate"}},
             {frameType="Frame", inherits={"OptionsFirstTemplate,OptionsSecondTemplate"}},
-            {frameType="Frame", forbidden=1},
             {frameType="Frame", id=1.5}, {frameType="Frame", id=0/0},
         }
         for _, options in ipairs(cases) do

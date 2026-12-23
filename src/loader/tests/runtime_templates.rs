@@ -756,6 +756,29 @@ fn on_load_decides_whether_the_frame_gets_on_show() {
     );
 }
 
+/// VERIFIED on Retail, PTR and Forever (item 79), INFERRED on the other clients.
+#[test]
+fn create_frame_id_argument_wins_over_set_id_in_on_load() {
+    let t = load_test_xml(
+        "create-frame-id-argument",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SetsIDTemplate" virtual="true">
+                <Scripts><OnLoad>SetsIDLoadID = self:GetID(); self:SetID(5)</OnLoad></Scripts>
+            </Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+            assert(CreateFrame("Frame", nil, UIParent, "SetsIDTemplate", 37):GetID() == 37)
+            assert(SetsIDLoadID == 37)
+            assert(CreateFrame("Frame", nil, UIParent, "SetsIDTemplate", 0):GetID() == 0)
+            assert(CreateFrame("Frame", nil, UIParent, "SetsIDTemplate"):GetID() == 5)
+            "#,
+        )
+        .unwrap();
+}
+
 /// The form of BarberShopFrame. The frame has no parent from the start, so its children see no
 /// hidden ancestor and its own scripts wait for OnLoad.
 #[test]
