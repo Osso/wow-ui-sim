@@ -247,8 +247,9 @@ fn expected_position(test: TestCase) -> TestCase {
             // PlayerFrameTemplates.xml:4-9 selects PlayerFrameBottomManagedFramesContainer;
             // PlayerFrame.xml:381-387 gives it width160 and TOP at PlayerFrame BOTTOM (10,36).
             // PaladinPowerBar.xml:54-55 adds leftPadding30/topPadding1. LayoutFrame.lua:347-349
-            // centers with a +15 x offset and -1 y offset, preserving the XML rect (341,915).
-            (name, "PaladinPowerBar", 341.0, 915.0, 136.0, 39.0, 1.0)
+            // centers with a +15 x offset and -1 y offset. PlayerFrame starts at (-1,0),
+            // so the bar starts at (72,65).
+            (name, "PaladinPowerBar", 72.0, 65.0, 136.0, 39.0, 1.0)
         }
         (ClientProfile::Mists, "bags_bar") => {
             // Mists/MainMenuBarBagButtonsConsts.lua:2-5 sets five buttons
@@ -341,9 +342,21 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         // Wrath has no Edit Mode, so nothing selects the small focus frame.
         (ClientProfile::Wrath, "focus_frame") => (name, frame, 1320.0, 835.0, 232.0, 100.0, 1.0),
-        (ClientProfile::Mists | ClientProfile::Wrath, "casting_bar") => {
-            (name, frame, 696.0, 594.5, 208.0, 11.0, 1.0)
+        (ClientProfile::Wrath, "casting_bar") => (name, frame, 696.0, 594.5, 208.0, 11.0, 1.0),
+        // Mists starts with the Classic preset: Classic/EditModePresetLayouts.lua:746-788
+        // anchors Player TOPLEFT (-1,0), Target (232,0) and Focus (174,-178). Player and
+        // Target are 232x100; UseLargerFrame is off, so Focus has scale 0.75.
+        (ClientProfile::Mists, "player_frame") => (name, frame, -1.0, 0.0, 232.0, 100.0, 1.0),
+        (ClientProfile::Mists, "target_frame") => (name, frame, 232.0, 0.0, 232.0, 100.0, 1.0),
+        (ClientProfile::Mists, "focus_frame") => (name, frame, 174.0, 178.0, 174.0, 75.0, 1.0),
+        // Classic preset:935-948 anchors BOTTOMLEFT to MainMenuBarArtFrame BOTTOM (36,2).
+        // Eleven 29x37 buttons with childXPadding -4 give 279x37.
+        (ClientProfile::Mists, "micro_menu" | "micro_menu_container") => {
+            (name, frame, 836.0, 1161.0, 279.0, 37.0, 1.0)
         }
+        // Classic/CastingBarFrame.xml:148-152 gives 195x13 and bottomPadding 70 in
+        // UIParentBottomManagedFrameContainer, which sits 101 above the screen bottom.
+        (ClientProfile::Mists, "casting_bar") => (name, frame, 702.5, 1016.0, 195.0, 13.0, 1.0),
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
             (name, frame, 702.5, 593.5, 195.0, 13.0, 1.0)
         }
@@ -505,17 +518,14 @@ fn assert_chat_dock_layout(env: &WowLuaEnv) {
     );
 }
 
-/// Mists Classic/EditModePresetLayouts.lua:237-279 gives the modern preset
-/// anchors; Classic/PlayerFrame.xml:14 and TargetFrame.xml:147 give 232x100.
-/// At 1600x1200: Player=(800-300-232,1200-250-100),
-/// Target=(800+300,1200-250-100), Focus=(800+520,1200-265-75).
-/// UseLargerFrame is off, so FocusFrame has scale 0.75, and ApplySystemAnchor divides
-/// the preset offsets by the scale.
+/// Mists Classic/EditModePresetLayouts.lua:746-788 gives the anchors of the Classic
+/// preset. UseLargerFrame is off, so FocusFrame has scale 0.75, and ApplySystemAnchor
+/// divides the preset offsets by the scale.
 fn assert_mists_unit_frame_anchor(env: &WowLuaEnv, test: &str) {
     let (frame, point, relative_point, x, y, scale) = match test {
-        "player_frame" => ("PlayerFrame", "BOTTOMRIGHT", "BOTTOM", -300, 250, 1.0),
-        "target_frame" => ("TargetFrame", "BOTTOMLEFT", "BOTTOM", 300, 250, 1.0),
-        "focus_frame" => ("FocusFrame", "BOTTOMLEFT", "BOTTOM", 520, 265, 0.75),
+        "player_frame" => ("PlayerFrame", "TOPLEFT", "TOPLEFT", -1, 0, 1.0),
+        "target_frame" => ("TargetFrame", "TOPLEFT", "TOPLEFT", 232, 0, 1.0),
+        "focus_frame" => ("FocusFrame", "TOPLEFT", "TOPLEFT", 174, -178, 0.75),
         _ => return,
     };
     env.exec(&format!(
@@ -777,6 +787,17 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
         assert_below_minimap_widget_container_layout(env);
     }
     let assertion = match (ACTIVE, test) {
+        (ClientProfile::Mists, "casting_bar") => {
+            // Only a shown frame is managed. The idle bar is hidden in a stock start.
+            r#"
+            PlayerCastingBarFrame:Show()
+            assert(PlayerCastingBarFrame:IsInDefaultPosition())
+            assert(PlayerCastingBarFrame:GetParent() == UIParentBottomManagedFrameContainer)
+            local point, relative, relativePoint, x, y = PlayerCastingBarFrame:GetPoint(1)
+            assert(point == "TOP" and relative == UIParentBottomManagedFrameContainer)
+            assert(relativePoint == "TOP" and x == 0 and y == 0)
+            "#
+        }
         (ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever, "casting_bar") => {
             // Mainline/EditModePresetLayouts.lua: the preset anchor "doesn't actually get applied
             // because cast bar is a bottom managed frame". Only a shown frame is managed.
