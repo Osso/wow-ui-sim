@@ -10,6 +10,9 @@
 - [ ] `CheckButton:SetChecked` accepts the strings "1", "true", "0" and "false" on Wrath. VERIFIED consumers: `InterfaceOptionsPanels.xml:589,628`, `SpellBookFrame.lua:405-412`. Other clients keep their behavior.
 - [ ] `UnitDefense(unit)` gives the skill and a modifier of 0; the model has no defense rating. `GetCombatRating` uses the numbers of `PaperDollFrame.lua:9-33`: crit 9-11, haste 18-20. Hit (6-8) is 0. VERIFIED numbers. `GetMaxCombatRatingBonus` gives 33 (INFERRED resilience cap).
 - [ ] `GetTitleName(index)` gives only the name, and `IsTitleKnown(index)` gives 1 or 0. VERIFIED consumers: `PaperDollFrame.lua:2605-2608`. A second return went to `strtrim` as the letters to remove ("he Patien").
+- [ ] The game scenario supplies skills, reputation, currency and companions for the character pane (`state/shipped_scenario/wrath.rs`). Professions are not in the skill list.
+- [ ] Reputation and skill lists show only the rows that no collapsed header hides. A selection stays on its faction or skill. `SetFactionInactive` moves a faction to an "Inactive" header at the end; `SetFactionActive` returns it. A change fires `UPDATE_FACTION` or `SKILL_LINES_CHANGED` (INFERRED from the consumers).
+- [ ] `CallCompanion` and `DismissCompanion` change the shared mount model or the active critter, and fire `COMPANION_UPDATE` with the type. INFERRED: no cast time. `PickupCompanion` puts the spell on the cursor.
 
 ## How we count what is left
 

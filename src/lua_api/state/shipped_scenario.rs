@@ -12,6 +12,8 @@ mod delve_background;
 mod honor;
 #[cfg(feature = "client-retail")]
 mod wardrobe;
+#[cfg(feature = "client-wrath")]
+mod wrath;
 
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
@@ -39,6 +41,8 @@ impl SimState {
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         self.learn_wrath_class_spells();
+        #[cfg(feature = "client-wrath")]
+        self.seed_wrath_character_lists();
         self.seed_scenario_mail();
     }
 

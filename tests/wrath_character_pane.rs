@@ -31,7 +31,7 @@ fn title_list_shows_complete_names() {
     env.state().borrow_mut().titles = vec!["the Patient".into(), "Jenkins".into()];
     env.exec(
         r#"
-        assert(select("#", GetTitleName(1)) == 1 and IsTitleKnown(3) == 0)
+        assert(select('#', GetTitleName(1)) == 1 and IsTitleKnown(3) == 0)
         ShowUIPanel(CharacterFrame)
         PlayerTitleFrame_UpdateTitles()
         local names = {}
@@ -40,4 +40,83 @@ fn title_list_shows_complete_names() {
         "#,
     )
     .expect("title list");
+}
+
+fn scenario_env() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = common::panel_fixtures::setup_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env
+}
+
+#[test]
+fn reputation_rows_open_close_and_move_to_inactive() {
+    scenario_env()
+        .exec(
+            r#"
+            local function row(name)
+                for index = 1, GetNumFactions() do
+                    if GetFactionInfo(index) == name then return index end
+                end
+            end
+            ShowUIPanel(CharacterFrame)
+            ToggleCharacter("ReputationFrame")
+            ReputationFrame_Update()
+            assert(ReputationBar1FactionName:GetText() == "The Burning Crusade")
+
+            local count = GetNumFactions()
+            CollapseFactionHeader(row("Alliance"))
+            assert(GetNumFactions() == count - 5 and row("Booty Bay"), "only the inner list closes")
+            ExpandFactionHeader(row("Alliance"))
+            assert(GetNumFactions() == count)
+
+            SetSelectedFaction(row("Booty Bay"))
+            CollapseFactionHeader(row("The Burning Crusade"))
+            assert(GetSelectedFaction() == row("Booty Bay"), "the selection stays on its faction")
+
+            FactionToggleAtWar(row("Booty Bay"))
+            assert(select(7, GetFactionInfo(row("Booty Bay"))), "at war")
+            SetFactionInactive(row("Booty Bay"))
+            assert(row("Booty Bay") == GetNumFactions() and row("Inactive"), "inactive list")
+            assert(IsFactionInactive(row("Booty Bay")))
+            SetFactionActive(row("Booty Bay"))
+            assert(not row("Inactive"))
+
+            SetWatchedFactionIndex(row("Stormwind"))
+            assert(GetWatchedFactionInfo() == "Stormwind")
+            SetWatchedFactionIndex(0)
+            assert(GetWatchedFactionInfo() == nil)
+            "#,
+        )
+        .expect("reputation list");
+}
+
+#[test]
+fn skill_currency_and_companion_lists_have_rows() {
+    scenario_env()
+        .exec(
+            r#"
+            ShowUIPanel(CharacterFrame)
+            ToggleCharacter("SkillFrame")
+            local count = GetNumSkillLines()
+            assert(GetSkillLineInfo(1) == "Weapon Skills" and count > 5)
+            CollapseSkillHeader(1)
+            assert(GetNumSkillLines() == count - 5)
+            ExpandSkillHeader(1)
+            assert(GetNumSkillLines() == count)
+
+            assert(GetCurrencyListInfo(2) == "Badge of Justice")
+
+            ToggleCharacter("PetPaperDollFrame")
+            PetPaperDollFrame_SetTab(3)
+            assert(CompanionButton1:IsEnabled() and CompanionButton1.creatureID)
+            CallCompanion("MOUNT", 1)
+            assert(select(5, GetCompanionInfo("MOUNT", 1)) and IsMounted())
+            DismissCompanion("MOUNT")
+            assert(not select(5, GetCompanionInfo("MOUNT", 1)) and not IsMounted())
+            CallCompanion("CRITTER", 2)
+            assert(select(5, GetCompanionInfo("CRITTER", 2)))
+            assert(not select(5, GetCompanionInfo("CRITTER", 1)))
+            "#,
+        )
+        .expect("skills, currency and companions");
 }
