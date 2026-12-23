@@ -329,20 +329,7 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
         return;
     };
 
-    let ancestors = {
-        let Ok(sim) = borrow_state(state) else {
-            return;
-        };
-        let mut ancestors = Vec::new();
-        let mut current = sim.widgets.get(id).and_then(|frame| frame.parent_id);
-        while let Some(parent_id) = current {
-            ancestors.push(parent_id);
-            current = sim.widgets.get(parent_id).and_then(|frame| frame.parent_id);
-        }
-        ancestors
-    };
-
-    for ancestor_id in ancestors {
+    for ancestor_id in self_and_ancestors(state, id).into_iter().skip(1) {
         let Ok(frame) = frame_ref(state, ancestor_id) else {
             continue;
         };
@@ -357,23 +344,20 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
     }
 }
 
+fn self_and_ancestors(state: &LuaState, id: u64) -> Vec<u64> {
+    let Ok(sim) = borrow_state(state) else {
+        return Vec::new();
+    };
+    std::iter::successors(Some(id), |id| {
+        sim.widgets.get(*id).and_then(|frame| frame.parent_id)
+    })
+    .collect()
+}
+
 type OnUpdateEntry = (u64, Val, Option<String>);
 
 fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<OnUpdateEntry> {
-    let ancestor_ids = {
-        let Ok(sim) = borrow_state(state) else {
-            return Vec::new();
-        };
-        let mut ancestor_ids = vec![id];
-        let mut current = sim.widgets.get(id).and_then(|frame| frame.parent_id);
-        while let Some(parent_id) = current {
-            ancestor_ids.push(parent_id);
-            current = sim.widgets.get(parent_id).and_then(|frame| frame.parent_id);
-        }
-        ancestor_ids
-    };
-
-    ancestor_ids
+    self_and_ancestors(state, id)
         .into_iter()
         .filter_map(|frame_id| {
             let handler = get_rilua_script(state, frame_id, "OnUpdate")?;

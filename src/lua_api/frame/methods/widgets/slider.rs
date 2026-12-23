@@ -313,11 +313,8 @@ fn fire_value_changed(
         Val::Num(value),
         Val::Bool(treat_as_mouse_event.unwrap_or(false)),
     ];
-    let args = if treat_as_mouse_event.is_some() {
-        &args[..]
-    } else {
-        &args[..2]
-    };
+    let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
+    let args = &args[..arg_count];
     for handler in handlers {
         if let Err(error_msg) = run_script_entry_from(state, source, &handler, |state, handler| {
             protected_lua_pcall_state(state, handler, args)
