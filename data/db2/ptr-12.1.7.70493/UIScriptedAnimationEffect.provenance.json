@@ -1,0 +1,8 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2/UIScriptedAnimationEffect/csv?build=12.1.7.70493",
+  "source_sha256": "c66485d5daa5dd7f54df54edb128f7349b913d2dadf3579b03303389773068e0",
+  "row_count": 164,
+  "csv_sha256": "5259086f7549d872db32de0ceec4b205046a84976272afc7504afd93cb96317f"
+}

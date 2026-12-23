@@ -135,7 +135,7 @@ pub mod achievement_summary_retail;
 #[path = "../data/area_names_ptr.rs"]
 pub mod area_names_retail;
 #[cfg(feature = "client-ptr")]
-#[path = "ptr_empty/scripted_animation_effects.rs"]
+#[path = "../data/scripted_animation_effects_ptr.rs"]
 pub mod scripted_animation_effects;
 #[rustfmt::skip]
 #[cfg(feature = "client-ptr")]
