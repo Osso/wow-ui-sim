@@ -154,14 +154,15 @@ fn creating_without_the_tool_reports_it_and_keeps_the_reagents() {
     run(
         &env,
         r#"
-        local message
+        local number, message
         local watcher = CreateFrame("Frame")
         watcher:RegisterEvent("UI_ERROR_MESSAGE")
-        watcher:SetScript("OnEvent", function(_, _, _, text) message = text end)
+        watcher:SetScript("OnEvent", function(_, _, ...) number, message = ... end)
 
         TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
         TradeSkillCreateButton:Click()
         assert(message == "Requires Blacksmith Hammer", tostring(message))
+        assert(number == LE_GAME_ERR_SPELL_FAILED_TOTEMS, tostring(number))
     "#,
     );
     assert_eq!(carried(&env, COPPER_BAR), 8);
