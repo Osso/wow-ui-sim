@@ -48,7 +48,7 @@ const CLIENT_HELPERS: &str = r#"
 const EVENT_LOG: &str = r#"
     events = {}
     local watcher = CreateFrame("Frame")
-    for _, event in ipairs({"START", "STOP", "SUCCEEDED"}) do
+    for _, event in ipairs({"START", "STOP", "SUCCEEDED", "FAILED_QUIET", "INTERRUPTED"}) do
         watcher:RegisterEvent("UNIT_SPELLCAST_" .. event)
     end
     watcher:SetScript("OnEvent", function(_, event)
@@ -122,7 +122,7 @@ fn a_spell_name_casts_the_highest_known_rank_in_the_original_bar() {
         &env,
         r#"
         assert(not bar.casting and not UnitCastingInfo("player"), "the cast ends")
-        assert(table.concat(events, ",") == "START,STOP,SUCCEEDED", table.concat(events, ","))
+        assert(table.concat(events, ",") == "START,SUCCEEDED,STOP", table.concat(events, ","))
     "#,
     );
 }
@@ -142,6 +142,38 @@ fn the_stop_event_ends_the_cast_of_the_original_bar() {
         assert(events[#events] == "STOP")
     "#,
     );
+}
+
+/// Clean room request 106, item 4.
+#[test]
+fn spell_stop_casting_ends_the_cast_of_the_original_bar() {
+    let env = caster();
+    run(
+        &env,
+        r#"
+        CastSpellByName("Flash of Light")
+        assert(bar.casting)
+        assert(SpellStopCasting() == true)
+        assert(not UnitCastingInfo("player") and not bar.casting, "the cast ends at once")
+        assert(table.concat(events, ",") == "START,FAILED_QUIET,STOP", table.concat(events, ","))
+        assert(SpellStopCasting() == false and #events == 3)
+    "#,
+    );
+}
+
+/// The simulator keeps auto attack in the cast slot.
+#[test]
+fn spell_stop_casting_does_not_end_auto_attack() {
+    let env = caster();
+    run(
+        &env,
+        r#"
+        AttackTarget()
+        assert(SpellStopCasting() == false)
+        assert(#events == 0, table.concat(events, ","))
+    "#,
+    );
+    assert_eq!(casting_spell(&env), Some(0));
 }
 
 /// Hearthstone was not in the old list of three spells.

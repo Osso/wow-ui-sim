@@ -89,7 +89,7 @@ fn channel_tuple_drives_original_native_bar() {
         let mut state = env.state().borrow_mut();
         state.channeling = state.casting.take();
     }
-    // Supplied incoming notification: Wrath has no modeled channel transport.
+    // Supplied incoming notification: Flash of Light is not a channeled spell.
     env.fire_event_with_args(
         "UNIT_SPELLCAST_CHANNEL_START",
         &[

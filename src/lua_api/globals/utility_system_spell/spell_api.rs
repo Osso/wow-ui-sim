@@ -528,7 +528,10 @@ fn extract_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<Option<C
     let Some(cast) = source else {
         return Ok(None);
     };
-    let Some(spell_subtext) = read_cast_subtext(&sim, cast) else {
+    if hides_ended_cast(slot) && sim.clock_elapsed().as_secs_f64() >= cast.end_time() {
+        return Ok(None);
+    }
+    let Some(spell_subtext) = read_cast_subtext(cast) else {
         return Ok(None);
     };
     Ok(Some(CastInfoSnapshot {
@@ -544,15 +547,20 @@ fn extract_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<Option<C
     }))
 }
 
-fn read_cast_subtext(
-    sim: &crate::lua_api::SimState,
-    cast: &crate::lua_api::game_data::CastingState,
-) -> Option<&'static str> {
+fn is_classic_channel(slot: CastSlot) -> bool {
+    matches!(slot, CastSlot::Channeling) && !crate::client_profile::ACTIVE.shares_retail_12_api()
+}
+
+/// The query gives nothing after the end time, also before the end event. VERIFIED for
+/// Mists channels (clean room request 106), INFERRED for Era and Anniversary channels.
+fn hides_ended_cast(slot: CastSlot) -> bool {
+    is_classic_channel(slot)
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
+}
+
+fn read_cast_subtext(cast: &crate::lua_api::game_data::CastingState) -> Option<&'static str> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         return Some("");
-    }
-    if sim.clock_elapsed().as_secs_f64() >= cast.end_time() {
-        return None;
     }
     crate::spells::get_spell(cast.spell_id).map(|spell| spell.subtext)
 }
@@ -569,10 +577,19 @@ fn legacy_cast_icon_filename(path: &str) -> String {
     }
 }
 
-fn push_common_cast_fields(state: &mut LuaState, cast_info: &CastInfoSnapshot) {
+/// The text of the cast bar. The CHANNELING global is VERIFIED for one branch of the Mists
+/// client (clean room request 106) and INFERRED for the other Classic clients. Display
+/// overrides are not modeled.
+fn display_text(state: &mut LuaState, cast_info: &CastInfoSnapshot, slot: CastSlot) -> Val {
+    if is_classic_channel(slot) {
+        return crate::c_api::global_val(state, "CHANNELING");
+    }
+    create_string(state, &cast_info.spell_name)
+}
+
+fn push_common_cast_fields(state: &mut LuaState, cast_info: &CastInfoSnapshot, slot: CastSlot) {
     let spell_name_val = create_string(state, &cast_info.spell_name);
-    // INFERRED: display-override and localized-channel inputs are not modeled.
-    let spell_name_display_val = create_string(state, &cast_info.spell_name);
+    let spell_name_display_val = display_text(state, cast_info, slot);
     let icon_path_val =
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
             let filename = legacy_cast_icon_filename(&cast_info.icon_path);
@@ -593,7 +610,7 @@ fn push_common_cast_fields(state: &mut LuaState, cast_info: &CastInfoSnapshot) {
 }
 
 fn push_cast_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 {
-    push_common_cast_fields(state, cast_info);
+    push_common_cast_fields(state, cast_info, CastSlot::Casting);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         state.push(Val::Num(cast_info.cast_id as f64));
         state.push(Val::Bool(false));
@@ -610,7 +627,7 @@ fn push_cast_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 {
 }
 
 fn push_channel_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 {
-    push_common_cast_fields(state, cast_info);
+    push_common_cast_fields(state, cast_info, CastSlot::Channeling);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         state.push(Val::Bool(false));
         return 8;

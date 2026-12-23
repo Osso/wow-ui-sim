@@ -1738,7 +1738,6 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
     let now = st.clock_elapsed().as_secs_f64();
     let cast_id = st.next_cast_id;
     st.next_cast_id += 1;
-    #[cfg(feature = "player-cast-durations")]
     crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
     st.casting = Some(CastingState {
         spell_id,
@@ -1752,7 +1751,6 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
         delay_time: 0.0,
     });
     drop(st);
-    #[cfg(feature = "player-cast-durations")]
     crate::lua_api::channeling::cancel_for_cast(state)?;
     Ok(0)
 }
