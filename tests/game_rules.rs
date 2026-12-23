@@ -207,6 +207,38 @@ fn forever_game_rule_enum_has_the_native_names_and_values() {
         .unwrap();
 }
 
+/// VERIFIED (item 76). Id 137 has another name on Forever and Retail.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_rule_enum_has_the_native_names_and_values() {
+    env()
+        .exec(
+            r#"
+            local expected = {
+                NoDebuffLimit = 1, ProfessionsPanelDisabled = 38, TimerunningSeason = 137,
+                ActionCombatSpellHitIndicationEnabled = 204, CraftFromBankRestricted = 211,
+                RewardsShopFlags = 217, TrackAchievementsDisabled = 228,
+                CharacterSelectMusicOverrideID = 268,
+            }
+            for name, id in pairs(expected) do
+                assert(Enum.GameRule[name] == id, name)
+                A_Admin.SetGameRule(name, true)
+                assert(C_GameRules.IsGameRuleActive(id), name)
+            end
+            for _, name in ipairs({ "NoMultiboxing", "SpellbookPanelDisabled", "TimerunningAllowed" }) do
+                assert(rawget(Enum.GameRule, name) == nil, name)
+            end
+            local count = 0
+            for _ in pairs(Enum.GameRule) do count = count + 1 end
+            local meta = Enum.GameRuleMeta
+            assert(count == 210 and meta.NumValues == 210, count)
+            assert(meta.MinValue == 1 and meta.MaxValue == 268)
+            assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.SecuredQuests))
+            "#,
+        )
+        .unwrap();
+}
+
 /// VERIFIED (item 73, addendum). The error text is INFERRED.
 #[cfg(feature = "client-wowforever")]
 #[test]

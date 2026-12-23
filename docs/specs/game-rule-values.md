@@ -1,6 +1,6 @@
 # Game rule values
 
-`C_GameRules.IsGameRuleActive` and `GetGameRuleAsFloat` read the supplied rules. Evidence: clean-room item 73 and its addendum, item 76 for the Forever enum, Retail 12.1.5.70688 and Forever 1.60.1.70707. The value rules are VERIFIED on both and INFERRED on the other clients.
+`C_GameRules.IsGameRuleActive` and `GetGameRuleAsFloat` read the supplied rules. Evidence: clean-room item 73 and its addendum, item 76 for the Forever and PTR enums, Retail 12.1.5.70688 and Forever 1.60.1.70707. The value rules are VERIFIED on both and INFERRED on the other clients.
 
 ## What it must do
 
@@ -16,7 +16,9 @@
 
 - [ ] VERIFIED on Retail and Forever: numeric strings convert and fractions truncate. Another type, nil, a missing argument, a rejected id and an id outside 32 bits are rejected. Retail rejects id 15 too, although `NoMultiboxing` is in its enum.
 - [ ] The rejection raises on argument 1: VERIFIED on Forever, INFERRED on Retail. INFERRED: the text `bad argument #1 to '<name>' (<usage>)`.
-- [ ] VERIFIED on Forever: `Enum.GameRule` has 169 names, with ids in 1 to 255, and the client accepts exactly these ids. `GameRuleMeta` is 169, 1 and 255. Id 38 is `ProfessionsPanelDisabled`, not `SpellbookPanelDisabled`; `NoMultiboxing` does not exist. The list is not valid for Retail or PTR.
+- [ ] VERIFIED on Forever: `Enum.GameRule` has 169 names, with ids in 1 to 255, and the client accepts exactly these ids. `GameRuleMeta` is 169, 1 and 255. Id 38 is `ProfessionsPanelDisabled`, not `SpellbookPanelDisabled`; `NoMultiboxing` does not exist.
+- [ ] VERIFIED on PTR 12.1.7.70668: `Enum.GameRule` has 210 names, with ids in 1 to 268, and the client accepts exactly these ids. `GameRuleMeta` is 210, 1 and 268. Id 38 is `ProfessionsPanelDisabled` and id 137 is `TimerunningSeason` (`TimerunningAllowed` on Forever).
+- [ ] Retail and the other clients keep the shared list. No list is valid for another client.
 - [ ] The other clients keep the lookup by name and read an unknown rule as missing in these two functions.
 
 ## How it works
@@ -27,17 +29,19 @@
 
 - `crates/sim-game-rules/src/lib.rs`: activity, scaling and stored bits.
 - `crates/sim-game-rules/src/forever_rules.rs`: names and ids of Forever, the one source for the enum and the accepted ids.
-- `src/c_api/forever_finite_constants.rs`: publishes the Forever enum.
+- `crates/sim-game-rules/src/ptr_rules.rs`: names and ids of PTR.
+- `src/c_api/c_game_rules/native_enum.rs`: publishes the enum of Forever and PTR.
 - `src/c_api/c_game_rules.rs`: rule identifier.
 - `src/c_api/c_game_rules/queries.rs`: the two queries.
 
 ## Tests asserting this spec
 
-- `tests/game_rules.rs`: `game_rule_activity_needs_a_nonzero_value`, `game_rule_float_reads_only_integers_and_scales_them`, `retail_game_rule_queries_convert_or_reject_the_rule_id`, `forever_game_rule_enum_has_the_native_names_and_values`, `forever_game_rule_queries_follow_the_accepted_rule_ids`, `forever_game_rule_float_uses_the_native_eight_place_factor`
-- `crates/sim-game-rules/src/lib.rs`, `forever_rules.rs`: unit tests
+- `tests/game_rules.rs`: `game_rule_activity_needs_a_nonzero_value`, `game_rule_float_reads_only_integers_and_scales_them`, `retail_game_rule_queries_convert_or_reject_the_rule_id`, `forever_game_rule_enum_has_the_native_names_and_values`, `ptr_game_rule_enum_has_the_native_names_and_values`, `forever_game_rule_queries_follow_the_accepted_rule_ids`, `forever_game_rule_float_uses_the_native_eight_place_factor`
+- `crates/sim-game-rules/src/lib.rs`, `forever_rules.rs`, `ptr_rules.rs`: unit tests
 
 ## Known gaps
 
+- [ ] UNKNOWN on PTR: the result for nil and for an unknown id. Item 73 covers only Retail and Forever. The model reads them as a missing rule in `IsGameRuleActive` and `GetGameRuleAsFloat`, and raises in `GetGameRuleAsFrameStrata`.
 - [ ] A game-data record can make `GetGameRuleAsFloat` return 0 (VERIFIED; INFERRED: by the rule type). The records are not modeled.
 - [ ] UNKNOWN: the Retail factor for eight places, and the rounding order of the scale factors.
 - [ ] UNKNOWN: whether the rules from the server include defaults.

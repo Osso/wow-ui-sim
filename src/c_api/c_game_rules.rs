@@ -1,5 +1,6 @@
 //! C_GameRules publication and live Enum.GameRule key resolution.
 
+pub(crate) mod native_enum;
 mod queries;
 mod register;
 

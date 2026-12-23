@@ -3,10 +3,12 @@
 mod display;
 mod forever_rules;
 mod lobby;
+mod ptr_rules;
 
 pub use display::{GameModeDisplayState, GameModeRow};
 pub use forever_rules::{FOREVER_GAME_RULES, forever_accepts_rule_id};
 pub use lobby::LobbyQueue;
+pub use ptr_rules::PTR_GAME_RULES;
 use std::collections::HashMap;
 
 // Values published by Enum.GameMode.
