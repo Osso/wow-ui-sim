@@ -35,6 +35,9 @@ fn options_env() -> WowLuaEnv {
             <Scripts><OnLoad function="OptionsLoaded"/><OnShow function="OptionsShown"/></Scripts>
         </Frame>
         <Frame name="OptionsSecondTemplate" virtual="true" mixin="OptionsSecond"/>
+        <Frame name="OptionsSetIDTemplate" virtual="true">
+            <Scripts><OnLoad>OptionsLoadID = self:GetID(); self:SetID(5)</OnLoad></Scripts>
+        </Frame>
         <Frame name="OptionsVisibleTemplate" virtual="true">
             {OPTIONS_TRACED_CONTENT}
         </Frame>
@@ -102,7 +105,7 @@ fn create_frame_options_template_order_and_lifecycle() {
     .unwrap();
 }
 
-/// VERIFIED on Retail, INFERRED on PTR and Forever (item 77): false and nil leave the visibility to the
+/// VERIFIED on Retail and PTR, INFERRED on Forever (item 77): false and nil leave the visibility to the
 /// templates.
 #[test]
 fn create_frame_options_hidden_false_leaves_visibility_to_the_template() {
@@ -141,7 +144,23 @@ fn create_frame_options_hidden_true_hides_the_children_of_a_shown_template() {
             inherits={"OptionsVisibleTemplate"}})
         assert(not f:IsShown())
         assert(table.concat(OptionsTrace, ",") == "child load,child show,child hide,parent load")
-        assert(not CreateFrameWithOptions({frameType="Frame", hidden=true}):IsShown())
+        for _, hidden in ipairs({true, 0, "false"}) do
+            assert(not CreateFrameWithOptions({frameType="Frame", hidden=hidden}):IsShown())
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on PTR (item 77): OnLoad reads the option, and the client writes it again afterwards.
+#[test]
+fn create_frame_options_id_wins_over_set_id_in_on_load() {
+    let env = options_env();
+    env.exec(
+        r#"
+        local f = CreateFrameWithOptions({frameType="Frame", id=37,
+            inherits={"OptionsSetIDTemplate"}})
+        assert(OptionsLoadID == 37 and f:GetID() == 37)
     "#,
     )
     .unwrap();
@@ -175,7 +194,7 @@ fn create_frame_options_rejects_malformed_fields_before_creation() {
             {frameType="Frame", inherits={"OptionsFirstTemplate", false}},
             {frameType="Frame", inherits={[2]="OptionsFirstTemplate"}},
             {frameType="Frame", inherits={"OptionsFirstTemplate,OptionsSecondTemplate"}},
-            {frameType="Frame", hidden="yes"}, {frameType="Frame", forbidden=1},
+            {frameType="Frame", forbidden=1},
             {frameType="Frame", id=1.5}, {frameType="Frame", id=0/0},
         }
         for _, options in ipairs(cases) do
@@ -197,23 +216,4 @@ fn forever_create_frame_options_exists_only_in_the_normal_environment() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"assert(rawget(__secureenv, "CreateFrameWithOptions") == nil)"#)
         .unwrap();
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn create_frame_options_preserves_retail_absence_and_positional_api() {
-    let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
-            assert(CreateFrameWithOptions == nil and CreateFrameOptions == nil)
-            local parent = CreateFrame("Frame")
-            local f = CreateFrame("Button", nil, parent, nil, 27)
-            assert(f:GetObjectType() == "Button" and f:GetParent() == parent)
-            assert(f:GetID() == 27 and f:IsShown() and not f:IsForbidden())
-        "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
 }

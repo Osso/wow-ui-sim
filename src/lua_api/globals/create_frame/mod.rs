@@ -154,14 +154,15 @@ struct CreateFrameArgs {
 
 #[derive(Clone, Copy)]
 struct InitialFrameFlags {
+    id: Option<i32>,
     hidden: bool,
     forbidden: bool,
 }
 
 impl InitialFrameFlags {
     /// `hidden = true` is the `hidden="true"` of an own node after all templates. False and nil
-    /// add nothing, so the templates decide. VERIFIED on Retail, INFERRED on PTR and
-    /// Forever (item 77).
+    /// add nothing, so the templates decide. VERIFIED on Retail and PTR, INFERRED
+    /// on Forever (item 77).
     fn apply_hidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
         use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
         if !self.hidden {
@@ -173,6 +174,16 @@ impl InitialFrameFlags {
         };
         let state_rc = template_chain::sim_state_rc(state)?;
         apply_xml_node_hidden(state, &state_rc, frame_id, &node, "")
+    }
+
+    /// The client writes the id again after the creator returns, so it wins over a `SetID` in
+    /// OnLoad. VERIFIED on PTR, INFERRED on Retail and Forever (item 77).
+    fn write_id_again(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+        if let Some(id) = self.id {
+            let state_rc = template_chain::sim_state_rc(state)?;
+            crate::lua_api::globals::template::direct::set_id(&state_rc, frame_id, id);
+        }
+        Ok(())
     }
 
     fn apply_forbidden(self, state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
@@ -271,7 +282,8 @@ fn initialize_runtime_frame(
         template_initializer,
         initial_flags,
     )?;
-    dispatch_runtime_initial_show(state, frame_id, initial_flags.is_some(), fire_on_load)
+    dispatch_runtime_initial_show(state, frame_id, initial_flags.is_some(), fire_on_load)?;
+    initial_flags.map_or(Ok(()), |flags| flags.write_id_again(state, frame_id))
 }
 
 fn dispatch_runtime_initial_show(

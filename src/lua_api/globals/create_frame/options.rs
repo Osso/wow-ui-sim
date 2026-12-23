@@ -29,7 +29,9 @@ fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameAr
     let inherits = read_inherits(state, options)?;
     let id = read_id(table_get_str(state, options, "id"))?;
     let initial_flags = InitialFrameFlags {
-        hidden: read_bool(table_get_str(state, options, "hidden"), "hidden")?,
+        id,
+        // Any truthy value hides, also 0 and "false" (item 77).
+        hidden: is_truthy(table_get_str(state, options, "hidden")),
         forbidden: read_bool(table_get_str(state, options, "forbidden"), "forbidden")?,
     };
     Ok(CreateFrameArgs {
@@ -58,6 +60,10 @@ fn read_string(state: &mut LuaState, options: Val, key: &str) -> LuaResult<Optio
         Val::Str(_) => Ok(val_to_string(state, value)),
         _ => Err(invalid_field(key, "a string or nil")),
     }
+}
+
+fn is_truthy(value: Val) -> bool {
+    !matches!(value, Val::Nil | Val::Bool(false))
 }
 
 fn read_bool(value: Val, key: &str) -> LuaResult<bool> {
@@ -105,7 +111,7 @@ fn read_inherits(state: &mut LuaState, options: Val) -> LuaResult<Option<String>
         .collect();
     entries.extend(table.hash_entries());
     let ordered = decode_template_entries(state, entries)?;
-    Ok(Some(ordered.into_values().collect::<Vec<_>>().join(",")))
+    Ok(Some(ordered.into_values().collect::<Vec<_>>().join(", ")))
 }
 
 fn decode_template_entries(

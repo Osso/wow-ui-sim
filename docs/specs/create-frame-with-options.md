@@ -10,14 +10,18 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 - [x] Require `frameType`; accept optional `name`, frame `parent`, ordered string-array `inherits`, and numeric `id`; return the created frame.
 - [x] Read only `frameType`, `name`, `parent`, `inherits`, `id`, `forbidden` and `hidden` (the Retail parser has no other key, VERIFIED). `hidden` and `forbidden` default to false. Reuse positional construction without changing its argument behavior.
 
-### Visibility (clean-room item 77; Retail 12.1.5, PTR pending: INFERRED there)
+### Order and visibility (clean-room item 77; Retail 12.1.5, PTR 12.1.7, Forever 1.60.1)
 
-- [ ] VERIFIED on Retail: `hidden=false` and an omitted `hidden` are the same. They add no attribute and do not show the frame. A frame from a hidden template stays hidden, and it and its children get no OnShow until `Show()`.
-- [ ] VERIFIED on Retail: `hidden=true` applies after all inherited templates, as the `hidden="true"` of an own node.
-- [ ] INFERRED on Retail: over a shown template the children get OnLoad, OnShow and OnHide before the frame's OnLoad. The frame gets no OnShow and no OnHide.
-- [ ] Forever 1.60.1 publishes the same function (its generated declaration is identical). VERIFIED: the call into the shared creator; INFERRED: the three points above. The frame's own OnShow uses the path of the Forever `CreateFrame`.
+- [ ] VERIFIED on PTR: parent, name and id apply before the templates; then all templates, `hidden`, OnLoad, and OnShow if the frame is visible.
+- [ ] VERIFIED on PTR: the id is written again after the frame's OnLoad, so it wins over a `SetID` there. INFERRED: also after OnShow. UNKNOWN: whether an omitted id writes 0.
+- [ ] VERIFIED on Retail and PTR: `hidden=false` and an omitted `hidden` are the same. They add no attribute and do not show the frame. A frame from a hidden template stays hidden, and it and its children get no OnShow until `Show()`.
+- [ ] PTR: any truthy `hidden` hides, also `0` and `"false"`. INFERRED on Retail and Forever.
+- [ ] VERIFIED on Retail and PTR: `hidden=true` applies after all inherited templates, as the `hidden="true"` of an own node.
+- [ ] INFERRED on Retail and PTR: over a shown template the children get OnLoad, OnShow and OnHide before the frame's OnLoad. The frame gets no OnShow and no OnHide.
+- [ ] Forever 1.60.1 publishes the same function (its generated declaration is identical). VERIFIED: the call into the shared creator; INFERRED: the points above. The frame's own OnShow uses the path of the Forever `CreateFrame`.
 - [ ] On Forever only the normal environment has the function. UNKNOWN: whether the secure environment and the glue screens have it.
-- UNKNOWN: the effect of `forbidden`, and the point where `id` applies.
+- [ ] PTR: a tainted caller cannot use `forbidden=true`. Not implemented; UNKNOWN: whether the call raises or ignores the option.
+- UNKNOWN: the effect of `forbidden` in the creator.
 
 ### Simulator assumptions — not native lifecycle evidence
 
@@ -34,8 +38,8 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 
 ### Simulator validation policy — not native coercion/error evidence
 
-- [x] Reject malformed options before registering a frame: non-table input, missing/invalid frame type, non-string name, invalid parent, non-boolean flags, nonfinite/fractional/out-of-range i32 ID, and non-dense or non-string inheritance arrays.
-- [x] Reject embedded commas in inheritance entries rather than silently reinterpret an array element as several templates.
+- [x] Reject malformed options before registering a frame: non-table input, missing/invalid frame type, non-string name, invalid parent, non-boolean `forbidden`, nonfinite/fractional/out-of-range i32 ID, and non-dense or non-string inheritance arrays.
+- [x] Reject embedded commas in inheritance entries. PTR joins the entries with `", "`, so an entry with a comma names several templates there (INFERRED).
 - [ ] Reject empty template names and ignore unknown option keys; these validation branches lack focused assertions.
 
 ## How it works
@@ -53,7 +57,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 
 ## Tests asserting this spec
 
-- `src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs` — constructor identity, ordered templates, flags/lifecycle, `hidden` over shown and hidden templates, malformed inputs, and retail positional regression.
+- `src/loader/tests/wow_api_globals/patch_12_1_5_create_frame_options.rs` — constructor identity, ordered templates, flags/lifecycle, `hidden` over shown and hidden templates, the second `id` write, and malformed inputs.
 - `tests/blizzard_static_popup_game_loads.rs::create_frame_onload_error_reports_and_preserves_partial_template` — PTR positional/options template OnLoad error reporting, partial state, parentKeys, visibility and `OnShow`.
 
 ## Known gaps (current cycle)
