@@ -175,8 +175,8 @@ pub const ENCOUNTER_TIMELINE_EVENT_STATE: SeqEnumDef = (
 pub const ENCOUNTER_EVENT_SEVERITY: SeqEnumDef =
     ("EncounterEventSeverity", &["Low", "Medium", "High"]);
 
-/// Retail 12.1.5.70688 and Forever EncounterEventsSharedDocumentation.lua. Wrath
-/// has no matching cached declaration.
+/// Declared with the same values by EncounterEventsSharedDocumentation.lua in every
+/// profile cache except Wrath, which has no encounter-event files.
 #[cfg(not(feature = "client-wrath"))]
 pub const ENCOUNTER_EVENT_COLOR_TRIGGER: SeqEnumDef = (
     "EncounterEventColorTrigger",
