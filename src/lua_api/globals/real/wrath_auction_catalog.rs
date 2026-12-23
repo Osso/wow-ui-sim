@@ -1,6 +1,8 @@
 //! Native 12340 auction selectors backed by the authenticated enUS DBC projection.
 use super::wrath_spellbook::numeric_argument;
+use crate::c_api::item_spell::helpers::inv_type_to_equip_loc;
 use crate::lua_api::methods::create_string;
+use crate::lua_api::state::LegacyAuctionCategory;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use serde::Deserialize;
@@ -130,6 +132,65 @@ fn visible_subclasses(data: &Catalog, class_id: u32) -> impl Iterator<Item = &It
         .iter()
         .filter(move |row| row.class_id == class_id)
         .filter(|row| row.display_flags & HIDDEN_SUBCLASS == 0)
+}
+
+/// The item filters of the 1-based selector indices `QueryAuctionItems` takes.
+pub(crate) fn query_categories(
+    class_index: Option<i64>,
+    subclass_index: Option<i64>,
+    inventory_index: Option<i64>,
+) -> Vec<LegacyAuctionCategory> {
+    let position = |index: Option<i64>| usize::try_from(index?).ok()?.checked_sub(1);
+    let data = &*CATALOG;
+    let Some(selector) = position(class_index).and_then(|i| data.selectors.get(i)) else {
+        return Vec::new();
+    };
+    let subclass_id =
+        position(subclass_index).and_then(|i| subclass_id(data, selector.class_id, i));
+    let category = |inventory_type| LegacyAuctionCategory {
+        class_id: selector.class_id as u8,
+        subclass_id,
+        inventory_type,
+    };
+    let Some(token) = position(inventory_index).and_then(|i| INVENTORY_TOKENS.get(i)) else {
+        return vec![category(None)];
+    };
+    inventory_types(token)
+        .map(|inventory_type| category(Some(inventory_type)))
+        .collect()
+}
+
+/// The subclass ID of a visible ordinal: the catalog keeps DBC row order only.
+fn subclass_id(data: &Catalog, class_id: u32, ordinal: usize) -> Option<u8> {
+    let position = (data.subclasses.iter())
+        .filter(|row| row.class_id == class_id)
+        .enumerate()
+        .filter(|(_, row)| row.display_flags & HIDDEN_SUBCLASS == 0)
+        .nth(ordinal)?
+        .0;
+    match dbc_subclass_order(class_id) {
+        Some(ids) => ids.get(position).copied(),
+        None => u8::try_from(position).ok(),
+    }
+}
+
+/// Classes whose DBC rows are not in ID order. The catalog provenance records
+/// class 0; classes 7 and 16 are INFERRED from the row names.
+fn dbc_subclass_order(class_id: u32) -> Option<&'static [u8]> {
+    match class_id {
+        0 => Some(&[0, 5, 1, 2, 3, 7, 6, 4, 8]),
+        7 => Some(&[0, 10, 5, 6, 7, 8, 9, 12, 4, 1, 3, 2, 13, 11, 14, 15]),
+        16 => Some(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 11]),
+        _ => None,
+    }
+}
+
+/// Item `InventoryType` values of an `INVTYPE_*` filter; robes are chest items.
+fn inventory_types(token: &str) -> impl Iterator<Item = u8> + '_ {
+    (1..=u8::MAX).filter(move |&inventory_type| {
+        let equip_loc = inv_type_to_equip_loc(inventory_type);
+        equip_loc == token || (token == "INVTYPE_CHEST" && equip_loc == "INVTYPE_ROBE")
+    })
 }
 
 fn push_names<'a>(state: &mut LuaState, names: impl Iterator<Item = &'a str>) -> u32 {

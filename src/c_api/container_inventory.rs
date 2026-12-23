@@ -97,6 +97,9 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
     }
+    if crate::lua_api::globals::real::legacy_auction::use_bag_item(state, (bag, slot))? {
+        return Ok(0);
+    }
     submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);
     Ok(0)
 }

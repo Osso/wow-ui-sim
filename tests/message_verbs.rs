@@ -8,8 +8,16 @@ fn env() -> WowLuaEnv {
 }
 
 // ── CancelAuction ─────────────────────────────────────────────────────────────
+// The classic clients replace this verb with the auction house model
+// (tests/classic_auction_house.rs).
 
 #[test]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn cancel_auction_fires_event_with_index_arg() {
     let env = env();
     env.exec("CancelAuction(42)").unwrap();
@@ -25,6 +33,12 @@ fn cancel_auction_fires_event_with_index_arg() {
 }
 
 #[test]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn cancel_auction_without_index_still_fires() {
     let env = env();
     env.exec("CancelAuction()").unwrap();

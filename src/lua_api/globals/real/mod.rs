@@ -149,6 +149,7 @@ pub mod interaction_dialogs;
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
 #[cfg(feature = "client-wrath")]
+pub(crate) mod legacy_auction;
 pub(crate) mod legacy_gamma;
 pub(crate) mod legacy_guild_selection;
 #[cfg(any(

@@ -2,7 +2,9 @@
 
 use super::*;
 
+// Vanilla ItemSubClass (data/db2/era-1.15.9.70576) has no Trade Goods row 4.
 #[test]
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 fn test_c_item_get_sub_class_info() {
     let env = WowLuaEnv::new().unwrap();
     let name: String = env
@@ -124,7 +126,11 @@ fn test_c_item_get_classic_consumable_subclass_info() {
 }
 
 #[test]
-#[cfg(feature = "client-mists")]
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists"
+))]
 fn test_c_item_get_tradegoods_class_info() {
     let env = WowLuaEnv::new().unwrap();
     let name: String = env
@@ -134,7 +140,11 @@ fn test_c_item_get_tradegoods_class_info() {
 }
 
 #[test]
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-mists"
+)))]
 fn test_c_item_get_tradegoods_class_info() {
     let env = WowLuaEnv::new().unwrap();
     let name: String = env
@@ -146,12 +156,17 @@ fn test_c_item_get_tradegoods_class_info() {
 #[test]
 fn test_c_item_subclass_names_match_en_us_keywords() {
     let env = WowLuaEnv::new().unwrap();
-    let weapon_11 = if cfg!(feature = "client-mists") {
+    let classic = cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-mists"
+    ));
+    let weapon_11 = if classic {
         "one-handed exotics"
     } else {
         "bear claws"
     };
-    let weapon_12 = if cfg!(feature = "client-mists") {
+    let weapon_12 = if classic {
         "two-handed exotics"
     } else {
         "catclaws"

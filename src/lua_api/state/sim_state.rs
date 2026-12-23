@@ -1703,6 +1703,8 @@ pub struct SimState {
     pub auction_favorites: HashSet<ItemSearchKey>,
     pub auction_sell_quote: Option<AuctionSellQuote>,
     pub auction_sell_item: Option<BagItem>,
+    /// Sort, query and tab state of the classic auction frames.
+    pub legacy_auction: LegacyAuctionState,
     pub selected_auction_list: i32,
     pub selected_auction_bidder: i32,
     pub selected_auction_owner: i32,
