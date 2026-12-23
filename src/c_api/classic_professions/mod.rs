@@ -11,6 +11,7 @@ use crate::lua_api::state::SimState;
 use catalog::Recipe;
 use std::collections::{BTreeSet, HashMap};
 
+pub const BLACKSMITHING: u32 = 164;
 pub const ENCHANTING: u32 = 333;
 /// The character is a journeyman of both professions.
 const START_RANK: u32 = 80;
