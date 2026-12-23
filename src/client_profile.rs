@@ -529,7 +529,7 @@ mod tests {
     }
 
     /// The bundled addons ship with the simulator, so their TOCs list every
-    /// interface number it can report; the client requires an exact match.
+    /// interface number it can report; the loader requires an exact match.
     #[test]
     fn bundled_addon_tocs_list_every_client_interface_version() {
         let addons = Path::new(env!("WOW_UI_SIM_SOURCE_ROOT")).join("Interface/AddOns");

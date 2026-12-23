@@ -372,7 +372,7 @@ The simulator exposes an `A_Admin` Lua namespace for controlling state in tests 
 
 ## Bundled addons
 
-The addons in `Interface/AddOns/` load on every client.
+These addons of the simulator, in `Interface/AddOns/`, load on every client. Other addons keep the out-of-date check.
 
 | Addon | What it gives you |
 |---|---|
@@ -386,7 +386,7 @@ Some Classic panels call an API that the simulator does not provide yet. The com
 - Mists: `/aa combat on`, Talk to Quest NPC, Talk to Multi-Quest NPC.
 - Era and Anniversary: `/aa combat on`, Open Mailbox, Open Bank, Talk to Quest NPC, Open Blacksmithing.
 
-The client accepts a TOC only if its `## Interface` list contains the exact client number. When a client gets a new number, add it to the three bundled TOCs; the `bundled_addon_tocs_list_every_client_interface_version` test fails until you do.
+The simulator loads a TOC only if its `## Interface` list contains the exact client number. When a client gets a new number, add it to the three bundled TOCs; the `bundled_addon_tocs_list_every_client_interface_version` test fails until you do.
 
 ## License
 
