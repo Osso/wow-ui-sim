@@ -20,7 +20,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 
 - Who rows are two fixed characters.
 - Battle.net character blocks, voice mutes.
-- UNKNOWN: whether `SetGuildRosterShowOffline(false)` changes `GetNumGuildMembers` or the roster indices. The simulator stores the flag and lists all members.
+- UNKNOWN (also after clean-room 98): whether `SetGuildRosterShowOffline(false)` changes the counts of `GetNumGuildMembers` or the roster rows. VERIFIED on Retail and Forever: it returns two counts, the first count bounds the `GetGuildRosterInfo` index, and neither getter reads the flag directly. The classic clients keep a third count; their native return count is UNKNOWN. The simulator stores the flag and lists all members.
 - Member level, class and zone; last-online time (the panel shows "< an hour").
 - Guild disband, leader change, invite answers.
 - Default zone channels and their headers: the list holds only joined channels.

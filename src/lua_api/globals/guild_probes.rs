@@ -259,7 +259,9 @@ fn can_view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetNumGuildMembers()` — retail returns (total, online, onlineAndMobile).
+/// `GetNumGuildMembers()` returns (total, online). VERIFIED on Retail and
+/// Forever (clean-room 98), INFERRED on PTR. The classic clients keep a third
+/// online-and-mobile count; their native return count is UNKNOWN.
 fn get_num_guild_members(state: &mut LuaState) -> LuaResult<u32> {
     let (total, online) = {
         let sim = borrow_state(state)?;
@@ -274,6 +276,13 @@ fn get_num_guild_members(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(total));
     state.push(Val::Num(online));
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        return Ok(2);
+    }
     state.push(Val::Num(0.0));
     Ok(3)
 }

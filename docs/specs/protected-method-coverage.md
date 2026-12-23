@@ -6,7 +6,7 @@ The pinned Retail `Blizzard_APIDocumentationGenerated` declarations identify pro
 
 - [ ] Documented methods on a frame blocked by the shared protection model must not mutate state when called by tainted code during combat. They emit `ADDON_ACTION_BLOCKED` with the taint owner and `FrameName:Method()` and reach Blizzard's `GameEvent.HandleActionBlocked` handler.
 - [ ] Secure calls in combat and insecure calls outside combat proceed. `tests/protected_method_coverage.rs` covers changed method families with observable controls; registration cases inspect simulated registration state.
-- [x] `ClearAttribute` removes an existing named attribute, returns true, ignores extra arguments, and does not run `OnAttributeChanged`; absent attributes return false. **INFERRED** from Forever `SecureHelper.lua:49,80`, which clears the attribute that its handler serves and then reads the value. Native confirmation is pending.
+- [x] `ClearAttribute` removes an existing named attribute, returns true, ignores extra arguments, and does not run `OnAttributeChanged`; absent or nil attributes return false. **VERIFIED** for Retail and Forever (clean-room 98; the complete handler is INFERRED from the verified erase path), **INFERRED** for PTR, **UNKNOWN** for the classic clients. `SetAttribute(name, nil)` does run the script. Consumer: Forever `SecureHelper.lua:49,80`.
 - [x] `ClearPointsOffset` sets both offsets to zero on each existing anchor and retains the point, target, and relative point. This is **best-guess, native UNKNOWN**; the Warcraft Wiki ScriptRegionResizing description says the method resets the region's x/y offset to zero.
 
 ## Coverage inventory
@@ -103,7 +103,7 @@ Generated from the pinned Retail documentation by scanning Lua files for `IsProt
 ## Known gaps (current cycle)
 
 - [ ] `ClearPointsOffset`: native per-anchor versus separately stored offset, interaction with `SetPointsOffset`/`AdjustPointsOffset`, and events remain unknown.
-- [ ] `ClearAttribute`: native callback and absent-value return are unknown.
+- [ ] `ClearAttribute`: native callback and absent-value return are unknown on the classic clients.
 - [ ] `C_TooltipComparison.CompareItem` is a documented protected namespace function, not a frame method; no obvious protected target is established.
 - [ ] Global protected functions and `ADDON_ACTION_FORBIDDEN` are outside this lane; their native list and semantics are unknown.
 - [ ] The inventory is a source audit, not runtime proof for every script-object subtype or client profile.
