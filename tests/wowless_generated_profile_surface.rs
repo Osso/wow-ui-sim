@@ -222,6 +222,7 @@ fn build_identity_functions_match_profile() {
     };
     env.exec(&format!(
         "assert(IsTestBuild() == {test_build});\
+         assert(IsPublicTestClient() == {test_build});\
          assert(IsDebugBuild() == false);\
          assert(IsLinuxClient() == {linux_client})"
     ))
