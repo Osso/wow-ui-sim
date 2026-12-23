@@ -36,15 +36,22 @@ fn load_mists_token_ui_env() -> WowLuaEnv {
     let (env, _) = blizzard_addon_closure::build_blizzard_addon_closure_env(
         &blizzard_addon_closure::blizzard_ui_dir(),
         &["Blizzard_TokenUI"],
-        &[BlizzardAddonOverride {
-            addon: "Blizzard_TokenUI",
-            extra_roots: &[
-                "Blizzard_UIPanels_Game",
-                "Blizzard_MoneyFrame",
-                "Blizzard_ChatFrame",
-                "Blizzard_ItemButton",
-            ],
-        }],
+        &[
+            BlizzardAddonOverride {
+                addon: "Blizzard_TokenUI",
+                extra_roots: &[
+                    "Blizzard_UIPanels_Game",
+                    "Blizzard_MoneyFrame",
+                    "Blizzard_ChatFrame",
+                    "Blizzard_ItemButton",
+                ],
+            },
+            // CharacterFrame.lua registers into UIPanelWindows on load.
+            BlizzardAddonOverride {
+                addon: "Blizzard_CharacterFrame",
+                extra_roots: &["Blizzard_UIParentPanelManager"],
+            },
+        ],
     );
     env.exec(
         r#"
