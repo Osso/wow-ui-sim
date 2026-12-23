@@ -558,3 +558,8 @@ if rawget(_G, "GetWintergraspWaitTime") == nil then
   function SortBGList() end
   function CloseBattlefield() end
 end
+
+-- Loot slots hold no coin.
+if rawget(_G, "LootSlotIsCoin") == nil then
+  function LootSlotIsCoin() end
+end

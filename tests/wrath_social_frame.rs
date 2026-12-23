@@ -228,3 +228,23 @@ fn joining_a_battleground_queues_the_selected_one() {
         )
         .unwrap();
 }
+
+#[test]
+fn loot_window_and_roll_give_the_wrath_return_order() {
+    env()
+        .exec(
+            r##"
+        A_Admin.AddLootItem(2589, 3)
+        assert(LootSlotIsItem(1) == 1 and not LootSlotIsItem(2) and not LootSlotIsCoin(1))
+        assert(select("#", GetLootSlotInfo(1)) == 5)
+        local _, _, quantity, quality = GetLootSlotInfo(1)
+        assert(quantity == 3 and ITEM_QUALITY_COLORS[quality])
+
+        A_Admin.StartLootRoll(9, 60000, "Frostmourne", "Interface\\Icons\\INV_Sword_04", 5, 284)
+        assert(select("#", GetLootRollItemInfo(9)) == 12)
+        local reason = select(11, GetLootRollItemInfo(9))
+        assert(_G["LOOT_ROLL_INELIGIBLE_REASON" .. reason])
+    "##,
+        )
+        .unwrap();
+}

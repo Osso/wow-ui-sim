@@ -1,5 +1,6 @@
 //! Quest log, unit menus, social, LFD, LFR and PvP.
 
+use super::loot;
 use super::quest_actions as actions;
 use super::quest_log as log;
 use super::quest_rewards as rewards;
@@ -62,6 +63,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("InviteUnit", menu::invite_unit),
     ("IsRaidOfficer", menu::is_raid_officer),
     ("IsUnitOnQuest", log::is_unit_on_quest),
+    ("LootSlotIsItem", loot::loot_slot_is_item),
     ("PromoteToAssistant", menu::promote_to_assistant),
     ("QuestLogPushQuest", actions::quest_log_push_quest),
     ("RemoveFriend", social::remove_friend),
