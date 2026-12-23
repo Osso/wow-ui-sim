@@ -12,7 +12,8 @@ pub(super) fn apply_loader_chain_layers(
     timing: &mut crate::loader::LoadTiming,
 ) -> LuaResult<()> {
     for entry in &*crate::xml::get_template_chain(inherits) {
-        with_loader_source(loader_env, super::template_source(entry), || {
+        let source = loader_env.with_state(|state| super::template_source(state, entry))?;
+        with_loader_source(loader_env, source.as_deref(), || {
             create_layer_children_batched_with_name_parent(
                 loader_env,
                 &entry.frame,

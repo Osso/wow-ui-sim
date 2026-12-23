@@ -13,10 +13,16 @@ const SOURCE_TEMPLATE: &str = r#"<Ui><Frame name="ScriptSourceTemplate" virtual=
     </AnimationGroup></Animations>
 </Frame></Ui>"#;
 
-fn env_with_source_template() -> WowLuaEnv {
+fn env_with_source_template(allow_untainted_creation: bool) -> WowLuaEnv {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
-    register_first_template(SOURCE_TEMPLATE, "ScriptSourceTemplate", "Frame");
+    let ui = parse_xml(SOURCE_TEMPLATE).unwrap();
+    let XmlElement::Frame(frame) = &ui.elements[0] else {
+        panic!("Expected a frame");
+    };
+    let mut frame = frame.clone();
+    frame.allow_untainted_creation = allow_untainted_creation;
+    register_template("ScriptSourceTemplate", "Frame", frame);
     env.exec(
         r#"
         function CreateFromAddon()
@@ -32,7 +38,7 @@ fn env_with_source_template() -> WowLuaEnv {
 
 #[test]
 fn blizzard_template_children_keep_the_template_source_for_an_addon_constructor() {
-    let env = env_with_source_template();
+    let env = env_with_source_template(false);
     env.exec(
         r#"
         CreateFromAddon()
@@ -80,4 +86,35 @@ fn addon_xml_frame_scripts_run_under_the_addon() {
     );
     let secure: bool = env.eval("return issecure()").unwrap();
     assert!(secure, "the loader restores its own source");
+}
+
+/// Create in one combat state and show in the other. Returns the sources of the
+/// child's OnLoad and OnShow.
+fn child_sources(env: &WowLuaEnv, creation_in_combat: bool) -> (String, String) {
+    env.state().borrow_mut().player.in_combat = creation_in_combat;
+    env.exec("CreateFromAddon()").unwrap();
+    env.state().borrow_mut().player.in_combat = !creation_in_combat;
+    env.exec("SourceProbe:Show()").unwrap();
+    env.eval("return SourceProbe.Child.loadSource, SourceProbe.Child.showSource")
+        .unwrap()
+}
+
+fn sources(load: &str, show: &str) -> (String, String) {
+    (load.to_owned(), show.to_owned())
+}
+
+#[test]
+fn combat_lockdown_at_creation_keeps_the_constructor_source() {
+    let env = env_with_source_template(false);
+    assert_eq!(child_sources(&env, false), sources("secure", "secure"));
+    assert_eq!(
+        child_sources(&env, true),
+        sources("ConstructorAddon", "ConstructorAddon")
+    );
+}
+
+#[test]
+fn allow_untainted_creation_keeps_a_template_secure_in_combat_lockdown() {
+    let env = env_with_source_template(true);
+    assert_eq!(child_sources(&env, true), sources("secure", "secure"));
 }

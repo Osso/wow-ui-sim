@@ -217,7 +217,7 @@ fn apply_template_nodes(
             frame_name,
             anchor_node == Some(index),
         )?;
-        with_source(state, template_source(entry), |state| {
+        with_template_source(state, entry, |state| {
             create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)
         })?;
     }
@@ -320,12 +320,12 @@ fn apply_chain_entries(
         )?;
     }
     for entry in chain {
-        with_source(state, template_source(entry), |state| {
+        with_template_source(state, entry, |state| {
             apply_template_entry_data(state, frame_id, entry)
         })?;
     }
     for entry in chain {
-        with_source(state, template_source(entry), |state| {
+        with_template_source(state, entry, |state| {
             apply_template_entry_scripts(state, state_rc, frame_id, entry)
         })?;
     }
@@ -533,10 +533,43 @@ fn apply_template_key_value(state: &mut LuaState, frame: Val, key: &str, value: 
 
 /// The source under which a template is applied: the one of its declaration.
 ///
-/// VERIFIED (request 80, Q1 and Q6b): the client switches the source once around
-/// the whole template load, so data, scripts and children share it.
-pub(crate) fn template_source(entry: &crate::xml::TemplateEntry) -> Option<&str> {
-    entry.declaration_taint.as_deref()
+/// VERIFIED (request 80, Q1 and Q6): the client switches the source once around
+/// the whole template load, so data, scripts and children share it. In combat
+/// lockdown it does not switch from a tainted caller to a secure template,
+/// unless `allowUntaintedCreation` is set.
+pub(crate) fn template_source(
+    state: &LuaState,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<Option<String>> {
+    declaration_source(
+        state,
+        entry.declaration_taint.as_deref(),
+        entry.frame.allow_untainted_creation,
+    )
+}
+
+pub(crate) fn declaration_source(
+    state: &LuaState,
+    declaration_taint: Option<&str>,
+    allow_untainted_creation: bool,
+) -> LuaResult<Option<String>> {
+    if let Some(taint) = declaration_taint {
+        return Ok(Some(taint.to_owned()));
+    }
+    if allow_untainted_creation || !borrow_state(state)?.in_combat_lockdown() {
+        return Ok(None);
+    }
+    Ok(crate::lua_api::taint::current_stack_taint(state))
+}
+
+/// Run one step of a template's application under [`template_source`].
+fn with_template_source<T>(
+    state: &mut LuaState,
+    entry: &crate::xml::TemplateEntry,
+    apply: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
+    let source = template_source(state, entry)?;
+    with_source(state, source.as_deref(), apply)
 }
 
 pub(crate) fn apply_template_scripts(

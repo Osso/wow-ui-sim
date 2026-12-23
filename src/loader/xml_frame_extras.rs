@@ -20,8 +20,12 @@ pub(crate) fn apply_animation_groups(
 ) -> Result<(), LoadError> {
     exec_animation_groups(env, frame, frame_id);
     for template_entry in &*crate::xml::get_template_chain(inherits) {
-        let source = crate::lua_api::globals::create_frame::template_source(template_entry);
-        with_loader_source(env, source, || {
+        let source = env
+            .with_state(|state| {
+                crate::lua_api::globals::create_frame::template_source(state, template_entry)
+            })
+            .map_err(|error| LoadError::Lua(error.to_string()))?;
+        with_loader_source(env, source.as_deref(), || {
             exec_animation_groups(env, &template_entry.frame, frame_id);
         });
     }
