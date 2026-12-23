@@ -160,6 +160,19 @@ UNKNOWN).
     `OnLayoutDeleted` sets a slot that selects the deleted layout to 0 and shifts higher slots
     by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1 (VERIFIED item 56e).
   - PTR bytes are UNKNOWN; PTR uses the Retail read rule with three presets.
+- **PTR, Mists, Era and Anniversary follow the Retail rule.** INFERRED for every row below; item 66
+  asks for native evidence. The old values had no evidence on these profiles either: they came from
+  answer Q7, which item 55 corrected. Wrath publishes no Edit Mode members.
+
+  | Case on these profiles | Old value | Current value |
+  |---|---|---|
+  | `GetLayouts().activeLayout` without a character file | 0 | 1 (Modern) |
+  | Character file slot `1` | 1 (Modern) | 2 (Classic) |
+  | PTR character file slot `2` | 2 (Classic) | 3 (Gamepad) |
+  | `SaveLayouts` with another `activeLayout` | selects it | keeps the selection |
+  | `OnLayoutAdded(index, false, true)` event argument | `false` | `true` (PTR Lua then reconciles) |
+  | `ReloadUI()` | reads the files again | keeps the state in memory |
+
 - `SaveLayouts` does not apply the `activeLayout` field (VERIFIED item 56e).
 - `reconcileLayouts` is one sticky flag in the model (VERIFIED item 62a, Forever; this corrects
   the wording of item 56b about the first load). It starts true, an imported layout sets it, and
