@@ -344,15 +344,18 @@ fn exec_addon_lua_file(env: &WowLuaEnv, addon_name: &str, addon_table: rilua::Va
         .unwrap_or_else(|error| panic!("failed to load {}: {error}", path.display()));
 }
 
-/// Load only the current Click Binding public publisher, keeping its LoD frame unloaded.
-/// A client whose manifest does not list the addon has no publisher to load.
-pub fn load_click_binding_bootstrap(env: &WowLuaEnv, ui: &Path) {
-    if !wow_ui_sim::blizzard_ui_sync::manifest_entries()
-        .any(|entry| entry.starts_with("Blizzard_ClickBindingUI/"))
-    {
-        return;
+/// Load an addon's public publisher, keeping its LoD frame unloaded.
+/// A client whose manifest does not list the file has no publisher to load.
+pub fn load_listed_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon: &str, file: &str) {
+    let listed = format!("{addon}/{file}");
+    if wow_ui_sim::blizzard_ui_sync::manifest_entries().any(|entry| entry == listed) {
+        load_blizzard_addon_bootstrap(env, ui, addon, file);
     }
-    load_blizzard_addon_bootstrap(
+}
+
+/// Load only the current Click Binding public publisher.
+pub fn load_click_binding_bootstrap(env: &WowLuaEnv, ui: &Path) {
+    load_listed_addon_bootstrap(
         env,
         ui,
         "Blizzard_ClickBindingUI",
@@ -408,7 +411,10 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
 }
 
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
-    use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
+    use wow_ui_sim::loader::{
+        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
+        uses_verified_load_with_semantics,
+    };
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     load_profile_framexml(env);
@@ -419,6 +425,11 @@ pub fn load_game_startup_inventory(env: &WowLuaEnv) {
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         if addon.name == "Blizzard_EnvironmentCleanup" {
             env.restore_post_cleanup_globals();
+        }
+        // As production does (wow_sim/addon_loading.rs) where the loader does not.
+        // AchievementUI creates its category buttons on this event.
+        if addon.kind == StartupAddonLoadKind::Full && !uses_verified_load_with_semantics() {
+            fire_original_addon_loaded(env, &addon.name);
         }
     }
     env.sync_string_metatable_to_global_string();

@@ -2,7 +2,7 @@
 
 use crate::client_profile::{ACTIVE_RETAIL_API_EPOCH, RetailApiEpoch};
 use crate::lua_api::globals::enum_data::{
-    COMBAT_AUDIO_PULSE_ENUMS, EXPLICIT_ENUMS, FOREVER_SHARED_ENUMS, SEQUENTIAL_ENUMS,
+    COMBAT_AUDIO_PULSE_ENUMS, EXPLICIT_ENUMS, FOREVER_SHARED_ENUMS, SEQUENTIAL_ENUMS, classic_enums,
 };
 use rilua::LuaApiMut;
 use rilua::Val;
@@ -250,6 +250,7 @@ fn register_explicit_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
         .iter()
         .chain(FOREVER_SHARED_ENUMS.0)
         .chain(COMBAT_AUDIO_PULSE_ENUMS)
+        .chain(classic_enums())
     {
         let enum_values = ensure_table_field(state, enum_table, enum_name);
         for &(variant_name, value) in entries {

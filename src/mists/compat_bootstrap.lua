@@ -570,10 +570,6 @@ function DebugBarManager:GetTotalHeight() return 0 end
 
 -- ─── C_LootHistory namespace ─────────────────────────────────────────────────
 
-if Enum and Enum.ItemQuality and Enum.ItemQuality.Good == nil then
-  Enum.ItemQuality.Good = Enum.ItemQuality.Uncommon
-end
-
 if rawget(_G, "C_LootHistory") == nil then
   C_LootHistory = {
     GetItem = function() return nil end,

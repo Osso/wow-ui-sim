@@ -1,4 +1,12 @@
-#![cfg(feature = "gui")]
+// Only the Retail, PTR and Forever manifests list Blizzard_PlayerSpells.
+#![cfg(all(
+    feature = "gui",
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )
+))]
 //! Tests for spellbook first-load rendering.
 //!
 //! Bug: Spellbook shows blank on first open, spells appear only on second open.

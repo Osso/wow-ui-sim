@@ -13,6 +13,13 @@
 //! crafting-state slice the panel would query if the parentKey wiring
 //! worked.
 
+// Only the Retail, PTR and Forever manifests list Blizzard_ProfessionsTemplates.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+
 use crate::common;
 
 use wow_ui_sim::loader::load_addon;

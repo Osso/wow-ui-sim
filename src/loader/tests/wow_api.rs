@@ -41,12 +41,24 @@ fn test_enum_bag_index_retail_bank_slots() {
 // Enum.ItemQuality
 // ---------------------------------------------------------------------------
 
+/// Names of the qualities 1 and 2 in `ItemQualitiesDocumentation.lua` of the client.
+fn low_quality_names() -> [&'static str; 2] {
+    use crate::client_profile::ClientProfile::{Ptr, Retail, WowForever};
+    if matches!(crate::client_profile::ACTIVE, Retail | Ptr | WowForever) {
+        ["Common", "Uncommon"]
+    } else {
+        ["Standard", "Good"]
+    }
+}
+
 #[test]
 fn test_enum_item_quality_values_and_ordering() {
     let env = WowLuaEnv::new().unwrap();
     let poor: i32 = env.eval("return Enum.ItemQuality.Poor").unwrap();
-    let common: i32 = env.eval("return Enum.ItemQuality.Common").unwrap();
-    let uncommon: i32 = env.eval("return Enum.ItemQuality.Uncommon").unwrap();
+    let [common, uncommon] = low_quality_names().map(|name| {
+        env.eval::<i32>(&format!("return Enum.ItemQuality.{name}"))
+            .unwrap()
+    });
     let rare: i32 = env.eval("return Enum.ItemQuality.Rare").unwrap();
     let epic: i32 = env.eval("return Enum.ItemQuality.Epic").unwrap();
     let legendary: i32 = env.eval("return Enum.ItemQuality.Legendary").unwrap();
@@ -323,19 +335,20 @@ fn test_legacy_item_quality_constants_match_enum_item_quality() {
         )
         .unwrap();
 
+    let [common, uncommon] = low_quality_names();
     let enum_values: (i32, i32, i32, i32, i32, i32, i32, i32) = env
-        .eval(
+        .eval(&format!(
             r#"
-            return Enum.ItemQuality.Common,
-                Enum.ItemQuality.Uncommon,
+            return Enum.ItemQuality.{common},
+                Enum.ItemQuality.{uncommon},
                 Enum.ItemQuality.Rare,
                 Enum.ItemQuality.Epic,
                 Enum.ItemQuality.Legendary,
                 Enum.ItemQuality.Artifact,
                 Enum.ItemQuality.Heirloom,
                 Enum.ItemQuality.WoWToken
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert_eq!(legacy_aliases, enum_values);

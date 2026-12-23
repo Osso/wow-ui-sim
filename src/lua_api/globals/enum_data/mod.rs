@@ -4,6 +4,7 @@
 //! The registration logic is in enum_api.rs.
 
 mod addon_system;
+mod classic;
 mod combat_system;
 mod edit_mode;
 mod forever_shared;
@@ -12,6 +13,7 @@ pub use forever_shared::{COMBAT_AUDIO_PULSE_ENUMS, ENUMS as FOREVER_SHARED_ENUMS
 mod widget;
 
 pub use addon_system::*;
+pub use classic::classic_enums;
 pub use combat_system::*;
 pub use edit_mode::*;
 pub use game_system::*;
