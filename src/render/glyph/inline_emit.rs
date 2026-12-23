@@ -84,7 +84,7 @@ pub fn emit_inline_markup_quads(
         return;
     };
     let mut lines = layout_inline_runs(request, |text| {
-        font_system.measure_text_width(text, request.font_path, request.font_size)
+        font_system.measure_text_advance(text, request.font_path, request.font_size)
     });
     if request.max_lines > 0 {
         lines.truncate(request.max_lines as usize);

@@ -24,7 +24,7 @@ pub use text_emit::{
 pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
 
 /// Size of the glyph atlas texture in pixels.
-const GLYPH_ATLAS_SIZE: u32 = 2048;
+pub(crate) const GLYPH_ATLAS_SIZE: u32 = 2048;
 
 /// A rasterized glyph in the atlas.
 #[derive(Debug, Clone, Copy)]
@@ -527,6 +527,7 @@ fn scalar_positions_by_line(buffer: &Buffer) -> Vec<Vec<usize>> {
 
 /// Extract glyph positions from layout runs into cacheable data.
 fn extract_layout_runs(
+    font_system: &mut WowFontSystem,
     buffer: &Buffer,
     max_lines: u32,
     spacing: f32,
@@ -558,7 +559,7 @@ fn extract_layout_runs(
                 .collect();
             CachedLayoutRun {
                 line_y: run.line_y + line_index as f32 * spacing,
-                line_w: run.line_w,
+                line_w: font_system.natural_line_width(run),
                 glyphs,
             }
         })
@@ -743,7 +744,7 @@ pub fn measure_text_height(
         return entry.total_height;
     }
     let (buffer, total_height) = shape_text_to_runs(font_system, shape);
-    let runs = extract_layout_runs(&buffer, 0, spacing, glyph_atlas.raster_scale);
+    let runs = extract_layout_runs(font_system, &buffer, 0, spacing, glyph_atlas.raster_scale);
     glyph_atlas.insert_shape_cache_entry(key, runs, total_height);
     total_height
 }

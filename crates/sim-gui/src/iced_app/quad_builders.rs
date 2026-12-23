@@ -348,7 +348,7 @@ fn emit_widget_text_segment_quads(
             let width =
                 text_renderer
                     .font_sys
-                    .measure_text_width(chunk, f.font.as_deref(), font_size);
+                    .measure_text_advance(chunk, f.font.as_deref(), font_size);
             if starts_new_segment_line(&layout, chunk, x, width, right) {
                 x = layout.bounds.x;
                 y += line_height + f.text_line_spacing * f.effective_scale;

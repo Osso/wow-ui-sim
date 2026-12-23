@@ -38,6 +38,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
+use crate::render::font::WowFontSystem;
 use crate::widget::{Color, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -763,7 +764,8 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
             line_height,
             text_scale as f32,
             |piece| {
-                (measure_width_in_frame_font(state, id, piece, font.as_deref(), font_size)
+                let measure = WowFontSystem::measure_text_advance;
+                (measure_in_frame_font(state, id, piece, font.as_deref(), font_size, measure)
                     / text_scale) as f32
             },
         );
@@ -788,6 +790,18 @@ fn measure_width_in_frame_font(
     font: Option<&str>,
     font_size: f32,
 ) -> f64 {
+    let measure = WowFontSystem::measure_text_width;
+    measure_in_frame_font(state, id, text, font, font_size, measure)
+}
+
+fn measure_in_frame_font(
+    state: &LuaState,
+    id: u64,
+    text: &str,
+    font: Option<&str>,
+    font_size: f32,
+    measure: impl Fn(&mut WowFontSystem, &str, Option<&str>, f32) -> f32,
+) -> f64 {
     if text.is_empty() {
         return 0.0;
     }
@@ -795,10 +809,8 @@ fn measure_width_in_frame_font(
     if let Some(app) = state.app_data::<crate::lua_api::env::WowLuaAppData>()
         && let Some(font_system) = app.font_system.as_ref()
     {
-        return font_system
-            .borrow_mut()
-            .measure_text_width(text, font, font_size) as f64
-            * text_scale;
+        let width = measure(&mut font_system.borrow_mut(), text, font, font_size);
+        return width as f64 * text_scale;
     }
     approximate_text_width(text, font_size) as f64 * text_scale
 }
