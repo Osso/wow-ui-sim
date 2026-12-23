@@ -38,7 +38,7 @@ Keep the fixes at the compatibility surface that owns each behavior:
 
 - `shared_bootstrap.lua` defines `strtrim` and `string.trim` because this alias is runtime-wide string surface.
 - `frame_metatable.rs` filters MessageFrame-only method names from non-MessageFrame widget metatables while preserving ScrollingMessageFrame access.
-- `mists/post_load.lua` patches `AuraUtil.ForEachAura` after Blizzard creates `AuraUtil`, adapting callbacks back to the Mists legacy tuple.
+- Mists `AuraUtil.ForEachAura` needs no patch since 2026-12-23: the vendor function unpacks its aura tables to the legacy tuple. The removed patch also read `batchSize` as a limit.
 - `helpers_shared.rs` anchors generated Slider `Low`, `High`, and `Text` fontstrings at creation time.
 - Font objects use a shared registry-backed metatable, because addon metatable mutations target the object type, not only one global Font instance.
 - `inventory_probes.rs` exposes `GetInventoryItemDurability(slot)` from equipped item presence, returning full durability for modeled equipped items and nil for empty slots.
@@ -75,7 +75,6 @@ The remaining installer/raid-control placement issue was a startup-state mismatc
 
 - [shared_bootstrap.lua](../../../src/lua_api/env_init/shared_bootstrap.lua) — trim alias compatibility
 - [frame_metatable.rs](../../../src/lua_api/methods/frame_metatable.rs) — per-widget method filtering
-- [mists/post_load.lua](../../../src/mists/post_load.lua) — post-load Mists AuraUtil tuple adapter
 - [helpers_shared.rs](../../../src/lua_api/globals/create_frame/helpers_shared.rs) — default Slider label anchoring
 - [fonts.rs](../../../src/lua_api/globals/font_strings_collection/fonts.rs) — shared Font object metatable registration
 - [inventory_probes.rs](../../../src/lua_api/globals/inventory_probes.rs) — inventory item durability probe

@@ -85,3 +85,52 @@ fn combat_log_panel_shows_live_messages_and_filters_the_history() {
             .expect("original combat log panel");
     });
 }
+
+/// These panels had replacements in `src/mists/post_load.lua`.
+const ORIGINAL_PANELS_LUA: &str = r##"
+local errors = {}
+seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+local canvas = CreateFrame("Frame")
+canvas:SetSize(100, 100)
+local category = Settings.RegisterCanvasLayoutCategory(canvas, "Probe")
+Settings.RegisterAddOnCategory(category)
+assert(Settings.GetCategory(category:GetID()) == category, "category by ID")
+assert(not canvas:IsVisible(), "a registered canvas stays hidden until its category opens")
+
+local tuples, packed = {}, {}
+AuraUtil.ForEachAura("player", "HELPFUL", 1, function(...) tuples[#tuples + 1] = select(10, ...) end)
+AuraUtil.ForEachAura("player", "HELPFUL", nil, function(aura) packed[#packed + 1] = aura.spellId end, true)
+assert(#tuples > 1, "batchSize is a page size, not a limit")
+assert(table.concat(tuples, ",") == table.concat(packed, ","), "tuple and packed auras agree")
+
+local header = CreateFrame("Frame", "ProbeAuraHeader", UIParent, "SecureAuraHeaderTemplate")
+header:SetAttribute("unit", "player")
+header:SetAttribute("filter", "HELPFUL")
+header:SetAttribute("template", "SecureActionButtonTemplate")
+header:SetAttribute("point", "TOPLEFT")
+header:SetAttribute("xOffset", 30)
+header:SetAttribute("sortMethod", "NAME")
+header:SetPoint("CENTER")
+header:Show()
+assert(header:GetAttribute("child" .. #packed), "the aura header sorts and shows every aura")
+
+ToggleCharacter("PaperDollFrame")
+assert(CharacterFrame:IsShown() and not CharacterFrameTab2:IsShown(), "no pet tab without a pet")
+ToggleCharacter("PaperDollFrame")
+ToggleWorldMap()
+WorldMapFrame:Maximize()
+WorldMapFrame:Minimize()
+assert(WorldMapFrame:IsShown(), "map survives both sizes")
+ToggleWorldMap()
+assert(PVPReadyDialog:GetNumPoints() == 0, "an inactive ready dialog has no place on the screen")
+assert(#errors == 0, table.concat(errors, " | "))
+"##;
+
+#[test]
+fn original_panels_work_without_post_load_replacements() {
+    crate::common::with_timeout(180, || {
+        logged_in_env()
+            .exec(ORIGINAL_PANELS_LUA)
+            .expect("original Mists panels");
+    });
+}

@@ -1,60 +1,8 @@
 -- Mists post-load workarounds that need to wrap functions defined by
 -- FrameXML / Blizzard_* addons.
 
-if AuctionHouseFrame and rawget(_G, "__wow_sim_mists_auction_house_hidden_on_startup") ~= true then
-  AuctionHouseFrame:Hide()
-  rawset(_G, "__wow_sim_mists_auction_house_hidden_on_startup", true)
-end
-
-if ObjectiveTrackerFrame and WatchFrame then
-  WatchFrame:Hide()
-  if rawget(_G, "__wow_sim_mists_watch_frame_hidden_for_objective_tracker") ~= true then
-    local originalWatchFrameUpdate = WatchFrame_Update
-    function WatchFrame_Update(...)
-      local result
-      if type(originalWatchFrameUpdate) == "function" then
-        result = originalWatchFrameUpdate(...)
-      end
-      WatchFrame:Hide()
-      return result
-    end
-    rawset(_G, "__wow_sim_mists_watch_frame_hidden_for_objective_tracker", true)
-  end
-end
-
-if VideoOptionsFrame == nil and type(CreateFrame) == "function" then
-  VideoOptionsFrame = CreateFrame("Frame", "VideoOptionsFrame", UIParent)
-  VideoOptionsFrame:Hide()
-end
-
 if Syndicator ~= nil and SYNDICATOR_CONFIG == nil then
   SYNDICATOR_CONFIG = {}
-end
-
-if type(UpdateUIPanelPositions) ~= "function" then
-  function UpdateUIPanelPositions(frame)
-    if frame ~= nil and type(frame.OnFrameSizeChanged) == "function" then
-      pcall(function()
-        frame:OnFrameSizeChanged()
-      end)
-    end
-    return true
-  end
-end
-
-if type(MaximizeUIPanel) ~= "function" then
-  function MaximizeUIPanel(frame)
-    if frame ~= nil and type(frame.Show) == "function" then
-      frame:Show()
-    end
-    return true
-  end
-end
-
-if type(RestoreUIPanelArea) ~= "function" then
-  function RestoreUIPanelArea(_frame)
-    return true
-  end
 end
 
 if type(FogOfWarFrameMixin) ~= "table" then
@@ -123,154 +71,6 @@ if type(FogOfWarFrameMixin) ~= "table" then
   end
 end
 
-if WorldMapFrame ~= nil
-   and type(WorldMapFrame.WorldMapLevelDropDown) == "table"
-   and WorldMapFrame.WorldMapLevelDropDown.header == nil then
-  WorldMapFrame.WorldMapLevelDropDown.header =
-    CreateFrame("Frame", nil, WorldMapFrame.WorldMapLevelDropDown)
-  WorldMapFrame.WorldMapLevelDropDown.header:Hide()
-end
-
-if type(Settings) == "table" then
-  local categoriesByID = rawget(Settings, "__wow_sim_mists_categories_by_id")
-  if type(categoriesByID) ~= "table" then
-    categoriesByID = {}
-    rawset(Settings, "__wow_sim_mists_categories_by_id", categoriesByID)
-  end
-  local categoriesByName = rawget(Settings, "__wow_sim_mists_categories_by_name")
-  if type(categoriesByName) ~= "table" then
-    categoriesByName = {}
-    rawset(Settings, "__wow_sim_mists_categories_by_name", categoriesByName)
-  end
-  local originalRegisterCategory = Settings.RegisterCategory
-  local originalRegisterAddOnCategory = Settings.RegisterAddOnCategory
-  local originalRegisterCanvasLayoutCategory = Settings.RegisterCanvasLayoutCategory
-  local originalRegisterCanvasLayoutSubcategory = Settings.RegisterCanvasLayoutSubcategory
-  local originalRegisterVerticalLayoutCategory = Settings.RegisterVerticalLayoutCategory
-  local originalRegisterVerticalLayoutSubcategory = Settings.RegisterVerticalLayoutSubcategory
-  local originalGetCategory = Settings.GetCategory
-  local alreadyWrapped =
-    rawget(Settings, "__wow_sim_mists_wrapped_get_category") == originalGetCategory
-    and rawget(Settings, "__wow_sim_mists_wrapped_register_category") == originalRegisterCategory
-    and rawget(Settings, "__wow_sim_mists_wrapped_register_addon_category") == originalRegisterAddOnCategory
-    and rawget(Settings, "__wow_sim_mists_wrapped_register_canvas_layout_category") == originalRegisterCanvasLayoutCategory
-    and rawget(Settings, "__wow_sim_mists_wrapped_register_canvas_layout_subcategory") == originalRegisterCanvasLayoutSubcategory
-    and rawget(Settings, "__wow_sim_mists_wrapped_register_vertical_layout_category") == originalRegisterVerticalLayoutCategory
-    and rawget(Settings, "__wow_sim_mists_wrapped_register_vertical_layout_subcategory") == originalRegisterVerticalLayoutSubcategory
-
-  if not alreadyWrapped then
-    local function rememberCategory(category)
-      if type(category) ~= "table" then
-        return category
-      end
-      if type(category.GetID) == "function" then
-        local ok, id = pcall(category.GetID, category)
-        if ok and id ~= nil then
-          categoriesByID[id] = category
-        end
-      end
-      if type(category.GetName) == "function" then
-        local ok, name = pcall(category.GetName, category)
-        if ok and name ~= nil then
-          categoriesByName[name] = category
-        end
-      end
-      return category
-    end
-
-    local function hideFrame(frame)
-      if type(frame) ~= "table" then
-        return
-      end
-      if type(frame.SetShown) == "function" then
-        pcall(frame.SetShown, frame, false)
-      elseif type(frame.Hide) == "function" then
-        pcall(frame.Hide, frame)
-      end
-    end
-
-    local function hideCanvasLayoutFrame(layout)
-      if type(layout) ~= "table" or type(layout.GetFrame) ~= "function" then
-        return
-      end
-      local ok, frame = pcall(layout.GetFrame, layout)
-      if ok then
-        hideFrame(frame)
-      end
-    end
-
-    if type(originalRegisterCategory) == "function" then
-      function Settings.RegisterCategory(category, ...)
-        rememberCategory(category)
-        return originalRegisterCategory(category, ...)
-      end
-    end
-
-    if type(originalRegisterAddOnCategory) == "function" then
-      function Settings.RegisterAddOnCategory(category, ...)
-        rememberCategory(category)
-        return originalRegisterAddOnCategory(category, ...)
-      end
-    end
-
-    if type(originalRegisterCanvasLayoutCategory) == "function" then
-      function Settings.RegisterCanvasLayoutCategory(...)
-        local category, layout = originalRegisterCanvasLayoutCategory(...)
-        rememberCategory(category)
-        hideCanvasLayoutFrame(layout)
-        return category, layout
-      end
-    end
-
-    if type(originalRegisterCanvasLayoutSubcategory) == "function" then
-      function Settings.RegisterCanvasLayoutSubcategory(parentCategory, ...)
-        local category, layout = originalRegisterCanvasLayoutSubcategory(parentCategory, ...)
-        rememberCategory(parentCategory)
-        rememberCategory(category)
-        hideCanvasLayoutFrame(layout)
-        return category, layout
-      end
-    end
-
-    if type(originalRegisterVerticalLayoutCategory) == "function" then
-      function Settings.RegisterVerticalLayoutCategory(...)
-        local category, layout = originalRegisterVerticalLayoutCategory(...)
-        rememberCategory(category)
-        return category, layout
-      end
-    end
-
-    if type(originalRegisterVerticalLayoutSubcategory) == "function" then
-      function Settings.RegisterVerticalLayoutSubcategory(parentCategory, ...)
-        local category, layout = originalRegisterVerticalLayoutSubcategory(parentCategory, ...)
-        rememberCategory(parentCategory)
-        rememberCategory(category)
-        return category, layout
-      end
-    end
-
-    if type(originalGetCategory) == "function" then
-      function Settings.GetCategory(categoryID)
-        local category = originalGetCategory(categoryID)
-        if category ~= nil then
-          return rememberCategory(category)
-        end
-        return categoriesByID[categoryID] or categoriesByName[categoryID]
-      end
-    end
-
-    rawset(Settings, "__wow_sim_mists_wrapped_get_category", Settings.GetCategory)
-    rawset(Settings, "__wow_sim_mists_wrapped_register_category", Settings.RegisterCategory)
-    rawset(Settings, "__wow_sim_mists_wrapped_register_addon_category", Settings.RegisterAddOnCategory)
-    rawset(Settings, "__wow_sim_mists_wrapped_register_canvas_layout_category", Settings.RegisterCanvasLayoutCategory)
-    rawset(Settings, "__wow_sim_mists_wrapped_register_canvas_layout_subcategory", Settings.RegisterCanvasLayoutSubcategory)
-    rawset(Settings, "__wow_sim_mists_wrapped_register_vertical_layout_category", Settings.RegisterVerticalLayoutCategory)
-    rawset(Settings, "__wow_sim_mists_wrapped_register_vertical_layout_subcategory", Settings.RegisterVerticalLayoutSubcategory)
-  end
-
-  rawset(_G, "__wow_sim_mists_settings_category_lookup_wrapped", true)
-end
-
 if rawget(_G, "__wow_sim_mists_blizzmove_startup_scan_disabled") ~= true then
   local blizzMove = rawget(_G, "BlizzMove")
   if type(blizzMove) ~= "table" and type(LibStub) == "function" then
@@ -297,15 +97,8 @@ if rawget(_G, "__wow_sim_mists_blizzmove_startup_scan_disabled") ~= true then
   end
 end
 
-if type(MicroButtonTooltipText) == "function"
-   and rawget(_G, "__wow_sim_mists_micro_button_tooltip_wrapped") ~= true then
-  local original = MicroButtonTooltipText
-  function MicroButtonTooltipText(text, action)
-    return original(text or "", action)
-  end
-  rawset(_G, "__wow_sim_mists_micro_button_tooltip_wrapped", true)
-end
-
+-- The community listfile has no GuildCommunities micro button art, so the vendor
+-- texture names resolve to nothing. Retire this when the listfile names them.
 if type(LoadMicroButtonTextures) == "function"
    and rawget(_G, "__wow_sim_mists_micro_button_textures_wrapped") ~= true then
   local original = LoadMicroButtonTextures
@@ -315,47 +108,11 @@ if type(LoadMicroButtonTextures) == "function"
   }
 
   function LoadMicroButtonTextures(button, name, ...)
-    if type(name) == "string" then
-      name = name:match("^[-%w]+") or name
-      name = aliases[name] or name
-    end
-    return original(button, name, ...)
+    return original(button, aliases[name] or name, ...)
   end
 
-  local buttonTextures = {
-    CharacterMicroButton = "Character",
-    SpellbookMicroButton = "Spellbook",
-    TalentMicroButton = "Talents",
-    AchievementMicroButton = "Achievement",
-    QuestLogMicroButton = "Quest",
-    SocialsMicroButton = "Socials",
-    GuildMicroButton = "GuildCommunities",
-    EJMicroButton = "EJ",
-    CollectionsMicroButton = "Mounts",
-    LFGMicroButton = "LFG",
-    MainMenuMicroButton = "MainMenu",
-    HelpMicroButton = "Help",
-    StoreMicroButton = "BStore",
-  }
-
-  for buttonName, textureName in pairs(buttonTextures) do
-    local button = rawget(_G, buttonName)
-    if button then
-      LoadMicroButtonTextures(button, textureName)
-    end
-  end
-
-  if CharacterMicroButton then
-    CharacterMicroButton:SetNormalTexture("Interface\\Buttons\\UI-MicroButtonCharacter-Up")
-    CharacterMicroButton:SetPushedTexture("Interface\\Buttons\\UI-MicroButtonCharacter-Down")
-    CharacterMicroButton:SetDisabledTexture("Interface\\Buttons\\UI-MicroButtonCharacter-Up")
-    CharacterMicroButton:SetHighlightTexture("Interface\\Buttons\\UI-MicroButton-Hilight")
-  end
-  if PVPMicroButton then
-    PVPMicroButton:SetNormalTexture("Interface\\Buttons\\UI-MicroButtonCharacter-Up")
-    PVPMicroButton:SetPushedTexture("Interface\\Buttons\\UI-MicroButtonCharacter-Down")
-    PVPMicroButton:SetDisabledTexture("Interface\\Buttons\\UI-MicroButtonCharacter-Up")
-    PVPMicroButton:SetHighlightTexture("Interface\\Buttons\\UI-MicroButton-Hilight")
+  if GuildMicroButton then
+    LoadMicroButtonTextures(GuildMicroButton, "GuildCommunities")
   end
 
   rawset(_G, "__wow_sim_mists_micro_button_textures_wrapped", true)
@@ -410,71 +167,6 @@ if type(ToggleStoreUI) == "function"
 
   rawset(_G, "__wow_sim_mists_store_toggle_wrapped", true)
 end
-
-if RaidFrame and RaidFrame.RoleCount == nil then
-  RaidFrame.RoleCount = CreateFrame("Frame", nil, RaidFrame)
-  RaidFrame.RoleCount:Hide()
-end
-
-if rawget(_G, "__wow_sim_mists_spellbook_button_sizes_applied") ~= true then
-  for i = 1, 12 do
-    local button = rawget(_G, "SpellButton" .. i)
-    if button and button.GetWidth and button.SetSize
-       and (button:GetWidth() == 0 or button:GetHeight() == 0) then
-      button:SetSize(37, 37)
-    end
-  end
-
-  rawset(_G, "__wow_sim_mists_spellbook_button_sizes_applied", true)
-end
-
-local function HideInactivePvpReadyDialog()
-  local dialog = rawget(_G, "PVPReadyDialog")
-  if not dialog or not dialog.Hide then
-    return
-  end
-
-  if dialog.activeIndex == nil then
-    dialog:Hide()
-  end
-end
-
-HideInactivePvpReadyDialog()
-
-local function RefreshCharacterPetTabAvailability()
-  if rawget(_G, "__wow_sim_mists_refreshing_character_pet_tab") == true then
-    return
-  end
-  if type(PetPaperDollFrame_UpdateIsAvailable) ~= "function" then
-    return
-  end
-  if type(PetPaperDollFrame) ~= "table" or type(CharacterFrameTab2) ~= "table" then
-    return
-  end
-
-  rawset(_G, "__wow_sim_mists_refreshing_character_pet_tab", true)
-  PetPaperDollFrame_UpdateIsAvailable()
-  rawset(_G, "__wow_sim_mists_refreshing_character_pet_tab", false)
-end
-
-local function PatchCharacterPetTabOpenRefresh()
-  if type(ToggleCharacter) ~= "function"
-     or rawget(_G, "__wow_sim_mists_character_pet_tab_refresh_wrapped") == true then
-    return
-  end
-
-  local original = ToggleCharacter
-  function ToggleCharacter(...)
-    local result = { original(...) }
-    RefreshCharacterPetTabAvailability()
-    return unpack(result)
-  end
-
-  rawset(_G, "__wow_sim_mists_character_pet_tab_refresh_wrapped", true)
-end
-
-PatchCharacterPetTabOpenRefresh()
-RefreshCharacterPetTabAvailability()
 
 local function HideDuplicateCharacterFrameTitle()
   if type(CharacterFrame) ~= "table" then
@@ -633,69 +325,3 @@ local function PatchMistsCollectionsJournal()
 end
 
 PatchMistsCollectionsJournal()
-
-local function PatchMistsAuraUtilForEachAura()
-  if type(AuraUtil) ~= "table"
-     or type(UnitAura) ~= "function"
-     or rawget(_G, "__wow_sim_mists_aura_util_tuple_patched") == true then
-    return
-  end
-
-  local function PackAuraData(name, icon, applications, dispelName, duration, expirationTime,
-      sourceUnit, isStealable, nameplateShowPersonal, spellID, canApplyAura, isBossDebuff,
-      castByPlayer, nameplateShowAll, timeMod, shouldConsolidate)
-    return {
-      name = name,
-      icon = icon,
-      applications = applications,
-      dispelName = dispelName,
-      duration = duration,
-      expirationTime = expirationTime,
-      sourceUnit = sourceUnit,
-      isStealable = isStealable,
-      nameplateShowPersonal = nameplateShowPersonal,
-      spellId = spellID,
-      canApplyAura = canApplyAura,
-      isBossAura = isBossDebuff,
-      isFromPlayerOrPlayerPet = castByPlayer,
-      nameplateShowAll = nameplateShowAll,
-      timeMod = timeMod,
-      shouldConsolidate = shouldConsolidate,
-      points = {},
-    }
-  end
-
-  function AuraUtil.ForEachAura(unitToken, filter, maxCount, callback, usePackedAura)
-    if type(callback) ~= "function" then
-      return
-    end
-    local index = 1
-    while maxCount == nil or index <= maxCount do
-      local name, icon, applications, dispelName, duration, expirationTime, sourceUnit,
-          isStealable, nameplateShowPersonal, spellID, canApplyAura, isBossDebuff,
-          castByPlayer, nameplateShowAll, timeMod, shouldConsolidate =
-          UnitAura(unitToken, index, filter)
-      if not name then
-        return
-      end
-      if usePackedAura then
-        if callback(PackAuraData(name, icon, applications, dispelName, duration, expirationTime,
-            sourceUnit, isStealable, nameplateShowPersonal, spellID, canApplyAura, isBossDebuff,
-            castByPlayer, nameplateShowAll, timeMod, shouldConsolidate)) then
-          return
-        end
-      else
-        if callback(name, icon, applications, dispelName, duration, expirationTime, sourceUnit,
-            isStealable, nameplateShowPersonal, spellID, canApplyAura, isBossDebuff,
-            castByPlayer, nameplateShowAll, timeMod, shouldConsolidate) then
-          return
-        end
-      end
-      index = index + 1
-    end
-  end
-
-  rawset(_G, "__wow_sim_mists_aura_util_tuple_patched", true)
-end
-
-PatchMistsAuraUtilForEachAura()
