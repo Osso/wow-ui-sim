@@ -2,7 +2,6 @@
 
 use crate::common::event_log;
 use wow_ui_sim::client_profile::{self, ClientProfile};
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -35,32 +34,21 @@ fn own_addon_line(env: &WowLuaEnv, text: &str, channel: &str) -> String {
 // ── CancelAuction ─────────────────────────────────────────────────────────────
 
 #[test]
-fn cancel_auction_fires_event_with_index_arg() {
+fn cancel_auction_delivers_the_event_with_the_index_arg() {
     let env = env();
+    event_log::install(&env);
     env.exec("CancelAuction(42)").unwrap();
-    let st = env.state().borrow();
-    let event = st
-        .events
-        .pending()
-        .iter()
-        .find(|e| e.name == "AUCTION_CANCELED")
-        .expect("AUCTION_CANCELED must fire");
-    assert_eq!(event.args.len(), 1);
-    assert!(matches!(event.args[0], EventArg::Number(n) if (n - 42.0).abs() < 1e-6));
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["AUCTION_CANCELED|42"]);
 }
 
 #[test]
-fn cancel_auction_without_index_still_fires() {
+fn cancel_auction_without_index_still_delivers() {
     let env = env();
+    event_log::install(&env);
     env.exec("CancelAuction()").unwrap();
-    let st = env.state().borrow();
-    let event = st
-        .events
-        .pending()
-        .iter()
-        .find(|e| e.name == "AUCTION_CANCELED")
-        .expect("must fire even without args");
-    assert!(event.args.is_empty());
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["AUCTION_CANCELED"]);
 }
 
 // ── SendAddonMessage ──────────────────────────────────────────────────────────
