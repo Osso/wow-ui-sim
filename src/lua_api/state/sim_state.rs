@@ -2076,6 +2076,7 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        self.learn_wrath_class_spells();
         #[cfg(feature = "client-retail")]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
@@ -2096,6 +2097,12 @@ impl SimState {
             }
         }
         changed
+    }
+
+    /// Wrath: the spellbook follows the class, race and level of the player.
+    pub fn learn_wrath_class_spells(&mut self) {
+        #[cfg(feature = "client-wrath")]
+        crate::lua_api::globals::real::wrath_spellbook::catalog::learn_class_spells(self);
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.

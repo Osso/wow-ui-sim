@@ -5,6 +5,7 @@
 
 mod character;
 mod social_quest;
+mod spellbook;
 mod world_trade;
 
 use crate::lua_api::methods::table_get;
@@ -19,6 +20,7 @@ type Aliases = &'static [(&'static str, &'static str, &'static str)];
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_group(lua, character::FUNCTIONS, character::ALIASES)?;
+    register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;
     register_group(lua, world_trade::FUNCTIONS, world_trade::ALIASES)?;
     register_group(lua, social_quest::FUNCTIONS, social_quest::ALIASES)?;
     Ok(())

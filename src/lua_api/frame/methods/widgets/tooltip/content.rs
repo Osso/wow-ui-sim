@@ -3,6 +3,7 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
     create_table, frame_id_from_stack, frame_ref, table_get, table_set, table_set_num,
@@ -243,10 +244,32 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
         state, 2, "SetSpell",
     )?;
     if let Some(record) = record {
-        set_tooltip_single_line(state, tooltip_id, record.name, Some(record.spell_id))?;
+        let spell_id = record.spell_id;
+        let lines = wrath_spell_lines(record);
+        apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell_id), true)?;
     }
     state.push(Val::Nil);
     Ok(1)
+}
+
+/// Name with the rank on the right, then the description.
+fn wrath_spell_lines(record: SpellSlot) -> Vec<TooltipLine> {
+    let description = spell_description(record.spell_id);
+    let title = TooltipLine {
+        right_text: Some(record.rank).filter(|rank| !rank.is_empty()),
+        right_color: (0.5, 0.5, 0.5),
+        ..plain_tooltip_line(record.name)
+    };
+    let body = TooltipLine {
+        left_color: (1.0, 0.82, 0.0),
+        wrap: true,
+        ..plain_tooltip_line(description)
+    };
+    let mut lines = vec![title];
+    if !body.left_text.is_empty() {
+        lines.push(body);
+    }
+    lines
 }
 
 pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -426,8 +449,13 @@ fn set_tooltip_single_line(
     label: String,
     spell_id: Option<u32>,
 ) -> LuaResult<()> {
-    let line = TooltipLine {
-        left_text: label,
+    let line = plain_tooltip_line(label);
+    apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
+}
+
+fn plain_tooltip_line(text: String) -> TooltipLine {
+    TooltipLine {
+        left_text: text,
         left_color: (1.0, 1.0, 1.0),
         left_segments: Vec::new(),
         right_text: None,
@@ -436,8 +464,7 @@ fn set_tooltip_single_line(
         wrap: false,
         texture: None,
         inset: 0.0,
-    };
-    apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
+    }
 }
 
 fn spell_tooltip_data(state: &mut LuaState, spell_id: u32) -> Val {

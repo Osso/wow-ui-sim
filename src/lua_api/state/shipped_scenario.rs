@@ -38,6 +38,7 @@ impl SimState {
         }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
+        self.learn_wrath_class_spells();
         self.seed_scenario_mail();
     }
 

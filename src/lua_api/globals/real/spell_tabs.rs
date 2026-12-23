@@ -5,17 +5,21 @@
 //! instead of treating them as generic nil/zero shims.
 
 #[cfg(feature = "client-wrath")]
-use super::wrath_spellbook::get_spell_tab_info;
+use super::wrath_spellbook::{get_num_spell_tabs, get_spell_tab_info};
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::game_data::CLASS_LABELS;
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::globals::spellbook_data;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, create_string};
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::stack_val;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::LuaApiMut;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::{LuaResult, Val};
 
 /// `GetNumSpellTabs()` — legacy spellbook tabs map to skill lines.
+#[cfg(not(feature = "client-wrath"))]
 fn get_num_spell_tabs(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
     let tab_count = if cfg!(feature = "client-mists") {
         spellbook_data::num_skill_lines() as f64
