@@ -582,8 +582,8 @@ fn publish_global_replacement_if_placeholder(
     Ok(())
 }
 
-/// Native named-frame publication keeps an existing non-nil global (VERIFIED Retail 12.1.5,
-/// R88t.t2). Keep the widget-name index on the frame that owns the public name.
+/// Native named-frame publication keeps an existing non-nil global (VERIFIED Retail and
+/// Forever, clean-room item 60). Keep the widget-name index on the frame that owns the name.
 fn should_preserve_existing_frame_name(
     state: &mut LuaState,
     name: &Option<String>,
