@@ -164,12 +164,15 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
         state.push(tooltip);
         return Ok(1);
     }
+    #[cfg(feature = "client-mists")]
+    let tooltip = super::mists_currency::build(state, currency_id, amount)?;
+    #[cfg(not(feature = "client-mists"))]
     let tooltip = currency_data::get_currency_by_id(currency_id)
-        .map(|currency| tooltip_for_currency(state, currency, amount))
-        .unwrap_or_else(|| {
-            use super::super::TOOLTIP_TYPE_CURRENCY;
-            empty_tooltip(state, TOOLTIP_TYPE_CURRENCY)
-        });
+        .map(|currency| tooltip_for_currency(state, currency, amount));
+    let tooltip = tooltip.unwrap_or_else(|| {
+        use super::super::TOOLTIP_TYPE_CURRENCY;
+        empty_tooltip(state, TOOLTIP_TYPE_CURRENCY)
+    });
     state.push(tooltip);
     Ok(1)
 }
@@ -215,6 +218,10 @@ fn push_currency_entry_tooltip(
             let amount = live_currency_quantity(state, entry.currency_id)?;
             tooltip_for_currency(state, entry, amount)
         }
+        #[cfg(feature = "client-mists")]
+        Some(entry) => super::mists_currency::build(state, entry.currency_id, None)?
+            .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_CURRENCY)),
+        #[cfg(not(feature = "client-mists"))]
         Some(entry) => tooltip_for_currency(state, entry, None),
         None => empty_tooltip(state, TOOLTIP_TYPE_CURRENCY),
     };

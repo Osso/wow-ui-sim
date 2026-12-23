@@ -4,8 +4,7 @@ use crate::lua_api::methods::borrow_state_mut;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_set_num;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_capacity, table_set,
-    table_set_static, val_to_string,
+    borrow_state, create_string, create_table_with_capacity, table_set_static, val_to_string,
 };
 use crate::lua_api::state::CurrencyInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -16,6 +15,8 @@ use rilua::{LuaResult, Val};
 mod categories;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod history;
+#[cfg(not(feature = "client-mists"))]
+mod list_rows;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod transfer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -91,11 +92,11 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     #[cfg(feature = "client-wowforever")]
     ("IsCurrencyContainer", is_currency_container),
     ("GetCurrencyListSize", c_currency_get_list_size),
-    ("GetCurrencyListInfo", c_currency_get_list_info),
-    (
-        "GetBackpackCurrencyInfo",
-        c_currency_get_backpack_currency_info,
-    ),
+    // VERIFIED (clean room answer 110): Mists has only the legacy globals.
+    #[cfg(not(feature = "client-mists"))]
+    ("GetCurrencyListInfo", list_rows::get_list_info),
+    #[cfg(not(feature = "client-mists"))]
+    ("GetBackpackCurrencyInfo", list_rows::get_backpack_info),
     ("GetBasicCurrencyInfo", c_currency_get_basic_currency_info),
     ("GetCoinIcon", c_currency_get_coin_icon),
     ("GetCoinText", c_currency_get_coin_text),
@@ -122,14 +123,6 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
         c_currency_get_dragon_isles_supplies_currency_id,
     ),
 ];
-const CURRENCY_LIST_INFO_HASH_FIELDS: usize = if cfg!(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever"
-)) {
-    12
-} else {
-    9
-};
 const CURRENCY_INFO_HASH_FIELDS: usize = 24;
 const CURRENCY_DISPLAY_INFO_HASH_FIELDS: usize = 6;
 const GOLD_COIN_ICON_FILE_ID: i32 = 133784;
@@ -719,44 +712,6 @@ fn set_currency_unused(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn c_currency_get_list_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let Some(entry) = read_currency_list_entry(state, index)? else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let Some(display) = read_currency_list_display_info(state, &entry)? else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let info = create_table_with_capacity(state, CURRENCY_LIST_INFO_HASH_FIELDS);
-    table_set_static(
-        state,
-        info,
-        "currencyTypesID",
-        Val::Num(entry.currency_id as f64),
-    );
-    write_currency_row_display_fields(state, info, &display);
-    write_currency_list_status_fields(state, info, &entry);
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    write_modern_currency_list_fields(state, info, index, &entry, &display)?;
-    #[cfg(feature = "client-mists")]
-    write_mists_currency_list_watch(state, info, &entry)?;
-    write_currency_list_limits(state, info, &display);
-    state.push(info);
-    Ok(1)
-}
-
-fn write_currency_list_limits(state: &mut LuaState, info: Val, display: &CurrencyInfo) {
-    table_set_static(
-        state,
-        info,
-        "maxQuantity",
-        Val::Num(display.max_quantity as f64),
-    );
-    table_set_static(state, info, "quality", Val::Num(display.quality as f64));
-}
-
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn write_modern_currency_list_fields(
     state: &mut LuaState,
@@ -825,20 +780,6 @@ fn write_forever_currency_list_fields(
         "isAccountTransferable",
         Val::Bool(transferable),
     );
-}
-
-#[cfg(feature = "client-mists")]
-fn write_mists_currency_list_watch(
-    state: &mut LuaState,
-    info: Val,
-    entry: &currency_data::CurrencyEntry,
-) -> LuaResult<()> {
-    let watched = {
-        let sim = borrow_state(state)?;
-        mists_currency_is_watched(&sim, entry)
-    };
-    table_set_static(state, info, "isShowInBackpack", Val::Bool(watched));
-    Ok(())
 }
 
 fn read_currency_list_display_info(
@@ -924,38 +865,6 @@ pub(crate) fn build_currency_link(
     );
     borrow_state_mut(state)?.currency_link_buffer = link.clone();
     Ok(link)
-}
-
-fn write_currency_row_display_fields(state: &mut LuaState, table: Val, display: &CurrencyInfo) {
-    let name = create_string(state, &display.name);
-    table_set_static(state, table, "name", name);
-    table_set_static(state, table, "quantity", Val::Num(display.quantity as f64));
-    table_set_static(
-        state,
-        table,
-        "iconFileID",
-        Val::Num(display.icon_file_id as f64),
-    );
-}
-
-fn write_currency_list_status_fields(
-    state: &mut LuaState,
-    info: Val,
-    entry: &currency_data::CurrencyEntry,
-) {
-    table_set_static(state, info, "isHeader", Val::Bool(entry.is_header));
-    table_set_static(
-        state,
-        info,
-        "isHeaderExpanded",
-        Val::Bool(entry.is_header_expanded),
-    );
-    table_set_static(
-        state,
-        info,
-        "isShowInBackpack",
-        Val::Bool(entry.is_show_in_backpack),
-    );
 }
 
 fn c_currency_get_coin_texture_string(state: &mut LuaState) -> LuaResult<u32> {
@@ -1117,16 +1026,12 @@ fn get_mists_currency_list_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(count)
 }
 
-/// VERIFIED on Mists 5.5.4 (clean room request 104): the legacy getters divide the
-/// count of a scaled currency by 100, not the maximum. INFERRED: integer division.
+/// VERIFIED on Mists 5.5.4 (clean room answers 104 and 110): the legacy getters
+/// divide the count, not the maximum or the amount earned this week.
 #[cfg(feature = "client-mists")]
 fn mists_currency_count(display: &CurrencyInfo) -> Val {
-    let divisor = if currency_data::mists::scales_count(display.currency_id) {
-        100
-    } else {
-        1
-    };
-    Val::Num(f64::from(display.quantity / divisor))
+    let shown = currency_data::mists::shown_amount(display.currency_id, display.quantity);
+    Val::Num(f64::from(shown))
 }
 
 #[cfg(feature = "client-mists")]
@@ -1244,30 +1149,6 @@ pub(crate) fn read_backpack_currency_entry(
     index: i32,
 ) -> LuaResult<Option<&'static currency_data::CurrencyEntry>> {
     Ok(currency_data::backpack_currencies().nth(index.saturating_sub(1) as usize))
-}
-
-fn c_currency_get_backpack_currency_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let Some(entry) = read_backpack_currency_entry(state, index)? else {
-        return Ok(0);
-    };
-    let display = borrow_state(state)?
-        .currency_info
-        .get(&entry.currency_id)
-        .cloned();
-    let Some(display) = display else {
-        return Ok(0);
-    };
-    let info = create_table(state);
-    table_set(
-        state,
-        info,
-        "currencyTypesID",
-        Val::Num(entry.currency_id as f64),
-    );
-    write_currency_row_display_fields(state, info, &display);
-    state.push(info);
-    Ok(1)
 }
 
 fn push_currency_info_table(state: &mut LuaState, info: &CurrencyInfo) -> Val {
@@ -1388,9 +1269,25 @@ fn push_currency_info_by_id(state: &mut LuaState, currency_id: i32) -> LuaResult
     let Some(info) = info else {
         return Ok(0);
     };
+    #[cfg(feature = "client-mists")]
+    let info = mists_shown_currency_info(info);
     let table = push_currency_info_table(state, &info);
     state.push(table);
     Ok(1)
+}
+
+/// VERIFIED on Mists 5.5.4 (clean room answer 110): these four amounts are divided.
+/// INFERRED: the amount earned this week reaches Lua as stored.
+#[cfg(feature = "client-mists")]
+fn mists_shown_currency_info(info: CurrencyInfo) -> CurrencyInfo {
+    let shown = |amount| currency_data::mists::shown_amount(info.currency_id, amount);
+    CurrencyInfo {
+        quantity: shown(info.quantity),
+        max_quantity: shown(info.max_quantity),
+        max_weekly_quantity: shown(info.max_weekly_quantity),
+        total_earned: shown(info.total_earned),
+        ..info
+    }
 }
 
 // Retail and Forever 70707 CurrencyInfoDocumentation.lua:210–222.
@@ -1559,7 +1456,8 @@ mod tests {
     // `|cnIQ<n>:|Hcurrency:<id>:<amount>|h[<name>]|h|r`, named quality token,
     // payload amount always present, list getter passes a constant zero.
     // Wrath pins no generated documentation; the reader is unpublished there.
-    #[cfg(not(feature = "client-wrath"))]
+    // `mists_currency_list.rs` tests the Mists list.
+    #[cfg(not(any(feature = "client-wrath", feature = "client-mists")))]
     #[test]
     fn currency_list_link_uses_the_native_quality_token_format() {
         let env = WowLuaEnv::new().expect("env should initialize");
@@ -1587,7 +1485,8 @@ mod tests {
     // zero-initialised once and never cleared, so an id that does not resolve
     // publishes the buffer itself. A header row carries id zero.
     // Wrath pins no generated documentation; the reader is unpublished there.
-    #[cfg(not(feature = "client-wrath"))]
+    // `mists_currency_list.rs` tests the Mists list.
+    #[cfg(not(any(feature = "client-wrath", feature = "client-mists")))]
     #[test]
     fn currency_list_link_header_row_publishes_the_untouched_buffer() {
         let env = WowLuaEnv::new().expect("env should initialize");
@@ -1613,7 +1512,8 @@ mod tests {
     }
 
     // Wrath pins no generated documentation; the reader is unpublished there.
-    #[cfg(not(feature = "client-wrath"))]
+    // `mists_currency_list.rs` tests the Mists list.
+    #[cfg(not(any(feature = "client-wrath", feature = "client-mists")))]
     #[test]
     fn currency_list_link_header_row_repeats_the_previous_link() {
         let env = WowLuaEnv::new().expect("env should initialize");

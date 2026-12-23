@@ -1,7 +1,8 @@
 use super::{
-    FromStack, LuaResult, LuaState, Val, borrow_state, create_string, create_table, table_set_num,
+    FromStack, LuaResult, LuaState, Val, borrow_state, create_string, table_set_num,
     table_set_static,
 };
+use crate::lua_api::methods::create_table;
 
 #[cfg(feature = "client-wowforever")]
 mod forever;

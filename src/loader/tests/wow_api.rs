@@ -514,8 +514,17 @@ fn test_c_currency_info_api() {
         .unwrap();
     assert!(size >= 0);
 
+    let list_info: String = env
+        .eval("return type(C_CurrencyInfo.GetCurrencyListInfo)")
+        .unwrap();
+    let expected = if cfg!(feature = "client-mists") {
+        "nil"
+    } else {
+        "function"
+    };
+    assert_eq!(list_info, expected);
+
     for f in &[
-        "GetCurrencyListInfo",
         "GetCoinIcon",
         "GetCoinText",
         "GetCoinTextureString",

@@ -10,7 +10,9 @@ Expose existing currency-list backing fields through `C_CurrencyInfo.GetCurrency
 - [ ] VERIFIED on Mists 5.5.4 (clean room request 104): the legacy tuple is name, isHeader, isExpanded, isUnused, isWatched; a currency adds count, icon (nil if 0), maximum, has-weekly-maximum (boolean), earned this week, a boolean (INFERRED: tradeable) and the currency ID. A header without a currency returns five values, an index outside the list none, and a non-number is a usage error.
 - [ ] Mists lists the currencies of its own client tables (build 5.5.4.70268, `data/db2/mists-5.5.4.70268/currency-catalog-provenance.json`): name, description, maximum, quality, icon and flags are VERIFIED; the held amounts, the watched rows and the category order are an INFERRED scenario.
 - [ ] VERIFIED on Mists (request 104): `GetCurrencyListInfo` and `GetBackpackCurrencyInfo` divide the count by 100 for currencies with record flag 8 (`Currency_100_Scaler`), not the maximum. The supplied quantity is the stored one.
-- [ ] UNKNOWN: whether the `C_CurrencyInfo` getters divide too. They return the stored amount.
+- [ ] VERIFIED on Mists 5.5.4.70631 (clean room answer 110): `C_CurrencyInfo.GetCurrencyInfo` and `GetCurrencyInfoFromLink` divide quantity, maximum, weekly maximum and total earned for those currencies, truncated toward zero. INFERRED: the amount earned this week stays as stored. The legacy maximum and earned-this-week values stay as stored too.
+- [ ] VERIFIED on Mists (answer 110): the client has no native `C_CurrencyInfo.GetCurrencyListInfo` and no `GetBackpackCurrencyInfo`, and its Lua files define none. Only the legacy globals exist.
+- [ ] UNKNOWN: division on Era, Anniversary and Wrath. They return the stored amount.
 - [ ] Preserve all other fields, unsupported tuple slots, catalog data, defaults, and registrations.
 
 ### Supplied-state display projection
@@ -29,14 +31,14 @@ Expose existing currency-list backing fields through `C_CurrencyInfo.GetCurrency
 ## Implementation inventory
 
 - `src/lua_api/globals/currency_data.rs` — existing `CurrencyEntry` fields and static list; unchanged.
-- `src/c_api/item_spell/c_currency.rs` — namespaced list-info projection. Retail and Forever publish `currencyListDepth`, `isTypeUnused` and `discovered`. Forever also publishes five weekly/recharge fields and the account-wide and account-transferable flags, with an optional transfer percentage. A non-transferable Valorstones row has 20 fields on Forever, 13 on Retail, and 9 on legacy profiles (simulator projection, not proof of native field counts).
+- `src/c_api/item_spell/c_currency.rs` — namespaced list-info projection. Retail and Forever publish `currencyListDepth`, `isTypeUnused` and `discovered`. Forever also publishes five weekly/recharge fields and the account-wide and account-transferable flags, with an optional transfer percentage. A non-transferable Valorstones row has 20 fields on Forever, 13 on Retail, and 9 on legacy profiles (simulator projection, not proof of native field counts). Mists has none of these rows.
 - `src/mists/compat_bootstrap.lua` — existing Mists legacy tuple adapter.
-- `tests/mists_currency_list.rs` — existing Mists namespace and legacy-tuple controls.
-- `tests/currency_info_probes.rs` — shared supplied-state display and missing-row regressions.
+- `tests/mists_currency_list.rs` — Mists legacy-tuple controls.
+- `tests/currency_list_probes.rs` — supplied-state display and missing-row regressions of the clients with namespaced rows.
 
 ## Tests asserting this spec
 
-Two existing static-field tests in `tests/mists_currency_list.rs` (historical bounded GREEN, not supplied-state mutation proof):
+`tests/mists_currency_amounts.rs` covers the divided and stored Mists amounts. `tests/mists_currency_list.rs::legacy_list_info_publishes_the_watched_flag_and_the_maximum` replaced these two static-field tests (historical bounded GREEN):
 
 - `currency_list_info_preserves_watched_flags_in_namespace_and_legacy_tuple`
 - `currency_list_info_preserves_max_quantity_in_namespace_and_legacy_tuple`
@@ -45,7 +47,7 @@ Saved static Mists audit `20261010T051236Z`, compiled revision `a62f7a95ba22857e
 
 Historical RED `0148437a7868b0a25d0ce2fca504378d4558b5ee` (`20261010T043019Z`) and supplemental RED `5184a8cf8feea9a820a15264604a6af303bb5a9d` (`20261010T045459Z`) each recorded one PASS / four FAIL / exit 101. Their field failures establish nil/false versus true/true and nil/nil versus 90/90. Earlier TokenUI fixture failures occurred before the intended size lookup, not successful missing-size reproductions. Private receipt: `/home/osso/.local/state/wow-ui-sim/verification/mists-currency-green-current/20261010T051236Z/audit/report.md`.
 
-Four supplied-state regressions in `tests/currency_info_probes.rs`, introduced at `085f7d799` and decoder-corrected at `f4a6fb2e4`:
+Four supplied-state regressions in `tests/currency_list_probes.rs` (not Mists), introduced at `085f7d799` and decoder-corrected at `f4a6fb2e4`:
 
 - `get_currency_list_info_reflects_successive_existing_currency_updates`
 - `get_backpack_currency_info_reflects_successive_existing_currency_updates`

@@ -1,6 +1,6 @@
 # Mists backpack currency
 
-The Mists legacy backpack-currency globals share watched flags with `C_CurrencyInfo` currency-list state. VERIFIED native evidence from Mists 5.5.4.70631 covers the four-value getter, numeric enable flag and absence of a native three-slot cap. The Mists-only legacy publication lives in `src/c_api/item_spell/c_currency.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records native evidence and original TokenUI selection.
+The Mists legacy backpack-currency globals share watched flags with the currency list. VERIFIED native evidence from Mists 5.5.4.70631 covers the four-value getter, numeric enable flag and absence of a native three-slot cap. The Mists-only legacy publication lives in `src/c_api/item_spell/c_currency.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records native evidence and original TokenUI selection.
 
 ## What it must do
 

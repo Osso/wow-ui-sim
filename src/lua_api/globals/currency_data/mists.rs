@@ -86,9 +86,30 @@ pub(super) fn currency_types() -> HashMap<i32, CurrencyInfo> {
         .collect()
 }
 
-/// Whether the client shows a hundredth of the stored amount.
-pub(crate) fn scales_count(id: i32) -> bool {
+/// The first flags word of a currency, 0 for an unknown one.
+pub(crate) fn currency_flags(id: i32) -> u32 {
     TYPES
         .iter()
-        .any(|row| row.id == id && row.flags & FLAG_100_SCALER != 0)
+        .find(|row| row.id == id)
+        .map_or(0, |row| row.flags)
+}
+
+/// How many stored units one shown unit has.
+fn stored_per_shown(id: i32) -> i32 {
+    if currency_flags(id) & FLAG_100_SCALER != 0 {
+        100
+    } else {
+        1
+    }
+}
+
+/// The amount the client shows for a stored one. VERIFIED (clean room answer 110):
+/// integer division, truncated toward zero.
+pub(crate) fn shown_amount(id: i32, stored: i32) -> i32 {
+    stored / stored_per_shown(id)
+}
+
+/// The stored amount of a price in shown units.
+pub(crate) fn stored_amount(id: i32, shown: i64) -> i64 {
+    shown * i64::from(stored_per_shown(id))
 }

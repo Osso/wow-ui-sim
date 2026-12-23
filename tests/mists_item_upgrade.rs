@@ -5,11 +5,11 @@ use crate::common;
 use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors, setup_env};
 
 /// Gnoll Casting Gloves at item level 476 with two 4-level upgrades for 250
-/// Valor each, and 300 Valor on the character.
+/// Valor each, and 300 Valor on the character (30000 as stored).
 const SETUP: &str = r#"
     A_Admin.ClearBags()
     A_Admin.AddBagItem(0, 1, 892, 1)
-    A_Admin.SetCurrencyQuantity(396, 300)
+    A_Admin.SetCurrencyQuantity(396, 30000)
     local function rank(level, step, cost)
         return string.format('{"upgradeLevel":%d,"itemLevelIncrement":%d,"displayQuality":2,'
             .. '"levelStats":[{"displayString":"Spirit","statValue":%d}],'
@@ -56,6 +56,7 @@ fn a_placed_item_shows_its_ranks_and_price() {
         assert(ItemUpgradeFrame.ItemButton.ItemName:GetText():find("Gnoll Casting Gloves"))
         assert(ItemUpgradeFrame.UpgradeStatus:GetText() == "0/2")
         assert(ItemUpgradeFrame.ItemButton.Cost.Amount:GetText() == "250")
+        assert(ItemUpgradeFrameMoneyFrame.Currency.count:GetText() == "300")
         assert(ItemUpgradeFrame.LeftItemLevel.iLvlText:GetText() == "476")
         assert(ItemUpgradeFrame.RightItemLevel.iLvlText:GetText() == "480")
         assert(ItemUpgradeFrameUpgradeButton:IsEnabled())
@@ -83,7 +84,7 @@ fn an_upgrade_charges_valor_and_an_unaffordable_one_does_nothing() {
 #[test]
 fn two_ranks_add_the_sum_of_their_increments() {
     run(r#"
-        A_Admin.SetCurrencyQuantity(396, 500)
+        A_Admin.SetCurrencyQuantity(396, 50000)
         C_ItemUpgrade.UpgradeItem(2)
         assert(Valor() == 0, Valor())
         local location = ItemLocation:CreateFromBagAndSlot(0, 1)

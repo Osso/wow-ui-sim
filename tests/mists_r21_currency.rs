@@ -56,10 +56,9 @@ fn mists_r21_watch_membership_survives_currency_info_refresh() {
     let actual: (bool, i32, i32) = env
         .eval(
             r#"
-            local listed = C_CurrencyInfo.GetCurrencyListInfo(2)
-            local namespaceRow = C_CurrencyInfo.GetBackpackCurrencyInfo(1)
-            local _, _, _, legacyId = GetBackpackCurrencyInfo(1)
-            return listed.isShowInBackpack, namespaceRow.currencyTypesID, legacyId
+            local listed = {GetCurrencyListInfo(2)}
+            local _, _, _, watchedId = GetBackpackCurrencyInfo(1)
+            return listed[5], listed[12], watchedId
             "#,
         )
         .unwrap();
@@ -139,8 +138,8 @@ fn legacy_currency_rows_have_the_native_result_shape() {
     .unwrap();
 }
 
-/// Justice Points have record flag 8: the stored amount is in hundredths, the
-/// maximum is not. Clean room request 104.
+/// Justice Points have record flag 8. The legacy getters divide the count only;
+/// `C_CurrencyInfo` divides the maximum too. Clean room answers 104 and 110.
 #[test]
 fn legacy_getters_divide_the_count_of_a_scaled_currency_by_100() {
     let env = WowLuaEnv::new().unwrap();
@@ -155,6 +154,8 @@ fn legacy_getters_divide_the_count_of_a_scaled_currency_by_100() {
         local row = {GetCurrencyListInfo(8)}
         assert(row[1] == 'Justice Points' and row[12] == 395)
         assert(row[6] == 1250 and row[8] == 400000)
+        assert(C_CurrencyInfo.GetCurrencyListInfo == nil)
+        assert(C_CurrencyInfo.GetBackpackCurrencyInfo == nil)
         local name, count, icon, id = GetBackpackCurrencyInfo(3)
         assert(name == 'Justice Points' and count == 1250 and icon == 463446 and id == 395)
         "#,

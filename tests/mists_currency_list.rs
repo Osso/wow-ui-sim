@@ -145,100 +145,53 @@ fn legacy_currency_list_size_returns_one_numeric_backing_count() {
 }
 
 #[test]
-fn currency_list_info_preserves_watched_flags_in_namespace_and_legacy_tuple() {
+fn legacy_list_info_publishes_the_watched_flag_and_the_maximum() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    env.exec(
+        r#"
+        local watched = {GetCurrencyListInfo(2)}
+        assert(watched[1] == "Lesser Charm of Good Fortune" and watched[5] == true)
+        local other = {GetCurrencyListInfo(3)}
+        assert(other[1] == "Elder Charm of Good Fortune" and other[5] == false)
+        assert(other[8] == 3, "maximum")
+        "#,
+    )
+    .unwrap();
+}
 
-    let (
-        watched_name,
-        legacy_watched_name,
-        watched,
-        legacy_watched,
-        unwatched_name,
-        legacy_unwatched_name,
-        unwatched,
-        legacy_unwatched,
-    ): (
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-    ) = env
-        .eval(
-            r#"
-            local watched = C_CurrencyInfo.GetCurrencyListInfo(2)
-            local unwatched = C_CurrencyInfo.GetCurrencyListInfo(3)
-            local legacyWatchedName, _, _, _, legacyWatched = GetCurrencyListInfo(2)
-            local legacyUnwatchedName, _, _, _, legacyUnwatched = GetCurrencyListInfo(3)
-            assert(type(watched.isShowInBackpack) == "boolean")
-            assert(type(unwatched.isShowInBackpack) == "boolean")
-            assert(type(legacyWatched) == "boolean")
-            assert(type(legacyUnwatched) == "boolean")
-            return watched.name, legacyWatchedName,
-                tostring(watched.isShowInBackpack), tostring(legacyWatched),
-                unwatched.name, legacyUnwatchedName,
-                tostring(unwatched.isShowInBackpack), tostring(legacyUnwatched)
-            "#,
-        )
-        .inspect_err(|err| log_error_boundary("watched-eval", &err.to_string()))
-        .expect("currency list info should expose watched flags at both API boundaries");
-
-    eprintln!(
-        "[currency-diagnostic] case=watched namespace_names={:?}/{:?} legacy_names={:?}/{:?}",
-        bounded_field(&watched_name),
-        bounded_field(&unwatched_name),
-        bounded_field(&legacy_watched_name),
-        bounded_field(&legacy_unwatched_name),
-    );
-    assert_eq!(watched_name, "Lesser Charm of Good Fortune");
-    assert_eq!(legacy_watched_name, "Lesser Charm of Good Fortune");
-    assert_eq!(unwatched_name, "Elder Charm of Good Fortune");
-    assert_eq!(legacy_unwatched_name, "Elder Charm of Good Fortune");
-    assert_eq!(
-        (watched.as_str(), legacy_watched.as_str()),
-        ("true", "true"),
-        "The Lesser Charm must be watched in namespace isShowInBackpack and legacy position 5"
-    );
-    assert_eq!(
-        (unwatched.as_str(), legacy_unwatched.as_str()),
-        ("false", "false"),
-        "Elder Charm of Good Fortune must not be watched at either API boundary"
-    );
+/// The builder keeps the last link: a header row has no currency and repeats it.
+#[test]
+fn list_links_follow_the_rows_and_a_header_repeats_the_last_link() {
+    let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    env.exec(
+        r#"
+        local link = C_CurrencyInfo.GetCurrencyListLink
+        assert(link(1) == "", "the buffer starts empty")
+        local charm = "|cnIQ1:|Hcurrency:738:0|h[Lesser Charm of Good Fortune]|h|r"
+        assert(link(2) == charm, link(2))
+        assert(link(1) == charm, link(1))
+        local past = GetCurrencyListSize() + 1
+        assert(select('#', link(past)) == 1 and link(past) == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
-fn currency_list_info_preserves_max_quantity_in_namespace_and_legacy_tuple() {
+fn a_currency_without_data_leaves_the_list_and_the_backpack_row_empty() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
-
-    let (name, legacy_name, max_quantity, legacy_max_quantity): (String, String, String, String) =
-        env.eval(
-            r#"
-            local info = C_CurrencyInfo.GetCurrencyListInfo(3)
-            local legacyName, _, _, _, _, _, _, legacyMaxQuantity = GetCurrencyListInfo(3)
-            assert(type(info.maxQuantity) == "number")
-            assert(type(legacyMaxQuantity) == "number")
-            return info.name, legacyName,
-                tostring(info.maxQuantity), tostring(legacyMaxQuantity)
-            "#,
-        )
-        .inspect_err(|err| log_error_boundary("cap-eval", &err.to_string()))
-        .expect("currency list info should expose maximum quantity at both API boundaries");
-
-    eprintln!(
-        "[currency-diagnostic] case=cap namespace_name={:?} legacy_name={:?}",
-        bounded_field(&name),
-        bounded_field(&legacy_name),
-    );
-    assert_eq!(name, "Elder Charm of Good Fortune");
-    assert_eq!(legacy_name, "Elder Charm of Good Fortune");
-    assert_eq!(
-        (max_quantity.as_str(), legacy_max_quantity.as_str()),
-        ("3", "3"),
-        "the Elder Charm maximum must be 3 in namespace maxQuantity and legacy position 8"
-    );
+    env.state().borrow_mut().currency_info.remove(&738).unwrap();
+    env.exec(
+        r#"
+        assert(GetCurrencyListSize() == 16)
+        assert(select('#', GetCurrencyListInfo(2)) == 0)
+        assert(select('#', GetBackpackCurrencyInfo(1)) == 4)
+        assert(GetBackpackCurrencyInfo(1) == nil)
+        assert(select(4, GetBackpackCurrencyInfo(2)) == 776)
+        assert(select('#', C_CurrencyInfo.GetCurrencyInfo(738)) == 0)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -277,26 +230,24 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
 
         env.exec(&format!(
             r#"
-            local info = C_CurrencyInfo.GetCurrencyListInfo(2)
             local legacy = {{ GetCurrencyListInfo(2) }}
             assert(select('#', GetCurrencyListInfo(2)) == 12)
-            assert(legacy[1] == "{name}" and legacy[1] == info.name)
-            assert(legacy[5] == true and info.isShowInBackpack == true)
-            assert(legacy[6] == {quantity} and legacy[6] == info.quantity)
-            assert(legacy[7] == {icon_file_id} and legacy[7] == info.iconFileID)
-            assert(legacy[8] == {max_quantity} and legacy[8] == info.maxQuantity)
-            assert(legacy[12] == 738 and legacy[12] == info.currencyTypesID)
-            assert(legacy[2] == false and info.isHeader == false)
-            assert(legacy[3] == false and info.isHeaderExpanded == false)
+            assert(legacy[1] == "{name}")
+            assert(legacy[5] == true)
+            assert(legacy[6] == {quantity})
+            assert(legacy[7] == {icon_file_id})
+            assert(legacy[8] == {max_quantity})
+            assert(legacy[12] == 738)
+            assert(legacy[2] == false)
+            assert(legacy[3] == false)
             assert(legacy[4] == false and legacy[11] == false)
 
-            local backpack = C_CurrencyInfo.GetBackpackCurrencyInfo(1)
             local legacyBackpack = {{ GetBackpackCurrencyInfo(1) }}
             assert(select('#', GetBackpackCurrencyInfo(1)) == 4)
-            assert(legacyBackpack[1] == "{name}" and legacyBackpack[1] == backpack.name)
-            assert(legacyBackpack[2] == {quantity} and legacyBackpack[2] == backpack.quantity)
-            assert(legacyBackpack[3] == {icon_file_id} and legacyBackpack[3] == backpack.iconFileID)
-            assert(legacyBackpack[4] == 738 and legacyBackpack[4] == backpack.currencyTypesID)
+            assert(legacyBackpack[1] == "{name}")
+            assert(legacyBackpack[2] == {quantity})
+            assert(legacyBackpack[3] == {icon_file_id})
+            assert(legacyBackpack[4] == 738)
 
             local baseline = currencyPreservationBaseline
             assert(GetCurrencyListSize() == baseline.size)
@@ -306,21 +257,12 @@ fn legacy_currency_display_updates_preserve_static_rows_and_backpack_membership(
                 for slot = 1, 12 do
                     assert(unchanged[slot] == row[2][slot])
                 end
-                local unchangedInfo = C_CurrencyInfo.GetCurrencyListInfo(row[1])
-                assert(unchangedInfo.isHeader == unchanged[2])
-                assert(unchangedInfo.isHeaderExpanded == unchanged[3])
-                assert(unchangedInfo.isShowInBackpack == unchanged[5])
             end
             local neighbor = {{ GetBackpackCurrencyInfo(2) }}
             assert(select('#', GetBackpackCurrencyInfo(2)) == 4)
             for slot = 1, 4 do
                 assert(neighbor[slot] == baseline.neighbor[slot])
             end
-            local neighborInfo = C_CurrencyInfo.GetBackpackCurrencyInfo(2)
-            assert(neighborInfo.currencyTypesID == 776)
-            assert(neighborInfo.name == neighbor[1])
-            assert(neighborInfo.quantity == neighbor[2])
-            assert(neighborInfo.iconFileID == neighbor[3])
             "#,
         ))
         .expect("legacy display tuples should update without changing static currency rows");
@@ -404,7 +346,7 @@ fn token_row_chat_link_click_inserts_supplied_currency_link_into_chat() {
             editBox:SetText("")
             rows[3]:Click("LeftButton")
             return rowText, linkButtonText, editBox:GetText(),
-                C_CurrencyInfo.GetCurrencyListInfo(3).currencyTypesID
+                (select(12, GetCurrencyListInfo(3)))
             "#,
         )
         .inspect_err(|err| log_error_boundary("chat-link-eval", &err.to_string()))

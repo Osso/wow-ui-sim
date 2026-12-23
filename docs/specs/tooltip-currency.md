@@ -11,6 +11,19 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string selector, currency index and nullable quest ID. `Mainline/QuestInfo.lua:1293` passes the selector and index. VERIFIED in the simulator: PTR shares the Retail selected-quest lookup and amount rules for `GetQuestLogCurrency`. Native PTR parity is INFERRED. The tooltip reads the same entry records as the reward panel (single source; see [quest-currency-323](quest-currency-323.md)). `tests/ptr_quest_currency_hover.rs` and `tests/ptr_quest_reward_currencies.rs` exercise the template and map panel. NPC currency lookup requires the active dialog to match the selected quest and pass the reward-context check. A simulator miss returns no values; native miss arity is UNKNOWN.
 
+### Mists
+
+`src/lua_api/globals/missing_surface/tooltip_info/mists_currency.rs`, for `SetCurrencyByID`, `SetCurrencyToken` and `SetBackpackToken`; tests in `tests/mists_currency_amounts.rs`.
+
+- [ ] VERIFIED (clean room answer 110, Mists 5.5.4.70631): a currency with record flag 8 shows all amounts divided by 100, also the one earned this week. The lines use the divided amounts:
+  - weekly maximum above 0: earned this week / weekly maximum;
+  - maximum above 0 on total earned: quantity, then total earned / maximum, and no season line;
+  - other maximum above 0: quantity / maximum;
+  - season amount above 0: season line;
+  - no weekly maximum and no maximum: one total line, unless a currency that uses total earned has a season amount.
+- [ ] VERIFIED: no amount line without a player entry (`discovered`) or with flag bit 22. The caller's amount does not change the lines.
+- [ ] INFERRED from Retail: white amounts, red at the maximum. UNKNOWN: a spacer line, digit grouping and the lines of `SetBackpackToken`.
+
 ### Forever compatibility
 
 - [x] **VERIFIED R88h222:** By-ID hover uses the pinned Forever CurrencyTypes catalog rather than the displayed list. Positive results have type 5 and the selected ID; absent catalog IDs do not resolve. The optional amount has a separate presence flag. **INFERRED:** preserve absence for the Forever by-ID display; do not synthesize a zero amount-dependent line. The shared currency builder uses separate name and description fields, retaining an empty description. The native rendered lines and top-level quantity field are UNKNOWN.
