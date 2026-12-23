@@ -412,6 +412,14 @@ fn parse_default_cvars() -> (
     (defaults, original_names, no_default)
 }
 
+#[cfg(any(
+    classic_client_api,
+    not(any(
+        feature = "retail-12-0-0",
+        feature = "retail-12-0-7",
+        feature = "retail-12-1-0"
+    ))
+))]
 const CLASSIC_ABSENT_CVARS: &[&str] = &["showingamenavigation", "empowertapcontrols"];
 
 /// Classic GlobalStrings have no name for these settings, and the Settings code
