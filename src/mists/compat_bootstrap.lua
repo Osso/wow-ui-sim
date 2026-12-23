@@ -146,10 +146,6 @@ if rawget(_G, "GetActionBarToggles") == nil then
   end
 end
 
-if rawget(_G, "GetComboPoints") == nil then
-  function GetComboPoints() return 0 end
-end
-
 if rawget(_G, "GetCurrentArenaSeasonUsesTeams") == nil then
   function GetCurrentArenaSeasonUsesTeams() return false end
 end
@@ -620,10 +616,6 @@ end
 
 if rawget(_G, "GetNumBattlegroundTypes") == nil then
   function GetNumBattlegroundTypes() return 0 end
-end
-
-if rawget(_G, "GetTrackedAchievements") == nil then
-  function GetTrackedAchievements() end
 end
 
 if rawget(_G, "GetNumQuestWatches") == nil then

@@ -366,6 +366,8 @@ pub(crate) mod taxi_map;
 pub mod template_queries;
 pub mod timerunning;
 pub mod totems;
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+pub(crate) mod tracked_achievements;
 pub(crate) mod trainer_services;
 pub(crate) mod tutorial_requests;
 pub mod ui_widget_container;

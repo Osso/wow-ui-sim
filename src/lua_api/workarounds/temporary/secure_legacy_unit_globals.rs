@@ -687,7 +687,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitIsPartyLeader",
         WRATH_ONLY_PROFILE,
         WRATH_ONLY_PROFILE,
-        "src/lua_api/globals/real/wrath_startup_queries.rs:34",
+        "src/lua_api/globals/real/wrath_startup_queries.rs:25",
     ),
     unit_global(
         "UnitIsPlayer",
@@ -735,19 +735,19 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitIsTapped",
         WRATH_ONLY_PROFILE,
         WRATH_ONLY_PROFILE,
-        "src/lua_api/globals/real/wrath_startup_queries.rs:35",
+        "src/lua_api/globals/real/wrath_startup_queries.rs:26",
     ),
     unit_global(
         "UnitIsTappedByAllThreatList",
         WRATH_ONLY_PROFILE,
         WRATH_ONLY_PROFILE,
-        "src/lua_api/globals/real/wrath_startup_queries.rs:39",
+        "src/lua_api/globals/real/wrath_startup_queries.rs:30",
     ),
     unit_global(
         "UnitIsTappedByPlayer",
         WRATH_ONLY_PROFILE,
         WRATH_ONLY_PROFILE,
-        "src/lua_api/globals/real/wrath_startup_queries.rs:36",
+        "src/lua_api/globals/real/wrath_startup_queries.rs:27",
     ),
     unit_global(
         "UnitIsUnconscious",

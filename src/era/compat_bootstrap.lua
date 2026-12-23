@@ -50,10 +50,6 @@ end
 
 -- ─── Combat / class data ───────────────────────────────────────────────────
 
-if rawget(_G, "GetComboPoints") == nil then
-  function GetComboPoints() return 0 end
-end
-
 if rawget(_G, "SpellGetVisibilityInfo") == nil then
   function SpellGetVisibilityInfo()
     return false, false, false
