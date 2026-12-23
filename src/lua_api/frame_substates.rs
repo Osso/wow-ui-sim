@@ -57,6 +57,13 @@ impl QuestBlobState {
         }
     }
 
+    #[cfg(feature = "client-wrath")]
+    pub fn remove_active_quest(&mut self, quest_id: u32) {
+        if self.active_quest_ids.remove(&quest_id) {
+            self.active_quests.retain(|&id| id != quest_id);
+        }
+    }
+
     pub fn clear_active_quests(&mut self) {
         self.active_quests.clear();
         self.active_quest_ids.clear();

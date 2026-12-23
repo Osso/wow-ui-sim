@@ -40,5 +40,7 @@ pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     render_layers::register(state, mt)?;
     highlight::register(state, mt)?;
     group_timer::register(state, mt)?;
+    #[cfg(feature = "client-wrath")]
+    crate::lua_api::globals::real::wrath_globals::register_blob_methods(state, mt)?;
     Ok(())
 }
