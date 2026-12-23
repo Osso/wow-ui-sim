@@ -1,5 +1,5 @@
 //! Mail verbs that mutate `SimState.player.inbox` and dispatch
-//! `MAIL_INBOX_UPDATE` / `MAIL_SEND_SUCCESS` / `MAIL_CLOSED` events.
+//! `MAIL_INBOX_UPDATE` / `MAIL_SEND_SUCCESS` events.
 //!
 //! Migrates 4 entries off `GLOBAL_NIL_STUBS`:
 //!
@@ -14,8 +14,8 @@
 //! - `ForwardMail(index, recipient, [subject])` — removes the inbox
 //!   entry and re-enqueues a copy in the inbox with a new sender
 //!   (the forwarder) and the supplied subject. Fires `MAIL_INBOX_UPDATE`.
-//! - `CloseInbox()` — fires `MAIL_CLOSED`. No state change; the inbox
-//!   list persists.
+//! - `CloseMail()` — ends an open mailbox interaction. The inbox list
+//!   persists.
 //!
 //! Registered from `register_tail_globals` after `missing_surface` so the
 //! Rust impls overwrite any pre-existing stub_nil entries.
@@ -253,18 +253,6 @@ fn forward_inbox_entry(
     true
 }
 
-/// `CloseInbox()` — fire `MAIL_CLOSED`. The inbox itself is not cleared.
-fn close_inbox(state: &mut LuaState) -> LuaResult<u32> {
-    let opening = borrow_state(state)?.player.opening_all_mail;
-    if opening && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-    {
-        borrow_state_mut(state)?.player.opening_all_mail = false;
-        super::state_backed_queries::dispatch_event_now(state, "MAIL_OPEN_ALL_CANCELED", &[])?;
-    }
-    push_event(state, "MAIL_CLOSED")?;
-    Ok(0)
-}
-
 fn check_inbox(state: &mut LuaState) -> LuaResult<u32> {
     push_event(state, "MAIL_INBOX_UPDATE")?;
     Ok(0)
@@ -476,13 +464,38 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     delete_mail(state)
 }
 
+/// `CloseMail()` does nothing without an open mailbox. VERIFIED for Retail, Forever, PTR and
+/// Mists; INFERRED for Wrath, Era and Anniversary.
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
+    close_open_mailbox(state)?;
+    Ok(0)
+}
+
+/// End the mailbox interaction: return the draft, stop Open All, then send the close event.
+/// INFERRED: the vendor `OnHide` calls `CloseMail` from that event and gets no second event.
+pub(super) fn close_open_mailbox(state: &mut LuaState) -> LuaResult<()> {
+    use crate::c_api::c_player_interaction_manager::{MAIL_INTERACTION, clear_interaction_type};
+    let open = borrow_state(state)?
+        .active_player_interactions
+        .contains(&MAIL_INTERACTION);
+    if !open {
+        return Ok(());
+    }
     if retail_draft_uses_selection_locks() {
         clear_send_mail(state)?;
     } else if ACTIVE == ClientProfile::WowForever {
         cancel_forever_draft(state)?;
+        cancel_forever_open_all(state)?;
     }
-    close_inbox(state)
+    clear_interaction_type(state, MAIL_INTERACTION)
+}
+
+fn cancel_forever_open_all(state: &mut LuaState) -> LuaResult<()> {
+    let was_opening = std::mem::take(&mut borrow_state_mut(state)?.player.opening_all_mail);
+    if was_opening {
+        super::state_backed_queries::dispatch_event_now(state, "MAIL_OPEN_ALL_CANCELED", &[])?;
+    }
+    Ok(())
 }
 
 // INFERRED (R88h248): return the legacy escrow on close, not on an Inbox tab switch.
@@ -802,7 +815,6 @@ fn register_inbox_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SendMail", send_mail)?;
     LuaApiMut::register_function(lua, "DeleteMail", delete_mail)?;
     LuaApiMut::register_function(lua, "ForwardMail", forward_mail)?;
-    LuaApiMut::register_function(lua, "CloseInbox", close_inbox)?;
     LuaApiMut::register_function(lua, "CheckInbox", check_inbox)?;
     LuaApiMut::register_function(lua, "TakeInboxItem", take_inbox_item)?;
     // VERIFIED R88h214: Retail publishes the same legacy reader verb as Forever.

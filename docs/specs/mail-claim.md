@@ -23,6 +23,15 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 - UNKNOWN: the event for a refused `AutoLootMailItem`; the simulator sends none.
 - Tests: `tests/mail_verbs.rs`.
 
+## Close
+
+- [ ] `CloseMail()` does nothing without an open mailbox, also on a second call. VERIFIED: Retail, Forever, PTR and Mists. INFERRED: Wrath, Era and Anniversary.
+- [ ] A real close ends the `MailInfo` interaction and sends `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(17)`. INFERRED from the tabard close; the vendor `PlayerInteractionFrameManager` hides the frame from it.
+- [ ] On Wrath a real close sends `MAIL_CLOSED`. VERIFIED: `FrameXML/MailFrame.lua:30,79` is the only vendor file that listens to it. INFERRED: Retail, Forever and PTR never send it. On Mists a real close can send it (INFERRED); no vendor file reads it there, so the simulator does not send it. UNKNOWN: Era and Anniversary.
+- [ ] INFERRED: a `CloseMail()` call from the close event sends no second event.
+- `CloseInbox` is not a native function (VERIFIED on the same four builds), so the simulator does not publish it.
+- Tests: `tests/mail_verbs.rs`.
+
 ## Forever inbox reads
 
 - [x] VERIFIED (R88h203): a valid unread `GetInboxText(index)` read can set the header's `wasRead` bit before returning. INFERRED: the simulator applies that transition to the selected record on a body read and refreshes its unread-sender projection. Reading headers does not mark mail read. The simulator uses the original click handler's inbox refresh; native `MAIL_INBOX_UPDATE` timing is UNKNOWN.

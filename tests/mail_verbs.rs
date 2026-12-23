@@ -198,21 +198,43 @@ fn forward_mail_missing_recipient_is_noop() {
     assert_eq!(env.state().borrow().player.inbox[0].sender, before_sender);
 }
 
-// ── CloseInbox ────────────────────────────────────────────────────────────────
+// ── CloseMail ─────────────────────────────────────────────────────────────────
+
+/// The event that the vendor MailFrame closes on.
+const MAILBOX_CLOSE_EVENT: &str = if cfg!(feature = "client-wrath") {
+    "MAIL_CLOSED"
+} else {
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17"
+};
+
+/// Clean-room VERIFIED for Retail, Forever, PTR and Mists: no `CloseInbox` function, and
+/// `CloseMail` returns when no mailbox is open.
+#[test]
+fn close_mail_without_a_mailbox_sends_nothing() {
+    let env = env();
+    env.exec("assert(CloseInbox == nil)").unwrap();
+    event_log::install(&env);
+    env.exec("CloseMail()").unwrap();
+    env.process_timers().unwrap();
+    assert!(event_log::take(&env).is_empty());
+}
 
 #[test]
-fn close_inbox_fires_mail_closed_event_without_clearing_inbox() {
+fn close_mail_ends_an_open_mailbox_once_and_keeps_the_inbox() {
     let env = env();
-    env.exec(
+    env.exec(&format!(
         r#"A_Admin.ClearInbox()
-               A_Admin.SetInboxCount(2)"#,
-    )
+           A_Admin.SetInboxCount(2)
+           A_Admin.OpenMailbox()
+           local frame = CreateFrame("Frame")
+           frame:RegisterEvent("{}")
+           frame:SetScript("OnEvent", function() CloseMail() end)"#,
+        MAILBOX_CLOSE_EVENT.split('|').next().unwrap()
+    ))
     .unwrap();
     event_log::install(&env);
-    env.exec("CloseInbox()").unwrap();
-    let st = env.state().borrow();
-    assert_eq!(st.player.inbox.len(), 2, "CloseInbox must not clear inbox");
-    drop(st);
+    env.exec("CloseMail(); CloseMail()").unwrap();
     env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["MAIL_CLOSED"]);
+    assert_eq!(event_log::take(&env), [MAILBOX_CLOSE_EVENT]);
+    assert_eq!(env.state().borrow().player.inbox.len(), 2);
 }

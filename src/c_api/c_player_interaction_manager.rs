@@ -28,6 +28,8 @@ const ALLIED_RACE_DETAILS_GIVER: i32 = 9;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod shard_transfer;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
+/// `Enum.PlayerInteractionType.MailInfo`.
+pub(crate) const MAIL_INTERACTION: i32 = 17;
 
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
@@ -198,6 +200,9 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
     }
     match interaction_type {
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
+        // VERIFIED: only the Wrath `FrameXML/MailFrame.lua:30,79` listens to it. INFERRED:
+        // Retail, Forever and PTR never send it; Mists can send it, but no vendor file reads it.
+        MAIL_INTERACTION if ACTIVE == ClientProfile::Wrath => Some("MAIL_CLOSED"),
         _ => None,
     }
 }

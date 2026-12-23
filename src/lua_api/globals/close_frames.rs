@@ -13,7 +13,7 @@
 //! | CloseGuildRegistrar | guild_registrar_open    | PETITION_CLOSED       |
 //! `ClosePetStables` is a classic-only wrapper for the `C_StableInfo` model.
 //!
-//! `CloseInbox` is handled by `mail_verbs.rs` since it belongs to the mail
+//! `CloseMail` is handled by `mail_verbs.rs` since it belongs to the mail
 //! pipeline.
 //!
 //! Guild bank, merchant and loot windows are opened by the model, so their
