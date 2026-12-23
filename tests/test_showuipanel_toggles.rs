@@ -236,6 +236,9 @@ fn fire_startup_events(env: &WowLuaEnv) {
 fn show_ui_panel_displaces_previous_occupant() {
     test_timeout! {
         let env = setup_env();
+        // The pushed panel stays open only when CENTER_OFFSET + its width is below the screen
+        // width - 80. On Forever that is 16 + 385 (FriendsFrame) + 713 (CharacterFrame) = 1114.
+        env.set_screen_size(1600.0, 1200.0);
         // UIParentPanelManager manages left/center/right slots. When two panels both
         // have pushable=0 and a left slot is occupied, the new panel replaces the old.
         // CharacterFrame (pushable=3) gets pushed to center instead of replaced.
