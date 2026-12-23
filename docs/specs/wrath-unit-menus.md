@@ -20,6 +20,7 @@ without a Lua error and changes simulator state.
 | Promote, assistant, main tank, main assist | Roster state and `RAID_ROSTER_UPDATE`. Leader only. |
 | Whisper | The edit box changes to whisper mode. |
 
+- Leaving the group, or an empty roster, ends the raid and clears main tank and main assist.
 - `ITEM_QUALITY_COLORS[n].hex` is a complete `|cffRRGGBB` escape.
 
 ## Evidence
@@ -37,4 +38,4 @@ without a Lua error and changes simulator state.
 
 ## Tests
 
-`tests/wrath_unit_menu_actions.rs`
+`tests/wrath_unit_menu_actions.rs`, `tests/raid_state_reset.rs`
