@@ -49,11 +49,13 @@ def battle_pet_subclasses():
 
 def subclasses(profile, build):
     rows = read_rows(ROOT / "data/db2" / build / "ItemSubClass.csv")
+    rows.sort(key=lambda r: int(r["ID"]))
     result = [subclass(r) for r in rows if int(r["SubClassID"]) >= 0]
     if profile == "mists":
         result = [r for r in result if r["class_id"] != BATTLE_PET_CLASS]
         result += battle_pet_subclasses()
-    return sorted(result, key=lambda r: (r["class_id"], r["auction_order"], r["subclass_id"]))
+    # A stable sort: equal AuctionHouseSortOrder values keep the record order.
+    return sorted(result, key=lambda r: (r["class_id"], r["auction_order"]))
 
 
 def main():

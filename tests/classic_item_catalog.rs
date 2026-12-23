@@ -66,3 +66,21 @@ fn mists_lists_consumables_in_auction_order() {
     )
     .unwrap();
 }
+
+/// Trade goods by `AuctionHouseSortOrder`; every glyph row has order 0, so
+/// glyphs keep the record order (Death Knight and Monk after Druid).
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_subclasses_sort_stably_by_auction_order() {
+    let env = env();
+    env.exec(
+        r#"
+        local function ids(class)
+            return table.concat({ GetAuctionItemSubClasses(class) }, ",")
+        end
+        assert(ids(7) == "10,5,6,7,8,9,12,4,1,3,2,13,11,14", ids(7))
+        assert(ids(16) == "1,2,3,4,5,7,8,9,11,6,10", ids(16))
+        "#,
+    )
+    .unwrap();
+}
