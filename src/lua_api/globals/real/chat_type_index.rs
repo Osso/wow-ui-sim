@@ -91,6 +91,12 @@ const CHAT_TYPE_NAMES: &[&str] = &[
     "ENCOUNTER_RAID_BOSS_WHISPER",
     "COLLECTED_APPEARANCE",
     "DISCORD_PLAYER_NAME",
+    // Declared by Wrath's ChatFrame.lua only.
+    "BATTLEGROUND",
+    "BATTLEGROUND_LEADER",
+    "BN_CONVERSATION",
+    "BN_CONVERSATION_NOTICE",
+    "BN_CONVERSATION_LIST",
 ];
 
 pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {

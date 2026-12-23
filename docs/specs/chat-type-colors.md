@@ -30,6 +30,7 @@ User changes:
 Chat-type ids:
 
 - [ ] `GetChatTypeIndex` gives each record its own nonzero id on each client, so one color event recolors one type. The id values are **INFERRED**.
+- [ ] Wrath: `BATTLEGROUND`, `BATTLEGROUND_LEADER` and the three `BN_CONVERSATION` types each have their own id (**INFERRED** values).
 - [ ] Wrath: `ScrollingMessageFrame:UpdateColorByID(id, r, g, b)` recolors the stored lines with that id. **INFERRED** from the vendor `ChatFrame.lua`.
 
 ## Implementation inventory
