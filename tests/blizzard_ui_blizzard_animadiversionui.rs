@@ -8,9 +8,9 @@ use crate::common;
 #[path = "blizzard_ui/blizzard_animadiversionui/surface_globals.rs"]
 mod surface_globals;
 
-// Wrath's manifest-backed FrameXML/AddOns have no AnimaDiversion UI publishers.
+// No Classic cache (Wrath, Mists, Era, Anniversary) has Blizzard_AnimaDiversionUI.
 // Keep the independent enum probe above on every profile.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[path = "blizzard_ui/blizzard_animadiversionui/load.rs"]
 mod load;
 

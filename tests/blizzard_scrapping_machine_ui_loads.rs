@@ -160,7 +160,7 @@ fn toc_lists_bootstrap_then_xml_with_lua_loaded_via_script_directive() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allows_screen_returns_true_only_for_game_when_allowload_absent() {
     let toc = TocFile::from_file(&scrapping_toc()).expect("Blizzard_ScrappingMachineUI TOC parses");
@@ -235,7 +235,7 @@ fn root_directory_holds_bootstrap_lua_and_xml_next_to_toc() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn xml_embeds_lua_via_script_directive_at_top_of_ui_root() {
     let body = std::fs::read_to_string(scrapping_dir().join("Blizzard_ScrappingMachineUI.xml"))

@@ -109,7 +109,7 @@ return type(state),
        state.Cooldown
 "#;
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
 #[test]
 fn anima_diversion_ui_registers_static_popup_globals() {

@@ -2,6 +2,13 @@
 //!
 //! Cargo only auto-discovers `tests/*.rs`, so nested files under
 //! `tests/blizzard_ui/blizzard_adventuremap/` are re-exported here.
+//!
+//! No Classic cache (Wrath, Mists, Era, Anniversary) has Blizzard_AdventureMap.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 use crate::common;
 

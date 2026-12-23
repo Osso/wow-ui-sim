@@ -2,6 +2,9 @@
 //!
 //! Cargo only auto-discovers `tests/*.rs`, so nested files under
 //! `tests/blizzard_ui/blizzard_archaeology_ui/` are re-exported here.
+//!
+//! The addon has only `_Cata` and `_Mists` TOCs, so Era and Anniversary do not load it.
+#![cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 
 use crate::common;
 
