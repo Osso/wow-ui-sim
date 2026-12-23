@@ -109,14 +109,20 @@ fn callback_denied_on_register(state: &LuaState, event: &str) -> LuaResult<bool>
     if callback_event_gated(event) {
         return callback_event_restricted(state, event);
     }
-    Ok(is_restricted_event(event))
+    Ok(restricted_for_caller(state, event))
+}
+
+/// Restricted events are closed to addon code only: Retail's secure
+/// `Blizzard_CombatLogProcessor.lua:21-23` registers restricted combat-log events.
+fn restricted_for_caller(state: &LuaState, event: &str) -> bool {
+    is_restricted_event(event) && crate::lua_api::taint::is_active_stack_tainted(state)
 }
 
 fn callback_unit_denied(state: &LuaState, event: &str, add: bool) -> LuaResult<bool> {
     if callback_event_gated(event) {
         return callback_event_restricted(state, event);
     }
-    Ok(add && is_restricted_event(event))
+    Ok(add && restricted_for_caller(state, event))
 }
 
 fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
