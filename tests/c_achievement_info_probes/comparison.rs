@@ -2,6 +2,8 @@ use super::env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AchievementComparisonData, AchievementInfo};
 
+use crate::common::event_log;
+
 fn seed_comparison_data(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     state.achievement_comparison_data.earned.insert(6);
@@ -20,19 +22,23 @@ fn seed_comparison_data(env: &WowLuaEnv) {
 #[test]
 fn set_achievement_comparison_unit_records_unit_and_fires_event() {
     let env = env();
+    event_log::install(&env);
     let ok: bool = env
         .eval(r#"return SetAchievementComparisonUnit("party1")"#)
         .unwrap();
     assert!(ok);
-    let state = env.state();
-    let state = state.borrow();
-    assert_eq!(state.achievement_comparison_unit.as_deref(), Some("party1"));
-    let event_fired = state
-        .events
-        .pending()
-        .iter()
-        .any(|event| event.name == "INSPECT_ACHIEVEMENT_READY");
-    assert!(event_fired, "INSPECT_ACHIEVEMENT_READY must be queued");
+    assert_eq!(
+        env.state().borrow().achievement_comparison_unit.as_deref(),
+        Some("party1")
+    );
+    assert!(event_log::take(&env).is_empty(), "the reply arrives later");
+
+    env.process_timers().unwrap();
+    let guid: String = env.eval(r#"return UnitGUID("party1")"#).unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        [format!("INSPECT_ACHIEVEMENT_READY|{guid}")]
+    );
 }
 
 #[test]

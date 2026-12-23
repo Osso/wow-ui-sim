@@ -15,7 +15,8 @@ mod category_points;
 mod registration;
 
 use super::{ensure_namespace, set_table_array};
-use crate::event::Event;
+use crate::event::{Event, EventArg};
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, val_to_string,
 };
@@ -575,11 +576,14 @@ fn set_achievement_comparison_unit(state: &mut LuaState) -> LuaResult<u32> {
     };
     {
         let mut sim = borrow_state_mut(state)?;
+        // The payload is the inspected GUID, so a unit that does not exist gets no reply.
+        if let Some(guid) = existing_guid_for_unit(&sim, &unit) {
+            sim.events.push(Event {
+                name: "INSPECT_ACHIEVEMENT_READY".to_string(),
+                args: vec![EventArg::String(guid)],
+            });
+        }
         sim.achievement_comparison_unit = Some(unit);
-        sim.events.push(Event {
-            name: "INSPECT_ACHIEVEMENT_READY".to_string(),
-            args: Vec::new(),
-        });
     }
     state.push(Val::Bool(true));
     Ok(1)
