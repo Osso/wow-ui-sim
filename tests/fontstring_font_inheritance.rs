@@ -108,3 +108,21 @@ fn nil_unlinks_and_keeps_values_and_explicit_properties() {
     let state = state_after(&env, "Text:SetFontObject(Linked)");
     assert_eq!(state, "20 RIGHT BOTTOM 0.25 0.50 3 9 true");
 }
+
+#[test]
+fn indented_word_wrap_converts_its_argument() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local text = UIParent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        for _, value in ipairs({ 1, "x", true }) do
+            text:SetIndentedWordWrap(false)
+            text:SetIndentedWordWrap(value)
+            assert(text:GetIndentedWordWrap(), tostring(value))
+        end
+        text:SetIndentedWordWrap(nil)
+        assert(not text:GetIndentedWordWrap())
+        "#,
+    )
+    .unwrap();
+}

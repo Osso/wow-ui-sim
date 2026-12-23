@@ -101,7 +101,7 @@ pub(crate) fn get_hyperlink_format(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !is_simple_html_frame(state, id) {
-        let enabled = matches!(stack_val(state, 2), Val::Bool(true));
+        let enabled = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
         let mut sim = borrow_state_mut(state)?;
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
             frame.indented_word_wrap = enabled;
