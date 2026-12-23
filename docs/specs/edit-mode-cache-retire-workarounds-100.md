@@ -224,7 +224,7 @@ and uncached paths); the cache overwrites supplied ids.
       non-Forever, value on Forever).
 - [x] Forever rejected/mismatched selections publish the default (static 1), validate on every
       `GetLayouts` read, and do not publish a rejected index.
-- [ ] Read version 5 account and character files on PTR and Forever, with both slot banks, the
+- [x] Read version 5 account and character files on PTR and Forever, with both slot banks, the
       interface style, Character layouts and `anchorInfo2`. Read layout names with spaces on every client.
 - [x] Decode the −1 setting escape.
 - [x] Use the player spec as the single current-spec source, validate stored slots against
