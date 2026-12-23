@@ -1,7 +1,6 @@
 //! Graphics settings queries of every client except Wrath, driven by supplied simulator
 //! capability data. `graphics_retail` has the globals that only Retail and PTR register. The
-//! `Graphics.lua` of the other clients also calls two of them: `GetGraphicsAPIs` and
-//! `IsGraphicsSettingValueSupported`.
+//! `Graphics.lua` of the other clients also calls one of them: `GetGraphicsAPIs`.
 use std::collections::HashMap;
 
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -17,7 +16,8 @@ pub struct GraphicsCapabilityInputs {
     /// Lowercase CVar names mapped to individually supported option values.
     /// These are demo capability inputs, not host GPU measurements.
     pub supported_options: HashMap<String, Vec<i32>>,
-    /// Supplied quality-provider bytes keyed by lowercase option key and level.
+    /// Codes of `IsGraphicsSettingValueSupported` that differ from a normal desktop, keyed by
+    /// lowercase setting name and option index.
     pub quality_option_codes: HashMap<(String, i32), u8>,
 }
 

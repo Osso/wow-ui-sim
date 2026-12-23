@@ -1133,7 +1133,7 @@ fn classic_graphics_options_present_host_capabilities() {
     env.exec(GRAPHICS_OPTIONS).unwrap();
     env.exec("CheckMonitor('Secondary')").unwrap();
     env.state().borrow_mut().video_capability_bytes.monitors[1].name = "Projector".into();
-    env.exec("CheckMonitor('Projector'); CheckFiltering(nil)")
+    env.exec("CheckMonitor('Projector'); CheckFiltering(nil); CheckAntiAliasing()")
         .unwrap();
     env.state()
         .borrow_mut()
@@ -1223,6 +1223,73 @@ fn graphics_queries_have_the_native_result_shape() {
         .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn graphics_setting_options_have_the_native_codes() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local supported = IsGraphicsSettingValueSupported
+        function check_options(setting, count)
+            for _, raid in ipairs({false, true}) do
+                local name = (raid and 'raidGraphics' or 'graphics') .. setting
+                for _, index in ipairs({-1, 0, count - 1, count - 0.5}) do
+                    assert(supported(name, index, raid) == 0, name .. index)
+                end
+                assert(supported(name, count, raid) == 1, name .. ' past the last option')
+                assert(supported(name, 0, not raid) == 42, name .. ' with the other raid flag')
+            end
+        end
+        check_options('ShadowQuality', 6)
+        check_options('LiquidDetail', 4)
+        check_options('GroundClutter', 10)
+        assert(select('#', supported('graphicsSSAO', '4')) == 1 and supported('graphicsSSAO', '4') == 0)
+        assert(supported('graphicsssao', 0) == 42, 'the name is case-sensitive')
+        assert(supported('notASetting', 0) == 42 and supported(5, 0) == 42)
+        local usage = 'Usage: IsGraphicsSettingValueSupported(cvar, optionIndex [, isRaid])'
+        for _, arguments in ipairs({{}, {'graphicsSSAO'}, {{}, 0}, {'graphicsSSAO', 'text'}}) do
+            local ok, message = pcall(supported, unpack(arguments))
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        "#,
+    )
+    .unwrap();
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    let client_settings = "check_options('ParticleDensity', 6); check_options('ViewDistance', 10)
+        assert(IsGraphicsSettingValueSupported('graphicsLightMode', 0) == 42)";
+    #[cfg(feature = "client-wowforever")]
+    let client_settings = "check_options('ParticleDensity', 5); check_options('LightMode', 4)
+        check_options('PBRLiquidDetail', 3)";
+    #[cfg(classic_client_api)]
+    let client_settings = "check_options('ParticleDensity', 6); check_options('Sunshafts', 3)
+        assert(IsGraphicsSettingValueSupported('graphicsViewDistance', 0) == 42)
+        assert(IsGraphicsSettingValueSupported('raidGraphicsViewDistance', 3, true) == 0)
+        assert(IsGraphicsSettingValueSupported('raidGraphicsViewDistance', 4, true) == 1)";
+    env.exec(client_settings).unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn desktop_antialiasing_support_has_the_native_result_shape() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        "local first, second, third = AntiAliasingSupported()
+        assert(select('#', AntiAliasingSupported()) == 3 and first and second and third)",
+    )
+    .unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("assert(select('#', MultiSampleAntiAliasingSupported()) == 0)")
+        .unwrap();
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec(
+        "local actual = {MultiSampleAntiAliasingSupported()}
+        local expected = {'1,0', 2, 2, '2,0', 4, 4, '3,0', 8, 8}
+        assert(#actual == 9)
+        for i, value in ipairs(expected) do assert(actual[i] == value, i) end",
+    )
+    .unwrap();
+}
+
 #[cfg(any(feature = "client-retail", classic_client_api))]
 fn supply_monitors(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
@@ -1273,6 +1340,12 @@ const GRAPHICS_OPTIONS: &str = r#"
         assert(rows[0].label == VIDEO_OPTIONS_MONITOR_PRIMARY)
         assert(rows[1].label == ('Primary [%s]'):format(VIDEO_OPTIONS_MONITOR_PRIMARY))
         assert(rows[2].label == name and rows[3] == nil)
+    end
+    function CheckAntiAliasing()
+        local image, multisample = options('PROXY_FXAA'), options('PROXY_MSAA')
+        assert(image[3].label == ANTIALIASING_CMAA and image[4].label == ANTIALIASING_CMAA2)
+        assert(multisample[1].label == ADVANCED_ANTIALIASING_MSAA_FORMAT:format(2, 2))
+        assert(multisample[3] and not multisample[4])
     end
     function CheckFiltering(reason)
         local rows = options('textureFilteringMode')

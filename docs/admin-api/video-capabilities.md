@@ -1,14 +1,23 @@
 # Video capabilities
 
-These inputs supply Retail and Forever graphics capabilities to the original Settings consumer. The simulator does not query the renderer or device for them.
+These inputs supply graphics capabilities to the original Settings consumer. The simulator does not query the renderer or device for them. The defaults are the results of a normal desktop. The `A_Admin` setters exist on Retail, PTR and Forever.
 
-**INFERRED — Retail:** `Blizzard_SettingsDefinitions_Shared/Graphics.lua:956,998–1007` reads the CMAA/CMAA2 results and the MSAA triples in the same positions as Forever. The simulator publishes the same shapes. Native Retail hardware results are UNKNOWN.
+VERIFIED (clean room request 108) on Mists 5.5.4.70631, Retail 12.1.5.70688 and Forever 1.60.1.70707: the globals of the next three sections exist and have the given shapes. INFERRED: PTR follows Retail. UNKNOWN: Era and Anniversary; their `Graphics.lua` is the same file as on Mists, thus they follow Mists. Wrath has no caller and does not publish them.
+
+## Graphics setting options
+
+`IsGraphicsSettingValueSupported(cvar, optionIndex[, isRaid])` returns one number: 0 is supported (INFERRED), 1 is an index past the last option, 42 is an unknown setting. A wrong type of the first two arguments raises a usage error.
+
+- The name is case-sensitive. It starts with `raidGraphics` if `isRaid` is true, else with `graphics`.
+- The index starts at 0. A fraction is cut, and a negative index acts as 0.
+- `src/c_api/video_capabilities/setting_options.rs` has the settings and the number of options of each client. On Mists, `ViewDistance` exists only for raids, and its options 4 to 8 return 1.
+- `VideoCapabilityBytes::graphics.quality_option_codes` supplies codes of other hardware, for example without compute support.
 
 ## Image-based antialiasing
 
 **VERIFIED — Forever 1.60.1.70707 (R88fy):** `AntiAliasingSupported()` returns three booleans. The first is always `true`; the next two come from runtime renderer/device helpers. **INFERRED — Forever 1.60.1.70707 (R88fy):** the cached `Graphics.lua` consumer maps those helper results to CMAA and CMAA2 options; the source-build identity was not verified in the answer.
 
-**INFERRED — simulator default:** both supplied CMAA values default to `false`. The native answer does not establish the second helper's initial result or a universal runtime default.
+**INFERRED — simulator default:** both supplied CMAA values default to `true`, the result of a normal desktop.
 
 `A_Admin.SetAntiAliasingSupported(cmaa, cmaa2)` supplies the second and third return values. The first return value remains `true` (VERIFIED on Forever; INFERRED on Retail, where the consumer adds FXAA unconditionally).
 
@@ -20,7 +29,7 @@ A_Admin.SetAntiAliasingSupported(true, false) -- offer CMAA, but not CMAA2
 
 **VERIFIED — Forever 1.60.1.70707 (R88fy):** `MultiSampleAntiAliasingSupported()` returns three values for each supported level and returns no values when no candidate passes. **INFERRED — Forever 1.60.1.70707 (R88fy):** the cached Settings consumer uses each triple as MSAA quality, sample count, and coverage count; its source-build identity was not verified in the answer.
 
-**INFERRED — simulator default:** the supplied ordered group list is empty. This does not claim that native MSAA is unsupported before renderer initialization; the native answer marks that state unknown.
+**INFERRED — simulator default:** `"1,0", 2, 2, "2,0", 4, 4, "3,0", 8, 8`, the result of a normal desktop; the levels depend on the driver. **VERIFIED — Forever (clean room request 108):** the client returns no values on any hardware, thus the list is empty there. A group supplied on Forever has no native equivalent; it only shows the options of the original panel.
 
 Supply groups in display order. `msaaQuality` is passed to the original consumer's `SplitMSAA`; `sampleCount` and `coverageCount` are formatted with `ADVANCED_ANTIALIASING_MSAA_FORMAT`.
 
