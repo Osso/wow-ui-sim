@@ -238,10 +238,12 @@ fn test_wrong_constant_snapshot_matches_expected_values() {
     let env = WowLuaEnv::new().unwrap();
 
     let expansion_level: i32 = env.eval("return LE_EXPANSION_LEVEL_CURRENT").unwrap();
-    let expected_expansion = if cfg!(feature = "client-wowforever") {
-        0
-    } else {
-        11
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let expected_expansion = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => 11,
+        ClientProfile::Mists => 4,
+        ClientProfile::Wrath => 2,
+        ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 0,
     };
     assert_eq!(expansion_level, expected_expansion);
 
