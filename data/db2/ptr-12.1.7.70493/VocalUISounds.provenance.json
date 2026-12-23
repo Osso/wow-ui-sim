@@ -1,0 +1,14 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "locale": "enUS",
+  "sources": {
+    "VocalUISounds": {
+      "url": "https://wago.tools/db2/VocalUISounds/csv?build=12.1.7.70493",
+      "sha256": "45790058e07e36309986a5159e24ce21e369cfc3c3ef7f36d7f80735f9266fd1",
+      "rows": 1918
+    }
+  },
+  "output": "VocalUISounds.csv",
+  "output_sha256": "45790058e07e36309986a5159e24ce21e369cfc3c3ef7f36d7f80735f9266fd1"
+}

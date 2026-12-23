@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 #[cfg(not(feature = "client-ptr"))]
 const DATA: &str = include_str!("../../../data/db2/retail-12.1.5.70783/VocalUISounds.csv");
 #[cfg(feature = "client-ptr")]
-const DATA: &str = "";
+const DATA: &str = include_str!("../../../data/db2/ptr-12.1.7.70493/VocalUISounds.csv");
 const ANY_CLASS: u32 = 0;
 const MALE_UNIT_SEX: i32 = 2;
 const FEMALE_UNIT_SEX: i32 = 3;
