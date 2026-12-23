@@ -6,6 +6,7 @@
 mod bindings;
 mod character;
 mod equipment_sets;
+mod interface_options;
 pub(crate) mod macros;
 mod reputation;
 mod social_quest;
@@ -26,6 +27,11 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_group(lua, bindings::FUNCTIONS, bindings::ALIASES)?;
     register_group(lua, character::FUNCTIONS, character::ALIASES)?;
     register_group(lua, equipment_sets::FUNCTIONS, equipment_sets::ALIASES)?;
+    register_group(
+        lua,
+        interface_options::FUNCTIONS,
+        interface_options::ALIASES,
+    )?;
     register_group(lua, macros::FUNCTIONS, macros::ALIASES)?;
     register_group(lua, reputation::FUNCTIONS, reputation::ALIASES)?;
     register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;

@@ -22,3 +22,32 @@ fn display_options_toggle_cloak_and_helm() {
     )
     .expect("cloak and helm options");
 }
+
+#[test]
+fn tutorials_language_filter_and_mouse_options_work() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(
+        r#"
+        InterfaceOptionsFrame:Show()
+        InterfaceOptionsFrame_OpenToCategory(InterfaceOptionsHelpPanel)
+        assert(InterfaceOptionsHelpPanelResetTutorials:IsEnabled() == 0, "nothing to reset")
+        FlagTutorial(17)
+        InterfaceOptionsHelpPanelResetTutorials:Hide()
+        InterfaceOptionsHelpPanelResetTutorials:Show()
+        assert(InterfaceOptionsHelpPanelResetTutorials:IsEnabled() == 1, "one tutorial seen")
+        InterfaceOptionsHelpPanelResetTutorials:Click()
+        assert(not IsTutorialFlagged(17) and not CanResetTutorials(), "tutorials reset")
+
+        BNSetMatureLanguageFilter(false)
+        assert(not BNGetMatureLanguageFilter() and GetCVar("profanityFilter") == "0")
+        BNSetMatureLanguageFilter(true)
+        assert(BNGetMatureLanguageFilter() and GetCVar("profanityFilter") == "1")
+
+        DetectWowMouse()
+        "#,
+    )
+    .expect("option panels");
+    env.fire_event("WOW_MOUSE_NOT_FOUND").expect("event");
+    env.exec(r#"assert(StaticPopup_Visible("WOW_MOUSE_NOT_FOUND"), "message box")"#)
+        .expect("mouse message");
+}
