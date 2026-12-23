@@ -28,3 +28,14 @@ fn language_settings_read_the_available_locales() {
 fn social_settings_read_the_mute_state() {
     run("assert(C_SocialRestrictions.IsMuted() == false)");
 }
+
+#[test]
+fn settings_registrar_reports_loaded_settings() {
+    run(r#"
+        local frame, loaded = CreateFrame("Frame"), 0
+        frame:RegisterEvent("SETTINGS_LOADED")
+        frame:SetScript("OnEvent", function() loaded = loaded + 1 end)
+        C_SettingsUtil.NotifySettingsLoaded()
+        assert(loaded == 1, loaded)
+    "#);
+}

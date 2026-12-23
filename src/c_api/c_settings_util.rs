@@ -16,7 +16,8 @@ pub(crate) fn register_c_settings_util_surface(state: &mut LuaState) -> LuaResul
         "OpenSettingsPanel",
         open_settings_panel,
     )?;
-    if ACTIVE.shares_retail_12_api() {
+    // Classic Settings_Shared/Blizzard_SettingsRegistrar.lua:19 calls it too.
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             settings_util,
