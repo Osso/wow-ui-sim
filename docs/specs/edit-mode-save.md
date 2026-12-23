@@ -29,7 +29,9 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] `C_EditMode.OnEditModeExit` and the session end save (VERIFIED native save points, items 56e
   and 65). A window close, Ctrl-Q and an in-game exit all end the session. `SetActiveLayout` does
   not save (VERIFIED item 65). INFERRED: `/reload` does not save; it keeps the state in memory.
-- [ ] A new world entry in the same process saves before it loads again.
+- [ ] A new world entry in the same process saves before it loads again. A session that starts at
+  character select saves like any other. Its files keep the name of the configured WTF character,
+  also when the user enters with another one, as SavedVariables do.
 - [ ] A part is written only when its value differs from the value after loading. A session without
   changes creates no file.
 - [ ] Retail and Forever take that value again after the first `EDIT_MODE_LAYOUTS_UPDATED`, because
@@ -67,5 +69,6 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 
 - `tests/edit_mode_save.rs`
 - `crates/sim-edit-mode/src/state/tests.rs` — `copies_*`, `an_account_copy_*`
+- `crates/sim-gui/src/bin/wow_sim/startup_identity_tests.rs::character_select_button_reuses_production_game_bootstrap`
 - `crates/sim-gui/src/iced_app/app_session_tests.rs::window_close_saves_edit_mode_changes`
 - `crates/sim-gui/src/bin/wow_sim/main.rs::tests::only_the_gui_session_saves_edit_mode_changes`

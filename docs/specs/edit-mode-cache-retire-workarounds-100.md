@@ -34,8 +34,8 @@ Retail, PTR, Forever, Mists, and also Era/Anniversary (their shipped
 PRESERVATION, no native byte evidence). Wrath has no Edit Mode entry in
 `data/blizzard-ui-files/wrath.txt`, no cached Edit Mode consumer and no shipped Edit Mode
 declarations, so it publishes no `C_EditMode` members. `GetEditModeDefaultLayout` is
-PTR/Forever only; `OnEditModeExit` is a modeled no-op on the six profiles (native side effects
-UNKNOWN).
+PTR/Forever only; `OnEditModeExit` saves [the simulator copies](edit-mode-save.md) on the six
+profiles and does nothing without a saving session.
 
 ## Native cache grammar
 
@@ -231,8 +231,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Load caches host-side (`load_caches`); warn on truncated caches; initialize the preset
       count even when both files are absent; publish the profile-correct preset count in the
       no-file case (2 on Retail/Mists/Era/Anniversary, 3 on PTR/Forever).
-- [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` as a
-      modeled no-op on the supported profiles.
+- [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` on
+      the supported profiles.
 - [x] Publish 1 for an unset layout (item 55); the manager copy is not remapped. Startup tests
       enter Edit Mode through the real Game Menu opener and open the real New Layout dialog on a
       new account.
@@ -314,7 +314,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [ ] The experience-preset writer of +0x72 is not modeled, and PTR initial +0x72 is UNKNOWN.
 - [ ] The replacement for a selected Character row that rule 14 hides is UNKNOWN; the model
   publishes 1 instead of an index with no row.
-- [ ] `OnEditModeExit` native side-effects beyond callability are UNKNOWN.
+- [ ] `OnEditModeExit` is a native save point (VERIFIED items 56e and 65); other native side effects
+  are UNKNOWN.
 - [ ] `systemId == -1` continuation prefix token shape is INFERRED; the settings merge is
   INFERRED native behavior.
 - [ ] PTR byte grammar is UNKNOWN (no decompilation); PTR keeps the preset-derived model.

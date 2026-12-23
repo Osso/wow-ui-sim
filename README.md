@@ -141,8 +141,8 @@ file.
 Edit Mode changes are kept between GUI sessions in `SavedVariables/EditMode/<profile>/<account>/`
 below the session directory (default on Linux: `~/.local/share/wow-sim`). These files win over the
 Edit Mode files of a WoW installation, which are never changed. To import the WoW layouts again,
-close the simulator and delete that directory. `--no-saved-vars` ignores the files. See the
-[contract](docs/specs/edit-mode-save.md).
+close the simulator and delete that directory. `--no-saved-vars`
+neither reads nor writes these files. See the [contract](docs/specs/edit-mode-save.md).
 
 ### Environment variables
 
@@ -168,7 +168,7 @@ These are the variables a player normally sets:
 | Variable | Effect |
 | --- | --- |
 | `WOW_SIM_NO_ADDONS` | `1` or `true` skips third-party addon loading. |
-| `WOW_SIM_NO_SAVED_VARS` | `1` or `true` skips loading WTF SavedVariables. |
+| `WOW_SIM_NO_SAVED_VARS` | `1` skips the Lua SavedVariables. The Edit Mode layout files and the character identity are still imported from WTF. |
 | `WOW_SIM_SAVE_FAILED_ADDONS` | `1` or `true` saves the SavedVariables of addons that raised Lua errors or named missing files while loading, as the client does. Failed SavedVariables input stays protected. |
 | `WOW_SIM_DEBUG_ELEMENTS` | `1` draws element borders and anchor points; see [debug tools](docs/debug-tools.md). |
 | `WOW_SIM_DEBUG_BORDERS` | `1` draws element borders only. |

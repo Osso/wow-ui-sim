@@ -691,7 +691,8 @@ fn load_edit_mode_cache_and_initial_snapshot(
         return;
     }
     startup_trace::time_load_step("load edit mode cache", || {
-        addon_loading::load_edit_mode_cache(env, edit_mode_cache_vars.or(saved_vars.as_ref()))
+        // Only the SavedVariables manager can save changes; world entry supplies both.
+        addon_loading::load_edit_mode_cache(env, saved_vars.as_ref().or(edit_mode_cache_vars))
     });
     // Host entry retains the model already imported during the initial Glue boot.
     if !env.is_host_world_entry_bootstrap() {
