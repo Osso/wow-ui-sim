@@ -234,7 +234,6 @@ and uncached paths); the cache overwrites supplied ids.
   arguments and events.
 - `src/c_api/registration.rs` — profile registration including Wrath exclusion.
 - `src/saved_variables.rs` — host import; `src/edit_mode_store.rs` reports a file that was not fully read.
-- `src/lua_api/workarounds/editmode/setup_layout_info.lua` — prepends presets only.
 - `src/lua_api/env_runtime.rs` — no preferred-byte host setter (writer UNKNOWN).
 - `src/bin/wow_sim/startup.rs` — profile-specific GUI reload fixture.
 

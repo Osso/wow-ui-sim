@@ -2,6 +2,15 @@
 
 Four frame position regressions after commit 73e6032 (which made `__index` check Lua fields before Rust methods, matching real WoW behavior).
 
+## Current state — 2026-12-23
+
+The simulator no longer writes an Edit Mode layout at startup. MEASURED on Retail, PTR, Forever,
+Mists, Era and Anniversary: the vendor `UpdateLayoutInfo()` runs to its end, and its result was the
+same as the replay except where the replay was wrong (hidden moved status bar, buff frame width).
+On Mists the stance bar is 94 wide, not 104: vendor code leaves padding 2 in the login order. The sections below about `workarounds_editmode.rs`,
+`apply_system_anchors.lua` and the startup fast path are history. Contract:
+[Edit Mode startup layout](../../specs/edit-mode-initial-anchors.md).
+
 ## Root Cause
 
 `EditModeSystemMixin:OnSystemLoad` replaces three core methods on all 43 registered system frames by writing into each frame's per-frame fenv table:

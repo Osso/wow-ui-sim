@@ -1,4 +1,4 @@
-//! Preserve native Edit Mode geometry initialization before dependent systems update.
+//! The vendor layout update places each Edit Mode system before dependent systems read it.
 #![cfg(feature = "client-wowforever")]
 
 #[test]
@@ -16,7 +16,6 @@ fn editmode_initial_anchors_precede_queue_status_consumer() {
         local micro, queue = MicroMenuContainer, QueueStatusButton
         assert(micro and queue and queue.UpdateDefaultAnchor)
         manager.registeredSystemFrames = {micro, queue}
-        manager.layoutInfo = {layouts = {}, activeLayout = 1}
         local layouts = {
             [micro.system] = {
                 system = micro.system, isInDefaultPosition = false, settings = {},
@@ -53,10 +52,8 @@ fn editmode_initial_anchors_precede_queue_status_consumer() {
         "#,
     )
     .unwrap();
-    env.exec(include_str!(
-        "../src/lua_api/workarounds/editmode/apply_system_anchors.lua"
-    ))
-    .unwrap();
+    env.exec("EditModeManagerFrame:UpdateLayoutInfo({ layouts = {}, activeLayout = 1 })")
+        .unwrap();
     env.exec(
         r#"
         assert(#QueueQuadrantErrors == 0, table.concat(QueueQuadrantErrors, "\n"))

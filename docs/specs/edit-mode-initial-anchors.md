@@ -1,32 +1,30 @@
-# Edit Mode initial anchors
+# Edit Mode startup layout
 
-Simulator Edit Mode startup replay in `src/lua_api/workarounds/editmode/apply_system_anchors.lua` must initialize registered system geometry before invoking cross-system callbacks, matching the pinned Blizzard manager's layout-apply ordering.
+The vendor manager applies the active Edit Mode layout on `EDIT_MODE_LAYOUTS_UPDATED`. The simulator supplies `C_EditMode` data and the event, and writes no layout itself.
 
 ## What it must do
 
-- [ ] Initialize registered system anchors before replaying system settings or final anchors.
-- [ ] Let an earlier MicroMenu callback query an initially unanchored QueueStatus button without errors.
-- [ ] Preserve the final saved QueueStatus anchor after initialization and replay.
-- [ ] Place PlayerFrame and PlayerCastingBarFrame through their vendor `ApplySystemAnchor`, after the saved scale. It divides the saved offsets by the scale, and it gives a cast bar in its default position to the bottom managed container instead of the preset anchor.
+- [ ] `EditModeManagerFrameMixin:UpdateLayoutInfo` runs to its end at startup on Retail, PTR, Forever, Mists, Era and Anniversary.
+- [ ] `EnterEditMode`, `ExitEditMode`, `ApplySystemAnchor`, `SetPoint` and the right action bar limits stay the vendor functions.
+- [ ] An earlier MicroMenu callback reads a QueueStatus button that has an initial anchor, and the saved QueueStatus anchor stays.
+- [ ] A status tracking bar with a saved place stays shown there. The layout record has no `hidden` field for any system (VERIFIED native on Retail, Forever and Mists).
+- [ ] A change made in Edit Mode is live after save, exit and restart.
+- [ ] Mists: no simulator step changes the stance bar; the vendor code gives padding 2 in the login order.
 
 ## How it works
 
-- [Ellesmere failure-time evidence](../ellesmereui-forever.md#queuestatus-initialization-ordering).
-- [Layout system](../layout-system.md).
-
-## Implementation inventory
-
-- `src/lua_api/workarounds/editmode/apply_system_anchors.lua`: simulator startup replay uses native initial-anchor phase and the vendor anchor method of each system.
+- `src/startup.rs` sends the event; `src/lua_api/workarounds_editmode.rs` runs the vendor anchor broadcast again after a screen size change.
+- Mists login order (VERIFIED native): `EDIT_MODE_LAYOUTS_UPDATED`, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD`. INFERRED: `UPDATE_SHAPESHIFT_FORMS` comes later, when the forms changed. In this order the vendor code leaves the stance bar padding at 2.
+- [Edit Mode investigation](../wiki/investigations/editmode-layout.md), [layout system](../layout-system.md).
 
 ## Tests asserting this spec
 
-- `tests/editmode_initial_anchors.rs`: actual Blizzard MicroMenu/QueueStatus consumers with registration order that reads QueueStatus before its own update.
-- `src/lua_api/workarounds_editmode_tests/apply_system_anchors/cast_and_player.rs`: scale before `ApplySystemAnchor` for the player frame and the cast bar.
+- `tests/edit_mode_restart.rs`: vendor functions, Edit Mode session, restart with saved layouts, stance bar.
+- `tests/editmode_initial_anchors.rs`: MicroMenu and QueueStatus order on Forever.
+- `tests/focus_frame_scale.rs`: scale of the focus frame.
+- `crates/sim-edit-mode/src/decode/tests.rs`: no `hidden` field.
 
 ## Known gaps (current cycle)
 
-- [ ] Focused regression GREEN and integrated Ellesmere startup replay pending.
-
-## Out of scope
-
-- Fabricated `GetCenter()` results or addon/vendor source changes.
+- [ ] These tests wait for their first build.
+- [ ] A frame that a saved layout anchors to itself gets no place, as the vendor `SetPoint` leaves it. The native result is not checked.

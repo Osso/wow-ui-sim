@@ -315,6 +315,24 @@ fn a_moved_status_tracking_bar_stays_shown_after_a_restart() {
     }
 }
 
+/// The first layout event comes before the forms are known (Mists login order), so
+/// StanceBarOverrides.lua:14 compares a nil `numForms` and the vendor update stops before
+/// the icon padding. `UPDATE_SHAPESHIFT_FORMS` does not set it later: three buttons of 30
+/// and two gaps of 2.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_stance_bar_keeps_its_first_padding_in_the_login_order() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.fire_event("UPDATE_SHAPESHIFT_FORMS").expect("the forms arrive after world entry");
+        env.exec(r#"
+            assert(StanceBar.numForms == 3 and StanceBar.buttonPadding == 2)
+            assert(StanceBar:GetWidth() == 94, "width " .. StanceBar:GetWidth())
+        "#).expect("the vendor result of the login order");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",

@@ -37,7 +37,7 @@ The simulator broke that contract twice:
 1. `apply_system_anchors.lua` calls `systemFrame:UpdateSystem(systemInfo)` and
    applies the saved anchor *afterwards* (`apply_system_anchor_if_safe`), so
    the micro menu's `Layout()` saw the container's pre-anchor position.
-2. `init_edit_mode_layout` (post-load and post-event) runs while the env still
+2. `init_edit_mode_layout` (deleted 2026-12-23; post-load and post-event) runs while the env still
    has the default layout dimensions; the GUI applies its real window size
    later via `set_screen_size`, which can flip the container's quadrant —
    and nothing re-ran the quadrant-dependent layout.

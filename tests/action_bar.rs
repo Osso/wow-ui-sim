@@ -1072,7 +1072,9 @@ fn test_bag_bar_applies_selected_edit_mode_preset() {
             "Blizzard_MainMenuBarBagButtons",
         );
     }
-    env.apply_post_load_workarounds();
+    // The bag bar can load after the startup events here, so send the layout again.
+    env.fire_edit_mode_layouts_updated()
+        .expect("apply the layout to the bag bar");
     env.exec(
         r#"
         local manager = EditModeManagerFrame
