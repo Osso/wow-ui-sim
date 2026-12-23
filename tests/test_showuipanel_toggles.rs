@@ -994,7 +994,13 @@ fn toggle_character_reputation_frame_selects_and_toggles_reputation_panel() {
 fn character_reputation_tab_click_selects_reputation_panel() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        // CharacterFrame.xml of these clients: tab 2 is Pet, tab 3 is Reputation.
+        if cfg!(any(
+            feature = "client-wrath",
+            feature = "client-mists",
+            feature = "client-era",
+            feature = "client-anniversary"
+        )) {
             env.exec(r#"
                 ToggleCharacter("PaperDollFrame")
                 local tab = CharacterFrameTab3
