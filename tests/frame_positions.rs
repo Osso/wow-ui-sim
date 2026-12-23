@@ -26,8 +26,9 @@ fn blizzard_ui_dir() -> PathBuf {
     )))
 }
 
-/// Same files and order as the game start in wow_sim/addon_loading.rs: Wrath's
-/// top-level FrameXML first, then the startup addons. RaidWarning.xml anchors to
+/// Loads the files in the order of wow_sim/addon_loading.rs: Wrath's top-level
+/// FrameXML first, then the startup addons. Unlike the game start it does not
+/// call `register_load_with_addons` first. RaidWarning.xml anchors to
 /// UIErrorsFrame, so Blizzard_UIErrorsFrame must load before it.
 fn load_game_ui(env: &WowLuaEnv) {
     env.set_screen_mode(ScreenKind::Game);
