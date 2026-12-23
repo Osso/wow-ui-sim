@@ -19,7 +19,7 @@ const STRATA: [&str; 10] = [
 ];
 
 pub(crate) fn query(state: &mut LuaState) -> LuaResult<u32> {
-    let key = super::c_game_rules::read_rule_id(state, USAGE)?;
+    let key = super::c_game_rules::read_rule_id(state, "GetGameRuleAsFrameStrata", USAGE)?;
     let payload = borrow_state(state)?
         .game_rules
         .rules

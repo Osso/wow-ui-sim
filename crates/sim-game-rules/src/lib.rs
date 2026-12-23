@@ -1,9 +1,11 @@
 //! Game-mode, rule, display and lobby state, independent of the simulator runtime.
 
 mod display;
+mod forever_rule_ids;
 mod lobby;
 
 pub use display::{GameModeDisplayState, GameModeRow};
+pub use forever_rule_ids::forever_accepts_rule_id;
 pub use lobby::LobbyQueue;
 use std::collections::HashMap;
 
@@ -13,6 +15,14 @@ pub const PLUNDERSTORM: i32 = 2;
 pub const WOWHACK: i32 = 3;
 
 const DEFAULT_GLUE_SCREEN: &str = "CharacterSelect";
+
+/// The scale factor for eight decimal places. VERIFIED on Forever (item 73, addendum): these
+/// bits, which are not `1e-8_f32`. UNKNOWN on Retail and the other clients.
+const EIGHT_PLACES_SCALE: f32 = if cfg!(feature = "client-wowforever") {
+    f32::from_bits(0x322b_cc79)
+} else {
+    1e-8
+};
 
 pub fn is_standard(active_game_mode: i32) -> bool {
     active_game_mode == STANDARD
@@ -142,11 +152,11 @@ impl GameRuleValue {
     }
 
     /// Only an integer rule has a numeric value; every other rule reads 0. VERIFIED on Retail
-    /// and Forever, INFERRED elsewhere (item 73): the native code scales in `f32`, by 1e-8 for
-    /// each eight places and by 0.1 for each remaining place. The rounding order is UNKNOWN.
-    pub fn scaled_integer(&self, decimal_places: i32) -> f32 {
+    /// and Forever, INFERRED elsewhere (item 73): the native code scales in `f32`, by one factor
+    /// for each eight places and by 0.1 for each remaining place. The rounding order is UNKNOWN.
+    pub fn scaled_integer(&self, decimal_places: u32) -> f32 {
         let value = self.integer_value.map_or(0.0, |integer| integer as f32);
-        let scaled = value * 1e-8_f32.powi(decimal_places / 8);
+        let scaled = value * EIGHT_PLACES_SCALE.powi((decimal_places / 8) as i32);
         (0..decimal_places % 8).fold(scaled, |scaled, _| scaled * 0.1)
     }
 
@@ -251,6 +261,7 @@ mod tests {
         assert_eq!(scale(125.0, 2), 1.25);
         assert_eq!(scale(-3.0, 1), -0.3);
         assert!((scale(5e8, 9) - 0.5).abs() < 1e-6);
+        assert_eq!(scale(125.0, u32::MAX), 0.0);
         assert_eq!(scale(1.5, 0), 0.0);
         assert_eq!(GameRuleValue::from_text("80".into()).scaled_integer(0), 0.0);
         assert_eq!(GameRuleValue::true_marker().scaled_integer(0), 0.0);

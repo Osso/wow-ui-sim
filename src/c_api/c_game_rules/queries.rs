@@ -1,28 +1,41 @@
 //! Lua argument and result handling for C_GameRules.
 
 use super::{read_rule_id, read_rule_key};
+use crate::c_api::helpers::bad_argument;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_game_rules::GameRuleKey;
 
 const ACTIVE_USAGE: &str = "Usage: local isActive = C_GameRules.IsGameRuleActive(gameRule)";
+const FLOAT_FUNCTION: &str = "GetGameRuleAsFloat";
 const FLOAT_USAGE: &str =
     "Usage: local value = C_GameRules.GetGameRuleAsFloat(gameRule [, decimalPlaces])";
 
-/// Retail raises for a value that is no known rule id (VERIFIED item 73). The other clients
-/// keep the lookup by name and read an unknown rule as missing; their errors are UNKNOWN.
-fn read_queried_rule(state: &mut LuaState, usage: &str) -> LuaResult<Option<GameRuleKey>> {
-    if ACTIVE == ClientProfile::Retail {
-        return read_rule_id(state, usage).map(Some);
+/// Retail and Forever raise for a value that is no accepted rule id. The other clients keep
+/// the lookup by name and read an unknown rule as missing; their errors are UNKNOWN.
+///
+/// Forever also raises for nil (VERIFIED item 73, addendum). The model reads nil as a missing
+/// rule there, because its `Enum.GameRule` lacks `TrackAchievementsDisabled`, which the vendor
+/// achievement UI passes. Remove this exception when the Forever id is known.
+fn read_queried_rule(
+    state: &mut LuaState,
+    function: &str,
+    usage: &str,
+) -> LuaResult<Option<GameRuleKey>> {
+    match ACTIVE {
+        ClientProfile::WowForever if stack_val(state, 1) == Val::Nil => Ok(None),
+        ClientProfile::Retail | ClientProfile::WowForever => {
+            read_rule_id(state, function, usage).map(Some)
+        }
+        _ => Ok(read_rule_key(state)),
     }
-    Ok(read_rule_key(state))
 }
 
 pub(super) fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
-    let key = read_queried_rule(state, ACTIVE_USAGE)?;
+    let key = read_queried_rule(state, "IsGameRuleActive", ACTIVE_USAGE)?;
     let active = {
         let sim = borrow_state(state)?;
         key.is_some_and(|key| sim.game_rules.rule_is_active(&key))
@@ -32,7 +45,7 @@ pub(super) fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
-    let key = read_queried_rule(state, FLOAT_USAGE)?;
+    let key = read_queried_rule(state, FLOAT_FUNCTION, FLOAT_USAGE)?;
     let decimal_places = read_decimal_places(state)?;
     let value = {
         let sim = borrow_state(state)?;
@@ -43,14 +56,18 @@ pub(super) fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// VERIFIED on Retail and Forever (item 73): optional, truncated, and a negative or
-/// non-finite value is rejected. INFERRED: the rejection raises. UNKNOWN: the upper bound.
-fn read_decimal_places(state: &mut LuaState) -> LuaResult<i32> {
+/// VERIFIED on Retail and Forever (item 73, addendum): optional, truncated, and a value outside
+/// 0 to 4294967295 raises on argument 2. The text is INFERRED.
+fn read_decimal_places(state: &mut LuaState) -> LuaResult<u32> {
     let places = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0);
-    if !(0.0..=f64::from(i32::MAX)).contains(&places) {
-        return Err(rilua::runtime_error(FLOAT_USAGE));
+    if !(0.0..=f64::from(u32::MAX)).contains(&places) {
+        let reason = format!(
+            "outside of expected range 0 to {} - {FLOAT_USAGE}",
+            u32::MAX
+        );
+        return Err(bad_argument(2, FLOAT_FUNCTION, &reason));
     }
-    Ok(places as i32)
+    Ok(places as u32)
 }
 
 pub(super) fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {

@@ -161,16 +161,70 @@ fn game_rule_float_reads_only_integers_and_scales_them() {
     }
     env.exec(
         r#"
-        for _, places in ipairs({ -1, 0 / 0, math.huge }) do
-            local rule = Enum.GameRule.MicrobarScale
-            assert(not pcall(C_GameRules.GetGameRuleAsFloat, rule, places), tostring(places))
+        A_Admin.SetGameRule('MicrobarScale', 125)
+        local rule = Enum.GameRule.MicrobarScale
+        assert(C_GameRules.GetGameRuleAsFloat(rule, 4294967295) == 0)
+        for _, places in ipairs({ -1, 4294967296, 0 / 0, math.huge }) do
+            local ok, err = pcall(C_GameRules.GetGameRuleAsFloat, rule, places)
+            assert(not ok, tostring(places))
+            assert(err:find("bad argument #2", 1, true), err)
+            assert(err:find("outside of expected range 0 to 4294967295", 1, true), err)
         end
         "#,
     )
     .unwrap();
 }
 
+/// VERIFIED (item 73, addendum). The error text is INFERRED. Ids such as 89 and 255 have no
+/// name in the modeled enum.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_rule_queries_follow_the_accepted_rule_ids() {
+    env()
+        .exec(
+            r#"
+            for _, id in ipairs({ 1, 89, 112, 182, 255 }) do
+                assert(C_GameRules.IsGameRuleActive(id) == false, id)
+                assert(C_GameRules.GetGameRuleAsFloat(id) == 0, id)
+                assert(C_GameRules.GetGameRuleAsFrameStrata(id) == nil, id)
+                A_Admin.SetGameRule(id, 4)
+                for _, form in ipairs({ id, id + 0.9, tostring(id) }) do
+                    assert(C_GameRules.IsGameRuleActive(form), form)
+                    assert(C_GameRules.GetGameRuleAsFloat(form) == 4, form)
+                    assert(C_GameRules.GetGameRuleAsFrameStrata(form) == "HIGH", form)
+                end
+            end
+            local names = { "IsGameRuleActive", "GetGameRuleAsFloat", "GetGameRuleAsFrameStrata" }
+            local rejected = { 0, -1, 6, 15, 95, 254, 256, "MicrobarScale", {}, true }
+            for _, name in ipairs(names) do
+                for _, id in ipairs(rejected) do
+                    local ok, err = pcall(C_GameRules[name], id)
+                    assert(not ok, name .. " " .. tostring(id))
+                    assert(err:find("bad argument #1 to '" .. name .. "'", 1, true), err)
+                end
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 73, addendum): the factor for eight places has the bits 0x322bcc79, so the
+/// result is not exactly 1.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_rule_float_uses_the_native_eight_place_factor() {
+    let env = env();
+    env.exec("A_Admin.SetGameRule('MicrobarScale', 100000000)")
+        .unwrap();
+    let value: f64 = env
+        .eval("return C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale, 8)")
+        .unwrap();
+    assert_eq!(value, f64::from(1e8_f32 * f32::from_bits(0x322b_cc79)));
+    assert_ne!(value, 1.0);
+}
+
 /// VERIFIED (item 73), also that Retail rejects id 15, which its enum contains.
+/// INFERRED (addendum): the rejection raises.
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_game_rule_queries_convert_or_reject_the_rule_id() {
