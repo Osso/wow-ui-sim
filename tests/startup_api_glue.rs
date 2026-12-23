@@ -139,7 +139,7 @@ fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
     let difficulty_fallback_gated = matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
-            | ClientProfile::Ptr
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
             | wow_ui_sim::client_profile::ClientProfile::WowForever
     );
     assert_eq!(dungeon_normal_name.is_some(), !difficulty_fallback_gated);
