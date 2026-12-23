@@ -537,6 +537,15 @@ pub fn fire_addon_loaded(env: &WowLuaEnv, addon_name: &str) {
     let _ = env.fire_event_with_args("ADDON_LOADED", &[env.lua_string(addon_name)]);
 }
 
+/// The login events of `startup::fire_login_sequence` for a fixture that loads part of
+/// the UI. Next comes `fire_player_entering_world`.
+pub fn fire_login_events(env: &WowLuaEnv) {
+    fire_addon_loaded(env, "WoWUISim");
+    let _ = env.fire_event("VARIABLES_LOADED");
+    let _ = env.fire_edit_mode_layouts_updated();
+    let _ = env.fire_event("PLAYER_LOGIN");
+}
+
 /// Dispatch the completion event that application startup sends after an addon
 /// finishes loading. The low-level `load_addon` path does not send it.
 pub fn fire_original_addon_loaded(env: &WowLuaEnv, addon_name: &str) {

@@ -12,7 +12,7 @@ VERIFIED (simulator diagnostic after correcting indices): when the original rost
 
 - `Blizzard_CompactRaidFrameContainer.lua:161–186` — readiness gate.
 - `Blizzard_EditMode/Shared/EditModeSystemTemplates.lua:1511–1536` — original group mode and sort callbacks.
-- [Host Edit Mode replay](../../../src/lua_api/workarounds/editmode/apply_system_anchors.lua).
+- The host Edit Mode replay was deleted on 2026-12-23; see [the startup layout contract](../../specs/edit-mode-initial-anchors.md).
 - [Original consumer tests](../../../tests/retail_visible_ui_5.rs).
 
 ## See Also

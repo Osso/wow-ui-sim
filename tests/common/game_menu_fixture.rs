@@ -1,4 +1,4 @@
-use super::{fire_addon_loaded, fire_player_entering_world};
+use super::{fire_login_events, fire_player_entering_world};
 use std::path::PathBuf;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
@@ -72,6 +72,11 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_GamepadSharedUtility",
     "Blizzard_GameMenu",
     "Blizzard_HelpFrame",
+    // The Edit Mode layout event reads these before it creates the account settings that
+    // the Edit Mode button needs.
+    "Blizzard_Minimap",
+    "Blizzard_BuffFrame",
+    "Blizzard_StatusTrayManager",
 ];
 
 pub fn setup_game_menu_env() -> WowLuaEnv {
@@ -110,10 +115,7 @@ pub fn setup_game_menu_env() -> WowLuaEnv {
 
     env.apply_post_load_workarounds();
 
-    fire_addon_loaded(&env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    fire_login_events(&env);
     fire_player_entering_world(&env, true, false);
     for event in [
         "UPDATE_BINDINGS",

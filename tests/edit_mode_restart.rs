@@ -192,6 +192,147 @@ fn default_anchors_come_from_the_classic_preset() {
     }
 }
 
+/// Mainline/EditModeManagerOverrides.lua:58-64 on Retail, PTR and Forever.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const ACTION_BAR_LIMITS_LUA: &str = r#"
+    assert(MinimapCluster:IsInDefaultPosition())
+    assert(EditModeManagerFrame:GetRightActionBarTopLimit() == MinimapCluster:GetBottom() - 10)
+    assert(EditModeManagerFrame:GetRightActionBarBottomLimit() == MicroButtonAndBagsBar:GetTop() + 24)
+"#;
+/// Classic/EditModeManagerOverrides.lua:71-77 on Mists, Era and Anniversary.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+const ACTION_BAR_LIMITS_LUA: &str = r#"
+    assert(EditModeManagerFrame:GetRightActionBarTopLimit() == UIParent:GetTop())
+    assert(EditModeManagerFrame:GetRightActionBarBottomLimit() == UIParent:GetBottom())
+"#;
+
+#[test]
+fn right_action_bars_use_the_vendor_limits() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.exec(ACTION_BAR_LIMITS_LUA).expect("the limits of the client");
+    }
+}
+
+/// EditModeSystemMixin:SetPointOverride moves the frame and keeps one anchor.
+#[test]
+fn a_system_frame_moves_through_its_vendor_set_point() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.exec(r#"
+            assert(PlayerFrame.SetPoint == PlayerFrame.SetPointOverride, "the vendor function is replaced")
+            for side, edge in pairs({ LEFT = "GetLeft", RIGHT = "GetRight" }) do
+                PlayerFrame:ClearAllPoints()
+                PlayerFrame:SetPoint(side, UIParent, side, 0, 0)
+                assert(PlayerFrame:GetNumPoints() == 1, "one anchor")
+                assert(math.abs(PlayerFrame[edge](PlayerFrame) - UIParent[edge](UIParent)) < 0.01, side)
+            end
+        "#).expect("the place that the vendor function sets");
+    }
+}
+
+/// PlayerFrame.lua sets the unit of the bar; ApplySystemAnchor leaves it.
+#[test]
+fn the_player_health_bar_keeps_its_unit_after_startup() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.exec(r#"
+            local bar = PlayerFrame_GetHealthBar()
+            assert(bar.unit == "player", "unit " .. tostring(bar.unit))
+            local _, most = bar:GetMinMaxValues()
+            assert(most == UnitHealthMax("player") and bar:GetValue() == UnitHealth("player"))
+        "#).expect("the live health of the player");
+    }
+}
+
+const EDIT_AND_SAVE_LUA: &str = r#"
+    local manager = EditModeManagerFrame
+    local function selections()
+        local shown = 0
+        for _, frame in ipairs(manager.registeredSystemFrames) do
+            if frame.Selection and frame.Selection:IsShown() then shown = shown + 1 end
+        end
+        return shown
+    end
+    assert(manager.EnterEditMode == EditModeManagerFrameMixin.EnterEditMode, "enter is replaced")
+    assert(manager.ExitEditMode == EditModeManagerFrameMixin.ExitEditMode, "exit is replaced")
+    ShowUIPanel(manager)
+    assert(manager:IsEditModeActive() and selections() > 0, "Edit Mode is open")
+    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[Constants.EditModeLayoutConsts.EditModeDefaultLayout + 1]
+    manager:MakeNewLayout(layout, Enum.EditModeLayoutType.Account, "Changed", false)
+    manager:OnSystemSettingChange(MainActionBar, Enum.EditModeActionBarSetting.NumRows, 2)
+    assert(MainActionBar.numRows == 2 and manager:HasActiveChanges(), "the change is live")
+    manager.SaveChangesButton:Click()
+    assert(not manager:HasActiveChanges(), "the change is saved")
+    HideUIPanel(manager)
+    assert(not manager:IsEditModeActive() and selections() == 0, "Edit Mode is closed")
+    assert(MainActionBar.numRows == 2, "the change stays after the exit")
+"#;
+
+/// Enter, change, save and exit with the vendor functions of the manager.
+#[test]
+fn an_edit_mode_session_saves_its_change_for_the_next_start() {
+    test_timeout! {
+        let root = tempfile::tempdir().expect("isolated storage");
+        let (mut env, mut manager) = start_saving_session(root.path());
+        env.exec(EDIT_AND_SAVE_LUA).expect("one Edit Mode session");
+        env.finalize_session(&mut manager).expect("close the session");
+        drop(env);
+
+        let (env, _manager) = start_saving_session(root.path());
+        env.exec(r#"
+            assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Changed")
+            assert(MainActionBar.numRows == 2, "rows " .. tostring(MainActionBar.numRows))
+        "#).expect("the saved change is live after the restart");
+    }
+}
+
+/// A saved place says nothing about visibility: StatusTrackingManager decides it.
+#[test]
+fn a_moved_status_tracking_bar_stays_shown_after_a_restart() {
+    test_timeout! {
+        let is_shown = |env: &WowLuaEnv| -> bool {
+            env.eval("return MainStatusTrackingBarContainer:IsShown()").expect("read visibility")
+        };
+        let (before, env) = save_layout_and_restart(r#"
+            change(Enum.EditModeSystem.StatusTrackingBar,
+                Enum.EditModeStatusTrackingBarSystemIndices.StatusTrackingBar1, {}, "CENTER", 0, 200)
+        "#, is_shown);
+        assert!(before && is_shown(&env), "the bar is shown before and after the restart");
+        let place = place_and_size(&env, "MainStatusTrackingBarContainer");
+        assert!(place.starts_with("1 CENTER UIParent CENTER 0 200 "), "{place}");
+    }
+}
+
+/// The first layout event comes before the forms are known (Mists login order), so
+/// StanceBarOverrides.lua:14 compares a nil `numForms` and the vendor update stops before
+/// the icon padding. `UPDATE_SHAPESHIFT_FORMS` does not set it later: three buttons of 30
+/// and two gaps of 2.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_stance_bar_keeps_its_first_padding_in_the_login_order() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.fire_event("UPDATE_SHAPESHIFT_FORMS").expect("the forms arrive after world entry");
+        env.exec(r#"
+            assert(StanceBar.numForms == 3 and StanceBar.buttonPadding == 2)
+            assert(StanceBar:GetWidth() == 94, "width " .. StanceBar:GetWidth())
+        "#).expect("the vendor result of the login order");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",

@@ -57,14 +57,6 @@ struct WorkaroundStep {
 }
 
 const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
-    WorkaroundStep {
-        label: "patch_edit_mode_manager",
-        apply: patch_edit_mode_manager,
-    },
-    WorkaroundStep {
-        label: "init_edit_mode_layout",
-        apply: init_edit_mode_layout,
-    },
     #[cfg(all(not(feature = "client-retail"), not(feature = "client-wowforever")))]
     WorkaroundStep {
         label: "patch_ui_parent_panel_toggles",
@@ -661,14 +653,6 @@ pub(crate) fn patch_runtime_surface_for_addon_load(
     }
 }
 
-fn patch_edit_mode_manager(env: &crate::lua_api::WowLuaEnv) {
-    crate::lua_api::workarounds_editmode::patch_edit_mode_manager(env);
-}
-
-fn init_edit_mode_layout(env: &crate::lua_api::WowLuaEnv) {
-    crate::lua_api::workarounds_editmode::init_edit_mode_layout(env);
-}
-
 fn patch_settings_surface_defaults(env: &crate::lua_api::WowLuaEnv) {
     temporary::settings_surface_defaults::patch(env);
 }
@@ -694,8 +678,6 @@ pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
 
 fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
     temporary::post_event_action_button_refresh::patch(env);
-    crate::lua_api::workarounds_editmode::init_edit_mode_layout(env);
-    crate::lua_api::workarounds_editmode::reapply_player_frame_anchor(env);
     let screen = env.state().borrow().screen_kind;
     // Retail/PTR/Forever Login's GlueParent owns chat visibility. Preserve the
     // legacy profiles' existing post-event chat fixture outside that scope.

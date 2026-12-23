@@ -166,16 +166,14 @@ fn fire_startup_events(env: &WowLuaEnv) {
         );
         return;
     }
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    common::fire_login_events(env);
     common::call_global_if_present(env, "RequestTimePlayed");
     common::fire_player_entering_world(env, true, false);
     for event in [
         "UPDATE_BINDINGS",
         "DISPLAY_SIZE_CHANGED",
         "UI_SCALE_CHANGED",
+        "UPDATE_CHAT_WINDOWS",
     ] {
         let _ = env.fire_event(event);
     }

@@ -111,19 +111,6 @@ const LUA_SOURCE_PATCHES: &[LuaSourcePatch] = &[
         }],
     },
     LuaSourcePatch {
-        suffix: "/EditModeManager.lua",
-        operations: &[
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "function EditModeManagerFrameMixin:ReconcileLayoutsWithModern()\n\tlocal somethingChanged = false;",
-                to: "function EditModeManagerFrameMixin:ReconcileLayoutsWithModern()\n\tif type(self.layoutInfo) ~= \"table\" or type(self.layoutInfo.layouts) ~= \"table\" then\n\t\treturn false;\n\tend\n\tlocal somethingChanged = false;",
-            },
-            LuaSourcePatchOp::ReplaceOnce {
-                from: "function EditModeManagerFrameMixin:UpdateLayoutInfo(layoutInfo, reconcileLayouts)\n\tself.layoutApplyInProgress = true;\n\tself.layoutInfo = layoutInfo;",
-                to: "function EditModeManagerFrameMixin:UpdateLayoutInfo(layoutInfo, reconcileLayouts)\n\tself.layoutApplyInProgress = true;\n\tself.layoutInfo = layoutInfo or self.layoutInfo or { layouts = {}, activeLayout = 1 };\n\tif type(self.layoutInfo.layouts) ~= \"table\" then\n\t\tself.layoutInfo.layouts = {};\n\tend",
-            },
-        ],
-    },
-    LuaSourcePatch {
         suffix: "/MainMenuBarMicroButtons.lua",
         operations: &[
             LuaSourcePatchOp::Replace {

@@ -176,15 +176,13 @@ fn a_system_keeps_both_anchors_and_its_settings() {
     }
 }
 
+/// EditModeManagerDocumentation.lua gives EditModeSystemInfo no `hidden` field.
 #[test]
-fn only_the_status_tracking_bar_away_from_its_default_is_hidden() {
-    for (system, flag, hidden) in [("15 0", 0, true), ("15 0", 1, false), ("14 -1", 0, false)] {
+fn a_system_away_from_its_default_has_no_hidden_field() {
+    for (system, flag) in [("15 0", 0), ("15 0", 1), ("14 -1", 0)] {
         let text = format!("2 0 1 A 1 {system} {flag} 4 4 UIParent 0 0 -1 #");
         let system = only_system(&text, EditModeProfile::Retail);
-        assert_eq!(
-            system.field("hidden"),
-            Some(&EditModeValue::Boolean(hidden))
-        );
+        assert_eq!(system.field("hidden"), None);
         let default = system.field("isInDefaultPosition");
         assert_eq!(default, Some(&EditModeValue::Boolean(flag == 1)));
     }

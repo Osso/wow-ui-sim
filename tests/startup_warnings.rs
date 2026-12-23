@@ -153,8 +153,7 @@ fn test_edit_mode_layout_update_ignores_preset_layouts_during_startup() {
         let edit_mode_layout_warnings: Vec<String> = warnings
             .iter()
             .filter(|warning| {
-                warning.contains("Blizzard_EditMode/Shared/EditModeManager.lua:917")
-                    || warning.contains("UpdateLayoutCounts")
+                warning.contains("UpdateLayoutCounts")
                     || warning.contains("attempt to perform arithmetic on field '?'")
             })
             .cloned()

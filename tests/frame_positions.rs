@@ -147,7 +147,9 @@ const POSITION_TESTS: &[TestCase] = &[
     ("debuff_frame",               "DebuffFrame",                   1050.0,  155.0,  280.0,  90.0, 1.0),
     // Chat
     ("chat_frame",                 "ChatFrame1",                      35.0,  980.0,  430.0, 170.0, 1.0),
-    ("chat_edit_box",              "ChatFrame1EditBox",                30.0, 1152.0,  466.0,  32.0, 0.35),
+    // The box ends 8 right of the ScrollBar (Mainline/FloatingChatFrame.xml: Retail:544, PTR:561,
+    // Forever:559), which is 8 wide (MinimalScrollBar.xml:16): 5+430+8+8.
+    ("chat_edit_box",              "ChatFrame1EditBox",                30.0, 1152.0,  451.0,  32.0, 0.35),
     ("general_dock_manager",       "GeneralDockManager",              35.0,  951.0,  430.0,  26.0, 1.0),
     // Action bars
     ("main_action_bar",            "MainActionBar",                  519.0, 1110.0,  562.0,  45.0, 1.0),
@@ -367,7 +369,7 @@ fn expected_position(test: TestCase) -> TestCase {
         (ClientProfile::WowForever, "chat_frame") => (name, frame, 35.0, 885.0, 430.0, 170.0, 1.0),
         // Two below the chat frame, as on Retail and PTR.
         (ClientProfile::WowForever, "chat_edit_box") => {
-            (name, frame, 30.0, 1057.0, 466.0, 32.0, 0.35)
+            (name, frame, 30.0, 1057.0, 451.0, 32.0, 0.35)
         }
         // Camelot measures the bottom bars from MicroMenuContainer (6+40). Margin 15,
         // spacing 10 and bottomPadding 8 follow: 1200-79-11.

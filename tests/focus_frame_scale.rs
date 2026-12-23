@@ -1,14 +1,10 @@
-//! The startup replay of Edit Mode settings gives FocusFrame the scale of Blizzard's own
-//! update. Wrath has no Edit Mode.
+//! Startup gives FocusFrame the scale of Blizzard's own Edit Mode update. Wrath has no Edit Mode.
 #![cfg(not(feature = "client-wrath"))]
 
 use crate::common;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
-
-const APPLY_SYSTEM_ANCHORS: &str =
-    include_str!("../src/lua_api/workarounds/editmode/apply_system_anchors.lua");
 
 /// The scale of FocusFrame, and the effective scales of its target-of-target and spell
 /// bar relative to UIParent.
@@ -64,13 +60,9 @@ fn startup_keeps_the_vendor_focus_frame_scale() {
             for _, entry in ipairs(info.settings) do
                 entry.value = values[entry.setting] or entry.value
             end
-            FocusFrame:MarkAllSettingsDirty()
             "#,
         )
         .expect("select the larger focus frame at 120 percent");
-        env.exec(APPLY_SYSTEM_ANCHORS).expect("replay the layout");
-        let large = [1.2; 3];
-        assert_focus_frame_scales(&env, large, "replay with UseLargerFrame on");
-        assert_vendor_focus_frame_scales(&env, large);
+        assert_vendor_focus_frame_scales(&env, [1.2; 3]);
     }
 }

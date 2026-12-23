@@ -437,24 +437,23 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
 }
 
 #[test]
-fn edit_mode_wtf_cache_marks_hidden_status_tracking_bar_systems() {
+fn edit_mode_wtf_cache_reads_a_moved_status_tracking_bar() {
     let row = system_row(15, 0, 0, 4, 4, "UIParent", 0.0, 0.0, "-1", "#");
-    let account = account_cache("", &[layout_entry("Hidden", &[row])]);
+    let account = account_cache("", &[layout_entry("Moved", &[row])]);
     let (_temp, env) = load_env_with_caches(&account, "1", 1);
-    let (system, system_index, hidden): (i32, i32, bool) = env
+    let (system, system_index, is_default, has_hidden): (i32, i32, bool, bool) = env
         .eval(
             r#"
             local system = C_EditMode.GetLayouts().layouts[1].systems[1]
-            return system.system, system.systemIndex, system.hidden == true
+            return system.system, system.systemIndex, system.isInDefaultPosition,
+                system.hidden ~= nil
             "#,
         )
-        .expect("read hidden status tracking system");
+        .expect("read the moved status tracking system");
     assert_eq!(system, 15);
     assert_eq!(system_index, 1);
-    assert!(
-        hidden,
-        "StatusTrackingBar1 should preserve the WTF hidden marker"
-    );
+    assert!(!is_default, "the bar has its own place");
+    assert!(!has_hidden, "EditModeSystemInfo has no hidden field");
 }
 
 fn load_caches_from_wtf(temp: &tempfile::TempDir, wtf_path: &Path, spec: i32) -> WowLuaEnv {
