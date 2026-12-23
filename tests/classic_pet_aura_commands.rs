@@ -41,6 +41,25 @@ fn pet_stances_and_orders_change_the_shared_pet_state() {
 }
 
 #[test]
+fn assist_stance_move_order_and_dismissal_reach_the_shared_pet_state() {
+    let env = env_with_pet();
+    env.exec("PetDefensiveAssistMode() PetMoveTo()").unwrap();
+    assert_eq!(env.state().borrow().pet.reaction, 4);
+    assert!(env.state().borrow().pet.move_to_pending);
+    let assist: bool = env.eval("return IsPetAssistAvailable()").unwrap();
+    assert_eq!(assist, cfg!(feature = "client-mists"));
+
+    env.state().borrow_mut().pet.dismissal_restricted = true;
+    env.exec("assert(not PetCanBeDismissed() and not PetCanBeAbandoned()) PetDismiss()")
+        .unwrap();
+    assert!(!env.state().borrow().pet.dismiss_requested);
+    env.state().borrow_mut().pet.dismissal_restricted = false;
+    env.exec("assert(PetCanBeDismissed()) PetDismiss()")
+        .unwrap();
+    assert!(env.state().borrow().pet.dismiss_requested);
+}
+
+#[test]
 fn spell_autocast_changes_the_named_pet_action() {
     env_with_pet()
         .exec(

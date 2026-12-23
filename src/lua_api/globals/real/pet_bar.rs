@@ -325,11 +325,11 @@ fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn pet_move_to(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        return commands::move_to(state);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        crate::c_api::pet_orders::begin_move_to(state)?;
+        return Ok(0);
     }
-    crate::c_api::pet_orders::begin_move_to(state)?;
-    Ok(0)
+    commands::move_to(state)
 }
 
 fn camera_or_select_or_move_start(state: &mut LuaState) -> LuaResult<u32> {
@@ -377,7 +377,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    // The vendor files of Wrath do not call it; PTR has no pet command model.
+    if !matches!(ACTIVE, ClientProfile::Wrath | ClientProfile::Ptr) {
         LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
     }
     Ok(())

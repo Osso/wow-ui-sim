@@ -1,11 +1,14 @@
 # Classic command globals
 
-The functions behind the pet, duel and item slash commands of Wrath, Mists, Era and Anniversary. They change the models that the other clients use. VERIFIED consumers: Wrath `FrameXML/ChatFrame.lua:1003-1011,1334-1398`; other clients `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660-705` and `Classic/SlashCommandsOverrides.lua:18-42`.
+The functions behind the pet, duel and item slash commands of Wrath, Mists, Era and Anniversary. They change the models that the other clients use. VERIFIED consumers: Wrath `FrameXML/ChatFrame.lua:1003-1011,1334-1398`; other clients `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660-745` and `Classic/SlashCommandsOverrides.lua:18-42`.
 
 ## What it must do
 
 - [ ] `PetPassiveMode`, `PetDefensiveMode` and `PetAggressiveMode` set the pet reaction to 0, 1 and 2 and fire `PET_BAR_UPDATE`. The pet bar shows the stance as active. Without a pet they do nothing. INFERRED: the values 1 and 2.
 - [ ] `PetAttack`, `PetFollow` and `PetWait` change the shared pet order.
+- [ ] `PetDismiss` requests the dismissal and fires `PET_DISMISS_START`, as on Retail. `PetCanBeAbandoned` and `PetCanBeDismissed` read the supplied pet capabilities; the vendor callers of `PetDismiss` ask them first. VERIFIED consumers: Wrath `UnitPopup.lua:796-808,1274`; others `SlashCommands.lua:741-744` and `UnitPopupSharedButtonMixins.lua:1031-1042`.
+- [ ] Mists, Era and Anniversary: `PetMoveTo` waits for a ground position, and `PetDefensiveAssistMode` sets reaction 4 (INFERRED, both as on Retail).
+- [ ] Mists, Era and Anniversary: `IsPetAssistAvailable` is true on Mists only (INFERRED). `/petassist` calls `C_PetInfo.PetAssistMode` only after a true result.
 - [ ] `EnableSpellAutocast`, `DisableSpellAutocast` and `ToggleSpellAutocast` change the pet action with the given name, `Name(rank)` or spell ID. An action without autocast does not change. `GetSpellAutocast` gives the state of the same action.
 - [ ] On Wrath these functions also accept `(slot, bookType)`. VERIFIED consumers: `SpellBookFrame.lua:348,473`.
 - [ ] `CancelDuel` declines the pending duel request and fires `DUEL_FINISHED`.
@@ -22,4 +25,5 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 - Mists, Era and Anniversary have no model for the slots of the pet spellbook, so `(slot, bookType)` finds no action there.
 - `CancelDuel` does not end a duel that has started; there is no model for it.
 - The use of an item casts no spell and starts no cooldown. The target argument has no effect.
-- `PetDismiss` does not exist on the four Classic clients (Wrath `UnitPopup.lua:1274`). `PetMoveTo`, `PetDefensiveAssistMode` and `IsPetAssistAvailable` do not exist on Mists, Era and Anniversary.
+- UNKNOWN: the native result of `IsPetAssistAvailable`, and whether the client accepts the defensive assist stance on these clients.
+- `PetCanBeRenamed` does not exist. The pet menu calls it only for a pet that the player can abandon (Wrath `UnitPopup.lua:800`, others `UnitPopupSharedButtonMixins.lua:1070`).

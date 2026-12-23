@@ -349,6 +349,22 @@ fn pet_stance_lines_change_the_stance_of_the_pet_bar() {
     );
 }
 
+/// The dismiss entry of the original pet menu.
+#[test]
+fn the_pet_menu_requests_the_dismissal() {
+    let env = macro_env();
+    summon_pet(&env);
+    run(
+        &env,
+        r#"
+        assert(PetCanBeDismissed() and not PetCanBeAbandoned())
+        UIDROPDOWNMENU_INIT_MENU = PetFrameDropDown
+        UnitPopup_OnClick({ value = "PET_DISMISS" })
+        "#,
+    );
+    assert!(env.state().borrow().pet.dismiss_requested);
+}
+
 #[test]
 fn pet_autocast_lines_and_the_pet_book_change_one_action() {
     let env = macro_env();

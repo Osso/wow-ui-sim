@@ -1,7 +1,7 @@
 //! Retail pet commands from R88h191 (70688) and the selected Blizzard consumers.
 //! The Classic clients use the same orders and reaction state.
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -36,13 +36,27 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_orders(lua)
 }
 
-/// Wrath calls these in `FrameXML/ChatFrame.lua:1337-1378`; Mists, Era and Anniversary in
-/// `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660-705`.
+/// Wrath calls these in `FrameXML/ChatFrame.lua:1337-1378` and `UnitPopup.lua:796-808,1274`;
+/// Mists, Era and Anniversary in `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660-745`.
 pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetPassiveMode", passive)?;
     LuaApiMut::register_function(lua, "PetDefensiveMode", defensive)?;
     LuaApiMut::register_function(lua, "PetAggressiveMode", aggressive)?;
+    LuaApiMut::register_function(lua, "PetCanBeAbandoned", can_abandon)?;
+    LuaApiMut::register_function(lua, "PetCanBeDismissed", can_dismiss)?;
+    LuaApiMut::register_function(lua, "PetDismiss", dismiss)?;
+    if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
+        LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;
+    }
     register_orders(lua)
+}
+
+/// `/petassist` of Mists, Era and Anniversary (`Classic/SlashCommandsOverrides.lua:18`) sets the
+/// stance only after a true result. INFERRED: Mists has the assist stance, the others do not.
+fn is_assist_available(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(ACTIVE == ClientProfile::Mists));
+    Ok(1)
 }
 
 fn register_orders(lua: &mut rilua::Lua) -> crate::Result<()> {
