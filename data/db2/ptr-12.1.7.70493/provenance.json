@@ -1,0 +1,13 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2/<table>/csv?build=12.1.7.70493",
+  "note": "AreaNames.csv is the ID and non-empty AreaName_lang columns of AreaTable.csv.",
+  "sha256": {
+    "AreaTable.csv": "18a5fba3534a1f6e6b7731a3f758b4dd39b683e09e64dcbc2a04d7343d3f2d74",
+    "AreaNames.csv": "cf83015cc2a086024c1b93a771498cdf2cf1412bf68291338982d05bfada1866",
+    "UiMapAssignment.csv": "72fedd503ab0be097d0ce2677a160084cfd645cddd9921400489f39118d3b5c9",
+    "BattlePetAbility.csv": "5b3420de4693a34f752f257e7b509d43eb5d72c1518f19a494831994fb22abe7",
+    "BattlePetSpeciesXAbility.csv": "8412fa1f2af9c16879827e984a14b4b10c30764c9c6226937e3f9b735c8656e7"
+  }
+}
