@@ -20,8 +20,6 @@ local function Err(msg)
     print("[Admin] |cffff4444Error:|r " .. msg)
 end
 
-SlashCmdList = SlashCmdList or {}
-
 local function NormalizeTrackedRecipeBucket(bucket)
     local cleaned = {}
     local seen = {}
@@ -244,9 +242,19 @@ end
 
 -- Combat
 
+-- Entering combat makes these clients' LowHealthFrame call FlashClientIcon.
+local function LacksCombatAPI()
+    -- The simulator's Wrath client sets no project ID, and its combat UI works.
+    if not WOW_PROJECT_ID or FlashClientIcon then return false end
+    return WOW_PROJECT_ID == WOW_PROJECT_CLASSIC or WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
+end
+
 handlers["combat"] = function(args)
     local b = ParseBool(args[1])
     if b == nil then return Err("Usage: /aa combat [on|off]") end
+    if b and LacksCombatAPI() then
+        return Err("Combat is not available on this client: the simulator lacks FlashClientIcon.")
+    end
     A_Admin.SetInCombat(b)
     Confirm("Combat: " .. Val(b and "on" or "off"))
 end
