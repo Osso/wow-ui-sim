@@ -156,9 +156,11 @@ fn apply_runtime_template_chain_impl(
     apply_template_parent_links(state, frame_id, &chain)?;
     apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
-    apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
+    // Button parts, animations and bar textures follow the whole frame load,
+    // and the key repair needs the regions of every chain entry.
+    apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     apply_options_hidden(state, frame_id, overrides)?;
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
@@ -198,7 +200,7 @@ fn apply_options_hidden(
     }
 }
 
-/// Apply the layout properties and child frames of each template node before the
+/// Apply the layout, regions and child frames of each template node before the
 /// next node, as the native client does.
 fn apply_template_nodes(
     state: &mut LuaState,
@@ -220,28 +222,43 @@ fn apply_template_nodes(
             frame_name,
             anchor_node == Some(index),
         )?;
-        with_template_source(state, entry, |state| {
-            create_template_node_children(state, state_rc, frame_id, frame_name, &entry.frame)
+        let source = template_source(state, entry)?;
+        with_source(state, source.as_deref(), |state| {
+            let layer_source = Some(source.as_deref());
+            create_template_node(
+                state,
+                state_rc,
+                frame_id,
+                frame_name,
+                &entry.frame,
+                layer_source,
+            )
         })?;
     }
     Ok(())
 }
 
-fn create_template_node_children(
+fn create_template_node(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame_name: &str,
     node: &crate::xml::FrameXml,
+    layer_source: Option<Option<&str>>,
 ) -> LuaResult<()> {
+    let lookup_name = frame_lookup_name(state, frame_id);
+    let node_frame = runtime::NodeFrame {
+        id: frame_id,
+        lookup_name: &lookup_name,
+        subst_parent: frame_name,
+    };
     let mut deferred_on_loads = Vec::new();
-    runtime::create_template_child_frames(
+    runtime::create_template_node_content(
         state,
         state_rc,
-        frame_id,
-        frame_name,
-        frame_name,
+        node_frame,
         node,
+        layer_source,
         &mut deferred_on_loads,
     )?;
     fire_deferred_child_on_loads(state, &deferred_on_loads)

@@ -164,7 +164,7 @@ fn warn_missing_texture_templates(env: &LoaderEnv<'_>, texture: &xml::TextureXml
 /// be created before any element that anchors to it. Iterating `layer.elements`
 /// directly preserves the XML order Blizzard authors rely on.
 fn append_layer_children_code<'a>(
-    frame: &'a xml::FrameXml,
+    layers: &'a xml::LayersXml,
     context: &LayerLoadContext<'_, '_>,
     batch: &mut LayerBatch<'a>,
     timing: &mut LoadTiming,
@@ -174,7 +174,7 @@ fn append_layer_children_code<'a>(
     } else {
         "ARTWORK"
     };
-    for layer in frame.layers().flat_map(|layers| &layers.layers) {
+    for layer in &layers.layers {
         let level = layer.level.as_deref().unwrap_or(default_level);
         append_layer_block(layer, level, context, batch, timing);
     }
@@ -438,9 +438,11 @@ pub(crate) enum LayerOwner {
     Runtime(u64),
 }
 
+/// Create the regions of one `<Layers>` section of `frame`.
 pub(crate) fn create_layer_children_batched_with_name_parent(
     env: &LoaderEnv<'_>,
     frame: &xml::FrameXml,
+    layers: &xml::LayersXml,
     parent_name: &str,
     owner: LayerOwner,
     name_parent: &str,
@@ -454,7 +456,7 @@ pub(crate) fn create_layer_children_batched_with_name_parent(
         parent_ref: &reference,
         name_parent,
     };
-    append_layer_children_code(frame, &context, &mut batch, timing);
+    append_layer_children_code(layers, &context, &mut batch, timing);
     if batch.children.is_empty() {
         return Ok(());
     }

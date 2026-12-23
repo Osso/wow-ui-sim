@@ -1,31 +1,37 @@
 use crate::loader::stack_taint::with_loader_source;
 use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::methods::{borrow_lua, state_handle};
 use rilua::LuaResult;
+use rilua::vm::state::LuaState;
 
-pub(super) fn apply_loader_chain_layers(
-    loader_env: &LoaderEnv,
-    inherits: &str,
-    frame_id: u64,
-    frame_name: &str,
-    name_parent: &str,
-    timing: &mut crate::loader::LoadTiming,
+use super::runtime::NodeFrame;
+
+/// Create the regions of one `<Layers>` section of a template node.
+pub(super) fn apply_node_layers(
+    state: &mut LuaState,
+    node_frame: NodeFrame<'_>,
+    node: &crate::xml::FrameXml,
+    layers: &crate::xml::LayersXml,
+    layer_source: Option<Option<&str>>,
 ) -> LuaResult<()> {
-    for entry in &*crate::xml::get_template_chain(inherits) {
-        let source = loader_env.with_state(|state| super::template_source(state, entry))?;
-        with_loader_source(loader_env, source.as_deref(), || {
-            create_layer_children_batched_with_name_parent(
-                loader_env,
-                &entry.frame,
-                frame_name,
-                LayerOwner::Runtime(frame_id),
-                name_parent,
-                timing,
-            )
-        })
-        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    let loader_env = LoaderEnv::from_parts_active(borrow_lua(state)?, state_handle(state)?, state);
+    let create = || {
+        create_layer_children_batched_with_name_parent(
+            &loader_env,
+            node,
+            layers,
+            node_frame.lookup_name,
+            LayerOwner::Runtime(node_frame.id),
+            node_frame.subst_parent,
+            &mut crate::loader::LoadTiming::default(),
+        )
+    };
+    match layer_source {
+        Some(source) => with_loader_source(&loader_env, source, create),
+        None => create(),
     }
-    Ok(())
+    .map_err(|error| rilua::runtime_error(error.to_string()))
 }
 
 pub(super) fn apply_loader_frame_extras(
@@ -35,17 +41,7 @@ pub(super) fn apply_loader_frame_extras(
     frame_name: &str,
     name_parent: &str,
     inherits: &str,
-    timing: &mut crate::loader::LoadTiming,
 ) -> LuaResult<()> {
-    create_layer_children_batched_with_name_parent(
-        loader_env,
-        frame,
-        frame_name,
-        LayerOwner::Runtime(frame_id),
-        name_parent,
-        timing,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))?;
     let name = if crate::loader::helpers::private_xml_children() {
         name_parent
     } else {

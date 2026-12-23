@@ -12,8 +12,10 @@ use crate::loader::xml_frame_extras::{
     apply_animation_groups, apply_bar_texture, apply_colorselect_textures, apply_thumb_texture,
     init_action_bar_tables,
 };
+use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
 use crate::loader::xml_lifecycle::{LifecycleScripts, fire_lifecycle_scripts};
 use crate::lua_api::LoaderEnv;
+use crate::xml::FrameChildElement;
 
 use super::create_frame_from_xml_with_parent_id;
 
@@ -45,10 +47,7 @@ fn create_children_and_finalize(
 ) -> Result<(), LoadError> {
     super::super::simple_html::apply_simple_html_fonts(env, frame, frame_id)?;
     seed_child_parent_arrays(env, frame, frame_id)?;
-    let layer_start = Instant::now();
-    create_layer_children(env, frame, frame_id, name, subst_parent, inherits, timing)?;
-    timing.frame_layer_children_time += layer_start.elapsed();
-    create_child_frames(env, frame, frame_id, name, subst_parent, inherits, timing)?;
+    create_node_content(env, frame, frame_id, name, subst_parent, timing)?;
     let anim_start = Instant::now();
     apply_animation_groups(env, frame, frame_id, inherits)?;
     timing.frame_anim_time += anim_start.elapsed();
@@ -202,24 +201,59 @@ fn seed_child_parent_arrays(
     .map_err(|error| LoadError::Lua(error.to_string()))
 }
 
-/// Create textures and fontstrings from the frame's Layers.
-fn create_layer_children(
+/// Create the regions and child frames of one node in file order, so that an
+/// anchor finds only what the file declares before it.
+fn create_node_content(
     env: &LoaderEnv<'_>,
     frame: &crate::xml::FrameXml,
     frame_id: u64,
     name: &str,
     subst_parent: &str,
-    _inherits: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent(
+    for section in &frame.children {
+        match section {
+            FrameChildElement::Layers(layers) => {
+                create_node_layers(env, frame, layers, frame_id, name, subst_parent, timing)?
+            }
+            FrameChildElement::ScrollChild(scroll_child) => create_scroll_child_elements(
+                env,
+                &scroll_child.children,
+                frame_id,
+                name,
+                subst_parent,
+                timing,
+            )?,
+            other => other.try_for_each_frame(&mut |child, tag| {
+                create_single_child_frame(env, child, tag, frame_id, name, subst_parent, timing)
+            })?,
+        }
+    }
+    Ok(())
+}
+
+fn create_node_layers(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    layers: &crate::xml::LayersXml,
+    frame_id: u64,
+    name: &str,
+    subst_parent: &str,
+    timing: &mut LoadTiming,
+) -> Result<(), LoadError> {
+    let layer_start = Instant::now();
+    let owner = LayerOwner::DirectXml(frame_id);
+    create_layer_children_batched_with_name_parent(
         env,
         frame,
+        layers,
         name,
-        crate::loader::xml_layer_batch::LayerOwner::DirectXml(frame_id),
+        owner,
         subst_parent,
         timing,
-    )
+    )?;
+    timing.frame_layer_children_time += layer_start.elapsed();
+    Ok(())
 }
 
 /// Map a FrameElement to its (FrameXml, widget_type, intrinsic_name) triple.
@@ -237,40 +271,6 @@ pub(crate) fn frame_element_to_type<'a>(
     };
     let intrinsic = intrinsic.or_else(|| super::registered_intrinsic_tag(child_tag));
     Some((child_frame, wt, intrinsic))
-}
-
-/// Recursively create child frames and assign parentKey references.
-fn create_child_frames(
-    env: &LoaderEnv<'_>,
-    frame: &crate::xml::FrameXml,
-    parent_id: u64,
-    parent_name: &str,
-    subst_parent: &str,
-    _inherits: &str,
-    timing: &mut LoadTiming,
-) -> Result<(), LoadError> {
-    frame.try_for_each_frame_element(|child_frame, child_tag| {
-        create_single_child_frame(
-            env,
-            child_frame,
-            child_tag,
-            parent_id,
-            parent_name,
-            subst_parent,
-            timing,
-        )
-    })?;
-    if let Some(scroll_child) = frame.scroll_child() {
-        create_scroll_child_elements(
-            env,
-            &scroll_child.children,
-            parent_id,
-            parent_name,
-            subst_parent,
-            timing,
-        )?;
-    }
-    Ok(())
 }
 
 fn create_scroll_child_elements(
