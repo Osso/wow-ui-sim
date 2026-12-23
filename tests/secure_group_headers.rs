@@ -1,6 +1,10 @@
 use crate::common;
-use crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env;
-use crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env;
+#[cfg(feature = "client-wrath")]
+use crate::common::blizzard_addon_harness::new_blizzard_addon_env;
+#[cfg(not(feature = "client-wrath"))]
+use crate::common::blizzard_addon_harness::{
+    build_blizzard_addon_closure_env, load_blizzard_addon_closure_into_env,
+};
 use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
@@ -16,6 +20,8 @@ fn env_with_restricted_environment() -> WowLuaEnv {
         state.addon_base_paths = vec![ui.clone()];
     }
 
+    // Wrath has the header templates in FrameXML/SecureTemplates.xml.
+    common::load_profile_framexml(&env);
     for (name, toc_path) in discover_blizzard_addons(&ui) {
         load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|error| panic!("{name} should load before group header test: {error}"));
@@ -109,6 +115,16 @@ fn load_auto_hide_fixture() -> (WowLuaEnv, (f32, f32), (f32, f32)) {
     (env, interior, exterior)
 }
 
+/// Wrath's FrameXML/SecureHoverDriver.lua owns the auto-hide functions.
+#[cfg(feature = "client-wrath")]
+fn load_auto_hide_real_dependencies() -> WowLuaEnv {
+    let env = new_blizzard_addon_env(&blizzard_ui_dir());
+    common::load_profile_framexml(&env);
+    assert_auto_hide_no_lua_errors(&env, "native FrameXML");
+    env
+}
+
+#[cfg(not(feature = "client-wrath"))]
 fn load_auto_hide_real_dependencies() -> WowLuaEnv {
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .expect("auto-hide fixture requires the active profile Blizzard UI cache");

@@ -462,6 +462,8 @@ fn unchanged_blizzard_secure_unit_handler_targets_player_and_party() {
     common::with_perf_lock(|| {
         let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
         let env = common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+        // Wrath's FrameXML/SecureTemplates.lua owns the handler; the addons below do not exist.
+        common::load_profile_framexml(&env);
         common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
             &env,
             &ui,
