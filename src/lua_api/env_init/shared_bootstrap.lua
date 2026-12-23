@@ -119,6 +119,14 @@ if __wow_forbidden_object_tables == nil then
   __wow_registry["__wow_forbidden_object_tables"] = __wow_forbidden_object_tables
 end
 
+-- view -> frame. A named view is the frame's own table in the client: writes go
+-- to the frame, and issecurevariable reads the frame's tags.
+local __wow_named_forbidden_views = __wow_registry["__wow_named_forbidden_views"]
+if __wow_named_forbidden_views == nil then
+  __wow_named_forbidden_views = setmetatable({}, { __mode = "k" })
+  __wow_registry["__wow_named_forbidden_views"] = __wow_named_forbidden_views
+end
+
 local function __wow_frame_fields(object)
   local ok, env = pcall(debug.getfenv, object)
   if ok and type(env) == "table" and type(env[1]) == "table" then
@@ -224,18 +232,13 @@ local function namedForbiddenFrameMetatable(object, normal_index)
       end
       return wrapper
     end,
-    __newindex = function(view, key, value)
-      local taint = readStackTaint()
-      object[key] = value
-      if taint then
-        __sim_mark_slot_taint(view, key, taint)
-      end
-    end,
+    __newindex = object,
   }
 end
 
 local function createNamedForbiddenView(object, normal_index)
   local view = { [0] = rawget(object, 0), __wowPublicObject = object }
+  __wow_named_forbidden_views[view] = object
   return setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
 end
 
