@@ -235,7 +235,8 @@ Alternatives considered on the same evidence:
 `--incremental` sets `CARGO_INCREMENTAL=1` for the supervised Cargo process.
 The default remains `CARGO_INCREMENTAL=0`, and no incremental state is created
 without the flag. The opt-in context is the exact owner, resolved worktree and
-Cargo argv, including the client profile and feature set. A context change,
+Cargo argv up to `--`, including the client profile and feature set. Arguments
+after `--` (test filters, `--test-threads`) do not change it. A context change,
 an interrupted build, or a failed build wipes the previous cache. The state is
 in `slot-N/.incremental-state.json`.
 
@@ -270,7 +271,9 @@ Build with `--incremental --retain-lease` to reuse the cache. Plain `--run` ends
 reuse by releasing the lease. To run a test between builds, wait for the build
 to finish, then use `--run --retain-lease --slot N --owner OWNER -- <command...>`
 with the same slot and owner. Use `--release --slot N --owner OWNER` for the
-final wipe.
+final wipe. In an edit loop, build with `--no-run` and run the test executable
+separately: Cargo exits nonzero when a test fails, and a failed build wipes the
+cache.
 
 Build receipts record allocated bytes before, freed and remaining in
 `incremental_cleanup.before` and `incremental_cleanup.after`; automatic release
