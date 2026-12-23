@@ -220,7 +220,11 @@ pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<
 }
 
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     if crate::c_api::c_macro::line_callback::dispatch_if_installed(state, line)? {
         return Ok(());
     }

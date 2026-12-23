@@ -75,3 +75,15 @@ fn communities_frame_calls_its_club_queries() {
         assert(type(C_ClubFinder.GetPlayerApplicantLocaleFlags()) == "number")
     "#);
 }
+
+#[test]
+fn macro_lines_go_to_the_installed_line_callback() {
+    run(r#"
+        local set = C_Macro.SetMacroExecuteLineCallback
+        assert(set, "the loader must not have consumed the setter in a bare environment")
+        local lines = {}
+        set(function(line) lines[#lines + 1] = line end)
+        C_Macro.RunMacroText("/target player\n#show\n/focus")
+        assert(table.concat(lines, ",") == "/target player,/focus", table.concat(lines, ","))
+    "#);
+}

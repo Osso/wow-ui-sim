@@ -12,7 +12,11 @@ use crate::lua_api::methods::create_string;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::TableBuilder;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -72,7 +76,24 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Mists, Era and Anniversary UIMacrosDocumentation.lua:59-67: of the modeled
+/// members, their macro manager needs only the line callback.
+#[cfg(classic_client_api)]
+pub(crate) fn register_classic(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = ensure_namespace(state, "C_Macro")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "SetMacroExecuteLineCallback",
+        line_callback::set,
+    )
+}
+
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod line_callback {
     use crate::lua_api::methods::{call_function_state, create_string, registry_get, registry_set};
     use crate::lua_bridge::stack_val;
@@ -102,7 +123,9 @@ pub(crate) mod line_callback {
         if matches!(callback, Val::Nil) {
             return Ok(false);
         }
-        if cfg!(feature = "retail-12-1-5") && (line.is_empty() || line.starts_with(['#', '-'])) {
+        // INFERRED on Classic: comment and directive lines are not sent either.
+        let skips_comments = cfg!(any(feature = "retail-12-1-5", classic_client_api));
+        if skips_comments && (line.is_empty() || line.starts_with(['#', '-'])) {
             return Ok(true);
         }
         let value = create_string(state, line);
