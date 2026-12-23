@@ -170,6 +170,30 @@ fn a_new_cast_ends_the_channel_first() {
     );
 }
 
+/// The simulator keeps auto attack in the cast slot. INFERRED: a channel does not end it.
+#[test]
+fn a_channel_during_auto_attack_sends_no_cancel_and_keeps_the_attack() {
+    let env = caster();
+    run(
+        &env,
+        r#"
+        AttackTarget()
+        CastSpellByID(12051)
+        assert(eventNames() == "CHANNEL_START", eventNames())
+        assert(UnitChannelInfo("player") == "Evocation" and bar.channeling)
+        assert(SpellStopCasting() == true)
+        assert(eventNames() == "CHANNEL_START,CHANNEL_STOP", eventNames())
+        "#,
+    );
+    let attack = env
+        .state()
+        .borrow()
+        .casting
+        .as_ref()
+        .map(|cast| cast.spell_id);
+    assert_eq!(attack, Some(0));
+}
+
 /// Mind Control has a cast time and a channel. The channel has no GUID of the cast.
 #[test]
 fn a_cast_with_a_channel_continues_in_the_original_bar() {
