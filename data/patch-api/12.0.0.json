@@ -83507,7 +83507,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/global_event_callbacks.rs::global_event_callback_environments_are_isolated",
+          "reference": "tests/global_event_callbacks.rs::global_event_callbacks_environments_are_isolated",
           "summary": "Bounded ordinary global callback lifecycle for plain functions and actual C_FunctionContainers: nil owner and unchanged payload, Rust environment and synchronous Lua dispatch, exact identity removal, boolean registration/zero-return removal and environment isolation. Actual pinned Event.lua wrapping and handle removal, container cancellation/GC survival and unrelated-userdata rejection are covered. Corrected runtime 2ff787d41; tests 55cec0a97; registry 5b04622da, integration 462a1866c, fallback 08eeaa48a. Independent proof: 8/8 each retail 12.0.0/12.0.5/12.0.7, default startup []. Duplicate handling, insertion/global-before-frame order, validation, accepted true, snapshot dispatch and error propagation are SIMULATOR policies, not native parity. Native eligibility/order/duplicates/errors/security/full-LoD and mutation/recursion/error recovery remain unproven; unit callback variants are not credited."
         },
         {
@@ -83549,7 +83549,7 @@
         "tests/global_event_callbacks.rs::global_event_callback_container_identity_cancellation_and_roots",
         "tests/global_event_callbacks.rs::global_event_callback_rejects_unbranded_userdata_without_invoking",
         "tests/global_event_callbacks.rs::global_event_callback_return_arities",
-        "tests/global_event_callbacks.rs::global_event_callback_environments_are_isolated"
+        "tests/global_event_callbacks.rs::global_event_callbacks_environments_are_isolated"
       ],
       "assertions": [],
       "commit": "2ff787d41",
@@ -87387,7 +87387,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/global_event_callbacks.rs::global_event_callback_environments_are_isolated",
+          "reference": "tests/global_event_callbacks.rs::global_event_callbacks_environments_are_isolated",
           "summary": "Bounded ordinary global callback lifecycle for plain functions and actual C_FunctionContainers: nil owner and unchanged payload, Rust environment and synchronous Lua dispatch, exact identity removal, boolean registration/zero-return removal and environment isolation. Actual pinned Event.lua wrapping and handle removal, container cancellation/GC survival and unrelated-userdata rejection are covered. Corrected runtime 2ff787d41; tests 55cec0a97; registry 5b04622da, integration 462a1866c, fallback 08eeaa48a. Independent proof: 8/8 each retail 12.0.0/12.0.5/12.0.7, default startup []. Duplicate handling, insertion/global-before-frame order, validation, accepted true, snapshot dispatch and error propagation are SIMULATOR policies, not native parity. Native eligibility/order/duplicates/errors/security/full-LoD and mutation/recursion/error recovery remain unproven; unit callback variants are not credited."
         },
         {
@@ -87429,7 +87429,7 @@
         "tests/global_event_callbacks.rs::global_event_callback_container_identity_cancellation_and_roots",
         "tests/global_event_callbacks.rs::global_event_callback_rejects_unbranded_userdata_without_invoking",
         "tests/global_event_callbacks.rs::global_event_callback_return_arities",
-        "tests/global_event_callbacks.rs::global_event_callback_environments_are_isolated"
+        "tests/global_event_callbacks.rs::global_event_callbacks_environments_are_isolated"
       ],
       "assertions": [],
       "commit": "2ff787d41",

@@ -942,12 +942,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges",
           "summary": "Duration binding color-curve methods exist and preserve compatible state."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges"
       ],
       "assertions": [],
       "commit": "85c2b11d3",
@@ -1149,12 +1149,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
           "summary": "Verified friend invites create one deduplicated local pending invite and expose modeled invite fields."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges"
       ],
       "assertions": [],
       "commit": "78f8053ec",
@@ -1172,7 +1172,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_friend_detail_bridges",
+          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
+        },
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
           "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
         },
         {
@@ -1182,7 +1187,8 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_friend_detail_bridges",
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
         "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state"
       ],
       "assertions": [],
@@ -1224,12 +1230,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_lfg_pvp_encounter_bridges",
           "summary": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_lfg_pvp_encounter_bridges"
       ],
       "assertions": [],
       "commit": "1211024cef",

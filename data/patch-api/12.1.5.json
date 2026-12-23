@@ -6859,7 +6859,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13006,7 +13007,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13051,7 +13053,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13096,7 +13099,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13141,7 +13145,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13186,7 +13191,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13231,7 +13237,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13276,7 +13283,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13321,7 +13329,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13366,7 +13375,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13411,7 +13421,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13456,7 +13467,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13501,7 +13513,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13546,7 +13559,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13591,7 +13605,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13636,7 +13651,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13681,7 +13697,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13726,7 +13743,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13771,7 +13789,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13816,7 +13835,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13861,7 +13881,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13906,7 +13927,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13951,7 +13973,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -13996,7 +14019,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14041,7 +14065,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14086,7 +14111,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14131,7 +14157,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14176,7 +14203,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14221,7 +14249,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14266,7 +14295,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14311,7 +14341,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14356,7 +14387,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14401,7 +14433,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14446,7 +14479,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14491,7 +14525,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14536,7 +14571,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14581,7 +14617,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14626,7 +14663,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14671,7 +14709,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14716,7 +14755,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14761,7 +14801,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14806,7 +14847,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14851,7 +14893,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14896,7 +14939,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {
@@ -14941,7 +14985,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/fragment_id.lua",
+          "reference": "git:5e5e46dd9febb9b46ab3509c469cb1469cba3108:src/ptr/fragment_id.lua",
+          "source_hash": "f734fc53f55c8c86e705699ed47512dabfc9bc4bc4bc90693c08211592cf4e1f",
           "summary": "PTR-only Lua publication replaces FragmentID with the exact 78-member target map and FragmentIDMeta values."
         },
         {

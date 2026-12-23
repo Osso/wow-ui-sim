@@ -222,7 +222,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges"
       ],
       "assertions": [
         {
@@ -252,7 +252,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges"
       ],
       "assertions": [
         {
@@ -867,7 +867,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_group_buff_bridges"
       ],
       "assertions": [
         {
@@ -897,7 +897,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_group_buff_bridges"
       ],
       "assertions": [
         {
@@ -927,7 +927,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_group_buff_bridges"
       ],
       "assertions": [
         {
@@ -957,7 +957,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_group_buff_bridges"
       ],
       "assertions": [
         {

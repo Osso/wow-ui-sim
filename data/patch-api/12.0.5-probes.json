@@ -785,7 +785,7 @@
       ],
       "tests": [
         "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stops_parent_propagation_after_initial_offset"
+        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_shifts_when_parent_level_changes"
       ],
       "assertions": [],
       "commit": "11543bc5c",
@@ -834,7 +834,7 @@
       ],
       "tests": [
         "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stops_parent_propagation_after_initial_offset",
+        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_shifts_when_parent_level_changes",
         "tests/xml_frame_strata.rs::test_xml_use_parent_level_overrides_inherited_frame_level"
       ],
       "assertions": [],
