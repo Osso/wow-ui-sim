@@ -120,7 +120,8 @@ fn blizzard_ui_dir() -> PathBuf {
 }
 
 /// Load the original Blizzard_SharedXMLBase (FlagsUtil, SecureTypes); the
-/// bootstrap copies were removed by 6a786fbd81.
+/// bootstrap copies were removed by 6a786fbd81. Wrath has no such addon.
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn load_blizzard_shared_xml_base(env: &WowLuaEnv) {
     let addons = crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "WOW_UI_SIM_SOURCE_ROOT"
