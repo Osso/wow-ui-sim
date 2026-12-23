@@ -28,9 +28,9 @@ csv.field_size_limit(10**8)
 class Tables:
     """CSV tables of one build, downloaded on first use."""
 
-    def __init__(self, client, cache):
+    def __init__(self, client, cache, build=None):
         self.client = client
-        self.build = BUILDS[client]
+        self.build = build or BUILDS[client]
         self.cache = Path(cache)
         self.used = {}
         self._rows = {}

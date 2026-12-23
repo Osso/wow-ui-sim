@@ -51,6 +51,19 @@ pub const fn carried_bag_inventory_slot(bag: i32) -> Option<i32> {
     }
 }
 
+/// Bank of a tab container of the modern clients, bought or not.
+pub fn modern_bank_type(bag: i32) -> Option<i32> {
+    let (character, account) = if cfg!(feature = "client-wowforever") {
+        (FOREVER_CHARACTER_TABS, FOREVER_ACCOUNT_TABS)
+    } else {
+        (CHARACTER_BANK_TAB_IDS, RETAIL_ACCOUNT_TABS)
+    };
+    if character.contains(&bag) {
+        return Some(CHARACTER_BANK_TYPE);
+    }
+    account.contains(&bag).then_some(ACCOUNT_BANK_TYPE)
+}
+
 pub fn is_named_bag_slot(slot: i32) -> bool {
     let last = if uses_distinct_profession_slots() {
         named_bag_slot(4)

@@ -590,7 +590,7 @@ fn register_c_item_general_inventory_queries(
         state,
         table_ref,
         &[
-            ("GetItemCount", c_item_get_item_count),
+            ("GetItemCount", crate::c_api::item_count::get_item_count),
             ("GetStackCount", c_item_get_stack_count),
             ("GetItemLink", c_item_get_item_link),
             ("GetItemCooldown", c_item_get_item_cooldown),
@@ -1260,29 +1260,6 @@ fn c_item_get_item_id_for_item_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(item_id) => state.push(Val::Num(item_id as f64)),
         None => state.push(Val::Nil),
     }
-    Ok(1)
-}
-
-fn c_item_get_item_count(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = parse_item_id_key(state, stack_val(state, 1)).unwrap_or(0);
-    let count = borrow_state(state)
-        .map(|sim| {
-            let bag_count = sim
-                .bag_items
-                .values()
-                .filter(|item| item.item_id == item_id)
-                .map(|item| item.stack_count)
-                .sum::<i32>();
-            let equipped_count = sim
-                .player
-                .equipped_items
-                .values()
-                .filter(|item| item.item_id == item_id)
-                .count() as i32;
-            bag_count + equipped_count
-        })
-        .unwrap_or(0);
-    state.push(Val::Num(count as f64));
     Ok(1)
 }
 

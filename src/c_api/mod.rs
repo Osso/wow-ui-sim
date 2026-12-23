@@ -727,6 +727,7 @@ pub(crate) mod duration_clock;
 pub(crate) mod duration_text_binding;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod intl_native;
+pub(crate) mod item_count;
 pub mod item_location;
 pub mod item_spell;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
