@@ -128,7 +128,7 @@ fn register_texture_methods(state: &mut LuaState, table_ref: BattleNetTable) -> 
     // INFERRED: installed high-res textures toggle in place; otherwise the
     // client must download them and reload.
     // Mists Settings_Shared/Classic/GraphicsOverrides.lua:99 calls it too.
-    #[cfg(any(feature = "bnet-friend-social", classic_client_api))]
+    #[cfg(any(feature = "bnet-friend-social", feature = "client-mists"))]
     table_set_rust_fn_static(
         state,
         table_ref,
