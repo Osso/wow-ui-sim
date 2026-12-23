@@ -141,7 +141,7 @@ Known differences:
 
 A frame is created shown. Each node then applies its `hidden` before its own child frames. If this changes the visibility of the frame, `apply_xml_node_hidden` in `src/lua_api/frame/methods/core_state/visibility.rs` sends OnShow or OnHide to the existing children. The frame itself gets neither at that point.
 
-**VERIFIED (native, Mists 5.5.4.70631 and Retail 12.1.5.70688, clean-room item 75).** On Forever 1.60.1.70707 the mechanisms for each node are **VERIFIED** and the sequences below **INFERRED**; on PTR, Era, Anniversary and Wrath all is **INFERRED**. T is the template, C its child, X the instance, D a child that the instance declares:
+**VERIFIED (native, Mists 5.5.4.70631 and Retail 12.1.5.70688, clean-room item 75).** On Forever 1.60.1.70707 and PTR 12.1.7.70668 the steps for each node are **VERIFIED** and the sequences below **INFERRED**. Era, Anniversary and Wrath have no native image; all is **INFERRED** there. T is the template, C its child, X the instance, D a child that the instance declares:
 
 - T hidden, X `hidden="false"`: C OnLoad, C OnShow, X OnLoad, X OnShow. C gets its OnShow when the `hidden` of X is processed, exactly once (**INFERRED** on Mists). If C comes from a shown base of T, it gets OnShow, OnHide and then OnShow again (**INFERRED** on Mists).
 - T shown, X `hidden="true"`: C OnLoad, C OnShow, C OnHide, X OnLoad. X gets no OnShow and no OnHide. A template that hides a shown base template does the same (**INFERRED** on Mists).

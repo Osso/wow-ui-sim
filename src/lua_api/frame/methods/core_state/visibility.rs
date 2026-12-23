@@ -290,8 +290,8 @@ fn fire_children_visibility_handlers(
 /// A frame is created shown, and each node can then hide or show it. The children of the
 /// earlier nodes get OnHide or OnShow here, before the OnLoad of the frame. The frame itself
 /// gets nothing here: its OnShow comes after its OnLoad. VERIFIED on Mists and Retail
-/// (item 75); on Forever the mechanism is VERIFIED and the sequence INFERRED. INFERRED for the
-/// other clients.
+/// (item 75). On Forever and PTR the steps are VERIFIED and the sequence INFERRED. INFERRED for
+/// Era, Anniversary and Wrath.
 pub(crate) fn apply_xml_node_hidden(
     state: &mut LuaState,
     state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
