@@ -12,7 +12,7 @@ This page records behavior observed in the Mists 5.5.4.70631 native binary for t
 
 ### Classic reputation list
 
-- **VERIFIED:** `GetNumFactions()` returns the visible-prefix length. An index above the visible count uses faction ID 0 in `GetFactionInfo(index)`, so hidden rows are not reachable there (clean room request 104 corrects the earlier statement). The result for exactly count + 1 is UNKNOWN.
+- **VERIFIED:** `GetNumFactions()` returns the visible-prefix length. The index limit of `GetFactionInfo(index)` is all rows: an index above the visible count gives a hidden row, and only 0, a negative index or an index above all rows + 1 uses faction ID 0 (clean room request 108; it corrects request 104). The result for exactly all rows + 1 is UNKNOWN.
 - **INFERRED for ordinary populated lists:** after `CollapseFactionHeader(1)`, index 2 is the next visible header. Native sorting is verified; the visible-count path can exclude some empty, ineligible headers in states not covered by this model.
 - **VERIFIED:** The native row comparator puts visible rows before hidden rows. Visible groups follow the separately sorted header order. Hidden groups compare equal, and the sort is unstable; hidden-tail order is undefined and tests must not assert it.
 - **VERIFIED:** Headers sort with one special header first, then a numeric field descending, then by name; record-backed headers precede synthetic headers when the prior keys tie. The numeric field's identity as Expansion is **INFERRED**.

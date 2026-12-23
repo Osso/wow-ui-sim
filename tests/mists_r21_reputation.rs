@@ -37,8 +37,9 @@ fn mists_r21_reputation_original_frame_tracks_header_visibility() {
             assert(ReputationBar2FactionName:GetText() == 'Alliance', 'second visible header')
             assert(ReputationBar3FactionName:GetText() == 'Stormwind', 'remaining visible faction')
             assert(not ReputationBar4:IsShown(), 'hidden rows must not remain in the frame')
-            assert(select('#', GetFactionInfo(5)) == 13 and GetFactionInfo(5) == nil,
-                'a hidden row above the visible count is not a faction')
+            local hidden = {[(GetFactionInfo(4))] = true, [(GetFactionInfo(5))] = true}
+            assert(hidden['Golden Lotus'] and hidden['Shado-Pan'],
+                'an index above the visible count gives a hidden row')
             assert(C_Reputation.GetFactionDataByIndex(2).name == 'Alliance',
                 'C_Reputation shares the visible prefix')
             ExpandFactionHeader(999)
@@ -91,7 +92,12 @@ fn mists_r21_reputation_tuple_counts_fallback_and_selection() {
         assert(header[4] == 0 and header[5] == 0 and header[6] == 0)
         assert(header[9] == true and header[10] == false and header[14] == 0)
         for _, i in ipairs({7, 8, 11, 12, 13}) do assert(header[i] == nil, i) end
-        assert(not pcall(GetFactionInfo, {}))
+        for _, api in ipairs({'GetFactionInfo', 'SetSelectedFaction'}) do
+            for _, argument in ipairs({false, {}, 'text'}) do
+                local ok, message = pcall(_G[api], argument or nil)
+                assert(not ok and message:find('Usage: ' .. api .. '(index)', 1, true), message)
+            end
+        end
         for _, index in ipairs({0, -1, 7, 999}) do
             assert(select('#', GetFactionInfo(index)) == 13, 'fallback has 13 results')
             local row = {GetFactionInfo(index)}
@@ -101,9 +107,6 @@ fn mists_r21_reputation_tuple_counts_fallback_and_selection() {
         end
         SetSelectedFaction(5)
         assert(GetSelectedFaction() == 5)
-        SetSelectedFaction(99)
-        assert(GetSelectedFaction() == 0, 'an index outside the list clears')
-        SetSelectedFaction(5)
         CollapseFactionHeader(1)
         assert(GetSelectedFaction() == 3, 'selection follows faction identity')
         ExpandAllFactionHeaders()
@@ -115,6 +118,65 @@ fn mists_r21_reputation_tuple_counts_fallback_and_selection() {
         __wow_reputation_state.factions = {}
         assert(GetNumFactions() == 0 and GetSelectedFaction() == 0)
     "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn selection_stores_the_faction_id_of_hidden_and_missing_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        __wow_reputation_state.factions = {
+            { name = 'Mists of Pandaria', factionID = 1245, isHeader = true, headerSortValue = 5 },
+            { name = 'Golden Lotus', factionID = 1269 },
+            { name = 'Classic', factionID = 1118, isHeader = true, headerSortValue = 4 },
+            { name = 'Stormwind', factionID = 72 },
+        }
+        assert(GetSelectedFaction() == 0, 'no row has ID 0')
+        CollapseFactionHeader(3)
+        assert(GetNumFactions() == 3 and GetFactionInfo(4) == 'Stormwind')
+        SetSelectedFaction(4)
+        assert(GetSelectedFaction() == 0, 'the selected row is hidden')
+        ExpandFactionHeader(3)
+        assert(GetSelectedFaction() == 4, 'the stored ID stays')
+        for _, index in ipairs({0, -1, 99}) do
+            SetSelectedFaction(4)
+            SetSelectedFaction(index)
+            assert(GetSelectedFaction() == 0, index)
+        end
+
+        table.insert(__wow_reputation_state.factions,
+            { name = FACTION_OTHER, factionID = 0, isHeader = true, headerSortValue = 0 })
+        assert(GetSelectedFaction() == 5, 'ID 0 is the Other header')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn watched_flag_compares_the_reputation_index_with_the_player() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        __wow_reputation_state.factions = {
+            { name = 'Classic', factionID = 1118, reputationIndex = -1, isHeader = true, headerSortValue = 4 },
+            { name = 'Ironforge', factionID = 47, reputationIndex = 20 },
+            { name = 'Stormwind', factionID = 72, reputationIndex = 19 },
+            { name = FACTION_OTHER, factionID = 0, isHeader = true, headerSortValue = 0 },
+        }
+        local function check(classic, ironforge, stormwind)
+            for index, expected in ipairs({classic, ironforge, stormwind}) do
+                assert(select(12, GetFactionInfo(index)) == expected, index)
+            end
+            assert(select(12, GetFactionInfo(4)) == nil, 'the Other header has no flag')
+        end
+        check(true, false, false)
+        SetWatchedFactionIndex(3)
+        check(false, false, true)
+        SetWatchedFactionIndex(0)
+        check(true, false, false)
+        "#,
     )
     .unwrap();
 }
