@@ -134,21 +134,17 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod range_check;
 
 fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // Retail SpellDocumentation.lua:879-892; Forever :948-961.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever,
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
         autocast::register(state, ns)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         range_check::register(state, ns)?;
     }
     Ok(())
@@ -204,7 +200,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
         "GetItemModifiedAppearancesApplied",
         presentation::get_modified_appearances,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetOverrideSpell", get_override_spell),
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     (
@@ -278,9 +274,9 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsSpellPassive", is_spell_passive),
     ("IsSelfBuff", is_self_buff),
     ("IsAutoAttackSpell", is_auto_attack_spell),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsPressHoldReleaseSpell", is_press_hold_release_spell),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsPriorityAura", is_priority_aura),
     ("IsSpellHelpful", is_spell_helpful),
     ("IsSpellHarmful", is_spell_harmful),
@@ -292,14 +288,14 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ),
 ];
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Copy, Debug)]
 pub struct SpellUiFlags {
     press_hold_release: bool,
     priority_aura: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_ui_flags_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -311,7 +307,7 @@ pub(crate) fn register_ui_flags_admin(
         )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_spell_ui_flags(state: &mut LuaState) -> LuaResult<u32> {
     let (Val::Num(id), Val::Bool(press_hold_release), Val::Bool(priority_aura)) = (
         stack_val(state, 1),
@@ -339,7 +335,7 @@ fn set_spell_ui_flags(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_spell_identifier_value(state, stack_val(state, 1))?;
     let flag = {
@@ -352,7 +348,7 @@ fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Exact supplied result for one documented spell override query.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Hash, PartialEq, Eq)]
 pub struct SpellOverrideRequest {
     spell_id: u32,
@@ -361,7 +357,7 @@ pub struct SpellOverrideRequest {
     ignore_spell_id: u32,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_override_request(state: &LuaState) -> LuaResult<SpellOverrideRequest> {
     let spell_id = read_public_spell_identifier_at(state, 1, "C_Spell.GetOverrideSpell")?
         .ok_or_else(|| rilua::runtime_error("GetOverrideSpell: unresolved spell identifier"))?;
@@ -388,7 +384,7 @@ fn read_override_request(state: &LuaState) -> LuaResult<SpellOverrideRequest> {
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_override_number(state: &LuaState, index: i32, default: u32) -> LuaResult<u32> {
     match stack_val(state, index) {
         Val::Nil => Ok(default),
@@ -405,12 +401,12 @@ fn read_override_number(state: &LuaState, index: i32, default: u32) -> LuaResult
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn player_override_spec(state: &LuaState) -> LuaResult<u32> {
     Ok(override_spec_for_player(&*borrow_state(state)?))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn override_spec_for_player(sim: &crate::lua_api::SimState) -> u32 {
     crate::specializations::specs_for_class(sim.player.class_index as u32)
         .nth(sim.player.active_spec_index.max(1) as usize - 1)
@@ -431,7 +427,7 @@ pub(crate) fn resolve_form_spell(sim: &crate::lua_api::SimState, spell_id: u32) 
         .unwrap_or(spell_id)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_override_spell(state: &mut LuaState) -> LuaResult<u32> {
     let request = read_override_request(state)?;
     let result = borrow_state(state)?
@@ -443,7 +439,7 @@ fn get_override_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
     let request = read_override_request(state)?;
     let result = read_override_number(state, 5, 0)?;
@@ -458,7 +454,7 @@ fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_priority_aura(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let flag = borrow_state(state)?
@@ -581,7 +577,7 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
     if let Some(level) = sim.spell_learn_levels.get(&spell_id) {
         return f64::from(*level);
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if sim.player.class_index != 2
         && spellbook_data::find_catalogue_slot(spellbook_data::player_catalogue(sim), spell_id)
             .is_some()
@@ -876,7 +872,7 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "target".to_string());
     let result = {
         let sim = borrow_state(state)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if let Some(id) = spell_id.filter(|id| sim.action_spell_ranges.contains_key(id)) {
             let result = range_check::observe(&sim, id, &unit);
             drop(sim);
@@ -1576,7 +1572,7 @@ fn get_spell_id_for_spell_identifier(state: &mut LuaState) -> LuaResult<u32> {
 /// Retail SpellDocumentation.lua:938,1044; Forever :1012,1118.
 /// The simulator catalog is its loaded spell data; publish the documented
 /// synchronous result rather than calling the consumer's listener directly.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn request_load_spell_data(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = read_public_spell_identifier_at(state, 1, "C_Spell.RequestLoadSpellData")?
     else {
