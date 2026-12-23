@@ -27,3 +27,22 @@ fn rotation_keeps_rect_size_and_tex_coords() {
     assert!(same);
     assert_eq!(rotation, 1.0);
 }
+
+#[test]
+fn textures_lines_and_models_each_store_their_rotation() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local frame = CreateFrame("Frame", nil, UIParent)
+        local model = CreateFrame("PlayerModel", nil, frame)
+        local regions = { frame:CreateTexture(), frame:CreateLine(), model }
+        for index, region in ipairs(regions) do
+            region:SetRotation(index / 4, false)
+        end
+        for index, region in ipairs(regions) do
+            assert(region:GetRotation() == index / 4, region:GetObjectType())
+        end
+        "#,
+    )
+    .unwrap();
+}
