@@ -8,6 +8,8 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../data/professions/anniversary.tsv");
 #[cfg(feature = "client-era")]
 const TABLE: &str = include_str!("../../../data/professions/era.tsv");
+#[cfg(feature = "client-mists")]
+const TABLE: &str = include_str!("../../../data/professions/mists.tsv");
 #[cfg(feature = "client-wrath")]
 const TABLE: &str = include_str!("../../../data/professions/wrath.tsv");
 

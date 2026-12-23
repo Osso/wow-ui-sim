@@ -264,6 +264,7 @@ macro_rules! build_empty_sim_state {
             classic_talents: Default::default(),
             #[cfg(any(
                 feature = "client-wrath",
+                feature = "client-mists",
                 feature = "client-era",
                 feature = "client-anniversary"
             ))]

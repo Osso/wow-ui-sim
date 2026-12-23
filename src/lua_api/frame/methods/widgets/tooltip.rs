@@ -7,6 +7,7 @@ mod line_frames;
 mod owner;
 #[cfg(any(
     feature = "client-wrath",
+    feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
 ))]
@@ -25,6 +26,7 @@ use self::line_frames::*;
 use self::owner::*;
 #[cfg(any(
     feature = "client-wrath",
+    feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
 ))]
@@ -88,6 +90,7 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetTradeSkillItem", set_trade_skill_item),
     #[cfg(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]

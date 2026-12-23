@@ -32,6 +32,8 @@ ENCHANT_ITEM = ("53", "54")
 TAUGHT_BY_ITEM = "6"
 # Items at or above this ID are Season of Discovery additions.
 FIRST_SEASONAL_ITEM = 200000
+# Mists keeps the character in the first tier: no recipe with Pandaria reagents.
+FIRST_PANDARIA_REAGENT = 70000
 
 
 class Recipes:
@@ -64,7 +66,11 @@ class Recipes:
         found = self.effect(spell)
         if found is None or spell not in self.reagents or spell in self.taught:
             return False
-        return int(found[1]["EffectItemType"]) < FIRST_SEASONAL_ITEM
+        if int(found[1]["EffectItemType"]) >= FIRST_SEASONAL_ITEM:
+            return False
+        return self.tables.client != "mists" or all(
+            item < FIRST_PANDARIA_REAGENT for item, _ in self.reagent_list(spell)
+        )
 
     def known(self, ability):
         return (

@@ -136,8 +136,8 @@ fn report_missing_tool(state: &mut LuaState, tool: &str) {
 /// Open the window of a modeled profession. Vanilla and TBC show enchanting in
 /// the craft window.
 pub(crate) fn open_window(state: &mut LuaState, skill_line: u32) -> LuaResult<()> {
-    let craft =
-        cfg!(not(feature = "client-wrath")) && skill_line == classic_professions::ENCHANTING;
+    let has_craft_window = cfg!(any(feature = "client-era", feature = "client-anniversary"));
+    let craft = has_craft_window && skill_line == classic_professions::ENCHANTING;
     {
         let mut sim = borrow_state_mut(state)?;
         let professions = &mut sim.classic_professions;

@@ -12,7 +12,7 @@ and one description for each rank.
 import sys
 from pathlib import Path
 
-from classic_db2 import BUILDS, SpellText, Tables
+from classic_db2 import TREE_CLIENTS, SpellText, Tables
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/talents"
 

@@ -374,6 +374,7 @@ pub struct SimState {
     pub classic_talents: crate::c_api::classic_talents::ClassicTalentState,
     #[cfg(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]

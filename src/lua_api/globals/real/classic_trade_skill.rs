@@ -6,6 +6,7 @@ use super::classic_profession_values::{
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{self, List, Row};
 use crate::c_api::classic_professions::{self, Window};
+use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -124,7 +125,8 @@ fn get_first_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `name, type, numAvailable, isExpanded, altVerb`.
+/// `name, type, numAvailable, isExpanded, altVerb`; Mists adds
+/// `numSkillUps, indentLevel, showProgressBar`.
 fn get_trade_skill_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = int_arg(state, 1);
     match current_list(state)?
@@ -138,6 +140,12 @@ fn get_trade_skill_info(state: &mut LuaState) -> LuaResult<u32> {
                 state.push(value);
             }
         }
+    }
+    if cfg!(feature = "client-mists") {
+        push_number(state, 1);
+        push_number(state, 0);
+        state.push(Val::Bool(false));
+        return Ok(8);
     }
     Ok(5)
 }
@@ -171,6 +179,12 @@ fn push_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
     Ok(())
 }
 
+/// The catalogue names its professions; other lines take the profession name.
+fn line_name(line: u32) -> Option<&'static str> {
+    catalog::profession_name(line)
+        .or_else(|| profession_data::get_profession(line as i32).map(|profession| profession.name))
+}
+
 /// `name, rank, maxRank` of the open profession; `"UNKNOWN", 0, 0` without one.
 fn get_trade_skill_line(state: &mut LuaState) -> LuaResult<u32> {
     let (line, rank, max) = {
@@ -178,7 +192,7 @@ fn get_trade_skill_line(state: &mut LuaState) -> LuaResult<u32> {
         let professions = &sim.classic_professions;
         match professions.trade_line {
             Some(line) => (
-                catalog::profession_name(line),
+                line_name(line),
                 professions.rank(line),
                 professions.max_rank(),
             ),

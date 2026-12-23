@@ -16,7 +16,11 @@ BUILDS = {
     "era": "1.15.9.70576",
     "anniversary": "2.5.6.70577",
     "wrath": "3.4.3.53788",
+    "mists": "5.5.4.70268",
 }
+
+# Clients with the talent trees and class trainers of Vanilla to Wrath.
+TREE_CLIENTS = ("era", "anniversary", "wrath")
 
 csv.field_size_limit(10**8)
 

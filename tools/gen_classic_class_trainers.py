@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from classic_db2 import BUILDS, SpellText, Tables
+from classic_db2 import TREE_CLIENTS, SpellText, Tables
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 MAX_LEVEL = {"era": 60, "anniversary": 70, "wrath": 80}
@@ -120,5 +120,5 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
-    for client in BUILDS:
+    for client in TREE_CLIENTS:
         generate(client, sys.argv[1])

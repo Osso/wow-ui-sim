@@ -1327,6 +1327,7 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::merchant_purchases::register_admin(b)?;
     #[cfg(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]

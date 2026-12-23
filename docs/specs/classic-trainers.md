@@ -18,6 +18,8 @@ Anniversary and Wrath. The profession trainer is in
 - Wrath: the known spells are the spellbook membership. The names in the Wrath
   spellbook frame come from the Wrath spellbook work, not from the trainer.
 
+Mists has no class trainer list: its characters learn class spells by level.
+
 ## Sources
 
 - VERIFIED, client tables (`tools/gen_classic_class_trainers.py`): spell, class,

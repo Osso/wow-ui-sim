@@ -183,7 +183,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitCharacterPoints",
         WRATH_MISTS_PROFILES,
         WRATH_MISTS_PROFILES,
-        "src/lua_api/globals/missing_surface/professions_legacy_trainer.rs:58 (Mists); src/wrath/compat_bootstrap.lua:455-458 (Wrath)",
+        "src/lua_api/globals/real/classic_trainer.rs (Mists); src/wrath/compat_bootstrap.lua:455-458 (Wrath)",
     ),
     unit_global(
         "UnitClass",

@@ -750,12 +750,14 @@ mod c_cvar_readiness;
 pub mod c_loss_of_control;
 #[cfg(any(
     feature = "client-wrath",
+    feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
 ))]
 pub mod classic_class_trainer;
 #[cfg(any(
     feature = "client-wrath",
+    feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
 ))]

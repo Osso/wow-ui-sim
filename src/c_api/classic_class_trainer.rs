@@ -15,6 +15,9 @@ use std::sync::LazyLock;
 const TABLE: &str = include_str!("../../data/class_trainers/era.tsv");
 #[cfg(feature = "client-anniversary")]
 const TABLE: &str = include_str!("../../data/class_trainers/anniversary.tsv");
+/// Mists characters learn class spells by level; no trainer sells them.
+#[cfg(feature = "client-mists")]
+const TABLE: &str = "";
 #[cfg(feature = "client-wrath")]
 const TABLE: &str = include_str!("../../data/class_trainers/wrath.tsv");
 

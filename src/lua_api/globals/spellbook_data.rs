@@ -387,12 +387,14 @@ pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
         // Vanilla and TBC profession rank spells.
         #[cfg(any(
             feature = "client-wrath",
+            feature = "client-mists",
             feature = "client-era",
             feature = "client-anniversary"
         ))]
         3100 | 3538 | 9785 => Some(164),
         #[cfg(any(
             feature = "client-wrath",
+            feature = "client-mists",
             feature = "client-era",
             feature = "client-anniversary"
         ))]

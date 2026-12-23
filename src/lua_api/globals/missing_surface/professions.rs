@@ -1,12 +1,6 @@
 #[cfg(feature = "client-mists")]
 #[path = "professions_legacy_craft.rs"]
 mod professions_legacy_craft;
-#[cfg(feature = "client-mists")]
-#[path = "professions_legacy_trade_skill.rs"]
-mod professions_legacy_trade_skill;
-#[cfg(feature = "client-mists")]
-#[path = "professions_legacy_trainer.rs"]
-mod professions_legacy_trainer;
 mod professions_registration;
 mod professions_tables;
 mod professions_tracking;
@@ -21,10 +15,6 @@ use crate::lua_api::script_helpers::{fire_named_event_state, protected_lua_pcall
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 #[cfg(feature = "client-mists")]
 use professions_legacy_craft::register_legacy_craft_globals;
-#[cfg(feature = "client-mists")]
-use professions_legacy_trade_skill::register_legacy_trade_skill_globals;
-#[cfg(feature = "client-mists")]
-use professions_legacy_trainer::register_legacy_trainer_globals;
 use professions_registration::{register_crafting_order_namespace, register_trade_skill_namespace};
 pub(crate) use professions_tables::profession_table as profession_info_table;
 use professions_tables::{
@@ -71,8 +61,6 @@ pub(super) fn register_profession_surface(state: &mut LuaState) -> LuaResult<()>
     )?;
     table_set_rust_fn_static(state, state.global, "AbandonSkill", abandon_skill)?;
     register_window_globals(state)?;
-    #[cfg(feature = "client-mists")]
-    register_legacy_trainer_globals(state)?;
     register_profile_trainer_globals(state)?;
     Ok(())
 }
@@ -81,10 +69,9 @@ pub(super) fn register_profession_surface(state: &mut LuaState) -> LuaResult<()>
 fn register_window_globals(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-mists")]
     register_legacy_craft_globals(state)?;
-    #[cfg(feature = "client-mists")]
-    register_legacy_trade_skill_globals(state)?;
     #[cfg(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]
@@ -179,19 +166,32 @@ pub(crate) fn open_trade_skill_for_skill_line(
     Ok(true)
 }
 
-/// Vanilla, TBC and Wrath open their own windows for the modeled professions.
+/// Mists opens the TradeSkillFrame also for a profession without recipes here.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+fn has_classic_window(skill_line_id: i32) -> bool {
+    use crate::c_api::classic_professions::catalog;
+    catalog::profession_name(skill_line_id as u32).is_some()
+        || (cfg!(feature = "client-mists")
+            && profession_data::get_profession(skill_line_id).is_some())
+}
+
+/// The Classic clients open their own windows for the modeled professions.
 /// Returns `None` for other skill lines.
 fn open_classic_window(state: &mut LuaState, skill_line_id: i32) -> LuaResult<Option<bool>> {
     #[cfg(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]
     {
         use crate::lua_api::globals::real::classic_profession_values::open_window;
-        if crate::c_api::classic_professions::catalog::profession_name(skill_line_id as u32)
-            .is_some()
-        {
+        if has_classic_window(skill_line_id) {
             select_profession(state, skill_line_id)?;
             borrow_state_mut(state)?.crafting.active_base_profession_id = Some(skill_line_id);
             open_window(state, skill_line_id as u32)?;

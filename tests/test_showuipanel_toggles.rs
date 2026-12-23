@@ -954,8 +954,12 @@ fn open_trade_skill_opens_blacksmithing_panel() {
             return;
         }
 
-        // Era and Anniversary ship Blizzard_TradeSkillUI and no ProfessionsFrame.
-        let frame = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        // The Classic clients ship Blizzard_TradeSkillUI and no ProfessionsFrame.
+        let frame = if cfg!(any(
+            feature = "client-era",
+            feature = "client-anniversary",
+            feature = "client-mists"
+        )) {
             "TradeSkillFrame"
         } else {
             "ProfessionsFrame"

@@ -370,12 +370,14 @@ fn trade_skill_tooltip_item(
 ) -> LuaResult<Option<u32>> {
     #[cfg(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]
     return crate::lua_api::globals::real::classic_trade_skill::tooltip_item(state, index, reagent);
     #[cfg(not(any(
         feature = "client-wrath",
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     )))]
