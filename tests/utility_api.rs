@@ -783,12 +783,13 @@ fn test_strsplittable() {
 fn test_string_split_method() {
     let env = env();
     if wow_ui_sim::client_profile::is_active_retail_12_1_5() {
-        // R88y.y2 VERIFIED: Retail string.split is the strsplit handler, so the
-        // receiver "a-b-c" is the delimiter set and "-" is the input.
-        let (native, a, b): (bool, String, String) = env
+        // R88y.y2 VERIFIED: Retail string.split uses the strsplit handler, so the
+        // receiver "a-b-c" is the delimiter set and "-" is the input. The alias is
+        // its own closure (tests/wowless_generated_aliases.rs).
+        let (shared, a, b): (bool, String, String) = env
             .eval(r#"return rawequal(string.split, strsplit), ("a-b-c"):split("-")"#)
             .unwrap();
-        assert_eq!((native, a.as_str(), b.as_str()), (true, "", ""));
+        assert_eq!((shared, a.as_str(), b.as_str()), (false, "", ""));
         return;
     }
     let (a, b, c): (String, String, String) = env.eval(r#"return ("a-b-c"):split("-")"#).unwrap();
