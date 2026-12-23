@@ -243,15 +243,15 @@ fn written_slot(profile: EditModeProfile, stored: i32, index: f64, context: Layo
 }
 
 /// Selecting the first two presets on unset slots. VERIFIED: Retail compares the
-/// published value (item 65), PTR and Mists the default of an unset slot (item 66c),
-/// and Forever the raw slot (item 61b).
+/// published value (item 65), PTR, Mists and Forever the default of an unset slot
+/// (items 66c, 67a).
 #[test]
 fn set_active_layout_on_unset_slots_follows_the_compare_rule() {
     for (profile, first, second) in [
         (EditModeProfile::Retail, UNSET_SLOT, 1),
         (EditModeProfile::Ptr, UNSET_SLOT, 1),
         (EditModeProfile::Classic, 0, UNSET_SLOT),
-        (EditModeProfile::WowForever, 0, 1),
+        (EditModeProfile::WowForever, UNSET_SLOT, 1),
     ] {
         let written = [1.0, 2.0].map(|index| written_slot(profile, UNSET_SLOT, index, context(1)));
         assert_eq!(written, [first, second], "{profile:?}");
@@ -266,37 +266,38 @@ fn set_active_layout_fills_only_the_unset_slots_of_the_other_specializations() {
         cache.character_slots = [1, UNSET_SLOT, 1, UNSET_SLOT, 1];
         cache.set_active_layout(1.0, context(1));
         let slot = match profile {
-            EditModeProfile::Retail | EditModeProfile::Ptr => UNSET_SLOT,
-            EditModeProfile::Classic | EditModeProfile::WowForever => 0,
+            EditModeProfile::Classic => 0,
+            _ => UNSET_SLOT,
         };
         assert_eq!(cache.character_slots, [1, slot, 1, slot, 1], "{profile:?}");
     }
 }
 
-/// VERIFIED (item 66c): the stored gamepad preset publishes 1, but the setter
+/// VERIFIED (items 66c, 67a): the stored gamepad preset publishes 1, but the setter
 /// compares it before that remap.
 #[test]
 fn styled_clients_compare_the_slot_before_the_published_remap() {
     for profile in STYLED {
         let written = [1.0, 3.0].map(|index| written_slot(profile, 2, index, context(1)));
         assert_eq!(written, [0, UNSET_SLOT], "{profile:?}");
+        let unset = [1.0, 3.0].map(|index| written_slot(profile, UNSET_SLOT, index, gamepad(1)));
+        assert_eq!(unset, [0, UNSET_SLOT], "{profile:?} gamepad default");
     }
-    let unset = |profile| written_slot(profile, UNSET_SLOT, 3.0, gamepad(1));
-    assert_eq!(unset(EditModeProfile::Ptr), UNSET_SLOT, "the style default");
-    assert_eq!(unset(EditModeProfile::WowForever), 2);
 }
 
-/// VERIFIED (item 66c).
+/// VERIFIED (items 66c, 67a).
 #[test]
-fn ptr_unset_slots_compare_the_experience_preset() {
-    let mut cache = EditModeCacheState::new(EditModeProfile::Ptr);
-    cache.seed_default_layout_fixture(1);
-    cache.set_active_layout(2.0, context(0));
-    assert_eq!(cache.character_slots, [UNSET_SLOT; 5]);
-    assert_eq!(active(&cache, 0), 2.0);
-    cache.set_active_layout(1.0, context(0));
-    assert_eq!(cache.character_slots, [0; 5]);
-    assert_eq!(active(&cache, 0), 1.0);
+fn styled_unset_slots_compare_the_experience_preset() {
+    for profile in STYLED {
+        let mut cache = EditModeCacheState::new(profile);
+        cache.seed_default_layout_fixture(1);
+        cache.set_active_layout(2.0, context(0));
+        assert_eq!(cache.character_slots, [UNSET_SLOT; 5], "{profile:?}");
+        assert_eq!(active(&cache, 0), 2.0, "{profile:?}");
+        cache.set_active_layout(1.0, context(0));
+        assert_eq!(cache.character_slots, [0; 5], "{profile:?}");
+        assert_eq!(active(&cache, 0), 1.0, "{profile:?}");
+    }
 }
 
 #[test]

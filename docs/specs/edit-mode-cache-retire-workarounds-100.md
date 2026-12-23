@@ -168,13 +168,13 @@ profiles and does nothing without a saving session.
   | Unset slot reads | 1 | 1; 2 with the experience preset; 3 with gamepad | same as Forever | 2 (Classic) |
   | Slot after the last layout reads | 1 | the default above | the default above | 2 |
   | Slot banks | one | one per interface style | one per interface style | one |
-  | `SetActiveLayout` compares with | published value | stored slot | stored slot, or the default when unset | published value |
-  | `SetActiveLayout(1)` on unset slots | writes nothing | writes 0 | writes nothing | writes 0 |
+  | `SetActiveLayout` compares with | published value | stored slot, or the default when unset | same as Forever | published value |
+  | `SetActiveLayout(1)` on unset slots | writes nothing | writes nothing; 0 with the experience preset | same as Forever | writes 0 |
   | Invalid specialization reads | nearest slot (UNKNOWN natively) | 1; 3 with gamepad | as Forever (INFERRED) | 1 |
   | First world-entry event | reconcile `true` | `true` | `true` | `true` (its trigger is INFERRED) |
 
-  The compare rules of Forever (item 61b) and PTR (item 66c) differ although the structure is the
-  same; both stay until the question to the clean room is answered.
+  Forever and PTR compare the slot in the same way (VERIFIED items 66c, 67a). Item 67a corrects
+  item 61b, which said that Forever compares the raw -1 of an unset slot.
 - PTR file rows: the account header is UNKNOWN, so an imported PTR layout has no interface style
   and counts as mouse and keyboard (INFERRED). The second slot bank of the PTR character file
   (item 66c) is not read, because its token order is UNKNOWN.
@@ -213,7 +213,7 @@ profiles and does nothing without a saving session.
   numeric rule value (`zero` inactive); other profiles treat key presence as active. The
   simulator uses the same profile-neutral key resolution as `C_GameRules` (`Id` on Forever,
   enum-name key elsewhere). An equal current index is a silent no-op and must not write `-1`
-  slots. The table above names the compared value of each client (VERIFIED items 61b, 65, 66c). A
+  slots. The table above names the compared value of each client (VERIFIED items 65, 66c, 67a). A
   non-equal write updates the current spec slot (and `-1` slots per Q10 and item 65). It does
   not save (VERIFIED item 65, Retail). A specialization index outside 1..=5 writes no slot, but
   the event is sent: VERIFIED on Retail (item 65) and below 1 on Forever (item 61); INFERRED

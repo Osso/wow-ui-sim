@@ -5,7 +5,6 @@ use crate::account_settings::{
     merge_account_settings, replace_or_append_setting, sort_account_settings,
 };
 use crate::decode::{decode_account_cache, parse_character_slots};
-use crate::selection::ComparedSlot;
 use crate::spec_bytes::{
     LayoutRow, match_spec_bytes, match_spec_bytes_indexed, visible_storage_order,
 };
@@ -219,16 +218,15 @@ impl EditModeCacheState {
         }
     }
 
-    /// The slot that the setter treats as already active.
+    /// The slot that the setter treats as already active; an equal slot writes nothing.
+    /// VERIFIED (items 65, 66c, 67a).
     fn compared_slot(&self, context: LayoutContext) -> i32 {
-        let stored = self.stored_slot(context);
-        match self.profile.selection_rules().compared {
-            ComparedSlot::Stored => stored,
-            ComparedSlot::StoredOrDefault if stored == UNSET_SLOT => {
-                self.default_slot(context.gamepad)
-            }
-            ComparedSlot::StoredOrDefault => stored,
-            ComparedSlot::Published => self.active_slot(context),
+        if !self.profile.selection_rules().per_interface_style {
+            return self.active_slot(context);
+        }
+        match self.stored_slot(context) {
+            UNSET_SLOT => self.default_slot(context.gamepad),
+            stored => stored,
         }
     }
 
