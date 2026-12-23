@@ -13,14 +13,36 @@
 extern crate wow_ui_sim_dylib;
 
 use std::path::PathBuf;
-use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
+use wow_ui_sim::loader::{
+    discover_blizzard_startup_addons_for_screen, load_addon, load_startup_addon,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::{fire_one_on_update_tick, fire_startup_events, process_pending_timers};
 
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
+}
+
+/// Same files and order as the game start in wow_sim/addon_loading.rs: Wrath's
+/// top-level FrameXML first, then the startup addons. RaidWarning.xml anchors to
+/// UIErrorsFrame, so Blizzard_UIErrorsFrame must load before it.
+fn load_game_ui(env: &WowLuaEnv) {
+    env.set_screen_mode(ScreenKind::Game);
+    if let Some(toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
+        load_addon(&env.loader_env(), &toc).expect("load the top-level FrameXML");
+    }
+    for addon in discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game) {
+        if let Err(e) = load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None) {
+            eprintln!("[load {}] FAILED: {e}", addon.name);
+        }
+        if addon.name == "Blizzard_EnvironmentCleanup" {
+            env.restore_post_cleanup_globals();
+        }
+    }
+    env.sync_string_metatable_to_global_string();
 }
 
 fn create_env() -> WowLuaEnv {
@@ -32,13 +54,7 @@ fn create_env() -> WowLuaEnv {
         state.addon_base_paths = vec![blizzard_ui_dir()];
     }
 
-    let ui = blizzard_ui_dir();
-    for (name, toc_path) in &discover_blizzard_addons(&ui) {
-        if let Err(e) = load_addon(&env.loader_env(), toc_path) {
-            eprintln!("[load {name}] FAILED: {e}");
-        }
-    }
-
+    load_game_ui(&env);
     env.apply_post_load_workarounds();
 
     // Same sequence as run_headless_startup in main.rs
