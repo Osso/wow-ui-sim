@@ -46,7 +46,14 @@ macro_rules! define_close_verb {
     };
 }
 
-define_close_verb!(close_bank_frame, bank_frame_open, "BANKFRAME_CLOSED");
+fn close_bank_frame(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::lua_api::state::classic_bag_layout::layout().is_some() {
+        return super::real::classic_bank::close_bank_frame(state);
+    }
+    borrow_state_mut(state)?.bank_frame_open = false;
+    push_event(state, "BANKFRAME_CLOSED")?;
+    Ok(0)
+}
 define_close_verb!(
     close_guild_bank_frame,
     guild_bank_frame_open,

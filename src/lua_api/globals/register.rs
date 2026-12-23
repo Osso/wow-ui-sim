@@ -623,6 +623,10 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::admin::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
     super::real::wrath_startup_queries::register_all(lua)?;
+    super::real::classic_bank::register_all(lua)?;
+    super::real::classic_keyring::register_all(lua)?;
+    #[cfg(feature = "client-wrath")]
+    super::real::wrath_containers::register_all(lua)?;
     Ok(())
 }
 

@@ -283,10 +283,6 @@ if rawget(_G, "HasExtraActionBar") == nil then
   function HasExtraActionBar() return false end
 end
 
-if rawget(_G, "HasKey") == nil then
-  function HasKey() return false end
-end
-
 if rawget(_G, "HasLoadedCUFProfiles") == nil then
   function HasLoadedCUFProfiles() return false end
 end
@@ -300,10 +296,6 @@ if rawget(_G, "IsInGlobalEnvironment") == nil then
   -- shared environment. Returning false is the safer default — true would
   -- enable code paths that check it as a guard.
   function IsInGlobalEnvironment() return false end
-end
-
-if rawget(_G, "IsKeyRingEnabled") == nil then
-  function IsKeyRingEnabled() return false end
 end
 
 if rawget(_G, "IsRaidMarkerActive") == nil then
@@ -832,10 +824,6 @@ end
 
 if rawget(_G, "GetPVPLifetimeStats") == nil then
   function GetPVPLifetimeStats() return 0, 0, 0 end
-end
-
-if rawget(_G, "GetNumBankSlots") == nil then
-  function GetNumBankSlots() return 0, 0 end
 end
 
 if rawget(_G, "IsAttackAction") == nil then

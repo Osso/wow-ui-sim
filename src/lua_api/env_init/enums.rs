@@ -423,6 +423,19 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
     lua.exec(
         "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
     )?;
+    register_classic_bank_constants(lua)
+}
+
+/// The vendor `Classic/Constants.lua` builds `NUM_BANK*` from these two.
+fn register_classic_bank_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let Some(layout) = crate::lua_api::state::classic_bag_layout::layout() else {
+        return Ok(());
+    };
+    lua.exec(&format!(
+        "Constants.InventoryConstants.NumGenericBankSlots = {}
+         Constants.InventoryConstants.NumBankBagSlots = {}",
+        layout.bank_slots, layout.bank_bag_slots
+    ))?;
     Ok(())
 }
 
