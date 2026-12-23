@@ -1,7 +1,7 @@
 //! Posting, bidding, cancelling and the sell slot of the classic auction frames.
 //! The simulated server answers at once.
 
-use super::reads::deposit_for;
+use super::reads::{duration_hours, sell_price, stack_deposit};
 use super::rows::{self, LegacyRow};
 use super::{BIDDER_LIST_UPDATE, ITEM_LIST_UPDATE, OWNED_LIST_UPDATE, number_arg, string_arg};
 use crate::c_api::container_inventory::read_cursor_bag_item;
@@ -88,15 +88,14 @@ fn create_listings(sim: &mut SimState, request: &PostRequest) -> Option<bool> {
     let available = i64::from(item.stack_count.max(1));
     let size = request.stack_size.clamp(1, available);
     let stacks = request.num_stacks.clamp(1, available / size);
-    let price = request.buyout.max(request.start_bid);
-    let deposit = deposit_for(request.duration, price, size * stacks);
-    if !pay(sim, deposit) {
+    let deposit = stack_deposit(request.duration, sell_price(item.item_id), size);
+    if !pay(sim, deposit.saturating_mul(stacks)) {
         return Some(false);
     }
     // `size * stacks` never exceeds the `i32` stack count.
     let listed = stack_of(&item, size as i32, stacks == 1);
     for _ in 0..stacks {
-        add_listing(sim, request, listed.clone(), deposit / stacks);
+        add_listing(sim, request, listed.clone(), deposit);
     }
     let left = item.stack_count - (size * stacks) as i32;
     sim.auction_sell_item = (left > 0).then(|| stack_of(&item, left, false));
@@ -115,11 +114,6 @@ fn stack_of(item: &BagItem, count: i32, keep_identity: bool) -> BagItem {
 
 fn add_listing(sim: &mut SimState, request: &PostRequest, item: BagItem, deposit: i64) {
     let auction_id = next_auction_id(sim);
-    let hours = match request.duration {
-        1 => 12,
-        2 => 24,
-        _ => 48,
-    };
     sim.auction_owned.push(OwnedAuction {
         auction_id,
         item_id: item.item_id as i32,
@@ -129,7 +123,7 @@ fn add_listing(sim: &mut SimState, request: &PostRequest, item: BagItem, deposit
         buyout_amount: request.buyout,
         status: STATUS_ACTIVE,
         time_left: TIME_LEFT_VERY_LONG,
-        time_left_seconds: hours * HOUR,
+        time_left_seconds: duration_hours(request.duration) * HOUR,
     });
     let info = AuctionRowInfo {
         owner: sim.player.name.clone(),

@@ -17,7 +17,7 @@ The legacy globals read and change the shared auction lists of the simulator. Th
 
 The simulated server answers at once.
 
-- Posting splits the sell stack into the requested auctions and takes a deposit. UNKNOWN: the native deposit formula.
+- Posting splits the sell stack into the requested auctions and takes a deposit.
 - A bid takes money and lists the auction on the Bids tab. INFERRED: the next bid is 5% higher.
 - A buyout takes money, ends the listing and mails the item. Cancelling an own auction mails the item back.
 - Too little money changes nothing and raises `UI_ERROR_MESSAGE` with `ERR_NOT_ENOUGH_MONEY`.
@@ -25,6 +25,16 @@ The simulated server answers at once.
 - INFERRED: while the Auctions tab is shown, using a bag item moves it to the sell slot.
 - `CancelSell` and `CloseAuctionHouse` change nothing: no multisell stays pending and no auctioneer session is modeled.
 
+## Deposit
+
+VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary:
+
+- The client computes `stacks * trunc(f32(u32(count * sellPrice * 5) / 100) * minutes / 240)`; durations 1, 2 and 3 are 720, 1440 and 2880 minutes.
+- There is no minimum. Minimum bid and buyout do not change the deposit.
+- `CalculateAuctionDeposit` returns no values. Wrath is the exception (INFERRED): its `Blizzard_AuctionUI` displays the result of `(duration, count)`.
+
+UNKNOWN: the native branch at expansion level 0 (Era).
+
 ## Not modeled
 
-Other bidders, expiry, the seller's mail on a sale and the WoW Token sale.
+Other bidders, expiry, the seller's mail on a sale, the WoW Token sale and the neutral auction house (deposit rate 25).

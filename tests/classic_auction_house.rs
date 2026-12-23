@@ -88,22 +88,74 @@ fn buyout_button_pays_and_mails_the_item() {
     "#);
 }
 
+/// Per stack `trunc(floor(count * sellPrice * 5 / 100) * minutes / 240)`.
+/// Gnoll Casting Gloves sell for 939: floor(46.95) = 46, times 3, 6 or 12.
+/// Without the first truncation 12 hours would give 140.
+#[test]
+fn deposit_follows_the_vendor_price_and_not_the_bids() {
+    run(r#"
+        A_Admin.AddBagItem(0, 1, 892, 1)
+        local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
+        pickup(0, 1)
+        ClickAuctionSellItemButton()
+        assert(GetAuctionDeposit(1, 100, 0, 1, 1) == 138, GetAuctionDeposit(1, 100, 0, 1, 1))
+        assert(GetAuctionDeposit(2, 100, 0, 1, 1) == 276)
+        assert(GetAuctionDeposit(3, 900000, 999999, 1, 1) == 552)
+        assert(GetAuctionDeposit(1, 100, 0, 1, 3) == 414)
+    "#);
+}
+
+/// Tough Hunk of Bread sells for 1: 19 give floor(95 / 100) = 0, 20 give 1.
+#[test]
+fn deposit_has_no_minimum_and_counts_each_stack() {
+    run(r#"
+        A_Admin.AddBagItem(0, 1, 4540, 20)
+        local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
+        pickup(0, 1)
+        ClickAuctionSellItemButton()
+        assert(GetAuctionDeposit(1, 100, 0, 19, 1) == 0)
+        assert(GetAuctionDeposit(1, 100, 0, 20, 5) == 15)
+    "#);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn calculate_auction_deposit_returns_no_values() {
+    run(r#"
+        assert(select('#', CalculateAuctionDeposit(2, 1)) == 0)
+    "#);
+}
+
+/// The Wrath frame displays `CalculateAuctionDeposit(duration, count)`.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_calculate_auction_deposit_takes_duration_and_count() {
+    run(r#"
+        A_Admin.AddBagItem(0, 1, 892, 1)
+        PickupContainerItem(0, 1)
+        ClickAuctionSellItemButton()
+        assert(CalculateAuctionDeposit(2, 1) == 276, CalculateAuctionDeposit(2, 1))
+        assert(CalculateAuctionDeposit(3) == 552)
+    "#);
+}
+
 #[test]
 fn posting_and_cancelling_move_the_item_to_auction_and_mail() {
     run(r#"
-        A_Admin.AddBagItem(0, 1, 159, 5)
+        A_Admin.AddBagItem(0, 1, 4540, 20)
         AuctionFrameTab3:Click()
         local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
         pickup(0, 1)
         AuctionsItemButton:Click()
         local name, _, count = GetAuctionSellItemInfo()
-        assert(name == "Refreshing Spring Water" and count == 5, tostring(name))
+        assert(name == "Tough Hunk of Bread" and count == 20, tostring(name))
         MoneyInputFrame_SetCopper(StartPrice, 1000)
         AuctionsCreateAuctionButton:Click()
         assert(GetNumAuctionItems("owner") == 1)
-        assert(AuctionsButton1Name:GetText() == "Refreshing Spring Water", AuctionsButton1Name:GetText())
+        assert(AuctionsButton1Name:GetText() == "Tough Hunk of Bread", AuctionsButton1Name:GetText())
         assert(not GetAuctionSellItemInfo())
-        assert(GetMoney() < 100000, "no deposit was paid")
+        -- 24 hours: floor(20 * 1 * 5 / 100) = 1, times 24 * 60 / 240 = 6.
+        assert(GetMoney() == 99994, GetMoney())
         AuctionsButton1:Click()
         AuctionsCancelAuctionButton:Click()
         StaticPopup1Button1:Click()
