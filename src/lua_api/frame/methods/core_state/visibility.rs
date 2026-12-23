@@ -1,7 +1,6 @@
 //! Visibility, collapse-layout, and menu-open methods.
 
 use super::helpers::{arg_bool, frame_id};
-use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
