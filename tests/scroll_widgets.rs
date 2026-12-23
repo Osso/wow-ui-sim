@@ -984,7 +984,7 @@ mod hybrid_fixture {
             assert(LegacyHybridBarBottom:GetParent() == bar)
             assert(sf.scrollUp == LegacyHybridBarScrollUpButton)
             assert(sf.scrollDown == LegacyHybridBarScrollDownButton)
-            assert(sf.scrollUp:IsEnabled() and sf.scrollDown:IsEnabled())
+            assert(sf.scrollUp:IsEnabled() == 1 and sf.scrollDown:IsEnabled() == 1)
             "#,
         )
         .unwrap();
