@@ -1,34 +1,10 @@
 //! Temporary debug/environment globals for partial Blizzard loads.
 //!
 //! These helpers are compatibility defaults for Blizzard Lua that expects the
-//! client debug environment and widget metatable helpers to exist. They are not
-//! modeled simulator state, so keep them out of the central runtime bootstrap.
+//! client debug environment to exist. They are not modeled simulator state, so
+//! keep them out of the central runtime bootstrap.
 
 use rilua::LuaApiMut;
-
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const WIDGET_METATABLE_DEFAULTS: &str = r#"
-if GetEditBoxMetatable == nil then
-  function GetEditBoxMetatable()
-    if CreateFrame == nil then
-      return nil
-    end
-    local frame = CreateFrame("EditBox")
-    return frame and getmetatable(frame) or nil
-  end
-end
-
-if GetButtonMetatable == nil then
-  function GetButtonMetatable()
-    if CreateFrame == nil then
-      return nil
-    end
-    local frame = CreateFrame("Button")
-    return frame and getmetatable(frame) or nil
-  end
-end
-
-"#;
 
 const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
 local debugstack_forwarding_frames = ...
@@ -236,8 +212,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     {
         lua.exec(SOURCE_LOCATION_EXCLUDE_FALLBACK_LUA)?;
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(WIDGET_METATABLE_DEFAULTS)?;
     // Declared Lua debugstack and debuglocals run behind one C call frame.
     let forwarding_frames = crate::lua_api::env_init::wraps_declared_lua("debugstack");
     let defaults = lua.load_bytes(DEBUG_ENVIRONMENT_DEFAULTS_LUA.as_bytes(), "=(string)")?;
