@@ -201,6 +201,7 @@ macro_rules! frame_defaults {
                 is_mask: false,
                 mask_textures: Vec::new(),
                 rotation: 0.0,
+                rotation_point: (0.5, 0.5),
                 model_state: None,
                 movie_subtitles_enabled: false,
                 mouse_motion_enabled: false,

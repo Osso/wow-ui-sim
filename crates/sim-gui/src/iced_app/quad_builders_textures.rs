@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use wow_ui_sim::atlas::{AtlasSliceMode, get_atlas_slice_info};
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{
-    Color, Frame, Gradient, WidgetRegistry, texture_alpha_byte, texture_alpha_from_byte,
+    Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_byte, texture_alpha_from_byte,
 };
 
 use super::super::slice_render::{
@@ -37,6 +37,37 @@ pub(crate) fn build_texture_quads(
             offsets,
             f.effective_scale,
         );
+    }
+    if f.rotation != 0.0 {
+        let region = apply_bar_fill(bounds, bar_fill);
+        rotate_texture(&mut batch.vertices[start..], region, f);
+    }
+}
+
+/// Whether the quads of a texture can leave their axis-aligned rect.
+pub(crate) fn texture_is_deformed(frame: &Frame) -> bool {
+    frame.widget_type == WidgetType::Texture
+        && (frame.rotation != 0.0 || frame.vertex_offsets.is_some())
+}
+
+/// Turn the drawn vertices about the normalized pivot. The native formula is
+/// y-up with a positive angle counter-clockwise; screen y points down.
+fn rotate_texture(
+    vertices: &mut [wow_ui_sim::render::QuadVertex],
+    bounds: Rectangle,
+    frame: &Frame,
+) {
+    let (sin, cos) = frame.rotation.sin_cos();
+    let (point_x, point_y) = frame.rotation_point;
+    let center_x = bounds.x + point_x * bounds.width;
+    let center_y = bounds.y + (1.0 - point_y) * bounds.height;
+    for vertex in vertices {
+        let dx = vertex.position[0] - center_x;
+        let dy = vertex.position[1] - center_y;
+        vertex.position = [
+            center_x + dx * cos + dy * sin,
+            center_y - dx * sin + dy * cos,
+        ];
     }
 }
 
@@ -98,6 +129,9 @@ fn emit_texture_geometry(
     };
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
+    if f.desaturated {
+        apply_desaturate_flag(batch, vertex_start);
+    }
     if let Some(gradient) = &f.gradient {
         let gradient = scale_gradient_alpha(*gradient, alpha);
         apply_image_gradient(batch, vertex_start, bounds, &gradient);
@@ -255,7 +289,7 @@ fn apply_image_gradient(
     }
 }
 
-/// Emit a textured quad with atlas cropping, three-slice, tiling, rotation, desaturation.
+/// Emit a textured quad with atlas cropping, three-slice and tiling.
 fn emit_textured_quad(
     batch: &mut QuadBatch,
     bounds: Rectangle,
@@ -276,7 +310,6 @@ fn emit_textured_quad(
         let atlas_uv4 = map_quad_into_atlas(cropped_uv4, f.atlas_tex_coords);
         let (effective_path, effective_uv4) =
             remap_atlas_crop_uv4(tex_path, atlas_uv4, f.atlas_tex_coords);
-        let vert_before = batch.vertices.len();
         batch.push_textured_path_uv4(
             fill_bounds,
             effective_uv4,
@@ -284,7 +317,6 @@ fn emit_textured_quad(
             tint,
             f.blend_mode,
         );
-        finalize_textured_quad(batch, vert_before, f);
         return;
     }
 
@@ -293,15 +325,12 @@ fn emit_textured_quad(
     {
         let (effective_path, effective_uv4) =
             remap_atlas_crop_uv4(tex_path, uv4, f.atlas_tex_coords);
-        let vert_before = batch.vertices.len();
         batch.push_textured_path_uv4(bounds, effective_uv4, &effective_path, tint, f.blend_mode);
-        finalize_textured_quad(batch, vert_before, f);
         return;
     }
 
     let (fill_bounds, fill_uvs) = apply_bar_fill_with_uvs(bounds, f.tex_coords, bar_fill);
     let (effective_path, effective_uvs) = remap_atlas_crop(tex_path, fill_uvs, f.atlas_tex_coords);
-    let vert_before = batch.vertices.len();
     emit_texture_fill(
         batch,
         fill_bounds,
@@ -311,7 +340,6 @@ fn emit_textured_quad(
         tint,
         alpha,
     );
-    finalize_textured_quad(batch, vert_before, f);
 }
 
 fn emit_explicit_texture_slice(
@@ -792,19 +820,6 @@ fn uv_rect((left, right, top, bottom): TextureUvs) -> Rectangle {
     Rectangle::new(Point::new(left, top), Size::new(right - left, bottom - top))
 }
 
-fn finalize_textured_quad(
-    batch: &mut QuadBatch,
-    vert_before: usize,
-    f: &wow_ui_sim::widget::Frame,
-) {
-    if f.rotation != 0.0 {
-        apply_uv_rotation(batch, vert_before, f.rotation);
-    }
-    if f.desaturated {
-        apply_desaturate_flag(batch, vert_before);
-    }
-}
-
 /// Apply StatusBar fill clipping to bounds.
 fn apply_bar_fill(bounds: Rectangle, bar_fill: Option<&StatusBarFill>) -> Rectangle {
     let Some(fill) = bar_fill else { return bounds };
@@ -903,33 +918,6 @@ fn apply_bar_fill_with_uvs(
         )
     };
     (fill_bounds, Some(fill_uvs))
-}
-
-/// Rotate texture UV coordinates around their center for vertices added after `vert_before`.
-fn apply_uv_rotation(batch: &mut QuadBatch, vert_before: usize, radians: f32) {
-    let verts = &mut batch.vertices[vert_before..];
-    if verts.len() < 4 {
-        return;
-    }
-    let (sin_r, cos_r) = radians.sin_cos();
-    for chunk in verts.chunks_exact_mut(4) {
-        let cx = (chunk[0].tex_coords[0]
-            + chunk[1].tex_coords[0]
-            + chunk[2].tex_coords[0]
-            + chunk[3].tex_coords[0])
-            * 0.25;
-        let cy = (chunk[0].tex_coords[1]
-            + chunk[1].tex_coords[1]
-            + chunk[2].tex_coords[1]
-            + chunk[3].tex_coords[1])
-            * 0.25;
-        for v in chunk.iter_mut() {
-            let du = v.tex_coords[0] - cx;
-            let dv = v.tex_coords[1] - cy;
-            v.tex_coords[0] = cx + du * cos_r - dv * sin_r;
-            v.tex_coords[1] = cy + du * sin_r + dv * cos_r;
-        }
-    }
 }
 
 /// Apply the desaturation flag to vertices added after `vert_before`.

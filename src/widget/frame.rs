@@ -393,6 +393,8 @@ pub struct FrameCold {
     pub mask_textures: Vec<u64>,
     /// Texture rotation in radians (for SetRotation on Texture widgets).
     pub rotation: f32,
+    /// Normalized pivot of `rotation`; y counts up from the bottom edge.
+    pub rotation_point: (f32, f32),
     /// Lazily allocated model, actor, scene, and player-model state.
     pub model_state: Option<Box<ModelWidgetState>>,
     /// MovieFrame subtitle preference; playback and subtitles are not rendered.

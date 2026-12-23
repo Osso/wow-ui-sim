@@ -8,19 +8,30 @@ pub(in crate::iced_app) fn clip_deformed_texture(
     start: usize,
     clip: Rectangle,
 ) {
-    let edges = [
-        (0, clip.x, true),
-        (0, clip.x + clip.width, false),
-        (1, clip.y, true),
-        (1, clip.y + clip.height, false),
-    ];
+    clip_deformed_texture_to_cells(batch, start, &[clip]);
+}
+
+/// Keep the parts of deformed texture triangles that lie in any of the disjoint `cells`.
+pub(in crate::iced_app) fn clip_deformed_texture_to_cells(
+    batch: &mut QuadBatch,
+    start: usize,
+    cells: &[Rectangle],
+) {
     let index_start = batch.indices.iter().position(|&i| i as usize >= start);
     let Some(index_start) = index_start else {
         return;
     };
     let indices = batch.indices.split_off(index_start);
     for triangle in indices.chunks_exact(3) {
-        clip_triangle(batch, triangle, &edges);
+        for cell in cells {
+            let edges = [
+                (0, cell.x, true),
+                (0, cell.x + cell.width, false),
+                (1, cell.y, true),
+                (1, cell.y + cell.height, false),
+            ];
+            clip_triangle(batch, triangle, &edges);
+        }
     }
 }
 
