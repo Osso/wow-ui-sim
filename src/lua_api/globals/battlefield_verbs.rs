@@ -65,17 +65,29 @@ pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             1
         };
-        let name = sim
-            .world
-            .random_bg_info
-            .as_ref()
-            .filter(|info| info.bg_id == request_id)
-            .map(|info| info.name.clone())
-            .unwrap_or_else(|| format!("Battleground {request_id}"));
-        (slot, name)
+        (slot, queued_battleground_name(&sim, request_id))
     };
     queue_battlefield(state, slot, name)?;
     Ok(0)
+}
+
+fn queued_battleground_name(sim: &crate::lua_api::state::SimState, request_id: i32) -> String {
+    // Wrath joins instance 0: the first one of the battleground it last requested.
+    #[cfg(feature = "client-wrath")]
+    if request_id == 0
+        && let Some(name) = crate::lua_api::globals::pvp_probes::battleground_type_name(
+            &sim.world,
+            sim.wrath_legacy.requested_battleground_type,
+        )
+    {
+        return name;
+    }
+    sim.world
+        .random_bg_info
+        .as_ref()
+        .filter(|info| info.bg_id == request_id)
+        .map(|info| info.name.clone())
+        .unwrap_or_else(|| format!("Battleground {request_id}"))
 }
 
 /// Places the player in the single modeled battlefield queue slot.

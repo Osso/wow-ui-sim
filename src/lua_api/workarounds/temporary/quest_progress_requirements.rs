@@ -10,9 +10,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         // Missing supplied quest PvP/auto-accept flags. Retire when that model lands.
         LuaApiMut::register_function(lua, name, ordinary_quest_flag)?;
     }
-    // Missing legacy gossip option icon-type projection. Retire when that model lands.
-    // Only the no-option quest NPC is supported by this temporary surface.
-    LuaApiMut::register_function(lua, "GetGossipOptions", no_gossip_options)?;
     LuaApiMut::register_function(lua, "GetProgressText", empty_progress_text)?;
     for name in [
         "GetQuestMoneyToGet",
@@ -28,10 +25,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn ordinary_quest_flag(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
-}
-
-fn no_gossip_options(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 fn empty_progress_text(state: &mut LuaState) -> LuaResult<u32> {

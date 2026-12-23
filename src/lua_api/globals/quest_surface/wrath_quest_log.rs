@@ -1,4 +1,4 @@
-//! Wrath legacy reads over supplied flat rich rows, without synthetic headers.
+//! Wrath legacy reads of the selected quest. Row reads are in `wrath_globals/quest_log.rs`.
 
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::{QuestLogEntry, SimState};
@@ -69,55 +69,6 @@ pub(super) fn get_abandon_quest_name(state: &mut LuaState) -> LuaResult<u32> {
     let title = create_string(state, &title);
     state.push(title);
     Ok(1)
-}
-
-pub(super) fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
-    let index = supplied_index(state)?;
-    let row = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .get(index)
-        .cloned();
-    let Some(row) = row else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let title = create_string(state, &row.title);
-    let completion = if row.is_failed {
-        Val::Num(-1.0)
-    } else if row.is_complete {
-        Val::Num(1.0)
-    } else {
-        Val::Nil
-    };
-    // WotLK: title, level, tag, group, header, collapsed, complete, daily, ID, displayID.
-    for value in [
-        title,
-        Val::Num(row.level as f64),
-        Val::Nil,
-        Val::Nil,
-        Val::Nil,
-        Val::Nil,
-        completion,
-        Val::Nil,
-        Val::Num(row.quest_id as f64),
-        Val::Nil,
-    ] {
-        state.push(value);
-    }
-    Ok(10)
-}
-
-pub(super) fn select_quest_log_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let index = supplied_index(state)?;
-    let quest_id = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .get(index)
-        .map(|row| row.quest_id)
-        .unwrap_or(0);
-    super::handlers::set_selected_quest_id(state, quest_id)?;
-    Ok(0)
 }
 
 pub(super) fn get_quest_log_group_num(state: &mut LuaState) -> LuaResult<u32> {
@@ -220,20 +171,4 @@ pub(super) fn get_quest_log_reward_faction_info(state: &mut LuaState) -> LuaResu
     state.push(Val::Num(id as f64));
     state.push(Val::Num(amount as f64));
     Ok(2)
-}
-
-pub(super) fn get_quest_log_selection(state: &mut LuaState) -> LuaResult<u32> {
-    let index = {
-        let sim = borrow_state(state)?;
-        sim.selected_quest_log_id
-            .and_then(|id| {
-                sim.quest_log_entries
-                    .entries
-                    .iter()
-                    .position(|row| row.quest_id as u32 == id)
-            })
-            .map_or(0, |index| index + 1)
-    };
-    state.push(Val::Num(index as f64));
-    Ok(1)
 }

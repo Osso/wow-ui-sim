@@ -344,6 +344,10 @@ impl WowLuaEnv {
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
         self.finish_rooted_event(event);
+        #[cfg(feature = "client-wrath")]
+        for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
+            self.fire_rooted_event(follower, &[])?;
+        }
         Ok(())
     }
 

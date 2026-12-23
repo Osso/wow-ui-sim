@@ -44,7 +44,14 @@ fn get_color(state: &mut LuaState) -> LuaResult<u32> {
         return publish_classic_quality(state, quality);
     }
     let (r, g, b) = named_quality_color(state, quality).unwrap_or(FALLBACK_RGB);
-    let hex = create_string(state, &rgb_hex(r, g, b));
+    // Wrath `UIParent.lua` stores this return and concatenates it before item names, so it
+    // is a complete colour escape.
+    let escape = if ACTIVE == ClientProfile::Wrath {
+        "|c"
+    } else {
+        ""
+    };
+    let hex = create_string(state, &format!("{escape}{}", rgb_hex(r, g, b)));
     (r, g, b, hex).into_stack(state)
 }
 

@@ -16,7 +16,11 @@ pub(crate) mod battle_net_account;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod battle_net_friends;
 pub(crate) mod bit_library;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod bnet_blocked_list;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod bnet_friend_actions;
@@ -79,7 +83,7 @@ pub(crate) mod death_release;
 pub(crate) mod debug_environment;
 #[cfg(feature = "client-retail")]
 pub(crate) mod difficulty_info;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(local_channel_api)]
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(feature = "client-retail")]
@@ -254,7 +258,11 @@ pub(crate) mod performance_metrics;
 pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub mod pet_stats;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod player_actions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod player_facing;

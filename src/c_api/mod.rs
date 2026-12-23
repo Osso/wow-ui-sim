@@ -289,7 +289,11 @@ pub(crate) mod c_expansion_trial;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod c_friend_list_edit;
 pub(crate) mod c_game_rules;
 mod c_garrison_currency;

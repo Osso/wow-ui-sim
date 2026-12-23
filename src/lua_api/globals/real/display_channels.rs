@@ -1,5 +1,7 @@
 //! Local chat channel ownership, membership and selection over the joined-channel model.
 use crate::lua_api::globals::channel_verbs::{join_permanent_channel, notify_channel_notice};
+#[cfg(feature = "client-wrath")]
+use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{ChatChannel, SimState};
@@ -23,10 +25,11 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("IsDisplayChannelModerator", is_moderator),
     ("IsDisplayChannelOwner", is_owner),
     ("SetChannelOwner", set_owner),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("DisplayChannelOwner", display_channel_owner),
     ("ChannelUnban", unban),
     ("ChannelToggleAnnouncements", toggle_announcements),
+    #[cfg(feature = "client-wrath")]
+    ("GetChannelRosterInfo", roster_info),
 ];
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -89,6 +92,40 @@ fn member_count(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(result);
     Ok(1)
+}
+
+/// 3.3.5 roster row: name, owner, moderator, muted, voice active, voice enabled.
+/// The local player is the first row. Voice is not modeled.
+#[cfg(feature = "client-wrath")]
+fn roster_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let row = u32::from_stack(state, 2)?;
+    let member = {
+        let sim = borrow_state(state)?;
+        let slot = id.checked_sub(1).map(|index| index as usize);
+        let channel = slot.and_then(|slot| display_channel_at(&sim, slot));
+        channel.and_then(|channel| {
+            let names = std::iter::once(&sim.player.name).chain(&channel.members);
+            let name = names.into_iter().nth(row.checked_sub(1)? as usize)?;
+            Some((name.clone(), owns(channel, name), moderates(channel, name)))
+        })
+    };
+    let Some((name, owner, moderator)) = member else {
+        return Ok(0);
+    };
+    let name = create_string(state, &name);
+    let flag = |set: bool| if set { Val::Num(1.0) } else { Val::Nil };
+    for value in [
+        name,
+        flag(owner),
+        flag(moderator),
+        Val::Nil,
+        Val::Nil,
+        Val::Nil,
+    ] {
+        state.push(value);
+    }
+    Ok(6)
 }
 
 fn owns(channel: &ChatChannel, name: &str) -> bool {
@@ -159,7 +196,6 @@ fn leave_channel(state: &mut LuaState, index: Option<usize>) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let (id, name, owner) = {
@@ -176,7 +212,6 @@ fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
     publish_owner_reply(state, id, &name, &owner)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn publish_owner_reply(state: &mut LuaState, id: usize, name: &str, owner: &str) -> LuaResult<u32> {
     use crate::lua_api::methods::{call_function_state, create_string, table_get};
     let formatter = table_get(state, Val::Table(state.global), "format");

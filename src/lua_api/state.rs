@@ -1093,6 +1093,7 @@ macro_rules! build_empty_sim_state {
             dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
+            lfg_comment: String::new(),
             lfg_suspended_players: Default::default(),
             lfg_expand_prompt: None,
             inspect_specialization_cache: None,
@@ -1370,11 +1371,19 @@ macro_rules! build_empty_sim_state {
             social_ignored_guids: HashSet::new(),
             #[cfg(modern_retail_api)]
             bnet_blocked_entries: Vec::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             selected_social_ignore: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             selected_social_friend: None,
-            #[cfg(modern_retail_api)]
+            #[cfg(any(modern_retail_api, feature = "client-wrath"))]
             selected_bnet_block: None,
             social_restrictions: SocialRestrictionsState::default(),
             #[cfg(feature = "cinematic-summary")]
@@ -1473,7 +1482,11 @@ macro_rules! build_empty_sim_state {
             totem_cannot_dismiss: BTreeSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             death_release: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             player_actions: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_guild_invite: None,
@@ -1517,7 +1530,7 @@ macro_rules! build_empty_sim_state {
             battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(local_channel_api)]
             selected_display_channel: None,
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
@@ -1557,7 +1570,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             party_lfg_observations: Default::default(),
             everyone_assistant: false,
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
             party_assistants: HashSet::new(),
             #[cfg(feature = "retail-12-0-7")]
             party_assistant_exclusions: HashSet::new(),
@@ -1577,7 +1590,11 @@ macro_rules! build_empty_sim_state {
             solo_group_last: None,
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             raid_assignments: Default::default(),
             party_leader_index: None,
             player_raid_subgroup: None,
@@ -1772,6 +1789,8 @@ pub use support_types::*;
 // PetBattleState, LfgListCounts,
 // Keybindings) live in `sim_substates.rs`; re-exported here so existing
 // `crate::lua_api::state::X` call sites keep working.
+#[cfg(feature = "client-wrath")]
+pub use super::sim_substates::WrathQuestRow;
 pub use super::sim_substates::{
     ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, ArrowCalloutInfo, ArrowCalloutState,
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,

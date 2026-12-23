@@ -117,6 +117,10 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
         dispatch_unit_event_callbacks(state, widget_id, event_name, args);
         dispatch_named_event_handlers(state, widget_id, event_name, args)?;
     }
+    #[cfg(feature = "client-wrath")]
+    for follower in super::real::wrath_globals::roster_events::followers(event_name) {
+        dispatch_event_clean(state, follower, &[])?;
+    }
     Ok(())
 }
 
@@ -166,9 +170,26 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
         push_loot_roll_eligibility(state, &info.eligibility);
         return Ok(13);
     }
+    if cfg!(feature = "client-wrath") {
+        push_wrath_loot_roll_reasons(state, &info.eligibility);
+        return Ok(12);
+    }
     state.push(Val::Num(info.eligibility.disenchant_skill_required as f64));
     state.push(Val::Num(info.item_level as f64));
     Ok(10)
+}
+
+/// 3.3.5 `LootFrame.lua:339` reads three ineligibility reasons and the enchanting skill.
+/// A roll type without a supplied reason gets the `LOOT_ROLL_INELIGIBLE_REASON` that names it.
+fn push_wrath_loot_roll_reasons(state: &mut LuaState, eligibility: &LootRollEligibility) {
+    for (reason, default) in [
+        (eligibility.reason_need, 1),
+        (eligibility.reason_greed, 2),
+        (eligibility.reason_disenchant, 3),
+    ] {
+        state.push(Val::Num(f64::from(reason.unwrap_or(default))));
+    }
+    state.push(Val::Num(f64::from(eligibility.disenchant_skill_required)));
 }
 
 fn push_loot_roll_item_fields(state: &mut LuaState, info: &LootRollInfo) {
@@ -291,10 +312,14 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
     state.push(Val::Num(texture as f64));
     state.push(name);
     state.push(Val::Num(quantity as f64));
-    state.push(Val::Nil);
+    // 3.3.5 has no currency ID before the quality.
+    let has_currency_id = !cfg!(feature = "client-wrath");
+    if has_currency_id {
+        state.push(Val::Nil);
+    }
     state.push(Val::Num(quality as f64));
     state.push(Val::Bool(false));
-    Ok(6)
+    Ok(if has_currency_id { 6 } else { 5 })
 }
 
 fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {

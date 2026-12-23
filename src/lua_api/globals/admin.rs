@@ -170,7 +170,11 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let builder = super::real::player_actions::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::guild_membership::register_admin(builder)?;
@@ -208,6 +212,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
+    #[cfg(feature = "client-wrath")]
+    let builder = super::channel_verbs::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder
         .set_function(
@@ -671,6 +677,8 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
+    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
+    let builder = crate::c_api::c_quest_log::register_timer_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_class_trial::register_admin(builder)?;

@@ -103,6 +103,7 @@ pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     st.raid_assignments.clear();
     st.player_raid_subgroup = None;
     st.party_group_active = false;
+    st.party_is_raid = None;
     st.party_leader_index = None;
     st.is_party_lfg = false;
     st.party_lfg_slot = None;
@@ -111,11 +112,10 @@ pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
         st.party_lfg_observations = Default::default();
     }
     st.everyone_assistant = false;
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wrath"))]
+    st.party_assistants.clear();
     #[cfg(feature = "retail-12-0-7")]
-    {
-        st.party_assistants.clear();
-        st.party_assistant_exclusions.clear();
-    }
+    st.party_assistant_exclusions.clear();
     Ok(())
 }
 

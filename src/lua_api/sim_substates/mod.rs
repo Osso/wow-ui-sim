@@ -16,6 +16,10 @@ mod wow_labs;
 pub use archaeology::{ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, SelectedArtifact};
 pub use arrow_callouts::{ArrowCalloutInfo, ArrowCalloutState};
 pub use gardenweald::GardenwealdState;
+#[cfg(feature = "client-wrath")]
+pub use quest_log::WrathQuestRow;
+#[cfg(feature = "client-wrath")]
+pub(crate) use quest_log::WrathRow;
 pub use quest_log::{
     QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
     QuestRewardSpell,

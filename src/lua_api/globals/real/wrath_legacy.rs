@@ -63,6 +63,10 @@ fn get_map_landmark_info(state: &mut LuaState) -> LuaResult<u32> {
 fn request_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
+    #[cfg(feature = "client-wrath")]
+    {
+        sim.wrath_legacy.requested_battleground_type = usize::try_from(index).unwrap_or(0);
+    }
     sim.wrath_legacy.requested_battlefield = usize::try_from(index)
         .ok()
         .filter(|i| *i > 0 && *i <= sim.wrath_legacy.battlefields.len());

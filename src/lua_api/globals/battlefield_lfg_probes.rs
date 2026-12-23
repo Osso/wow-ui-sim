@@ -590,8 +590,8 @@ fn get_lfd_choice_collapse_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
-fn set_lfg_header_collapsed(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+pub(crate) fn set_lfg_header_collapsed(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let collapsed = bool::from_stack(state, 2)?;
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
@@ -718,7 +718,7 @@ fn get_lfd_choice_enabled_state(state: &mut LuaState) -> LuaResult<u32> {
 /// an empty table. `LFGList_DefaultFilterFunction` returns `false` when
 /// this list is nil — that's why an empty list (rather than nil) is
 /// required for the dungeon list to populate.
-fn get_lfg_lock_list(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn get_lfg_lock_list(state: &mut LuaState) -> LuaResult<u32> {
     let result = create_table(state);
     state.push(result);
     Ok(1)

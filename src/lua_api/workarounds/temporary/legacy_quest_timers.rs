@@ -1,4 +1,4 @@
-//! Empty legacy global on profiles outside Forever's modeled C_QuestLog timer API.
+//! Empty legacy global on profiles without a modeled quest timer.
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 

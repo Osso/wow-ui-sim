@@ -46,7 +46,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::legacy_gamma::register_all(lua)?;
     super::wrath_voice::register_all(lua)?;
     crate::lua_api::workarounds::wrath_startup_defaults::register_all(lua)?;
-    crate::lua_api::workarounds::register_legacy_quest_timers(lua)?;
     Ok(())
 }
 

@@ -2,11 +2,7 @@
 
 pub(crate) mod build_identity_defaults;
 pub(crate) mod classic_startup_defaults;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod legacy_quest_timers;
 pub(crate) mod lfg_encounters;
 pub(crate) mod pet_spec_catalog_default;
