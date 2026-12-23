@@ -10,11 +10,12 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use std::cell::RefCell;
 
 type Row = (&'static str, u32);
 
 /// One event of a color send: event name, record name, arguments after the name.
-pub(crate) type Publication = (&'static str, String, Vec<Val>);
+type Publication = (&'static str, String, Vec<Val>);
 
 /// Rows 0..=68: every client. VERIFIED on Retail, Forever, PTR and Mists.
 const COMMON_ROWS: &[Row] = &[
@@ -157,7 +158,7 @@ pub(crate) fn color_arguments((r, g, b): (f32, f32, f32)) -> Vec<Val> {
 }
 
 /// VERIFIED order: each record sends its color, then its class-color flag.
-pub(crate) fn publications(sim: &SimState, profile: ClientProfile) -> Vec<Publication> {
+fn publications(sim: &SimState, profile: ClientProfile) -> Vec<Publication> {
     let record_events = |(name, packed): (String, u32)| {
         let color = sim.chat_type_colors.get(&name).copied();
         let color = color_arguments(color.unwrap_or_else(|| rgb(packed)));
@@ -180,16 +181,27 @@ pub(crate) fn fire_record(state: &mut LuaState, event: &str, name: &str, tail: &
     fire_named_event_state(state, event, &args);
 }
 
-/// `UPDATE_CHAT_WINDOWS`, then every color record.
+/// The send order of login and `ResetChatWindows`: `UPDATE_CHAT_WINDOWS`, then
+/// every color record. `send` delivers one event; only the window event has no
+/// record name. Colors are read after the window event's handlers ran.
+pub(crate) fn send_chat_settings(
+    sim: &RefCell<SimState>,
+    mut send: impl FnMut(&'static str, Option<&str>, &[Val]),
+) {
+    send("UPDATE_CHAT_WINDOWS", None, &[]);
+    let events = publications(&sim.borrow(), crate::client_profile::ACTIVE);
+    for (event, name, tail) in events {
+        send(event, Some(&name), &tail);
+    }
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn publish_chat_settings(state: &mut LuaState) -> rilua::LuaResult<()> {
-    fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
-    let sim = crate::lua_api::methods::borrow_state(state)?;
-    let events = publications(&sim, crate::client_profile::ACTIVE);
-    drop(sim);
-    for (event, name, tail) in events {
-        fire_record(state, event, &name, &tail);
-    }
+    let sim = crate::lua_api::methods::state_handle(state)?;
+    send_chat_settings(&sim, |event, name, tail| match name {
+        Some(name) => fire_record(state, event, name, tail),
+        None => fire_named_event_state(state, event, tail),
+    });
     Ok(())
 }
 

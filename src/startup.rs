@@ -624,18 +624,18 @@ fn fire_post_login_events(env: &WowLuaEnv) {
 /// message groups. VERIFIED order; INFERRED point in the login sequence.
 fn fire_chat_settings(env: &WowLuaEnv) {
     use crate::lua_api::globals::chat_window_verbs::chat_colors;
-    fire_simple_event(env, "UPDATE_CHAT_WINDOWS");
-    let events = chat_colors::publications(&env.state().borrow(), crate::client_profile::ACTIVE);
-    log_with_timestamp(
-        env,
-        &format!("[Startup] Firing {} chat color events", events.len()),
-    );
-    for (event, name, tail) in events {
-        let mut args = vec![env.lua_string(&name)];
-        args.extend(tail);
-        if let Err(e) = env.fire_event_with_args(event, &args) {
-            log_with_timestamp(env, &format!("Error firing {event} {name}: {e}"));
-        }
+    log_with_timestamp(env, "[Startup] Firing UPDATE_CHAT_WINDOWS and chat colors");
+    chat_colors::send_chat_settings(env.state(), |event, name, tail| {
+        fire_chat_event(env, event, name, tail)
+    });
+}
+
+fn fire_chat_event(env: &WowLuaEnv, event: &str, name: Option<&str>, tail: &[Val]) {
+    let mut args: Vec<Val> = name.map(|name| env.lua_string(name)).into_iter().collect();
+    args.extend_from_slice(tail);
+    if let Err(e) = env.fire_event_with_args(event, &args) {
+        let name = name.unwrap_or_default();
+        log_with_timestamp(env, &format!("Error firing {event} {name}: {e}"));
     }
 }
 
