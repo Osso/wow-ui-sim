@@ -125,6 +125,17 @@ Top-level XML frames with `toplevel="true"` retain the implicit UIParent used du
 
 Called from `CreateFrame()` at runtime (no `LoaderEnv` access). `apply_single_template()` order: Mixin → Size → Anchors → SetAllPoints → KeyValues → Layers → button textures → child frames → Scripts. Direct XML properties, including independently resolved EditBox `letters` / `bytes`, apply before lifecycle scripts; this also covers nested template children. OnLoad for ALL template-created children is deferred until after the entire chain is applied. XML frame KeyValues are passed through the CreateFrame template initializer when present, so template child OnLoad handlers see those values before they fire. [EditBox text position and selection](../../specs/editbox-text-position-selection.md) defines the bounded contract; post-change independent verification of `547907429` remains pending.
 
+### Parent properties before template children
+
+`apply_runtime_template_chain_impl` applies the inherited direct properties of the new frame before it creates the template child frames (commit `24bba33c02`). Before that commit, `CreateFrame` ran the children's OnLoad and OnShow while the parent had no template size.
+
+- **VERIFIED (simulator):** nested template children (`finalize_runtime_template_child`) already used this order, so both creation paths now agree. With the old order, opening the Game Menu raised `Scale must be > 0` on Forever and Retail: a child's `ButtonControllerMixin:OnShow` reaches `ThreeSliceButtonMixin:UpdateScale`, which divides the parent height by the atlas height.
+- **INFERRED (native):** the client gives the parent its template size before child OnShow, because this vendor code needs a nonzero height. The evidence covers size only. The native position of every other property below, and of OnLoad relative to them, is unknown.
+- **Applied earlier now:** size, setAllPoints, anchors (unless deferred), hidden, alpha, scale, frame level, frame strata, clipsChildren, protected, mouse motion and propagation flags, registerForClicks, motionScriptsWhileDisabled, edit-mode selection layers, and the EditBox, message-frame, slider and status-bar attributes.
+- **Consequence:** a parent that its template hides is hidden while its children are created, so their OnShow does not run then.
+
+Test: `tests/xml_templates/three_slice.rs::template_children_see_the_inherited_size_of_their_parent`.
+
 ## Partitioned 12.1 Mixins
 
 PTR 12.1 adds AuraContainer XML that wraps frames in `<ScopedModifier useForbiddenObjectTable="true">` and applies secure mixins with `targetPartition`, `inboundPartition`, and `secureDelegates` attributes.
