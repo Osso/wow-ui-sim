@@ -70,3 +70,28 @@ fn mists_honor_reward_frame_anchors_to_its_label() {
         "#,
     );
 }
+
+/// `Mists/InspectPVPFrame.lua:17-37` requests the honor reply and fills the
+/// rated battleground and arena ratings.
+#[test]
+fn mists_inspect_pvp_tab_shows_the_supplied_ratings() {
+    assert_flow_has_no_lua_errors(
+        "inspect pvp tab",
+        r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"))
+        InspectUnit("party1")
+        A_Admin.SetInspectRatings("party1",
+            '{"1":{"rating":1700,"won":4},"4":{"rating":1500,"won":6}}')
+        C_Timer.After(0, function()
+            InspectFrameTab2:Click()
+            assert(InspectPVPFrame:IsShown(), "PvP tab did not open")
+            C_Timer.After(0, function()
+                assert(HasInspectHonorData())
+                assert(InspectPVPFrame.RatedBG.Rating:GetText() == "1500")
+                assert(InspectPVPFrame.Arena2v2.Rating:GetText() == "1700")
+                assert(InspectPVPFrame.Arena2v2.Wins:GetText() == "4")
+            end)
+        end)
+        "#,
+    );
+}

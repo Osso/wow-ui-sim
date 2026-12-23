@@ -11,7 +11,11 @@ pub mod match_observations;
 mod outdoor_wait_state;
 mod rated_rewards;
 mod rated_season;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub(crate) mod rating_observations;
 pub mod reward_cache;
 pub(crate) mod skirmish;
