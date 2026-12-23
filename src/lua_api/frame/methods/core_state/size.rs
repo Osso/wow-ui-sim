@@ -4,6 +4,7 @@ use super::helpers::{
     apply_explicit_height, apply_explicit_size, apply_explicit_width, clear_auto_height_flag,
     clear_auto_width_flag, current_explicit_size_state, frame_id, frame_size, opt_f32,
 };
+use crate::loader::stack_taint::with_secure_stack;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
@@ -346,7 +347,9 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
             continue;
         };
         let previous_on_updates = on_update_snapshot(state, ancestor_id);
-        let result = call_function_state(state, helper, &[frame]);
+        // The client does not call MarkDirty here: this bridge must not make
+        // the caller of Show or SetWidth the source of the layout's OnUpdate.
+        let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
         restore_custom_on_updates(state, previous_on_updates);
         if let Ok(Val::Bool(true)) = result {
             break;

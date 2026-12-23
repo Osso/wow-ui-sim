@@ -142,3 +142,37 @@ fn hook_without_a_script_is_a_plain_installation() {
     assert!(returned && same);
     assert_eq!(seen(&env, "hook"), "HookingAddon");
 }
+
+#[test]
+fn layout_update_does_not_take_the_source_of_a_child_change() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local function layoutFrame(key)
+            local layout = CreateFrame('Frame', nil, UIParent)
+            layout:SetSize(10, 10)
+            layout.IsLayoutFrame = function() return true end
+            layout.OnUpdate = function() record(key) end
+            layout.MarkDirty = function(self) self:SetScript('OnUpdate', self.OnUpdate) end
+            return layout
+        end
+        local shown, resized, retexted = layoutFrame('show'), layoutFrame('width'), layoutFrame('text')
+        local shownChild = CreateFrame('Frame', nil, shown)
+        shownChild:Hide()
+        local resizedChild = CreateFrame('Frame', nil, resized)
+        local text = retexted:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+        for _, layout in ipairs({ shown, resized, retexted }) do layout:SetScript('OnUpdate', nil) end
+        as_addon('CallerAddon', function()
+            shownChild:Show()
+            resizedChild:SetWidth(25)
+            text:SetText('changed')
+        end)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    for key in ["show", "width", "text"] {
+        assert_eq!(seen(&env, key), "secure", "{key}");
+    }
+    assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
