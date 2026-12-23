@@ -21,9 +21,9 @@ use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use std::collections::HashSet;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod item_moves;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use item_moves::use_container_slot;
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -53,7 +53,7 @@ pub(super) fn register(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     item_moves::register(state, ns)?;
     #[cfg(modern_retail_api)]
     if matches!(
