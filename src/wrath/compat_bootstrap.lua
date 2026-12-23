@@ -315,20 +315,6 @@ if RegisterForSave == nil then
   end
 end
 
-local selectedGuildRosterIndex = 0
-
-if SetGuildRosterSelection == nil then
-  function SetGuildRosterSelection(index)
-    selectedGuildRosterIndex = tonumber(index) or 0
-  end
-end
-
-if GetGuildRosterSelection == nil then
-  function GetGuildRosterSelection()
-    return selectedGuildRosterIndex
-  end
-end
-
 if SetMaxBytes == nil then
   function SetMaxBytes()
   end
@@ -611,10 +597,9 @@ if rawget(_G, "SearchLFGJoin") == nil then
   function RefreshLFGList() end
 end
 
--- Wintergrasp battle times and battlemaster windows are not modeled; the
+-- Wintergrasp queues and battlemaster windows are not modeled; the
 -- battleground list keeps its one order.
-if rawget(_G, "GetWintergraspWaitTime") == nil then
-  function GetWintergraspWaitTime() return 9000 end
+if rawget(_G, "CanQueueForWintergrasp") == nil then
   function CanQueueForWintergrasp() return false end
   function SortBGList() end
   function CloseBattlefield() end

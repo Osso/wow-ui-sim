@@ -26,8 +26,8 @@ fn push_dungeon_info(state: &mut LuaState, row: &LfdDungeonInfo) {
     let description = create_string(state, &row.description);
     state.push(name);
     push_dungeon_levels(state, row);
-    // LFDFrame.lua:814 reads these at 10,11,13,14. Slot 12 max_players and
-    // unused prefix fields retain existing model meaning as simulator policy.
+    // `LFG_RETURN_VALUES` of LFGFrame.lua:15-28 names slots 1 to 12;
+    // LFDFrame.lua:814 reads 13 and 14.
     state.push(texture);
     state.push(Val::Num(row.difficulty as f64));
     state.push(Val::Num(row.max_players as f64));
@@ -38,13 +38,13 @@ fn push_dungeon_info(state: &mut LuaState, row: &LfdDungeonInfo) {
 fn push_dungeon_levels(state: &mut LuaState, row: &LfdDungeonInfo) {
     for value in [
         row.type_id,
-        row.subtype_id,
         row.min_level,
         row.max_level,
         row.rec_level,
         row.min_rec_level,
         row.max_rec_level,
         row.expansion_level,
+        row.group_id,
     ] {
         state.push(Val::Num(value as f64));
     }

@@ -555,8 +555,15 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
+            | crate::client_profile::ClientProfile::Wrath
     ) {
         super::real::legacy_guild_selection::register_all(lua)?;
+    }
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+    ) {
         crate::lua_api::workarounds::register_classic_startup_defaults(lua)?;
     }
     super::real::xp_honor_rest::register_all(lua)?;

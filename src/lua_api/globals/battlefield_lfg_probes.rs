@@ -1040,6 +1040,13 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
             | crate::client_profile::ClientProfile::WowForever
     ) {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
+    }
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Wrath
+    ) {
         LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
         // VERIFIED: Both selected results panels read the remaining milliseconds.
         LuaApiMut::register_function(
