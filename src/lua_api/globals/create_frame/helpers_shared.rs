@@ -607,10 +607,7 @@ fn should_preserve_existing_frame_name(
     Ok(public_name_destination_is_occupied(state, name))
 }
 
-fn existing_frame_name_state(
-    state: &mut LuaState,
-    name: &str,
-) -> LuaResult<(Option<u64>, bool)> {
+fn existing_frame_name_state(state: &mut LuaState, name: &str) -> LuaResult<(Option<u64>, bool)> {
     let sim = borrow_state(state)?;
     let existing_id = sim.widgets.get_id_by_name(name);
     let is_placeholder = existing_id
