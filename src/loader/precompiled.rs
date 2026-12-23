@@ -4,8 +4,8 @@ use crate::lua_api::methods::{
     create_string, extract_frame_id, table_get_static, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, get_script_binding, protected_call_state, report_failed_handler_if_marked,
-    report_handler_error,
+    ScriptBinding, get_script_entry, protected_call_state, report_failed_handler_if_marked,
+    report_handler_error, run_script_entry,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -63,10 +63,12 @@ fn call_handlers(state: &mut LuaState, frame_id: u64, frame: Val, event: &str, l
         let Some(binding) = ScriptBinding::from_index(index) else {
             continue;
         };
-        let Some(handler) = get_script_binding(state, frame_id, event, binding) else {
+        let Some(handler) = get_script_entry(state, frame_id, event, binding) else {
             continue;
         };
-        if let Err(raw) = call_protected(state, handler, &[frame]) {
+        if let Err(raw) = run_script_entry(state, &handler, |state, handler| {
+            call_protected(state, handler, &[frame])
+        }) {
             let display = format!("{label}{}: {raw}", frame_name(state, frame_id));
             report_handler_error(state, &display, &raw);
         }

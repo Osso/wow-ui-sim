@@ -9,7 +9,7 @@ use crate::lua_api::methods::{
     sync_child_to_rilua,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn, table_set_rust_fn_static};
 use crate::widget::WidgetType;
@@ -311,7 +311,9 @@ fn fire_value_changed(
         &args[..2]
     };
     for handler in handlers {
-        if let Err(error_msg) = protected_lua_pcall_state(state, handler, args) {
+        if let Err(error_msg) = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, args)
+        }) {
             call_error_handler_state(state, &error_msg);
         }
     }
@@ -389,7 +391,9 @@ fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) 
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(min), Val::Num(max)];
     for handler in handlers {
-        if let Err(error_msg) = protected_lua_pcall_state(state, handler, &args) {
+        if let Err(error_msg) = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &args)
+        }) {
             call_error_handler_state(state, &error_msg);
         }
     }
@@ -517,7 +521,9 @@ fn fire_scroll_frame_event(
     args: &[Val],
 ) -> LuaResult<()> {
     for handler in get_scripts_for_dispatch(state, frame_id, handler_name) {
-        call_scroll_frame_function(state, frame_id, handler, args)?;
+        run_script_entry(state, &handler, |state, handler| {
+            call_scroll_frame_function(state, frame_id, handler, args)
+        })?;
     }
     Ok(())
 }

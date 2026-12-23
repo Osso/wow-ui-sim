@@ -9,7 +9,9 @@ use crate::lua_api::methods::{
     frame_id_from_stack, frame_ref, get_or_create_frame_fields, table_get, table_set,
     val_to_string,
 };
-use crate::lua_api::script_helpers::{call_error_handler_state, get_scripts_for_dispatch};
+use crate::lua_api::script_helpers::{
+    call_error_handler_state, get_scripts_for_dispatch, run_script_entry,
+};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -115,7 +117,9 @@ fn fire_enable_disable_script(state: &mut LuaState, id: u64, enabled: bool) -> L
     }
     let frame = frame_ref(state, id)?;
     for handler in handlers {
-        if let Err(error) = call_function_state(state, handler, &[frame]) {
+        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+            call_function_state(state, handler, &[frame])
+        }) {
             call_error_handler_state(state, &error.to_string());
         }
     }
@@ -377,7 +381,9 @@ fn dispatch_click_scripts(state: &mut LuaState, id: u64) -> LuaResult<()> {
 fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
     for script in ["PreClick", "OnClick", "PostClick"] {
         for handler in get_scripts_for_dispatch(state, id, script) {
-            if let Err(error) = call_function_state(state, handler, args) {
+            if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+                call_function_state(state, handler, args)
+            }) {
                 call_error_handler_state(state, &error.to_string());
             }
         }

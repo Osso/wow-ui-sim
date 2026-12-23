@@ -11,7 +11,7 @@ use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
 };
-use crate::lua_api::script_helpers::get_scripts_for_dispatch;
+use crate::lua_api::script_helpers::{get_scripts_for_dispatch, run_script_entry};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -277,7 +277,9 @@ fn fire_achievement_earned(state: &mut LuaState, achievement_id: i32) {
         let event_name = create_string(state, "ACHIEVEMENT_EARNED");
         let call_args = [frame, event_name, Val::Num(achievement_id as f64)];
         for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            let _ = call_function_state(state, handler, &call_args);
+            let _ = run_script_entry(state, &handler, |state, handler| {
+                call_function_state(state, handler, &call_args)
+            });
         }
     }
 }

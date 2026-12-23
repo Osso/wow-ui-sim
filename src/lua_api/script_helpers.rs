@@ -126,10 +126,57 @@ impl ScriptBinding {
     }
 }
 
+/// One script entry as dispatch sees it. Call it through [`run_script_entry`].
 #[derive(Clone, Debug)]
 pub struct ScriptDispatchHandler {
     pub binding: ScriptBinding,
     pub handler: Val,
+    /// Source stored at installation. `None` for a secure installation and for
+    /// a tagged Lua closure, which installs its own source when it is called.
+    source: Option<String>,
+}
+
+impl ScriptDispatchHandler {
+    fn read(
+        state: &mut LuaState,
+        widget_id: u64,
+        handler_key: GcRef<LuaString>,
+        binding: ScriptBinding,
+        handler: Val,
+    ) -> Self {
+        let source = script_taint::get_script_taint_ref(state, widget_id, handler_key, binding)
+            .filter(|_| crate::lua_api::taint::tagged_lua_closure_taint(state, handler).is_none());
+        Self {
+            binding,
+            handler,
+            source,
+        }
+    }
+}
+
+/// Run a script entry under its stored source instead of the caller's, then
+/// restore the caller. VERIFIED (requests 78 and 80): the dispatcher installs
+/// the stored source, NULL included, for every frame and script it serves.
+pub(crate) fn run_script_entry<R>(
+    state: &mut LuaState,
+    entry: &ScriptDispatchHandler,
+    call: impl FnOnce(&mut LuaState, Val) -> R,
+) -> R {
+    use crate::lua_api::taint;
+    let caller =
+        taint::is_active_stack_tainted(state).then(|| taint::clear_active_stack_taint(state));
+    let depth = state.ci;
+    if entry.source.is_some() {
+        state.call_stack[depth].taint.clone_from(&entry.source);
+    }
+    let result = call(state, entry.handler);
+    if entry.source.is_some() {
+        state.call_stack[depth].taint = None;
+    }
+    if let Some(caller) = caller {
+        taint::restore_active_stack_taint(state, caller);
+    }
+    result
 }
 
 /// Get a named table from rilua's registry, returning None if absent.
@@ -398,7 +445,13 @@ impl ScriptHandlerLookup {
             };
             match table_get_str_ref(state, handlers, self.handler_key) {
                 Val::Nil => {}
-                handler => found.push(ScriptDispatchHandler { binding, handler }),
+                handler => found.push(ScriptDispatchHandler::read(
+                    state,
+                    widget_id,
+                    self.handler_key,
+                    binding,
+                    handler,
+                )),
             }
         }
         retain_trusted_dispatch_handlers(state, widget_id, self.layout_handler, &mut found);
@@ -422,17 +475,6 @@ pub fn get_scripts_for_dispatch(
     state: &mut LuaState,
     widget_id: u64,
     handler_name: &str,
-) -> Vec<Val> {
-    get_script_handlers_for_dispatch(state, widget_id, handler_name)
-        .into_iter()
-        .map(|handler| handler.handler)
-        .collect()
-}
-
-pub fn get_script_handlers_for_dispatch(
-    state: &mut LuaState,
-    widget_id: u64,
-    handler_name: &str,
 ) -> Vec<ScriptDispatchHandler> {
     let handler_key = script_handler_key_ref(state, handler_name);
     let mut scripts = Vec::with_capacity(3);
@@ -442,10 +484,13 @@ pub fn get_script_handlers_for_dispatch(
         ScriptBinding::Postcall,
     ] {
         if let Some(script) = get_script_binding_ref(state, widget_id, handler_key, binding) {
-            scripts.push(ScriptDispatchHandler {
+            scripts.push(ScriptDispatchHandler::read(
+                state,
+                widget_id,
+                handler_key,
                 binding,
-                handler: script,
-            });
+                script,
+            ));
         }
     }
     let layout_handler = is_layout_script_handler(handler_name);
@@ -459,15 +504,30 @@ pub fn get_dispatch_script(
     state: &mut LuaState,
     widget_id: u64,
     handler_name: &str,
-) -> Option<Val> {
-    let handler = get_script(state, widget_id, handler_name)?;
-    let mut handlers = vec![ScriptDispatchHandler {
-        binding: ScriptBinding::Normal,
-        handler,
-    }];
+) -> Option<ScriptDispatchHandler> {
+    let entry = get_script_entry(state, widget_id, handler_name, ScriptBinding::Normal)?;
+    let mut handlers = vec![entry];
     let layout_handler = is_layout_script_handler(handler_name);
     retain_trusted_dispatch_handlers(state, widget_id, layout_handler, &mut handlers);
-    handlers.pop().map(|handler| handler.handler)
+    handlers.pop()
+}
+
+/// One entry without the forbidden-aspect filter.
+pub(crate) fn get_script_entry(
+    state: &mut LuaState,
+    widget_id: u64,
+    handler_name: &str,
+    binding: ScriptBinding,
+) -> Option<ScriptDispatchHandler> {
+    let handler_key = script_handler_key_ref(state, handler_name);
+    let handler = get_script_binding_ref(state, widget_id, handler_key, binding)?;
+    Some(ScriptDispatchHandler::read(
+        state,
+        widget_id,
+        handler_key,
+        binding,
+        handler,
+    ))
 }
 
 pub(crate) fn is_layout_script_handler(handler_name: &str) -> bool {

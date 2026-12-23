@@ -1,6 +1,6 @@
 use super::{
-    ScriptBinding, ScriptDispatchHandler, ScriptHandlerLookup, call_error_handler_state,
-    get_scripts_for_dispatch, registry_table, table_get_str,
+    ScriptDispatchHandler, ScriptHandlerLookup, call_error_handler_state, get_scripts_for_dispatch,
+    registry_table, table_get_str,
 };
 use crate::c_api::on_update_modes::OnUpdateMode;
 use crate::lua_api::handler_timing;
@@ -99,12 +99,10 @@ pub(crate) fn dispatch_named_event_handlers(
     };
     let call_args = build_event_arguments(state, frame, event_name, args);
     for handler in handlers {
-        if !matches!(handler, Val::Function(_)) {
-            continue;
-        }
-        if let Err(error) =
+        let result = super::run_script_entry(state, &handler, |state, handler| {
             super::call_frame_handler_state(state, widget_id, handler, &call_args, Some(event_name))
-        {
+        });
+        if let Err(error) = result {
             call_error_handler_state(state, &error);
         }
     }
@@ -215,7 +213,7 @@ pub(crate) fn dispatch_script_state(
     let mut args = vec![frame_val];
     args.extend_from_slice(extra_args);
     for handler in handlers {
-        dispatch_script_handler(state, widget_id, handler, &args);
+        dispatch_script_handler(state, widget_id, &handler, &args);
     }
     Ok(())
 }
@@ -226,13 +224,18 @@ pub(crate) fn dispatch_script_state(
     feature = "client-retail",
     feature = "client-wowforever"
 ))]
-fn dispatch_script_handler(state: &mut LuaState, widget_id: u64, handler: Val, args: &[Val]) {
-    if !matches!(handler, Val::Function(_)) {
-        return;
-    }
+fn dispatch_script_handler(
+    state: &mut LuaState,
+    widget_id: u64,
+    handler: &ScriptDispatchHandler,
+    args: &[Val],
+) {
     let owner_addon = handler_owner_addon(state, widget_id);
     let previous_addon = replace_executing_addon(state, owner_addon);
-    if let Err(error) = super::call_frame_handler_state(state, widget_id, handler, args, None) {
+    let result = super::run_script_entry(state, handler, |state, handler| {
+        super::call_frame_handler_state(state, widget_id, handler, args, None)
+    });
+    if let Err(error) = result {
         super::call_error_handler_state(state, &error);
     }
     replace_executing_addon(state, previous_addon);
@@ -282,7 +285,7 @@ fn call_update_bindings(
 ) {
     for handler in handlers {
         if let Val::Function(func_ref) = handler.handler {
-            dispatch_on_update_handler(lua, frame_id, frame, elapsed, func_ref, handler.binding);
+            dispatch_on_update_handler(lua, frame_id, frame, elapsed, func_ref, &handler);
         }
     }
 }
@@ -332,23 +335,20 @@ fn dispatch_on_update_handler(
     frame_val: Val,
     elapsed_val: Val,
     func_ref: GcRef<Closure>,
-    binding: ScriptBinding,
+    handler: &ScriptDispatchHandler,
 ) {
     let owner_addon = handler_owner_addon(&*lua, frame_id);
-    let func = rilua::Function::from_gc_ref(func_ref);
     let start = Instant::now();
     let previous_addon = replace_executing_addon(&*lua, owner_addon);
-    if let Err(e) = super::call_frame_handler_state(
-        &mut *lua,
-        frame_id,
-        Val::Function(func.gc_ref()),
-        &[frame_val, elapsed_val],
-        None,
-    ) {
+    let args = [frame_val, elapsed_val];
+    let result = super::run_script_entry(lua, handler, |lua, handler| {
+        super::call_frame_handler_state(lua, frame_id, handler, &args, None)
+    });
+    if let Err(e) = result {
         // Names and sources are only needed for the report, so they are
         // resolved here instead of for every handler call.
         let registered_source =
-            super::get_script_source_binding(&mut *lua, frame_id, "OnUpdate", binding);
+            super::get_script_source_binding(&mut *lua, frame_id, "OnUpdate", handler.binding);
         let source = registered_source.or_else(|| handler_error_source_label(&*lua, func_ref));
         let (addon_name, frame_name) = handler_names(&*lua, frame_id, owner_addon);
         let error = handler_error_message(

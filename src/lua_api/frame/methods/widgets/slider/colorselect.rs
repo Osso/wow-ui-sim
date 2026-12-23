@@ -6,7 +6,7 @@ use crate::lua_api::methods::{
     table_get_static, table_set_static,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::closure::RustFn;
@@ -124,7 +124,9 @@ fn fire_color_select(state: &mut LuaState, id: u64, rgb: (f64, f64, f64)) -> Lua
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(rgb.0), Val::Num(rgb.1), Val::Num(rgb.2)];
     for handler in handlers {
-        if let Err(error) = protected_lua_pcall_state(state, handler, &args) {
+        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &args)
+        }) {
             call_error_handler_state(state, &error);
         }
     }

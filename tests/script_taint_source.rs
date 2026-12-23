@@ -1,0 +1,103 @@
+//! Scripts run under the source stored at their installation, not under the
+//! taint of the code whose call fires them (requests 78 and 80).
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn env_with_helpers() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        Seen = {}
+        function record(key) Seen[key] = debug.getstacktaint() or 'secure' end
+        function as_addon(name, body)
+            local function run() body(); Seen.after = debug.getstacktaint() or 'secure' end
+            debug.setobjecttaint(run, name)
+            run()
+        end
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+fn seen(env: &WowLuaEnv, key: &str) -> String {
+    env.eval(&format!("return Seen.{key} or 'not run'"))
+        .unwrap()
+}
+
+#[test]
+fn secure_scripts_stay_secure_when_an_addon_fires_them() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local button = CreateFrame('Button')
+        local slider = CreateFrame('Slider')
+        slider:SetMinMaxValues(0, 10)
+        button:Hide()
+        button:SetScript('OnShow', function() record('show') end)
+        button:SetScript('OnHide', function() record('hide') end)
+        button:SetScript('OnClick', function() record('click') end)
+        button:SetScript('OnAttributeChanged', function() record('attribute') end)
+        slider:SetScript('OnValueChanged', function() record('value') end)
+        as_addon('CallerAddon', function()
+            button:Show()
+            button:Click()
+            button:SetAttribute('probe', 1)
+            button:Hide()
+            slider:SetValue(5)
+        end)
+        "#,
+    )
+    .unwrap();
+    for key in ["show", "hide", "click", "attribute", "value"] {
+        assert_eq!(seen(&env, key), "secure", "{key}");
+    }
+    assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
+
+#[test]
+fn caller_source_returns_after_a_failing_script() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        seterrorhandler(function() record('handler') end)
+        local frame = CreateFrame('Frame')
+        frame:Hide()
+        frame:SetScript('OnShow', function() error('script failure') end)
+        as_addon('CallerAddon', function() frame:Show() end)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(seen(&env, "after"), "CallerAddon");
+}
+
+#[test]
+fn untagged_function_installed_by_an_addon_runs_under_that_addon() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        SourceFrame = CreateFrame('Frame')
+        SourceFrame:Hide()
+        SharedHandler = function() record('shared') end
+        as_addon('InstallingAddon', function()
+            SourceFrame:SetScript('OnShow', SharedHandler)
+        end)
+        SourceFrame:Show()
+        "#,
+    )
+    .unwrap();
+    assert_eq!(seen(&env, "shared"), "InstallingAddon");
+    env.exec("SharedHandler(); assert(Seen.shared == 'secure', 'the function is not stamped')")
+        .unwrap();
+
+    env.exec(
+        r#"
+        SourceFrame:SetScript('OnShow', nil)
+        SourceFrame:SetScript('OnShow', SharedHandler)
+        SourceFrame:Hide()
+        as_addon('CallerAddon', function() SourceFrame:Show() end)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(seen(&env, "shared"), "secure", "no old source remains");
+}
