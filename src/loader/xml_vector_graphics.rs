@@ -21,8 +21,9 @@ pub(super) fn build_vector_graphics_lua(
     let layer = args.bind_string(layer);
     let inherits = args.bind_region_name(inherits);
     let sub_level = sub_level.clamp(-8, 7);
+    let create = args.bind_vector_graphics_creator();
     let mut code = format!(
-        "local parent = {parent}\nlocal vg = parent:CreateVectorGraphics({name}, {layer}, {inherits}, {sub_level})\n"
+        "local parent = {parent}\nlocal vg = {create}(parent, {name}, {layer}, {inherits}, {sub_level})\n"
     );
     code.push_str(&emit_region_parent_refs(
         "vg",

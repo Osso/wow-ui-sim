@@ -8,6 +8,7 @@ use crate::lua_api::methods::{call_function_state_multi, create_table};
 use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::Val;
+use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut};
 use std::cell::{Ref, RefMut};
@@ -20,7 +21,12 @@ use super::state::SimState;
 pub(crate) enum GeneratedChunkArg {
     String(String),
     Number(f64),
-    FontStringCreator,
+    /// A native region factory. XML regions never call the public `Create*` methods,
+    /// so replacing those methods in Lua does not affect XML loading.
+    RegionCreator {
+        key: &'static str,
+        create: RustFn,
+    },
 }
 
 pub struct LoaderEnv<'a> {
@@ -330,14 +336,9 @@ fn create_generated_args_table(state: &mut LuaState, args: &[GeneratedChunkArg])
         let value = match arg {
             GeneratedChunkArg::String(text) => create_string(state, text),
             GeneratedChunkArg::Number(number) => Val::Num(*number),
-            GeneratedChunkArg::FontStringCreator => {
-                table_set_rust_fn_static(
-                    state,
-                    table_ref,
-                    "__createFontString",
-                    crate::lua_api::frame::methods::button_anchor_hierarchy::create_font_string_for_xml,
-                )
-                .map_err(|error| crate::Error::Other(error.to_string()))?;
+            GeneratedChunkArg::RegionCreator { key, create } => {
+                table_set_rust_fn_static(state, table_ref, key, *create)
+                    .map_err(|error| crate::Error::Other(error.to_string()))?;
                 continue;
             }
         };

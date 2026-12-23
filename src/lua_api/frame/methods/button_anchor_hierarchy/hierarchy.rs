@@ -505,11 +505,11 @@ fn register_child_with_strata(
     Ok(())
 }
 
-pub(super) fn create_texture(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_texture(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, None)
 }
 
-pub(super) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_vector_graphics(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, Some("VectorGraphics"))
 }
 
@@ -634,7 +634,7 @@ fn register_child_widget(
     Ok(())
 }
 
-pub(super) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, Some("MaskTexture"))
 }
 
@@ -712,7 +712,7 @@ pub(super) fn get_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     use crate::widget::{Frame, WidgetType};
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
