@@ -100,4 +100,11 @@ mod tests {
             .unwrap();
         assert_eq!(values, expected_expansion());
     }
+
+    #[test]
+    fn only_the_ptr_is_a_test_build() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let test_build: bool = env.eval("return IsTestBuild()").unwrap();
+        assert_eq!(test_build, ACTIVE == ClientProfile::Ptr);
+    }
 }
