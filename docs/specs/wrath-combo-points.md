@@ -8,6 +8,15 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 - [x] `A_Admin.SetPlayerPower(count, max, 4)` binds the existing secondary pool to the selected target GUID, as on [Forever](forever-combo-points.md). Original ComboFrame shows supplied points; swapping targets hides stale points without changing UnitPower.
 - [x] Resolved nonplayer owners without supplied combo state return zero on Wrath, not an ownership error. Retail's player-owned and Forever's existing query/error policies stay unchanged.
 
+### Events (Wrath, Mists, Era, Anniversary)
+
+- [ ] An `A_Admin.SetPlayerPower(count, max, 4)` with a new count updates the vendor ComboFrame without a new target or a world entry.
+- [ ] Wrath sends `UNIT_COMBO_POINTS("player")`. VERIFIED: `FrameXML/ComboFrame.xml:117` registers it and `FrameXML/ComboFrame.lua:11-15` compares the first argument with `PlayerFrame.unit`.
+- [ ] Mists, Era and Anniversary send `UNIT_MAXPOWER("player", "COMBO_POINTS")` if the maximum changed. VERIFIED: `Blizzard_UnitFrame/Classic/ComboFrame.lua:11-12` registers it and `UnitDocumentation.lua` declares the arguments `unitTarget, powerType`. INFERRED: the token, and the position before the count.
+- [ ] They then send `UNIT_POWER_UPDATE("player", "COMBO_POINTS")` and `UNIT_POWER_FREQUENT("player", "COMBO_POINTS")` if the count changed, and neither event for an equal count. VERIFIED for Mists (server power message); INFERRED for Era and Anniversary. `ComboFrame.lua:11-12` reads the frequent event, and `Blizzard_CombatText/Shared/CombatText.lua:77-91` the update.
+- An equal count that the input moves to another target sends no event on these clients. The vendor ComboFrame reads the count again at the next target change.
+- UNKNOWN: whether Wrath sends an event for an equal count. The simulator sends it.
+
 ## How it works
 
 - [Target-bound ownership](../wiki/investigations/forever-combo-points.md)
@@ -15,7 +24,7 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/combo_points.rs`: shared profile selection, assignment and query.
+- `src/lua_api/globals/real/combo_points.rs`: shared profile selection, assignment, query and events.
 - `src/lua_api/globals/admin.rs`: forwards combo inputs to that model; player-pool profiles remain unbound.
 - `src/lua_api/state_types/character_world.rs`: passive optional target GUID; unused outside target-bound profiles.
 - `src/lua_api/globals/register.rs`: Wrath publication.
@@ -23,6 +32,10 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 ## Tests asserting this spec
 
 `tests/wrath_unmasked_residuals.rs`: full unchanged ComboFrame.lua plus ordinary frame fixtures, no replacement count or fade functions; supplied tests load the unchanged UIParent.lua fade implementation.
+
+`tests/click_targeting/forever_regressions.rs::combo_frame_follows_the_points_without_a_new_target`: the full UI and the events, on the four Classic clients.
+
+`tests/click_targeting/forever_regressions.rs::combat_text_shows_the_combo_points`: the vendor `Blizzard_CombatText` on Mists, Era and Anniversary.
 
 ## Known gaps (current cycle)
 

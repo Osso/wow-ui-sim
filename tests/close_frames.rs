@@ -39,6 +39,18 @@ fn bank_close_events() -> &'static [&'static str] {
     }
 }
 
+/// Clean-room VERIFIED for Retail, Forever, PTR and Mists (request 109), INFERRED for Era,
+/// Anniversary and Wrath.
+fn tabard_close_events(interaction: i32) -> Vec<String> {
+    if cfg!(feature = "client-wrath") {
+        vec!["CLOSE_TABARD_FRAME".into()]
+    } else {
+        vec![format!(
+            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|{interaction}"
+        )]
+    }
+}
+
 #[test]
 fn close_bank_frame_clears_flag_and_fires_bankframe_closed() {
     let env = env();
@@ -70,12 +82,21 @@ fn close_merchant_fires_merchant_closed() {
 }
 
 #[test]
-fn close_tabard_creation_clears_flag_and_sends_no_event() {
-    // No client documents TABARD_CANCELED.
+fn close_tabard_creation_reports_an_open_frame_once() {
     let env = env();
-    env.state().borrow_mut().tabard_frame_open = true;
     assert!(sent_by_next_pass(&env, "CloseTabardCreation()").is_empty());
-    assert!(!env.state().borrow().tabard_frame_open);
+    for (guild, interaction) in [(true, 14), (false, 65)] {
+        env.exec(&format!(
+            "A_Admin.SetTabardVendorScenario({guild}, false, 134400, 134414)"
+        ))
+        .unwrap();
+        env.state().borrow_mut().tabard_frame_open = true;
+        assert_eq!(
+            sent_by_next_pass(&env, "CloseTabardCreation(); CloseTabardCreation()"),
+            tabard_close_events(interaction)
+        );
+        assert!(!env.state().borrow().tabard_frame_open);
+    }
 }
 
 #[test]

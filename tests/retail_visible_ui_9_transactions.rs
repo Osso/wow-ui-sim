@@ -112,6 +112,32 @@ const MAIL: &str = r#"
     end
 "#;
 
+prefork_full_ui_case! {
+fn send_button_with_refused_money_sends_the_item_alone(env: &WowLuaEnv) {
+    replay(env, MAIL_REFUSED_MONEY);
+}
+}
+
+// The original Send button does not read the result of `SetSendMailMoney`.
+const MAIL_REFUSED_MONEY: &str = r#"
+    A_Admin.ClearInbox()
+    A_Admin.SetMoney(1000000)
+    A_Admin.AddBagItem(0, 5, 2840, 8)
+    A_Admin.OpenMailbox()
+    MailFrameTab2:Click()
+    C_Container.PickupContainerItem(0, 5)
+    ClickSendMailItemButton(1)
+    SendMailNameEditBox:SetText('Auditreceiver')
+    SendMailSubjectEditBox:SetText('Audit item')
+    MoneyInputFrame_SetCopper(SendMailMoney, 2000000)
+    SendMailSendMoneyButton:SetChecked(true); tick()
+    SendMailMailButton:Click(); tick()
+    assert(GetMoney() == 1000000 - 30, 'only the postage is paid')
+    local money = select(5, GetInboxHeaderInfo(1))
+    assert(GetInboxNumItems() == 1 and money == 0, 'the letter has no money')
+    assert(select(2, GetInboxItem(1, 1)) == 2840 and not HasSendMailItem(1))
+"#;
+
 const BANK: &str = r#"
     local character, account = Enum.BankType.Character, Enum.BankType.Account
     local charBag, accountBag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.AccountBankTab_1

@@ -28,18 +28,20 @@ Every limit, validation/result mapping, channel rule and local acceptance rule b
 - [ ] RAID uses the shared raid-group predicate and returns `NotInGroup=5` if it is false. The group must be active. In Retail and Forever, an explicit raid kind permits RAID even with one peer, and an explicit party kind rejects RAID regardless of roster size. With no explicit kind, the active group still needs at least six peers, not counting the player. PTR retains the active six-peer rule and does not consult explicit kind. This change is source-verified; runtime proof is not recorded here.
 - [x] BattleNet requires a finite positive integral ID representable by the existing i32 game-account field (`GeneralError=9` otherwise). Resolve only nested friend game-account IDs whose `is_online` is true; absent/offline targets, including friend-account IDs, return `TargetOffline=12`.
 - [x] On acceptance return `Success=0` and append one ordered record: chat kind `addon` or `addon_logged`, prefix/message/channel/target; BattleNet kind `bnet_game_data`, prefix/data, empty channel, decimal game-account target. Distinct logged kind is not native logging/throttling. Both chat methods return a result on every modeled content/routing outcome; logged nil outcomes remain unmodeled.
-- [x] Rejection leaves existing records and pending events unchanged. Acceptance emits no inbound events. State, recipient availability and logs remain environment-local.
-- [x] Preserve legacy global `SendAddonMessage`: permissive argument extraction, no return values, existing record. Its `CHAT_MSG_ADDON` follows [Legacy delivery](#legacy-delivery). Do not alias it unconditionally to namespace status-returning behavior.
+- [x] Rejection leaves existing records and pending events unchanged. An accepted message that comes back to the player queues one event; see [Returned messages](#returned-messages). State, recipient availability and logs remain environment-local.
+- [x] Preserve legacy global `SendAddonMessage`: permissive argument extraction, no return values, existing record. Its `CHAT_MSG_ADDON` follows [Returned messages](#returned-messages). Do not alias it unconditionally to namespace status-returning behavior.
 
-## Legacy delivery
+## Returned messages
 
-The legacy global queues `CHAT_MSG_ADDON` only when the message comes back to the player. A nil or empty channel means `PARTY`.
+The return to the sender is a simulator choice. VERIFIED on Retail, Forever, PTR and Mists: the send function makes no local echo, and the receive path does not drop the player's own message. UNKNOWN: which messages the server returns to their sender, and all of this on Era, Anniversary and Wrath.
+
+The legacy global and `C_ChatInfo.SendAddonMessage` (Retail, Forever) queue `CHAT_MSG_ADDON` only when the message comes back to the player. `C_ChatInfo.SendAddonMessageLogged` queues `CHAT_MSG_ADDON_LOGGED` with the same payload (VERIFIED payload: `ChatInfoDocumentation.lua:821`). A logged message sends only this event, never `CHAT_MSG_ADDON` too (VERIFIED on Retail, Forever, PTR and Mists). A nil or empty legacy channel means `PARTY`. The `C_Commentator` senders queue no event.
 
 - [x] `PARTY` returns in an active group, `RAID` in a raid group, `GUILD` in a guild (INFERRED routing).
 - [x] `WHISPER` returns only when the target is the player (INFERRED). A whisper to another player sends no event.
 - [x] Other channels send no event.
-- [x] Except on Wrath 3.3.5a, the prefix must be registered (INFERRED from the documented subscription contract).
-- [x] Payload: `prefix, text, channel, sender, target, zoneChannelID, localID, name, instanceID`. `sender` is `Name-NormalizedRealm`; `target` equals it for a whisper and is empty otherwise; the channel values are `0, 0, "", 0` (INFERRED values).
+- [x] Except on Wrath 3.3.5a, the prefix must be registered (INFERRED: the client sends its prefix list to the server and does not filter at receipt, so the server filters). An empty prefix is dropped and one of more than 16 bytes is invalid (VERIFIED on the same four builds), so neither can be registered.
+- [x] Payload: `prefix, text, channel, sender, target, zoneChannelID, localID, name, instanceID`. `sender` is `Name-NormalizedRealm`; `target` equals it for a whisper and is empty otherwise (INFERRED; the native value for each chat type is UNKNOWN). The channel values are `0, 0, "", 0`: VERIFIED for a message without a channel object, INFERRED that these chat types have none.
 - [x] Wrath 3.3.5a: `prefix, text, channel, sender`, without realm or registration (INFERRED; that client has no API documentation).
 
 ## How it works
@@ -51,7 +53,7 @@ The legacy global queues `CHAT_MSG_ADDON` only when the message comes back to th
 - `src/c_api/addon_messages.rs` — strict parsing/security, acceptance and records.
 - `src/c_api/mod.rs`, `src/c_api/registration.rs` — Forever-only module/chat publication.
 - `src/c_api/c_battle_net.rs` — Forever-only BattleNet sender wiring.
-- `src/lua_api/globals/message_verbs.rs` — legacy sender and its echo.
+- `src/lua_api/globals/message_verbs.rs` — legacy sender, and the returned event of all senders.
 
 ## Tests asserting this spec
 
@@ -72,4 +74,4 @@ The legacy global queues `CHAT_MSG_ADDON` only when the message comes back to th
 
 ## Out of scope
 
-Network delivery/queues, incoming events, native throttling/lockdown/channel rate limits, logged nil outcome modeling, unmodeled routing, native-client parity and vendor changes. These have no backing system/evidence in this bounded goal.
+Network delivery/queues, incoming events from other players, native throttling/lockdown/channel rate limits, logged nil outcome modeling, unmodeled routing, native-client parity and vendor changes. These have no backing system/evidence in this bounded goal.

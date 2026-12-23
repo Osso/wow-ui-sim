@@ -80,7 +80,7 @@
           "kind": "test",
           "reference": "tests/test_showuipanel.rs::repeated_show_ui_panel_pulse_closes_active_panel_stack",
           "summary": "Sequential center-panel shows replace the first panel, and CloseAllWindows hides the active second panel.",
-          "source_hash": "dacaec191db2995c2b6f879429b61f67da4d257dd08fd1ebcfbbd2bc40a99632"
+          "source_hash": "aebc12cef745015bec341ca13277d23b2d315b8923d51cfa4ddca30d2a491576"
         }
       ],
       "tests": [
@@ -102,13 +102,13 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/protected_frame_enforcement.rs::test_insecure_addon_created_normal_frame_set_forbidden_is_noop",
+          "reference": "tests/protected_frame_enforcement.rs::test_tainted_set_forbidden_has_no_effect_and_reports_the_caller",
           "summary": "Normal addon-frame SetForbidden behavior is directly regression-tested.",
-          "source_hash": "e4ce7017795bf7015ac76491e9408e31e0c9b9254c02bdeb1c9cb77cb83d2ae9"
+          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
         }
       ],
       "tests": [
-        "tests/protected_frame_enforcement.rs::test_insecure_addon_created_normal_frame_set_forbidden_is_noop"
+        "tests/protected_frame_enforcement.rs::test_tainted_set_forbidden_has_no_effect_and_reports_the_caller"
       ],
       "assertions": [],
       "commit": "0afd8e1bc",
@@ -128,7 +128,7 @@
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_retail_create_forbidden_frame_is_absent",
           "summary": "Retail exposes no CreateForbiddenFrame constructor, so the probe's creation and enumeration branch is unreachable.",
-          "source_hash": "e4ce7017795bf7015ac76491e9408e31e0c9b9254c02bdeb1c9cb77cb83d2ae9"
+          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
         }
       ],
       "tests": [
@@ -443,7 +443,7 @@
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_protected_state_does_not_propagate_to_descendants_or_anchors",
           "summary": "Directly protected roots return true/true while child, grandchild, frames anchored to the root or child, and the root-keyed anchored frame remain false/false.",
-          "source_hash": "e4ce7017795bf7015ac76491e9408e31e0c9b9254c02bdeb1c9cb77cb83d2ae9"
+          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
         }
       ],
       "tests": [
@@ -611,7 +611,7 @@
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_retail_plain_frame_protection_probe",
           "summary": "A plain frame remains unprotected and unforbidden; legacy protection setters are absent, their calls fail, and protection state remains false.",
-          "source_hash": "e4ce7017795bf7015ac76491e9408e31e0c9b9254c02bdeb1c9cb77cb83d2ae9"
+          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
         }
       ],
       "tests": [

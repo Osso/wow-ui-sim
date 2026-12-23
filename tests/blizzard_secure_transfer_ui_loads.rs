@@ -125,7 +125,7 @@ fn secure_transfer_trade_dialog_uses_each_active_partner() {
 #[test]
 fn secure_transfer_mail_dialog_uses_current_recipient_and_money() {
     let env = load_full_game_ui();
-    env.exec("SendMailNameEditBox:SetText('Alt-Alpha'); SetSendMailMoney(12345)")
+    env.exec("A_Admin.SetMoney(67890); SendMailNameEditBox:SetText('Alt-Alpha'); SetSendMailMoney(12345)")
         .unwrap();
     env.fire_event("SECURE_TRANSFER_CONFIRM_SEND_MAIL").unwrap();
     let first: (String, String) = env

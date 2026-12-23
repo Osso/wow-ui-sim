@@ -11,9 +11,43 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Retail single attachment
 
-- [x] **INFERRED (R88h243):** A valid non-COD attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
+- [x] **INFERRED (R88h243):** A valid attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
 - **VERIFIED:** Retail `Blizzard_MailFrame.toc:5–8` selects `MailFrame.xml:252–258` and the non-COD click in `MailFrame.lua:913–924`. `SystemDocumentation.lua:189–197` declares `UI_ERROR_MESSAGE`. R88h243 verifies the click and existing error metadata, not the error produced by the server or the native retry outcome.
-- `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Open All, COD and outgoing mail retain their existing behavior.
+- `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Outgoing mail retains its existing behavior.
+
+## Failure event
+
+- `MAIL_FAILED` comes from the server's mail result, never from a refusal by the client itself. VERIFIED: Retail, Forever, PTR and Mists. UNKNOWN: Wrath, Era and Anniversary.
+- [ ] A refused `SendMail` sends `MAIL_FAILED(nil)`; Wrath sends no argument. VERIFIED: `MailInfoDocumentation.lua` declares one optional `itemID` on the six documented clients, and the Wrath `FrameXML/MailFrame.lua:72` reads no argument. INFERRED: a refused send has no item.
+- [ ] `SendMail` does not test the price in the client (VERIFIED: Mists and Retail, clean room request 109). INFERRED: the server refuses a price above the balance. Mists then sends the `ERR_NOT_ENOUGH_MONEY` error and `MAIL_FAILED(nil)`; Retail, Forever and PTR send them in the opposite order. The money and the draft stay. UNKNOWN: the error on Wrath, Era and Anniversary; the simulator sends none there.
+- [ ] A claim that the full bags refuse sends `MAIL_FAILED(itemID)` with the attachment item, for `TakeInboxItem` and `AutoLootMailItem`, also with a COD price, except on Wrath. VERIFIED: the server refuses it for `TakeInboxItem`; INFERRED for `AutoLootMailItem`. VERIFIED: the Open All handlers (Retail `MailFrame.lua:1339-1343`, Mists `Classic/MailFrame.lua:1203`) skip the item with that ID. INFERRED: the argument for a refused claim.
+- [ ] Order: Retail, Forever and PTR send `MAIL_FAILED` and then `UI_ERROR_MESSAGE`; Mists sends `UI_ERROR_MESSAGE` first (VERIFIED). INFERRED: the error is `ERR_INV_FULL`. UNKNOWN: the error on Wrath, Era and Anniversary; the simulator sends none there.
+- [ ] A COD claim without enough money sends only the `ERR_NOT_ENOUGH_MONEY` error. VERIFIED: Mists for both functions, Retail for `AutoLootMailItem`. INFERRED: Forever, PTR, and `TakeInboxItem` on Retail; there a refusal by the server is `MAIL_FAILED(itemID)` (VERIFIED), which the simulator does not produce. UNKNOWN: Wrath, Era and Anniversary; the simulator sends nothing there.
+- Tests: `tests/mail_verbs.rs`.
+
+## Money of a letter
+
+VERIFIED on Mists and Retail (clean room request 109) unless a line says otherwise, INFERRED on the other clients.
+
+- [ ] `SetSendMailMoney(amount)` with an amount above the balance sends the `ERR_NOT_ENOUGH_MONEY` error, returns false and keeps the stored amount. It sends no `MAIL_FAILED` and no `SEND_MAIL_MONEY_CHANGED`. The postage is not a part of this test.
+- [ ] Another amount is stored, sends `SEND_MAIL_MONEY_CHANGED` and returns true. INFERRED on Retail. VERIFIED: the Wrath `StaticPopup.lua:839` reads the result.
+- [ ] An affordable amount of 10,000,000,000 copper or more returns false without an event. On Retail, Forever and PTR the limit is 100,000,000,000 (INFERRED: that amount itself is refused).
+- [ ] `GetSendMailPrice()` is the stored money plus 30 copper per attachment, and at least 30. `SendMail` takes that price.
+- [ ] INFERRED: the vendor Send button ignores a refused amount (VERIFIED: Retail `MailFrame.lua:929-947`), so the letter leaves with its items, without money, and costs only the postage.
+- Gap: on PTR and the four Classic clients the stored money stays after the mailbox closes. Native behavior: UNKNOWN.
+- The Lua error number is 43 on Mists (VERIFIED) and 48 on Retail (INFERRED from the native index 47).
+- Not modeled: `SECURE_TRANSFER_CONFIRM_SEND_MAIL` before the send to an untrusted recipient.
+- Tests: `tests/mail_verbs.rs`.
+
+## Close
+
+- [ ] `CloseMail()` does nothing without an open mailbox, also on a second call. VERIFIED: Retail, Forever, PTR and Mists. INFERRED: Wrath, Era and Anniversary.
+- [ ] `CloseMail()` and `C_PlayerInteractionManager.ClearInteraction(MailInfo)` use one close path. Before the event, Retail clears the draft and its item lock; Forever returns the draft items to the bags and cancels Open All.
+- [ ] A real close ends the `MailInfo` interaction and sends `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(17)`. INFERRED from the tabard close; the vendor `PlayerInteractionFrameManager` hides the frame from it.
+- [ ] On Wrath a real close sends `MAIL_CLOSED`. VERIFIED: `FrameXML/MailFrame.lua:30,79` is the only vendor file that listens to it. INFERRED: Retail, Forever and PTR never send it. On Mists a real close can send it (INFERRED); no vendor file reads it there, so the simulator does not send it. UNKNOWN: Era and Anniversary.
+- [ ] INFERRED: a `CloseMail()` call from the close event sends no second event.
+- `CloseInbox` is not a native function (VERIFIED on the same four builds), so the simulator does not publish it.
+- Tests: `tests/mail_verbs.rs`.
 
 ## Forever inbox reads
 

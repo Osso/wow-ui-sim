@@ -1,5 +1,7 @@
 //! Host-supplied game-message metadata and measured Forever voice message rows.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -47,7 +49,7 @@ fn forever_message_rows() -> impl Iterator<Item = (u32, &'static str, Option<u32
 }
 
 pub(crate) fn default_rows() -> std::collections::HashMap<u32, GameMessageInfo> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    if ACTIVE != ClientProfile::WowForever {
         return Default::default();
     }
     forever_message_rows()
@@ -72,7 +74,7 @@ fn register_forever_voice_indices(lua: &mut rilua::Lua) {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    if ACTIVE == ClientProfile::WowForever {
         register_forever_voice_indices(lua);
         crate::lua_api::globals::security::register_native_function_with_flags(
             lua,
@@ -87,7 +89,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             3,
         );
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if ACTIVE == ClientProfile::Retail {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
         rilua::LuaApiMut::register_function(
             lua,
@@ -112,20 +114,6 @@ fn quest_choose_reward_error(state: &mut LuaState) -> LuaResult<u32> {
         "ERR_QUEST_MUST_CHOOSE",
     )?;
     Ok(0)
-}
-
-pub(crate) fn dispatch_named_game_error(
-    state: &mut LuaState,
-    type_global: &str,
-    text_global: &str,
-) -> LuaResult<()> {
-    let code = crate::c_api::global_val(state, type_global);
-    let message = crate::c_api::global_val(state, text_global);
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "UI_ERROR_MESSAGE",
-        &[code, message],
-    )
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

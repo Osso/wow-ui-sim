@@ -8,10 +8,7 @@
 use super::state_backed_queries::dispatch_event_now;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
-};
-use crate::lua_api::script_helpers::{get_scripts_for_dispatch, run_script_entry};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -195,36 +192,35 @@ pub(super) fn set_can_show_achievement_ui(state: &mut LuaState) -> LuaResult<u32
 
 pub(super) fn set_achievement_earned(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let collected = bool::from_stack(state, 2)?;
-    {
+    if !bool::from_stack(state, 2)? {
         let mut st = borrow_state_mut(state)?;
-        if collected {
-            record_achievement_earned(&mut st, id);
-        } else {
-            st.world.earned_achievements.remove(&id);
-            st.world.achievement_completion_dates.remove(&id);
-        }
+        st.world.earned_achievements.remove(&id);
+        st.world.achievement_completion_dates.remove(&id);
+        return Ok(0);
     }
-    publish_achievement_earned(state, id, collected)?;
-    Ok(0)
-}
-
-fn publish_achievement_earned(
-    state: &mut LuaState,
-    achievement_id: i32,
-    earned: bool,
-) -> LuaResult<()> {
+    let newly_earned = record_achievement_earned(&mut *borrow_state_mut(state)?, id);
     // VERIFIED (R88h268): the Camelot Legacy page refreshes on this event and
     // reselects only an already-selected row. INFERRED: this supplied earn
     // sends it; native emission and equal-write policy stay UNKNOWN.
-    if earned && ACTIVE == ClientProfile::WowForever {
-        dispatch_event_now(
-            state,
-            "ACHIEVEMENT_EARNED",
-            &[Val::Num(f64::from(achievement_id))],
-        )?;
+    if ACTIVE == ClientProfile::WowForever {
+        publish_achievement_earned(state, id, !newly_earned)?;
     }
-    Ok(())
+    Ok(0)
+}
+
+/// `AchievementInfoDocumentation.lua` declares `achievementID, alreadyEarned`.
+/// The Wrath handlers read only the ID.
+fn publish_achievement_earned(
+    state: &mut LuaState,
+    achievement_id: i32,
+    already_earned: bool,
+) -> LuaResult<()> {
+    let payload = [
+        Val::Num(f64::from(achievement_id)),
+        Val::Bool(already_earned),
+    ];
+    let documented = if ACTIVE == ClientProfile::Wrath { 1 } else { 2 };
+    dispatch_event_now(state, "ACHIEVEMENT_EARNED", &payload[..documented])
 }
 
 pub(super) fn has_achievement(state: &mut LuaState) -> LuaResult<u32> {
@@ -245,7 +241,7 @@ pub(super) fn earn_achievement(state: &mut LuaState) -> LuaResult<u32> {
         record_achievement_earned(&mut sim, id)
     };
     if newly_earned {
-        fire_achievement_earned(state, id);
+        publish_achievement_earned(state, id, false)?;
     }
     Ok(0)
 }
@@ -258,24 +254,6 @@ fn record_achievement_earned(sim: &mut crate::lua_api::state::SimState, id: i32)
             .insert(id, sim.calendar_now);
     }
     newly_earned
-}
-
-fn fire_achievement_earned(state: &mut LuaState, achievement_id: i32) {
-    let listeners = borrow_state(state)
-        .map(|sim| sim.widgets.get_event_listeners("ACHIEVEMENT_EARNED"))
-        .unwrap_or_default();
-    for widget_id in listeners {
-        let Ok(frame) = frame_ref(state, widget_id) else {
-            continue;
-        };
-        let event_name = create_string(state, "ACHIEVEMENT_EARNED");
-        let call_args = [frame, event_name, Val::Num(achievement_id as f64)];
-        for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            let _ = run_script_entry(state, &handler, |state, handler| {
-                call_function_state(state, handler, &call_args)
-            });
-        }
-    }
 }
 
 fn update_collected_set(ids: &mut HashSet<i32>, id: u32, collected: bool) {

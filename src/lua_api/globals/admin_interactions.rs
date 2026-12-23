@@ -95,21 +95,8 @@ fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
 }
 
 pub(super) fn close_mailbox(state: &mut LuaState) -> LuaResult<u32> {
-    let interaction_type = player_interaction_type("MailInfo");
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&interaction_type);
-    if was_active {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-            fire_named_event_state(state, "MAIL_CLOSED", &[]);
-        } else {
-            fire_named_event_state(
-                state,
-                "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
-                &[Val::Num(interaction_type as f64)],
-            );
-        }
-    }
+    use crate::c_api::c_player_interaction_manager::{MAIL_INTERACTION, clear_interaction_type};
+    clear_interaction_type(state, MAIL_INTERACTION)?;
     Ok(0)
 }
 
@@ -125,6 +112,7 @@ pub(super) fn player_interaction_type(name: &str) -> i32 {
 mod tests {
     #[test]
     fn mail_info_interaction_type_matches_retail_ordinal() {
-        assert_eq!(super::player_interaction_type("MailInfo"), 17);
+        use crate::c_api::c_player_interaction_manager::MAIL_INTERACTION;
+        assert_eq!(super::player_interaction_type("MailInfo"), MAIL_INTERACTION);
     }
 }

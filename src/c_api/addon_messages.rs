@@ -4,6 +4,7 @@
 #[cfg(any(feature = "client-wowforever", feature = "retail-12-0-0"))]
 use super::ensure_namespace;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::message_verbs::queue_returned_addon_message;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::MessageLogEntry;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -328,9 +329,35 @@ fn send_chat(state: &mut LuaState, kind: &str) -> LuaResult<u32> {
         validate_chat(&sim, &prefix, &message, &channel, &target)
     };
     if result == SUCCESS {
-        append_record(state, kind, prefix, message, channel, target)?;
+        accept_chat(state, kind, prefix, message, channel, target)?;
     }
     push_result(state, result)
+}
+
+/// Record an accepted message, and queue the event that its sender receives.
+/// `ChatInfoDocumentation.lua` gives both events the same payload.
+fn accept_chat(
+    state: &mut LuaState,
+    kind: &str,
+    prefix: String,
+    message: String,
+    channel: String,
+    target: String,
+) -> LuaResult<()> {
+    let event = if kind == "addon_logged" {
+        "CHAT_MSG_ADDON_LOGGED"
+    } else {
+        "CHAT_MSG_ADDON"
+    };
+    queue_returned_addon_message(
+        &mut *borrow_state_mut(state)?,
+        event,
+        prefix.clone(),
+        message.clone(),
+        &channel,
+        &target,
+    );
+    append_record(state, kind, prefix, message, channel, target)
 }
 
 fn read_string(state: &LuaState, value: Val, index: i32) -> LuaResult<String> {
@@ -383,7 +410,7 @@ fn send_retail_addon_message(state: &mut LuaState) -> LuaResult<u32> {
         validate_chat(&sim, &prefix, &message, &channel, &target)
     };
     if result == SUCCESS {
-        append_record(state, "addon", prefix, message, channel, target)?;
+        accept_chat(state, "addon", prefix, message, channel, target)?;
     }
     push_result(state, result)
 }

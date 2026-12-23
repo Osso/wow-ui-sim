@@ -1329,8 +1329,34 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     let cleanup: (String, i64) = env
         .eval("return type(rawget(_G, 'C_WowTokenSecure')), LE_GAME_ERR_SPELL_COOLDOWN")
         .unwrap();
-    assert_eq!(cleanup, ("nil".to_string(), 61));
+    let spell_cooldown = if cfg!(feature = "client-mists") {
+        55
+    } else {
+        61
+    };
+    assert_eq!(cleanup, ("nil".to_string(), spell_cooldown));
 }
+
+/// Clean-room VERIFIED for Mists 5.5.4.70631 (request 111).
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_game_errors_have_the_native_numbers() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(LE_GAME_ERR_SPELL_FAILED_S == 51)
+        assert(LE_GAME_ERR_SPELL_FAILED_TOTEMS == 256)
+        assert(LE_GAME_ERR_NEWTAXIPATH == 291)
+        assert(LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS == 306)
+        assert(LE_GAME_ERR_OUT_OF_MANA == 340)
+        assert(LE_GAME_ERR_EQUIPMENT_MANAGER_BAGS_FULL == 1057)
+        assert(LE_GAME_ERR_VOICE_CHAT_DISABLED == 1092)
+        assert(LE_GAME_ERR_VENDOR_REFUSE_SCRAPPABLE_AZERITE == nil)
+        "#,
+    )
+    .unwrap();
+}
+
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
     -- Listing 7 belongs to rated battlegrounds on Retail and battlegrounds on Forever.
     C_LFGList.Search(C_LFGList.GetPremadeGroupFinderStyle() == 2 and 118 or 9)
