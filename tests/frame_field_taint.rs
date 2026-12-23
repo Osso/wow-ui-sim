@@ -209,3 +209,39 @@ fn secure_template_of_an_addon_constructor_stays_secure() {
     )
     .unwrap();
 }
+
+#[test]
+fn hooksecurefunc_keeps_the_tag_of_the_hooked_key() {
+    env_with_helpers()
+        .exec(
+            r#"
+            as_addon(function() function AddonHookTarget() end end)
+            BlizzardHookTarget = function() end
+            local frame = CreateFrame('Frame')
+            hooksecurefunc('AddonHookTarget', function() end)
+            as_addon(function()
+                hooksecurefunc('BlizzardHookTarget', function() end)
+                hooksecurefunc(frame, 'GetName', function() end)
+            end)
+            assert_tainted(_G, 'AddonHookTarget')
+            assert_secure(_G, 'BlizzardHookTarget')
+            assert_secure(frame, 'GetName')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn secure_write_over_an_addon_global_clears_its_tag() {
+    env_with_helpers()
+        .exec(
+            r#"
+            BlizzardGlobal = 1
+            as_addon(function() BlizzardGlobal = 2 end)
+            assert_tainted(_G, 'BlizzardGlobal')
+            BlizzardGlobal = 3
+            assert_secure(_G, 'BlizzardGlobal')
+            "#,
+        )
+        .unwrap();
+}

@@ -1002,7 +1002,13 @@ local function installSecureHookWrapper(object, key, hookId)
     return unpackResults(results, 1, results.n)
   end
   __wow_hooksecurefunc_wrapper_ids[wrapper] = hookId
+  -- A hook keeps the tag of the key that it replaces; this store is secure and
+  -- would clear it.
+  local secure, source = issecurevariable(object, key)
   object[key] = wrapper
+  if not secure then
+    __sim_mark_slot_taint(object, key, source)
+  end
 end
 
 function hooksecurefunc(target, methodName, hook)
