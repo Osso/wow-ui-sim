@@ -19,7 +19,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 - [ ] VERIFIED on Retail and PTR: `hidden=true` applies after all inherited templates, as the `hidden="true"` of an own node.
 - [ ] INFERRED on Retail and PTR: over a shown template the children get OnLoad, OnShow and OnHide before the frame's OnLoad. The frame gets no OnShow and no OnHide.
 - [ ] Forever 1.60.1 publishes the same function (its generated declaration is identical). VERIFIED: the call into the shared creator; INFERRED: the points above. The frame's own OnShow uses the path of the Forever `CreateFrame`.
-- [ ] On Forever only the normal environment has the function. UNKNOWN: whether the secure environment and the glue screens have it.
+- [ ] On Forever the normal environment (VERIFIED) and the secure environment (INFERRED) have the function (item 78 C). UNKNOWN: whether the glue screens have it.
 - [ ] A tainted caller with a truthy `forbidden` raises `CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.` and creates no frame. The check is VERIFIED on Retail, PTR and Forever; the text is VERIFIED on Retail and INFERRED on PTR and Forever. INFERRED: `forbidden` is read by Lua truth.
 - UNKNOWN: the effect of `forbidden` in the creator.
 
@@ -51,7 +51,6 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 ## Implementation inventory
 
 - `src/lua_api/globals/create_frame/options.rs` — argument decoding and validation.
-- `src/lua_api/workarounds/temporary/secure_env_global_snapshot.rs` — keeps the function out of the Forever secure environment.
 - `src/lua_api/globals/create_frame/mod.rs` — shared allocation adapter, options flags and initial show dispatch.
 - `src/lua_api/globals/create_frame/template_chain.rs` — applies `hidden=true` after the template nodes, and `forbidden` again before the template OnLoad.
 

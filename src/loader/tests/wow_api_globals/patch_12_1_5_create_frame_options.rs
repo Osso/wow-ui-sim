@@ -238,11 +238,19 @@ fn create_frame_options_rejects_malformed_fields_before_creation() {
     "#).unwrap();
 }
 
-/// The native environments of the Forever function are UNKNOWN (request 78).
+/// VERIFIED: the globals. INFERRED: the second table of the registration is the secure
+/// environment (item 78 C).
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_create_frame_options_exists_only_in_the_normal_environment() {
+fn forever_create_frame_options_exists_in_both_environments() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"assert(rawget(__secureenv, "CreateFrameWithOptions") == nil)"#)
-        .unwrap();
+    env.exec(
+        r#"
+        assert(type(CreateFrameWithOptions) == "function")
+        local secure = rawget(__secureenv, "CreateFrameWithOptions")
+        assert(type(secure) == "function")
+        assert(secure({frameType="Frame", id=3}):GetID() == 3)
+    "#,
+    )
+    .unwrap();
 }
