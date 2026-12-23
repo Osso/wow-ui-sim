@@ -4,7 +4,7 @@
 
 use crate::common::{LockedEnv, action_bar_fixture::wrath_env};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{BagItem, PetOrder};
+use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, PetActionSlot, PetOrder};
 
 const HEARTHSTONE: u32 = 6948;
 
@@ -288,4 +288,191 @@ fn a_tainted_caller_sends_no_line() {
         "#,
     );
     assert_eq!(casting_name(&env), None);
+}
+
+fn summon_pet(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    let stances = [
+        "PET_MODE_PASSIVE",
+        "PET_MODE_DEFENSIVE",
+        "PET_MODE_AGGRESSIVE",
+    ];
+    for (index, stance) in stances.into_iter().enumerate() {
+        sim.pet_actions[index] = PetActionSlot {
+            has_action: true,
+            name: Some(stance.into()),
+            is_token: true,
+            ..PetActionSlot::default()
+        };
+    }
+}
+
+#[test]
+fn pet_stance_lines_change_the_stance_of_the_pet_bar() {
+    let env = macro_env();
+    run(
+        &env,
+        r#"click("/petaggressive") assert(#lines == 1, "no pet: no effect and no error")"#,
+    );
+    summon_pet(&env);
+    run(
+        &env,
+        r#"
+        local updates = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("PET_BAR_UPDATE")
+        watcher:SetScript("OnEvent", function() updates = updates + 1 end)
+        for index, command in ipairs({ "/petpassive", "/petdefensive", "/petaggressive" }) do
+            click(command)
+            assert(updates == index, updates)
+            for slot = 1, 3 do
+                local active = select(5, GetPetActionInfo(slot))
+                assert((active and true or false) == (slot == index), command .. slot)
+            end
+        end
+        "#,
+    );
+}
+
+#[test]
+fn pet_autocast_lines_and_the_pet_book_change_one_action() {
+    let env = macro_env();
+    summon_pet(&env);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPetActionSlot(4, "Growl", "icon", 2649)
+        A_Admin.SetPetActionSlot(5, "Bite", "icon", 17253, true)
+        A_Admin.SetWrathSpellBookSlot("pet", 1, 2649, "Growl", "Rank 1", "icon")
+        local function growl() return select(2, GetSpellAutocast("Growl")) end
+        local steps = {
+            { "/petautocaston Growl", true }, { "/petautocaston Growl", true },
+            { "/petautocasttoggle Growl", false }, { "/petautocasttoggle Growl", true },
+            { "/petautocastoff Growl", false },
+        }
+        for _, step in ipairs(steps) do
+            click(step[1])
+            assert(growl() == step[2], step[1])
+        end
+        ToggleSpellAutocast(1, "pet")
+        local allowed, enabled = GetSpellAutocast(1, "pet")
+        assert(allowed and enabled and growl())
+        click("/petautocaston Bite")
+        allowed, enabled = GetSpellAutocast("Bite")
+        assert(not allowed and not enabled, "an action without autocast does not change")
+        "#,
+    );
+}
+
+const TWO_BUFFS: &str = r#"
+    A_Admin.ClearBuffs()
+    A_Admin.AddBuff(1459, "Arcane Intellect", 135932, 60, 0)
+    A_Admin.AddBuff(1243, "Power Word: Fortitude", 135987, 120, 0)
+    updates = 0
+    local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("UNIT_AURA")
+    watcher:SetScript("OnEvent", function(_, _, unit)
+        assert(unit == "player")
+        updates = updates + 1
+    end)
+    function buffs()
+        return (UnitBuff("player", 1) or "none") .. "," .. (UnitBuff("player", 2) or "none")
+    end
+"#;
+
+#[test]
+fn a_cancelaura_line_cancels_the_named_buff_and_rank() {
+    let env = macro_env();
+    run(&env, TWO_BUFFS);
+    run(
+        &env,
+        r#"
+        click("/cancelaura No Such Buff")
+        click("/cancelaura Arcane Intellect(Rank 9)")
+        assert(updates == 0 and buffs() == "Arcane Intellect,Power Word: Fortitude", buffs())
+        click("/cancelaura Arcane Intellect(Rank 1)")
+        assert(updates == 1 and buffs() == "Power Word: Fortitude,none", buffs())
+        click("/cancelaura Power Word: Fortitude")
+        assert(updates == 2 and buffs() == "none,none", buffs())
+        "#,
+    );
+}
+
+/// `FrameXML/SecureTemplates.lua:383-393`.
+#[test]
+fn a_cancelaura_button_cancels_the_buff_at_its_index() {
+    let env = macro_env();
+    run(&env, TWO_BUFFS);
+    run(
+        &env,
+        r#"
+        button:SetAttribute("type", "cancelaura")
+        button:SetAttribute("unit", "player")
+        button:SetAttribute("index", 2)
+        button:Click("LeftButton")
+        assert(#errors == 0, errors[1])
+        assert(updates == 1 and buffs() == "Arcane Intellect,none", buffs())
+        "#,
+    );
+}
+
+#[test]
+fn a_yield_line_declines_the_duel_request() {
+    let env = macro_env();
+    env.state().borrow_mut().pending_duel = Some("Rival".into());
+    run(&env, r#"click("/yield")"#);
+    assert!(env.state().borrow().pending_duel.is_none());
+}
+
+/// `/use 13` gives the slot to `UseInventoryItem` as text.
+#[test]
+fn use_line_uses_the_equipped_item_of_a_slot() {
+    let env = macro_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        let trinket = EquippedItem {
+            owned_identity: Some(82),
+            item_id: HEARTHSTONE,
+            enchant_id: 0,
+            gem_ids: [0; 3],
+            applied_transmog: None,
+        };
+        sim.player.equipped_items.insert(13, trinket);
+    }
+    let used = |env: &WowLuaEnv| {
+        let sim = env.state().borrow();
+        let requests = &sim.container_actions.equipped_use_requests;
+        requests
+            .iter()
+            .map(|request| (request.slot, request.item_id))
+            .collect::<Vec<_>>()
+    };
+    run(&env, r#"click("/use 13")"#);
+    assert_eq!(used(&env), [], "the item has no use effect");
+    env.state()
+        .borrow_mut()
+        .container_actions
+        .usable_items
+        .insert(HEARTHSTONE);
+    run(&env, r#"click("/use 13") click("/use 14")"#);
+    assert_eq!(used(&env), [(13, HEARTHSTONE)]);
+}
+
+#[test]
+fn a_tainted_caller_does_not_use_an_equipped_item_or_change_the_pet() {
+    let env = macro_env();
+    summon_pet(&env);
+    run(
+        &env,
+        r#"
+        debug.setstacktaint("PetAddon")
+        PetDefensiveMode()
+        UseInventoryItem(13)
+        debug.setstacktaint(nil)
+        assert(table.concat(refused, " ") == "PetAddon:PetDefensiveMode() PetAddon:UseInventoryItem()",
+            table.concat(refused, " "))
+        assert(not select(5, GetPetActionInfo(2)))
+        "#,
+    );
 }

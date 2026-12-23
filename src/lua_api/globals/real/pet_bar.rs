@@ -176,7 +176,7 @@ fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSl
     let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
         return Ok(None);
     };
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE == ClientProfile::Retail || (ACTIVE.is_classic() && sim.pet.icon.is_some()) {
         commands::project_command_slot(&sim.pet, &mut slot);
     } else if ACTIVE == ClientProfile::Ptr
         && slot.is_token
@@ -368,8 +368,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }
-    #[cfg(feature = "client-wrath")]
-    commands::register_orders(lua)?;
+    if crate::client_profile::ACTIVE.is_classic() {
+        commands::register_classic(lua)?;
+    }
     register_move_to(lua)?;
     register_forever(lua)
 }

@@ -648,6 +648,7 @@ pub(crate) mod spell_tooltip_cost;
 mod spell_tooltip_cost_tests;
 pub(crate) mod talent_spell;
 pub use talent_spell::spell_id_for_talent;
+pub(crate) mod aura_cancellation;
 pub(crate) mod unit_aura_access;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod unit_comparison;

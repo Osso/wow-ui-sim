@@ -1,5 +1,7 @@
 //! Retail pet commands from R88h191 (70688) and the selected Blizzard consumers.
+//! The Classic clients use the same orders and reaction state.
 
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -10,6 +12,9 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 // VERIFIED: R88h191 cached reaction values and ordinary dismissal delay.
 const PASSIVE: u8 = 0;
+// INFERRED: the original order of the two stances that Retail removed.
+const DEFENSIVE: u8 = 1;
+const AGGRESSIVE: u8 = 2;
 const ASSIST: u8 = 3;
 const DEFENSIVE_ASSIST: u8 = 4;
 const DISMISS_DELAY: f64 = 10_000.0;
@@ -31,8 +36,16 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_orders(lua)
 }
 
-/// The orders without a reaction. Wrath calls them in `FrameXML/ChatFrame.lua:1337-1356`.
-pub(super) fn register_orders(lua: &mut rilua::Lua) -> crate::Result<()> {
+/// Wrath calls these in `FrameXML/ChatFrame.lua:1337-1378`; Mists, Era and Anniversary in
+/// `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660-705`.
+pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "PetPassiveMode", passive)?;
+    LuaApiMut::register_function(lua, "PetDefensiveMode", defensive)?;
+    LuaApiMut::register_function(lua, "PetAggressiveMode", aggressive)?;
+    register_orders(lua)
+}
+
+fn register_orders(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetAttack", attack)?;
     LuaApiMut::register_function(lua, "PetFollow", follow)?;
     LuaApiMut::register_function(lua, "PetWait", wait)?;
@@ -46,6 +59,14 @@ fn retired_reaction(_: &mut LuaState) -> LuaResult<u32> {
 
 fn defensive_assist(state: &mut LuaState) -> LuaResult<u32> {
     set_reaction(state, DEFENSIVE_ASSIST)
+}
+
+fn defensive(state: &mut LuaState) -> LuaResult<u32> {
+    set_reaction(state, DEFENSIVE)
+}
+
+fn aggressive(state: &mut LuaState) -> LuaResult<u32> {
+    set_reaction(state, AGGRESSIVE)
 }
 
 fn passive(state: &mut LuaState) -> LuaResult<u32> {
@@ -129,6 +150,8 @@ fn reaction_active(pet: &PetState, token: &str) -> Option<bool> {
         "PET_MODE_ASSIST" => Some(pet.control_mask & 4 == 0 && pet.reaction == ASSIST),
         "PET_MODE_DEFENSIVEASSIST" => Some(pet.icon.is_some() && pet.reaction == DEFENSIVE_ASSIST),
         "PET_MODE_PASSIVE" => Some(pet.icon.is_some() && pet.reaction == PASSIVE),
+        "PET_MODE_DEFENSIVE" if ACTIVE.is_classic() => Some(pet.reaction == DEFENSIVE),
+        "PET_MODE_AGGRESSIVE" if ACTIVE.is_classic() => Some(pet.reaction == AGGRESSIVE),
         _ => None,
     }
 }

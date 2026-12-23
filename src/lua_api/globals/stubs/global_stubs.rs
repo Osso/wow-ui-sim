@@ -88,7 +88,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "UntrackAchievement",
     "UpdateTransmogrifyOutfit",
     "UseAction",
-    "UseInventoryItem",
     "WardrobeFrame_OpenTransmogToItem",
 ];
 

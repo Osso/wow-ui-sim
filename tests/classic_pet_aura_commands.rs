@@ -1,0 +1,105 @@
+//! The functions behind the pet, aura, duel and item slash commands of Mists, Era and Anniversary.
+//! Wrath: `tests/wrath_macro_commands.rs`, through the original chat code.
+#![cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::{EquippedItem, PetOrder};
+
+const HEARTHSTONE: u32 = 6948;
+
+fn env_with_pet() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("env");
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    env
+}
+
+#[test]
+fn pet_stances_and_orders_change_the_shared_pet_state() {
+    let env = env_with_pet();
+    for (call, reaction) in [
+        ("PetAggressiveMode()", 2),
+        ("PetDefensiveMode()", 1),
+        ("PetPassiveMode()", 0),
+    ] {
+        env.exec(call).unwrap();
+        assert_eq!(env.state().borrow().pet.reaction, reaction, "{call}");
+    }
+    env.exec("PetFollow()").unwrap();
+    assert!(matches!(
+        env.state().borrow().pet.order,
+        Some(PetOrder::Follow)
+    ));
+    env.exec("PetWait()").unwrap();
+    assert!(matches!(
+        env.state().borrow().pet.order,
+        Some(PetOrder::Stay)
+    ));
+}
+
+#[test]
+fn spell_autocast_changes_the_named_pet_action() {
+    env_with_pet()
+        .exec(
+            r#"
+            A_Admin.SetPetActionSlot(4, "Growl", "icon", 2649)
+            EnableSpellAutocast("Growl")
+            local allowed, enabled = GetSpellAutocast("Growl")
+            assert(allowed and enabled)
+            ToggleSpellAutocast("Growl")
+            assert(not select(2, GetSpellAutocast("Growl")))
+            ToggleSpellAutocast("Growl")
+            DisableSpellAutocast("Growl")
+            assert(not select(2, GetSpellAutocast("Growl")))
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn auras_are_cancelled_by_index_name_and_id() {
+    env_with_pet()
+        .exec(
+            r#"
+            A_Admin.ClearBuffs()
+            A_Admin.AddBuff(1459, "Arcane Intellect", 135932, 60, 0)
+            A_Admin.AddBuff(1243, "Power Word: Fortitude", 135987, 120, 0)
+            A_Admin.AddBuff(139, "Renew", 135953, 15, 0)
+            CancelUnitBuff("player", 2, "HELPFUL")
+            assert(not C_UnitAuras.GetPlayerAuraBySpellID(1243))
+            CancelSpellByName("Renew")
+            assert(not C_UnitAuras.GetPlayerAuraBySpellID(139))
+            assert(C_UnitAuras.GetPlayerAuraBySpellID(1459))
+            C_Spell.CancelSpellByID(1459)
+            assert(not C_UnitAuras.GetPlayerAuraBySpellID(1459))
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_duel_request_and_an_equipped_item_reach_their_models() {
+    let env = env_with_pet();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pending_duel = Some("Rival".into());
+        let trinket = EquippedItem {
+            owned_identity: Some(82),
+            item_id: HEARTHSTONE,
+            enchant_id: 0,
+            gem_ids: [0; 3],
+            applied_transmog: None,
+        };
+        sim.player.equipped_items.insert(13, trinket);
+        sim.container_actions.usable_items.insert(HEARTHSTONE);
+    }
+    env.exec("CancelDuel() UseInventoryItem(13)").unwrap();
+    let sim = env.state().borrow();
+    assert!(sim.pending_duel.is_none());
+    let requests = &sim.container_actions.equipped_use_requests;
+    assert_eq!(requests.len(), 1);
+    assert_eq!((requests[0].slot, requests[0].item_id), (13, HEARTHSTONE));
+}

@@ -32,7 +32,7 @@
 //! - `GetSpellLossOfControlCooldownInfo(spellID)` → LoC cooldown table from
 //!   `state.spell_loss_of_control`, or nil.
 
-mod autocast;
+pub(crate) mod autocast;
 #[cfg(modern_retail_api)]
 pub(crate) mod presentation;
 

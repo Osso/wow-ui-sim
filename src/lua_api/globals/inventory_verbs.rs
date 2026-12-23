@@ -1083,6 +1083,11 @@ fn register_cursor_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "CursorHasMacro", cursor_has_macro)?;
     }
     LuaApiMut::register_function(lua, "PlaceAction", place_action)?;
+    LuaApiMut::register_function(
+        lua,
+        "UseInventoryItem",
+        crate::c_api::container_inventory::use_inventory_item,
+    )?;
     LuaApiMut::register_function(lua, "PickupPlayerMoney", pickup_player_money)?;
     LuaApiMut::register_function(lua, "DropCursorMoney", drop_cursor_money)?;
     LuaApiMut::register_function(lua, "GetCursorMoney", get_cursor_money)?;

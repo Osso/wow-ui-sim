@@ -415,6 +415,7 @@ pub mod voice_chat_probes;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
+pub(crate) mod spell_autocast;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
 #[cfg(feature = "client-wrath")]

@@ -4,8 +4,7 @@
 //! `C_Container.UseContainerItem`; casting and server results are not modeled.
 
 use super::item_equip::find_identity_slot;
-use crate::c_api::container_inventory::submit_container_use;
-use crate::c_api::item_location::ItemSlot;
+use crate::c_api::container_inventory::submit_item_use;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
@@ -29,14 +28,14 @@ pub(super) fn end_bound_tradeable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Dispatch the resolved pending item, then clear it even after a miss or
-/// refusal (WM44-C). Equipped-item use is not modeled.
+/// refusal (WM44-C).
 fn dispatch_pending_use(state: &mut LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let slot = sim
         .pending_item_use
         .and_then(|identity| find_identity_slot(&sim, identity));
-    if let Some(ItemSlot::Bag(bag, index)) = slot {
-        submit_container_use(&mut sim, bag, index);
+    if let Some(slot) = slot {
+        submit_item_use(&mut sim, slot);
     }
     sim.pending_item_use = None;
     Ok(())

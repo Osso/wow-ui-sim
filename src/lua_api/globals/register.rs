@@ -182,6 +182,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
     #[cfg(feature = "aura-instance-enumeration")]
     crate::c_api::c_unit_auras::register(lua.state_mut())?;
+    crate::c_api::aura_cancellation::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     crate::c_api::private_aura_sounds::register(lua.state_mut())?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -542,6 +543,7 @@ fn register_action_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::action_highlights::register_all(lua)?;
     super::real::shapeshift::register_all(lua)?;
     super::real::pet_bar::register_all(lua)?;
+    super::real::spell_autocast::register_all(lua)?;
     crate::c_api::pet_orders::register_all(lua)?;
     super::real::vehicle_possession::register_all(lua)?;
     super::real::glyph_state::register_all(lua)?;

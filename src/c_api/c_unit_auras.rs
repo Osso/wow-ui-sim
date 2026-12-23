@@ -20,9 +20,6 @@ use rilua::{LuaResult, Val, runtime_error};
 #[cfg(feature = "aura-instance-enumeration")]
 use std::cmp::Ordering;
 
-#[cfg(feature = "aura-instance-cancel")]
-mod cancellation;
-
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let public = super::ensure_namespace(state, "C_UnitAuras")?;
     #[cfg(modern_retail_api)]
@@ -41,7 +38,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_unit_aura_instance_ids,
     )?;
     #[cfg(feature = "aura-instance-cancel")]
-    cancellation::register(state, public)?;
+    table_set_rust_fn_static(
+        state,
+        public,
+        "CancelAuraByInstanceID",
+        super::aura_cancellation::cancel_by_instance,
+    )?;
     if cfg!(feature = "client-retail") || cfg!(feature = "client-wowforever") {
         register_private_data(state)?;
     }

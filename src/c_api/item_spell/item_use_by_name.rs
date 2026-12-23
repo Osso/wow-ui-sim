@@ -4,7 +4,7 @@
 //! `END_BOUND_TRADEABLE` paths have UNKNOWN conditions.
 
 use super::item_equip::{UsePromptInputs, ensure_identity, find_carried_item, find_root_item};
-use crate::c_api::container_inventory::submit_container_use;
+use crate::c_api::container_inventory::submit_item_use;
 use crate::c_api::item_location::ItemSlot;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
@@ -32,11 +32,9 @@ pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
             .map(|inputs| inputs.use_prompts)
             .unwrap_or_default();
         let prompt = select_prompt(prompts);
-        match (prompt, slot) {
-            (Some(_), _) => sim.pending_item_use = Some(identity),
-            (None, ItemSlot::Bag(bag, index)) => submit_container_use(&mut sim, bag, index),
-            // Equipped-item use is not modeled.
-            (None, ItemSlot::Equipment(_)) => {}
+        match prompt {
+            Some(_) => sim.pending_item_use = Some(identity),
+            None => submit_item_use(&mut sim, slot),
         }
         prompt
     };

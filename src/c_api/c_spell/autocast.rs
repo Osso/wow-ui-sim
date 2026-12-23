@@ -33,7 +33,7 @@ fn resolve_spell(state: &LuaState, api: &str) -> LuaResult<Option<u32>> {
     Ok(pet_id.or_else(|| numeric_spell_id(state, 1)))
 }
 
-fn pet_slot(state: &LuaState, id: u32) -> LuaResult<Option<usize>> {
+pub(crate) fn pet_slot(state: &LuaState, id: u32) -> LuaResult<Option<usize>> {
     let sim = borrow_state(state)?;
     Ok(sim
         .pet_actions
@@ -101,7 +101,11 @@ fn update_autocast(state: &mut LuaState, id: u32, enabled: bool) -> LuaResult<()
     Ok(())
 }
 
-fn update_pet_autocast(state: &mut LuaState, index: usize, enabled: bool) -> LuaResult<()> {
+pub(crate) fn update_pet_autocast(
+    state: &mut LuaState,
+    index: usize,
+    enabled: bool,
+) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let pet = &mut sim.pet_actions[index];

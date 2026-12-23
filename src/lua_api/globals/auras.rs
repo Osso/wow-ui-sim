@@ -1121,7 +1121,6 @@ pub(crate) fn full_update_info(state: &mut LuaState, unit: &str) -> Val {
 }
 
 /// Native `UnitAuraUpdateInfo` for an incremental removal.
-#[cfg(feature = "aura-instance-cancel")]
 pub(crate) fn removal_info(state: &mut LuaState, instance_ids: &[i32]) -> Val {
     let info = create_table(state);
     table_set(state, info, "isFullUpdate", Val::Bool(false));
