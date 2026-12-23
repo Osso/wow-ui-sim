@@ -1973,6 +1973,7 @@ fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
             eff_alpha: frame.alpha,
             eff_scale: frame.effective_scale,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut Some((&mut fonts, &mut glyphs)),
     );
