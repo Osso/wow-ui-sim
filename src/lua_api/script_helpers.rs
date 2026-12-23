@@ -179,17 +179,27 @@ pub(crate) fn run_script_entry<R>(
     result
 }
 
-/// Run a script entry for a click that Lua requested. A tainted caller keeps
-/// its own source; a secure caller gets the stored source.
-///
-/// INFERRED: the API documentation does not protect `Button:Click`, and player
-/// reports describe blocked actions under the addon that calls it.
-pub(crate) fn run_scripted_click_entry<R>(
+/// Which source an untagged script runs under.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ScriptSource {
+    /// The source stored at the installation of the script.
+    Stored,
+    /// The source of a tainted caller; a secure caller gets the stored source.
+    /// VERIFIED on Retail (request 81) for `Button:Click`, `EditBox:SetText`
+    /// and `Slider:SetValue`; INFERRED on the other clients.
+    CallerOrStored,
+}
+
+/// Run a script entry under the source that `source` selects.
+pub(crate) fn run_script_entry_from<R>(
     state: &mut LuaState,
+    source: ScriptSource,
     entry: &ScriptDispatchHandler,
     call: impl FnOnce(&mut LuaState, Val) -> R,
 ) -> R {
-    if crate::lua_api::taint::is_active_stack_tainted(state) {
+    if source == ScriptSource::CallerOrStored
+        && crate::lua_api::taint::is_active_stack_tainted(state)
+    {
         return call(state, entry.handler);
     }
     run_script_entry(state, entry, call)

@@ -1,5 +1,6 @@
 //! Scripts run under the source stored at their installation, not under the
-//! taint of the code whose call fires them (requests 78 and 80).
+//! taint of the code whose call fires them (requests 78 and 80). `Click`,
+//! `EditBox:SetText` and `Slider:SetValue` pass a tainted caller on (request 81).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -31,23 +32,19 @@ fn secure_scripts_stay_secure_when_an_addon_fires_them() {
     env.exec(
         r#"
         local button = CreateFrame('Button')
-        local slider = CreateFrame('Slider')
-        slider:SetMinMaxValues(0, 10)
         button:Hide()
         button:SetScript('OnShow', function() record('show') end)
         button:SetScript('OnHide', function() record('hide') end)
         button:SetScript('OnAttributeChanged', function() record('attribute') end)
-        slider:SetScript('OnValueChanged', function() record('value') end)
         as_addon('CallerAddon', function()
             button:Show()
             button:SetAttribute('probe', 1)
             button:Hide()
-            slider:SetValue(5)
         end)
         "#,
     )
     .unwrap();
-    for key in ["show", "hide", "attribute", "value"] {
+    for key in ["show", "hide", "attribute"] {
         assert_eq!(seen(&env, key), "secure", "{key}");
     }
     assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
@@ -199,4 +196,78 @@ fn click_from_an_addon_keeps_its_source_and_a_host_click_does_not() {
     let id = env.state().borrow().widgets.get_id_by_name("ClickProbe");
     env.send_click(id.expect("probe button")).unwrap();
     assert_eq!(seen(&env, "OnClick"), "secure", "host click");
+}
+
+#[test]
+fn value_and_text_scripts_take_the_source_of_a_tainted_caller() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local slider = CreateFrame('Slider')
+        slider:SetMinMaxValues(0, 10)
+        local box = CreateFrame('EditBox')
+        slider:SetScript('OnValueChanged', function() record('value') end)
+        box:SetScript('OnTextSet', function() record('text') end)
+        as_addon('CallerAddon', function() slider:SetValue(5); box:SetText('addon') end)
+        CallerSeen, Seen = Seen, {}
+        slider:SetValue(6)
+        box:SetText('secure')
+        "#,
+    )
+    .unwrap();
+    for key in ["value", "text", "after"] {
+        let caller: String = env.eval(&format!("return CallerSeen.{key}")).unwrap();
+        assert_eq!(caller, "CallerAddon", "{key}");
+    }
+    for key in ["value", "text"] {
+        assert_eq!(seen(&env, key), "secure", "{key} from a secure caller");
+    }
+}
+
+#[test]
+fn secure_click_runs_an_addon_script_under_that_addon_and_a_tag_wins_over_the_caller() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local button = CreateFrame('Button')
+        local installed = function() record('installed') end
+        as_addon('InstallingAddon', function() button:SetScript('OnClick', installed) end)
+        button:Click()
+
+        local tagged = function() record('tagged') end
+        debug.setobjecttaint(tagged, 'HandlerAddon')
+        button:SetScript('OnClick', tagged)
+        as_addon('CallerAddon', function() button:Click() end)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(seen(&env, "installed"), "InstallingAddon");
+    assert_eq!(seen(&env, "tagged"), "HandlerAddon");
+    assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
+
+#[test]
+fn enable_and_animation_scripts_keep_the_stored_source() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local button = CreateFrame('Button')
+        button:SetScript('OnDisable', function() record('disable') end)
+        button:SetScript('OnEnable', function() record('enable') end)
+        local group = CreateFrame('Frame'):CreateAnimationGroup()
+        group:CreateAnimation('Alpha'):SetDuration(1)
+        group:SetScript('OnPlay', function() record('play') end)
+        group:SetScript('OnStop', function() record('stop') end)
+        as_addon('CallerAddon', function()
+            button:Disable()
+            button:Enable()
+            group:Play()
+            group:Stop()
+        end)
+        "#,
+    )
+    .unwrap();
+    for key in ["disable", "enable", "play", "stop"] {
+        assert_eq!(seen(&env, key), "secure", "{key}");
+    }
 }

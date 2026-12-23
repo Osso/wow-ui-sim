@@ -760,6 +760,7 @@ pub(super) fn insert(state: &mut LuaState) -> LuaResult<u32> {
                 id,
                 "OnChar",
                 &[value],
+                crate::lua_api::script_helpers::ScriptSource::Stored,
             )?;
         }
     }
