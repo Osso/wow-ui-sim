@@ -159,3 +159,37 @@ fn duplicate_native_aura_containers_keep_player_and_target_slots() {
         end
     "#).unwrap();
 }
+
+#[test]
+fn named_frame_keeps_existing_non_frame_globals() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for label, value in pairs({Table = {}, Text = "text", False = false}) do
+            local name = "ExistingFrame" .. label
+            _G[name] = value
+            local frame = CreateFrame("Frame", name)
+            assert(_G[name] == value, name .. " was replaced")
+            assert(frame:GetName() == name)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// A plain table with one of these names would keep the vendor object out of its global.
+#[test]
+fn bootstrap_leaves_vendor_xml_names_vacant() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({
+            "ChatAlertFrame", "ContainerFrameContainer", "MiniMapTrackingBackground",
+            "UIFrameManager", "UIWidgetManager",
+        }) do
+            assert(rawget(_G, name) == nil, name .. " is occupied before the vendor XML loads")
+        end
+    "#,
+    )
+    .unwrap();
+}

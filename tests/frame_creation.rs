@@ -5,6 +5,8 @@
 
 #[path = "frame_creation/named_duplicates.rs"]
 mod named_duplicates;
+#[path = "frame_creation/named_regions.rs"]
+mod named_regions;
 #[path = "frame_creation/set_point_overrides.rs"]
 mod set_point_overrides;
 #[path = "frame_creation/visibility_scripts.rs"]

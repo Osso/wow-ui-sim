@@ -359,7 +359,7 @@ fn test_runtime_template_local_mixin_and_key_value_apply() {
 }
 
 /// The factory applies the mixins of all template nodes before it processes any
-/// node (clean-room item 57, VERIFIED on Retail and Forever), and `method=` binds
+/// node (clean-room item 57, VERIFIED on Retail and Forever; PTR and Mists: item 66b), and `method=` binds
 /// the composed method. So the base node also binds the child mixin's `OnLoad`.
 #[test]
 fn test_runtime_template_inherited_method_onload_append_chain_runs() {

@@ -4,67 +4,73 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{escape_lua_string, generate_set_point_code, get_size_values, lua_global_ref};
+use super::xml_lua_args::XmlLuaArgs;
+
+/// One XML state texture of a button, with the Lua expressions its generated code uses.
+/// `get` and `set` are the native functions, not the public methods of the button.
+struct ButtonTextureSlot<'a> {
+    button_name: &'a str,
+    button: String,
+    get: String,
+    set: String,
+    texture: &'a crate::xml::TextureXml,
+}
+
+impl<'a> ButtonTextureSlot<'a> {
+    fn bind(
+        button_name: &'a str,
+        button_ref_name: &str,
+        method: &str,
+        texture: &'a crate::xml::TextureXml,
+        args: &mut XmlLuaArgs,
+    ) -> Self {
+        Self {
+            button_name,
+            button: lua_global_ref(button_ref_name),
+            get: args.bind_special_texture_method(&method.replace("Set", "Get")),
+            set: args.bind_special_texture_method(method),
+            texture,
+        }
+    }
+}
 
 /// Generate the setter portion of button texture Lua code (atlas or file path).
-fn generate_texture_setter_code(
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
-    let getter = method.replace("Set", "Get");
-    if let Some(atlas) = &texture.atlas {
+fn generate_texture_setter_code(slot: &ButtonTextureSlot<'_>) -> String {
+    let ButtonTextureSlot {
+        button, get, set, ..
+    } = slot;
+    if let Some(atlas) = &slot.texture.atlas {
         format!(
-            "do\n    local tex = {}:{}()\n    if tex then tex:SetAtlas(\"{}\") end\nend\n",
-            lua_global_ref(button_ref_name),
-            getter,
+            "do\n    local tex = {get}({button})\n    if tex then tex:SetAtlas(\"{}\") end\nend\n",
             escape_lua_string(atlas)
         )
-    } else if let Some(file) = &texture.file {
-        format!(
-            "{}:{}(\"{}\")\n",
-            lua_global_ref(button_ref_name),
-            method,
-            escape_lua_string(file)
-        )
+    } else if let Some(file) = &slot.texture.file {
+        format!("{set}({button}, \"{}\")\n", escape_lua_string(file))
     } else {
         String::new()
     }
 }
 
-/// Generate the global registration snippet for a named button texture.
-fn generate_texture_global_snippet(
-    button_name: &str,
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
-    let getter = method.replace("Set", "Get");
-    texture
-        .name
-        .as_ref()
-        .map(|n| {
-            let resolved = n.replace("$parent", button_name);
-            format!(
-                "do local t = {}:{}() if t then _G[\"{}\"] = t end end\n",
-                lua_global_ref(button_ref_name),
-                getter,
-                escape_lua_string(&resolved),
-            )
-        })
-        .unwrap_or_default()
+/// Generate the publication of a named button texture.
+fn generate_texture_global_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaArgs) -> String {
+    let Some(name) = &slot.texture.name else {
+        return String::new();
+    };
+    let publish = args.bind_region_publisher();
+    let name = args.bind_string(&name.replace("$parent", slot.button_name));
+    let ButtonTextureSlot { button, get, .. } = slot;
+    format!("do local t = {get}({button}) if t then {publish}(t, {name}) end end\n")
 }
 
-fn generate_texture_layout_snippet(
-    button_name: &str,
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
-    let getter = method.replace("Set", "Get");
+fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>) -> String {
+    let ButtonTextureSlot {
+        button,
+        get,
+        texture,
+        ..
+    } = slot;
     let mut code = format!(
-        "do\n    local parent = {button_ref}\n    local tex = parent and parent:{getter}()\n    if tex then\n",
-        button_ref = lua_global_ref(button_ref_name),
-        getter = getter,
+        "do\n    local parent = {button}\n    local tex = {get}(parent)\n    if tex then\n"
     );
 
     if let Some(size) = &texture.size {
@@ -83,7 +89,7 @@ fn generate_texture_layout_snippet(
             anchors,
             "tex",
             "parent",
-            button_name,
+            slot.button_name,
             "parent",
         ));
     } else if texture.set_all_points == Some(true) {
@@ -124,87 +130,42 @@ fn generate_texture_tex_coords_snippet(texture: &crate::xml::TextureXml) -> Stri
 /// `button.texture`). The normal button slot (`NormalTexture`, `HighlightTexture`,
 /// etc.) still exists via the getter/setter methods; this only mirrors the extra
 /// Lua field expected by Blizzard code.
-fn generate_texture_parent_key_snippet(
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
-    let Some(parent_key) = texture.parent_key.as_deref() else {
+fn generate_texture_parent_key_snippet(slot: &ButtonTextureSlot<'_>) -> String {
+    let Some(parent_key) = slot.texture.parent_key.as_deref() else {
         return String::new();
     };
-    let getter = method.replace("Set", "Get");
+    let ButtonTextureSlot { button, get, .. } = slot;
+    let parent_key = escape_lua_string(parent_key);
     format!(
-        "do local b = {button_ref} local t = b and b:{getter}() if b and t then b[\"{parent_key}\"] = t end end\n",
-        button_ref = lua_global_ref(button_ref_name),
-        getter = getter,
-        parent_key = escape_lua_string(parent_key),
+        "do local b = {button} local t = b and {get}(b) if b and t then b[\"{parent_key}\"] = t end end\n"
     )
 }
 
 /// Generate Lua code for a single button texture (atlas or file path),
 /// and register the texture as a global if it has a `$parent`-prefixed name.
-fn generate_button_texture_code(
-    button_name: &str,
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
-    let mut code = generate_texture_setter_code(button_ref_name, method, texture);
-    code.push_str(&generate_texture_layout_snippet(
-        button_name,
-        button_ref_name,
-        method,
-        texture,
-    ));
-    code.push_str(&generate_texture_presentation(
-        button_ref_name,
-        method,
-        texture,
-    ));
-    code.push_str(&generate_texture_names(
-        button_name,
-        button_ref_name,
-        method,
-        texture,
-    ));
+fn generate_button_texture_code(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaArgs) -> String {
+    let mut code = generate_texture_setter_code(slot);
+    code.push_str(&generate_texture_layout_snippet(slot));
+    code.push_str(&generate_texture_presentation(slot));
+    code.push_str(&generate_texture_parent_key_snippet(slot));
+    code.push_str(&generate_texture_global_snippet(slot, args));
     code
 }
 
-fn generate_texture_names(
-    button_name: &str,
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
-    let mut code = generate_texture_parent_key_snippet(button_ref_name, method, texture);
-    code.push_str(&generate_texture_global_snippet(
-        button_name,
-        button_ref_name,
-        method,
-        texture,
-    ));
-    code
-}
-
-fn generate_texture_presentation(
-    button_ref_name: &str,
-    method: &str,
-    texture: &crate::xml::TextureXml,
-) -> String {
+fn generate_texture_presentation(slot: &ButtonTextureSlot<'_>) -> String {
     let mut commands = String::new();
-    if let Some(scale) = texture.scale {
+    if let Some(scale) = slot.texture.scale {
         commands.push_str(&format!("t:SetScale({scale}); "));
     }
-    if let Some(blend) = texture.effective_blend_mode() {
+    if let Some(blend) = slot.texture.effective_blend_mode() {
         let blend = escape_lua_string(blend);
         commands.push_str(&format!("t:SetBlendMode(\"{blend}\"); "));
     }
     if commands.is_empty() {
         return commands;
     }
-    let getter = method.replace("Set", "Get");
-    let button = lua_global_ref(button_ref_name);
-    format!("do local t = {button}:{getter}() if t then {commands} end end\n")
+    let ButtonTextureSlot { button, get, .. } = slot;
+    format!("do local t = {get}({button}) if t then {commands} end end\n")
 }
 
 /// Apply button textures (NormalTexture, PushedTexture, etc.) from a FrameXml to a button.
@@ -298,17 +259,18 @@ fn apply_button_texture_lua(
     button_ref_name: &str,
     button_name: &str,
 ) -> Result<(), LoadError> {
-    let lua_code: String = texture_slots
-        .iter()
-        .filter_map(|(method, _, tex)| {
-            tex.as_ref().map(|texture| {
-                generate_button_texture_code(button_name, button_ref_name, method, texture)
-            })
-        })
-        .collect();
+    let mut args = XmlLuaArgs::default();
+    let mut lua_code = String::new();
+    for (method, _, texture) in texture_slots {
+        if let Some(texture) = texture {
+            let slot =
+                ButtonTextureSlot::bind(button_name, button_ref_name, method, texture, &mut args);
+            lua_code.push_str(&generate_button_texture_code(&slot, &mut args));
+        }
+    }
 
     if !lua_code.is_empty() {
-        env.exec_with_args(&lua_code, &[]).map_err(|e| {
+        env.exec_with_args(&lua_code, &args.values).map_err(|e| {
             LoadError::Lua(format!(
                 "Failed to apply button textures to {}: {}",
                 button_name, e

@@ -1,30 +1,38 @@
 # Duplicate Named Region Binding
 
-Duplicate named sibling regions keep the first global binding while remaining distinct objects. This matches current retail XML that anchors a later same-name texture to the earlier sibling.
+The first object that publishes a name keeps the global. A later texture, mask, line or font string with the same name stays a separate object, and `GetName` returns its own name.
 
-## Symptom
+## Native rule
 
-`Blizzard_GMChatUI.xml` defines two `GMChatTabBG` textures. The second texture anchors to `$parentBG`. The simulator replaced `_G.GMChatTabBG` as soon as it created the second texture, so the anchor resolved to the second texture itself. `SetPoint` rejected the cycle and XML processing stopped before creating `GMChatStatusFrame`; Behavioral Messaging later failed through `AddGMChatStatusFrameToStatusFrames`.
+- The publisher writes `_G[name]` only when the value is nil; `false` also stays. VERIFIED for regions on Retail and Forever (clean-room item 64c). VERIFIED for frames on PTR and Mists (item 66a), INFERRED for regions there. INFERRED on Wrath, Era and Anniversary.
+- XML creates special textures (status bar, slider thumb, button states, color select) with internal constructors and setters. It does not call the public `Create*` or `Set*Texture` methods. VERIFIED on Retail and Forever (item 64a, 64b). INFERRED: `hooksecurefunc` hooks on these methods do not run.
+- `GetName` of the later region: INFERRED.
 
-## Root Cause
+## Symptoms of the old rule
 
-Named child regions used unconditional last-writer-wins global registration. That behavior differs from the duplicate sibling pattern required by current Blizzard XML. Frame recreation remains separate: duplicate named frames still receive fresh identity and replace the global binding.
+- `Blizzard_GMChatUI.xml` defines two `GMChatTabBG` textures, and the second anchors to `$parentBG`. When the second texture took the name, it anchored to itself, `SetPoint` rejected the cycle and `GMChatStatusFrame` was not created. An exception for textures and font strings with the same parent fixed only this case.
+- `FriendsFrameTitleText` was the title of the nested `IgnoreListWindow`, so the Friends frame wrote its title there.
 
 ## Fix
 
-`bind_named_child_global` preserves an existing binding only when both objects are Texture/FontString regions with the same parent. Both regions remain attached to the parent, but the first region continues to own the global name. Unrelated globals, frames, and regions under different parents retain existing registration behavior.
+- `global_owns_name` is the rule: any non-nil global except a simulator placeholder. `register_region` keeps the widget-name index on the owner, and `bind_named_region_global` publishes with the same function as frames.
+- Generated XML code gets the functions behind the special-texture methods as native arguments (`XmlLuaArgs::bind_special_texture_method`).
+- Animation groups, animations and control points keep their earlier publication; their native rule is UNKNOWN on Mists.
+
+- Bootstrap tables that took a vendor name were removed: `UIFrameManager` (all clients), `ContainerFrameContainer` (all except Retail, which had none), and on Mists `UIWidgetManager`, `ChatAlertFrame`, `MiniMapTrackingBackground`, `MiniMapTrackingIcon` and the `CharacterFrame` preload. `bootstrap_leaves_vendor_xml_names_vacant` checks the main ones.
 
 ## Coverage
 
-- `duplicate_named_textures_keep_first_global_binding` proves distinct texture identity, first-binding ownership, anchoring to the first texture, and two retained parent regions.
-- `blizzard_gm_chat_ui_publishes_gm_chat_frame_global` proves both current GMChat XML roots publish.
-- Full prefork coverage proves Behavioral Messaging dispatch no longer fails through the GM chat status-frame bootstrap.
+- `duplicate_named_textures_keep_first_global_binding`: siblings and the anchor to the first texture.
+- `named_regions`: four region types, different parents, existing table, string and `false`.
+- `special_texture_natives`: replaced public methods are not called, from XML and from `CreateFrame` templates; existing globals stay.
+- `blizzard_gm_chat_ui_publishes_gm_chat_frame_global`: both GMChat XML roots publish.
 
 ## Sources
 
-- [shared.rs](../../../src/lua_api/frame/methods/button_anchor_hierarchy/shared.rs) — named child-region global registration
-- [methods_texture.rs](../../../tests/methods_texture.rs) — duplicate-region behavioral coverage
-- [blizzard_gm_chat_ui_loads.rs](../../../tests/blizzard_gm_chat_ui_loads.rs) — current GMChat XML publication coverage
+- [helpers_shared.rs](../../../src/lua_api/globals/create_frame/helpers_shared.rs) — rule and publication
+- [shared.rs](../../../src/lua_api/frame/methods/button_anchor_hierarchy/shared.rs) — region binding
+- [xml_lua_args.rs](../../../src/loader/xml_lua_args.rs) — native functions for generated XML code
 - [addon-loading-pipeline.md](../../addon-loading-pipeline.md) — XML/addon loading context
 
 ## See Also

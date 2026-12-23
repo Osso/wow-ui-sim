@@ -14,7 +14,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - [x] VERIFIED: `SetRotation(radians[, point])` turns the drawn vertices counter-clockwise about the normalized `point` (default 0.5, 0.5; y up). UVs, `GetRect` and `GetSize` stay. The shape is not cut at the original rect.
 - [x] INFERRED: masks and clipping parents cut the rotated shape.
 - [ ] INFERRED: `RotateTextures(radians, x, y)` uses x and y as the pivot of each texture. No test covers this rule.
-- [ ] Profiles: the slicing, rotation and wrap rules in this list are VERIFIED on Retail 70688 and Forever 70707 and INFERRED elsewhere, with one exception. `SetTexture(path, true, true)` selects REPEAT and leaves the tile flags alone: also VERIFIED on PTR 12.1.7 and Mists 5.5.4; INFERRED on Era, Anniversary and Wrath.
+- [ ] Profiles: the slicing, rotation and wrap rules in this list are VERIFIED on Retail 70688 and Forever 70707 and INFERRED elsewhere, with one exception. `SetTexture(path, true, true)` selects REPEAT and leaves the tile flags alone: also VERIFIED on PTR 12.1.7 and Mists 5.5.4 (clean-room item 66d); INFERRED on Era, Anniversary and Wrath.
 - [x] VERIFIED: `SetTexture(asset, wrapH, wrapV)` accepts CLAMP, REPEAT, CLAMPTOBLACK, CLAMPTOBLACKADDITIVE, CLAMPTOWHITE and MIRROR. Nil and `false` select CLAMP, `true` selects REPEAT. The arguments do not change `GetHorizTile` or `GetVertTile`. `SetTexture(nil)` keeps the modes.
 - [x] VERIFIED: `SetAtlas` keeps the current wrap modes, except for given modes and axes that the atlas tiles.
 - [x] INFERRED: outside 0..1, REPEAT tiles, MIRROR tiles with every second repeat reversed, and the other modes hold the edge pixel. A texture never shows pixels of another image.

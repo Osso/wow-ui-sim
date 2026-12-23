@@ -195,6 +195,11 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
+    pub const fn publishes_edit_mode_layouts(self) -> bool {
+        !matches!(self, Self::Wrath)
+    }
+
     /// Wowless-pass W1/W4 gates with native evidence on Retail and Forever
     /// only (cleanroom-answer-1/-2). PTR keeps its base behavior, including
     /// nil-member diagnostics, until profile evidence is supplied.

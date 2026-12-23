@@ -242,7 +242,10 @@ const COLORSELECT_COLOR_METHODS: &[(&str, RustFn)] = &[
     ("GetColorAlpha", colorselect_get_color_alpha),
 ];
 
-const COLORSELECT_TEXTURE_METHODS: &[(&str, RustFn)] = &[
+pub(in crate::lua_api::frame::methods::widgets) const COLORSELECT_TEXTURE_METHODS: &[(
+    &str,
+    RustFn,
+)] = &[
     ("SetColorAlphaTexture", colorselect_set_color_alpha_texture),
     ("GetColorAlphaTexture", colorselect_get_color_alpha_texture),
     (

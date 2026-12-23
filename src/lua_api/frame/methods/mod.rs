@@ -11,3 +11,14 @@ pub(crate) mod secret_origin;
 pub(crate) mod text_attribute_event;
 pub(crate) mod widget_scroll;
 pub(crate) mod widgets;
+
+/// The function registered for a public special-texture method. XML binds it directly, so a
+/// Lua replacement of the public method is not called during XML loading (clean-room item 64b).
+pub(crate) fn special_texture_method(method: &str) -> (&'static str, rilua::vm::closure::RustFn) {
+    button_anchor_hierarchy::BUTTON_TEXTURE_METHODS
+        .iter()
+        .chain(widgets::special_texture_methods())
+        .copied()
+        .find(|(name, _)| *name == method)
+        .unwrap_or_else(|| panic!("{method} is not a special-texture method"))
+}

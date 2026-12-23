@@ -7,6 +7,20 @@ fn is_forever() -> bool {
     ACTIVE == ClientProfile::WowForever
 }
 
+/// The active layout of an unset slot: VERIFIED 1 on Retail, Forever (item 55) and PTR,
+/// 2 on Mists (item 66c). INFERRED: Era and Anniversary follow Mists.
+fn unset_layout() -> i32 {
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => 1,
+        _ => 2,
+    }
+}
+
+/// The preset among the first two that is not active on an unset slot.
+fn other_preset() -> i32 {
+    3 - unset_layout()
+}
+
 // Retail/PTR fixtures carry the verified 10-token row (point + relativePoint).
 // Forever rows carry 4 ints, relativeTo string, two floats, then settings;
 // the secondary block is only present for layout type >= 5.
@@ -112,7 +126,7 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
     let (initial_active, initial_count): (i32, i32) = env
         .eval("local info = C_EditMode.GetLayouts() return info.activeLayout, #info.layouts")
         .expect("read initial edit mode layouts");
-    assert_eq!(initial_active, 1, "VERIFIED (item 55): unset reads 1");
+    assert_eq!(initial_active, unset_layout());
     assert_eq!(initial_count, 0);
     env.exec(SAVE_CUSTOM_LAYOUT_LUA).expect("save layout state");
     let (active, count, name, offset_x, icon_size): (i32, i32, String, i32, i32) = env
@@ -128,17 +142,18 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
 #[test]
 fn edit_mode_set_specialization_uses_current_spec_slot() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.exec(
+    let (first, second) = (other_preset(), unset_layout());
+    env.exec(&format!(
         r#"
         assert(SetSpecialization(1))
-        C_EditMode.SetActiveLayout(2)
+        C_EditMode.SetActiveLayout({first})
         A_Admin.SetSpec(2)
-        C_EditMode.SetActiveLayout(1)
+        C_EditMode.SetActiveLayout({second})
         assert(SetSpecialization(1))
         local active = C_EditMode.GetLayouts().activeLayout
-        assert(active == 2, "legacy spec switch must read current spec slot, got " .. tostring(active))
+        assert(active == {first}, "legacy spec switch must read current spec slot, got " .. tostring(active))
         "#,
-    )
+    ))
     .expect("legacy specialization uses the current spec slot");
 }
 
@@ -180,11 +195,11 @@ fn cache_num(cache: &CacheMap, key: &str) -> i32 {
 
 fn assert_account_cache_defaults(c: &CacheMap) {
     // File slot 3 is the second saved layout after two presets, so the Retail
-    // import resets it. It is the first saved layout after three presets.
-    let active = if ACTIVE == ClientProfile::Retail {
-        1
-    } else {
-        4
+    // import resets it and Mists reads the default (item 66c). It is the first
+    // saved layout after three presets.
+    let active = match ACTIVE {
+        ClientProfile::Ptr | ClientProfile::WowForever => 4,
+        _ => unset_layout(),
     };
     assert_eq!(cache_num(c, "active"), active, "profile reset rule");
     assert_account_cache_settings(c);
@@ -622,22 +637,17 @@ fn no_cache_expected_active(profile: wow_ui_sim::client_profile::ClientProfile) 
     use wow_ui_sim::client_profile::ClientProfile;
     match profile {
         ClientProfile::Ptr | ClientProfile::WowForever => 4,
-        _ => 1,
+        _ => unset_layout(),
     }
 }
 
 #[test]
 fn edit_mode_cache_without_files_presets_still_initialize() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    let (five_ok, four_ok): (bool, bool) = env
-        .eval(
-            r#"
-            local info = C_EditMode.GetLayouts()
-            return info.activeLayout == 1, C_EditMode.SetActiveLayout ~= nil
-            "#,
-        )
+    let unset: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read unset active layout");
-    assert!(five_ok && four_ok, "VERIFIED (item 55): unset reads 1");
+    assert_eq!(unset, unset_layout());
     // Trigger: no cache files. SetActiveLayout(4) is valid only with
     // three presets plus the saved custom row (PTR/Forever).
     save_one_layout(&env);
@@ -653,7 +663,8 @@ fn edit_mode_cache_without_files_presets_still_initialize() {
 
 #[test]
 fn edit_mode_set_active_layout_reads_back_each_layout() {
-    // VERIFIED (item 56c). Forever remaps preset 3 without the gamepad interface.
+    // VERIFIED (item 56c). Forever and PTR (item 66c) remap preset 3 without the
+    // gamepad interface; the other clients have no third preset.
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_one_layout(&env);
     let presets: i32 = env
@@ -665,7 +676,8 @@ fn edit_mode_set_active_layout_reads_back_each_layout() {
         let active: i32 = env
             .eval("return C_EditMode.GetLayouts().activeLayout")
             .expect("read back the active layout");
-        let expected = if is_forever() && index == 3 { 1 } else { index };
+        let remapped = presets == 3 && index == 3;
+        let expected = if remapped { 1 } else { index };
         assert_eq!(active, expected);
     }
 }
@@ -673,19 +685,32 @@ fn edit_mode_set_active_layout_reads_back_each_layout() {
 #[test]
 fn edit_mode_set_active_layout_equal_index_preserves_minus_one_slots() {
     let account = account_cache("", &[layout_entry(1, "A", &[])]);
-    let (_temp, env) = load_cache(&account, "-1 1 -1 -1 -1\0", 2);
-    env.exec("C_EditMode.SetActiveLayout(2); A_Admin.SetSpec(3); A_Admin.SetSpec(1)")
-        .expect("equal setter leaves minus-one slots unchanged");
+    let other = other_preset();
+    let slots = format!("-1 {} -1 -1 -1\0", other - 1);
+    let (_temp, env) = load_cache(&account, &slots, 2);
+    env.exec(&format!(
+        "C_EditMode.SetActiveLayout({other}); A_Admin.SetSpec(3); A_Admin.SetSpec(1)"
+    ))
+    .expect("equal setter leaves minus-one slots unchanged");
     let after_equal: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active after equal setter");
-    assert_eq!(after_equal, 1, "equal setter must not write -1 slots");
-    env.exec("C_EditMode.SetActiveLayout(2); A_Admin.SetSpec(3)")
-        .expect("non-equal setter persists to every unset slot");
+    assert_eq!(
+        after_equal,
+        unset_layout(),
+        "equal setter must not write -1 slots"
+    );
+    env.exec(&format!(
+        "C_EditMode.SetActiveLayout({other}); A_Admin.SetSpec(3)"
+    ))
+    .expect("non-equal setter persists to every unset slot");
     let after_write: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active after write");
-    assert_eq!(after_write, 2, "non-equal setter must write unset slots");
+    assert_eq!(
+        after_write, other,
+        "non-equal setter must write unset slots"
+    );
 }
 
 #[test]
@@ -763,9 +788,8 @@ fn layout_events_during(env: &WowLuaEnv, code: &str) -> String {
         .expect("read layout events")
 }
 
-/// Publish the event of the first load where world entry has one, then open the gate.
+/// Publish the event of the first load, then open the gate.
 fn enter_world(env: &WowLuaEnv) {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     env.fire_edit_mode_layouts_updated()
         .expect("publish the loaded layouts");
     env.state().borrow_mut().in_world = true;
@@ -810,8 +834,8 @@ fn edit_mode_set_active_layout_publishes_the_active_layout_of_unset_slots() {
 
 #[test]
 fn edit_mode_set_active_layout_without_a_valid_specialization_writes_no_slot() {
-    // VERIFIED (item 65 Retail; item 61 Forever for 0). INFERRED: Forever for 6
-    // and the other profiles.
+    // VERIFIED (item 65 Retail; item 61 Forever for 0; item 66c: Mists publishes 1).
+    // INFERRED: 6 on Forever, PTR, Era and Anniversary.
     let env = WowLuaEnv::new().expect("create Lua environment");
     enter_world(&env);
     record_layout_events(&env);
@@ -819,10 +843,11 @@ fn edit_mode_set_active_layout_without_a_valid_specialization_writes_no_slot() {
         let code = format!("A_Admin.SetSpec({spec}); C_EditMode.SetActiveLayout(2)");
         let events = layout_events_during(&env, &code);
         assert_eq!(events, "1:0:false", "specialization {spec}");
-        env.exec(
+        env.exec(&format!(
             "for spec = 1, 5 do A_Admin.SetSpec(spec) \
-             assert(C_EditMode.GetLayouts().activeLayout == 1, 'slot ' .. spec) end",
-        )
+             assert(C_EditMode.GetLayouts().activeLayout == {}, 'slot ' .. spec) end",
+            unset_layout()
+        ))
         .expect("every slot is still unset");
     }
 }
@@ -831,10 +856,13 @@ fn edit_mode_set_active_layout_without_a_valid_specialization_writes_no_slot() {
 fn edit_mode_set_active_layout_stores_the_layout_before_world_entry() {
     // VERIFIED (item 56a): a closed gate stops only the event.
     let env = WowLuaEnv::new().expect("create Lua environment");
+    let other = other_preset();
     let active: i32 = env
-        .eval("C_EditMode.SetActiveLayout(2); return C_EditMode.GetLayouts().activeLayout")
+        .eval(&format!(
+            "C_EditMode.SetActiveLayout({other}); return C_EditMode.GetLayouts().activeLayout"
+        ))
         .expect("read the stored layout");
-    assert_eq!(active, 2);
+    assert_eq!(active, other);
 }
 
 #[test]
@@ -853,25 +881,26 @@ fn edit_mode_layout_changes_publish_one_event_each() {
         "saving and a specialization change publish nothing"
     );
     let first = "Enum.EditModePresetLayoutsMeta.NumValues + 1";
-    for (call, expected) in [
+    let active = unset_layout();
+    for (call, reconcile) in [
         (
             format!("C_EditMode.OnLayoutAdded({first}, false, false)"),
-            "1:1:false",
+            false,
         ),
         (
             format!("C_EditMode.OnLayoutAdded({first}, false, true)"),
-            "1:1:true",
+            true,
         ),
-        (format!("C_EditMode.OnLayoutDeleted({first})"), "1:1:false"),
+        (format!("C_EditMode.OnLayoutDeleted({first})"), false),
     ] {
+        let expected = format!("{active}:1:{reconcile}");
         assert_eq!(layout_events_during(&env, &call), expected, "{call}");
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn edit_mode_import_before_world_entry_reconciles_at_the_next_event() {
-    // VERIFIED (item 62a, Forever). INFERRED for Retail.
+    // VERIFIED (item 62a, Forever). INFERRED for the other clients.
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_one_layout(&env);
     env.fire_edit_mode_layouts_updated()
@@ -893,7 +922,6 @@ fn edit_mode_import_before_world_entry_reconciles_at_the_next_event() {
 }
 
 /// Records the layout events, PLAYER_LOGIN and PLAYER_ENTERING_WORLD in order.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn record_world_entry(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -913,21 +941,20 @@ fn record_world_entry(env: &WowLuaEnv) {
     .expect("record world entry");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn world_entry_log(env: &WowLuaEnv) -> String {
     wow_ui_sim::startup::fire_startup_events_headless(env);
     env.eval("return table.concat(EntryLog, ', ')")
         .expect("read world entry")
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn edit_mode_selection_inside_the_world_entry_event_publishes_again() {
     // INFERRED from the open world gate (items 56a, 62b).
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_one_layout(&env);
     record_world_entry(&env);
-    env.exec(
+    let (unset, other) = (unset_layout(), other_preset());
+    env.exec(&format!(
         r#"
         local selected = false
         local listener = CreateFrame('Frame')
@@ -935,23 +962,26 @@ fn edit_mode_selection_inside_the_world_entry_event_publishes_again() {
         listener:SetScript('OnEvent', function()
             if not selected then
                 selected = true
-                C_EditMode.SetActiveLayout(2)
+                C_EditMode.SetActiveLayout({other})
             end
         end)
         "#,
-    )
+    ))
     .expect("select a layout inside the event");
     assert_eq!(
         world_entry_log(&env),
-        "EDIT_MODE_LAYOUTS_UPDATED 1:1 true, EDIT_MODE_LAYOUTS_UPDATED 2:1 false, \
-         PLAYER_LOGIN nil nil, PLAYER_ENTERING_WORLD true false"
+        format!(
+            "EDIT_MODE_LAYOUTS_UPDATED {unset}:1 true, \
+             EDIT_MODE_LAYOUTS_UPDATED {other}:1 false, \
+             PLAYER_LOGIN nil nil, PLAYER_ENTERING_WORLD true false"
+        )
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn edit_mode_layouts_are_published_before_login_and_survive_a_reload() {
-    // VERIFIED (item 62). INFERRED: the first load also publishes before PLAYER_LOGIN.
+    // VERIFIED (item 62; PTR first load, item 66c). INFERRED: the first load of the
+    // other clients, and the event itself on Mists, Era and Anniversary.
     let mut env = WowLuaEnv::new().expect("create Lua environment");
     env.set_reload_loader(|env, _| {
         record_world_entry(env);
@@ -961,8 +991,11 @@ fn edit_mode_layouts_are_published_before_login_and_survive_a_reload() {
     record_world_entry(&env);
     assert_eq!(
         world_entry_log(&env),
-        "EDIT_MODE_LAYOUTS_UPDATED 1:1 true, PLAYER_LOGIN nil nil, \
-         PLAYER_ENTERING_WORLD true false"
+        format!(
+            "EDIT_MODE_LAYOUTS_UPDATED {}:1 true, PLAYER_LOGIN nil nil, \
+             PLAYER_ENTERING_WORLD true false",
+            unset_layout()
+        )
     );
     let saved: i32 = env
         .eval(
@@ -1177,7 +1210,11 @@ fn assert_rule_14_removal_clears(env: &WowLuaEnv) {
         )
         .expect("read after rule removal");
     assert!(!rule_active);
-    assert_eq!((active, count), (1, 1), "removed rule hides the selection");
+    assert_eq!(
+        (active, count),
+        (unset_layout(), 1),
+        "removed rule hides the selection"
+    );
 }
 
 #[test]
@@ -1199,7 +1236,11 @@ fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
     if rule_active {
         assert_eq!(active, index, "presence-active rule keeps the row visible");
     } else {
-        assert_eq!(active, 1, "hidden out-of-range selection reads 1");
+        assert_eq!(
+            active,
+            unset_layout(),
+            "a hidden selection reads the default"
+        );
     }
     assert_rule_14_removal_clears(&env);
 }
@@ -1208,6 +1249,7 @@ fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
 fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
     let env = WowLuaEnv::new().expect("create Lua environment");
     let offset = rule_14_character_offset();
+    let unset = unset_layout();
     let source = format!(
         r#"
         local presets = Enum.EditModePresetLayoutsMeta.NumValues
@@ -1220,7 +1262,7 @@ fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
         }})
         local index = presets + {offset}
         C_EditMode.SetActiveLayout(index)
-        assert(C_EditMode.GetLayouts().activeLayout == 1,
+        assert(C_EditMode.GetLayouts().activeLayout == {unset},
             'hidden character row must not extend the selectable range')
         A_Admin.SetGameRule('CharacterlessLogin', 1)
         C_EditMode.SetActiveLayout(index)

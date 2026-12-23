@@ -581,13 +581,16 @@ fn configure_startup_state(
     // threshold hit.
     startup_trace::time_load_step("stop GC", || env.gc_stop());
     env.state().borrow_mut().save_failed_addons = saved_var_config::save_failed_addons();
-    let saved_vars = startup_trace::time_load_step("configure saved variables", || {
+    let mut saved_vars = startup_trace::time_load_step("configure saved variables", || {
         saved_var_config::configure_saved_vars(
             args.no_saved_vars,
             &env.state().borrow().session_wtf_path,
             args.session_wtf_path.is_some(),
         )
     })?;
+    if let Some(manager) = &mut saved_vars {
+        manager.set_edit_mode_storage(args.edit_mode_storage());
+    }
     startup_trace::time_load_step("load keybindings", || {
         saved_var_config::load_keybindings_from_wtf(&env, saved_vars.as_ref())
     });
@@ -688,7 +691,8 @@ fn load_edit_mode_cache_and_initial_snapshot(
         return;
     }
     startup_trace::time_load_step("load edit mode cache", || {
-        addon_loading::load_edit_mode_cache(env, edit_mode_cache_vars.or(saved_vars.as_ref()))
+        // Only the SavedVariables manager can save changes; world entry supplies both.
+        addon_loading::load_edit_mode_cache(env, saved_vars.as_ref().or(edit_mode_cache_vars))
     });
     // Host entry retains the model already imported during the initial Glue boot.
     if !env.is_host_world_entry_bootstrap() {

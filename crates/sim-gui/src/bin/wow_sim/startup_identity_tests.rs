@@ -407,7 +407,8 @@ fn character_select_button_reuses_production_game_bootstrap() {
         );
         return;
     };
-    let args = startup_args(&root, false);
+    let mut args = startup_args(&root, false);
+    args.command = None; // Only a GUI session saves Edit Mode changes.
     let env = WowLuaEnv::with_session_wtf_path(root.join("session")).unwrap();
     env.state().borrow_mut().bnet_friends[0].game_accounts[0].character_name = "Entrant".into();
     let (mut env, _font_system, mut saved_vars) =
@@ -471,5 +472,17 @@ fn character_select_button_reuses_production_game_bootstrap() {
             .unwrap(),
         "Entrant",
         "later reload retains the host-selected identity rather than seeding WTF identity"
+    );
+    env.exec("C_EditMode.SetActiveLayout(2) C_EditMode.OnEditModeExit()")
+        .unwrap();
+    let copy = root
+        .join("session/SavedVariables/EditMode")
+        .join(wow_ui_sim::client_profile::ACTIVE.cache_subdir())
+        .join("IdentityAccount")
+        .join(REALM)
+        .join(format!("{CHARACTER}.json"));
+    assert!(
+        copy.is_file(),
+        "a session entered from Glue saves Edit Mode"
     );
 }

@@ -520,7 +520,7 @@ fn get_render_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-const STATUSBAR_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
+pub(super) const STATUSBAR_METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
     // Colors + texture
     ("SetStatusBarColor", set_status_bar_color),
     ("SetColorFill", set_color_fill),

@@ -23,22 +23,10 @@ if GetContainerItemInfo == nil and C_Container ~= nil then
 end
 "#;
 
-// Retail owns this frame and parentArray in original ContainerFrame.xml.
-#[cfg(not(feature = "client-retail"))]
-const LEGACY_CONTAINER_SCAFFOLD_LUA: &str = r#"
-if ContainerFrameContainer == nil then
-    ContainerFrameContainer = { ContainerFrames = {} }
-elseif ContainerFrameContainer.ContainerFrames == nil then
-    ContainerFrameContainer.ContainerFrames = {}
-end
-"#;
-
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_LOCALE_DEFAULT_LUA)?;
     lua.exec(LEGACY_CONTAINER_GLOBALS_LUA)?;
-    #[cfg(not(feature = "client-retail"))]
-    lua.exec(LEGACY_CONTAINER_SCAFFOLD_LUA)?;
     Ok(())
 }
 
@@ -60,7 +48,7 @@ mod tests {
                 r#"
                 if GetLocale() ~= "enUS" then return "get_locale" end
                 if GAME_LOCALE ~= GetLocale() then return "locale" end
-                if type(ContainerFrameContainer.ContainerFrames) ~= "table" then return "container_frames" end
+                if ContainerFrameContainer ~= nil then return "vendor_owned_container" end
                 if type(GetContainerItemInfo) ~= "function" then return "container_info" end
                 local item_info = GetContainerItemInfo(0, 1)
                 if type(item_info) ~= "table" then return "item_info" end
@@ -79,7 +67,6 @@ mod tests {
             r#"
             GAME_LOCALE = "custom"
             GetLocale = function() return "frFR" end
-            ContainerFrameContainer = { Existing = true }
             GetContainerItemInfo = function() return "existing" end
             "#,
         )
@@ -90,24 +77,12 @@ mod tests {
             super::apply_bootstrap(&mut lua).expect("legacy container globals should apply");
         }
 
-        let (game_locale, locale, existing, has_frames, item_info): (
-            String,
-            String,
-            bool,
-            bool,
-            String,
-        ) = env
-            .eval(
-                "return GAME_LOCALE, GetLocale(), ContainerFrameContainer.Existing, \
-                    type(ContainerFrameContainer.ContainerFrames) == 'table', \
-                    GetContainerItemInfo(0, 1)",
-            )
+        let (game_locale, locale, item_info): (String, String, String) = env
+            .eval("return GAME_LOCALE, GetLocale(), GetContainerItemInfo(0, 1)")
             .expect("legacy container preservation probe should run");
 
         assert_eq!(game_locale, "custom");
         assert_eq!(locale, "frFR");
-        assert!(existing);
-        assert!(has_frames);
         assert_eq!(item_info, "existing");
     }
 }

@@ -71,7 +71,9 @@ fn is_valid_layout_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn on_edit_mode_exit(_state: &mut LuaState) -> LuaResult<u32> {
+/// VERIFIED (items 56e, 65): the native client saves here and at shutdown.
+fn on_edit_mode_exit(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.save_edit_mode_changes();
     Ok(0)
 }
 
@@ -167,15 +169,10 @@ fn publish_gate_open(state: &LuaState, rule_14: bool) -> LuaResult<bool> {
 }
 
 /// Publish an added or deleted layout. VERIFIED (item 62a, Forever): an import
-/// before the client is ready waits for the next event. INFERRED: Retail and
-/// deletions use the same gate. PTR and Classic do not model world entry, so
-/// they always publish.
+/// before the client is ready waits for the next event. INFERRED: the other
+/// clients and deletions use the same gate.
 fn publish_layout_change(state: &mut LuaState, rule_14: bool) -> LuaResult<()> {
-    let models_world_entry = matches!(
-        PROFILE,
-        EditModeProfile::Retail | EditModeProfile::WowForever
-    );
-    if !models_world_entry || publish_gate_open(state, rule_14)? {
+    if publish_gate_open(state, rule_14)? {
         publish_layouts(state)?;
     }
     Ok(())

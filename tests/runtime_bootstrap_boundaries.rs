@@ -98,12 +98,12 @@ fn audio_defaults_are_not_runtime_bootstrap_fallbacks() {
 }
 
 #[test]
-fn ui_frame_manager_defaults_are_not_runtime_bootstrap_fallbacks() {
+fn ui_frame_manager_is_not_a_runtime_bootstrap_fallback() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("UIFrameManager"),
-        "UIFrameManager defaults must live in the explicit temporary UI workaround boundary"
+        "the vendor XML of Blizzard_UIFrameManager creates UIFrameManager"
     );
 }
 

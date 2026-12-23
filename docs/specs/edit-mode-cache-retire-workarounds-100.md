@@ -34,8 +34,8 @@ Retail, PTR, Forever, Mists, and also Era/Anniversary (their shipped
 PRESERVATION, no native byte evidence). Wrath has no Edit Mode entry in
 `data/blizzard-ui-files/wrath.txt`, no cached Edit Mode consumer and no shipped Edit Mode
 declarations, so it publishes no `C_EditMode` members. `GetEditModeDefaultLayout` is
-PTR/Forever only; `OnEditModeExit` is a modeled no-op on the six profiles (native side effects
-UNKNOWN).
+PTR/Forever only; `OnEditModeExit` saves [the simulator copies](edit-mode-save.md) on the six
+profiles and does nothing without a saving session.
 
 ## Native cache grammar
 
@@ -112,7 +112,7 @@ UNKNOWN).
   a 0-based layout index (VERIFIED item 55); slot `specIdx` (zero-based, converted from the
   one-based player spec) selects (fallback 4). A missing slot stays `-1` (unset). The model
   stores only these slots; Lua indices are slot + 1 and convert only in the Lua-facing calls.
-  The simulator reads this file and never writes it. The player's `active_spec_index` is the
+  The simulator never writes this file; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
   single source of the current spec.
   - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
     (EM2). This file rule is not re-applied to live selections.
@@ -159,31 +159,50 @@ UNKNOWN).
     is deleted).
     `OnLayoutDeleted` sets a slot that selects the deleted layout to 0 and shifts higher slots
     by -1. `OnLayoutAdded` shifts slots at or after the new layout by +1 (VERIFIED item 56e).
-  - PTR bytes are UNKNOWN; PTR uses the Retail read rule with three presets.
+- **Client differences** are data in `crates/sim-edit-mode/src/selection.rs`. Mists values are
+  VERIFIED where item 66c says so; Era and Anniversary follow Mists (INFERRED, no client image).
+  Wrath publishes no Edit Mode members.
+
+  | Case | Retail | Forever | PTR | Mists, Era, Anniversary |
+  |---|---|---|---|---|
+  | Unset slot reads | 1 | 1; 2 with the experience preset; 3 with gamepad | same as Forever | 2 (Classic) |
+  | Slot after the last layout reads | 1 | the default above | the default above | 2 |
+  | Slot banks | one | one per interface style | one per interface style | one |
+  | `SetActiveLayout` compares with | published value | stored slot | stored slot, or the default when unset | published value |
+  | `SetActiveLayout(1)` on unset slots | writes nothing | writes 0 | writes nothing | writes 0 |
+  | Invalid specialization reads | nearest slot (UNKNOWN natively) | 1; 3 with gamepad | as Forever (INFERRED) | 1 |
+  | First world-entry event | reconcile `true` | `true` | `true` | `true` (its trigger is INFERRED) |
+
+  The compare rules of Forever (item 61b) and PTR (item 66c) differ although the structure is the
+  same; both stay until the question to the clean room is answered.
+- PTR file rows: the account header is UNKNOWN, so an imported PTR layout has no interface style
+  and counts as mouse and keyboard (INFERRED). The second slot bank of the PTR character file
+  (item 66c) is not read, because its token order is UNKNOWN.
+
 - `SaveLayouts` does not apply the `activeLayout` field (VERIFIED item 56e).
 - `reconcileLayouts` is one sticky flag in the model (VERIFIED item 62a, Forever; this corrects
   the wording of item 56b about the first load). It starts true, an imported layout sets it, and
   each published event reports and clears it. So the first load passes true, a later
-  `SetActiveLayout` false. An import before world entry waits for the next event. PTR and the
-  Classic profiles start with false: their native start value is UNKNOWN, and their startup
-  publishes no event that would clear it.
+  `SetActiveLayout` false. An import before world entry waits for the next event. VERIFIED on PTR
+  and Mists for the first event (item 66c); INFERRED on Era and Anniversary.
 - INFERRED: `in_world` becomes true before this event, because the native gate is open for it. So
   a `SetActiveLayout` inside its handlers publishes a second event with false.
-- World entry publishes the event before `PLAYER_LOGIN` (Retail and Forever). A UI reload
+- World entry publishes the event before `PLAYER_LOGIN` on every client with Edit Mode. A UI reload
   publishes it again with false and keeps the layouts and slots in memory; the files are not read
   again (VERIFIED item 62c; "not requested again" is Forever only). The order against
-  `PLAYER_LOGIN` on the first load is INFERRED; only "before `PLAYER_ENTERING_WORLD`" is VERIFIED.
+  `PLAYER_LOGIN` on the first load is VERIFIED on PTR (item 66c) and INFERRED elsewhere; only
+  "before `PLAYER_ENTERING_WORLD`" is VERIFIED on Retail and Forever. On Mists, Era and
+  Anniversary it is INFERRED that world entry sends the event.
 - Not modeled: Forever sends a second event, `(layoutInfo, true)`, after
   `PLAYER_ENTERING_WORLD` for the experience preset; it does not clear the flag (VERIFIED item
   62a, b). It needs the native writer of +0x72.
 - `SetActiveLayout` publishes `EDIT_MODE_LAYOUTS_UPDATED` before it returns,
   also when the index is active, 0 or too large (VERIFIED item 56). It publishes only in the
   world (Retail also with game rule 14); outside it still stores the layout. An index below 0 or
-  above 2^32-1 is an argument error without an event. `in_world` is modeled for Retail and
-  Forever; the other profiles publish nothing here, and their native behavior is UNKNOWN.
+  above 2^32-1 is an argument error without an event.
 - `OnLayoutAdded` and `OnLayoutDeleted` publish one event (VERIFIED item 56e) with the same gate
-  as `SetActiveLayout` on Retail and Forever (VERIFIED item 62a for a Forever import, otherwise
-  INFERRED); the other profiles always publish. `SaveLayouts` and a specialization change publish none.
+  as `SetActiveLayout` (VERIFIED item 62a for a Forever import, otherwise INFERRED).
+  `SaveLayouts` and a specialization change publish none.
 - `SetActiveLayout` accepts the combined manager-list 1-based range
   `1..=presets + visibleCustomCount` (VERIFIED item 56d: 0 and larger values change nothing);
   `visibleCustomCount` excludes the kind-2 Character
@@ -194,17 +213,15 @@ UNKNOWN).
   numeric rule value (`zero` inactive); other profiles treat key presence as active. The
   simulator uses the same profile-neutral key resolution as `C_GameRules` (`Id` on Forever,
   enum-name key elsewhere). An equal current index is a silent no-op and must not write `-1`
-  slots. Forever compares the raw slot, so selecting 1 on unset slots writes 0 (VERIFIED item
-  61b). Retail compares the published value, so there 1 changes no slot, also when other slots
-  are set (VERIFIED item 65). INFERRED: PTR and the Classic profiles follow Retail. A
+  slots. The table above names the compared value of each client (VERIFIED items 61b, 65, 66c). A
   non-equal write updates the current spec slot (and `-1` slots per Q10 and item 65). It does
   not save (VERIFIED item 65, Retail). A specialization index outside 1..=5 writes no slot, but
   the event is sent: VERIFIED on Retail (item 65) and below 1 on Forever (item 61); INFERRED
-  above 5 on Forever and on the other profiles. UNKNOWN: the `activeLayout` that Retail
+  otherwise. UNKNOWN: the `activeLayout` that Retail
   publishes then; the model reads the nearest slot.
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
-  when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
-  is 1 (VERIFIED item 55, supersedes Q7). Visible rows are ordered Account before Character, so the manager puts
+  when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). The table above
+  gives the unset `activeLayout` (items 55 and 66c supersede Q7). Visible rows are ordered Account before Character, so the manager puts
   the first Account row at combined index presets+1 and the Character row after it.
 - `GetEditModeDefaultLayout` (PTR/Forever only) returns a 0-based layout: 2 when a flag byte is
   1, otherwise +0x72 (VERIFIED Q8). INFERRED: the flag byte is the interface style, because
@@ -231,9 +248,9 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Load caches host-side (`load_caches`); warn on truncated caches; initialize the preset
       count even when both files are absent; publish the profile-correct preset count in the
       no-file case (2 on Retail/Mists/Era/Anniversary, 3 on PTR/Forever).
-- [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` as a
-      modeled no-op on the supported profiles.
-- [x] Publish 1 for an unset layout (item 55); the manager copy is not remapped. Startup tests
+- [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` on
+      the supported profiles.
+- [x] Publish the client default for an unset layout (items 55, 66c); the manager copy is not remapped. Startup tests
       enter Edit Mode through the real Game Menu opener and open the real New Layout dialog on a
       new account.
 - [x] Keep file-import reset separate from live selection; seed live spec slot; live
@@ -313,11 +330,12 @@ and uncached paths); the cache overwrites supplied ids.
   `C_GameRules.IsGameRuleActive` per profile).
 - [ ] The experience-preset writer of +0x72 is not modeled, and PTR initial +0x72 is UNKNOWN.
 - [ ] The replacement for a selected Character row that rule 14 hides is UNKNOWN; the model
-  publishes 1 instead of an index with no row.
-- [ ] `OnEditModeExit` native side-effects beyond callability are UNKNOWN.
+  publishes the client default instead of an index with no row.
+- [ ] `OnEditModeExit` is a native save point (VERIFIED items 56e and 65); other native side effects
+  are UNKNOWN.
 - [ ] `systemId == -1` continuation prefix token shape is INFERRED; the settings merge is
   INFERRED native behavior.
-- [ ] PTR byte grammar is UNKNOWN (no decompilation); PTR keeps the preset-derived model.
+- [ ] The PTR account header and the token order of its two slot banks are UNKNOWN.
 - [ ] Era/Anniversary/Wrath native `C_EditMode` presence is UNKNOWN; Era/Anniversary publish
   the declared 11 members, Wrath publishes none.
 - [ ] **KNOWN GAP — index growth rehashes wide survivors:** the indexed deletion rematch

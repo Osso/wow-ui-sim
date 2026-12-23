@@ -464,7 +464,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         ),
         (
             "UIWidgetManager = UIWidgetManager",
-            "temporary UI widget manager workaround",
+            "Blizzard_UIWidgets XML",
         ),
         (
             "RegisterWidgetVisTypeTemplate = __wow_noop",
@@ -656,7 +656,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         ),
         (
             "ContainerFrameContainer =",
-            "temporary legacy container workaround",
+            "Blizzard_UIPanels_Game XML",
         ),
         ("ChatFrame1", "temporary chat-window workaround"),
         ("SettingsPanel", "temporary Settings surface workaround"),

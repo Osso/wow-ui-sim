@@ -5,16 +5,21 @@ use crate::account_settings::{
     merge_account_settings, replace_or_append_setting, sort_account_settings,
 };
 use crate::decode::{decode_account_cache, parse_character_slots};
+use crate::selection::ComparedSlot;
 use crate::spec_bytes::{
     LayoutRow, match_spec_bytes, match_spec_bytes_indexed, visible_storage_order,
 };
 use crate::value::{EditModeValue, setting_record};
 
+mod copies;
 #[cfg(test)]
 mod tests;
 
+pub use copies::{EditModeAccountCopy, EditModeCharacterCopy};
+
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
+const CHARACTER_LAYOUT_TYPE: f64 = 2.0;
 /// VERIFIED (item 55d): every specialization starts here.
 const UNSET_SLOT: i32 = -1;
 /// Forever and PTR insert the Gamepad preset third.
@@ -29,17 +34,17 @@ pub struct EditModeCacheState {
     /// Native 0-based layout index per specialization, -1 when unset. Lua sees
     /// slot + 1 (VERIFIED item 55); only the Lua-facing methods convert.
     character_slots: [i32; 5],
-    /// Forever slots for the gamepad interface. INFERRED: the file has no
-    /// tokens for them, so they start unset.
+    /// Forever and PTR slots for the gamepad interface. They start unset: the
+    /// PTR file has a second bank (item 66c), but its token order is UNKNOWN.
     gamepad_slots: [i32; 5],
     preset_count: f64,
-    /// Forever manager +0x72 byte, 0-based; the experience preset sets it to 1
+    /// Forever and PTR manager +0x72 byte, 0-based; the experience preset sets it to 1
     /// (item 55). Static startup is 0 and no host writer is modeled.
-    forever_preferred_layout: u8,
+    preferred_layout: u8,
     /// VERIFIED (item 62a): set at the start and by an imported layout; the next
     /// published event reports it as reconcileLayouts and clears it. A UI reload
-    /// keeps it. Only Retail and Forever start with it: the start value of the
-    /// other profiles is UNKNOWN and no world-entry event would clear it.
+    /// keeps it. VERIFIED on PTR and Mists for the first event (item 66c);
+    /// INFERRED: Era and Anniversary follow Mists.
     reconcile_pending: bool,
 }
 
@@ -60,6 +65,12 @@ pub struct LayoutContext {
     pub gamepad: bool,
     /// Game rule 14 publishes Character layouts.
     pub rule_14: bool,
+}
+
+impl LayoutContext {
+    fn has_specialization(self) -> bool {
+        (1..=5).contains(&self.spec_index)
+    }
 }
 
 /// Map the player's one-based spec index to the zero-based character-cache slot.
@@ -84,11 +95,8 @@ impl EditModeCacheState {
             character_slots: [UNSET_SLOT; 5],
             gamepad_slots: [UNSET_SLOT; 5],
             preset_count: 0.0,
-            forever_preferred_layout: 0,
-            reconcile_pending: matches!(
-                profile,
-                EditModeProfile::Retail | EditModeProfile::WowForever
-            ),
+            preferred_layout: 0,
+            reconcile_pending: true,
         }
     }
 
@@ -113,6 +121,7 @@ impl EditModeCacheState {
             input.default_settings,
         ));
         self.character_slots = parse_character_slots(input.character);
+        self.gamepad_slots = [UNSET_SLOT; 5];
         self.reset_retail_file_slots();
         self.preset_count = input.preset_count;
         account.missing_layouts
@@ -210,23 +219,25 @@ impl EditModeCacheState {
         }
     }
 
-    /// The setter compares the raw slot on Forever (VERIFIED item 61b) and the
-    /// published slot on Retail (VERIFIED item 65). INFERRED: PTR and the Classic
-    /// profiles follow Retail.
+    /// The slot that the setter treats as already active.
     fn compared_slot(&self, context: LayoutContext) -> i32 {
-        if self.profile == EditModeProfile::WowForever {
-            self.slots(context.gamepad)[spec_slot_for(context.spec_index)]
-        } else {
-            self.active_slot(context)
+        let stored = self.stored_slot(context);
+        match self.profile.selection_rules().compared {
+            ComparedSlot::Stored => stored,
+            ComparedSlot::StoredOrDefault if stored == UNSET_SLOT => {
+                self.default_slot(context.gamepad)
+            }
+            ComparedSlot::StoredOrDefault => stored,
+            ComparedSlot::Published => self.active_slot(context),
         }
     }
 
     /// VERIFIED (Q10, item 65): specialization 5 writes all five slots; the others
     /// write their own and every unset slot. An index outside 1..=5 writes nothing:
-    /// VERIFIED on Retail (item 65) and below 1 on Forever (item 61). INFERRED:
-    /// above 5 on Forever, and both on PTR and the Classic profiles.
+    /// VERIFIED on Retail (item 65) and below 1 on Forever (item 61), otherwise
+    /// INFERRED.
     fn write_slot(&mut self, value: i32, context: LayoutContext) {
-        if !(1..=5).contains(&context.spec_index) {
+        if !context.has_specialization() {
             return;
         }
         let spec_slot = spec_slot_for(context.spec_index);
@@ -241,7 +252,7 @@ impl EditModeCacheState {
     fn visible_layout_count(&self, rule_14: bool) -> usize {
         self.layouts
             .iter()
-            .filter(|row| rule_14 || row.value.layout_type() != Some(2.0))
+            .filter(|row| rule_14 || row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
             .count()
     }
 
@@ -265,71 +276,70 @@ impl EditModeCacheState {
     }
 
     fn default_slot(&self, gamepad: bool) -> i32 {
-        if gamepad {
-            GAMEPAD_PRESET_SLOT
-        } else {
-            i32::from(self.forever_preferred_layout)
+        let rules = self.profile.selection_rules();
+        match (rules.per_interface_style, gamepad) {
+            (false, _) => rules.default_slot,
+            (true, true) => GAMEPAD_PRESET_SLOT,
+            (true, false) => i32::from(self.preferred_layout),
         }
     }
 
     /// Test-only Rust fixture seed for the experience-preset choice; no native
     /// writer is modeled.
     pub fn seed_default_layout_fixture(&mut self, preferred: u8) {
-        self.forever_preferred_layout = preferred;
-    }
-
-    /// VERIFIED (item 61): Forever keeps one bank of slots per interface style.
-    fn slots(&self, gamepad: bool) -> &[i32; 5] {
-        if gamepad && self.profile == EditModeProfile::WowForever {
-            &self.gamepad_slots
-        } else {
-            &self.character_slots
-        }
+        self.preferred_layout = preferred;
     }
 
     fn slots_mut(&mut self, gamepad: bool) -> &mut [i32; 5] {
-        if gamepad && self.profile == EditModeProfile::WowForever {
+        if gamepad && self.profile.selection_rules().per_interface_style {
             &mut self.gamepad_slots
         } else {
             &mut self.character_slots
         }
     }
 
-    /// Published 0-based layout. PTR and the Classic profiles follow the
-    /// Retail rule; their native bytes are UNKNOWN. UNKNOWN: the Retail value
-    /// without a valid specialization; the model reads the nearest slot.
+    fn stored_slot(&self, context: LayoutContext) -> i32 {
+        let per_style = self.profile.selection_rules().per_interface_style;
+        let slots = if context.gamepad && per_style {
+            &self.gamepad_slots
+        } else {
+            &self.character_slots
+        };
+        slots[spec_slot_for(context.spec_index)]
+    }
+
+    /// Published 0-based layout. The stored slot does not change.
     fn active_slot(&self, context: LayoutContext) -> i32 {
-        let slot = self.slots(context.gamepad)[spec_slot_for(context.spec_index)];
-        if self.profile == EditModeProfile::WowForever {
-            return self.forever_active_slot(slot, context);
+        let rules = self.profile.selection_rules();
+        if !context.has_specialization()
+            && let Some(slot) = rules.without_specialization
+        {
+            let gamepad = rules.per_interface_style && context.gamepad;
+            return if gamepad { GAMEPAD_PRESET_SLOT } else { slot };
         }
-        if (0..self.slot_count(context.rule_14)).contains(&slot) {
+        let slot = self.stored_slot(context);
+        if self.names_a_published_layout(slot, context) {
             slot
         } else {
-            0
+            self.default_slot(context.gamepad)
         }
     }
 
-    /// VERIFIED (item 61): the gamepad interface accepts only gamepad rows,
-    /// the other interface only the first two presets and its own rows.
-    /// Everything else reads the default; the stored slot does not change.
-    fn forever_active_slot(&self, slot: i32, context: LayoutContext) -> i32 {
-        let gamepad = context.gamepad;
-        if context.spec_index < 1 {
-            return if gamepad { GAMEPAD_PRESET_SLOT } else { 0 };
+    /// VERIFIED (items 61, 66c): with a bank per interface style, the gamepad
+    /// interface accepts only gamepad rows, the other interface only the first
+    /// two presets and its own rows.
+    fn names_a_published_layout(&self, slot: i32, context: LayoutContext) -> bool {
+        if !self.profile.selection_rules().per_interface_style {
+            return (0..self.slot_count(context.rule_14)).contains(&slot);
         }
-        let accepted = match slot {
+        let gamepad = context.gamepad;
+        match slot {
             0 | 1 => !gamepad,
             3.. => self
                 .visible_rows(context.rule_14)
                 .get((slot - 3) as usize)
                 .is_some_and(|row| row.interface_style() == f64::from(u8::from(gamepad))),
             _ => false,
-        };
-        if accepted {
-            slot
-        } else {
-            self.default_slot(gamepad)
         }
     }
 
@@ -350,13 +360,13 @@ impl EditModeCacheState {
         let mut rows: Vec<&LayoutRow> = self
             .layouts
             .iter()
-            .filter(|row| row.value.layout_type() != Some(2.0))
+            .filter(|row| row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
             .collect();
         if rule_14 {
             rows.extend(
                 self.layouts
                     .iter()
-                    .filter(|row| row.value.layout_type() == Some(2.0)),
+                    .filter(|row| row.value.layout_type() == Some(CHARACTER_LAYOUT_TYPE)),
             );
         }
         rows
