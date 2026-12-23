@@ -417,16 +417,19 @@ fn test_c_container_set_bag_portrait_texture_uses_equipped_bag_icon() {
             C_Container.SetBagPortraitTexture(portrait, Enum.BagIndex.Bag_1)
             local bag = tostring(portrait:GetTexture())
             C_Container.SetBagPortraitTexture(portrait, Enum.BagIndex.Backpack)
-            return bag, portrait:GetTexture()
+            return bag, tostring(portrait:GetTexture())
             "#,
         )
         .unwrap();
     // Wrath `GetTexture` gives the path of a file.
     let expected = if cfg!(feature = "client-wrath") {
-        "Interface\\ICONS\\inv_misc_bag_08"
+        (
+            "Interface\\ICONS\\inv_misc_bag_08",
+            "Interface\\Buttons\\Button-Backpack-Up",
+        )
     } else {
-        "133633"
+        // 130716 is Interface/Buttons/Button-Backpack-Up.
+        ("133633", "130716")
     };
-    assert_eq!(bag, expected);
-    assert_eq!(backpack, "Interface\\Buttons\\Button-Backpack-Up");
+    assert_eq!((bag.as_str(), backpack.as_str()), expected);
 }
