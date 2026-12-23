@@ -1,6 +1,6 @@
 # Simulator channel and empower lifecycles
 
-Explicit `A_Admin` inputs drive the channel slot and its six spellcast events. Payloads follow the pinned PTR source register; timing and transition choices below are simulator policies, not verified native gameplay. See [cast-bar returns](cast-bar-id-returns.md) and [spellcast payloads](spellcast-event-payloads.md).
+On Retail, PTR and Forever, explicit `A_Admin` inputs drive the channel slot and its six spellcast events. Payloads follow the pinned PTR source register; timing and transition choices below are simulator policies, not verified native gameplay. For the channels of the Classic clients see [spell cast times](spell-cast-times.md). See [cast-bar returns](cast-bar-id-returns.md) and [spellcast payloads](spellcast-event-payloads.md).
 
 ## What it must do
 

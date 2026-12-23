@@ -1,6 +1,6 @@
 //! Cast completion, healing, and spec change logic.
 
-use rilua::Val;
+use rilua::{LuaApiMut, Val};
 
 #[cfg(all(test, feature = "player-cast-durations"))]
 #[path = "cast_completion/duration_tests.rs"]
@@ -112,11 +112,22 @@ pub(crate) fn apply_spec_change(
     }
 }
 
+/// Some channeled spells have a cast time too (Mind Control).
+fn start_channel_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
+    let mut lua = env.rilua_mut();
+    let state = lua.state_mut();
+    if let Err(error) = crate::lua_api::globals::combat_verbs::start_spell_channel(state, spell_id)
+    {
+        tracing::error!(%error, spell_id, "failed to start the channel after the cast");
+    }
+}
+
 /// Advance the modeled cast lifecycle. GUI and headless callers share this
 /// producer; callers may tick before the deadline without completing a cast.
 pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
     if let Some(cast) = take_completed_cast(env.state()) {
         fire_cast_complete_events(env, cast.cast_id, cast.spell_id);
+        start_channel_after_cast(env, cast.spell_id);
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         apply_spec_change(env.state(), env);

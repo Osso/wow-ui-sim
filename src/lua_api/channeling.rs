@@ -1,11 +1,16 @@
 //! Simulator channel lifecycle; no spell damage or native interrupt attribution.
+#[cfg(feature = "player-cast-durations")]
 mod durations;
+#[cfg(feature = "player-cast-durations")]
 mod inputs;
+#[cfg(feature = "player-cast-durations")]
 mod queries;
 
+#[cfg(feature = "player-cast-durations")]
 pub(crate) use inputs::{
     start_channel, start_empower, stop_channel, update_channel, update_empower,
 };
+#[cfg(feature = "player-cast-durations")]
 pub(crate) fn register_queries(lua: &mut rilua::Lua) -> rilua::LuaResult<()> {
     queries::register_queries(lua)?;
     durations::register(lua)
@@ -14,17 +19,38 @@ pub(crate) fn register_queries(lua: &mut rilua::Lua) -> rilua::LuaResult<()> {
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+use crate::client_profile::{ACTIVE, ClientProfile};
+
 use super::game_data::CastingState;
 use super::methods::{borrow_state, borrow_state_mut, create_string};
 use super::script_helpers::fire_named_event_state;
-use super::spellcast_events::{fire_player_cast_canceled, player_cast_args};
+use super::spellcast_events::{
+    build_player_cast_event_args, fire_player_cast_canceled, player_cast_args,
+};
 
 fn actor_guid(state: &LuaState) -> LuaResult<String> {
     let sim = borrow_state(state)?;
     Ok(super::globals::unit_misc::guid_for_unit(&sim, "player"))
 }
 
+/// VERIFIED on Mists (clean room request 106): the cast GUID and `interruptedBy` are nil at
+/// each end of a channel. INFERRED on Era and Anniversary. Wrath has neither argument.
+fn emit_classic_stop(state: &mut LuaState, cast: &CastingState) {
+    const EVENT: &str = "UNIT_SPELLCAST_CHANNEL_STOP";
+    let mut args = build_player_cast_event_args(EVENT, cast.cast_id, cast.spell_id, |text| {
+        create_string(state, text)
+    });
+    if ACTIVE != ClientProfile::Wrath {
+        args.insert(3, Val::Nil);
+    }
+    fire_named_event_state(state, EVENT, &args);
+}
+
 fn emit_stop(state: &mut LuaState, cast: &CastingState, complete: bool) -> LuaResult<()> {
+    if !ACTIVE.shares_retail_12_api() {
+        emit_classic_stop(state, cast);
+        return Ok(());
+    }
     let actor = if complete {
         None
     } else {
@@ -103,7 +129,8 @@ fn install_incoming(
     Ok((old_cast, old_channel, id))
 }
 
-fn replace(state: &mut LuaState, incoming: CastingState) -> LuaResult<()> {
+/// Install `incoming` in place of the active cast or channel and publish its start.
+pub(crate) fn replace(state: &mut LuaState, incoming: CastingState) -> LuaResult<()> {
     let spell = incoming.spell_id;
     let empowered = incoming.empower.is_some();
     let (old_cast, old_channel, id) = install_incoming(state, incoming)?;

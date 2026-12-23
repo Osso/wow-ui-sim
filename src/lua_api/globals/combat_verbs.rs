@@ -98,13 +98,11 @@ fn publish_cast(state: &mut LuaState, mut cast: CastingState) -> Option<u32> {
     let mut st = borrow_state_mut(state).ok()?;
     let cast_id = st.next_cast_id;
     st.next_cast_id = st.next_cast_id.wrapping_add(1);
-    #[cfg(feature = "player-cast-durations")]
     crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
     cast.start_time = st.clock_elapsed().as_secs_f64();
     cast.cast_id = cast_id;
     st.casting = Some(cast);
     drop(st);
-    #[cfg(feature = "player-cast-durations")]
     if let Err(error) = crate::lua_api::channeling::cancel_for_cast(state) {
         tracing::error!(%error, "failed to cancel replaced channel");
         return None;
@@ -332,6 +330,7 @@ fn execute_spell(
     }
 
     crate::logging::eprintln_elapsed(&format!("[spellcast] INSTANT spell_id={spell_id}"));
+    start_spell_channel(state, spell_id)?;
     start_instant_spell_cooldowns(state, spell_id);
     dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
 }
@@ -366,6 +365,25 @@ fn start_timed_spell_cast(
     crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
     true
+}
+
+/// Start the channel of a known spell that has one: at once, or after its cast time.
+pub(crate) fn start_spell_channel(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let Some(millis) = crate::spell_channel_times::channel_time_ms(spell_id) else {
+        return Ok(());
+    };
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(());
+    }
+    let duration = f64::from(millis) / 1000.0;
+    let mut channel = cast_payload(
+        spell_id,
+        &spell_name(spell_id),
+        &spell_icon(spell_id),
+        duration,
+    );
+    channel.start_time = borrow_state(state)?.clock_elapsed().as_secs_f64();
+    crate::lua_api::channeling::replace(state, channel)
 }
 
 fn timed_cast_payload(
@@ -665,9 +683,9 @@ fn spell_stop_casting(state: &mut LuaState) -> LuaResult<u32> {
             cast.spell_id,
         )?;
     }
-    let stopped = cast.is_some();
-    #[cfg(feature = "player-cast-durations")]
-    let stopped = stopped || crate::lua_api::channeling::stop(state, false)?;
+    // INFERRED on the Classic clients: the native client waits for the server before it sends
+    // CHANNEL_STOP. The simulator has no server delay, so the channel ends here.
+    let stopped = cast.is_some() || crate::lua_api::channeling::stop(state, false)?;
     state.push(Val::Bool(stopped));
     Ok(1)
 }

@@ -26,6 +26,17 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `UNIT_SPELLCAST_STOP`, and gives true. It sends no `UNIT_SPELLCAST_INTERRUPTED` (clean room
   request 106, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary). Auto attack is
   not a cast there: false, and the attack goes on (INFERRED).
+- [x] Classic: a spell with a channel time starts a channel, after its cast time if it has
+  one. `UNIT_SPELLCAST_CHANNEL_START` has no cast GUID; `UnitChannelInfo` gives the channel and
+  `UnitCastingInfo` nothing; the original bar shows it.
+- [x] Completion, cancel and replacement of a Classic channel send
+  `UNIT_SPELLCAST_CHANNEL_STOP` with nil for the cast GUID and for `interruptedBy`. A channel
+  without a cast time sends no START and no STOP. The Wrath payload is unit, name, rank and
+  cast count 0.
+- [x] After the end time, the Classic `UnitChannelInfo` gives nothing, also before the event.
+- [x] Classic `SpellStopCasting` on a channel gives true and ends the channel at once.
+  INFERRED: the native client waits for the server (VERIFIED on Mists); the simulator stands
+  for the server.
 
 ## Sources
 
@@ -43,8 +54,13 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
 - [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
   (simulator default), and the catalogue also gives spells that the player does not know.
-- [ ] Channels: the data is ready (see below), but the Classic clients have no channel
-  producer, so a channeled spell (Drain Life, Arcane Missiles) stays instant.
+- [ ] A channel sends no `UNIT_SPELLCAST_SUCCEEDED` of its own: the server sets its place
+  (UNKNOWN), and an instant spell sends none here either.
+- [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
+  `UNIT_SPELLCAST_CHANNEL_UPDATE`.
+- [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel.
+- [ ] A spell that no catalogue names starts no channel. It gets the default
+  cast of 1.5 seconds as before (Mists Drain Life 689).
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
   a negative base (hunter shots), have no row and stay instant. No class spell
   has a `PerLevel` time.
@@ -55,7 +71,9 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Channels on Classic: data and consumers
 
-No code reads `data/channel_times/` now. The event order waits for native evidence.
+`src/spell_channel_times.rs` reads `data/channel_times/`. The events and values are VERIFIED on
+Mists (clean room request 106) unless this spec says INFERRED, and INFERRED on Wrath, Era and
+Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 
 - Data: `SpellDuration.Duration` of the spells with bit 0x4 or 0x40 in
   `SpellMisc.Attributes_1`, same generator and builds as the cast times.
@@ -81,4 +99,4 @@ No code reads `data/channel_times/` now. The event order waits for native eviden
 
 ## Tests asserting this spec
 
-- `tests/classic_cast_times.rs`, `tests/c_spell_probes.rs`
+- `tests/classic_cast_times.rs`, `tests/classic_channels.rs`, `tests/c_spell_probes.rs`

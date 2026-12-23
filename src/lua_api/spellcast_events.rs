@@ -2,6 +2,8 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+use crate::client_profile::{ACTIVE, ClientProfile};
+
 use super::methods::create_string;
 use super::script_helpers::fire_named_event_state;
 
@@ -29,18 +31,23 @@ pub(crate) fn build_player_cast_event_args(
     spell_id: u32,
     mut lua_string: impl FnMut(&str) -> Val,
 ) -> Vec<Val> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return player_cast_args(cast_id, spell_id, lua_string).to_vec();
-    }
-    let Some(spell) = crate::spells::get_spell(spell_id) else {
-        return vec![lua_string("player")];
-    };
     let channel_event = matches!(
         event,
         "UNIT_SPELLCAST_CHANNEL_START"
             | "UNIT_SPELLCAST_CHANNEL_UPDATE"
             | "UNIT_SPELLCAST_CHANNEL_STOP"
     );
+    if ACTIVE != ClientProfile::Wrath {
+        let mut args = player_cast_args(cast_id, spell_id, lua_string);
+        // VERIFIED on Mists (clean room request 106), INFERRED on Era and Anniversary.
+        if channel_event && !ACTIVE.shares_retail_12_api() {
+            args[1] = Val::Nil;
+        }
+        return args.to_vec();
+    }
+    let Some(spell) = crate::spells::get_spell(spell_id) else {
+        return vec![lua_string("player")];
+    };
     let cast_count = if channel_event { 0 } else { cast_id };
     vec![
         lua_string("player"),
@@ -51,22 +58,18 @@ pub(crate) fn build_player_cast_event_args(
 }
 
 pub(crate) fn fire_player_cast_start(state: &mut LuaState, cast_id: u32, spell_id: u32) {
-    #[cfg(feature = "player-cast-durations")]
-    {
-        // A replacement callback can supersede this producer before it publishes START.
-        if !is_current_cast(state, cast_id) {
-            return;
-        }
-        crate::lua_api::channeling::cancel_for_cast(state)
-            .expect("registered cast producer has simulator state");
-        if !is_current_cast(state, cast_id) {
-            return;
-        }
+    // A replacement callback can supersede this producer before it publishes START.
+    if !is_current_cast(state, cast_id) {
+        return;
+    }
+    crate::lua_api::channeling::cancel_for_cast(state)
+        .expect("registered cast producer has simulator state");
+    if !is_current_cast(state, cast_id) {
+        return;
     }
     fire_player_cast_event(state, "UNIT_SPELLCAST_START", cast_id, spell_id);
 }
 
-#[cfg(feature = "player-cast-durations")]
 fn is_current_cast(state: &LuaState, cast_id: u32) -> bool {
     super::methods::borrow_state(state)
         .expect("registered cast producer has simulator state")
@@ -76,7 +79,6 @@ fn is_current_cast(state: &LuaState, cast_id: u32) -> bool {
 }
 
 /// Discard a deferred specialization only when replacing its owning cast.
-#[cfg(feature = "player-cast-durations")]
 pub(crate) fn clear_replaced_specialization(sim: &mut super::SimState) {
     if sim
         .casting
@@ -105,7 +107,7 @@ pub(crate) fn fire_player_cast_canceled(
     cast_id: u32,
     spell_id: u32,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if ACTIVE.shares_retail_12_api() {
         return fire_player_cast_interrupted(state, cast_id, spell_id);
     }
     fire_player_cast_event(state, "UNIT_SPELLCAST_FAILED_QUIET", cast_id, spell_id);
