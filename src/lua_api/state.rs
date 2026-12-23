@@ -1589,10 +1589,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wrath")]
             legacy_unit_voice: HashMap::new(),
             #[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    classic_client_api
-))]
+                feature = "retail-12-0-5",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             voice_channels: Vec::new(),
             #[cfg(feature = "lfg-endgame-edit-policy")]
             lfg_endgame_policy: Default::default(),

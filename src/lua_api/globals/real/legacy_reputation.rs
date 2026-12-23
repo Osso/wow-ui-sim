@@ -4,7 +4,7 @@
 //! level: a header inside a header, or a faction inside such a header. Lua sees only the
 //! rows that no collapsed header hides. Inactive factions have their own header at the end.
 
-use super::reputation_placeholder_rows::{push_header_without_record, push_missing_row};
+use super::reputation_placeholder_rows::{push_header_without_record, push_missing_row, push_row};
 use crate::global_strings::get_global_string;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -129,13 +129,11 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
         None => Ok(push_missing_row(state)),
         Some(faction) if has_no_record(&faction) => {
             let name = create_string(state, &faction.name);
-            let count = push_header_without_record(state, name, faction.is_collapsed);
-            // The Wrath panel reads 13 values: no faction ID.
-            Ok(if cfg!(feature = "client-wrath") {
-                13
-            } else {
-                count
-            })
+            Ok(push_header_without_record(
+                state,
+                name,
+                faction.is_collapsed,
+            ))
         }
         Some(faction) => Ok(push_recorded_faction(state, &faction)),
     }
@@ -150,14 +148,32 @@ fn is_other_header(faction: &FactionEntry) -> bool {
 }
 
 fn push_recorded_faction(state: &mut LuaState, faction: &FactionEntry) -> u32 {
-    push_faction(state, faction);
-    if cfg!(feature = "client-wrath") {
-        return 13;
+    let mut row = vec![
+        create_string(state, &faction.name),
+        create_string(state, &faction.description),
+        Val::Num(f64::from(faction.standing)),
+    ];
+    row.extend([faction.bottom, faction.top, faction.earned].map(|value| Val::Num(value as f64)));
+    row.extend(
+        [
+            faction.at_war,
+            faction.can_toggle_at_war,
+            faction.is_header,
+            faction.is_collapsed,
+            faction.has_rep,
+            faction.is_watched,
+            faction.is_child,
+        ]
+        .map(Val::Bool),
+    );
+    if !cfg!(feature = "client-wrath") {
+        row.extend([
+            Val::Num(f64::from(faction.faction_id)),
+            Val::Bool(faction.has_bonus_rep_gain),
+            Val::Bool(faction.can_be_lfg_bonus),
+        ]);
     }
-    state.push(Val::Num(f64::from(faction.faction_id)));
-    state.push(Val::Bool(faction.has_bonus_rep_gain));
-    state.push(Val::Bool(faction.can_be_lfg_bonus));
-    16
+    push_row(state, &row)
 }
 
 fn inactive_header(sim: &SimState) -> FactionEntry {
@@ -168,28 +184,6 @@ fn inactive_header(sim: &SimState) -> FactionEntry {
         is_header: true,
         is_collapsed: sim.wrath_legacy.inactive_header_collapsed,
         ..FactionEntry::default()
-    }
-}
-
-fn push_faction(state: &mut LuaState, faction: &FactionEntry) {
-    for text in [&faction.name, &faction.description] {
-        let text = create_string(state, text);
-        state.push(text);
-    }
-    state.push(Val::Num(f64::from(faction.standing)));
-    for value in [faction.bottom, faction.top, faction.earned] {
-        state.push(Val::Num(value as f64));
-    }
-    for value in [
-        faction.at_war,
-        faction.can_toggle_at_war,
-        faction.is_header,
-        faction.is_collapsed,
-        faction.has_rep,
-        faction.is_watched,
-        faction.is_child,
-    ] {
-        state.push(Val::Bool(value));
     }
 }
 
