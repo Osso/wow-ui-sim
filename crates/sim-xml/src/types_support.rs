@@ -56,6 +56,29 @@ pub struct BackdropXml {
     pub edge_file: Option<String>,
     #[serde(rename = "@tile")]
     pub tile: Option<bool>,
+    #[serde(rename = "TileSize")]
+    pub tile_size: Option<BackdropValueXml>,
+    #[serde(rename = "EdgeSize")]
+    pub edge_size: Option<BackdropValueXml>,
+    #[serde(rename = "BackgroundInsets")]
+    pub background_insets: Option<InsetsXml>,
+    #[serde(rename = "Color")]
+    pub color: Option<ColorXml>,
+    #[serde(rename = "BorderColor")]
+    pub border_color: Option<ColorXml>,
+}
+
+/// `<EdgeSize>` and `<TileSize>` of a backdrop.
+#[derive(Debug, Deserialize, Default, Clone)]
+pub struct BackdropValueXml {
+    #[serde(rename = "AbsValue")]
+    pub abs_value: Option<AbsValueXml>,
+}
+
+#[derive(Debug, Deserialize, Default, Clone)]
+pub struct AbsValueXml {
+    #[serde(rename = "@val")]
+    pub val: Option<f32>,
 }
 
 /// ResizeBounds element.

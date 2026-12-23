@@ -16,4 +16,4 @@
 ## Known gaps
 
 - [ ] No socketing model: `GetNumSockets`, `GetSocket*`, `ClickSocketButton`, `AcceptSockets` and `SocketInventoryItem` are not registered, so no item can be socketed and the Socket button fails.
-- [ ] Backdrop textures are not drawn, and `GetBackdrop` is not registered.
+- [ ] Backdrop textures are not drawn ([backdrops](wrath-backdrop.md)).

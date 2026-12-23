@@ -44,11 +44,13 @@ pub fn build_frame_quads(
     emit_fog_of_war_quads(batch, bounds, f, alpha);
 
     if f.backdrop.enabled {
-        let bg = &f.backdrop.bg_color;
-        batch.push_solid(bounds, [bg.r, bg.g, bg.b, bg.a * alpha]);
+        if let Some(bg) = &f.backdrop.bg_color {
+            batch.push_solid(bounds, [bg.r, bg.g, bg.b, bg.a * alpha]);
+        }
 
-        if f.backdrop.edge_size > 0.0 {
-            let bc = &f.backdrop.border_color;
+        if f.backdrop.edge_size > 0.0
+            && let Some(bc) = &f.backdrop.border_color
+        {
             batch.push_border(
                 bounds,
                 f.backdrop.edge_size.max(1.0),

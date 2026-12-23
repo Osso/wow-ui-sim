@@ -164,12 +164,12 @@ fn build_frame_quads_emits_nothing_for_nine_slice_only_frame() {
 fn build_frame_quads_still_emits_enabled_backdrop() {
     let mut frame = Frame::new(wow_ui_sim::widget::WidgetType::Frame, None, None);
     frame.backdrop.enabled = true;
-    frame.backdrop.bg_color = wow_ui_sim::widget::Color {
+    frame.backdrop.bg_color = Some(wow_ui_sim::widget::Color {
         r: 0.1,
         g: 0.2,
         b: 0.3,
         a: 1.0,
-    };
+    });
     let mut batch = QuadBatch::default();
     let before = batch.vertices.len();
     build_frame_quads(

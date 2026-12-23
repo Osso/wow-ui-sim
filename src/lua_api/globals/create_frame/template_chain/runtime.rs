@@ -700,6 +700,8 @@ fn apply_widget_properties(
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_editbox_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
+    #[cfg(feature = "client-wrath")]
+    crate::wrath::backdrop::apply_xml_backdrop(state, frame_id, frame, inherits);
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
     apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);
