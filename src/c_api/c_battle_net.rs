@@ -34,7 +34,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod blocked;
 
 type BattleNetTable = GcRef<Table>;

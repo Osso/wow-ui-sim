@@ -33,8 +33,6 @@ Forever, Mists, Era and Anniversary declare the same function, and their `SET_FR
 
 ## Known gaps (current cycle)
 
-- [ ] `BNSetBlocked` and `BNIsBlocked` are missing on Mists, Era and Anniversary. `Classic/FriendsFrame.lua:1143,1166` calls the first one to unblock a Battle.net account. The ignore tab opens and lists the block rows, because `BNGetNumBlocked`, `BNGetBlockedInfo`, `BNGetSelectedBlock` and `BNSetSelectedBlock` exist there.
-
 - [x] Later default check and formatter each PASS once at `7d9d9f621`; [check packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/edit-mode-enter-2026-10-12/README.md). The `a883157c49` attempt remains NEVER INVOKED (capacity BLOCKED, zero credit); no retroactive credit.
 - [x] Real strict row60 BEFORE145/95OK/50gaps failed solely stale setter; exact one-ID reconciliation followed by distinct strict AFTER PASS with identical full records. Independent validator9/real validator/capture-preservation PASS at `cb77de086`; historical GUID145/94/51 unchanged.
 - [x] New retained validator-stream projection gate independently PASS through `b1c7c4348`; [gate](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/edit-mode-enter-2026-10-12/public-retention-gate.json). Native, broader current-suite and whole-handoff acceptance remain excluded.

@@ -65,6 +65,30 @@ fn classic_ignore_tab_selects_and_removes_an_ignored_name() {
 }
 
 #[test]
+fn classic_ignore_tab_unblocks_a_battle_net_account() {
+    assert_panel_flow(
+        r#"
+        local first = C_BattleNet.GetFriendAccountInfo(1)
+        local second = C_BattleNet.GetFriendAccountInfo(2)
+        ToggleFriendsFrame(1)
+        FriendsTabHeaderTab2:Click()
+        BNSetBlocked(first.bnetAccountID, true)
+        BNSetBlocked(second.bnetAccountID, true)
+        assert(BNGetNumBlocked() == 2 and BNIsBlocked(second.bnetAccountID), "both accounts are blocked")
+        assert(FriendsFrameIgnoreButton3.name:GetText() == second.accountName, "the list shows the second account")
+        FriendsFrameIgnoreButton3:Click()
+        assert(BNGetSelectedBlock() == 2, "a click selects the second account")
+        FriendsFrameUnsquelchButton:Click()
+        assert(not BNIsBlocked(second.bnetAccountID), "the button unblocks the selected account")
+        assert(BNIsBlocked(first.bnetAccountID) and BNGetNumBlocked() == 1, "the other account stays blocked")
+        assert(not FriendsFrameIgnoreButton3:IsShown(), "the unblocked row is gone")
+        FriendsFrame_UnBlock(nil, first.bnetAccountID)
+        assert(BNGetNumBlocked() == 0 and not FriendsFrameUnsquelchButton:IsEnabled(), "an empty list disables the button")
+        "#,
+    );
+}
+
+#[test]
 fn classic_friend_note_popup_shows_and_saves_the_note() {
     assert_panel_flow(
         r#"
