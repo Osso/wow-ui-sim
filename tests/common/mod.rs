@@ -344,15 +344,18 @@ fn exec_addon_lua_file(env: &WowLuaEnv, addon_name: &str, addon_table: rilua::Va
         .unwrap_or_else(|error| panic!("failed to load {}: {error}", path.display()));
 }
 
-/// Load only the current Click Binding public publisher, keeping its LoD frame unloaded.
-/// A client whose manifest does not list the addon has no publisher to load.
-pub fn load_click_binding_bootstrap(env: &WowLuaEnv, ui: &Path) {
-    if !wow_ui_sim::blizzard_ui_sync::manifest_entries()
-        .any(|entry| entry.starts_with("Blizzard_ClickBindingUI/"))
-    {
-        return;
+/// Load an addon's public publisher, keeping its LoD frame unloaded.
+/// A client whose manifest does not list the file has no publisher to load.
+pub fn load_listed_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon: &str, file: &str) {
+    let listed = format!("{addon}/{file}");
+    if wow_ui_sim::blizzard_ui_sync::manifest_entries().any(|entry| entry == listed) {
+        load_blizzard_addon_bootstrap(env, ui, addon, file);
     }
-    load_blizzard_addon_bootstrap(
+}
+
+/// Load only the current Click Binding public publisher.
+pub fn load_click_binding_bootstrap(env: &WowLuaEnv, ui: &Path) {
+    load_listed_addon_bootstrap(
         env,
         ui,
         "Blizzard_ClickBindingUI",
