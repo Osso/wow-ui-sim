@@ -4,10 +4,7 @@
 //! loaded Blizzard constants. Native value parity is INFERRED R88g9 unless a
 //! source comment states otherwise.
 
-use crate::client_profile::{
-    CLIENT_BUILD_DATE, CLIENT_DISPLAY_EXPANSION_LEVEL, CLIENT_INTERFACE, SIMULATOR_LOCALE,
-    client_identity,
-};
+use crate::client_profile::{CLIENT_DISPLAY_EXPANSION_LEVEL, SIMULATOR_LOCALE};
 use crate::lua_api::methods::{create_string, table_get};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -15,7 +12,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetBuildInfo", get_build_info)?;
     register_expansion_queries(lua)?;
     // Retail and Forever ExpansionDocumentation.lua:10.
     LuaApiMut::register_function(lua, "CanUpgradeToCurrentExpansion", can_upgrade_expansion)?;
@@ -76,24 +72,6 @@ fn get_expansion_for_level(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         Ok(0)
     }
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn get_build_info(state: &mut LuaState) -> LuaResult<u32> {
-    let (version, build) =
-        client_identity().map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let version = create_string(state, &version);
-    let build = create_string(state, &build);
-    let date = create_string(state, CLIENT_BUILD_DATE);
-    let locale = create_string(state, "");
-    let separator = create_string(state, " ");
-    state.push(version);
-    state.push(build);
-    state.push(date);
-    state.push(Val::Num(f64::from(CLIENT_INTERFACE)));
-    state.push(locale);
-    state.push(separator);
-    Ok(6)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

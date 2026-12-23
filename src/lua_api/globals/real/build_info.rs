@@ -1,0 +1,78 @@
+//! `GetBuildInfo` for every client profile, from `client_profile`.
+
+use crate::client_profile::{
+    ACTIVE, CLIENT_BUILD_DATE, CLIENT_INTERFACE, ClientProfile, client_identity,
+};
+use crate::lua_api::methods::create_string;
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult, Val};
+
+pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "GetBuildInfo", get_build_info)?;
+    Ok(())
+}
+
+/// Returns by client: Wrath 3.3.5a 4 (INFERRED from 3.x addon use), Classic 7
+/// and Retail family 6 (wowless `GetBuildInfo` outputs).
+fn get_build_info(state: &mut LuaState) -> LuaResult<u32> {
+    let (version, build) =
+        client_identity().map_err(|error| rilua::runtime_error(error.to_string()))?;
+    let version = create_string(state, &version);
+    let build = create_string(state, &build);
+    let date = create_string(state, CLIENT_BUILD_DATE);
+    state.push(version);
+    state.push(build);
+    state.push(date);
+    state.push(Val::Num(f64::from(CLIENT_INTERFACE)));
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(4);
+    }
+    Ok(4 + push_extra_returns(state))
+}
+
+/// Localized version and build type, then the interface again on Classic.
+fn push_extra_returns(state: &mut LuaState) -> u32 {
+    let locale = create_string(state, "");
+    let build_type = create_string(state, " ");
+    state.push(locale);
+    state.push(build_type);
+    if ACTIVE.shares_retail_12_api() {
+        return 2;
+    }
+    state.push(Val::Num(f64::from(CLIENT_INTERFACE)));
+    3
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    /// Exact returns of each client.
+    fn expected() -> &'static str {
+        match ACTIVE {
+            ClientProfile::Retail => "12.1.5|70783|Jun 17 2026|120105|| ",
+            ClientProfile::Ptr => "12.1.7|70493|Jun 17 2026|120107|| ",
+            ClientProfile::WowForever => "1.60.1|70707|Jun 17 2026|16001|| ",
+            ClientProfile::Wrath => "3.3.5|12340|Jun 24 2010|30300",
+            ClientProfile::Mists => "5.5.4|70268|Jun 17 2026|50504|| |50504",
+            ClientProfile::Era | ClientProfile::Anniversary => {
+                "1.15.9|70003|Jun 17 2026|11509|| |11509"
+            }
+        }
+    }
+
+    #[test]
+    fn get_build_info_returns_this_clients_identity() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        let returns: String = env
+            .eval(
+                r##"local out = {}
+                for index = 1, select("#", GetBuildInfo()) do
+                    out[index] = tostring((select(index, GetBuildInfo())))
+                end
+                return table.concat(out, "|")"##,
+            )
+            .unwrap();
+        assert_eq!(returns, expected());
+    }
+}

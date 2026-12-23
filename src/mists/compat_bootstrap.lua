@@ -28,9 +28,6 @@ if rawget(_G, "ClassicExpansionAtMost") == nil then
   end
 end
 
-function GetBuildInfo()
-  return "5.5.4", "68042", "Jun 2 2026", 50504, "", " "
-end
 
 if rawget(_G, "C_ArtifactUI") ~= nil then
   rawset(_G, "__wow_sim_mists_C_ArtifactUI", C_ArtifactUI)

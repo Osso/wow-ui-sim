@@ -1,4 +1,4 @@
-//! Bare simulator Wrath (interface 38001), not native Wrath Classic 3.4.2 (30402).
+//! Bare simulator Wrath (interface 30300), not native Wrath Classic 3.4.2 (30402).
 #![cfg(feature = "client-wrath")]
 #[path = "common/publication_sweep.rs"]
 mod publication_sweep;
@@ -37,7 +37,7 @@ fn bare_wrath_factories_probe_literal_widget_owners() {
 #[test]
 fn patch_3_4_2_exact_factory_publication_gaps() {
     let env = WowLuaEnv::new().expect("bare Wrath Lua environment");
-    assert_eq!(wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION, 38001);
+    assert_eq!(wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION, 30300);
     run_sweep(&env, &SPEC, BTreeMap::new);
 }
 

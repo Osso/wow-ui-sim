@@ -104,12 +104,6 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const CLIENT_IDENTITY_DEFAULTS_LUA: &str = r#"
-if GetBuildInfo == nil then
-  function GetBuildInfo()
-    return "__WOW_CLIENT_VERSION__", "__WOW_CLIENT_BUILD__", "__WOW_CLIENT_DATE__", __WOW_CLIENT_INTERFACE__, "", " "
-  end
-end
-
 if GetExpansionLevel == nil then
   function GetExpansionLevel()
     return __WOW_EXPANSION_LEVEL__
@@ -186,18 +180,7 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let (version, build) = crate::client_profile::client_identity()?;
     let code = CLIENT_IDENTITY_DEFAULTS_LUA
-        .replace("__WOW_CLIENT_VERSION__", &version)
-        .replace("__WOW_CLIENT_BUILD__", &build)
-        .replace(
-            "__WOW_CLIENT_DATE__",
-            crate::client_profile::CLIENT_BUILD_DATE,
-        )
-        .replace(
-            "__WOW_CLIENT_INTERFACE__",
-            &crate::client_profile::CLIENT_INTERFACE.to_string(),
-        )
         .replace(
             "__WOW_CLIENT_DISPLAY_EXPANSION_LEVEL__",
             &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string(),
@@ -233,7 +216,7 @@ mod tests {
     non_mists_client_identity_fixture! {
     const CLIENT_INFO_PROBE: &str = r#"
                 local version, build, date, interface = GetBuildInfo()
-                if version ~= "__VERSION__" or build ~= "__BUILD__" or date ~= "Jun 17 2026" or interface ~= __INTERFACE__ then
+                if version ~= "__VERSION__" or build ~= "__BUILD__" or date ~= "__DATE__" or interface ~= __INTERFACE__ then
                   return "build"
                 end
                 if GetRealmName() ~= "SimulatedRealm" or GetNormalizedRealmName() ~= "SimulatedRealm" then return "realm" end
@@ -310,6 +293,7 @@ mod tests {
         CLIENT_INFO_PROBE
             .replace("__VERSION__", &version)
             .replace("__BUILD__", &build)
+            .replace("__DATE__", crate::client_profile::CLIENT_BUILD_DATE)
             .replace(
                 "__INTERFACE__",
                 &crate::client_profile::CLIENT_INTERFACE.to_string(),
