@@ -9,7 +9,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         return register_forever(state);
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::registers_retail_12_1_models() {
         return Ok(());
     }
     #[cfg(feature = "retail-12-1-5")]

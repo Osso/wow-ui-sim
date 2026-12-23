@@ -15,7 +15,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_MountJournal")?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::registers_retail_12_1_models() {
         super::register_namespace_function_from_r88y(
             state,
             "C_MountJournal",

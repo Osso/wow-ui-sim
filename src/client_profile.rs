@@ -176,6 +176,11 @@ pub fn is_active_retail_12_1_5() -> bool {
     ACTIVE == ClientProfile::Retail && ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_1_5
 }
 
+/// Current Retail and PTR register the Retail 12.1 `C_*` models.
+pub fn registers_retail_12_1_models() -> bool {
+    is_active_retail_12_1_5() || ACTIVE == ClientProfile::Ptr
+}
+
 impl ClientProfile {
     /// These clients create a Slider's thumb only when XML or Lua supplies one.
     pub const fn creates_slider_thumb_lazily(self) -> bool {

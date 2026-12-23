@@ -48,11 +48,19 @@ pub(crate) fn prepare_verified_string_library_copy(state: &mut LuaState) -> LuaR
     Ok(())
 }
 
+// The R88y flags are Retail measurements. PTR publishes ordinary functions only.
+const PTR_FLAG: u8 = 1;
+
 pub(crate) fn register_global_function_from_r88y(
     lua: &mut rilua::Lua,
     name: &str,
     function: rilua::RustFn,
 ) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
+        return crate::lua_api::globals::security::register_native_function_with_flags(
+            lua, name, function, PTR_FLAG,
+        );
+    }
     if !crate::client_profile::is_active_retail_12_1_5() {
         return Err(runtime_error(
             "R88y publication is available only for Retail 12.1.5",
@@ -70,6 +78,11 @@ pub(crate) fn register_global_function_if_missing_from_r88y(
     name: &str,
     function: rilua::RustFn,
 ) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
+        return crate::lua_api::globals::security::register_native_function_if_missing_with_flags(
+            lua, name, function, PTR_FLAG,
+        );
+    }
     if !crate::client_profile::is_active_retail_12_1_5() {
         return Err(runtime_error(
             "R88y publication is available only for Retail 12.1.5",
@@ -88,6 +101,11 @@ pub(crate) fn register_namespace_function_from_r88y(
     member: &str,
     function: rilua::RustFn,
 ) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
+        return register_namespace_function_with_flags(
+            state, namespace, member, function, PTR_FLAG,
+        );
+    }
     if !crate::client_profile::is_active_retail_12_1_5() {
         return Err(runtime_error(
             "R88y publication is available only for Retail 12.1.5",
