@@ -468,15 +468,19 @@ fn x2_original_pvp_xml_continues_after_missing_template_include() {
         assert(PVPParentFrame, 'RED X2 include: original parent sibling must survive child I/O failure')
         assert(PVPParentFrame:GetWidth()==384 and PVPParentFrame:GetHeight()==512, 'RED X2 include: original sibling geometry')
     "#).unwrap();
-    let expected_error = format!(
-        "IO error loading {}: No such file or directory (os error 2)\nstack traceback:\n\t(string):1: in main chunk\n\t[C]: ?",
-        dir.path().join("PVPFrameTemplates.xml").display()
+    // Wrath keeps a missing file in the loader warnings, outside the Lua errors.
+    let expected_warning = format!(
+        "Couldn't open Interface\\AddOns\\{}\\PVPFrameTemplates.xml",
+        dir.path().file_name().unwrap().to_string_lossy()
     );
     assert_eq!(
-        env.state().borrow().lua_errors,
-        vec![expected_error],
-        "SETUP: exactly the controlled include diagnostic, no other script errors"
+        outcome
+            .expect("the addon loads without the include")
+            .warnings,
+        [expected_warning],
+        "SETUP: exactly the controlled include diagnostic"
     );
+    assert_no_script_errors(&env);
 }
 
 #[test]
