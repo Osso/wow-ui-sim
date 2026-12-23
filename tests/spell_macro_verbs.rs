@@ -248,7 +248,8 @@ fn edit_macro_by_name_updates_matching_slot() {
 #[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_run_macro_text_targets_for_secure_callers_only() {
-    let env = env();
+    // The original chat code runs the line, so the test needs FrameXML.
+    let env = crate::common::action_bar_fixture::wrath_env();
     env.exec(
         r#"
         local reports = {}

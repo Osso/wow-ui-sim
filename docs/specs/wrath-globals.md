@@ -8,7 +8,8 @@
 - [ ] `ShowingCloak()` and `ShowingHelm()` give 1 or nil. `ShowCloak(value)` and `ShowHelm(value)` accept "1" and "0"; "0" hides the item. VERIFIED consumer: `InterfaceOptionsPanels.xml:588-606`. INFERRED: "0" hides, because the option panel passes it for "off".
 - [ ] A change fires `PLAYER_FLAGS_CHANGED` with "player". INFERRED from the consumer at `InterfaceOptionsPanels.xml:601`.
 - [ ] `CheckButton:SetChecked` accepts the strings "1", "true", "0" and "false" on Wrath. VERIFIED consumers: `InterfaceOptionsPanels.xml:589,628`, `SpellBookFrame.lua:405-412`. Other clients keep their behavior.
-- [ ] `RunMacroText(text, button)` runs the macro lines through the model of `C_Macro.RunMacroText`. Limits: only `/target`, `/tar`, `/focus`, `/cast` and `/spell` do something. All other commands do nothing and give no error. Conditions in brackets are not parsed: the command gets them as text. VERIFIED consumer: `SecureTemplates.lua:378`. INFERRED: it is protected like `RunMacro`, so a tainted caller is refused and reported.
+- [ ] `RunMacroText(text, button)` sends each line to the original chat code: see [macro lines](macro-line-callback.md). VERIFIED consumer: `SecureTemplates.lua:378`. A tainted caller is refused: see [protected calls](protected-globals.md).
+- [ ] `UseItemByName(item)` and `EquipItemByName(item, slot)` are the functions of `C_Item`. `PetAttack`, `PetFollow` and `PetWait` change the shared pet order. VERIFIED consumers: `ChatFrame.lua:1009,1089,1099,1343-1355`. Known gaps: `UseInventoryItem` does nothing. `PetPassiveMode`, `PetDefensiveMode`, `PetAggressiveMode`, `CancelUnitBuff`, `CancelDuel` and the three spell autocast functions do not exist, so their slash commands give a Lua error.
 - [ ] `UnitDefense(unit)` gives the skill and a modifier of 0; the model has no defense rating. `GetCombatRating` follows the [rating indices](combat-rating-indices.md). `GetMaxCombatRatingBonus` gives 33 (INFERRED resilience cap).
 - [ ] `GetTitleName(index)` gives only the name, and `IsTitleKnown(index)` gives 1 or 0. VERIFIED consumers: `PaperDollFrame.lua:2605-2608`. A second return went to `strtrim` as the letters to remove ("he Patien").
 - [ ] The game scenario supplies skills, reputation, currency and companions for the character pane (`state/shipped_scenario/wrath.rs`). Professions are not in the skill list.
@@ -48,5 +49,6 @@
 - `tests/wrath_option_toggles.rs`
 - `tests/wrath_character_pane.rs`
 - `tests/wrath_macro_panel.rs`
+- `tests/wrath_macro_commands.rs`
 - `tests/wrath_key_bindings.rs`
 - `tests/wrath_achievement_catalog.rs`

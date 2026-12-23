@@ -24,9 +24,9 @@ use crate::lua_api::globals::real::macro_mutations::{
     create_macro, delete_macro, edit_macro, get_macro_index_by_name, resolve_macro_slot,
 };
 use crate::lua_api::globals::real::protected_globals::protected_call_refused;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
-};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::call_function_state;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -224,6 +224,19 @@ pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<
     Ok(())
 }
 
+/// Wrath `FrameXML/ChatFrame.lua:2467-2480` gives each line of this event to its command
+/// parser. INFERRED: the native handler of 3.3.5a was not read. The skipped lines are those
+/// of Retail (W24); the original parser would send them to the chat.
+#[cfg(feature = "client-wrath")]
+fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
+    if line.is_empty() || line.starts_with(['#', '-']) {
+        return Ok(());
+    }
+    let line = create_string(state, line);
+    super::state_backed_queries::dispatch_event_now(state, "EXECUTE_CHAT_LINE", &[line])
+}
+
+#[cfg(not(feature = "client-wrath"))]
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if crate::c_api::c_macro::line_callback::dispatch_if_installed(state, line)? {
@@ -232,6 +245,7 @@ fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
     run_macro_text_line_native(state, line)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn run_macro_text_line_native(state: &mut LuaState, line: &str) -> LuaResult<()> {
     let trimmed = line.trim();
     if trimmed.is_empty() || !trimmed.starts_with('/') {
@@ -298,6 +312,7 @@ fn run_target_marker_command(state: &mut LuaState, argument: &str) -> LuaResult<
     Ok(())
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn split_macro_command(line: &str) -> Option<(String, &str)> {
     let mut parts = line.splitn(2, char::is_whitespace);
     let command = parts.next()?.to_ascii_lowercase();
@@ -309,6 +324,7 @@ fn split_macro_command(line: &str) -> Option<(String, &str)> {
     Some((command, argument))
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn call_named_global(state: &mut LuaState, name: &str, argument: &str) -> LuaResult<()> {
     let function = LuaApiMut::get_global_val(state, name);
     if !matches!(function, Val::Function(_)) {
