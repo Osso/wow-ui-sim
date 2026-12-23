@@ -52,11 +52,6 @@ fn register_consumer_queries(
     table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
-    #[cfg(any(
-        all(feature = "profile-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
-    table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
     register_social_dialog_actions(state, namespace)
 }
 
