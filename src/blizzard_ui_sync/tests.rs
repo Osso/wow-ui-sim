@@ -5,19 +5,37 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[cfg(feature = "casc")]
+struct CdnFixtureServer {
+    client_done: std::sync::mpsc::Sender<()>,
+    thread: std::thread::JoinHandle<usize>,
+}
+
+#[cfg(feature = "casc")]
+impl CdnFixtureServer {
+    /// Call after the client returned. Gives the number of requests it made.
+    fn join(self) -> std::thread::Result<usize> {
+        drop(self.client_done);
+        self.thread.join()
+    }
+}
+
+#[cfg(feature = "casc")]
 fn serve_cdn_responses(
     responses: Vec<Option<(&'static str, &'static [u8])>>,
-) -> (String, std::thread::JoinHandle<usize>) {
+) -> (String, CdnFixtureServer) {
     use std::io::{Read, Write};
-    use std::time::{Duration, Instant};
+    use std::sync::mpsc::TryRecvError;
+    use std::time::Duration;
 
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/source", listener.local_addr().unwrap());
-    let server = std::thread::spawn(move || {
+    let (client_done, done) = std::sync::mpsc::channel::<()>();
+    let thread = std::thread::spawn(move || {
         listener.set_nonblocking(true).unwrap();
         let mut requests = 0;
-        let mut last_request = Instant::now();
-        while last_request.elapsed() < Duration::from_secs(1) {
+        loop {
+            // Read before `accept`: a connection made before the client returned is still counted.
+            let client_finished = done.try_recv() == Err(TryRecvError::Disconnected);
             match listener.accept() {
                 Ok((mut socket, _)) => {
                     socket
@@ -32,7 +50,6 @@ fn serve_cdn_responses(
                     assert!(request.starts_with(b"GET /source HTTP/1.1\r\n"));
                     let response = responses.get(requests).expect("unexpected retry");
                     requests += 1;
-                    last_request = Instant::now();
                     if let Some((status, body)) = response {
                         write!(
                             socket,
@@ -44,6 +61,9 @@ fn serve_cdn_responses(
                     }
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    if client_finished {
+                        break;
+                    }
                     std::thread::sleep(Duration::from_millis(10));
                 }
                 Err(error) => panic!("accept source request: {error}"),
@@ -51,7 +71,13 @@ fn serve_cdn_responses(
         }
         requests
     });
-    (url, server)
+    (
+        url,
+        CdnFixtureServer {
+            client_done,
+            thread,
+        },
+    )
 }
 
 #[cfg(feature = "casc")]
