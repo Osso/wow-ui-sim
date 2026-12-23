@@ -14,17 +14,15 @@ struct Display {
     sounds: [u32; 10],
 }
 
+#[cfg(not(feature = "client-ptr"))]
+const DISPLAYS_JSON: &str =
+    include_str!("../../data/db2/retail-12.1.5.70783/covenant-display.json");
+#[cfg(feature = "client-ptr")]
+const DISPLAYS_JSON: &str = r#"[]"#;
+
 static DISPLAYS: LazyLock<Vec<Display>> = LazyLock::new(|| {
-    serde_json::from_str(
-        ({
-            #[cfg(not(feature = "client-ptr"))]
-            let data = include_str!("../../data/db2/retail-12.1.5.70783/covenant-display.json");
-            #[cfg(feature = "client-ptr")]
-            let data = r#"[]"#;
-            data
-        }),
-    )
-    .expect("pinned Retail covenant display records must be valid")
+    serde_json::from_str(DISPLAYS_JSON)
+        .expect("pinned Retail covenant display records must be valid")
 });
 
 const SOUND_FIELDS: [&str; 10] = [

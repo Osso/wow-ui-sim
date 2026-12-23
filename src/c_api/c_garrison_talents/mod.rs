@@ -81,17 +81,16 @@ fn supply_current_tree(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
+const TALENT_JSON: &str =
+    include_str!("../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json");
+#[cfg(all(feature = "retail-12-1-5", feature = "client-ptr"))]
+const TALENT_JSON: &str = r#"{"trees":{},"talents":{}}"#;
+
 #[cfg(feature = "retail-12-1-5")]
 fn catalog(_: &SimState) -> &model::Catalog {
     static CATALOG: std::sync::LazyLock<model::Catalog> = std::sync::LazyLock::new(|| {
-        let json = ({
-            #[cfg(not(feature = "client-ptr"))]
-            let data =
-                include_str!("../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json");
-            #[cfg(feature = "client-ptr")]
-            let data = r#"{"trees":{},"talents":{}}"#;
-            data
-        });
+        let json = TALENT_JSON;
         serde_json::from_str::<model::Catalog>(json)
             .expect("invalid pinned garrison talent catalog")
             .index_members()

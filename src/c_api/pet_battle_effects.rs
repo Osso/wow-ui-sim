@@ -19,17 +19,14 @@ struct Catalog {
     state_modifications: HashMap<u32, HashMap<u32, i32>>,
 }
 
-static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(({
 #[cfg(not(feature = "client-ptr"))]
-let data = include_str!(
-        "../../data/db2/retail-12.1.5.70783/pet-ability-effects.json"
-    );
+const EFFECTS_JSON: &str =
+    include_str!("../../data/db2/retail-12.1.5.70783/pet-ability-effects.json");
 #[cfg(feature = "client-ptr")]
-let data = r#"{"effect_names":[],"effects":{},"turn_counts":{},"proc_indices":{},"state_ids":{},"state_modifications":{}}"#;
-data
-}))
-    .expect("pinned Retail pet battle effects must be valid")
+const EFFECTS_JSON: &str = r#"{"effect_names":[],"effects":{},"turn_counts":{},"proc_indices":{},"state_ids":{},"state_modifications":{}}"#;
+
+static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
+    serde_json::from_str(EFFECTS_JSON).expect("pinned Retail pet battle effects must be valid")
 });
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
