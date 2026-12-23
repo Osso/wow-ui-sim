@@ -407,9 +407,9 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
 }
 
 /// INFERRED: the client sends the form list before the Edit Mode layouts. The vendor
-/// `StanceBar` needs `numForms` at that event, else `StanceBarOverrides.lua:14` compares
-/// nil and the bar keeps its first padding. Only the Mists, Era and Anniversary files
-/// read it there.
+/// `StanceBar` reads `numForms` at that event (`StanceBarOverrides.lua:14`, Mists, Era
+/// and Anniversary only). Without it Mists stops there on a nil compare and keeps the
+/// first padding; all three leave the flyout direction at `DOWN`.
 fn send_shapeshift_forms(env: &WowLuaEnv) {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
