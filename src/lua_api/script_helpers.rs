@@ -157,8 +157,8 @@ impl ScriptDispatchHandler {
 /// Run a script entry under its stored source instead of the caller's, then
 /// restore the caller. VERIFIED (requests 78 and 80): the dispatcher installs
 /// the stored source, NULL included, for every frame and script it serves.
-/// The restore after a handler with closure taint is a simulator choice: the
-/// native result is UNKNOWN (request 81).
+/// Closure taint of the handler does not outlive it: INFERRED on Retail and
+/// Mists, UNKNOWN on PTR and Forever (request 81).
 pub(crate) fn run_script_entry<R>(
     state: &mut LuaState,
     entry: &ScriptDispatchHandler,
@@ -986,7 +986,8 @@ fn recover_call_state(
 
 /// VERIFIED (F5; request 80, Q2): call a hook protected under its own Lua
 /// closure tag, else the source of its hooker, else the source left by the
-/// original script. Then restore the callers.
+/// original script. Then restore the callers. Known gap: taint on the call
+/// frame of the original is gone here (docs/specs/hook-taint.md).
 pub(crate) fn call_script_hook_protected(
     state: &mut LuaState,
     hook: Val,

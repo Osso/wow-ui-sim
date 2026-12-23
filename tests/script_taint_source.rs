@@ -241,6 +241,7 @@ fn secure_click_runs_an_addon_script_under_that_addon_and_a_tag_wins_over_the_ca
     .unwrap();
     assert_eq!(seen(&env, "installed"), "InstallingAddon");
     assert_eq!(seen(&env, "tagged"), "HandlerAddon");
+    assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
 }
 
 #[test]

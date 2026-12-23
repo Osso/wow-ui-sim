@@ -5,9 +5,9 @@ Retail 12.1.5 clean-room findings F1-F5 (2026-12-16) define how HookScript, hook
 ## What it must do
 
 - [x] HookScript chains per level: call the previous handler unprotected so its error propagates and stops everything, then call the new hook protected so its error goes to the normal error handler and outer levels continue.
-- [ ] The entry keeps the [stored source](script-taint-source.md) of the original script. A tagged addon Lua hook runs under its own tag. Any other hook, also a C function, runs under the source that called `HookScript`, or under the source left by the original if that was secure. Restore after each hook; after a hook with closure taint the native result is UNKNOWN (request 81), and the restore is a simulator choice. VERIFIED instructions on Retail, PTR, Mists and Forever; INFERRED on the other clients.
+- [ ] The entry keeps the [stored source](script-taint-source.md) of the original script. A tagged addon Lua hook runs under its own tag. Any other hook, also a C function, runs under the source that called `HookScript`, or under the source left by the original if that was secure. Restore after each hook; for a hook with closure taint this is INFERRED on Retail and Mists and UNKNOWN on PTR and Forever (request 81, follow-up). VERIFIED instructions on Retail, PTR, Mists and Forever; INFERRED on the other clients.
 - [ ] `HookScript` without an existing script stores the hook as `SetScript` does: `GetScript` returns the hook itself. The return value stays `true`.
-- [x] `hooksecurefunc` has no taint barrier and never reads the original's tag: its hook runs under caller taint, or its own tag for a tagged addon closure, and the simulator restores caller taint after the call. The native result after a hook with closure taint is UNKNOWN.
+- [x] `hooksecurefunc` has no taint barrier and never reads the original's tag: its hook runs under caller taint, or its own tag for a tagged addon closure, and the simulator restores caller taint after the call. For a hook with closure taint this is INFERRED on Retail (request 81, follow-up).
 - [x] XML `inherit="prepend"` runs the inherited handler first; `inherit="append"` runs the new handler first. Both build one chained function that dispatch runs under the [stored source](script-taint-source.md) of its entry, through a single outer protected call so the first error skips the rest. `GetScript` returns that chained function.
 - [x] `GetScript` after `HookScript` on an existing script returns the composite; calling it runs the original first and then the hooks in installation order.
 - [x] The simulator per-addon taint notes describe closure stamping, VM frame installation, and declaration-scoped template scripts, not per-dispatch `setobjecttaint` calls.
@@ -44,6 +44,7 @@ Retail 12.1.5 clean-room findings F1-F5 (2026-12-16) define how HookScript, hook
 
 ## Known gaps (current cycle)
 
+- [ ] The source left by the original does not reach a hook that secure code installed. INFERRED on Retail (request 81, follow-up): the closure taint of the original stays the current source in the composite until the whole script ends; taint that the original acquired stays too (request 80). The simulator keeps both on the call frame of the original and drops them when it returns, so the hook runs under the source of the entry. Visible effect: Blizzard code installs a function that an addon created, or an original that reads an addon value, and Blizzard code hooks the script. `issecure()` is then true in the hook, and what the hook writes is not tainted; the client gives the addon as source. A hook that an addon installed is not affected.
 - [ ] The taint of a C hook has no dedicated test; it shares the untagged branch of `tagged_lua_closure_taint` with untagged Lua hooks.
 
 ## Out of scope
