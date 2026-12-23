@@ -763,8 +763,9 @@ fn layout_events_during(env: &WowLuaEnv, code: &str) -> String {
         .expect("read layout events")
 }
 
-/// Publish the event of the first load, then open the gate.
+/// Publish the event of the first load where world entry has one, then open the gate.
 fn enter_world(env: &WowLuaEnv) {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     env.fire_edit_mode_layouts_updated()
         .expect("publish the loaded layouts");
     env.state().borrow_mut().in_world = true;
@@ -888,6 +889,34 @@ fn world_entry_log(env: &WowLuaEnv) -> String {
     wow_ui_sim::startup::fire_startup_events_headless(env);
     env.eval("return table.concat(EntryLog, ', ')")
         .expect("read world entry")
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn edit_mode_selection_inside_the_world_entry_event_publishes_again() {
+    // INFERRED from the open world gate (items 56a, 62b).
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    save_one_layout(&env);
+    record_world_entry(&env);
+    env.exec(
+        r#"
+        local selected = false
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('EDIT_MODE_LAYOUTS_UPDATED')
+        listener:SetScript('OnEvent', function()
+            if not selected then
+                selected = true
+                C_EditMode.SetActiveLayout(2)
+            end
+        end)
+        "#,
+    )
+    .expect("select a layout inside the event");
+    assert_eq!(
+        world_entry_log(&env),
+        "EDIT_MODE_LAYOUTS_UPDATED 1:1 true, EDIT_MODE_LAYOUTS_UPDATED 2:1 false, \
+         PLAYER_LOGIN nil nil, PLAYER_ENTERING_WORLD true false"
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

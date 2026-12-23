@@ -463,7 +463,11 @@ fn reconcile_flag_lasts_until_the_next_event() {
     for profile in PROFILES {
         let mut cache = EditModeCacheState::new(profile);
         load(&mut cache, "2 0 1 A 0", "0 0 0 0 0");
-        assert!(cache.take_reconcile(), "{profile:?} first load");
+        let first_load = matches!(
+            profile,
+            EditModeProfile::Retail | EditModeProfile::WowForever
+        );
+        assert_eq!(cache.take_reconcile(), first_load, "{profile:?} first load");
         assert!(!cache.take_reconcile(), "{profile:?} later event");
         cache.request_reconcile();
         cache.set_active_layout(1.0, context(1));

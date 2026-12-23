@@ -38,7 +38,8 @@ pub struct EditModeCacheState {
     forever_preferred_layout: u8,
     /// VERIFIED (item 62a): set at the start and by an imported layout; the next
     /// published event reports it as reconcileLayouts and clears it. A UI reload
-    /// keeps it.
+    /// keeps it. Only Retail and Forever start with it: the start value of the
+    /// other profiles is UNKNOWN and no world-entry event would clear it.
     reconcile_pending: bool,
 }
 
@@ -84,7 +85,10 @@ impl EditModeCacheState {
             gamepad_slots: [UNSET_SLOT; 5],
             preset_count: 0.0,
             forever_preferred_layout: 0,
-            reconcile_pending: true,
+            reconcile_pending: matches!(
+                profile,
+                EditModeProfile::Retail | EditModeProfile::WowForever
+            ),
         }
     }
 

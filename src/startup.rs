@@ -364,15 +364,17 @@ fn time_startup_step(env: &WowLuaEnv, label: &str, step: impl FnOnce()) {
 /// The caches are loaded before this point. VERIFIED (items 55a, 62): native world
 /// entry then publishes the layouts before PLAYER_ENTERING_WORLD, and a UI reload
 /// publishes them before PLAYER_LOGIN. INFERRED: the first load also publishes
-/// before PLAYER_LOGIN; Retail uses the same code path for both. The other
-/// profiles are UNKNOWN.
-fn publish_loaded_edit_mode_layouts(env: &WowLuaEnv) {
+/// before PLAYER_LOGIN; Retail uses the same code path for both. INFERRED: the
+/// player counts as in the world from here, because this event needs the open
+/// world gate (item 56a). The other profiles are UNKNOWN.
+fn enter_world_with_edit_mode_layouts(env: &WowLuaEnv) {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         log_with_timestamp(env, "[Startup] Skipping EDIT_MODE_LAYOUTS_UPDATED");
         return;
     }
+    env.state().borrow_mut().in_world = true;
     log_with_timestamp(env, "[Startup] Firing EDIT_MODE_LAYOUTS_UPDATED");
     if let Err(e) = env.fire_edit_mode_layouts_updated() {
         log_with_timestamp(env, &format!("Error firing EDIT_MODE_LAYOUTS_UPDATED: {e}"));
@@ -393,7 +395,7 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     // this is the second, after variables load and the UI scale applies.
     fire("DISPLAY_SIZE_CHANGED");
     fire("UI_SCALE_CHANGED");
-    publish_loaded_edit_mode_layouts(env);
+    enter_world_with_edit_mode_layouts(env);
 
     // In WoW, IsLoggedIn() returns true once the player is logged in.
     // AceAddon-3.0 checks IsLoggedIn() before enabling addons from its queue.
@@ -573,11 +575,6 @@ fn fire_world_enter_sequence(env: &WowLuaEnv) {
     } else {
         vec![Val::Bool(!reloaded), Val::Bool(reloaded)]
     };
-    // INFERRED: original load-on-demand consumers distinguish preload from world entry.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        env.state().borrow_mut().in_world = true;
-    }
     if let Err(e) = env.fire_event_with_args("PLAYER_ENTERING_WORLD", &payload) {
         log_with_timestamp(env, &format!("Error firing PLAYER_ENTERING_WORLD: {e}"));
     }
