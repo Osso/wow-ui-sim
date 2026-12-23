@@ -92,7 +92,15 @@ fn close_trainer_frame_fires_trainer_closed() {
 #[test]
 fn close_socket_info_fires_socket_info_close() {
     let env = env();
-    if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
+    if cfg!(feature = "client-wrath") {
+        // `wrath_item_socketing` replaces the verb: it closes the open panel.
+        env.exec("local r = debug.getregistry(); r.__wow_C_ItemSocketInfo_state = r.__wow_C_ItemSocketInfo_state or {}; r.__wow_C_ItemSocketInfo_state.isOpen = true").unwrap();
+        assert_eq!(
+            sent_by_call(&env, "CloseSocketInfo()"),
+            ["SOCKET_INFO_CLOSE"]
+        );
+        assert!(sent_by_next_pass(&env, "CloseSocketInfo()").is_empty());
+    } else if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
         env.state().borrow_mut().socket_frame_open = true;
         assert_eq!(
             sent_by_next_pass(&env, "CloseSocketInfo()"),

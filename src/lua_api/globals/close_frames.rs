@@ -20,8 +20,10 @@
 //! event is sent at the call and only when the window was open. A close handler
 //! that calls the verb again therefore sends nothing.
 //!
-//! INFERRED: nothing in the model opens the bank, trainer, socket, registrar or
-//! pet stable windows, so each of those calls queues one event.
+//! INFERRED: nothing in the model sets the trainer, socket, registrar or pet
+//! stable flags, or the bank flag on the modern clients, so each of those calls
+//! queues one event. The classic bank is modelled (`real::classic_bank`), and on
+//! Wrath `real::wrath_item_socketing` replaces `CloseSocketInfo`.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
