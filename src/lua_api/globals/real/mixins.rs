@@ -1,9 +1,7 @@
 //! Retail native mixin globals.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::security::{
-    named_view_target, register_native_function_with_flags,
-};
+use crate::lua_api::globals::security::{named_view_target, register_native_function_with_flags};
 use crate::lua_api::methods::create_table;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
