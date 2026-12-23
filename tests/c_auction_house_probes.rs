@@ -13,6 +13,12 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// Mists, Era and Anniversary have their own rows; `classic_item_catalog` tests them.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn get_auction_item_sub_classes_returns_standard_ranges() {
     let env = env();
@@ -32,6 +38,11 @@ fn get_auction_item_sub_classes_returns_standard_ranges() {
     assert_eq!(unknown_count, 0, "unknown class ids yield empty arrays");
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn get_auction_item_sub_classes_returns_zero_based_ids() {
     let env = env();
@@ -179,10 +190,13 @@ fn browse_results_reflect_sim_state_mutation() {
 #[test]
 fn replicate_items_reflect_sim_state_mutation() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearAuctionReplicateItems()
         A_Admin.AddAuctionReplicateItem('Custom Stone', 999, 3, 4, false, 50, 'Item Level')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     let (name, texture, quality, usable): (String, i32, i32, bool) = env
         .eval(
             r#"
@@ -432,7 +446,8 @@ fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
 #[test]
 fn get_available_post_count_reads_carried_stack_not_listings() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearBags()
         A_Admin.ClearOwnedAuctions()
         A_Admin.AddBagItem(0, 2, 2840, 3)
@@ -454,7 +469,9 @@ fn get_available_post_count_reads_carried_stack_not_listings() {
             assert(C_AuctionHouse.GetAvailablePostCount(location) == 0)
             assert(C_AuctionHouse.GetOwnedAuctionInfo(before + 1).quantity == sample[2])
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

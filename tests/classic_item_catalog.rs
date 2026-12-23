@@ -38,6 +38,13 @@ fn auction_subclasses_skip_hidden_rows_and_follow_auction_order() {
         end
         assert(names(11) == QUIVERS, names(11))
         assert(names(6) == PROJECTILES, names(6))
+        for class = 0, 17 do
+            local listed = C_AuctionHouse.GetAuctionItemSubClasses(class)
+            assert(table.concat(listed, ",") == table.concat({ GetAuctionItemSubClasses(class) }, ","), class)
+            for _, id in ipairs(listed) do
+                assert(C_Item.GetItemSubClassInfo(class, id), class .. "/" .. id)
+            end
+        end
         assert(GetItemClassInfo(7) == "Trade Goods")
         assert(C_Item.GetItemSubClassInfo(2, 7) == "One-Handed Swords")
         assert(C_Item.GetItemSubClassInfo(99, 0) == nil)
