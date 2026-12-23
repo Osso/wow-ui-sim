@@ -54,7 +54,7 @@ pub(crate) fn register_c_friend_list(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Retail FriendListDocumentation.lua:320–330, 400–408;
@@ -89,9 +89,9 @@ fn c_send_who(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn friend_list_available(state: &LuaState) -> LuaResult<bool> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return Ok(crate::lua_api::methods::borrow_state(state)?.friend_list_manager_available);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = state;
         Ok(true)
@@ -99,7 +99,7 @@ fn friend_list_available(state: &LuaState) -> LuaResult<bool> {
 }
 
 fn notify_who_update(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         // INFERRED local response on next timer boundary; not native timing evidence (R88h160).
         crate::lua_api::timer_layout::defer_rust_event(
             state,
@@ -124,7 +124,7 @@ fn dispatch_who_update(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED: Retail's explicit Social origin targets the results panel;
 /// Chat targets chat. Values from SocialConstantsDocumentation.lua:13–16.
 fn retail_origin_destination(state: &LuaState) -> Option<bool> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
     }
     match stack_val(state, 2) {
@@ -217,7 +217,7 @@ fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
         || !matches!(&routing.sort, Some(sort) if sort.key == key && sort.ascending),
     );
     routing.sort = Some(WhoSort { key, ascending });
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         drop(sim);
         notify_who_update(state)?;
     } else {
