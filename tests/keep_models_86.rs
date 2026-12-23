@@ -34,7 +34,7 @@ fn env() -> WowLuaEnv {
 
 /// Distinct fields round-trip in documented order; the producer is Rust
 /// (embedded Lua reports source `=(string)`), not a Lua fallback.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 #[test]
 fn reincarnation_round_trips_distinct_character_fields() {
     let env = env();
@@ -60,7 +60,7 @@ fn reincarnation_round_trips_distinct_character_fields() {
 /// and IsReincarnating gates on game rule 10 (VERIFIED, answer:4-5). Rule 10 id comes
 /// from Enum.GameRule.HardcoreRuleset; the admin ID writer stores the
 /// Id-keyed row that `key_from_id` resolves on Retail.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn reincarnation_round_trips_distinct_character_fields() {
     let env = env();
