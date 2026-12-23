@@ -102,34 +102,6 @@ fn log_step(env: &WowLuaEnv, label: &str, apply_step: impl FnOnce()) {
     );
 }
 
-/// Patch EditModeManagerFrame after addon loading.
-///
-/// Before EDIT_MODE_LAYOUTS_UPDATED fires, layoutInfo is nil. Guard
-/// GetActiveLayoutInfo with a fallback. Replace InitSystemAnchors with a
-/// custom implementation that reads the active preset layout, applies
-/// anchorInfo to all 43 registered system frames, then calls UpdateSystems
-/// to apply settings (orientation, num rows, etc.) through the normal
-/// Blizzard code path. Per-frame errors are caught by secureexecuterange.
-///
-/// Also wraps EnterEditMode/ExitEditMode with pcall protection so edit
-/// mode can activate even when subsystems crash.
-pub fn patch_edit_mode_manager(env: &WowLuaEnv) {
-    patch_enter_exit_edit_mode(env);
-}
-
 #[cfg(test)]
 #[path = "workarounds_editmode_tests.rs"]
 mod tests;
-
-const PATCH_ENTER_EXIT_EDIT_MODE_LUA: &str =
-    include_str!("workarounds/editmode/patch_enter_exit_edit_mode.lua");
-
-/// Wrap EnterEditMode/ExitEditMode with pcall protection.
-///
-/// EnterEditMode calls crash-prone functions: ShowSystemSelections
-/// iterates 43 frames, AccountSettings does 30+ Setup/Refresh calls.
-/// Wrapping each step with pcall lets edit mode activate even when
-/// individual subsystems fail.
-fn patch_enter_exit_edit_mode(env: &WowLuaEnv) {
-    let _ = env.exec(PATCH_ENTER_EXIT_EDIT_MODE_LUA);
-}

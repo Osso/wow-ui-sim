@@ -58,10 +58,6 @@ struct WorkaroundStep {
 
 const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
     WorkaroundStep {
-        label: "patch_edit_mode_manager",
-        apply: patch_edit_mode_manager,
-    },
-    WorkaroundStep {
         label: "init_edit_mode_layout",
         apply: init_edit_mode_layout,
     },
@@ -663,10 +659,6 @@ pub(crate) fn patch_runtime_surface_for_addon_load(
             r#"if type({patch_function}) == "function" then {patch_function}() end"#
         ));
     }
-}
-
-fn patch_edit_mode_manager(env: &crate::lua_api::WowLuaEnv) {
-    crate::lua_api::workarounds_editmode::patch_edit_mode_manager(env);
 }
 
 fn init_edit_mode_layout(env: &crate::lua_api::WowLuaEnv) {
