@@ -26,6 +26,7 @@ from pathlib import Path
 
 PROFILES = {
     "retail": ("12.1.5.70688", "data/db2/retail-12.1.5.70688"),
+    "ptr": ("12.1.7.70493", "data/db2/ptr-12.1.7.70493"),
     "wowforever": ("1.60.1.70707", "data/db2/wowforever-1.60.1.70707"),
 }
 TABLES = ("ChrRaces", "FactionGroup", "FactionTemplate")

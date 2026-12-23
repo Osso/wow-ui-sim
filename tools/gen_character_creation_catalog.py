@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-BUILDS = {"retail": "12.1.5.70688", "wowforever": "1.60.1.70707"}
+BUILDS = {"retail": "12.1.5.70688", "ptr": "12.1.7.70493", "wowforever": "1.60.1.70707"}
 
 
 def read_rows(directory, table, build):
@@ -80,9 +80,11 @@ def main():
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("part", choices=("races", "classes"))
+    parser.add_argument("--profile", choices=tuple(BUILDS), action="append")
     args = parser.parse_args()
     args.output.mkdir(exist_ok=True, parents=True)
-    for profile, build in BUILDS.items():
+    for profile in args.profile or BUILDS:
+        build = BUILDS[profile]
         output = args.output / f"{profile}-{build}-{args.part}.json"
         model = project(args.input, build, args.part)
         output.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
