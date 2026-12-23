@@ -151,55 +151,12 @@ fn log_step(env: &WowLuaEnv, label: &str, apply_step: impl FnOnce()) {
 /// Also wraps EnterEditMode/ExitEditMode with pcall protection so edit
 /// mode can activate even when subsystems crash.
 pub fn patch_edit_mode_manager(env: &WowLuaEnv) {
-    patch_apply_system_anchor_nil_guard(env);
-    fix_set_point_override_3arg(env);
     patch_enter_exit_edit_mode(env);
 }
 
 #[cfg(test)]
 #[path = "workarounds_editmode_tests.rs"]
 mod tests;
-
-/// Guard ApplySystemAnchor against nil systemInfo.
-///
-/// `EditModePlayerFrameSystemMixin:ApplySystemAnchor` calls
-/// `PlayerCastingBarFrame:ApplySystemAnchor()` as a side effect, but
-/// PlayerCastingBarFrame (and 13 other frames) have nil systemInfo because
-/// the preset layout doesn't include entries for all system types.
-/// The original Blizzard code at EditModeSystemTemplates.lua:375 accesses
-/// `self.systemInfo.anchorInfo` without a nil check.
-fn patch_apply_system_anchor_nil_guard(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if not EditModeSystemMixin then return end
-        local orig = EditModeSystemMixin.ApplySystemAnchor
-        function EditModeSystemMixin:ApplySystemAnchor()
-            if not self.systemInfo then return end
-            return orig(self)
-        end
-    "#,
-    );
-}
-
-const SYNC_EDIT_MODE_SET_POINT_OVERRIDES_LUA: &str =
-    include_str!("workarounds/editmode/sync_set_point_overrides.lua");
-
-/// Fix SetPointOverride to handle the 3-arg SetPoint form and keep Rust layout in sync.
-///
-/// Blizzard's `SetPointOverride(point, relativeTo, relativePoint, offsetX, offsetY)`
-/// always forwards all 5 args to `SetPointBase`. But `VerticalLayoutMixin` and other
-/// code calls the 3-arg form: `SetPoint("TOPRIGHT", x, y)`, where x,y are offsets
-/// relative to the parent. In that case `relativeTo` receives a number (the x offset)
-/// and `relativePoint` receives a number (the y offset), which is wrong.
-///
-/// OnSystemLoad already ran during addon loading, copying the original
-/// SetPointOverride into each frame's fields table. That Lua override updates
-/// EditMode's anchor bookkeeping, but it can bypass the simulator's Rust
-/// anchor state that drives rendering. We replace it on each registered frame
-/// and mirror the final Lua point through the real Rust SetPoint method.
-fn fix_set_point_override_3arg(env: &WowLuaEnv) {
-    let _ = env.exec(SYNC_EDIT_MODE_SET_POINT_OVERRIDES_LUA);
-}
 
 const PATCH_ENTER_EXIT_EDIT_MODE_LUA: &str =
     include_str!("workarounds/editmode/patch_enter_exit_edit_mode.lua");

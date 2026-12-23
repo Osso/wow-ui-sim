@@ -223,6 +223,24 @@ fn right_action_bars_use_the_vendor_limits() {
     }
 }
 
+/// EditModeSystemMixin:SetPointOverride moves the frame and keeps one anchor.
+#[test]
+fn a_system_frame_moves_through_its_vendor_set_point() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.exec(r#"
+            assert(PlayerFrame.SetPoint == PlayerFrame.SetPointOverride, "the vendor function is replaced")
+            for side, edge in pairs({ LEFT = "GetLeft", RIGHT = "GetRight" }) do
+                PlayerFrame:ClearAllPoints()
+                PlayerFrame:SetPoint(side, UIParent, side, 0, 0)
+                assert(PlayerFrame:GetNumPoints() == 1, "one anchor")
+                assert(math.abs(PlayerFrame[edge](PlayerFrame) - UIParent[edge](UIParent)) < 0.01, side)
+            end
+        "#).expect("the place that the vendor function sets");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",

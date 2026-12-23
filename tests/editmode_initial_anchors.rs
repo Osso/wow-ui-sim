@@ -10,10 +10,6 @@ fn editmode_initial_anchors_precede_queue_status_consumer() {
         &[],
     );
     env.set_screen_size(1600.0, 1200.0);
-    env.exec(include_str!(
-        "../src/lua_api/workarounds/editmode/sync_set_point_overrides.lua"
-    ))
-    .unwrap();
     env.exec(
         r#"
         local manager = EditModeManagerFrame
