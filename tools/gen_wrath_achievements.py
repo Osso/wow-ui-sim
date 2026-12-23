@@ -14,6 +14,10 @@ from pathlib import Path
 
 from classic_db2 import Tables
 
+# The highest ID of the 3.3.5a content ("Collector's Edition: Mini Thor"). The table is of
+# the 2022-2023 Classic client, which adds IDs from 15018. INFERRED from the ID gap.
+LAST_ID = 4824
+
 CATEGORY = ("ID", "Parent", "Name_lang")
 ACHIEVEMENT = ("ID", "Category", "Faction", "Supercedes", "Points", "Flags", "IconFileID",
                "Title_lang", "Description_lang", "Reward_lang")
@@ -27,7 +31,8 @@ def lines(tables):
     def order(row):
         return int(row["Ui_order"]), int(row["ID"])
 
-    achievements = sorted(tables.rows("Achievement"), key=order)
+    original = (row for row in tables.rows("Achievement") if int(row["ID"]) <= LAST_ID)
+    achievements = sorted(original, key=order)
     categories = sorted(tables.rows("Achievement_Category"), key=order)
     # INFERRED: a category without content ("BCC") is not in the client list.
     used = {row["Category"] for row in achievements} | {row["Parent"] for row in categories}

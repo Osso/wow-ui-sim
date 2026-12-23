@@ -253,7 +253,6 @@ A	4019	15021	-1	0	0	1	136243	Victories over Hunter Champion (Heroic Trial of the
 A	4628	15041	-1	4531	10	0	343640	Heroic: Storming the Citadel (10 player)	Defeat the first four bosses in Icecrown Citadel in 10-player Heroic mode.	
 A	4632	15042	-1	4604	10	0	343640	Heroic: Storming the Citadel (25 player)	Defeat the first four bosses in Icecrown Citadel in 25-player Heroic mode.	
 A	4714	15062	-1	0	0	1	136243	Bronjahm kills (Heroic Forge of Souls)		
-A	15637	81	-1	0	0	2048	135922	The Immortal (Season of Mastery)	Within one raid lockout, defeat every boss in Naxxramas without allowing any raid member to die during any of the boss encounters during Season of Mastery.	
 A	8	92	-1	7	10	4	236564	Level 30	Reach level 30.	
 A	34	14863	1	0	10	0	236787	I've Toured the Fjord	Complete 130 quests in Howling Fjord.	
 A	44	97	-1	0	25	0	236813	Explore Outland	Explore the regions of Outland.	
@@ -333,7 +332,6 @@ A	4048	15021	-1	0	0	1	136243	Victories over Mage Champion (Trial of the Champion
 A	4528	15041	-1	0	10	0	342919	The Plagueworks (10 player)	Defeat the bosses of The Plagueworks in Icecrown Citadel in 10-player mode.	
 A	4605	15042	-1	0	10	0	342919	The Plagueworks (25 player)	Defeat the bosses of The Plagueworks in Icecrown Citadel in 25-player mode.	
 A	4715	15062	-1	0	0	1	136243	Devourer of Souls kills (Forge of Souls)		
-A	15330	81	-1	0	0	2048	254652	Survivor of the Firelord (Season of Mastery)	Defeat Ragnaros without ever dying during the Season of Mastery.	Title Reward: Survivor of the Firelord
 A	9	92	-1	8	10	4	236565	Level 40	Reach level 40.	
 A	45	97	-1	0	25	0	236812	Explore Northrend	Explore the regions of Northrend.	Reward: Tabard of the Explorer
 A	108	135	-1	0	0	1	136243	Critters killed	Critters killed	
@@ -412,7 +410,6 @@ A	4049	15021	-1	0	0	1	136243	Victories over Mage Champion (Heroic Trial of the C
 A	4629	15041	-1	4528	10	0	342919	Heroic: The Plagueworks (10 player)	Defeat the bosses of The Plagueworks in Icecrown Citadel in 10-player Heroic mode.	
 A	4633	15042	-1	4605	10	0	342919	Heroic: The Plagueworks (25 player)	Defeat the bosses of The Plagueworks in Icecrown Citadel in 25-player Heroic mode.	
 A	4716	15062	-1	0	0	1	136243	Devourer of Souls kills (Heroic Forge of Souls)		
-A	15333	81	-1	0	0	2048	254649	Survivor of the Shadow Flame (Season of Mastery)	Defeat Nefarian without ever dying during the Season of Mastery.	
 A	10	92	-1	9	10	4	236566	Level 50	Reach level 50.	
 A	35	14863	1	0	10	0	236749	Might of Dragonblight	Complete 115 quests in Dragonblight.	
 A	46	97	-1	0	50	0	237381	World Explorer	Explore Eastern Kingdoms, Kalimdor, Outland and Northrend.	Title Reward: The Explorer
@@ -489,7 +486,6 @@ A	4050	15021	-1	0	0	1	136243	Victories over Rogue Champion (Trial of the Champio
 A	4529	15041	-1	0	10	0	341981	The Crimson Hall (10 player)	Defeat the bosses of The Crimson Hall in Icecrown Citadel in 10-player mode.	
 A	4606	15042	-1	0	10	0	341981	The Crimson Hall (25 player)	Defeat the bosses of The Crimson Hall in Icecrown Citadel in 25-player mode.	
 A	4717	15062	-1	0	0	1	136243	Forgemaster Garfrost kills (Pit of Saron)		
-A	15334	81	-1	0	0	2048	236407	Survivor of the Old God (Season of Mastery)	Defeat C'Thun without ever dying during the Season of Mastery.	
 A	11	92	-1	10	10	4	236567	Level 60	Reach level 60.	
 A	49	153	-1	0	0	1	136243	Alterac Valley victories	Alterac Valley victories	
 A	58	124	1	0	0	1	136243	Deaths from Drek'Thar	Deaths from Drek'Thar	
@@ -560,7 +556,6 @@ A	4630	15041	-1	4529	10	0	341981	Heroic: The Crimson Hall (10 player)	Defeat the
 A	4634	15042	-1	4606	10	0	341981	Heroic: The Crimson Hall (25 player)	Defeat the bosses of The Crimson Hall in Icecrown Citadel in 25-player Heroic mode.	
 A	4728	15062	-1	0	0	1	136243	Forgemaster Garfrost kills (Heroic Pit of Saron)		
 A	4729	130	-1	0	0	1	136243	Emblems of Triumph acquired	Emblems of Triumph acquired	
-A	15335	81	-1	0	0	2048	254094	Survivor of the Damned (Season of Mastery)	Defeat Kel'Thuzad without ever dying during the Season of Mastery.	
 A	12	92	-1	11	10	4	236568	Level 70	Reach level 70.	
 A	32	96	-1	508	10	0	236670	2000 Quests Completed	Complete 2000 quests.	
 A	37	14863	1	0	10	0	236772	Fo' Grizzle My Shizzle	Complete 85 quests in Grizzly Hills.	
@@ -631,7 +626,6 @@ A	4527	15041	-1	0	10	0	343638	The Frostwing Halls (10 player)	Defeat the bosses 
 A	4607	15042	-1	0	10	0	343638	The Frostwing Halls (25 player)	Defeat the bosses of The Frostwing Halls in Icecrown Citadel in 25-player mode.	
 A	4718	15062	-1	0	0	1	136243	Ick and Krick kills (Pit of Saron)		
 A	4730	130	-1	0	0	1	136243	Emblems of Frost acquired	Emblems of Frost acquired	
-A	16437	81	-1	0	0	1050624	136243	[DNT] Soul of Iron Tracker (Season of Mastery) (hidden)		
 A	13	92	-1	12	10	4	236569	Level 80	Reach level 80.	
 A	51	153	-1	0	0	1	136243	Arathi Basin victories	Arathi Basin victories	
 A	150	171	-1	0	10	0	133146	The Fishing Diplomat	Fish something up in Orgrimmar and Stormwind.	
@@ -695,8 +689,6 @@ A	4053	15021	-1	0	0	1	136243	Victories over Shaman Champion (Heroic Trial of the
 A	4631	15041	-1	4527	10	0	343638	Heroic: The Frostwing Halls (10 player)	Defeat the bosses of The Frostwing Halls in Icecrown Citadel in 10-player Heroic mode.	
 A	4635	15042	-1	4607	10	0	343638	Heroic: The Frostwing Halls (25 player)	Defeat the bosses of The Frostwing Halls in Icecrown Citadel in 25-player Heroic mode.	
 A	4719	15062	-1	0	0	1	136243	Ick and Krick kills (Heroic Pit of Saron)		
-A	16433	81	-1	0	0	2048	134902	Soul of Iron (Season of Mastery)	Reach level 60 without ever dying during the Season of Mastery.	Title Reward: Soul of Iron
-A	17304	168	-1	0	20	0	254118	Defense Protocol Alpha: Terminated	Complete the heroic Northrend dungeon achievements listed below.	
 A	36	14863	-1	0	10	0	236862	The Empire of Zul'Drak	Complete 100 quests in Zul'Drak.	
 A	54	153	-1	0	0	1	136243	Eye of the Storm battles	Eye of the Storm battles	
 A	103	152	-1	0	0	1	136243	Circle of Blood matches	Circle of Blood matches	
@@ -758,8 +750,6 @@ A	4054	15021	-1	0	0	1	136243	Victories over Warrior Champion (Trial of the Champ
 A	4530	15041	-1	0	10	0	342402	The Frozen Throne (10 player)	Defeat the Lich King in Icecrown Citadel in 10-player mode.	Title: The Kingslayer
 A	4597	15042	-1	0	10	0	342402	The Frozen Throne (25 player)	Defeat the Lich King in Icecrown Citadel in 25-player mode.	Title: The Kingslayer
 A	4720	15062	-1	0	0	1	136243	Scourgelord Tyrannus kills (Pit of Saron)		
-A	15200	81	-1	0	0	1048576	136243	Gladiator: Season 4	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 4).	Title Reward: Gladiator
-A	18614	168	1	0	20	0	311945	Defense Protocol Beta: Terminated	Complete the heroic Northrend dungeon achievements listed below.	
 A	16	92	-1	0	10	0	132356	Did Somebody Order a Knuckle Sandwich?	Raise your unarmed skill to 400.	
 A	39	14863	-1	0	10	0	236823	Into the Basin	Complete 75 quests in Sholazar Basin.	
 A	50	153	-1	0	0	1	136243	Eye of the Storm victories	Eye of the Storm victories	
@@ -820,8 +810,6 @@ A	4583	15041	-1	4530	10	0	341221	Bane of the Fallen King	Defeat the Lich King in
 A	4584	15042	-1	4597	10	0	237537	The Light of Dawn	Defeat the Lich King in Icecrown Citadel in 25-player Heroic mode.	Title: the Light of Dawn
 A	4721	15062	-1	0	0	1	136243	Scourgelord Tyrannus kills (Heroic Pit of Saron)		
 A	4778	191	-1	0	0	1	136243	Disenchant rolls made on loot	Disenchant rolls made on loot	
-A	15201	81	-1	0	0	1048576	136243	Duelist: Season 4	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 4).	Title Reward: Duelist
-A	19439	168	1	0	20	0	237273	Defense Protocol Gamma: Terminated	Complete the heroic Northrend dungeon achievements listed below.	Reward: Arfus
 A	38	14863	-1	0	10	0	236838	The Summit of Storm Peaks	Complete 100 quests in Storm Peaks.	
 A	162	14802	-1	0	10	0	136165	We Had It All Along *cough*	Win Arathi Basin by 10 points (1600 to 1590).	
 A	220	14801	1	0	20	0	133431	Stormpike Perfection	Win Alterac Valley without losing a tower or captain. You must also control all of the Horde's towers.	
@@ -880,7 +868,6 @@ A	4022	15021	-1	0	0	1	136243	Victories over Argent Confessor Paletress (Trial of
 A	4532	15041	-1	0	25	0	343637	Fall of the Lich King (10 player)	Defeat every boss in Icecrown Citadel in 10-player mode.	
 A	4608	15042	-1	0	25	0	343637	Fall of the Lich King (25 player)	Defeat every boss in Icecrown Citadel in 25-player mode.	
 A	4722	15062	-1	0	0	1	136243	Falric kills (Halls of Reflection)		
-A	19440	168	0	0	20	0	237273	Defense Protocol Gamma: Terminated	Complete the heroic Northrend dungeon achievements listed below.	Reward: Arfus
 A	40	14863	-1	0	10	0	236799	Icecrown: The Final Goal	Complete 140 quests in Icecrown.	
 A	211	14803	-1	0	10	0	236354	Storm Glory	While your team holds 4 of the bases in Eye of the Storm, personally grab the flag and capture it.	
 A	246	95	1	0	10	0	132155	Know Thy Enemy	Get an honorable, killing blow on five different races.	
@@ -936,8 +923,6 @@ A	4080	15001	-1	3810	10	0	236690	A Tribute to Dedicated Insanity	Meet the criter
 A	4636	15041	-1	4532	25	0	343637	Heroic: Fall of the Lich King (10 player)	Defeat every boss in Icecrown Citadel in 10-player Heroic mode.	
 A	4637	15042	-1	4608	25	0	343637	Heroic: Fall of the Lich King (25 player)	Defeat every boss in Icecrown Citadel in 25-player Heroic mode.	
 A	4723	15062	-1	0	0	5	136243	Falric kills (Heroic Halls of Reflection)		
-A	15202	81	-1	0	0	1048576	136243	Rival: Season 4	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 4).	Title Reward: Rival
-A	18688	168	0	0	20	0	311945	Defense Protocol Beta: Terminated	Complete the heroic Northrend dungeon achievements listed below.	
 A	52	153	-1	0	0	1	136243	Warsong Gulch battles	Warsong Gulch battles	
 A	101	152	-1	0	0	1	136243	Ring of Trials matches	Ring of Trials matches	
 A	292	158	-1	0	10	0	236547	Sinister Calling	Obtain a Sinister Squashling pet and Hallowed Helm.	
@@ -1043,8 +1028,6 @@ A	4598	14866	-1	0	15	0	133441	The Ashen Verdict	Earn exalted status with the Ash
 A	4611	15042	-1	0	10	0	342916	Full House (25 player)	Defeat Lady Deathwhisper with at least five different types of Cultists active at the time of her demise in 25-player mode.	
 A	4725	15062	-1	0	0	1	136243	Marwyn kills (Heroic Halls of Reflection)		
 A	4780	125	-1	0	0	1	136243	Deaths in Trial of the Crusader	Deaths in Trial of the Crusader	
-A	15203	81	-1	0	0	1048576	136243	Challenger: Season 4	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 4).	Title Reward: Challenger
-A	18678	14921	0	0	10	0	135130	Defense Protocol Beta: Trial of the Champion	Defeat the bosses in the Trial of the Champion on Heroic Difficult while Defense Protocol Beta is active.	
 A	144	171	-1	0	10	0	132107	The Lurker Above	Fish up The Lurker Below in Serpentshrine Cavern.	
 A	334	140	-1	0	0	1	136243	Most gold ever owned	Most gold ever owned	
 A	389	95	-1	0	10	0	133608	Gurubashi Arena Master	Loot the Arena Master trinket from the Gurubashi Arena.	
@@ -1094,8 +1077,6 @@ A	4726	15062	-1	0	0	1	136243	Lich King escapes (Halls of Reflection)
 A	4777	137	-1	0	0	1	136243	Isle of Conquest Killing Blows	Isle of Conquest Killing Blows	
 A	4779	136	-1	0	0	1	136243	Isle of Conquest Honorable Kills	Isle of Conquest Honorable Kills	
 A	4781	125	-1	0	0	1	136243	Deaths in Icecrown Citadel	Deaths in Icecrown Citadel	
-A	15332	81	-1	0	0	1050624	136243	[DNT] Survivor (Season of Mastery) (hidden)		
-A	19425	14921	0	0	10	0	135127	Defense Protocol Gamma: Trial of the Champion	Defeat the bosses in the Trial of the Champion on Heroic Difficult while Defense Protocol Gamma is active.	
 A	202	14804	1	0	10	0	236353	Quick Cap	Grab the flag and capture it in under 75 seconds.	
 A	346	145	-1	0	0	9	136243	Beverages consumed	Beverages consumed	
 A	396	95	-1	0	10	0	133599	Gurubashi Arena Grand Master	Complete Short John Mithril's quest to obtain the Arena Grand Master trinket.	
@@ -1180,8 +1161,6 @@ A	4538	15041	-1	0	10	0	136007	Dances with Oozes (10 player)	Defeat Rotface witho
 A	4614	15042	-1	0	10	0	136007	Dances with Oozes (25 player)	Defeat Rotface without a Big Ooze casting Unstable Ooze Explosion in 25-player mode.	
 A	4624	187	-1	0	10	0	134179	Tough Love	Defeat the trio of Crown Chemical Co. apothecaries in Shadowfang Keep.	
 A	4639	15062	-1	0	0	1	136243	Lord Marrowgar kills (Icecrown 10 player)	Lord Marrowgar kills (Icecrown 10 player)	
-A	15204	81	-1	0	0	1048576	136243	Gladiator: Season 3	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 3).	Title Reward: Gladiator
-A	18677	14921	1	0	10	0	135130	Defense Protocol Beta: Trial of the Champion	Defeat the bosses in the Trial of the Champion on Heroic Difficulty while Defense Protocol Beta is active.	
 A	102	152	-1	0	0	1	136243	Ruins of Lordaeron victories	Ruins of Lordaeron victories	
 A	207	14804	-1	0	10	0	132308	Save The Day	Kill the enemy who is carrying your flag in the opposing team's flag room while the opposing team's flag is at their base, within their control.	
 A	394	153	-1	0	0	1	136243	Alterac Valley towers captured	Alterac Valley towers captured	
@@ -1220,7 +1199,6 @@ A	4030	15021	-1	0	0	1	136243	Victories over the Beasts of Northrend (Trial of th
 A	4577	15041	-1	0	10	0	342913	Flu Shot Shortage (10 player)	Defeat Festergut while none of the players in your raid group ever had 3 stacks of Inoculated in 10-player mode.	
 A	4615	15042	-1	0	10	0	342913	Flu Shot Shortage (25 player)	Defeat Festergut while none of the players in your raid group ever had 3 stacks of Inoculated in 25-player mode.	
 A	4640	15062	-1	0	0	1	136243	Lord Marrowgar kills (Heroic Icecrown 10 player)	Lord Marrowgar kills (Heroic Icecrown 10 player)	
-A	19426	14921	1	0	10	0	135127	Defense Protocol Gamma: Trial of the Champion	Defeat the bosses in the Trial of the Champion on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	347	145	-1	0	0	9	136243	Food eaten	Food eaten	
 A	585	153	-1	0	0	1	136243	Eye of the Storm flags captured	Eye of the Storm flags captured	
 A	596	152	-1	0	0	1	136243	Highest 5 man personal rating		
@@ -1258,7 +1236,6 @@ A	4519	14921	-1	0	10	0	343636	Heroic: The Forge of Souls	Defeat the bosses in Th
 A	4578	15041	-1	0	10	0	341459	Nausea, Heartburn, Indigestion... (10 player)	Defeat Professor Putricide without using Regurgitated Ooze on the Abomination in 10-player mode.	
 A	4616	15042	-1	0	10	0	341459	Nausea, Heartburn, Indigestion... (25 player)	Defeat Professor Putricide without using Regurgitated Ooze on the Abomination in 25-player mode.	
 A	4641	15062	-1	0	0	1	136243	Lord Marrowgar kills (Icecrown 25 player)	Lord Marrowgar kills (Icecrown 25 player)	
-A	15205	81	-1	0	0	1048576	136243	Duelist: Season 3	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 3).	Title Reward: Duelist
 A	272	161	-1	0	10	0	135433	Torch Juggler	Juggle 40 torches in 15 seconds in Dalaran, Stormwind, Ironforge, Orgrimmar, or Undercity.	
 A	395	153	-1	0	0	1	136243	Warsong Gulch flags captured	Warsong Gulch flags captured	
 A	409	165	-1	0	10	0	135981	Last Man Standing	Be the sole survivor at the end of a ranked 5v5 match at level 80.	
@@ -1325,7 +1302,6 @@ A	4521	14921	-1	0	10	0	343639	Heroic: The Halls of Reflection	Defeat the bosses 
 A	4539	15041	-1	0	10	0	343633	Once Bitten, Twice Shy (10 player)	Defeat Blood-Queen Lana'thel once as a vampire and again without becoming a vampire in 10-player mode.	
 A	4618	15042	-1	0	10	0	343633	Once Bitten, Twice Shy (25 player)	Defeat Blood-Queen Lana'thel once as a vampire and again without becoming a vampire in 25-player mode.	
 A	4643	15062	-1	0	0	1	136243	Lady Deathwhisper kills (Icecrown 10 player)	Lady Deathwhisper kills (Icecrown 10 player)	
-A	15206	81	-1	0	0	1048576	136243	Rival: Season 3	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 3).	Title Reward: Rival
 A	463	81	-1	0	0	256	136020	Realm First! Level 80 Warlock	First warlock on the realm to achieve level 80.	
 A	545	92	-1	0	10	0	133801	Shave and a Haircut	Visit a Barber Shop and get your hair cut.	
 A	589	152	-1	0	0	1	136243	Highest 5 man team rating		
@@ -1404,7 +1380,6 @@ A	4035	15021	-1	0	0	1	136243	Lord Jaraxxus kills (Trial of the Grand Crusader 25
 A	4601	15041	-1	0	10	0	237514	Been Waiting a Long Time for This (10 player)	Allow Necrotic Plague to stack to 30 before defeating the Lich King in 10-player mode.	
 A	4621	15042	-1	0	10	0	237514	Been Waiting a Long Time for This (25 player)	Allow Necrotic Plague to stack to 30 before defeating the Lich King in 25-player mode.	
 A	4656	15062	-1	0	0	1	136243	Lady Deathwhisper kills (Heroic Icecrown 25 player)	Lady Deathwhisper kills (Heroic Icecrown 25 player)	
-A	15207	81	-1	0	0	1048576	136243	Challenger: Season 3	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 3).	Title Reward: Challenger
 A	614	95	1	0	20	0	132486	For The Alliance!	Slay the leaders of the Horde.	Reward: Black War Bear
 A	675	14805	-1	0	10	0	254501	Heroic: Shadow Labyrinth	Defeat Murmur on Heroic Difficulty.	
 A	687	14808	-1	0	10	0	236407	Temple of Ahn'Qiraj	Defeat C'Thun.	
@@ -1427,7 +1402,6 @@ A	4036	15021	-1	0	0	1	136243	Victories over the Faction Champions (Trial of the 
 A	4581	15041	-1	0	10	0	252997	Neck-Deep in Vile (10 player)	Kill every Vile Spirit that spawns before it explodes and then defeat the Lich King in 10-player mode.	
 A	4622	15042	-1	0	10	0	252997	Neck-Deep in Vile (25 player)	Kill every Vile Spirit that spawns before it explodes and then defeat the Lich King in 25-player mode.	
 A	4644	15062	-1	0	0	1	136243	Gunship Battle victories (Icecrown 10 player)	Gunship Battle victories (Icecrown 10 player)	
-A	15199	81	-1	0	0	1048576	136243	Gladiator: Season 2	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 2).	Title Reward: Gladiator
 A	461	81	-1	0	0	256	135771	Realm First! Level 80 Death Knight	First death knight on the realm to achieve level 80.	
 A	615	95	0	0	10	0	236557	Storming Stormwind	Kill King Varian Wrynn.	
 A	676	14805	-1	0	10	0	254086	Heroic: Opening of the Dark Portal	Defeat Aeonus on Heroic Difficulty.	
@@ -1446,7 +1420,6 @@ A	2943	14962	-1	0	10	0	254103	I Choose You, Stormcaller Brundir (25 player)	Defe
 A	2957	168	-1	0	25	0	133121	Glory of the Ulduar Raider (10 player)	Complete the 10-player raid achievements listed below.	Reward: Rusted Proto-Drake
 A	4037	15021	-1	0	0	1	136243	Victories over the Faction Champions (Trial of the Grand Crusader 10 player)	Victories over the Faction Champions (Trial of the Grand Crusader 10 player)	
 A	4659	15062	-1	0	0	1	136243	Gunship Battle victories (Heroic Icecrown 10 player)	Gunship Battle victories (Heroic Icecrown 10 player)	
-A	16313	165	-1	0	0	1048576	136243	Rival: Season 5	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 5).	Title Reward: Rival
 A	616	95	0	0	10	0	236556	Death to the King!	Kill King Magni Bronzebeard.	
 A	677	14805	-1	0	10	0	236436	Heroic: The Steamvault	Defeat Warlord Kalithresh on Heroic Difficulty.	
 A	1297	14921	-1	0	10	0	236465	Hadronox Denied	Defeat Hadronox in Azjol-Nerub on Heroic Difficulty before he webs the top doors and prevents more creatures from spawning.	
@@ -1463,8 +1436,6 @@ A	2944	14962	-1	0	10	0	254103	I Choose You, Steelbreaker (25 player)	Defeat the 
 A	2958	168	-1	0	25	0	133104	Glory of the Ulduar Raider (25 player)	Complete the 25-player raid achievements listed below.	Reward: Ironbound Proto-Drake
 A	4038	15021	-1	0	0	1	136243	Victories over the Faction Champions (Trial of the Crusader 25 player)	Victories over the Faction Champions (Trial of the Crusader 25 player)	
 A	4660	15062	-1	0	0	1	136243	Gunship Battle victories (Icecrown 25 player)	Gunship Battle victories (Icecrown 25 player)	
-A	15208	81	-1	0	0	1048576	136243	Duelist: Season 2	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 2).	Title Reward: Duelist
-A	17415	165	-1	0	0	1048576	136243	Rival: Season 6	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 6).	Title Reward: Rival
 A	460	81	-1	0	0	256	135150	Realm First! Level 80 Mage	First mage on the realm to achieve level 80.	
 A	617	95	0	0	10	0	236561	Immortal No More	Kill High Priestess Tyrande Whisperwind.	
 A	621	92	-1	0	10	0	135026	Represent	Equip a tabard.	
@@ -1482,7 +1453,6 @@ A	2946	14962	-1	0	10	0	132788	But I'm On Your Side (25 player)	Defeat the Assemb
 A	4039	15021	-1	0	0	1	136243	Victories over the Faction Champions (Trial of the Grand Crusader 25 player)	Victories over the Faction Champions (25-player Trial of the Grand Crusader)	
 A	4602	168	-1	0	25	0	133176	Glory of the Icecrown Raider (10 player)	Complete the 10-player raid achievements listed below.	Reward: Bloodbathed Frostbrood Vanquisher
 A	4661	15062	-1	0	0	1	136243	Gunship Battle victories (Heroic Icecrown 25 player)	Gunship Battle victories (Heroic Icecrown 25 player)	
-A	18544	165	-1	0	0	1048576	136243	Rival: Season 7	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 7).	Title Reward: Rival
 A	618	95	0	0	10	0	236559	Putting Out the Light	Kill Prophet Velen.	
 A	679	14805	-1	0	10	0	236430	Heroic: The Mechanar	Defeat Pathaleon the Calculator on Heroic Difficulty.	
 A	1020	92	-1	621	10	160	135026	Ten Tabards	Equip 10 unique tabards.	
@@ -1499,8 +1469,6 @@ A	2948	14962	-1	0	10	0	135990	Can't Do That While Stunned (25 player)	Defeat the
 A	4040	15021	-1	0	0	1	136243	Val'kyr Twins kills (Trial of the Crusader 10 player)	Val'kyr Twins kills (Trial of the Crusader 10 player)	
 A	4603	168	-1	0	25	0	337691	Glory of the Icecrown Raider (25 player)	Complete the 25-player raid achievements listed below.	Reward: Icebound Frostbrood Vanquisher
 A	4645	15062	-1	0	0	1	136243	Deathbringer kills (Icecrown 10 player)	Deathbringer kills (Icecrown 10 player)	
-A	15209	81	-1	0	0	1048576	136243	Rival: Season 2	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 2).	Title Reward: Rival
-A	18548	165	-1	0	0	1048576	136243	Rival: Season 8	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 8).	Title Reward: Rival
 A	459	81	-1	0	0	256	135328	Realm First! Level 80 Warrior	First warrior on the realm to achieve level 80.	
 A	619	95	0	0	20	0	132485	For The Horde!	Slay the leaders of the Alliance.	Reward: Black War Bear
 A	680	14805	-1	0	10	0	236437	Heroic: The Botanica	Defeat Warp Splinter on Heroic Difficulty.	
@@ -1518,7 +1486,6 @@ A	4396	14922	-1	0	10	0	254650	Onyxia's Lair (10 player)	Defeat Onyxia in 10-play
 A	4397	14923	-1	0	10	0	254650	Onyxia's Lair (25 player)	Defeat Onyxia in 25-player mode.	
 A	4476	168	-1	0	10	0	236325	Looking For More	Use the Dungeon Finder tool to finish random heroic dungeons until you have grouped with 10 random players total.	
 A	4662	15062	-1	0	0	1	136243	Deathbringer kills (Heroic Icecrown 10 player)	Deathbringer kills (Heroic Icecrown 10 player)	
-A	16314	165	-1	0	0	1048576	136243	Gladiator: Season 5	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 5).	Title Reward: Gladiator
 A	556	92	-1	0	25	0	132885	Epic	Equip an epic item in every slot with a minimum item level of 213.	
 A	681	14805	-1	0	10	0	236414	Heroic: The Arcatraz	Defeat Harbinger Skyriss on Heroic Difficulty.	
 A	700	95	0	0	10	0	133453	Freedom of the Horde	Obtain an Insignia or Medallion of the Horde.	
@@ -1533,8 +1500,6 @@ A	4402	14922	-1	0	10	0	254648	More Dots! (10 player)	Defeat Onyxia in less than 
 A	4405	14923	-1	0	10	0	254648	More Dots! (25 player)	Defeat Onyxia in less than 5 minutes in 25-player mode.	
 A	4477	168	-1	4476	10	0	236333	Looking For Many	Use the Dungeon Finder tool to finish random heroic dungeons until you have grouped with 50 random players total.	Title: the Patient
 A	4663	15062	-1	0	0	1	136243	Deathbringer kills (Icecrown 25 player)	Deathbringer kills (Icecrown 25 player)	
-A	15210	81	-1	0	0	1048576	136243	Challenger: Season 2	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 2).	Title Reward: Challenger
-A	17416	165	-1	0	0	1048576	136243	Gladiator: Season 6	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 6).	Title Reward: Gladiator
 A	458	81	-1	0	0	256	135428	Realm First! Level 80 Rogue	First rogue on the realm to achieve level 80.	
 A	557	92	-1	0	10	0	135865	Superior	Equip a superior item in every slot with a minimum item level of 187.	
 A	682	14805	-1	0	10	0	250117	Heroic: Magister's Terrace	Defeat Kael'thas Sunstrider on Heroic Difficulty.	
@@ -1550,7 +1515,6 @@ A	4403	14922	-1	0	10	0	134154	Many Whelps! Handle It! (10 player)	Cause 50 Onyxi
 A	4406	14923	-1	0	10	0	134154	Many Whelps! Handle It! (25 player)	Cause 50 Onyxia Whelplings to hatch within 10 seconds of Onyxia's liftoff, and then defeat her in 25-player mode.	
 A	4478	168	-1	4477	10	0	236339	Looking For Multitudes	Use the Dungeon Finder tool to finish random heroic dungeons until you have grouped with 100 random players total.	Reward: Perky Pug
 A	4664	15062	-1	0	0	1	136243	Deathbringer kills (Heroic Icecrown 25 player)	Deathbringer kills (Heroic Icecrown 25 player)	
-A	18545	165	-1	0	0	1048576	136243	Gladiator: Season 7	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 7).	Title Reward: Gladiator
 A	558	92	-1	0	10	0	133787	Greedy	Win a greed roll on a superior or better item above level 185 by rolling 100.	
 A	690	14805	-1	0	10	0	254651	Karazhan	Defeat Prince Malchezaar in Karazhan.	
 A	727	95	-1	0	10	0	132224	Call in the Cavalry	Obtain one of the war mounts through the honor system.	
@@ -1564,8 +1528,6 @@ A	4044	15021	-1	0	0	1	136243	Times completed the Trial of the Crusader (10 playe
 A	4404	14922	-1	0	10	0	135789	She Deep Breaths More (10 player)	Defeat Onyxia without anyone taking damage from a Deep Breath in 10-player mode.	
 A	4407	14923	-1	0	10	0	135789	She Deep Breaths More (25 player)	Defeat Onyxia without anyone taking damage from a Deep Breath in 25-player mode.	
 A	4646	15062	-1	0	0	1	136243	Festergut kills (Icecrown 10 player)	Festergut kills (Icecrown 10 player)	
-A	15018	81	-1	0	0	1048576	136243	Infernal Gladiator	Achieved Infernal Gladiator title.	Title Reward: Infernal Gladiator
-A	18551	165	-1	0	0	1048576	136243	Gladiator: Season 8	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 8).	Title Reward: Gladiator
 A	229	95	-1	0	10	0	136177	The Grim Reaper	Get 30 Honorable Kills in a single battle in any battleground.	
 A	559	92	-1	0	10	0	133784	Needy	Win a need roll on a superior or better item above level 185 by rolling 100.	
 A	691	14805	-1	0	10	0	236438	Zul'Aman	Defeat Zul'jin in Zul'Aman.	
@@ -1579,7 +1541,6 @@ A	4016	14922	-1	0	10	0	136029	Earth, Wind & Fire (10 player)	Defeat Archavon the
 A	4017	14923	-1	0	10	0	136029	Earth, Wind & Fire (25 player)	Defeat Archavon the Stone Watcher, Emalon the Storm Watcher, and Koralon the Flame Watcher within 60 seconds of each other in 25-player mode.	
 A	4045	15021	-1	0	0	1	136243	Times completed the Trial of the Grand Crusader (10 player)	Times completed the Trial of the Grand Crusader (10 player)	
 A	4665	15062	-1	0	0	1	136243	Festergut kills (Heroic Icecrown 10 player)	Festergut kills (Heroic Icecrown 10 player)	
-A	16315	165	-1	0	0	1048576	136243	Duelist: Season 5	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 5).	Title Reward: Duelist
 A	692	14805	-1	0	10	0	236412	Gruul's Lair	Defeat Gruul the Dragonkiller in Gruul's Lair.	
 A	714	95	0	0	20	0	134475	The Conqueror	Raise your reputation values in Warsong Gulch, Arathi Basin and Alterac Valley to Exalted.	Title Reward: Conqueror
 A	1165	92	-1	0	10	0	133660	My Storage is "Gigantique"	Equip Haris Pilton's "Gigantique" Bag.	
@@ -1592,8 +1553,6 @@ A	4596	14941	-1	0	10	0	325908	The Sword in the Skull	Recover the missing hilt of
 A	4666	15062	-1	0	0	1	136243	Festergut kills (Icecrown 25 player)	Festergut kills (Icecrown 25 player)	
 A	4815	14923	-1	0	10	0	136223	The Twilight Destroyer (25 player)	Defeat Halion in The Ruby Sanctum in 25-player mode.	
 A	4817	14922	-1	0	10	0	136223	The Twilight Destroyer (10 player)	Defeat Halion in The Ruby Sanctum in 10-player mode.	
-A	15019	81	-1	0	0	1048576	136243	Gladiator: Season 1	End a PvP season in the top 0.5% of the arena ladder (requires 50 games won in Season 1).	Title Reward: Gladiator
-A	17417	165	-1	0	0	1048576	136243	Duelist: Season 6	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 6).	Title Reward: Duelist
 A	693	14805	-1	0	10	0	236423	Magtheridon's Lair	Defeat Magtheridon in Magtheridon's Lair.	
 A	907	95	1	0	20	0	134474	The Justicar	Raise your reputation values in Warsong Gulch, Arathi Basin and Alterac Valley to Exalted.	Title Reward: Justicar
 A	1187	92	-1	0	10	0	134247	The Keymaster	Obtain the keys listed below.	
@@ -1606,7 +1565,6 @@ A	4047	15021	-1	0	0	1	136243	Times completed the Trial of the Grand Crusader (25
 A	4667	15062	-1	0	0	1	136243	Festergut kills (Heroic Icecrown 25 player)	Festergut kills (Heroic Icecrown 25 player)	
 A	4816	14923	-1	4815	10	0	136223	Heroic: The Twilight Destroyer (25 player)	Defeat Halion in The Ruby Sanctum in 25-player Heroic mode.	
 A	4818	14922	-1	4817	10	0	136223	Heroic: The Twilight Destroyer (10 player)	Defeat Halion in The Ruby Sanctum in 10-player Heroic mode.	
-A	18546	165	-1	0	0	1048576	136243	Duelist: Season 7	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 7).	Title Reward: Duelist
 A	694	14805	-1	0	10	0	236422	Serpentshrine Cavern	Defeat Lady Vashj in Serpentshrine Cavern.	
 A	908	95	1	0	10	0	236309	Call to Arms!	Complete the level 80 versions of the Call to Arms daily battleground quests listed below.	
 A	1206	92	-1	0	10	0	237182	To All The Squirrels I've Loved Before	Show the critters of Azeroth how much you /love them.	
@@ -1616,8 +1574,6 @@ A	2963	14961	-1	0	10	0	135859	I Have the Coolest Friends (10 player)	Defeat Hodi
 A	2965	14962	-1	0	10	0	135859	I Have the Coolest Friends (25 player)	Defeat Hodir without any friendly NPC dying in 25-player mode.	
 A	4074	15021	-1	0	10	1	135836	Koralon the Flame Watcher kills (Wintergrasp 10 player)	Koralon the Flame Watcher kills (Wintergrasp 10 player)	
 A	4647	15062	-1	0	0	1	136243	Rotface kills (Icecrown 10 player)	Rotface kills (Icecrown 10 player)	
-A	15020	81	-1	0	0	1048576	136243	Duelist: Season 1	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 1).	Title Reward: Duelist
-A	18549	165	-1	0	0	1048576	136243	Duelist: Season 8	End a PvP season in the top 3% of the arena ladder (requires 50 games won in Season 8).	Title Reward: Duelist
 A	696	14805	-1	0	10	0	236440	Tempest Keep	Defeat Kael'thas Sunstrider in Tempest Keep.	
 A	909	95	0	0	10	0	236309	Call to Arms!	Complete the level 80 versions of the Call to Arms daily battleground quests listed below.	
 A	1376	14823	-1	0	10	1	134155	Sapphiron kills (Naxxramas 10 player)	Sapphiron kills (Naxxramas 10 player)	
@@ -1628,7 +1584,6 @@ A	2967	14961	-1	0	10	0	254091	Getting Cold in Here (10 player)	Defeat Hodir with
 A	2968	14962	-1	0	10	0	135850	Getting Cold in Here (25 player)	Defeat Hodir without any raid member having more than 2 stacks of Biting Cold in 25-player mode.	
 A	4075	15021	-1	0	10	1	135836	Koralon the Flame Watcher kills (Wintergrasp 25 player)	Koralon the Flame Watcher kills (Wintergrasp 25 player)	
 A	4668	15062	-1	0	0	1	136243	Rotface kills (Heroic Icecrown 10 player)	Rotface kills (Heroic Icecrown 10 player)	
-A	18550	165	-1	0	0	1048576	136243	Challenger: Season 8	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 8).	Title Reward: Challenger
 A	227	95	-1	0	10	0	236374	Damage Control	Do 300,000 damage or healing in a single battle in any battleground. The damage or healing must be done to a player.	
 A	695	14805	-1	0	10	0	236402	The Battle for Mount Hyjal	Defeat Archimonde in The Battle for Mount Hyjal.	
 A	1377	14823	-1	0	10	1	135444	Kel'Thuzad kills (Naxxramas 10 player)	Kel'Thuzad kills (Naxxramas 10 player)	
@@ -1637,8 +1592,6 @@ A	2556	92	-1	0	10	0	132196	Pest Control	Slay the following pests.
 A	2970	14962	-1	0	10	0	135805	Staying Buffed All Winter (25 player)	Possess the effects of Toasty Fire, Storm Power and Starlight at the same time in 25-player mode.	
 A	3182	14961	-1	0	10	0	132597	I Could Say That This Cache Was Rare (10 player)	Defeat Hodir before he shatters his rare cache in 10-player mode.	
 A	4669	15062	-1	0	0	1	136243	Rotface kills (Icecrown 25 player)	Rotface kills (Icecrown 25 player)	
-A	15021	81	-1	0	0	1048576	136243	Rival: Season 1	End a PvP season in the top 10% of the arena ladder (requires 50 games won in Season 1).	Title Reward: Rival
-A	16316	165	-1	0	0	1048576	136243	Challenger: Season 5	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 5).	Title Reward: Challenger
 A	231	95	-1	0	10	16	132364	Wrecking Ball	Get 20 killing blows without dying in a single battle in any battleground.	
 A	697	14805	-1	0	10	0	236415	The Black Temple	Defeat Illidan Stormrage in The Black Temple.	
 A	1254	92	-1	0	10	0	133971	Friend or Fowl?	Slay 15 turkeys in 3 minutes.	
@@ -1648,7 +1601,6 @@ A	2596	14823	-1	0	10	33	134155	Mr. Bigglesworth kills	Mr. Bigglesworth kills
 A	2969	14961	-1	0	10	0	135805	Staying Buffed All Winter (10 player)	Possess the effects of Toasty Fire, Storm Power and Starlight at the same time in 10-player mode.	
 A	3184	14962	-1	0	10	0	132597	I Could Say That This Cache Was Rare (25 player)	Defeat Hodir before he shatters his rare cache in 25-player mode.	
 A	4670	15062	-1	0	0	1	136243	Rotface kills (Heroic Icecrown 25 player)	Rotface kills (Heroic Icecrown 25 player)	
-A	17418	165	-1	0	0	1048576	136243	Challenger: Season 6	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 6).	Title Reward: Challenger
 A	698	14805	-1	0	10	0	236418	Sunwell Plateau	Defeat Kil'jaeden in Sunwell Plateau.	
 A	1244	92	-1	0	10	0	133736	Well Read	Read the books listed below.	
 A	1368	14823	-1	0	10	1	135442	Anub'Rekhan kills (Naxxramas 25 player)	Anub'Rekhan kills (Naxxramas 25 player)	
@@ -1657,8 +1609,6 @@ A	2040	14921	-1	0	10	0	237399	Less-rabi	Defeat Moorabi in Gundrak on Heroic Diff
 A	2971	14961	-1	0	10	0	135990	Don't Stand in the Lightning (10 player)	Defeat Thorim without any raid member being struck by Lightning Charge in 10-player mode.	
 A	2972	14962	-1	0	10	0	135990	Don't Stand in the Lightning (25 player)	Defeat Thorim without any raid member being struck by Lightning Charge in 25-player mode.	
 A	4648	15062	-1	0	0	1	136243	Blood Prince Council kills (Icecrown 10 player)	Blood Prince Council kills (Icecrown 10 player)	
-A	15022	81	-1	0	0	1048576	136243	Challenger: Season 1	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 1).	Title Reward: Challenger
-A	18547	165	-1	0	0	1048576	136243	Challenger: Season 7	End a PvP season in the top 35% of the arena ladder (requires 50 games won in Season 7).	Title Reward: Challenger
 A	1378	14823	-1	0	10	1	136182	Gluth kills (Naxxramas 25 player)	Gluth kills (Naxxramas 25 player)	
 A	1408	81	-1	0	0	256	236447	Realm First! Level 80 Human	First human on the realm to achieve level 80.	
 A	1956	92	-1	0	10	0	133743	Higher Learning	Read the volumes of "The Schools of Arcane Magic" found in Dalaran listed below.	Reward: The Schools of Arcane Magic - Mastery
@@ -1674,7 +1624,6 @@ A	1866	14921	-1	0	10	0	236515	Good Grief	Defeat the Maiden of Grief in the Halls
 A	2975	14961	-1	0	10	0	136116	Who Needs Bloodlust? (10 player)	Defeat Thorim while under the effect of Aura of Celerity in 10-player mode.	
 A	2976	14962	-1	0	10	0	136116	Who Needs Bloodlust? (25 player)	Defeat Thorim while under the effect of Aura of Celerity in 25-player mode.	
 A	4672	15062	-1	0	0	1	136243	Blood Prince Council kills (Icecrown 25 player)	Blood Prince Council kills (Icecrown 25 player)	
-A	15198	81	-1	0	0	1050624	136243	[DNT] BCC Arena Tournament - Vanquisher Title		
 A	1175	95	0	0	50	0	236626	Battlemaster	Complete the battleground achievements listed below.	Title Reward: Battlemaster
 A	1380	14823	-1	0	10	1	135442	Grand Widow Faerlina kills (Naxxramas 25 player)	Grand Widow Faerlina kills (Naxxramas 25 player)	
 A	1409	81	-1	0	0	256	236450	Realm First! Level 80 Night Elf	First night elf on the realm to achieve level 80.	
@@ -1717,7 +1666,6 @@ A	2084	92	-1	0	10	0	133415	Ring of the Kirin Tor	Purchase a Signet of the Kirin 
 A	2982	14961	-1	0	10	0	254089	Getting Back to Nature (10 player)	Defeat Freya while she is affected by 25 stacks of Attuned to Nature in 10-player mode.	
 A	2983	14962	-1	0	10	0	254089	Getting Back to Nature (25 player)	Defeat Freya while she is affected by 25 stacks of Attuned to Nature in 25-player mode.	
 A	4650	15062	-1	0	0	1	136243	Professor Putricide kills (Icecrown 10 player)	Professor Putricide kills (Icecrown 10 player)	
-A	15853	81	-1	0	0	1048580	136243	<Hidden> Joyous Journeys - Hit 70 with Buff Joyous Journeys		
 A	1386	14823	-1	0	10	1	135442	Maexxna kills (Naxxramas 25 player)	Maexxna kills (Naxxramas 25 player)	
 A	1415	81	-1	0	0	256	136240	Realm First! Grand Master Alchemist	First person on the realm to achieve 450 skill in alchemy.	
 A	1872	14921	-1	0	10	0	237521	Zombiefest!	Kill 100 Risen Zombies in 1 minute in The Culling of Stratholme on Heroic Difficulty.	
@@ -1830,84 +1778,48 @@ A	3002	14962	-1	0	10	0	237566	Supermassive (25 player)	Defeat Algalon the Observ
 A	3003	14961	-1	0	10	0	237566	Supermassive (10 player)	Defeat Algalon the Observer after closing 3 Black Holes within 10 seconds in 10-player mode.	
 A	3259	81	-1	0	0	768	254087	Realm First! Celestial Defender	Participated in the realm first defeat of Algalon the Observer in 25-player mode.	Title Reward: The Celestial Defender
 A	4822	15062	-1	0	0	1	136243	Halion kills (Heroic Ruby Sanctum 10 player)	Halion kills (Heroic Ruby Sanctum 10 player)	
-A	17213	14921	-1	0	10	0	236524	Defense Protocol Alpha: Utgarde Keep	Defeat the Utgarde Keep bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	3004	14961	-1	0	10	0	237555	He Feeds On Your Tears (10 player)	Defeat Algalon the Observer in 10-player mode without any raid member dying to Algalon at any point during that raid lockout period.	
 A	3005	14962	-1	0	10	0	237555	He Feeds On Your Tears (25 player)	Defeat Algalon the Observer in 25-player mode without any raid member dying to Algalon at any point during that raid lockout period.	
 A	4078	81	-1	0	0	768	236690	Realm First! Grand Crusader	Participated in the realm first conquest of the Trial of the Grand Crusader with 50 attempts remaining in 25-player mode.	Title Reward: The Grand Crusader
 A	4820	15062	-1	0	0	1	136243	Halion kills (Ruby Sanctum 25 player)	Halion kills (Ruby Sanctum 25 player)	
-A	18590	14921	-1	0	10	0	236525	Defense Protocol Beta: Utgarde Keep	Defeat the Utgarde Keep bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	2904	14962	-1	0	10	0	135986	Conqueror of Ulduar	Defeat each boss in Ulduar in 25-player mode without allowing any raid member to die to that boss at any point during that raid lockout period.	Title Reward: Conqueror of Ulduar
 A	3316	14961	-1	0	10	0	254087	Herald of the Titans	Defeat Algalon the Observer in 10-player mode without anyone in the raid wearing any equipment with an item level higher than is available in 10-player Ulduar.	Title Reward: Herald of the Titans
 A	4576	81	-1	0	0	768	133192	Realm First! Fall of the Lich King	Participated in the realm first defeat of the Lich King in 25-player heroic mode.	
 A	4823	15062	-1	0	0	1	136243	Halion kills (Heroic Ruby Sanctum 25 player)	Halion kills (Heroic Ruby Sanctum 25 player)	
-A	19427	14921	-1	0	10	0	236526	Defense Protocol Gamma: Utgarde Keep	Defeat the Utgarde Keep bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	1463	81	-1	0	0	256	136001	Realm First! Northrend Vanguard	First player on the realm to gain exalted reputation with the Argent Crusade, Wyrmrest Accord, Kirin Tor and Knights of the Ebon Blade.	
 A	2903	14961	-1	0	10	0	135969	Champion of Ulduar	Defeat each boss in Ulduar in 10-player mode without allowing any raid member to die to that boss at any point during that raid lockout period.	Title Reward: Champion of Ulduar
-A	17283	14921	-1	0	10	0	236494	Defense Protocol Alpha: The Nexus	Defeat The Nexus bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	662	81	-1	0	0	0	132787	Collector's Edition: Mini-Diablo	Owner of the World of Warcraft Collector's Edition Mini-Diablo pet.	
-A	18591	14921	-1	0	10	0	236495	Defense Protocol Beta: The Nexus	Defeat The Nexus bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	663	81	-1	0	0	0	132494	Collector's Edition: Panda	Owner of the World of Warcraft Collector's Edition Panda pet.	
-A	19428	14921	-1	0	10	0	236496	Defense Protocol Gamma: The Nexus	Defeat The Nexus bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	664	81	-1	0	0	0	136217	Collector's Edition: Zergling	Owner of the World of Warcraft Collector's Edition Zergling pet.	
-A	17285	14921	-1	0	10	0	236464	Defense Protocol Alpha: Azjol-Nerub	Defeat the Azjol-Nerub bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	665	81	-1	0	0	0	134539	Collector's Edition: Netherwhelp	Owner of the The Burning Crusade's Collector's Edition Netherwhelp pet.	
-A	18592	14921	-1	0	10	0	236465	Defense Protocol Beta: Azjol-Nerub	Defeat the Azjol-Nerub bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	683	81	-1	0	0	0	237441	Collector's Edition: Frost Wyrm Whelp	Owner of the Wrath of the Lich King's Collector's Edition Frost Wyrm Whelp pet.	
-A	19429	14921	-1	0	10	0	236466	Defense Protocol Gamma: Azjol-Nerub	Defeat the Azjol-Nerub bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	4824	81	-1	0	0	0	254885	Collector's Edition: Mini Thor	Owner of the Starcraft II Collector's Edition Mini Thor pet.	
-A	17291	14921	-1	0	10	0	236459	Defense Protocol Alpha: Ahn'kahet: The Old Kingdom	Defeat the Ahn'kahet: The Old Kingdom bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	411	81	-1	0	0	0	132834	Murky	Proud owner of Murky from the 2005 BlizzCon in Anaheim, California.	
-A	18593	14921	-1	0	10	0	236460	Defense Protocol Beta: Ahn'kahet: The Old Kingdom	Defeat the Ahn'kahet: The Old Kingdom bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	412	81	-1	0	0	0	134169	Murloc Costume	Proud owner of the Murloc Costume from the 2007 BlizzCon in Anaheim, California.	
-A	19430	14921	-1	0	10	0	236461	Defense Protocol Gamma: Ahn'kahet: The Old Kingdom	Defeat the Ahn'kahet: The Old Kingdom bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	415	81	-1	0	0	0	298586	Big Blizzard Bear	Proud owner of the Big Blizzard Bear from the 2008 BlizzCon.	
-A	17292	14921	-1	0	10	0	250118	Defense Protocol Alpha: Drak'Tharon Keep	Defeat the Drak'Tharon Keep bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	3536	81	-1	0	0	0	132834	The Marine Marine	Proud owner of Grunty's Heavy Murloc Egg from the 2009 BlizzCon.	
-A	18594	14921	-1	0	10	0	250119	Defense Protocol Beta: Drak'Tharon Keep	Defeat the Drak'Tharon Keep bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	414	81	-1	0	0	0	135277	Tyrael's Hilt	Proud owner of Tyrael's Hilt from the 2008 World Wide Invitational in Paris, France.	
-A	19431	14921	-1	0	10	0	250120	Defense Protocol Gamma: Drak'Tharon Keep	Defeat the Drak'Tharon Keep bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	454	81	0	0	0	0	236612	Scout	Earned the title, "Scout".	
-A	17293	14921	-1	0	10	0	236509	Defense Protocol Alpha: The Violet Hold	Defeat Cyanigosa in The Violet Hold on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	468	81	0	0	0	0	236613	Grunt	Earned the title, "Grunt".	
-A	18595	14921	-1	0	10	0	236510	Defense Protocol Beta: The Violet Hold	Defeat Cyanigosa in The Violet Hold on Heroic Difficulty while Defense Protocol Beta is active.	
 A	453	81	0	0	0	0	236614	Sergeant	Earned the title, "Sergeant".	
-A	19432	14921	-1	0	10	0	236511	Defense Protocol Gamma: The Violet Hold	Defeat Cyanigosa in The Violet Hold on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	450	81	0	0	0	0	236615	Senior Sergeant	Earned the title, "Senior Sergeant".	
-A	17295	14921	-1	0	10	0	236484	Defense Protocol Alpha: Gundrak	Defeat the Gundrak bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	452	81	0	0	0	0	236616	First Sergeant	Earned the title, "First Sergeant".	
-A	18596	14921	-1	0	10	0	236485	Defense Protocol Beta: Gundrak	Defeat the Gundrak bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	451	81	0	0	0	0	236617	Stone Guard	Earned the title, "Stone Guard".	
-A	19433	14921	-1	0	10	0	236486	Defense Protocol Gamma: Gundrak	Defeat the Gundrak bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	449	81	0	0	0	0	236618	Blood Guard	Earned the title, "Blood Guard".	
-A	17297	14921	-1	0	10	0	236514	Defense Protocol Alpha: Halls of Stone	Defeat the boss encounters in the Halls of Stone on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	469	81	0	0	0	0	236619	Legionnaire	Earned the title, "Legionnaire".	
-A	18597	14921	-1	0	10	0	236515	Defense Protocol Beta: Halls of Stone	Defeat the boss encounters in the Halls of Stone on Heroic Difficulty while Defense Protocol Beta is active.	
 A	448	81	0	0	0	0	236620	Centurion	Earned the title, "Centurion".	
-A	19434	14921	-1	0	10	0	236516	Defense Protocol Gamma: Halls of Stone	Defeat the boss encounters in the Halls of Stone on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	447	81	0	0	0	0	236621	Champion	Earned the title, "Champion".	
-A	17299	14921	-1	0	10	0	236519	Defense Protocol Alpha: Halls of Lightning	Defeat the Halls of Lightning bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	444	81	0	0	0	0	236622	Lieutenant General	Earned the title, "Lieutenant General".	
-A	18598	14921	-1	0	10	0	236520	Defense Protocol Beta: Halls of Lightning	Defeat the Halls of Lightning bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	446	81	0	0	0	0	236623	General	Earned the title, "General".	
-A	19435	14921	-1	0	10	0	236521	Defense Protocol Gamma: Halls of Lightning	Defeat the Halls of Lightning bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	445	81	0	0	0	0	236624	Warlord	Earned the title, "Warlord".	
-A	17300	14921	-1	0	10	0	236499	Defense Protocol Alpha: The Oculus	Defeat The Oculus bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	443	81	0	0	0	0	236625	High Warlord	Earned the title, "High Warlord".	
-A	18599	14921	-1	0	10	0	236500	Defense Protocol Beta: The Oculus	Defeat The Oculus bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	442	81	1	0	0	0	236577	Private	Earned the title, "Private".	
-A	19436	14921	-1	0	10	0	236501	Defense Protocol Gamma: The Oculus	Defeat The Oculus bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	470	81	1	0	0	0	236578	Corporal	Earned the title, "Corporal".	
-A	17301	14921	-1	0	10	0	236529	Defense Protocol Alpha: Utgarde Pinnacle	Defeat the Utgarde Pinnacle bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	471	81	1	0	0	0	236579	Sergeant	Earned the title, "Sergeant".	
-A	18600	14921	-1	0	10	0	236530	Defense Protocol Beta: Utgarde Pinnacle	Defeat the Utgarde Pinnacle bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	441	81	1	0	0	0	236580	Master Sergeant	Earned the title, "Master Sergeant".	
-A	19437	14921	-1	0	10	0	236531	Defense Protocol Gamma: Utgarde Pinnacle	Defeat the Utgarde Pinnacle bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	440	81	1	0	0	0	236581	Sergeant Major	Earned the title, "Sergeant Major".	
-A	17302	14921	-1	0	10	0	236474	Defense Protocol Alpha: The Culling of Stratholme	Defeat the Caverns of Time: Stratholme bosses on Heroic Difficulty while Defense Protocol Alpha is active.	
 A	439	81	1	0	0	0	236582	Knight	Earned the title, "Knight".	
-A	18601	14921	-1	0	10	0	236475	Defense Protocol Beta: The Culling of Stratholme	Defeat the Caverns of Time: Stratholme bosses on Heroic Difficulty while Defense Protocol Beta is active.	
 A	472	81	1	0	0	0	236583	Knight-Lieutenant	Earned the title, "Knight-Lieutenant".	
-A	19438	14921	-1	0	10	0	236476	Defense Protocol Gamma: The Culling of Stratholme	Defeat the Caverns of Time: Stratholme bosses on Heroic Difficulty while Defense Protocol Gamma is active.	
 A	438	81	1	0	0	0	236584	Knight-Captain	Earned the title, "Knight-Captain".	
 A	437	81	1	0	0	0	236585	Knight-Champion	Earned the title, "Knight-Champion".	
 A	436	81	1	0	0	0	236586	Lieutenant Commander	Earned the title, "Lieutenant Commander".	
@@ -1989,12 +1901,5 @@ A	2018	81	-1	0	0	0	135737	Timear Foresees	Complete the Northrend daily dungeon q
 A	2019	81	-1	0	0	0	133074	Proof of Demise	Completed the Northrend daily dungeon quests listed below.	
 A	4784	81	1	0	0	0	334365	Emblematic	Earn any variety of Emblem.	
 A	4785	81	0	0	0	0	334365	Emblematic	Earn any variety of Emblem.	
-A	16332	81	-1	0	0	0	294481	The Perfect Pebble	Receive a Glowing Pebble from Pebble the penguin.	
 A	4786	81	1	0	0	0	255139	Operation: Gnomeregan	You assisted High Tinker Mekkatorque and the Gnomeregan Exiles in the recapture of Gnomeregan's surface.	
 A	4790	81	0	0	0	0	134177	Zalazane's Fall	You assisted Vol'jin in the final defeat of Zalazane, recapturing the Echo Isles for the Darkspear trolls.	
-A	16397	81	-1	0	0	1048576	136243	[DNT] Heirloom Tracking - Bloodied Arcanite Reaper (Hidden)		
-A	17328	81	-1	0	0	1050628	136243	[DNT] Joyous Journeys - Hit 80 with Buff Joyous Journeys (hidden)		
-A	18375	81	-1	0	0	1050628	136243	[DNT] Joyous Journeys - Hit 80 with Buff Joyous Journeys (hidden)		
-A	18376	81	-1	0	0	1050628	136243	[DNT] Joyous Journeys - Hit 80 with Buff Joyous Journeys (hidden)		
-A	17340	81	-1	0	0	2048	254105	Ahead of the Curve: Yogg-Saron	Defeat Yogg-Saron in Ulduar on 10 or 25-Player Pre-Nerf difficulty, before the release of the next raid tier.	
-A	17341	81	-1	0	0	2048	254087	Cutting Edge: Ulduar	Defeat every hard-mode boss in Ulduar on 10 or 25-Player Pre-Nerf difficulty, before the release of the next raid tier.	
