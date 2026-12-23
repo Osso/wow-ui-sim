@@ -11,6 +11,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
 const UNKNOWN_ITEM_ICON: u32 = 134400;
+/// `AuctionHouse` deposit rate of a faction house. The neutral house uses 25;
+/// the simulator models no neutral auctioneer.
+const DEPOSIT_RATE: u32 = 5;
 
 pub(super) const GLOBALS: &[(&str, RustFn)] = &[
     ("IsUsingLegacyAuctionClient", is_using_legacy_auction_client),
@@ -28,7 +31,7 @@ pub(super) const GLOBALS: &[(&str, RustFn)] = &[
     ("GetAuctionSellItemInfo", get_auction_sell_item_info),
     ("CanCancelAuction", can_cancel_auction),
     ("GetAuctionDeposit", get_auction_deposit),
-    ("CalculateAuctionDeposit", get_auction_deposit),
+    ("CalculateAuctionDeposit", calculate_auction_deposit),
 ];
 
 /// The subclass IDs the classic auction house lists under a class.
@@ -239,20 +242,61 @@ fn can_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// UNKNOWN: the native deposit derives from the vendor price and the auction
-/// house; this value scales with the asked price.
-pub(super) fn deposit_for(duration: i64, price: i64, items: i64) -> i64 {
-    price.max(0).saturating_mul(items).saturating_mul(duration) * 15 / 1000
+/// Auction length of duration index 1, 2 or 3.
+pub(super) fn duration_hours(duration: i64) -> i64 {
+    match duration {
+        1 => 12,
+        2 => 24,
+        _ => 48,
+    }
 }
 
-fn get_auction_deposit(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn sell_price(item_id: u32) -> u32 {
+    items::get_item(item_id).map_or(0, |item| item.sell_price)
+}
+
+/// The deposit of one stack. VERIFIED on Mists:
+/// `trunc(f32(u32(count * sellPrice * rate) / 100) * (minutes / 240))`, without
+/// a minimum. INFERRED on the other clients.
+pub(super) fn stack_deposit(duration: i64, sell_price: u32, count: i64) -> i64 {
+    let value = (count.max(0) as u32)
+        .wrapping_mul(sell_price)
+        .wrapping_mul(DEPOSIT_RATE);
+    let factor = (duration_hours(duration) * 60) as f32 / 240.0;
+    i64::from(((value / 100) as f32 * factor) as u32)
+}
+
+fn push_deposit(state: &mut LuaState, count: i64, stacks: i64) -> LuaResult<u32> {
     let duration = number_arg(state, 1).unwrap_or(1).clamp(1, 3);
-    let start_price = number_arg(state, 2).unwrap_or(0);
-    let buyout_price = number_arg(state, 3).unwrap_or(0);
-    let stack_size = number_arg(state, 4).unwrap_or(1).max(1);
-    let num_stacks = number_arg(state, 5).unwrap_or(1).max(1);
-    let price = buyout_price.max(start_price);
-    let deposit = deposit_for(duration, price, stack_size.saturating_mul(num_stacks));
+    let vendor_price = borrow_state(state)?
+        .auction_sell_item
+        .as_ref()
+        .map_or(0, |item| sell_price(item.item_id));
+    let deposit = stack_deposit(duration, vendor_price, count).saturating_mul(stacks.max(0));
     state.push(Val::Num(deposit as f64));
     Ok(1)
+}
+
+/// `duration, minBid, buyoutPrice, stackSize, numStacks`; the prices do not
+/// change the deposit.
+fn get_auction_deposit(state: &mut LuaState) -> LuaResult<u32> {
+    let count = number_arg(state, 4).unwrap_or(1);
+    let stacks = number_arg(state, 5).unwrap_or(1);
+    push_deposit(state, count, stacks)
+}
+
+/// VERIFIED on Mists: a stub without return values. The Wrath UI shows the
+/// result of `(duration, count)`, so Wrath computes it (INFERRED).
+fn calculate_auction_deposit(state: &mut LuaState) -> LuaResult<u32> {
+    if ACTIVE != ClientProfile::Wrath {
+        return Ok(0);
+    }
+    let count = match number_arg(state, 2) {
+        Some(count) => count,
+        None => borrow_state(state)?
+            .auction_sell_item
+            .as_ref()
+            .map_or(0, |item| i64::from(item.stack_count)),
+    };
+    push_deposit(state, count, 1)
 }

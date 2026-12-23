@@ -1,6 +1,7 @@
 //! Mists reforging: part of one secondary stat moves to a stat the item lacks.
 //! The stats of an item are supplied; the reforge rows are `ItemReforge`
-//! 5.5.4.71089 (`docs/specs/mists-reforging.md`).
+//! 5.5.4.71089 (`docs/specs/mists-reforging.md`). Clients name a reforge by its
+//! 0-based option index; the model stores the row ID.
 
 use std::collections::HashMap;
 
@@ -34,6 +35,9 @@ const STATS: [(u8, &str); 8] = [
 const FIRST_REFORGE_ID: u32 = 113;
 const RESTORE_INDEX: i32 = -1;
 const UNREFORGED: f64 = -1.0;
+/// Copper: 1 gold, and 10 gold for an item without a vendor price.
+const MINIMUM_COST: u32 = 10_000;
+const COST_WITHOUT_SELL_PRICE: u32 = 100_000;
 
 #[derive(Default)]
 pub(crate) struct ReforgeState {
@@ -196,9 +200,12 @@ fn return_cursor_item(
     }
 }
 
-// INFERRED: the reforge fee is the vendor sell price of the item.
+// VERIFIED (request 92): the fee is the vendor sell price, at least 1 gold.
 fn reforge_cost(item_id: u32) -> u32 {
-    crate::items::get_item(item_id).map_or(0, |item| item.sell_price)
+    match crate::items::get_item(item_id).map_or(0, |item| item.sell_price) {
+        0 => COST_WITHOUT_SELL_PRICE,
+        price => price.max(MINIMUM_COST),
+    }
 }
 
 fn item_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -209,7 +216,10 @@ fn item_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let name = create_string(state, item.name);
-    state.push(Val::Num(selected.reforge.map_or(UNREFORGED, f64::from)));
+    let current = selected
+        .reforge
+        .and_then(|id| option_index(&options(&selected), id));
+    state.push(Val::Num(current.map_or(UNREFORGED, f64::from)));
     state.push(Val::Num(f64::from(selected.item_id)));
     state.push(name);
     state.push(Val::Num(f64::from(item.quality)));
@@ -308,6 +318,7 @@ fn destinations(selected: &Selection, stat: u8, value: u32) -> Vec<StatRow> {
     let Some(source) = STATS.iter().position(|row| row.0 == stat) else {
         return Vec::new();
     };
+    let options = options(selected);
     STATS
         .iter()
         .enumerate()
@@ -315,7 +326,7 @@ fn destinations(selected: &Selection, stat: u8, value: u32) -> Vec<StatRow> {
         .map(|(destination, row)| StatRow {
             stat: row.0,
             value,
-            reforge_id: Some(row_id(source, destination)),
+            reforge_id: option_index(&options, row_id(source, destination)),
         })
         .collect()
 }
@@ -337,9 +348,28 @@ fn row_effect(selected: &Selection, id: u32) -> Option<(u8, u8, u32)> {
     (!has_stat(&selected.stats, destination)).then(|| (source, destination, moved(value)))
 }
 
+/// The rows the item can take, in row order. INFERRED: an option index is a
+/// position in this list.
+fn options(selected: &Selection) -> Vec<u32> {
+    let rows = (STATS.len() * (STATS.len() - 1)) as u32;
+    (FIRST_REFORGE_ID..FIRST_REFORGE_ID + rows)
+        .filter(|&id| row_effect(selected, id).is_some_and(|effect| effect.2 > 0))
+        .collect()
+}
+
+fn option_index(options: &[u32], id: u32) -> Option<u32> {
+    let position = options.iter().position(|&row| row == id)?;
+    u32::try_from(position).ok()
+}
+
+fn option_row(selected: &Selection, index: u32) -> Option<u32> {
+    options(selected).get(index as usize).copied()
+}
+
 fn option_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
-    let effect = current_selection(state)?.and_then(|selected| row_effect(&selected, id));
+    let index = u32::from_stack(state, 1)?;
+    let effect = current_selection(state)?
+        .and_then(|selected| row_effect(&selected, option_row(&selected, index)?));
     let Some((source, destination, amount)) = effect else {
         return Ok(0);
     };
@@ -353,13 +383,7 @@ fn option_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn option_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = current_selection(state)?.map_or(0, |selected| {
-        let lacking = STATS
-            .iter()
-            .filter(|row| !has_stat(&selected.stats, row.0))
-            .count();
-        sources(&selected).len() * lacking
-    });
+    let count = current_selection(state)?.map_or(0, |selected| options(&selected).len());
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -371,8 +395,8 @@ fn apply(sim: &mut SimState, index: i32) -> Option<(u32, u32)> {
         sim.reforge.applied.remove(&selected.identity)?;
         return Some((selected.item_id, 0));
     }
-    let id = u32::try_from(index).ok()?;
-    if selected.reforge.is_some() || row_effect(&selected, id).is_none() {
+    let id = option_row(&selected, u32::try_from(index).ok()?)?;
+    if selected.reforge.is_some() {
         return None;
     }
     let cost = reforge_cost(selected.item_id);
