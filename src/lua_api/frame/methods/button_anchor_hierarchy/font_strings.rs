@@ -13,7 +13,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-use super::shared::{bind_named_child_global, opt_string};
+use super::shared::{bind_named_region_global, opt_string};
+use crate::lua_api::globals::create_frame::helpers_shared::register_region;
 
 const BUTTON_TEXT_CHILD_KEYS: [&str; 3] = ["Text", "text", "ButtonText"];
 const FONT_OBJECTS_REGISTRY_KEY: &str = "__font_objects";
@@ -147,8 +148,8 @@ fn register_font_string_child(
     let child_id = font_string.id;
     let child_global_name = font_string.name.clone();
 
+    register_region(state, font_string)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.widgets.register(font_string);
     sim.widgets.add_child(id, child_id);
     if let Some(button) = sim.widgets.get_mut_visual(id) {
         button.children_keys.insert("Text".to_string(), child_id);
@@ -156,7 +157,7 @@ fn register_font_string_child(
     sim.invalidate_strata_buckets();
     drop(sim);
     if let Some(child_global_name) = child_global_name {
-        bind_named_child_global(state, &child_global_name, child_id)?;
+        bind_named_region_global(state, &child_global_name, child_id)?;
     }
     Ok(child_id)
 }
@@ -272,7 +273,7 @@ fn create_font_string_for_parent<'a>(
     let child_id = fontstring.id;
     register_font_string(state, parent_id, fontstring)?;
     if let Some(name) = &name {
-        bind_named_child_global(state, name, child_id)?;
+        bind_named_region_global(state, name, child_id)?;
     }
     if let Some(font_object) = inherited_font_object {
         store_font_object_for_frame(state, child_id, font_object)?;
@@ -282,16 +283,19 @@ fn create_font_string_for_parent<'a>(
 }
 
 fn register_font_string(
-    state: &LuaState,
+    state: &mut LuaState,
     parent_id: u64,
     mut fontstring: crate::widget::Frame,
 ) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let parent = sim.widgets.get(parent_id);
-    fontstring.full_lockdown = sim.loading_full_lockdown;
-    fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
+    {
+        let sim = borrow_state(state)?;
+        let parent = sim.widgets.get(parent_id);
+        fontstring.full_lockdown = sim.loading_full_lockdown;
+        fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
+    }
     let child_id = fontstring.id;
-    sim.widgets.register(fontstring);
+    register_region(state, fontstring)?;
+    let mut sim = borrow_state_mut(state)?;
     sim.widgets.add_child(parent_id, child_id);
     sim.invalidate_strata_buckets();
     Ok(())
