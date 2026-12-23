@@ -50,7 +50,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const COLLECTIONS_MOUNT_POPUP_GUARD_LUA: &str = r#"
 if type(MountJournalToggleDynamicFlightFlyoutButtonMixin) == "table"
     and type(MountJournalToggleDynamicFlightFlyoutButtonMixin.UpdateUnspentGlyphsAnimation) == "function"
@@ -68,7 +68,7 @@ end
 
 pub(crate) fn patch(env: &LoaderEnv<'_>) {
     let _ = env.exec(COLLECTIONS_JOURNAL_NAMESPACE_WORKAROUND_LUA);
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     {
         let _ = env.exec(COLLECTIONS_MOUNT_POPUP_GUARD_LUA);
         let _ = env.exec(
@@ -152,7 +152,7 @@ mod tests {
         env.exec("C_MountJournal = {}; C_PetJournal = {}")
             .expect("journal namespaces should install");
         patch(&LoaderEnv::new(&env));
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         env.exec("assert(C_MountJournal.Pickup(1) == nil); assert(C_MountJournal.ApplyMountEquipment(1) == nil)").unwrap();
         env.exec(
             r#"
@@ -165,7 +165,7 @@ mod tests {
         #[cfg(feature = "client-retail")]
         env.exec("assert(C_PetJournal.PetCanBeReleased == nil)")
             .unwrap();
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         env.exec("assert(C_PetJournal.PetCanBeReleased('pet') == false)")
             .unwrap();
     }
@@ -233,7 +233,7 @@ mod tests {
     }
 
     // The popup guard is not installed on Retail (6e6710a75d).
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     #[test]
     fn guards_dynamic_flight_animation_when_popup_is_missing() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
