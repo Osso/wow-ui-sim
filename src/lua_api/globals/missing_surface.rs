@@ -316,13 +316,9 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_club_finder::register(state)?;
     c_api::c_club::register_club_info_surface(state)?;
     friend_list::register_friend_list_surface(state)?;
-    // Forever FriendListDocumentation.lua:90-106,343-359 declares the same
-    // GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    // Every cached FriendListDocumentation.lua except Wrath's (which has none)
+    // declares GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_friend_list::current::register(state)?;
     #[cfg(not(feature = "client-ptr"))]
     {
