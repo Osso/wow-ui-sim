@@ -1,0 +1,23 @@
+# Wrath globals over shared models
+
+## What it must do
+
+- [ ] A Wrath global reads or changes the same simulator model as the function of the other clients. It keeps no state of its own.
+- [ ] Arguments and return order are those of the Wrath FrameXML consumer.
+- [ ] A global that has the same arguments and returns as a `C_*` function is an alias of it. A missing `C_*` function stops the start with an error.
+- [ ] `ShowingCloak()` and `ShowingHelm()` give 1 or nil. `ShowCloak(value)` and `ShowHelm(value)` accept "1" and "0"; "0" hides the item. VERIFIED consumer: `InterfaceOptionsPanels.xml:588-606`. INFERRED: "0" hides, because the option panel passes it for "off".
+- [ ] A change fires `PLAYER_FLAGS_CHANGED` with "player". INFERRED from the consumer at `InterfaceOptionsPanels.xml:601`.
+- [ ] `CheckButton:SetChecked` accepts the strings "1", "true", "0" and "false" on Wrath. VERIFIED consumers: `InterfaceOptionsPanels.xml:589,628`, `SpellBookFrame.lua:405-412`. Other clients keep their behavior.
+
+## How we count what is left
+
+`python3 tools/wrath_missing_globals.py --help`. The scan finds capitalized global calls in the Wrath FrameXML and add-ons that no vendor file defines, and checks each name in a running program. It can contain dead vendor code and false names.
+
+## Implementation inventory
+
+- `src/lua_api/globals/real/wrath_globals/mod.rs`: registration, `flag`, `flag_argument`, aliases
+- `character.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
+
+## Tests asserting this spec
+
+- `tests/wrath_option_toggles.rs`

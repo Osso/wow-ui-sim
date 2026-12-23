@@ -352,6 +352,8 @@ pub(crate) mod wrath_guild_bank;
 pub(crate) mod wrath_guild_info;
 pub mod wrath_inventory_candidates;
 #[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_globals;
+#[cfg(feature = "client-wrath")]
 pub mod wrath_legacy;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_legacy_lfg;
