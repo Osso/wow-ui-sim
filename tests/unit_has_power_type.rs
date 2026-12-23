@@ -145,7 +145,9 @@ mod retail {
             sim.current_target = Some(rage_target());
             sim.party_group_active = true;
             sim.party_members = vec![focus_member()];
-            sim.player.secondary_powers.insert(9, SecondaryPowerState { current: 0, max: 5 });
+            sim.player
+                .secondary_powers
+                .insert(9, SecondaryPowerState { current: 0, max: 5 });
         }
         env.eval::<()>(PRESENT_VITALS).unwrap();
         {
