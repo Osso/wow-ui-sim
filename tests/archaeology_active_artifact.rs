@@ -4,7 +4,7 @@
 //! `Blizzard_ArchaeologyUI/Blizzard_ArchaeologyUI.lua` lines 323, 326, 335,
 //! 599, 605, and the SOLVE button in `Blizzard_ArchaeologyUI.xml:818`.
 
-use wow_ui_sim::event::EventArg;
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::SelectedArtifact;
 
@@ -178,16 +178,12 @@ fn solve_artifact_zeros_progress_and_clears_can_solve() {
 fn solve_artifact_fires_research_artifact_complete_with_name() {
     let env = env();
     seed_selected(&env, solve_ready_selected());
+    event_log::install(&env);
     env.exec("SolveArtifact()").unwrap();
-    let st = env.state().borrow();
-    let event = st
-        .events
-        .pending()
-        .iter()
-        .find(|e| e.name == "RESEARCH_ARTIFACT_COMPLETE")
-        .expect("RESEARCH_ARTIFACT_COMPLETE must fire");
-    assert!(
-        matches!(&event.args[0], EventArg::String(s) if s == "Belt Buckle of Zaldarinnu"),
+    env.process_timers().unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        ["RESEARCH_ARTIFACT_COMPLETE|Belt Buckle of Zaldarinnu"],
         "the artifact name is the documented payload of RESEARCH_ARTIFACT_COMPLETE",
     );
 }

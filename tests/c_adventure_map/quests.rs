@@ -3,6 +3,8 @@ use wow_ui_sim::lua_api::{
     AdventureMapQuestInfo, AdventureMapQuestOffer, AdventureMapQuestPortrait, WowLuaEnv,
 };
 
+use crate::common::event_log;
+
 fn sample_quest_offer() -> AdventureMapQuestOffer {
     AdventureMapQuestOffer {
         quest_id: 41_653,
@@ -667,27 +669,15 @@ fn start_quest_removes_matching_zone_choice() {
 }
 
 #[test]
-fn start_quest_queues_quest_accepted_event() {
+fn start_quest_delivers_quest_accepted_event() {
     let env = WowLuaEnv::new().expect("env");
+    event_log::install(&env);
     env.exec("C_AdventureMap.StartQuest(40519)").unwrap();
 
-    let st = env.state().borrow();
-    let event = st
-        .events
-        .pending()
-        .iter()
-        .find(|e| e.name == "QUEST_ACCEPTED")
-        .expect("StartQuest must queue QUEST_ACCEPTED");
-    let payload = event
-        .args
-        .first()
-        .expect("QUEST_ACCEPTED must carry the questID payload");
-    let id = match payload {
-        wow_ui_sim::event::EventArg::Number(n) => *n,
-        other => panic!("expected questID number, got {other:?}"),
-    };
-    assert!(
-        (id - 40_519.0).abs() < 1e-6,
+    env.process_timers().unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        ["QUEST_ACCEPTED|40519"],
         "QUEST_ACCEPTED payload must be the accepted questID"
     );
 }

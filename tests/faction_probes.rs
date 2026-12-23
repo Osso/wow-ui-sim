@@ -3,6 +3,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::FactionEntry;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
@@ -52,15 +54,6 @@ fn wyrmrest_accord_entry() -> FactionEntry {
         has_bonus_rep_gain: true,
         can_be_lfg_bonus: false,
     }
-}
-
-fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
 }
 
 // ── GetFactionInfoByID ────────────────────────────────────────────────────────
@@ -158,10 +151,11 @@ fn get_selected_faction_defaults_zero() {
 fn set_selected_faction_clamps_and_fires_event() {
     let env = env();
     seed_factions(&env);
+    event_log::install(&env);
     env.exec("SetSelectedFaction(2)").unwrap();
     let idx: i32 = env.eval("return GetSelectedFaction()").unwrap();
     assert_eq!(idx, 2);
-    assert!(fired(&env, "UPDATE_FACTION"));
+    assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
 #[test]
@@ -179,6 +173,7 @@ fn set_selected_faction_clamps_to_range() {
 fn set_watched_faction_flips_is_watched_flag() {
     let env = env();
     seed_factions(&env);
+    event_log::install(&env);
     env.exec("SetWatchedFaction(1)").unwrap();
     {
         let st = env.state().borrow();
@@ -186,7 +181,7 @@ fn set_watched_faction_flips_is_watched_flag() {
         assert!(st.factions[0].is_watched);
         assert!(!st.factions[1].is_watched);
     }
-    assert!(fired(&env, "UPDATE_FACTION"));
+    assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
 #[test]
