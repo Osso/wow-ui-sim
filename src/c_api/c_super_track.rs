@@ -90,11 +90,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for &(name, function) in METHODS {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedMapPin", set_map_pin)?;
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedVignette", set_vignette)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,
@@ -126,7 +126,7 @@ fn highest_priority_type(state: &mut LuaState) -> LuaResult<u32> {
         (tracked.content_tracking, SUPER_TRACKING_TYPE_CONTENT),
         (tracked.map_pin_tracking, SUPER_TRACKING_TYPE_MAP_PIN),
         (
-            if ACTIVE == ClientProfile::Retail {
+            if ACTIVE.uses_retail_model() {
                 tracked.vignette_tracking
             } else {
                 tracked.vignette.is_some()
@@ -200,7 +200,7 @@ fn vignette(state: &mut LuaState) -> LuaResult<u32> {
         .super_track
         .vignette
         .as_ref()
-        .filter(|guid| ACTIVE != ClientProfile::Retail || !guid.is_empty())
+        .filter(|guid| !ACTIVE.uses_retail_model() || !guid.is_empty())
         .cloned();
     let value = guid.map_or(Val::Nil, |guid| create_string(state, &guid));
     state.push(value);
@@ -241,7 +241,7 @@ fn anything(state: &mut LuaState) -> LuaResult<u32> {
             tracked.quest_tracking,
             tracked.content_tracking,
             tracked.map_pin_tracking,
-            if ACTIVE == ClientProfile::Retail {
+            if ACTIVE.uses_retail_model() {
                 tracked.vignette_tracking
             } else {
                 tracked.vignette.is_some()
@@ -268,7 +268,7 @@ fn publish_change(state: &mut LuaState) -> LuaResult<u32> {
 fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
     // R88j.8 verifies parsing and the changed-result path, but not sufficient
     // conditions across all validator routes. Keep existing ID acceptance.
-    let id = if ACTIVE == ClientProfile::Retail {
+    let id = if ACTIVE.uses_retail_model() {
         read_required_id(state, 1, QUEST_USAGE)?
     } else {
         supplied_id(state, 1)?
@@ -278,7 +278,7 @@ fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
         let tracked = &mut sim.super_track;
         let saved_id = tracked.quest_id.unwrap_or(0);
         // Equal results skip the Retail update, including its change helper.
-        if saved_id == id && ACTIVE == ClientProfile::Retail {
+        if saved_id == id && ACTIVE.uses_retail_model() {
             return Ok(0);
         }
         if saved_id != id {
