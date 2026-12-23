@@ -113,14 +113,14 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(13)
 }
 
-/// `ReputationFrame_Update` needs a standing from 1 to 8 for a header too.
-/// INFERRED: neutral.
-const HEADER_STANDING: i32 = 4;
+/// The "Inactive" header has no faction record: standing 1 and an empty bar.
+/// VERIFIED on Mists 5.5.4 (clean room request 102), INFERRED on Wrath.
+const INACTIVE_HEADER_STANDING: i32 = 1;
 
 fn inactive_header(sim: &SimState) -> FactionEntry {
     FactionEntry {
         name: "Inactive".into(),
-        standing: HEADER_STANDING,
+        standing: INACTIVE_HEADER_STANDING,
         is_header: true,
         is_collapsed: sim.wrath_legacy.inactive_header_collapsed,
         ..FactionEntry::default()
