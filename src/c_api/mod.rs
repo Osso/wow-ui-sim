@@ -607,7 +607,11 @@ pub(crate) mod trait_currency_reset;
 pub(crate) mod c_transmog_collection;
 mod c_transmog_latest;
 pub(crate) mod c_voice_chat_activity;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod c_voice_chat_channels;
 pub mod c_voice_chat_devices;
 pub(crate) mod c_voice_chat_login;
