@@ -771,16 +771,6 @@ for _, key in ipairs(compactFrameLabels) do
   end
 end
 
-Enum = Enum or {}
-Enum.BagIndex = Enum.BagIndex or {}
-if rawget(Enum.BagIndex, "Bank") == nil then
-  Enum.BagIndex.Bank = -1
-end
-Enum.LFGListDisplayType = Enum.LFGListDisplayType or {}
-if rawget(Enum.LFGListDisplayType, "RoleCount") == nil then
-  Enum.LFGListDisplayType.RoleCount = 0
-end
-
 local function mistsLegacyAuraTuple(original, unitToken, index, filter)
   if type(original) ~= "function" then
     return nil
