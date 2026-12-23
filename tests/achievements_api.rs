@@ -141,14 +141,23 @@ fn test_achievement_info_returns_id() {
 fn test_get_category_list_returns_expanded_blizzard_category_set() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        let actual: (i32,i32,i32,i32) = env.eval("local ids=GetCategoryList(); return #ids, ids[4], ids[#ids-1], ids[#ids]").unwrap();
-        assert_eq!(actual,(28,15594,14777,14778));
+        let actual: (i32, i32, i32, i32) = env
+            .eval("local ids=GetCategoryList(); return #ids, ids[4], ids[#ids-1], ids[#ids]")
+            .unwrap();
+        assert_eq!(actual, (28, 15594, 14777, 14778));
         return;
     }
     let (count, fourth, penultimate, last): (i32, i32, i32, i32) = env
         .eval("local ids = GetCategoryList(); return #ids, ids[4], ids[#ids - 1], ids[#ids]")
         .unwrap();
-    assert_eq!(count, if cfg!(feature = "client-retail") { 14 } else { 13 });
+    assert_eq!(
+        count,
+        if cfg!(feature = "client-retail") {
+            14
+        } else {
+            13
+        }
+    );
     assert_eq!(fourth, 15522);
     assert_eq!(penultimate, 15246);
     assert_eq!(last, 81);
@@ -159,7 +168,10 @@ fn test_get_category_info_general() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         let actual: (String,i32,i32,String,i32,i32) = env.eval("local a,b,c=GetCategoryInfo(15568); local d,e,f=GetCategoryInfo(15586); return a,b,c,d,e,f").unwrap();
-        assert_eq!(actual,("Classes".into(),-1,0,"Tradeskills".into(),-1,0));
+        assert_eq!(
+            actual,
+            ("Classes".into(), -1, 0, "Tradeskills".into(), -1, 0)
+        );
         return;
     }
     let (name, parent, flags): (String, i32, i32) = env
@@ -181,8 +193,10 @@ fn test_get_category_info_general() {
 fn test_get_category_info_feats_of_strength() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        let names: (String,String) = env.eval("return (GetCategoryInfo(15596)), (GetCategoryInfo(15594))").unwrap();
-        assert_eq!(names,("Adventure".into(),"Raids".into()));
+        let names: (String, String) = env
+            .eval("return (GetCategoryInfo(15596)), (GetCategoryInfo(15594))")
+            .unwrap();
+        assert_eq!(names, ("Adventure".into(), "Raids".into()));
         return;
     }
     let name: String = env.eval("local n = GetCategoryInfo(81); return n").unwrap();
@@ -207,7 +221,11 @@ fn test_get_category_num_achievements_returns_three_values() {
     }
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(92)").unwrap();
-    let expected = if cfg!(feature = "client-retail") { 7 } else { 6 };
+    let expected = if cfg!(feature = "client-retail") {
+        7
+    } else {
+        6
+    };
     assert_eq!(total, expected);
     assert_eq!(completed, 0);
     assert_eq!(incomplete, expected);
@@ -227,11 +245,15 @@ fn test_get_guild_category_list_matches_blizzard_shape() {
 #[test]
 fn test_get_statistics_category_list_includes_root_and_children() {
     let env = env();
-    let ids: String = env.eval("return table.concat(GetStatisticsCategoryList(), ',')").unwrap();
+    let ids: String = env
+        .eval("return table.concat(GetStatisticsCategoryList(), ',')")
+        .unwrap();
     if cfg!(feature = "client-retail") {
         // Exact selected 70783 Achievement_Category rows: statistics-scenario.provenance.json.
         assert_eq!(ids, "1,130,128,122,133,21,140");
-        let (name, parent): (String, i32) = env.eval("local n,p = GetCategoryInfo(130); return n,p").unwrap();
+        let (name, parent): (String, i32) = env
+            .eval("local n,p = GetCategoryInfo(130); return n,p")
+            .unwrap();
         assert_eq!((name.as_str(), parent), ("Character", 1));
     } else {
         assert_eq!(ids, "130,1,122,124,128");
@@ -243,7 +265,10 @@ fn test_category_info_reports_parent_for_nested_category() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         let actual: (String,i32,i32,String,i32,i32) = env.eval("local a,b,c=GetCategoryInfo(15580); local d,e,f=GetCategoryInfo(15588); return a,b,c,d,e,f").unwrap();
-        assert_eq!(actual,("Paladin".into(),15568,0,"Blacksmithing".into(),15586,0));
+        assert_eq!(
+            actual,
+            ("Paladin".into(), 15568, 0, "Blacksmithing".into(), 15586, 0)
+        );
         return;
     }
     let (name, parent, flags): (String, i32, i32) = env
@@ -263,7 +288,11 @@ fn test_category_num_achievements_counts_nested_children() {
     }
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(201)").unwrap();
-    let expected = if cfg!(feature = "client-retail") { 1 } else { 2 };
+    let expected = if cfg!(feature = "client-retail") {
+        1
+    } else {
+        2
+    };
     assert_eq!(total, expected);
     assert_eq!(completed, 0);
     assert_eq!(incomplete, expected);
@@ -275,13 +304,28 @@ fn test_category_achievement_points_sum_completed_nested_children() {
     if cfg!(feature = "client-wowforever") {
         // This test supplies point metadata, as below. Use actual 70707
         // membership: Raids includes 64030 directly and Tier 1 Gear includes 64120.
-        supply_nested_category_achievements(&env, &[(64030, "Conqueror of the Lair"), (64120, "Hidden: Well Equipped (Tier 1)")]);
-        env.exec("A_Admin.SetAchievementEarned(64030,true); A_Admin.SetAchievementEarned(64120,true)").unwrap();
+        supply_nested_category_achievements(
+            &env,
+            &[
+                (64030, "Conqueror of the Lair"),
+                (64120, "Hidden: Well Equipped (Tier 1)"),
+            ],
+        );
+        env.exec(
+            "A_Admin.SetAchievementEarned(64030,true); A_Admin.SetAchievementEarned(64120,true)",
+        )
+        .unwrap();
         let points: (i32,i32,i32,i32) = env.eval("return GetCategoryAchievementPoints(15594,true), GetCategoryAchievementPoints(15594,false), GetCategoryAchievementPoints(15626,false), GetCategoryAchievementPoints(999999,true)").unwrap();
-        assert_eq!(points,(20,10,10,0));
+        assert_eq!(points, (20, 10, 10, 0));
         return;
     }
-    supply_nested_category_achievements(&env, &[(948, "Ambassador of the Alliance"), (1017, "Can I Keep Him?")]);
+    supply_nested_category_achievements(
+        &env,
+        &[
+            (948, "Ambassador of the Alliance"),
+            (1017, "Can I Keep Him?"),
+        ],
+    );
     env.exec("A_Admin.SetAchievementEarned(948, true)").unwrap();
     env.exec("A_Admin.SetAchievementEarned(1017, true)")
         .unwrap();
@@ -295,7 +339,14 @@ fn test_category_achievement_points_sum_completed_nested_children() {
         )
         .unwrap();
 
-    assert_eq!(parent_total, if cfg!(feature = "client-retail") { 10 } else { 20 });
+    assert_eq!(
+        parent_total,
+        if cfg!(feature = "client-retail") {
+            10
+        } else {
+            20
+        }
+    );
     assert_eq!(child_excluded, 10);
     assert_eq!(missing, 0);
     if cfg!(feature = "client-retail") {
@@ -307,11 +358,21 @@ fn test_category_achievement_points_sum_completed_nested_children() {
 fn supply_nested_category_achievements(env: &WowLuaEnv, rows: &[(i32, &str)]) {
     let mut sim = env.state().borrow_mut();
     for &(id, name) in rows {
-        sim.achievements.insert(id, AchievementInfo {
-            achievement_id: id, name: name.into(), points: 10, description: String::new(),
-            flags: 0, icon: 0, reward_text: String::new(), is_guild: false, is_statistic: false,
-            reward_item_id: None,
-        });
+        sim.achievements.insert(
+            id,
+            AchievementInfo {
+                achievement_id: id,
+                name: name.into(),
+                points: 10,
+                description: String::new(),
+                flags: 0,
+                icon: 0,
+                reward_text: String::new(),
+                is_guild: false,
+                is_statistic: false,
+                reward_item_id: None,
+            },
+        );
     }
 }
 
@@ -320,7 +381,10 @@ fn test_achievement_info_returns_real_name() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         let names: (String,String) = env.eval("return (select(2,GetAchievementInfo(63981))), (select(2,GetAchievementInfo(63982)))").unwrap();
-        assert_eq!(names,("Novice Paladin".into(),"Experienced Paladin".into()));
+        assert_eq!(
+            names,
+            ("Novice Paladin".into(), "Experienced Paladin".into())
+        );
         return;
     }
     let name: String = env
@@ -378,10 +442,19 @@ fn test_achievement_info_explore_elwynn() {
         .unwrap();
     assert_eq!(name, "Explore Elwynn Forest");
     if cfg!(feature = "client-wowforever") {
-        let westfall:(String,i32)=env.eval("local _,name,points=GetAchievementInfo(802); return name,points").unwrap();
-        assert_eq!(westfall,("Explore Westfall".into(),0));
+        let westfall: (String, i32) = env
+            .eval("local _,name,points=GetAchievementInfo(802); return name,points")
+            .unwrap();
+        assert_eq!(westfall, ("Explore Westfall".into(), 0));
     }
-    assert_eq!(points, if cfg!(feature = "client-wowforever") { 0 } else { 10 });
+    assert_eq!(
+        points,
+        if cfg!(feature = "client-wowforever") {
+            0
+        } else {
+            10
+        }
+    );
 }
 
 #[test]
@@ -426,7 +499,14 @@ fn test_achievement_info_full_signature() {
         .unwrap();
     assert_eq!(id, 776);
     assert_eq!(name, "Explore Elwynn Forest");
-    assert_eq!(points, if cfg!(feature = "client-wowforever") { 0 } else { 10 });
+    assert_eq!(
+        points,
+        if cfg!(feature = "client-wowforever") {
+            0
+        } else {
+            10
+        }
+    );
     assert!(completed);
     assert_eq!(month, 4);
     assert_eq!(day, 14);
@@ -436,7 +516,14 @@ fn test_achievement_info_full_signature() {
         "Explore Elwynn Forest, revealing the covered areas of the world map."
     );
     assert_eq!(flags, 0);
-    assert_eq!(icon, if cfg!(feature = "client-wowforever") { 236761 } else { 236809 });
+    assert_eq!(
+        icon,
+        if cfg!(feature = "client-wowforever") {
+            236761
+        } else {
+            236809
+        }
+    );
     assert_eq!(reward, "");
     assert!(!is_guild);
     assert!(was_earned);
@@ -446,15 +533,24 @@ fn test_achievement_info_full_signature() {
 fn test_category_num_updates_with_earned() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        env.exec("A_Admin.SetAchievementEarned(63981,true); A_Admin.SetAchievementEarned(63982,true)").unwrap();
-        let actual:(i32,i32,i32)=env.eval("return GetCategoryNumAchievements(15580)").unwrap();
-        assert_eq!(actual,(3,2,1));
+        env.exec(
+            "A_Admin.SetAchievementEarned(63981,true); A_Admin.SetAchievementEarned(63982,true)",
+        )
+        .unwrap();
+        let actual: (i32, i32, i32) = env
+            .eval("return GetCategoryNumAchievements(15580)")
+            .unwrap();
+        assert_eq!(actual, (3, 2, 1));
         return;
     }
     env.exec("A_Admin.SetAchievementEarned(6, true)").unwrap();
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(92)").unwrap();
-    let expected = if cfg!(feature = "client-retail") { 7 } else { 6 };
+    let expected = if cfg!(feature = "client-retail") {
+        7
+    } else {
+        6
+    };
     assert_eq!(total, expected);
     assert_eq!(completed, 1);
     assert_eq!(incomplete, expected - 1);
@@ -487,7 +583,7 @@ fn test_get_achievement_category_returns_seeded_category() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         let actual:(i32,i32,i32)=env.eval("return GetAchievementCategory(63981), GetAchievementCategory(776), GetAchievementCategory(64021)").unwrap();
-        assert_eq!(actual,(15580,14777,15597));
+        assert_eq!(actual, (15580, 14777, 15597));
         return;
     }
     let (general, exploration, pvp): (i32, i32, i32) = env
@@ -555,9 +651,10 @@ fn test_previous_and_next_achievement_handle_category_edges_and_completion() {
 fn test_latest_completed_achievements_returns_varargs_ids() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        env.exec("A_Admin.SetAchievementEarned(802,true); A_Admin.SetAchievementEarned(776,true)").unwrap();
+        env.exec("A_Admin.SetAchievementEarned(802,true); A_Admin.SetAchievementEarned(776,true)")
+            .unwrap();
         let actual:(i32,i32,i32)=env.eval("local a,b=GetLatestCompletedAchievements(false); return select('#',GetLatestCompletedAchievements(false)),a,b").unwrap();
-        assert_eq!(actual,(2,776,802));
+        assert_eq!(actual, (2, 776, 802));
         return;
     }
     env.exec(
