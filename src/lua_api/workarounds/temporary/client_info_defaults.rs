@@ -121,13 +121,14 @@ end
 
 if GetMaxPlayerLevel == nil then
   function GetMaxPlayerLevel()
-    return 80
+    return __WOW_MAX_PLAYER_LEVEL__
   end
 end
 
 if GetMaxLevelForExpansionLevel == nil then
-  function GetMaxLevelForExpansionLevel(_expansion_level)
-    return GetMaxPlayerLevel()
+  local caps = { __WOW_EXPANSION_LEVEL_CAPS__ }
+  function GetMaxLevelForExpansionLevel(expansion_level)
+    return caps[expansion_level] or GetMaxPlayerLevel()
   end
 end
 
@@ -187,11 +188,25 @@ fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
             &crate::client_profile::ACTIVE
                 .current_expansion_level()
                 .to_string(),
-        );
+        )
+        .replace(
+            "__WOW_MAX_PLAYER_LEVEL__",
+            &crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL.to_string(),
+        )
+        .replace("__WOW_EXPANSION_LEVEL_CAPS__", &expansion_level_caps_lua());
     lua.exec(&code)?;
     lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
     lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
     Ok(())
+}
+
+/// Fields of a Lua table: expansion level to player level cap.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn expansion_level_caps_lua() -> String {
+    crate::client_profile::EXPANSION_LEVEL_CAPS
+        .iter()
+        .map(|(expansion, cap)| format!("[{expansion}] = {cap},"))
+        .collect()
 }
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -234,7 +249,7 @@ mod tests {
                 if GetClientDisplayExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "client_expansion" end
                 if GetAccountExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "account_expansion" end
                 if GetMaxPlayerLevel() ~= __PLAYER_CAP__ then return "max_player_level" end
-                if GetMaxLevelForExpansionLevel(0) ~= __EXPANSION0_MAX__ then return "max_level" end
+                if GetMaxLevelForExpansionLevel(0) ~= 60 then return "max_level" end
                 if GetMaxLevelForPlayerExpansion() ~= GetMaxPlayerLevel() then return "player_max_level" end
                 if PartialPlayTime() ~= false then return "partial_play_time" end
                 if NoPlayTime() ~= false then return "no_play_time" end
@@ -260,16 +275,13 @@ mod tests {
         }
     }
 
-    /// Retail and Forever answer per-expansion caps from the Rust client model
-    /// (d1bdbb7f54; EXPANSION_LEVEL_CAPS gives Classic, expansion 0, cap 60).
-    fn expected_expansion0_max() -> &'static str {
-        if cfg!(any(
-            feature = "client-retail",
-            feature = "client-wowforever"
-        )) {
+    fn expected_player_cap() -> &'static str {
+        if cfg!(any(feature = "client-retail", feature = "client-mists")) {
+            "90"
+        } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
             "60"
         } else {
-            "GetMaxPlayerLevel()"
+            "80"
         }
     }
 
@@ -299,10 +311,9 @@ mod tests {
             )
             .replace("__EXPANSION__", &expansion)
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
-            .replace("__EXPANSION0_MAX__", expected_expansion0_max())
             .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string())
-            .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
+            .replace("__PLAYER_CAP__", expected_player_cap())
             // Retail supplies no native graphics API by default; Auto is the final choice.
             .replace("__GRAPHICS_PRIMARY__", if cfg!(feature = "client-retail") { "'Auto'" } else { "'D3D12'" })
             .replace("__GRAPHICS_SECONDARY__", if cfg!(feature = "client-retail") { "nil" } else { "'D3D11'" })
