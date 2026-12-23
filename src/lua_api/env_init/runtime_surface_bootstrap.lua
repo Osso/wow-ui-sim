@@ -1237,7 +1237,8 @@ local function __wow_ensure_map_canvas_scroll_container(frame)
 
   local scroll = __wow_find_first_scroll_frame_child(frame)
   if scroll ~= nil then
-    rawset(frame, "ScrollContainer", scroll)
+    -- An XML child in the client: a lazy write must not take the caller's source.
+    callWithoutTaint(rawset, frame, "ScrollContainer", scroll)
   end
   return scroll
 end

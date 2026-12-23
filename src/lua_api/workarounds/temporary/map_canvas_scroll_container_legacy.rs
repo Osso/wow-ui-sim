@@ -52,7 +52,8 @@ local function __wow_ensure_map_canvas_scroll_container(frame)
 
   local scroll = __wow_find_first_scroll_frame_child(frame)
   if scroll ~= nil then
-    rawset(frame, "ScrollContainer", scroll)
+    -- An XML child in the client: a lazy write must not take the caller's source.
+    securecall(rawset, frame, "ScrollContainer", scroll)
   end
   return scroll
 end
@@ -166,7 +167,7 @@ local function __wow_patch_map_canvas_scroll_instance(scroll)
   rawset(scroll, "__wow_zero_canvas_scale_patched", true)
 end
 
-local function __wow_try_init_map_canvas(frame)
+local function __wow_run_map_canvas_init(frame)
   if type(frame) ~= "table" then
     return
   end
@@ -190,6 +191,12 @@ local function __wow_try_init_map_canvas(frame)
   end
 end
 
+-- The client does this from XML at creation: a late run must not take the
+-- caller's source, neither in its fields nor in its closures.
+local function __wow_try_init_map_canvas(frame)
+  securecall(__wow_run_map_canvas_init, frame)
+end
+
 local function __wow_refresh_map_canvas_size(frame)
   if type(frame) ~= "table" then
     return
@@ -199,7 +206,7 @@ local function __wow_refresh_map_canvas_size(frame)
   if type(scroll) ~= "table" then
     return
   end
-  __wow_patch_map_canvas_scroll_instance(scroll)
+  securecall(__wow_patch_map_canvas_scroll_instance, scroll)
   __wow_ensure_map_canvas_scroll_size(frame, scroll)
 
   local child = rawget(scroll, "Child")

@@ -41,9 +41,15 @@ local function settings_make_initializer_placeholder()
     return initializer
 end
 
+local function add_ping_sounds_initializer(settings)
+    rawset(settings, "PingSoundsInitializer", settings_make_initializer_placeholder())
+end
+
+-- Blizzard data in the client: an addon that assigns Settings or registers does
+-- not give it its source.
 local function ensure_ping_sounds_initializer(settings)
     if type(settings) == "table" and rawget(settings, "PingSoundsInitializer") == nil then
-        rawset(settings, "PingSoundsInitializer", settings_make_initializer_placeholder())
+        securecall(add_ping_sounds_initializer, settings)
     end
 end
 

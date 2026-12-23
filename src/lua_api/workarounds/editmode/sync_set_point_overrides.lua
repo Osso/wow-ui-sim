@@ -15,7 +15,8 @@
             if not fields then return false end
 
             local override = rawget(fields, methodName)
-            rawset(fields, methodName, nil)
+            -- The swap runs under the caller: it must not give the method its source.
+            securecall(rawset, fields, methodName, nil)
             local method = self[methodName]
             local ok, err
             if type(method) == "function" then
@@ -23,7 +24,7 @@
             else
                 ok, err = false, methodName .. " is not available"
             end
-            rawset(fields, methodName, override)
+            securecall(rawset, fields, methodName, override)
             return ok, err
         end
 
