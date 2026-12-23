@@ -484,17 +484,38 @@ fn warband_scene_from_seed(seed: &WarbandSceneSeed) -> WarbandSceneData {
     }
 }
 
-/// Default transmog appearances: ~5 per armor slot + weapon slots.
+/// Default transmog appearances: ~5 per armor slot + weapon slots. Retail, PTR and
+/// Forever also get real looks of their build for every weapon type.
 ///
 /// Category IDs from Enum.TransmogCollectionType:
 ///   Head=1, Shoulder=2, Back=3, Chest=4, Shirt=5, Tabard=6, Wrist=7,
 ///   Hands=8, Waist=9, Legs=10, Feet=11, OneHSword=14, Staff=23, Shield=18
 pub(super) fn default_transmog_appearances() -> Vec<TransmogAppearance> {
-    DEFAULT_TRANSMOG_APPEARANCES
+    let authored = DEFAULT_TRANSMOG_APPEARANCES
         .iter()
         .enumerate()
-        .map(transmog_appearance_from_seed)
-        .collect()
+        .map(transmog_appearance_from_seed);
+    #[cfg(modern_retail_api)]
+    let authored = authored.chain(example_weapon_appearances());
+    authored.collect()
+}
+
+/// Authored membership: four of five looks are collected, as in the rows below.
+#[cfg(modern_retail_api)]
+fn example_weapon_appearances() -> impl Iterator<Item = TransmogAppearance> {
+    sim_data_profile::wardrobe::SOURCES
+        .iter()
+        .enumerate()
+        .map(|(index, source)| TransmogAppearance {
+            source_id: source.id,
+            visual_id: source.visual,
+            category_id: source.category,
+            item_id: source.item,
+            is_collected: index % 5 != 4,
+            source_type: source.source_type,
+            item_mod_id: source.modifier,
+            inventory_type: Some(source.inventory_type),
+        })
 }
 
 struct TransmogAppearanceSeed {

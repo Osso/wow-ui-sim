@@ -14,7 +14,7 @@ The Appearances tab of the Mists collections journal shows 5.5.4 items and sets 
 ## How it works
 
 - [Wardrobe investigation](../wiki/investigations/appearances-wardrobe-api.md)
-- Source and set rows: Wago DB2 exports of build 5.5.4.70268, written by `tools/gen_mists_wardrobe.py`. The catalog holds all 701 sets and 24 looks for each cloak, shirt, tabard and weapon type.
+- Source and set rows: Wago DB2 exports of build 5.5.4.70268, written by `tools/gen_wardrobe.py --client mists`. The catalog holds all 701 sets and 24 looks for each cloak, shirt, tabard and weapon type.
 - Collected state is authored: the example character owns the sets of the first two expansions and every second look outside the sets.
 - INFERRED: DB2 source types 7, 8 and 10 map to filter entries 5, 6 and 7, from the order of the `TRANSMOG_SOURCE_<n>` strings.
 
