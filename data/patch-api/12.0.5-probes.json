@@ -4,12 +4,10 @@
   "target": {
     "flavor": "retail",
     "build": "12.0.5",
-    "cache_manifest": "data/blizzard-ui-files/retail.txt",
-    "cache_hash": "4c597e051c5162c6b0c33b61ceb7cc9927925e7d59eb938bf6c097a1f8af3e3b"
+    "cache_manifest": "data/blizzard-ui-files/retail.txt"
   },
   "source": {
     "path": "data/patch-api/sources/12.0.5-probes.json",
-    "hash": "2d7671b7702eed71c5d8a3ae4e92595771f6c04bb58fe98bd771647ac26cddca",
     "added_count": 0,
     "changed_count": 38,
     "removed_count": 0
@@ -31,8 +29,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/runtime_subsystems.rs::test_animation_script_handler_matrix_matches_retail_probe",
-          "summary": "Frame, AnimationGroup, and all nine animation subtypes directly match the retained HasScript/SetScript handler matrix.",
-          "source_hash": "d91042266e212c336baddb1c9238af0a9c2ccb7adc1ef5b5d43e82371eff5d2e"
+          "summary": "Frame, AnimationGroup, and all nine animation subtypes directly match the retained HasScript/SetScript handler matrix."
         }
       ],
       "tests": [
@@ -55,8 +52,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_attribute_enforcement.rs::unchanged_scalar_attribute_refires_on_attribute_changed",
-          "summary": "Repeated scalar and explicit-false SetAttribute dispatch is directly regression-tested.",
-          "source_hash": "602fd40e39d1bd906f7041a93c734f4e813f38578982a89661e8bce0db42af02"
+          "summary": "Repeated scalar and explicit-false SetAttribute dispatch is directly regression-tested."
         }
       ],
       "tests": [
@@ -79,8 +75,7 @@
         {
           "kind": "test",
           "reference": "tests/test_showuipanel.rs::repeated_show_ui_panel_pulse_closes_active_panel_stack",
-          "summary": "Sequential center-panel shows replace the first panel, and CloseAllWindows hides the active second panel.",
-          "source_hash": "aebc12cef745015bec341ca13277d23b2d315b8923d51cfa4ddca30d2a491576"
+          "summary": "Sequential center-panel shows replace the first panel, and CloseAllWindows hides the active second panel."
         }
       ],
       "tests": [
@@ -103,8 +98,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_tainted_set_forbidden_has_no_effect_and_reports_the_caller",
-          "summary": "Normal addon-frame SetForbidden behavior is directly regression-tested.",
-          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
+          "summary": "Normal addon-frame SetForbidden behavior is directly regression-tested."
         }
       ],
       "tests": [
@@ -127,8 +121,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_retail_create_forbidden_frame_is_absent",
-          "summary": "Retail exposes no CreateForbiddenFrame constructor, so the probe's creation and enumeration branch is unreachable.",
-          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
+          "summary": "Retail exposes no CreateForbiddenFrame constructor, so the probe's creation and enumeration branch is unreachable."
         }
       ],
       "tests": [
@@ -151,8 +144,7 @@
         {
           "kind": "test",
           "reference": "tests/admin_event_api.rs::test_register_unit_event_reports_registered_unit",
-          "summary": "Valid and invalid RegisterUnitEvent filter behavior is directly regression-tested.",
-          "source_hash": "a8a9d5c5e0253abd8b8e227553f9c1f6a409085fc3854427124ab4eb5d76e81c"
+          "summary": "Valid and invalid RegisterUnitEvent filter behavior is directly regression-tested."
         }
       ],
       "tests": [
@@ -175,8 +167,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_attribute_enforcement.rs::get_attribute_wildcard_lookup_preserves_explicit_false",
-          "summary": "Wildcard attribute lookup preserving explicit false is directly regression-tested.",
-          "source_hash": "602fd40e39d1bd906f7041a93c734f4e813f38578982a89661e8bce0db42af02"
+          "summary": "Wildcard attribute lookup preserving explicit false is directly regression-tested."
         }
       ],
       "tests": [
@@ -199,8 +190,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_attribute_enforcement.rs::get_attribute_wildcard_lookup_preserves_explicit_false",
-          "summary": "Wildcard true/string values and lookup arity are directly regression-tested.",
-          "source_hash": "602fd40e39d1bd906f7041a93c734f4e813f38578982a89661e8bce0db42af02"
+          "summary": "Wildcard true/string values and lookup arity are directly regression-tested."
         }
       ],
       "tests": [
@@ -223,8 +213,7 @@
         {
           "kind": "test",
           "reference": "tests/frame_level.rs::test_raise_lower_do_not_change_lua_visible_raised_frame_level",
-          "summary": "Raise/Lower tie ordering and raw frame-level boundaries are directly regression-tested.",
-          "source_hash": "9b014aa7a3b8e8c42d7518e438530e6db7f8ddfecc221348790a03d7e5de58e2"
+          "summary": "Raise/Lower tie ordering and raw frame-level boundaries are directly regression-tested."
         }
       ],
       "tests": [
@@ -248,8 +237,7 @@
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower",
-          "summary": "GUI mouse-move hit testing keeps the higher raw-level frame as both GetMouseFocus and GetMouseFoci()[1] across Raise and Lower, then clears focus when hidden.",
-          "source_hash": "13bdd5b4f3f0373b163eb13d323533b8e02cd977ac393a83bed3d5d4300121aa"
+          "summary": "GUI mouse-move hit testing keeps the higher raw-level frame as both GetMouseFocus and GetMouseFoci()[1] across Raise and Lower, then clears focus when hidden."
         }
       ],
       "tests": [
@@ -272,8 +260,7 @@
         {
           "kind": "test",
           "reference": "tests/blizzard_debug_tools_loads.rs::devtools_dump_captures_frame_array_metadata",
-          "summary": "Frame array insertion, slot retrieval, DevTools_Dump return shape, and emitted metadata are directly regression-tested.",
-          "source_hash": "476a5ce352d55aacd6c871beffcee4b308bd01ce4210d9e7f8dc1a8b2069c77c"
+          "summary": "Frame array insertion, slot retrieval, DevTools_Dump return shape, and emitted metadata are directly regression-tested."
         }
       ],
       "tests": [
@@ -296,8 +283,7 @@
         {
           "kind": "test",
           "reference": "tests/frame_table_iteration.rs::frame_pairs_enumerates_identity_and_array_slots",
-          "summary": "Frame slot zero identity userdata is directly regression-tested.",
-          "source_hash": "84de4c69b748525ff9a77686491b5dcf83e8d0fc4d922119b9f1c7e2605b5a8f"
+          "summary": "Frame slot zero identity userdata is directly regression-tested."
         }
       ],
       "tests": [
@@ -320,8 +306,7 @@
         {
           "kind": "test",
           "reference": "tests/security_api.rs::test_frame_identity_slots_dispatch_surrogate_methods",
-          "summary": "Frame slot zero redirects method/protection dispatch, while a slot-one-only surrogate is rejected.",
-          "source_hash": "1dcb89aa8828b0142b1bf996af43d62c5d7e6aaf544f1546e170aea53bfcd3d8"
+          "summary": "Frame slot zero redirects method/protection dispatch, while a slot-one-only surrogate is rejected."
         }
       ],
       "tests": [
@@ -345,8 +330,7 @@
         {
           "kind": "test",
           "reference": "tests/globals_legacy.rs::duplicate_named_frame_gets_fresh_identity_and_fields",
-          "summary": "Duplicate named-frame identity and custom-field freshness is directly regression-tested.",
-          "source_hash": "f02d57a04e287ea3ac782361564dafe74a24b29ea66748410cb749151d70d391"
+          "summary": "Duplicate named-frame identity and custom-field freshness is directly regression-tested."
         }
       ],
       "tests": [
@@ -369,8 +353,7 @@
         {
           "kind": "test",
           "reference": "tests/hook_script.rs::test_hook_script_rejects_pre_and_post_binding_slots",
-          "summary": "The normal binding slot chains while explicit slots 0 and 2 return false and remain absent from GetScript.",
-          "source_hash": "4765c6733be655a033a40653384c09246a1b66a3f6107ce0661181ceb66ecdd4"
+          "summary": "The normal binding slot chains while explicit slots 0 and 2 return false and remain absent from GetScript."
         }
       ],
       "tests": [
@@ -394,8 +377,7 @@
         {
           "kind": "test",
           "reference": "tests/security_api.rs::test_protect_methods_are_not_public_addon_surface",
-          "summary": "Legacy Protect and SetProtected methods are absent and calls fail.",
-          "source_hash": "1dcb89aa8828b0142b1bf996af43d62c5d7e6aaf544f1546e170aea53bfcd3d8"
+          "summary": "Legacy Protect and SetProtected methods are absent and calls fail."
         }
       ],
       "tests": [
@@ -418,8 +400,7 @@
         {
           "kind": "test",
           "reference": "tests/startup_warnings/late.rs::test_secure_action_button_template_is_protected_tuple_after_blizzard_framexml_load",
-          "summary": "SecureActionButtonTemplate instances report protected state after Blizzard FrameXML loads.",
-          "source_hash": "23b237b118eb2f37812cf997db6a170505a13962138e8148d8d180ab8836531d"
+          "summary": "SecureActionButtonTemplate instances report protected state after Blizzard FrameXML loads."
         }
       ],
       "tests": [
@@ -442,8 +423,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_protected_state_does_not_propagate_to_descendants_or_anchors",
-          "summary": "Directly protected roots return true/true while child, grandchild, frames anchored to the root or child, and the root-keyed anchored frame remain false/false.",
-          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
+          "summary": "Directly protected roots return true/true while child, grandchild, frames anchored to the root or child, and the root-keyed anchored frame remain false/false."
         }
       ],
       "tests": [
@@ -466,8 +446,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/xml_basics_extra.rs::layer_fontstring_without_anchors_uses_justify_h_default_point",
-          "summary": "Unanchored frame-layer FontStrings receive one LEFT, CENTER, or RIGHT parent-relative point selected by justifyH while justifyV does not alter it.",
-          "source_hash": "8ad833ad4b2a983bfc8a9a643d19cdb4c3d23c223272941f522179f074cf0890"
+          "summary": "Unanchored frame-layer FontStrings receive one LEFT, CENTER, or RIGHT parent-relative point selected by justifyH while justifyV does not alter it."
         }
       ],
       "tests": [
@@ -490,8 +469,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/xml_text_region_defaults.rs::button_text_without_anchors_uses_justify_h_default_point",
-          "summary": "Implicit ButtonText default points and justification are directly regression-tested.",
-          "source_hash": "a33cc6f29f0a70f218f8a5cda32e6b1f7419826163c13ec43b41d558307ead65"
+          "summary": "Implicit ButtonText default points and justification are directly regression-tested."
         }
       ],
       "tests": [
@@ -514,8 +492,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/xml_basics_extra.rs::layer_fontstring_size_variants_keep_justify_h_default_points",
-          "summary": "No-size, width-only, height-only, and width-plus-height FontStrings retain justifyH-selected default points while configured dimensions remain intact.",
-          "source_hash": "8ad833ad4b2a983bfc8a9a643d19cdb4c3d23c223272941f522179f074cf0890"
+          "summary": "No-size, width-only, height-only, and width-plus-height FontStrings retain justifyH-selected default points while configured dimensions remain intact."
         }
       ],
       "tests": [
@@ -538,8 +515,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/xml_basics_extra.rs::layer_fontstring_explicit_anchors_remain_authoritative",
-          "summary": "TOP, BOTTOM, LEFT, RIGHT, and TOPLEFT explicit anchors remain the sole point regardless of justifyH.",
-          "source_hash": "8ad833ad4b2a983bfc8a9a643d19cdb4c3d23c223272941f522179f074cf0890"
+          "summary": "TOP, BOTTOM, LEFT, RIGHT, and TOPLEFT explicit anchors remain the sole point regardless of justifyH."
         }
       ],
       "tests": [
@@ -562,8 +538,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/xml_text_region_defaults.rs::justify_probe_editbox_regions_cover_size_and_inset_variants",
-          "summary": "No-size, explicit-size, and inset EditBoxes expose unanchored backing FontStrings, retain owner TextInsets, and do not publish the XML FontString names.",
-          "source_hash": "a33cc6f29f0a70f218f8a5cda32e6b1f7419826163c13ec43b41d558307ead65"
+          "summary": "No-size, explicit-size, and inset EditBoxes expose unanchored backing FontStrings, retain owner TextInsets, and do not publish the XML FontString names."
         }
       ],
       "tests": [
@@ -586,8 +561,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/xml_text_region_defaults.rs::justify_probe_message_regions_stay_absent_with_owner_insets",
-          "summary": "MessageFrame and ScrollingMessageFrame owners remain unanchored, expose no FontString regions, and retain explicit owner TextInsets.",
-          "source_hash": "a33cc6f29f0a70f218f8a5cda32e6b1f7419826163c13ec43b41d558307ead65"
+          "summary": "MessageFrame and ScrollingMessageFrame owners remain unanchored, expose no FontString regions, and retain explicit owner TextInsets."
         }
       ],
       "tests": [
@@ -610,8 +584,7 @@
         {
           "kind": "test",
           "reference": "tests/protected_frame_enforcement.rs::test_retail_plain_frame_protection_probe",
-          "summary": "A plain frame remains unprotected and unforbidden; legacy protection setters are absent, their calls fail, and protection state remains false.",
-          "source_hash": "6e5e90413e7a11c758b655ca6022a258732becc38ff509e5dfc2ab524d800511"
+          "summary": "A plain frame remains unprotected and unforbidden; legacy protection setters are absent, their calls fail, and protection state remains false."
         }
       ],
       "tests": [
@@ -634,8 +607,7 @@
         {
           "kind": "test",
           "reference": "tests/xml_frame_strata.rs::test_xml_protected_frame_retains_protection_and_lacks_legacy_setters",
-          "summary": "An XML frame with protected=true remains protected and unforbidden while legacy protection setters stay absent and fail when called.",
-          "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
+          "summary": "An XML frame with protected=true remains protected and unforbidden while legacy protection setters stay absent and fail when called."
         }
       ],
       "tests": [
@@ -658,7 +630,6 @@
         {
           "kind": "manual",
           "reference": "tests/data/patch-api/12.0.5/ProtectedRetailProbe.lua",
-          "source_hash": "4a2a3b8cd061e243306caeb5a5f28fe65216d7dc6675ebcc0b53b8573043918d",
           "summary": "Retained Store frames are forbidden, legacy setters are absent, and IsProtected errors; the current simulator returns normally, so exact forbidden/secret-return enforcement is unsafe to guess. Await separate informed approval or new live evidence."
         }
       ],
@@ -706,7 +677,6 @@
         {
           "kind": "source",
           "reference": "docs/wiki/investigations/display-size-ui-scale-events.md",
-          "source_hash": "00598eea76793bc02fb96026adfb977e51e7cd622de5ba7d157d47532406836e",
           "summary": "The simulator receives only iced canvas bounds; a same-size maximize/restore transition is indistinguishable from no transition, while emitting on equal-size polls would invent events."
         }
       ],
@@ -728,20 +698,17 @@
         {
           "kind": "test",
           "reference": "tests/set_atlas_arguments.rs::test_set_atlas_argument_validation_matches_retail",
-          "summary": "No-argument and boolean calls raise usage errors, nil clears successfully, and numeric atlas IDs are accepted.",
-          "source_hash": "657a1aa59b5b4165aa4167aa1adc4bf3463bb8b38bbead088b760079b151b176"
+          "summary": "No-argument and boolean calls raise usage errors, nil clears successfully, and numeric atlas IDs are accepted."
         },
         {
           "kind": "test",
           "reference": "tests/texture_atlas_regressions.rs::empty_set_atlas_clears_texture_instead_of_using_empty_atlas_db_entry",
-          "summary": "An empty atlas name clears the texture and atlas state.",
-          "source_hash": "496060b550ac7cf0e523cd38075d77a01a7e17231e7dd6e7f34ce7be4efd5033"
+          "summary": "An empty atlas name clears the texture and atlas state."
         },
         {
           "kind": "test",
           "reference": "tests/methods_texture.rs::test_set_atlas_unknown",
-          "summary": "An unknown atlas name remains observable without fabricating a texture path.",
-          "source_hash": "18ba440b317bc2353a5ece206929eda1b6012145f0d4e015d5ec45000bbe3d36"
+          "summary": "An unknown atlas name remains observable without fabricating a texture path."
         }
       ],
       "tests": [
@@ -766,8 +733,7 @@
         {
           "kind": "test",
           "reference": "tests/methods_texture.rs::test_set_texture_known_path_returns_fdid_and_no_args_clear",
-          "summary": "Known texture path resolution to retained FDID 130828 is directly regression-tested.",
-          "source_hash": "18ba440b317bc2353a5ece206929eda1b6012145f0d4e015d5ec45000bbe3d36"
+          "summary": "Known texture path resolution to retained FDID 130828 is directly regression-tested."
         }
       ],
       "tests": [
@@ -790,8 +756,7 @@
         {
           "kind": "test",
           "reference": "tests/methods_texture.rs::test_set_texture_known_path_returns_fdid_and_no_args_clear",
-          "summary": "Nil and no-argument texture clearing are directly regression-tested.",
-          "source_hash": "18ba440b317bc2353a5ece206929eda1b6012145f0d4e015d5ec45000bbe3d36"
+          "summary": "Nil and no-argument texture clearing are directly regression-tested."
         }
       ],
       "tests": [
@@ -815,8 +780,7 @@
         {
           "kind": "test",
           "reference": "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-          "summary": "Bare absolute and fixed XML frame-level behavior is directly regression-tested.",
-          "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
+          "summary": "Bare absolute and fixed XML frame-level behavior is directly regression-tested."
         }
       ],
       "tests": [
@@ -840,8 +804,7 @@
         {
           "kind": "test",
           "reference": "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-          "summary": "Parent-level propagation and fixed/non-fixed reparent behavior are directly regression-tested.",
-          "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
+          "summary": "Parent-level propagation and fixed/non-fixed reparent behavior are directly regression-tested."
         }
       ],
       "tests": [
@@ -866,8 +829,7 @@
         {
           "kind": "test",
           "reference": "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-          "summary": "Fixed and use-parent-level query behavior is directly regression-tested.",
-          "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
+          "summary": "Fixed and use-parent-level query behavior is directly regression-tested."
         }
       ],
       "tests": [
@@ -892,7 +854,6 @@
         {
           "kind": "source",
           "reference": "docs/addons/XmlFrameLevelProbe/README.md",
-          "source_hash": "ae685be6c18d619b6adc9ff22c346fc24c92dd8059b27b98635de072a3d0e94c",
           "summary": "Behavior is regression-tested, but the raw SavedVariables capture does not exist and cannot be reconstructed locally. Approved as an impossible provenance exception."
         }
       ],
@@ -914,7 +875,6 @@
         {
           "kind": "manual",
           "reference": "tests/data/patch-api/12.0.5/StoreForbiddenProbe.lua",
-          "source_hash": "adeb170d869d0bb1bd3727623d90abd48e702dd484042e315f5b52bd0f475682",
           "summary": "The retained capture has StoreDropdown_SetDropdown == nil, so dropdown population, button reuse, text/check state, callbacks, and protection behavior were never observed. Await separate informed approval or new live evidence."
         }
       ],
@@ -936,7 +896,6 @@
         {
           "kind": "manual",
           "reference": "tests/data/patch-api/12.0.5/StoreForbiddenProbe.lua",
-          "source_hash": "adeb170d869d0bb1bd3727623d90abd48e702dd484042e315f5b52bd0f475682",
           "summary": "The retained file lacks the /sfp manual descendant scan, so Store descendant forbidden/protected state is unknown. Await separate informed approval or new live evidence."
         }
       ],

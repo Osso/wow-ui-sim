@@ -4,12 +4,10 @@
   "target": {
     "flavor": "ptr",
     "build": "12.1.0",
-    "cache_manifest": "data/patch-api/sources/12.1.0-ptr-cache-manifest.txt",
-    "cache_hash": "fa104a0f58bb1f86949aeec78fd82388b8d1cb8da39a1f3b51b4e3bd89e4ac66"
+    "cache_manifest": "data/patch-api/sources/12.1.0-ptr-cache-manifest.txt"
   },
   "source": {
     "path": "data/patch-api/sources/12.1-behaviors.json",
-    "hash": "9e3ad69306c0e3d377e3aba6f5b928a21cd868ff98e5e9e43763385cdcecc83f",
     "added_count": 0,
     "changed_count": 54,
     "removed_count": 0
@@ -31,8 +29,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/auras.rs",
-          "summary": "Public AuraData exists, but exact addon-vs-Blizzard secret error behavior is not modeled.",
-          "source_hash": "193e8887641f416818f47d6fa473c7e19c796a4d95b525b47308c923f60a8b33"
+          "summary": "Public AuraData exists, but exact addon-vs-Blizzard secret error behavior is not modeled."
         }
       ],
       "tests": [],
@@ -53,8 +50,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/auras.rs",
-          "summary": "Public AuraData exists, but exact caller-sensitive Blizzard/internal secret access behavior is not modeled.",
-          "source_hash": "193e8887641f416818f47d6fa473c7e19c796a4d95b525b47308c923f60a8b33"
+          "summary": "Public AuraData exists, but exact caller-sensitive Blizzard/internal secret access behavior is not modeled."
         }
       ],
       "tests": [],
@@ -75,8 +71,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/auras.rs",
-          "summary": "Public AuraData exists, but exact secret field accessibility and retail object behavior are not modeled.",
-          "source_hash": "193e8887641f416818f47d6fa473c7e19c796a4d95b525b47308c923f60a8b33"
+          "summary": "Public AuraData exists, but exact secret field accessibility and retail object behavior are not modeled."
         }
       ],
       "tests": [],
@@ -97,8 +92,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/auras.rs",
-          "summary": "Public AuraData exists, but exact secret UNIT_AURA payload values and tuple behavior are not modeled.",
-          "source_hash": "193e8887641f416818f47d6fa473c7e19c796a4d95b525b47308c923f60a8b33"
+          "summary": "Public AuraData exists, but exact secret UNIT_AURA payload values and tuple behavior are not modeled."
         }
       ],
       "tests": [],
@@ -119,62 +113,52 @@
         {
           "kind": "source",
           "reference": "src/lua_api/script_object_transfer.rs",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "3a9eb02f0595f3d47a6d831d41872f938d8baf2c5209a7e2dbcfabafc8488515"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/env_init/shared_bootstrap.lua",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "eee7c6b7cd61a3030e36b6d175bacd3faae54e45b8a5966ebeac921a83186dc0"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "cd515cd5e5c45c7d4811b1ee8c09242edae78c680515d12f244d39ec8c7afaa1"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "docs/specs/script-object-environments.md",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "ea48a15375eeeb418a0d45f78d1f72b3d8868102e6c7e73b1b7d24a0bf14ad91"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_interns_isolated_private_views",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_preserves_native_parent_identity",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_does_not_turn_ordinary_tables_into_frame_parents",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_transfer_preserves_ordinary_frame_fields",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_aura_provider_creates_children_through_outbound_bridge",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         }
       ],
       "tests": [
@@ -202,32 +186,27 @@
         {
           "kind": "source",
           "reference": "src/lua_api/env_init/shared_bootstrap.lua",
-          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement.",
-          "source_hash": "eee7c6b7cd61a3030e36b6d175bacd3faae54e45b8a5966ebeac921a83186dc0"
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
         },
         {
           "kind": "source",
           "reference": "src/loader/xml_frame_codegen.rs",
-          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement.",
-          "source_hash": "ce46441fd04838f5a1e7935df1880cec5c2f6b684fb2d256dfa587790801bed7"
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
         },
         {
           "kind": "source",
           "reference": "docs/specs/script-object-environments.md",
-          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement.",
-          "source_hash": "ea48a15375eeeb418a0d45f78d1f72b3d8868102e6c7e73b1b7d24a0bf14ad91"
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_interns_isolated_private_views",
-          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
         },
         {
           "kind": "test",
           "reference": "tests/userdata_proxy.rs::forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated",
-          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement.",
-          "source_hash": "e4e308fab13fefe32a94c854c48c147ea19de91b4196580d3c60dcf2e2570399"
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
         }
       ],
       "tests": [
@@ -251,8 +230,7 @@
         {
           "kind": "source",
           "reference": "docs/wiki/systems/xml-template-system.md",
-          "summary": "Two-partition/delegate mechanics exist; exact private/forbidden child traversal visibility is unknown.",
-          "source_hash": "a8f68cef45219a222102cc4bddf0a2ca9a25b6d59f854dcfc710210efbd56fd7"
+          "summary": "Two-partition/delegate mechanics exist; exact private/forbidden child traversal visibility is unknown."
         }
       ],
       "tests": [],
@@ -273,8 +251,7 @@
         {
           "kind": "source",
           "reference": "docs/wiki/systems/xml-template-system.md",
-          "summary": "Two-partition/delegate mechanics exist; exact private/forbidden hook and taint boundaries are unknown.",
-          "source_hash": "a8f68cef45219a222102cc4bddf0a2ca9a25b6d59f854dcfc710210efbd56fd7"
+          "summary": "Two-partition/delegate mechanics exist; exact private/forbidden hook and taint boundaries are unknown."
         }
       ],
       "tests": [],
@@ -295,8 +272,7 @@
         {
           "kind": "source",
           "reference": "docs/wiki/systems/xml-template-system.md",
-          "summary": "Two-partition/delegate mechanics exist; exact private script storage and access behavior are unknown.",
-          "source_hash": "a8f68cef45219a222102cc4bddf0a2ca9a25b6d59f854dcfc710210efbd56fd7"
+          "summary": "Two-partition/delegate mechanics exist; exact private script storage and access behavior are unknown."
         }
       ],
       "tests": [],
@@ -317,8 +293,7 @@
         {
           "kind": "source",
           "reference": "docs/wiki/systems/xml-template-system.md",
-          "summary": "Two-partition/delegate mechanics exist; exact secure delegate receiver and taint enforcement are unknown.",
-          "source_hash": "a8f68cef45219a222102cc4bddf0a2ca9a25b6d59f854dcfc710210efbd56fd7"
+          "summary": "Two-partition/delegate mechanics exist; exact secure delegate receiver and taint enforcement are unknown."
         }
       ],
       "tests": [],
@@ -339,8 +314,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
-          "summary": "Aspect masks, inheritance, and queries exist; runtime enforcement for trusted script execution is unknown.",
-          "source_hash": "194355bce45ebbd99b204740d27f899ddc23f16fe6d3596f46edbc94f12f8318"
+          "summary": "Aspect masks, inheritance, and queries exist; runtime enforcement for trusted script execution is unknown."
         }
       ],
       "tests": [],
@@ -361,8 +335,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
-          "summary": "Aspect masks, inheritance, and queries exist; runtime layout-script enforcement is unknown.",
-          "source_hash": "194355bce45ebbd99b204740d27f899ddc23f16fe6d3596f46edbc94f12f8318"
+          "summary": "Aspect masks, inheritance, and queries exist; runtime layout-script enforcement is unknown."
         }
       ],
       "tests": [],
@@ -383,56 +356,47 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
-          "summary": "Simulator policy: EventRegistrations rejects the eight annotated Lua registration/query mutations from addon-tainted callers before membership, callback, unit-filter, all-event or hlist changes, while secure Blizzard callers are exempt (AuraContainer intrinsic registers under EventRegistrations). Existing listeners and callbacks keep delivering; native security, error wording, and engine-internal behavior remain unverified.",
-          "source_hash": "194355bce45ebbd99b204740d27f899ddc23f16fe6d3596f46edbc94f12f8318"
+          "summary": "Simulator policy: EventRegistrations rejects the eight annotated Lua registration/query mutations from addon-tainted callers before membership, callback, unit-filter, all-event or hlist changes, while secure Blizzard callers are exempt (AuraContainer intrinsic registers under EventRegistrations). Existing listeners and callbacks keep delivering; native security, error wording, and engine-internal behavior remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/text_attribute_event/events.rs",
-          "summary": "Simulator policy: EventRegistrations rejects the eight annotated Lua registration/query mutations from addon-tainted callers before membership, callback, unit-filter, all-event or hlist changes, while secure Blizzard callers are exempt (AuraContainer intrinsic registers under EventRegistrations). Existing listeners and callbacks keep delivering; native security, error wording, and engine-internal behavior remain unverified.",
-          "source_hash": "7f4cb3e7b732cf109d5d246c0a19efd1bd04f8feccf30e40c8905aed2718067c"
+          "summary": "Simulator policy: EventRegistrations rejects the eight annotated Lua registration/query mutations from addon-tainted callers before membership, callback, unit-filter, all-event or hlist changes, while secure Blizzard callers are exempt (AuraContainer intrinsic registers under EventRegistrations). Existing listeners and callbacks keep delivering; native security, error wording, and engine-internal behavior remain unverified."
         },
         {
           "kind": "source",
           "reference": "docs/specs/forbidden-aspect-event-input.md",
-          "summary": "Specified simulator policy for EventRegistrations: tainted-caller rejection before mutation, secure-caller exemption, AuraContainer intrinsic ownership, and unchanged existing delivery.",
-          "source_hash": "3d63ac927099c6c546eedc30295631f065ca9ac071b56f109490efa69d1d00ab"
+          "summary": "Specified simulator policy for EventRegistrations: tainted-caller rejection before mutation, secure-caller exemption, AuraContainer intrinsic ownership, and unchanged existing delivery."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_rejects_addon_callers_and_permits_secure_callers",
-          "summary": "Focused test: addon callers are rejected and secure callers may register.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Focused test: addon callers are rejected and secure callers may register."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_preserves_existing_listener_delivery",
-          "summary": "Focused test: existing listener delivery is unchanged.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Focused test: existing listener delivery is unchanged."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_preserves_callbacks_when_replacement_is_rejected",
-          "summary": "Focused test: callbacks survive a rejected replacement.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Focused test: callbacks survive a rejected replacement."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_leaves_zero_mask_mutations_and_delivery_unchanged",
-          "summary": "Focused zero-mask control: mutations and delivery are unchanged.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Focused zero-mask control: mutations and delivery are unchanged."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged",
-          "summary": "Focused zero-mask control: callback delivery is unchanged.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Focused zero-mask control: callback delivery is unchanged."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_enforcement.rs::aura_container_intrinsic_event_registrations_block_addons_not_blizzard",
-          "summary": "Focused test: the AuraContainer intrinsic blocks addon callers but permits Blizzard secure callers.",
-          "source_hash": "919725e78a948da1e22d4f95893efaee057cde0a22ddd8796e763c956905c400"
+          "summary": "Focused test: the AuraContainer intrinsic blocks addon callers but permits Blizzard secure callers."
         }
       ],
       "tests": [
@@ -460,44 +424,37 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "194355bce45ebbd99b204740d27f899ddc23f16fe6d3596f46edbc94f12f8318"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/text_attribute_event/events.rs",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "7f4cb3e7b732cf109d5d246c0a19efd1bd04f8feccf30e40c8905aed2718067c"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/key_dispatch.rs",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "e9f82eb7423bc81c6e6d5156effe619ce67fe7c93527387807bc5b0c80823f88"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "docs/specs/forbidden-aspect-event-input.md",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "3d63ac927099c6c546eedc30295631f065ca9ac071b56f109490efa69d1d00ab"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/keyboard.rs::always_propagate_input_forces_state_and_rejects_disabling",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "02d0f7d02699d37c0aed790bd17443b06e5753dc07e257bf5fecf58a9d2d20c7"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/keyboard.rs::always_propagate_input_inherited_by_new_child_forces_key_route",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "02d0f7d02699d37c0aed790bd17443b06e5753dc07e257bf5fecf58a9d2d20c7"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/keyboard.rs::always_propagate_input_added_during_handler_applies_to_current_key",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "02d0f7d02699d37c0aed790bd17443b06e5753dc07e257bf5fecf58a9d2d20c7"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         }
       ],
       "tests": [
@@ -522,50 +479,42 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "eb2e78dbaadd208d5eff64e8a315bcb89ded6f3d8d2122f2325c7ed983ee1374"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/widgets/editbox.rs",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "bba6c3b9c2ed5a21a941293857480ba6c1f516baefe9512eb8621911ccf56504"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "194355bce45ebbd99b204740d27f899ddc23f16fe6d3596f46edbc94f12f8318"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "docs/specs/forbidden-aspect-scripted-input-query-focus.md",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "c6a694d33f52d43c3a70ade9f0bc7dc9e64682b196e7dc459956fcdcec92d762"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_rejects_click_before_checkbutton_or_handler_changes",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_preserves_focus_and_cursor_while_engine_typing_continues",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         }
       ],
       "tests": [
@@ -591,38 +540,32 @@
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/widgets/editbox.rs",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "bba6c3b9c2ed5a21a941293857480ba6c1f516baefe9512eb8621911ccf56504"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/core_state/region.rs",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "8b67dce8950ed176d48975e48e4e208515058777f57631a9cd80b717ac0c787b"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "194355bce45ebbd99b204740d27f899ddc23f16fe6d3596f46edbc94f12f8318"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "source",
           "reference": "docs/specs/forbidden-aspect-scripted-input-query-focus.md",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "c6a694d33f52d43c3a70ade9f0bc7dc9e64682b196e7dc459956fcdcec92d762"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_query_rejection_preserves_real_keyboard_focus",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "dba9eb38fc9749c7b1bd4b099f566ee05adee79ccab1bb61020544ee1a71f0f8"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         }
       ],
       "tests": [
@@ -646,8 +589,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_aura_frame_types_create",
-          "summary": "AuraContainer, AuraButton, and ManagedAuraContainer creation returns the compatible frame object types.",
-          "source_hash": "b6671ffcb6e55a511c740df4a18a703fef98bdd441ecbf3043de2e8990dbe244"
+          "summary": "AuraContainer, AuraButton, and ManagedAuraContainer creation returns the compatible frame object types."
         }
       ],
       "tests": [
@@ -670,8 +612,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_group_assigns_and_releases_frames_by_aura_instance",
-          "summary": "Aura groups assign aura data to frames by auraInstanceID and preserve retained frame ownership while removed frames are released.",
-          "source_hash": "3305711b1e51c8c9d70c5dcc6a8db0f77e8f2afb8fee1e9fae21d7a60bd0aa6d"
+          "summary": "Aura groups assign aura data to frames by auraInstanceID and preserve retained frame ownership while removed frames are released."
         }
       ],
       "tests": [
@@ -694,8 +635,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_filters_helpful_harmful_and_player_auras",
-          "summary": "Aura groups select HELPFUL, HARMFUL, and PLAYER aura subsets through compatible filter combinations.",
-          "source_hash": "3305711b1e51c8c9d70c5dcc6a8db0f77e8f2afb8fee1e9fae21d7a60bd0aa6d"
+          "summary": "Aura groups select HELPFUL, HARMFUL, and PLAYER aura subsets through compatible filter combinations."
         }
       ],
       "tests": [
@@ -718,8 +658,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_honors_configured_sort_order",
-          "summary": "Aura groups honor a configured comparator ordering; this does not claim the retail default comparator.",
-          "source_hash": "3305711b1e51c8c9d70c5dcc6a8db0f77e8f2afb8fee1e9fae21d7a60bd0aa6d"
+          "summary": "Aura groups honor a configured comparator ordering; this does not claim the retail default comparator."
         }
       ],
       "tests": [
@@ -742,8 +681,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_selects_public_private_and_edit_mode_partitions",
-          "summary": "Aura containers select public-only, public-and-private, and edit-mode aura source partitions compatibly.",
-          "source_hash": "3305711b1e51c8c9d70c5dcc6a8db0f77e8f2afb8fee1e9fae21d7a60bd0aa6d"
+          "summary": "Aura containers select public-only, public-and-private, and edit-mode aura source partitions compatibly."
         }
       ],
       "tests": [
@@ -766,8 +704,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_group_assigns_and_releases_frames_by_aura_instance",
-          "summary": "Aura groups acquire, release, and reacquire frames as auraInstanceID entries are removed and re-added.",
-          "source_hash": "3305711b1e51c8c9d70c5dcc6a8db0f77e8f2afb8fee1e9fae21d7a60bd0aa6d"
+          "summary": "Aura groups acquire, release, and reacquire frames as auraInstanceID entries are removed and re-added."
         }
       ],
       "tests": [
@@ -790,8 +727,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_tooltip.rs::aura_button_tooltip_binding_uses_filter_instance_id_and_leave_hide",
-          "summary": "Aura buttons bind HELPFUL/HARMFUL filters, aura-instance tooltip lookup, and leave-hide behavior.",
-          "source_hash": "ebc997d9e1e84fdf53547b819be1ee600f631e67213c224a563408c400831dad"
+          "summary": "Aura buttons bind HELPFUL/HARMFUL filters, aura-instance tooltip lookup, and leave-hide behavior."
         }
       ],
       "tests": [
@@ -814,8 +750,7 @@
         {
           "kind": "source",
           "reference": "patch-tests/patch_12_1/aura_container.rs",
-          "summary": "Public/private/EditMode mechanics are covered; secret exposure, taint, and error behavior are unknown.",
-          "source_hash": "3305711b1e51c8c9d70c5dcc6a8db0f77e8f2afb8fee1e9fae21d7a60bd0aa6d"
+          "summary": "Public/private/EditMode mechanics are covered; secret exposure, taint, and error behavior are unknown."
         }
       ],
       "tests": [],
@@ -836,8 +771,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state",
-          "summary": "A created Texture exposes the radial method family without claiming a standalone RadialProgress constructor or object.",
-          "source_hash": "b6671ffcb6e55a511c740df4a18a703fef98bdd441ecbf3043de2e8990dbe244"
+          "summary": "A created Texture exposes the radial method family without claiming a standalone RadialProgress constructor or object."
         }
       ],
       "tests": [
@@ -860,8 +794,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state",
-          "summary": "Radial progress methods dispatch on a Texture receiver.",
-          "source_hash": "b6671ffcb6e55a511c740df4a18a703fef98bdd441ecbf3043de2e8990dbe244"
+          "summary": "Radial progress methods dispatch on a Texture receiver."
         }
       ],
       "tests": [
@@ -884,8 +817,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state",
-          "summary": "Texture-backed radial progress defaults, setters/getters, visual mode, and Clear reset are modeled.",
-          "source_hash": "b6671ffcb6e55a511c740df4a18a703fef98bdd441ecbf3043de2e8990dbe244"
+          "summary": "Texture-backed radial progress defaults, setters/getters, visual mode, and Clear reset are modeled."
         }
       ],
       "tests": [
@@ -908,8 +840,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity",
-          "summary": "A binding retained through a Lua table remains usable after the original local reference is released and garbage collection runs.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "A binding retained through a Lua table remains usable after the original local reference is released and garbage collection runs."
         }
       ],
       "tests": [
@@ -932,8 +863,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity",
-          "summary": "Factory calls return distinct userdata handles whose identity and methods remain stable while referenced; native ownership and finalization remain unverified.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Factory calls return distinct userdata handles whose identity and methods remain stable while referenced; native ownership and finalization remain unverified."
         }
       ],
       "tests": [
@@ -956,8 +886,7 @@
         {
           "kind": "source",
           "reference": "src/c_api/duration_text_binding.rs",
-          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified.",
-          "source_hash": "452e2be83deedeb3c191cdd6e576d202fb79867db9b079f2ef4ff4f71128c48d"
+          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified."
         },
         {
           "kind": "source",
@@ -968,8 +897,7 @@
         {
           "kind": "test",
           "reference": "tests/duration_text_binding_copy.rs::duration_binding_userdata_copy_retains_resources_through_collection",
-          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified.",
-          "source_hash": "51025d2bd7c02abddf29756580472367a4a10534e215eb7df2daa6e0ad78c154"
+          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified."
         }
       ],
       "tests": [
@@ -992,8 +920,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Duration binding formatting methods preserve the documented compatibility-table values.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Duration binding formatting methods preserve the documented compatibility-table values."
         }
       ],
       "tests": [
@@ -1016,8 +943,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Duration binding color-curve methods exist and preserve compatible state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Duration binding color-curve methods exist and preserve compatible state."
         }
       ],
       "tests": [
@@ -1040,8 +966,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Duration binding FontString assignment and update-facing methods preserve the documented compatibility contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Duration binding FontString assignment and update-facing methods preserve the documented compatibility contract."
         }
       ],
       "tests": [
@@ -1064,8 +989,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface",
-          "summary": "Discord authorization and refresh operations update and expose local compatibility state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Discord authorization and refresh operations update and expose local compatibility state."
         }
       ],
       "tests": [
@@ -1088,8 +1012,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface",
-          "summary": "Discord guild link, unlink, settings, and lobby operations update local compatibility state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Discord guild link, unlink, settings, and lobby operations update local compatibility state."
         }
       ],
       "tests": [
@@ -1112,8 +1035,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface",
-          "summary": "Discord server and channel getters return the seeded local compatibility payloads.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Discord server and channel getters return the seeded local compatibility payloads."
         }
       ],
       "tests": [
@@ -1136,8 +1058,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_inside_owned_state_and_reset",
-          "summary": "Owned-house and plot queries plus ResetHouse follow the local housing state model.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Owned-house and plot queries plus ResetHouse follow the local housing state model."
         }
       ],
       "tests": [
@@ -1160,8 +1081,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_blueprint_best_effort_state",
-          "summary": "Blueprint export, validation, import, rename, delete, and request calls follow the local housing blueprint model.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Blueprint export, validation, import, rename, delete, and request calls follow the local housing blueprint model."
         }
       ],
       "tests": [
@@ -1184,8 +1104,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_blueprint_availability_state",
-          "summary": "Housing blueprint availability helpers return configurable local result codes.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Housing blueprint availability helpers return configurable local result codes."
         }
       ],
       "tests": [
@@ -1208,8 +1127,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_editor_decor_layout_state",
-          "summary": "Housing editor, decor, room, budget, and layout calls read or update the local housing state model.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Housing editor, decor, room, budget, and layout calls read or update the local housing state model."
         }
       ],
       "tests": [
@@ -1232,8 +1150,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Verified friend invites create one deduplicated local pending invite and expose modeled invite fields.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Verified friend invites create one deduplicated local pending invite and expose modeled invite fields."
         }
       ],
       "tests": [
@@ -1256,14 +1173,12 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
         },
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state",
-          "summary": "Appear-offline intent is recorded in local Battle.net presence state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Appear-offline intent is recorded in local Battle.net presence state."
         }
       ],
       "tests": [
@@ -1287,8 +1202,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state",
-          "summary": "Title-friend unit invite eligibility returns the documented deterministic unsupported-state result.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Title-friend unit invite eligibility returns the documented deterministic unsupported-state result."
         }
       ],
       "tests": [
@@ -1311,8 +1225,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses."
         }
       ],
       "tests": [
@@ -1335,8 +1248,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_spell_cooldown_payload",
-          "summary": "Seeded and inactive spell cooldown queries return the modeled start, duration, enabled, active, and rate fields.",
-          "source_hash": "c482d51c039ba4539619f784a9c092883814b834f6612a6f502c7c5df8bcb35e"
+          "summary": "Seeded and inactive spell cooldown queries return the modeled start, duration, enabled, active, and rate fields."
         }
       ],
       "tests": [
@@ -1359,8 +1271,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_pet_and_lfg_payloads",
-          "summary": "Seeded and unknown species queries verify the modeled 12.1 pet information fields and nil boundary.",
-          "source_hash": "c482d51c039ba4539619f784a9c092883814b834f6612a6f502c7c5df8bcb35e"
+          "summary": "Seeded and unknown species queries verify the modeled 12.1 pet information fields and nil boundary."
         }
       ],
       "tests": [
@@ -1383,8 +1294,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_pet_and_lfg_payloads",
-          "summary": "Seeded and unknown search-result queries verify the modeled LFG identity, activity, size, GUID, and censored fields.",
-          "source_hash": "c482d51c039ba4539619f784a9c092883814b834f6612a6f502c7c5df8bcb35e"
+          "summary": "Seeded and unknown search-result queries verify the modeled LFG identity, activity, size, GUID, and censored fields."
         }
       ],
       "tests": [
@@ -1407,8 +1317,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_player_choice_payload_and_mutator_intent",
-          "summary": "Default and seeded PlayerChoice queries expose the generated nested payload shape while response, reroll, and close calls record local intent.",
-          "source_hash": "c482d51c039ba4539619f784a9c092883814b834f6612a6f502c7c5df8bcb35e"
+          "summary": "Default and seeded PlayerChoice queries expose the generated nested payload shape while response, reroll, and close calls record local intent."
         }
       ],
       "tests": [
@@ -1431,8 +1340,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_tiered_entrance_payloads",
-          "summary": "Seeded and default C_DelvesUI TieredEntrance queries expose the documented tier and nested reward fields.",
-          "source_hash": "c482d51c039ba4539619f784a9c092883814b834f6612a6f502c7c5df8bcb35e"
+          "summary": "Seeded and default C_DelvesUI TieredEntrance queries expose the documented tier and nested reward fields."
         }
       ],
       "tests": [
@@ -1455,8 +1363,7 @@
         {
           "kind": "source",
           "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
-          "summary": "Deterministic private-aura mechanics exist; inaccessible and secret payload fidelity is unknown.",
-          "source_hash": "f7542ac2756c9866e1d226a99029a04b0d35e360fcf4933170635f9bd2bdff4f"
+          "summary": "Deterministic private-aura mechanics exist; inaccessible and secret payload fidelity is unknown."
         }
       ],
       "tests": [],
@@ -1477,26 +1384,22 @@
         {
           "kind": "source",
           "reference": "src/startup.rs",
-          "summary": "The startup sequence fires BAG_UPDATE_DELAYED before its final post-event workaround step; this source does not prove CVar wrapper identities change at that event.",
-          "source_hash": "c77fe0e264be75b089fe8f9b91a25417e97e5c52e8fbbfa260da0101eceed800"
+          "summary": "The startup sequence fires BAG_UPDATE_DELAYED before its final post-event workaround step; this source does not prove CVar wrapper identities change at that event."
         },
         {
           "kind": "source",
           "reference": "docs/specs/strict-removal-timing.md",
-          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it.",
-          "source_hash": "75086bde97c5d5e80c857dd852e3c7da2ced41d451ce0716068ed36f274c9557"
+          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/env_events.rs",
-          "summary": "The dispatcher applies post-event workarounds after PLAYER_ENTERING_WORLD listeners; this call alone does not prove CVar wrapper retirement.",
-          "source_hash": "84551e937cc826e375720cec66d1b02181f79560cc8359435fc8ba9c8ef25035"
+          "summary": "The dispatcher applies post-event workarounds after PLAYER_ENTERING_WORLD listeners; this call alone does not prove CVar wrapper retirement."
         },
         {
           "kind": "source",
           "reference": "src/ptr/compat_bootstrap.rs",
-          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here.",
-          "source_hash": "68779a4d9701a65a6acfe3652836889d16b8b965854cd5d732ce360d03437956"
+          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here."
         }
       ],
       "tests": [],
@@ -1517,8 +1420,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/remaining_observations.rs::remaining_symbols_match_observed_publications",
-          "summary": "Full-LoD PTR loading confirms representative compatibility functions in this probe are callable before startup events. This test does not prove enum-field availability or post-event retirement.",
-          "source_hash": "0966b8bfd5f93196e25827b94b5953deefeb897303ffdfb7085ef5dc20494c6b"
+          "summary": "Full-LoD PTR loading confirms representative compatibility functions in this probe are callable before startup events. This test does not prove enum-field availability or post-event retirement."
         }
       ],
       "tests": [
@@ -1541,8 +1443,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_strict_removed_symbols_are_hidden",
-          "summary": "Strictly removed 12.1 symbols are absent from addon-facing globals after startup.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Strictly removed 12.1 symbols are absent from addon-facing globals after startup."
         }
       ],
       "tests": [
@@ -1565,26 +1466,22 @@
         {
           "kind": "source",
           "reference": "src/startup.rs",
-          "summary": "The startup sequence fires BAG_UPDATE_DELAYED before its final post-event workaround step; this source does not prove CVar wrapper identities change at that event.",
-          "source_hash": "c77fe0e264be75b089fe8f9b91a25417e97e5c52e8fbbfa260da0101eceed800"
+          "summary": "The startup sequence fires BAG_UPDATE_DELAYED before its final post-event workaround step; this source does not prove CVar wrapper identities change at that event."
         },
         {
           "kind": "source",
           "reference": "docs/specs/strict-removal-timing.md",
-          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it.",
-          "source_hash": "75086bde97c5d5e80c857dd852e3c7da2ced41d451ce0716068ed36f274c9557"
+          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/env_events.rs",
-          "summary": "The dispatcher applies post-event workarounds after PLAYER_ENTERING_WORLD listeners; this call alone does not prove CVar wrapper retirement.",
-          "source_hash": "84551e937cc826e375720cec66d1b02181f79560cc8359435fc8ba9c8ef25035"
+          "summary": "The dispatcher applies post-event workarounds after PLAYER_ENTERING_WORLD listeners; this call alone does not prove CVar wrapper retirement."
         },
         {
           "kind": "source",
           "reference": "src/ptr/compat_bootstrap.rs",
-          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here.",
-          "source_hash": "68779a4d9701a65a6acfe3652836889d16b8b965854cd5d732ce360d03437956"
+          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here."
         }
       ],
       "tests": [],
