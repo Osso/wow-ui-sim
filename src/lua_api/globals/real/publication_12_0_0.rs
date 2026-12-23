@@ -3,7 +3,6 @@
 //! clothing shown, empty role/threat/class inputs. No persistence or 3D rendering.
 
 #[cfg(feature = "world-marker-placement")]
-use crate::event::Event;
 #[cfg(feature = "world-marker-placement")]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
@@ -112,14 +111,10 @@ fn place_raid_marker(state: &mut LuaState) -> LuaResult<u32> {
             "PlaceRaidMarker: index must be in 1..8",
         ));
     }
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.plain_global_inputs.active_raid_markers.insert(index);
-        sim.events.push(Event {
-            name: "RAID_TARGET_UPDATE".to_string(),
-            args: Vec::new(),
-        });
-    }
+    borrow_state_mut(state)?
+        .plain_global_inputs
+        .active_raid_markers
+        .insert(index);
     dispatch_event_now(state, "RAID_TARGET_UPDATE", &[])?;
     Ok(0)
 }

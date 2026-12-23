@@ -19,7 +19,6 @@ use crate::lua_api::state::SimState;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::c_api::ensure_namespace;
-use crate::event::Event;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
@@ -85,12 +84,6 @@ fn val_to_optional_string(state: &LuaState, val: Val) -> Option<String> {
 }
 
 fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) -> LuaResult<()> {
-    if let Ok(mut sim) = borrow_state_mut(state) {
-        sim.events.push(Event {
-            name: event_name.to_string(),
-            args: Vec::new(),
-        });
-    }
     for widget_id in get_event_listeners(state, event_name) {
         let Ok(frame) = frame_ref(state, widget_id) else {
             continue;

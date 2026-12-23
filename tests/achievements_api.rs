@@ -1,8 +1,10 @@
 //! Tests for achievements: earn/remove via admin API, query via GetAchievementInfo.
 
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::AchievementInfo;
+
+#[path = "common/event_log.rs"]
+mod event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
@@ -886,6 +888,7 @@ fn test_achievement_criteria_by_id_returns_nil_for_missing_id_or_achievement() {
 #[test]
 fn test_earn_achievement_sets_earned_and_fires_event() {
     let env = env();
+    event_log::install(&env);
     let completed: bool = env
         .eval(
             r#"
@@ -895,21 +898,14 @@ fn test_earn_achievement_sets_earned_and_fires_event() {
             "#,
         )
         .unwrap();
-    let event_fired = {
-        let state = env.state();
-        let state = state.borrow();
-        state.events.pending().iter().any(|event| {
-            event.name == "ACHIEVEMENT_EARNED"
-                && matches!(event.args.as_slice(), [EventArg::Number(id)] if *id == 6.0)
-        })
-    };
     assert!(completed);
-    assert!(event_fired);
+    assert_eq!(event_log::take(&env), ["ACHIEVEMENT_EARNED|6"]);
 }
 
 #[test]
 fn test_earn_achievement_does_not_fire_duplicate_event() {
     let env = env();
+    event_log::install(&env);
     env.exec(
         r#"
         A_Admin.EarnAchievement(6)
@@ -918,19 +914,6 @@ fn test_earn_achievement_does_not_fire_duplicate_event() {
     )
     .unwrap();
 
-    let matching_events = {
-        let state = env.state();
-        let state = state.borrow();
-        state
-            .events
-            .pending()
-            .iter()
-            .filter(|event| {
-                event.name == "ACHIEVEMENT_EARNED"
-                    && matches!(event.args.as_slice(), [EventArg::Number(id)] if *id == 6.0)
-            })
-            .count()
-    };
-
-    assert_eq!(matching_events, 1);
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["ACHIEVEMENT_EARNED|6"]);
 }

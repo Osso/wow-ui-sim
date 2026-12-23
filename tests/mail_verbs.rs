@@ -2,19 +2,11 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "common/event_log.rs"]
+mod event_log;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
-}
-
-fn fired_events(env: &WowLuaEnv, filter: &str) -> Vec<String> {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .map(|ev| ev.name.clone())
-        .filter(|name| name.starts_with(filter))
-        .collect()
 }
 
 // ── SendMail ──────────────────────────────────────────────────────────────────
@@ -22,6 +14,7 @@ fn fired_events(env: &WowLuaEnv, filter: &str) -> Vec<String> {
 #[test]
 fn send_mail_appends_to_inbox_and_fires_send_success() {
     let env = env();
+    event_log::install(&env);
     env.exec(
         r#"A_Admin.ClearInbox()
            A_Admin.SetMoney(GetSendMailPrice())
@@ -36,12 +29,13 @@ fn send_mail_appends_to_inbox_and_fires_send_success() {
     assert_eq!(inbox[0].body, "Body text");
     drop(st);
 
-    let events = fired_events(&env, "MAIL_");
-    assert!(
-        events.iter().any(|e| e == "MAIL_SEND_SUCCESS"),
-        "MAIL_SEND_SUCCESS must fire, got {events:?}"
+    assert_eq!(
+        event_log::take(&env)
+            .into_iter()
+            .filter(|event| event.starts_with("MAIL_"))
+            .collect::<Vec<_>>(),
+        ["MAIL_SEND_SUCCESS", "MAIL_INBOX_UPDATE"]
     );
-    assert!(events.iter().any(|e| e == "MAIL_INBOX_UPDATE"));
 }
 
 #[test]
@@ -89,16 +83,13 @@ fn delete_mail_removes_indexed_entry_and_fires_inbox_update() {
     .unwrap();
     let before = env.state().borrow().player.inbox.len();
     assert_eq!(before, 3);
+    event_log::install(&env);
     env.exec("DeleteMail(2)").unwrap();
     let st = env.state().borrow();
     assert_eq!(st.player.inbox.len(), 2);
-    assert!(
-        st.events
-            .pending()
-            .iter()
-            .any(|e| e.name == "MAIL_INBOX_UPDATE"),
-        "MAIL_INBOX_UPDATE must fire"
-    );
+    drop(st);
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["MAIL_INBOX_UPDATE"]);
 }
 
 #[test]
@@ -172,11 +163,11 @@ fn close_inbox_fires_mail_closed_event_without_clearing_inbox() {
                A_Admin.SetInboxCount(2)"#,
     )
     .unwrap();
+    event_log::install(&env);
     env.exec("CloseInbox()").unwrap();
     let st = env.state().borrow();
     assert_eq!(st.player.inbox.len(), 2, "CloseInbox must not clear inbox");
-    assert!(
-        st.events.pending().iter().any(|e| e.name == "MAIL_CLOSED"),
-        "MAIL_CLOSED must fire"
-    );
+    drop(st);
+    env.process_timers().unwrap();
+    assert_eq!(event_log::take(&env), ["MAIL_CLOSED"]);
 }
