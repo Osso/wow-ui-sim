@@ -120,6 +120,9 @@ fn show_header_with_addon_config(env: &WowLuaEnv, in_combat: bool) {
                 child:SetAttribute("addon-configured", true)
                 child:SetAttributeNoHandler("addon-quiet", true)
                 child:SetScale(2)
+                if ConfigShouldFail then
+                    error("PermissionAddon config failed")
+                end
             end
         end
         debug.setobjecttaint(install, "PermissionAddon")
@@ -200,6 +203,43 @@ fn wrath_group_header_config_applies_out_of_combat() {
             "true,true,111,2,player,false,true,true,true"
         );
         assert_eq!(late_addon_write_report(&env), "true,late");
+    }
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_group_header_config_error_skips_apply_and_closes_permission() {
+    test_timeout! {
+        let env = env_with_restricted_environment();
+        env.exec("ConfigShouldFail = true").expect("arm the config error");
+        show_header_with_addon_config(&env, true);
+
+        // `securecall` reports the error and returns nothing, so the vendor code
+        // skips `ApplyUnitButtonConfiguration` and continues with the header.
+        let report: String = env
+            .eval(
+                r#"
+                local child = PermissionHeader:GetAttribute("child1")
+                return table.concat({
+                    tostring(child:GetAttribute("addon-configured")),
+                    tostring(child:GetAttribute("initial-width")),
+                    tostring(child:GetWidth() == 111),
+                    tostring(child:GetAttribute("unit")),
+                    tostring(child:IsShown()),
+                }, ",")
+                "#,
+            )
+            .expect("read the child after the config error");
+        assert_eq!(report, "true,111,false,player,true");
+        assert!(
+            env.state()
+                .borrow()
+                .lua_errors
+                .iter()
+                .any(|error| error.contains("PermissionAddon config failed")),
+            "the config error must be reported"
+        );
+        assert_eq!(late_addon_write_report(&env), "false,true");
     }
 }
 
