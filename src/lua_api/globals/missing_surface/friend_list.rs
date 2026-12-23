@@ -277,7 +277,7 @@ pub(crate) fn get_who_info_tuple(state: &mut LuaState) -> LuaResult<u32> {
         state.push(value);
     }
     state.push(Val::Num(f64::from(row.level)));
-    for text in [row.race_str, row.class_name, row.area, &file_name] {
+    for text in [row.race_str, row.class_name, row.area, file_name.as_str()] {
         let value = create_string(state, text);
         state.push(value);
     }
