@@ -39,10 +39,23 @@ fn swap_channel_colors(sim: &mut SimState, first: u32, second: u32) {
     let first_color = sim.chat_type_colors.remove(&first_key);
     let second_color = sim.chat_type_colors.remove(&second_key);
     if let Some(color) = first_color {
-        sim.chat_type_colors.insert(second_key, color);
+        sim.chat_type_colors.insert(second_key.clone(), color);
     }
     if let Some(color) = second_color {
-        sim.chat_type_colors.insert(first_key, color);
+        sim.chat_type_colors.insert(first_key.clone(), color);
+    }
+    swap_class_color_flags(sim, first_key, second_key);
+}
+
+fn swap_class_color_flags(sim: &mut SimState, first_key: String, second_key: String) {
+    let flags = &mut sim.chat_type_class_colors;
+    let first_flag = flags.remove(&first_key);
+    let second_flag = flags.remove(&second_key);
+    if first_flag {
+        flags.insert(second_key);
+    }
+    if second_flag {
+        flags.insert(first_key);
     }
 }
 

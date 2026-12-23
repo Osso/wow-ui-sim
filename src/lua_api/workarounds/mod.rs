@@ -75,10 +75,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_uiparent_onupdate_worklists,
     },
     WorkaroundStep {
-        label: "init_chat_type_colors",
-        apply: init_chat_type_colors,
-    },
-    WorkaroundStep {
         label: "patch_chat_voice_button_surface",
         apply: patch_chat_voice_button_surface,
     },
@@ -673,10 +669,6 @@ fn init_edit_mode_layout(env: &crate::lua_api::WowLuaEnv) {
     crate::lua_api::workarounds_editmode::init_edit_mode_layout(env);
 }
 
-fn init_chat_type_colors(env: &crate::lua_api::WowLuaEnv) {
-    crate::lua_api::chat_init::init_chat_type_colors(env);
-}
-
 fn patch_settings_surface_defaults(env: &crate::lua_api::WowLuaEnv) {
     temporary::settings_surface_defaults::patch(env);
 }
@@ -704,7 +696,6 @@ fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
     temporary::post_event_action_button_refresh::patch(env);
     crate::lua_api::workarounds_editmode::init_edit_mode_layout(env);
     crate::lua_api::workarounds_editmode::reapply_player_frame_anchor(env);
-    crate::lua_api::chat_init::init_chat_type_colors(env);
     let screen = env.state().borrow().screen_kind;
     // Retail/PTR/Forever Login's GlueParent owns chat visibility. Preserve the
     // legacy profiles' existing post-event chat fixture outside that scope.

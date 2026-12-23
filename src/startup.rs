@@ -616,9 +616,27 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
     fire("UPDATE_BINDINGS");
-    // The original chat window event registers the model's supplied message groups.
-    fire("UPDATE_CHAT_WINDOWS");
+    fire_chat_settings(env);
     finish_post_login_events(env);
+}
+
+/// Chat windows, then every chat-type color. The window event registers the model's
+/// message groups. VERIFIED order; INFERRED point in the login sequence.
+fn fire_chat_settings(env: &WowLuaEnv) {
+    use crate::lua_api::globals::chat_window_verbs::chat_colors;
+    fire_simple_event(env, "UPDATE_CHAT_WINDOWS");
+    let events = chat_colors::publications(&env.state().borrow(), crate::client_profile::ACTIVE);
+    log_with_timestamp(
+        env,
+        &format!("[Startup] Firing {} chat color events", events.len()),
+    );
+    for (event, name, tail) in events {
+        let mut args = vec![env.lua_string(&name)];
+        args.extend(tail);
+        if let Err(e) = env.fire_event_with_args(event, &args) {
+            log_with_timestamp(env, &format!("Error firing {event} {name}: {e}"));
+        }
+    }
 }
 
 fn finish_post_login_events(env: &WowLuaEnv) {
