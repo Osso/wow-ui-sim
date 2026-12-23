@@ -666,7 +666,7 @@ fn test_transmog_sets_get_base_set_id() {
 }
 
 post_wrath_ui_fixture! {
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_variant_sets_empty() {
     let env = env();

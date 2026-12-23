@@ -1,6 +1,6 @@
 # Inert global offsets (retire-workarounds-97)
 
-On Retail and WoW Forever the temporary inert bootstrap in
+On Retail, PTR and WoW Forever the temporary inert bootstrap in
 `src/lua_api/workarounds/temporary/inert_global_defaults.rs` no longer
 fabricates the `EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE` and
 `CLOCK_TICKER_Y_OVERRIDE` globals, no longer installs guarded Lua stubs
@@ -58,7 +58,7 @@ them.
 
 ## Tests asserting this spec
 
-- `tests/inert_global_offsets_retire_97.rs` — fresh-environment absence, modeled-producer behavior, and **real-frame** Y offsets (5th `GetPoint` return) after normal startup loading on Retail and Forever; PTR/Classic publication preserved at base.
+- `tests/inert_global_offsets_retire_97.rs` — fresh-environment absence, modeled-producer behavior, and **real-frame** Y offsets (5th `GetPoint` return) after normal startup loading on Retail, PTR and Forever; Classic publication preserved at base.
 - `tests/commentator_api.rs` — callable plain method on sender profiles, Classic absence, body rejection codes (including the `-2e14` boundary), and logged-variant interface gate.
 - `tests/startup_api_widgets.rs::startup_color_and_event_toast_globals_are_seeded` — exact per-profile raw toast override value plus colour assertions.
 - `tests/system_api_seeded.rs::test_bn_get_friend_info_nil` — absence on Retail/Forever, base default elsewhere.

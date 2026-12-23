@@ -10,9 +10,9 @@ const UNKNOWN_GROUP_PROBE: &str = r##"
 // Retail and Forever use the Rust C_Map producer for supplied map groups
 // (eefcbd1eaa retired the Lua default); it returns nothing for an unknown
 // group. R88f.F.3 leaves native empty-group arity UNKNOWN.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const UNKNOWN_GROUP_RESULT: (i32, i32, &str, i32) = (0, 0, "nil", -1);
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const UNKNOWN_GROUP_RESULT: (i32, i32, &str, i32) = (0, 1, "table", 0);
 
 #[test]
