@@ -407,7 +407,22 @@ fn parse_default_cvars() -> (
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
     remove_profile_cvars(&mut defaults, &mut original_names);
+    #[cfg(classic_client_api)]
+    remove_classic_absent_cvars(&mut defaults, &mut original_names);
     (defaults, original_names, no_default)
+}
+
+/// Classic GlobalStrings have no name for these settings, and the Settings code
+/// skips a row whose CVar is absent. INFERRED: the classic clients lack them.
+#[cfg(classic_client_api)]
+fn remove_classic_absent_cvars(
+    defaults: &mut HashMap<String, String>,
+    original_names: &mut HashMap<String, String>,
+) {
+    for key in ["showingamenavigation", "empowertapcontrols"] {
+        defaults.remove(key);
+        original_names.remove(key);
+    }
 }
 
 fn apply_profile_cvars(
