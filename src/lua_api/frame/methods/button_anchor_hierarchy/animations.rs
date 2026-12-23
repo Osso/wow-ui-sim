@@ -1,6 +1,7 @@
 //! Animation group and animation creation/control methods.
 
 use crate::lua_api::animation::AnimationTarget;
+use crate::lua_api::globals::template::direct::navigate_relative_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_slot_zero_id, frame_id_from_stack, frame_ref,
 };
@@ -75,13 +76,8 @@ pub(super) fn resolve_anim_target_id(
     match target {
         AnimationTarget::Owner => Some(owner_id),
         AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
-        AnimationTarget::ChildKey(key) => sim.widgets.get(owner_id).and_then(|owner| {
-            owner
-                .children_keys
-                .get(key)
-                .copied()
-                .or_else(|| find_child_by_key(sim, owner, key))
-        }),
+        AnimationTarget::ChildKey(key) => navigate_relative_key(sim, owner_id, key)
+            .or_else(|| find_child_by_key(sim, sim.widgets.get(owner_id)?, key)),
     }
 }
 

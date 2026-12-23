@@ -104,7 +104,9 @@ fn starts_with_parent_key(key: &str) -> bool {
         && bytes[6].eq_ignore_ascii_case(&b't')
 }
 
-fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
+/// Follow a dotted key from `frame_id`: `$parent` is the parent, any other
+/// segment is a `parentKey` child.
+pub(crate) fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
     let mut current = frame_id;
     for segment in key.split('.').filter(|segment| !segment.is_empty()) {
         if starts_with_parent_key(segment) {

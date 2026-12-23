@@ -184,6 +184,48 @@ fn get_target_resolves_child_key() {
     .unwrap();
 }
 
+/// Vendor forms: `Button.GlyphIcon`, and `$parent.BackgroundFlash` from an
+/// `AnimationHolder` frame beside the texture.
+#[test]
+fn a_dotted_child_key_animates_only_the_nested_texture() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "DottedAnimRoot", UIParent)
+        root.Flash = root:CreateTexture()
+        root.Holder = CreateFrame("Frame", nil, root)
+        root.Holder.Button = CreateFrame("Frame", nil, root.Holder)
+        root.Holder.Button.Icon = root.Holder.Button:CreateTexture()
+        local group = root.Holder:CreateAnimationGroup()
+        local function fade(key)
+            local anim = group:CreateAnimation("Alpha")
+            anim:SetDuration(1)
+            anim:SetFromAlpha(0)
+            anim:SetToAlpha(1)
+            anim:SetChildKey(key)
+            return anim
+        end
+        assert(fade("$parent.Flash"):GetTarget() == root.Flash)
+        assert(fade("Button.Icon"):GetTarget() == root.Holder.Button.Icon)
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local root = DottedAnimRoot
+        for _, texture in ipairs({root.Flash, root.Holder.Button.Icon}) do
+            assert(math.abs(texture:GetAlpha() - 0.5) < 0.1, texture:GetAlpha())
+        end
+        for _, frame in ipairs({root, root.Holder, root.Holder.Button}) do
+            assert(frame:GetAlpha() == 1)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn child_key_alpha_only_updates_target_texture() {
     let env = setup();
