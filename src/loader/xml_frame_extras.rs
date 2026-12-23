@@ -8,6 +8,7 @@ use super::helpers::{
     lua_table_field_ref, rand_id,
 };
 use super::helpers_anim::generate_animation_group_code;
+use super::xml_lua_args::XmlLuaArgs;
 
 /// Apply animation groups from the frame and its inherited templates.
 pub(crate) fn apply_animation_groups(
@@ -61,9 +62,10 @@ pub(crate) fn apply_bar_texture(
         return Ok(());
     };
     let bar_name = resolved_texture_name(&bar, name, "__bar_");
-
     let parent_ref = lua_frame_ref_by_id(id);
-    let mut code = build_bar_texture_header(&parent_ref, &texture_name_argument(&bar, &bar_name));
+    let mut args = XmlLuaArgs::default();
+    let name_arg = texture_name_argument(&bar, &bar_name);
+    let mut code = build_bar_texture_header(&parent_ref, &name_arg, &mut args);
     append_bar_texture_properties(&mut code, &bar);
     code.push_str("            parent:SetStatusBarTexture(bar)\n");
     let parent_key = bar.parent_key.as_deref().unwrap_or("Bar");
@@ -75,7 +77,7 @@ pub(crate) fn apply_bar_texture(
         ));
     }
     code.push_str("        end\n");
-    env.exec(&code)
+    env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {}: {}", name, e)))?;
     Ok(())
 }
@@ -94,12 +96,13 @@ pub(crate) fn apply_thumb_texture(
     let resolved = crate::xml::resolve_texture_inheritance(&thumb);
     let thumb_name = resolved_texture_name(&resolved, name, "__thumb_");
     let parent_ref = lua_frame_ref_by_id(id);
-    let mut code =
-        build_thumb_texture_header(&parent_ref, &texture_name_argument(&resolved, &thumb_name));
+    let mut args = XmlLuaArgs::default();
+    let name_arg = texture_name_argument(&resolved, &thumb_name);
+    let mut code = build_thumb_texture_header(&parent_ref, &name_arg, &mut args);
     append_texture_common_properties(&mut code, &resolved, name);
     append_thumb_texture_binding(&mut code, &resolved, &thumb_name);
     code.push_str("        end\n");
-    env.exec(&code).map_err(|e| {
+    env.exec_with_args(&code, &args.values).map_err(|e| {
         LoadError::Lua(format!("Failed to create thumb texture on {}: {}", name, e))
     })?;
     Ok(())
@@ -175,8 +178,10 @@ fn apply_colorselect_texture(
 ) -> Result<(), LoadError> {
     let texture = crate::xml::resolve_texture_inheritance(texture);
     let texture_name = resolved_texture_name(&texture, name, "__colorselect_");
-    let code = build_colorselect_texture_code(role, &texture, &texture_name, name, id);
-    env.exec(&code)
+    let mut args = XmlLuaArgs::default();
+    let create = args.bind_texture_creator(false, false);
+    let code = build_colorselect_texture_code(role, &texture, &texture_name, name, id, &create);
+    env.exec_with_args(&code, &args.values)
         .map_err(|error| LoadError::Lua(format!("Failed to create {role} on {name}: {error}")))
 }
 
@@ -186,10 +191,11 @@ fn build_colorselect_texture_code(
     texture_name: &str,
     name: &str,
     id: u64,
+    create: &str,
 ) -> String {
     let parent_ref = lua_frame_ref_by_id(id);
     let mut code = format!(
-        "local parent = {parent_ref}\nif parent then\n    local thumb = parent:Get{role}()\n    if not thumb then\n        thumb = parent:CreateTexture({}, \"ARTWORK\")\n    end\n",
+        "local parent = {parent_ref}\nif parent then\n    local thumb = parent:Get{role}()\n    if not thumb then\n        thumb = {create}(parent, {}, \"ARTWORK\")\n    end\n",
         texture_name_argument(texture, texture_name)
     );
     append_texture_common_properties(&mut code, texture, name);
@@ -255,24 +261,26 @@ fn texture_name_argument(texture: &crate::xml::TextureXml, name: &str) -> String
     super::helpers::lua_name_argument(named.then_some(name))
 }
 
-fn build_bar_texture_header(parent_ref: &str, name_arg: &str) -> String {
+fn build_bar_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaArgs) -> String {
+    let create = args.bind_texture_creator(false, false);
     format!(
         r#"
         local parent = {parent_ref}
         if parent and parent.SetStatusBarTexture then
-            local bar = parent:CreateTexture({name_arg}, "ARTWORK")
+            local bar = {create}(parent, {name_arg}, "ARTWORK")
         "#,
     )
 }
 
-fn build_thumb_texture_header(parent_ref: &str, name_arg: &str) -> String {
+fn build_thumb_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaArgs) -> String {
+    let create = args.bind_texture_creator(false, false);
     format!(
         r#"
         local parent = {parent_ref}
         if parent then
             local thumb = parent:GetThumbTexture()
             if not thumb then
-                thumb = parent:CreateTexture({name_arg}, "ARTWORK")
+                thumb = {create}(parent, {name_arg}, "ARTWORK")
                 parent:SetThumbTexture(thumb)
             end
         "#,
