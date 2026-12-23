@@ -56,6 +56,7 @@ fn a_path_without_a_blp_file_returns_one_nil() {
     assert_eq!(number, "nil");
 }
 
+/// Lua takes the function name from the call, so the call is direct and not through `pcall`.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn a_missing_or_wrong_path_raises_the_usage_error() {
@@ -63,16 +64,17 @@ fn a_missing_or_wrong_path_raises_the_usage_error() {
     for argument in ["", "nil", "true", "{}"] {
         let message: String = env
             .eval(&format!(
-                "local ok, message = pcall(GetFileIDFromPath{}) return tostring(ok) .. message",
-                if argument.is_empty() {
-                    String::new()
-                } else {
-                    format!(", {argument}")
-                }
+                "local ok, message = pcall(function() local id = GetFileIDFromPath({argument}) end) \
+                 return tostring(ok) .. ' ' .. tostring(message)"
             ))
             .unwrap();
-        assert!(message.starts_with("false"), "{argument}: {message}");
-        assert!(message.contains("GetFileIDFromPath(filePath)"), "{message}");
+        assert!(message.starts_with("false "), "{argument}: {message}");
+        assert!(
+            message.ends_with(
+                "bad argument #1 to 'GetFileIDFromPath' (Usage: local fileID = GetFileIDFromPath(filePath))"
+            ),
+            "{argument}: {message}"
+        );
     }
 }
 

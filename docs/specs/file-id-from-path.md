@@ -9,8 +9,8 @@ Evidence: clean-room request 84 (Retail 12.1.5, Forever 1.60.1) and `ClientDocum
 - [ ] VERIFIED (documentation): the function exists on Retail, PTR, Forever, Mists, Era and Anniversary, and takes one `cstring`. INFERRED: Wrath does not have it, because it was added in 7.0.3.
 - [ ] VERIFIED on Retail and Forever: `.blp` replaces the last extension, or is added when there is none. Then there is one lookup. The exact path is not tried. Letter case and the slash direction do not matter.
 - [ ] INFERRED values: `Interface/Icons/INV_Misc_QuestionMark` returns 134400, `Interface/Icons/INV_Belt_57.tga` 323402, `Interface/Icons/INV_Belt_57.tga.blp` 323403, and `Interface/Minimap/MinimapArrow.m2` 136431.
-- [ ] INFERRED: an unknown path, an empty string and a number return one nil. The call creates no temporary ID. This is different from the documentation (`Nilable = false`) and from the negative IDs in the [Warcraft Wiki examples](https://warcraft.wiki.gg/wiki/API:GetFileIDFromPath).
-- [ ] INFERRED: a missing argument, nil, a boolean or a table raises an error with the usage line. UNKNOWN: the full native text.
+- [ ] UNKNOWN: the result for an unknown path, an empty string and a number is nil or a negative temporary ID (request 86 is open). The simulator returns one nil. The documentation says `Nilable = false`, and the [Warcraft Wiki examples](https://warcraft.wiki.gg/wiki/API:GetFileIDFromPath) show negative IDs. VERIFIED on Retail: the client has a path cache that can give such an ID; that this function uses it for an unknown path is not traced.
+- [ ] INFERRED: a missing argument, nil, a boolean or a table raises `bad argument #1 to 'GetFileIDFromPath' (Usage: local fileID = GetFileIDFromPath(filePath))`. The text is INFERRED on Retail (request 84, correction). Lua takes the name from the call, so `pcall(GetFileIDFromPath)` gives `'?'`, as in captured Retail errors of other functions.
 - [ ] VERIFIED (documentation) on Retail, PTR and Forever: `SecretArguments = "AllowedWhenUntainted"`. No test covers this rule.
 
 The catalog is the bundled listfile, so the result does not need a WoW install.
@@ -27,3 +27,4 @@ The catalog is the bundled listfile, so the result does not need a WoW install.
 ## Known gaps
 
 - [ ] The bundled listfile lacks 12,355 of the 153,884 `Interface/` `.blp` files of the community listfile (8.0%; icons 1,405 of 33,898, 4.1%; copy of 2026-12-22). These paths return nil, but a real client that has the file returns its ID.
+- [ ] Temporary IDs of the path cache are not modeled.
