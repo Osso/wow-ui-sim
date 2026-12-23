@@ -485,7 +485,6 @@ struct CastInfoSnapshot {
     cast_id: u32,
     spell_id: u32,
     num_empower_stages: u32,
-    #[cfg(feature = "player-cast-durations")]
     delay_time: f64,
 }
 
@@ -541,7 +540,6 @@ fn extract_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<Option<C
         cast_id: cast.cast_id,
         spell_id: cast.spell_id,
         num_empower_stages: cast.empower_stage_count() as u32,
-        #[cfg(feature = "player-cast-durations")]
         delay_time: cast.delay_time,
     }))
 }
@@ -601,26 +599,14 @@ fn push_cast_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 {
         state.push(Val::Bool(false));
         return 9;
     }
-    #[cfg(feature = "player-cast-durations")]
-    {
-        let guid = crate::lua_api::spellcast_events::cast_guid(cast_info.cast_id);
-        let value = create_string(state, &guid);
-        state.push(value);
-    }
-    #[cfg(not(feature = "player-cast-durations"))]
-    state.push(Val::Num(cast_info.cast_id as f64));
+    let guid = crate::lua_api::spellcast_events::cast_guid(cast_info.cast_id);
+    let guid = create_string(state, &guid);
+    state.push(guid);
     state.push(Val::Bool(false));
     state.push(Val::Num(cast_info.spell_id as f64));
-    #[cfg(feature = "player-cast-durations")]
-    {
-        state.push(Val::Num(cast_info.cast_id as f64));
-        state.push(Val::Num(cast_info.delay_time * 1000.0));
-        11
-    }
-    #[cfg(not(feature = "player-cast-durations"))]
-    {
-        9
-    }
+    state.push(Val::Num(cast_info.cast_id as f64));
+    state.push(Val::Num(cast_info.delay_time * 1000.0));
+    11
 }
 
 fn push_channel_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 {
@@ -633,15 +619,8 @@ fn push_channel_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 
     state.push(Val::Num(cast_info.spell_id as f64));
     state.push(Val::Bool(cast_info.num_empower_stages > 0));
     state.push(Val::Num(cast_info.num_empower_stages as f64));
-    #[cfg(feature = "player-cast-durations")]
-    {
-        state.push(Val::Num(cast_info.cast_id as f64));
-        11
-    }
-    #[cfg(not(feature = "player-cast-durations"))]
-    {
-        10
-    }
+    state.push(Val::Num(cast_info.cast_id as f64));
+    11
 }
 
 // ── Registration ─────────────────────────────────────────────────────────────

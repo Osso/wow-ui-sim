@@ -274,15 +274,12 @@ fn spell_stop_casting_clears_active_cast_and_reports_result() {
 #[test]
 fn successive_casts_advance_cast_id() {
     let env = env();
-    // The cast GUID tuple (player-cast-durations, also on Forever since 180d08b696)
-    // moves numeric identity to the castBarID slot.
-    // Wrath has the rank at slot 2, so the ID is one slot later.
-    let identity_slot = if cfg!(feature = "player-cast-durations") {
-        10
-    } else if cfg!(feature = "client-wrath") {
+    // The numeric identity is castBarID (UnitDocumentation.lua); Wrath has the
+    // numeric cast count at slot 8.
+    let identity_slot = if cfg!(feature = "client-wrath") {
         8
     } else {
-        7
+        10
     };
     let (first, second) = if cfg!(feature = "client-wrath") {
         (19750, 19750)
