@@ -6,7 +6,7 @@
 - [ ] Accept is enabled only for a changed style or body type. Accept wears it; Reset and Cancel discard it; Cancel closes the panel.
 - [ ] Wrath: a changed attribute has a price. Accept pays it and does nothing without the money.
 - [ ] Mists, Era, Anniversary: `IsValidCustomizationType`, `GetCustomizationTypeInfo`, `CycleCharCustomization`, `IsViewingNativeSex` and `IsViewingVisibleSex` exist on `C_BarberShop`. VERIFIED: their `BarberShopDocumentation.lua`.
-- [ ] INFERRED from `BarberShop_UpdateCost`: the third value of `GetCustomizationTypeInfo` is true for a changed style, although the documentation names it `isCurrent`.
+- [ ] The third value of `GetCustomizationTypeInfo` is true for a style that differs from the saved one, although the documentation names it `isCurrent`; `HasAnyChanges` is then true. VERIFIED on Mists, INFERRED on the other Classic clients.
 
 - [ ] `LoadAddOn` ignores the case of an addon name. VERIFIED: stock `BarberShopFrame_LoadUI` asks for `Blizzard_BarberShopUI`; the shipped folder is `Blizzard_BarbershopUI`.
 

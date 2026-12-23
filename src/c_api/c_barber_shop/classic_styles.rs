@@ -40,8 +40,8 @@ fn is_valid_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `customizationName, name, isCurrent`. INFERRED from `BarberShop_UpdateCost`, which
-/// enables Accept when the third value is true: it marks a changed style.
+/// `customizationName, name, isCurrent`. VERIFIED on Mists (clean room request 90):
+/// `isCurrent` is true when the preview differs from the saved style.
 fn type_info(state: &mut LuaState) -> LuaResult<u32> {
     let style = match ring_of(state)? {
         Some(ring) => classic_style(state, ring)?,

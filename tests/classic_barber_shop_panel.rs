@@ -70,6 +70,26 @@ fn classic_barber_shop_changes_and_wears_a_hair_style() {
     );
 }
 
+/// `isCurrent` and `HasAnyChanges` both report a preview that differs.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn classic_barber_shop_previewed_style_is_a_change() {
+    assert_flow_has_no_lua_errors(
+        "barber shop changes",
+        r#"
+        local hair = Enum.CharCustomizationType.Hair
+        local function differs()
+            return select(3, C_BarberShop.GetCustomizationTypeInfo(hair))
+        end
+        assert(not differs() and not C_BarberShop.HasAnyChanges())
+        C_BarberShop.CycleCharCustomization(hair, false)
+        assert(differs() and C_BarberShop.HasAnyChanges())
+        C_BarberShop.CycleCharCustomization(hair, true)
+        assert(not differs() and not C_BarberShop.HasAnyChanges())
+        "#,
+    );
+}
+
 /// Wrath `Blizzard_BarberShopUI.lua`: a changed style has a price that Accept pays.
 #[cfg(feature = "client-wrath")]
 #[test]

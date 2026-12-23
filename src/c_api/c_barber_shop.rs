@@ -224,7 +224,12 @@ fn apply_customization_choices(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn has_any_changes(state: &mut LuaState) -> LuaResult<u32> {
-    let has_changes = borrow_state(state)?.barber_shop.has_changes;
+    // A previewed Classic style differs like a chosen customization does
+    // (VERIFIED on Mists: `isCurrent` uses the same predicate).
+    let has_changes = {
+        let sim = borrow_state(state)?;
+        sim.barber_shop.has_changes || sim.barber_shop.changed_styles() > 0
+    };
     state.push(Val::Bool(has_changes));
     Ok(1)
 }
