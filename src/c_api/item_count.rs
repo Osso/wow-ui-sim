@@ -21,8 +21,9 @@ enum Store {
     AccountBank,
 }
 
-/// The optional arguments of `GetItemCount`. No supported client has a reagent
-/// bank container, so `includeReagentBank` selects nothing.
+/// The optional arguments of `GetItemCount`. `includeReagentBank` has no effect on a
+/// client without a reagent bank: VERIFIED on Retail and PTR (clean-room 99), INFERRED
+/// on the others.
 struct CountScope {
     bank: bool,
     uses: bool,
@@ -30,6 +31,12 @@ struct CountScope {
 }
 
 impl CountScope {
+    const CARRIED: Self = Self {
+        bank: false,
+        uses: false,
+        account_bank: false,
+    };
+
     fn from_arguments(state: &LuaState) -> Self {
         let is_set = |index| !matches!(stack_val(state, index), Val::Nil | Val::Bool(false));
         Self {
@@ -76,11 +83,10 @@ fn store_of_inventory_slot(sim: &SimState, slot: i32) -> Option<Store> {
     bag.map_or(Some(Store::Carried), |(&bag, _)| store_of_container(bag))
 }
 
-/// Worn items, with the classic equipped bags that only `bag_info` records.
+/// Worn items, with the equipped bags that only `bag_info` records.
 fn worn_items(sim: &SimState) -> impl Iterator<Item = (i32, u32)> + '_ {
     let equipped = &sim.player.equipped_items;
-    let bag_slots = layout().map(|_| sim.bag_info.values());
-    let bags = bag_slots.into_iter().flatten().filter_map(move |info| {
+    let bags = sim.bag_info.values().filter_map(move |info| {
         let slot = info.inventory_slot?;
         (!equipped.contains_key(&slot)).then_some((slot, info.item_id?))
     });
@@ -104,21 +110,36 @@ fn count_items(sim: &SimState, item_id: u32, scope: &CountScope) -> i64 {
     stored + worn
 }
 
-/// INFERRED: each item has all its charges; the simulator does not track used ones.
-fn charges_per_item(item_id: u32) -> i64 {
+/// Charges of an unstackable item that its last charge destroys. INFERRED: the item
+/// has all of them; the simulator does not track used ones.
+fn destroying_charges(item_id: u32) -> Option<i64> {
     ITEM_CHARGES
         .binary_search_by_key(&item_id, |&(item, _)| item)
-        .map_or(1, |index| i64::from(ITEM_CHARGES[index].1))
+        .ok()
+        .map(|index| i64::from(ITEM_CHARGES[index].1))
+}
+
+/// The charge scan replaces the count and reads only carried items (clean-room 99).
+fn count_with_uses(sim: &SimState, item_id: u32, count: i64) -> i64 {
+    match destroying_charges(item_id) {
+        Some(charges) if count > 0 => charges * count_items(sim, item_id, &CountScope::CARRIED),
+        _ => count,
+    }
 }
 
 pub(crate) fn get_item_count(state: &mut LuaState) -> LuaResult<u32> {
     let item_id =
         super::item_spell::parse_item_id_key(state, stack_val(state, 1)).unwrap_or_default();
     let scope = CountScope::from_arguments(state);
-    let mut count = count_items(&*borrow_state(state)?, item_id, &scope);
-    if scope.uses {
-        count *= charges_per_item(item_id);
-    }
+    let count = {
+        let sim = borrow_state(state)?;
+        let count = count_items(&sim, item_id, &scope);
+        if scope.uses {
+            count_with_uses(&sim, item_id, count)
+        } else {
+            count
+        }
+    };
     state.push(Val::Num(count as f64));
     Ok(1)
 }

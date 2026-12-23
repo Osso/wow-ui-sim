@@ -6,8 +6,10 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquippedItem};
 
 const LINEN_CLOTH: u32 = 2589;
-/// Ice Deflector: `ItemEffect.Charges` is 5 in every client build.
+/// Ice Deflector: `ItemEffect.Charges` is -5, unstackable, in every client build.
 const ICE_DEFLECTOR: u32 = 4386;
+/// Flare Gun: ten positive charges, unstackable, in every client build.
+const FLARE_GUN: u32 = 8051;
 const COPPER_AXE: u32 = 2845;
 /// Traveler's Backpack.
 const SPARE_BAG: u32 = 4500;
@@ -78,8 +80,10 @@ fn bank_items_count_only_on_request() {
     assert_eq!(count(&env, "2589, true, false, true, true"), 27 + account);
 }
 
+/// Clean-room 99: only an unstackable item that its last charge destroys counts by
+/// charges. The Flare Gun keeps itself after its ten charges.
 #[test]
-fn uses_count_the_charges_of_each_item() {
+fn uses_count_the_charges_of_a_destroyed_item() {
     let env = WowLuaEnv::new().unwrap();
     {
         let state = env.state();
@@ -88,10 +92,40 @@ fn uses_count_the_charges_of_each_item() {
         sim.bag_items.insert((0, 1), stack(ICE_DEFLECTOR, 1));
         sim.bag_items.insert((1, 1), stack(ICE_DEFLECTOR, 1));
         sim.bag_items.insert((0, 2), stack(LINEN_CLOTH, 6));
+        sim.bag_items.insert((0, 3), stack(FLARE_GUN, 1));
     }
     assert_eq!(count(&env, "4386"), 2);
     assert_eq!(count(&env, "4386, false, true"), 10);
     assert_eq!(count(&env, "2589, false, true"), 6, "cloth has no charges");
+    assert_eq!(count(&env, "8051, false, true"), 1, "positive charges");
+}
+
+/// INFERRED from clean-room 99: the charge scan does not read the bank.
+#[test]
+fn charges_of_a_bank_item_do_not_count() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.bag_items.clear();
+        sim.bag_items.insert((BANK_BAG, 1), stack(ICE_DEFLECTOR, 1));
+    }
+    assert_eq!(count(&env, "4386, true"), 1);
+    assert_eq!(count(&env, "4386, true, true"), 0);
+    let state = env.state();
+    let carried = stack(ICE_DEFLECTOR, 1);
+    state.borrow_mut().bag_items.insert((0, 1), carried);
+    assert_eq!(count(&env, "4386, true"), 2);
+    assert_eq!(count(&env, "4386, true, true"), 5);
+}
+
+/// The default character wears Traveler's Backpacks: four on the classic clients,
+/// two on the modern ones.
+#[test]
+fn equipped_bags_count_as_carried() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().bag_items.clear();
+    assert_eq!(count(&env, "4500"), if MODERN { 2 } else { 4 });
 }
 
 #[test]
