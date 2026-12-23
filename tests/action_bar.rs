@@ -61,6 +61,8 @@ const ACTION_BAR_ADDONS: &[&str] = &[
     #[cfg(feature = "client-ptr")]
     "Blizzard_SpellTypeIconOverlay",
     "Blizzard_ActionBar",
+    // EditModeManagerOverrides.lua:62 reads the place of MinimapCluster.
+    "Blizzard_Minimap",
 ];
 
 fn build_action_bar_env() -> WowLuaEnv {
@@ -525,7 +527,7 @@ fn status_manager_shows_reputation(env: &WowLuaEnv) -> bool {
 }
 
 #[test]
-fn edit_mode_layout_update_does_not_call_missing_minimap_default_position() {
+fn edit_mode_layout_update_reads_the_minimap_position_without_an_error() {
     let env = env_with_action_bar();
     let errors: Vec<String> = env
         .state()
@@ -537,7 +539,7 @@ fn edit_mode_layout_update_does_not_call_missing_minimap_default_position() {
         .collect();
     assert!(
         errors.is_empty(),
-        "original EditMode manager layout update must not call missing MinimapCluster:IsInDefaultPosition: {errors:?}"
+        "the vendor layout update reads MinimapCluster:IsInDefaultPosition: {errors:?}"
     );
 }
 

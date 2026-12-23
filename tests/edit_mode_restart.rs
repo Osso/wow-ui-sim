@@ -192,6 +192,37 @@ fn default_anchors_come_from_the_classic_preset() {
     }
 }
 
+/// Mainline/EditModeManagerOverrides.lua:58-64 on Retail, PTR and Forever.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const ACTION_BAR_LIMITS_LUA: &str = r#"
+    assert(MinimapCluster:IsInDefaultPosition())
+    assert(EditModeManagerFrame:GetRightActionBarTopLimit() == MinimapCluster:GetBottom() - 10)
+    assert(EditModeManagerFrame:GetRightActionBarBottomLimit() == MicroButtonAndBagsBar:GetTop() + 24)
+"#;
+/// Classic/EditModeManagerOverrides.lua:71-77 on Mists, Era and Anniversary.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+const ACTION_BAR_LIMITS_LUA: &str = r#"
+    assert(EditModeManagerFrame:GetRightActionBarTopLimit() == UIParent:GetTop())
+    assert(EditModeManagerFrame:GetRightActionBarBottomLimit() == UIParent:GetBottom())
+"#;
+
+#[test]
+fn right_action_bars_use_the_vendor_limits() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        load_whole_game_ui(&env);
+        env.exec(ACTION_BAR_LIMITS_LUA).expect("the limits of the client");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",

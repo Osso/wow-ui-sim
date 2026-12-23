@@ -153,7 +153,6 @@ fn log_step(env: &WowLuaEnv, label: &str, apply_step: impl FnOnce()) {
 pub fn patch_edit_mode_manager(env: &WowLuaEnv) {
     patch_apply_system_anchor_nil_guard(env);
     fix_set_point_override_3arg(env);
-    guard_action_bar_limits(env);
     patch_enter_exit_edit_mode(env);
 }
 
@@ -200,42 +199,6 @@ const SYNC_EDIT_MODE_SET_POINT_OVERRIDES_LUA: &str =
 /// and mirror the final Lua point through the real Rust SetPoint method.
 fn fix_set_point_override_3arg(env: &WowLuaEnv) {
     let _ = env.exec(SYNC_EDIT_MODE_SET_POINT_OVERRIDES_LUA);
-}
-
-const GUARD_ACTION_BAR_LIMITS_LUA: &str = r#"
-if not EditModeManagerFrameMixin then return end
-local function install(target)
-    function target:GetRightActionBarTopLimit()
-        if MinimapCluster and MinimapCluster.IsInDefaultPosition
-                and MinimapCluster:IsInDefaultPosition() then
-            local bottom = MinimapCluster:GetBottom()
-            if bottom then return bottom - 10 end
-        end
-        return UIParent:GetTop()
-    end
-    function target:GetRightActionBarBottomLimit()
-        if MicroButtonAndBagsBar then
-            local top = MicroButtonAndBagsBar:GetTop()
-            if top then return top + 24 end
-        end
-        return 0
-    end
-end
-install(EditModeManagerFrameMixin)
-if EditModeManagerFrame then
-    install(EditModeManagerFrame)
-end
-"#;
-
-/// Guard action bar positioning methods against missing frame positions.
-///
-/// The Mainline EditMode override calls `MinimapCluster:IsInDefaultPosition()`,
-/// which is absent on the simulator's MinimapCluster, and both limits rely on
-/// frame bounds that can be nil before layout. Blizzard's override replaces the
-/// mixin methods during addon load, so install the fallback on the mixin and on
-/// the existing manager frame.
-fn guard_action_bar_limits(env: &WowLuaEnv) {
-    let _ = env.exec(GUARD_ACTION_BAR_LIMITS_LUA);
 }
 
 const PATCH_ENTER_EXIT_EDIT_MODE_LUA: &str =
