@@ -180,6 +180,13 @@ the player frame. Saved profiles can intentionally set
 `Enum.EditModeUnitFrameSetting.CastBarUnderneath = 0`; those values must remain
 profile data, while missing defaults are still filled from the preset map.
 
+Follow-up: the startup replay no longer writes the preset or saved anchor of
+`PlayerCastingBarFrame` and `PlayerFrame` itself. VERIFIED from the vendor Lua of
+all six clients with Edit Mode: an unlocked cast bar in its default position is
+only added to the bottom managed container, and only while it is shown. The
+preset anchor is never applied to it. The direct write also ignored the scale
+that `ApplySystemAnchor` divides the saved offsets by.
+
 Follow-up: some EditMode systems are intentionally seeded instead of sent through
 Blizzard's full `UpdateSystem()` during startup because those paths do expensive
 roster work or can apply scale before the frame is ready. Seeding still needs to
