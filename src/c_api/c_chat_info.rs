@@ -3,6 +3,7 @@
 
 use super::helpers::set_table_array;
 use crate::c_api::ensure_namespace;
+use crate::lua_api::globals::chat_window_verbs::chat_colors::color_of;
 use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -368,10 +369,7 @@ fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
     let key = std::str::from_utf8(key.data())
         .map_err(|_| runtime_error("GetColorForChatType: invalid chat type"))?
         .to_uppercase();
-    let color = crate::lua_api::globals::chat_window_verbs::chat_colors::color_of(
-        &*borrow_state(state)?,
-        &key,
-    );
+    let color = color_of(&*borrow_state(state)?, &key);
     let Some((red, green, blue)) = color else {
         state.push(Val::Nil);
         return Ok(1);
