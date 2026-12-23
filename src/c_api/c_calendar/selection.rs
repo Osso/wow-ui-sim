@@ -76,7 +76,7 @@ fn open_event(state: &mut LuaState) -> LuaResult<u32> {
     };
     borrow_state_mut(state)?.calendar_opened_selection = Some(selection);
     // R88h237 verifies the receiver and payload; local emission timing is INFERRED.
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         let kind = create_string(state, &calendar_type);
         dispatch_event_now(state, "CALENDAR_OPEN_EVENT", &[kind])?;
     }

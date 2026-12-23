@@ -27,6 +27,14 @@ pub enum RetailApiEpoch {
 }
 
 impl RetailApiEpoch {
+    pub const ALL: [RetailApiEpoch; 5] = [
+        RetailApiEpoch::Retail12_0_0,
+        RetailApiEpoch::Retail12_0_5,
+        RetailApiEpoch::Retail12_0_7,
+        RetailApiEpoch::Retail12_1_0,
+        RetailApiEpoch::Retail12_1_5,
+    ];
+
     pub const fn interface_version(self) -> u32 {
         match self {
             RetailApiEpoch::Retail12_0_0 => 120000,
@@ -278,6 +286,16 @@ impl ClientProfile {
         }
     }
 
+    pub const ALL: [ClientProfile; 7] = [
+        ClientProfile::Retail,
+        ClientProfile::Ptr,
+        ClientProfile::Wrath,
+        ClientProfile::Mists,
+        ClientProfile::Era,
+        ClientProfile::Anniversary,
+        ClientProfile::WowForever,
+    ];
+
     pub const fn interface_version(self) -> u32 {
         match self {
             ClientProfile::Retail => RETAIL_API_INTERFACE_VERSION,
@@ -507,6 +525,27 @@ mod tests {
 
         for (epoch, interface_version) in expected {
             assert_eq!(epoch.interface_version(), interface_version);
+        }
+    }
+
+    /// The bundled addons ship with the simulator, so their TOCs list every
+    /// interface number it can report; the loader requires an exact match.
+    #[test]
+    fn bundled_addon_tocs_list_every_client_interface_version() {
+        let addons = Path::new(env!("WOW_UI_SIM_SOURCE_ROOT")).join("Interface/AddOns");
+        let profiles = ClientProfile::ALL.map(ClientProfile::interface_version);
+        let epochs = RetailApiEpoch::ALL.map(RetailApiEpoch::interface_version);
+        for name in ["Admin", "SimCommands", "TestFramework"] {
+            let path = addons.join(name).join(format!("{name}.toc"));
+            let toc = crate::toc::TocFile::from_file(&path).expect("read bundled TOC");
+            let listed = toc.interface_versions();
+            let missing: Vec<_> = profiles
+                .iter()
+                .chain(&epochs)
+                .chain([&ACTIVE_INTERFACE_VERSION])
+                .filter(|version| !listed.contains(version))
+                .collect();
+            assert!(missing.is_empty(), "{name}.toc lacks {missing:?}");
         }
     }
 

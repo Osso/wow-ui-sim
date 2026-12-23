@@ -204,7 +204,7 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
@@ -355,7 +355,11 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_spell_book::register_level_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::target_spell::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     let builder = crate::c_api::secure_transfer::register_admin(builder)?;
     let builder = crate::c_api::c_pet_battles::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

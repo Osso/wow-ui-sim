@@ -1,108 +1,33 @@
 use crate::common;
-
-use std::path::PathBuf;
-use wow_ui_sim::loader::{find_toc_file, load_addon};
-use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::screen::ScreenKind;
-
 use crate::common::event_log;
 
-// Keep startup order explicit; let the loader select each profile's TOC.
-const PANEL_HARNESS_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_EditMode",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_ManagedFrameSystem",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_Menu",
-    "Blizzard_Minimap",
-    "Blizzard_StaticPopup",
-    "Blizzard_TimeManager",
-    "Blizzard_TimerunningUtil",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-];
+use std::path::PathBuf;
+use wow_ui_sim::loader::StartupAddonLoadKind;
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .expect("Blizzard UI cache should be synced")
 }
 
-/// Whether the active profile's pinned Blizzard UI tree ships `addon_name`.
-///
-/// The manifest mirrors the client's own `Interface/AddOns` tree, so it is the
-/// authority for addon membership. Mists/Era/Anniversary do not ship
-/// `Blizzard_POIButton`, `Blizzard_GarrisonBase`, `Blizzard_ManagedFrameSystem`
-/// or `Blizzard_GameMenuEsc` (their manifests contain no entry, and the
-/// `wow_classic` CASC root has no `Blizzard_POIButton` fileDataIDs), so a
-/// harness that demands them describes the Retail client, not the active one.
-fn profile_ships_addon(addon_name: &str) -> bool {
-    wow_ui_sim::blizzard_ui_sync::manifest_entries().any(|entry| {
-        entry
-            .split_once('/')
-            .is_some_and(|(folder, _)| folder == addon_name)
-    })
+fn load_runtime_addon(env: &WowLuaEnv, addon_name: &str) {
+    let (loaded, reason): (bool, Option<String>) = env
+        .eval(&format!("return C_AddOns.LoadAddOn({addon_name:?})"))
+        .expect("runtime addon load should return");
+    assert!(loaded, "{addon_name} should load: {reason:?}");
 }
 
-fn load_blizzard_addon(env: &WowLuaEnv, addon_name: &str) {
-    let addon_dir = blizzard_ui_dir().join(addon_name);
-    let toc_path = find_toc_file(&addon_dir)
-        .unwrap_or_else(|| panic!("{addon_name} TOC for active profile should exist"));
-    load_addon(&env.loader_env(), &toc_path)
-        .unwrap_or_else(|error| panic!("{addon_name} should load in panel harness: {error}"));
-    env.apply_runtime_addon_load_workarounds(addon_name);
-    common::fire_addon_loaded(env, addon_name);
-}
-
+/// Start the panel UI with Blizzard_AchievementUI not loaded, as its TOC declares
+/// (`LoadOnDemand: 1`). The simulator starts this addon in full, but these tests load it.
 fn load_panel_harness(env: &WowLuaEnv) {
-    let ui = blizzard_ui_dir();
-    load_panel_harness_addons(env, &ui);
-
-    // Pinned PTR 12.1.7 adds Blizzard_GamepadSoftCursor. Blizzard_MapCanvas
-    // reads its `SoftCursor` frame and bounds helpers when a map scroll
-    // container refreshes, so the harness must publish that producer before
-    // any MapCanvas consumer loads.
-    if ui.join("Blizzard_GamepadSoftCursor").is_dir() {
-        load_blizzard_addon(env, "Blizzard_GamepadSoftCursor");
-    }
-
-    for addon_name in [
-        "Blizzard_MapCanvas",
-        "Blizzard_SharedTalentUI",
-        "Blizzard_PlayerSpells",
-    ] {
-        env.apply_runtime_addon_load_workarounds(addon_name);
-    }
-    common::panel_fixtures::load_panel_startup_publishers(env, &ui);
-    common::panel_fixtures::install_lua_harness_stubs(env);
+    common::load_game_startup_inventory_with(env, |_, addon| {
+        if addon.name == "Blizzard_AchievementUI" {
+            addon.kind = StartupAddonLoadKind::BootstrapOnly;
+        }
+    });
+    env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
-    fire_panel_harness_startup_events(env);
+    common::panel_fixtures::fire_startup_events(env);
 }
 
 /// Pinned Blizzard_EncounterJournal/Blizzard_EncounterJournal.toc:7 allows only
@@ -126,16 +51,11 @@ fn forever_without_encounter_journal(env: &WowLuaEnv) -> bool {
 fn load_achievement_ui_consumer() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
-    env.set_screen_mode(ScreenKind::Game);
     common::panel_fixtures::seed_addon_search_paths(&env);
     wow_ui_sim::xml::register_intrinsic_templates();
     env.exec("A_Admin.SetAchievementEarned(6, true)")
         .expect("earned achievement input should be accepted");
-    let ui = blizzard_ui_dir();
-    load_panel_harness_addons(&env, &ui);
-    common::panel_fixtures::load_panel_startup_publishers(&env, &ui);
-    env.apply_post_load_workarounds();
-    fire_panel_harness_startup_events(&env);
+    load_panel_harness(&env);
     env
 }
 
@@ -553,7 +473,7 @@ fn encounter_journal_addon_load_creates_frame() {
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     load_panel_harness(&env);
 
-    load_blizzard_addon(&env, "Blizzard_EncounterJournal");
+    load_runtime_addon(&env, "Blizzard_EncounterJournal");
 
     let frame_exists: bool = env
         .eval(
@@ -577,8 +497,6 @@ fn compact_unit_frame_runtime_template_keeps_over_heal_absorb_glow_child() {
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_BuffFrame");
-    load_blizzard_addon(&env, "Blizzard_UnitFrame");
 
     let has_glow: bool = env
         .eval(
@@ -604,9 +522,7 @@ fn deprecated_arena_match_frame_keeps_over_heal_absorb_glow_named_from_ancestor(
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_BuffFrame");
-    load_blizzard_addon(&env, "Blizzard_UnitFrame");
-    load_blizzard_addon(&env, "Blizzard_Deprecated_ArenaUI");
+    load_runtime_addon(&env, "Blizzard_Deprecated_ArenaUI");
 
     let has_glow: bool = env
         .eval(
@@ -635,16 +551,7 @@ fn group_members_pin_acquire_keeps_data_provider_on_pin() {
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_MapCanvasSecureUtil");
-    load_blizzard_addon(&env, "Blizzard_MapCanvas");
-    // Eager base addons in the game UI provide SoftCursor and SlashCommandUtil,
-    // which the pinned Forever/PTR map consumers index directly.
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    load_blizzard_addon(&env, "Blizzard_GamepadSoftCursor");
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    load_blizzard_addon(&env, "Blizzard_ChatFrameBase");
-    load_blizzard_addon(&env, "Blizzard_SharedMapDataProviders");
-    load_blizzard_addon(&env, "Blizzard_BattlefieldMap");
+    load_runtime_addon(&env, "Blizzard_BattlefieldMap");
 
     let probe: String = env
         .eval(
@@ -906,9 +813,6 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_RaidWarning");
-    load_blizzard_addon(&env, "Blizzard_LFGUtil");
-    load_blizzard_addon(&env, "Blizzard_GroupFinder");
 
     let dungeon_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
     env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
@@ -1090,33 +994,6 @@ fn mail_frame_runtime_load_skips_glue_only_dependency() {
         !glue_xml,
         "Blizzard_GlueXML declares `## AllowLoad: Glue` and must not load on the Game screen"
     );
-}
-
-fn fire_panel_harness_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
-}
-
-fn load_panel_harness_addons(env: &WowLuaEnv, ui: &std::path::Path) {
-    for addon_name in PANEL_HARNESS_ADDONS {
-        if !profile_ships_addon(addon_name) {
-            continue;
-        }
-        let toc_path = find_toc_file(&ui.join(addon_name))
-            .unwrap_or_else(|| panic!("{addon_name} TOC for active profile should exist"));
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|error| panic!("{addon_name} should load in panel harness: {error}"));
-    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

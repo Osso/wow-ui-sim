@@ -29,11 +29,11 @@ The simulated server answers at once.
 
 VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary:
 
-- The client computes `stacks * trunc(f32(u32(count * sellPrice * 5) / 100) * minutes / 240)`; durations 1, 2 and 3 are 720, 1440 and 2880 minutes.
+- The client computes `stacks * trunc(f32(u32(count * sellPrice * 5) / 100) * minutes / step)`; durations 1, 2 and 3 are 720, 1440 and 2880 minutes.
 - There is no minimum. Minimum bid and buyout do not change the deposit.
 - `CalculateAuctionDeposit` returns no values. Wrath is the exception (INFERRED): its `Blizzard_AuctionUI` displays the result of `(duration, count)`.
 
-UNKNOWN: the native branch at expansion level 0 (Era).
+`step` is 240 minutes. At classic expansion level 0 it is 720 (VERIFIED in the Mists code, request 96 Q3); INFERRED that Era and Anniversary use it.
 
 ## Not modeled
 

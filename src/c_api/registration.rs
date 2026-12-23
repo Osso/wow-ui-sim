@@ -293,7 +293,11 @@ fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-wowforever"
     ))]
     super::c_trade_info::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     super::secure_transfer::register(state)?;
     super::c_roleset::register(state)?;
     Ok(())

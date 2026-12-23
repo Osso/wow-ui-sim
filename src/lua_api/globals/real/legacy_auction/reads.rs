@@ -15,7 +15,12 @@ const UNKNOWN_ITEM_ICON: u32 = 134400;
 /// the simulator models no neutral auctioneer.
 const DEPOSIT_RATE: u32 = 5;
 /// The auction length that costs one times the deposit rate.
-const MINUTES_PER_DEPOSIT_STEP: f32 = 240.0;
+/// VERIFIED on Mists: 720 at classic expansion level 0, else 240. INFERRED that
+/// Era and Anniversary take the level 0 branch.
+const MINUTES_PER_DEPOSIT_STEP: f32 = match ACTIVE {
+    ClientProfile::Era | ClientProfile::Anniversary => 720.0,
+    _ => 240.0,
+};
 
 pub(super) const GLOBALS: &[(&str, RustFn)] = &[
     ("IsUsingLegacyAuctionClient", is_using_legacy_auction_client),
@@ -258,8 +263,8 @@ pub(super) fn sell_price(item_id: u32) -> u32 {
 }
 
 /// The deposit of one stack. VERIFIED on Mists:
-/// `trunc(f32(u32(count * sellPrice * rate) / 100) * (minutes / 240))`, without
-/// a minimum. INFERRED on the other clients.
+/// `trunc(f32(u32(count * sellPrice * rate) / 100) * (minutes / step))`,
+/// without a minimum. INFERRED on the other clients.
 pub(super) fn stack_deposit(duration: i64, sell_price: u32, count: i64) -> i64 {
     let value = (count.max(0) as u32)
         .wrapping_mul(sell_price)

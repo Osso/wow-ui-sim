@@ -30,7 +30,7 @@ Stores the incoming request (shared with `AcceptDuel`) and fires
 `DUEL_REQUESTED(challengerName)`. `CancelDuel` declines it and fires
 `DUEL_FINISHED`. Without a request, `CancelDuel` does nothing.
 
-### `A_Admin.SetSecureTransferTradeOfferWarning(showWarning)` (Retail and WoW Forever)
+### `A_Admin.SetSecureTransferTradeOfferWarning(showWarning)` (Retail, PTR and WoW Forever)
 
 Set the Boolean host input read by
 `C_SecureTransfer.ShouldShowTradeOfferWarning` in the selected secure trade

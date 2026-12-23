@@ -9,7 +9,7 @@ use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
 use serde::Deserialize;
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 
@@ -51,7 +51,7 @@ struct RacePoi {
 }
 
 fn enabled() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -62,9 +62,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             let table = ensure_namespace(state, namespace)?;
             table_set_rust_fn_static(state, table, name, method)?;
         }
-    } else if ACTIVE == ClientProfile::Ptr {
-        let table = ensure_namespace(state, "C_QuestLog")?;
-        table_set_rust_fn_static(state, table, "GetActiveThreatMaps", active_threat_maps)?;
     }
     Ok(())
 }

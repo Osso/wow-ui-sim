@@ -1,4 +1,4 @@
-//! Retail trade state supplied by the host; the PTR path is inferred from Retail.
+//! Retail trade state supplied by the host; PTR 12.1.7 `TradeInfoDocumentation.lua` is identical.
 //! INFERRED (R88co): Forever's selected family TradeFrame uses this API surface.
 
 use super::helpers::ensure_namespace;
@@ -31,65 +31,21 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_warning_getters(state: &mut LuaState, trade_info: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        // VERIFIED — both Retail getters read the same client-local warning value.
-        // INFERRED (R88co) — C_TradeInfo shares C_SecureTransfer's Rust warning input.
-        table_set_rust_fn_static(
-            state,
-            trade_info,
-            "ShouldShowTradeOfferWarning",
-            super::secure_transfer::should_show_trade_offer_warning,
-        )?;
-    }
-    #[cfg(feature = "client-ptr")]
-    register_ptr_warning_getters(state, trade_info)?;
-    Ok(())
-}
-
-#[cfg(feature = "client-ptr")]
-fn register_ptr_warning_getters(state: &mut LuaState, trade_info: GcRef<Table>) -> LuaResult<()> {
+    // VERIFIED — the Retail getters read the same client-local warning value.
+    // INFERRED (R88co) — C_TradeInfo shares C_SecureTransfer's Rust warning input.
     table_set_rust_fn_static(
         state,
         trade_info,
         "ShouldShowTradeOfferWarning",
-        should_show_ptr_trade_offer_warning,
-    )?;
-    let secure_transfer = ensure_namespace(state, "C_SecureTransfer")?;
-    table_set_rust_fn_static(
-        state,
-        secure_transfer,
-        "ShouldShowTradeOfferWarning",
-        should_show_ptr_trade_offer_warning,
+        super::secure_transfer::should_show_trade_offer_warning,
     )
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = builder.set_function(
+    builder.set_function(
         "SetTradeMoneyPickupRestricted",
         set_pickup_trade_money_restricted,
-    )?;
-    #[cfg(feature = "client-ptr")]
-    let builder = builder.set_function(
-        "SetSecureTransferTradeOfferWarning",
-        set_ptr_trade_offer_warning,
-    )?;
-    Ok(builder)
-}
-
-#[cfg(feature = "client-ptr")]
-/// INFERRED — the PTR host input is stored in Rust; its native initial value is unknown.
-fn should_show_ptr_trade_offer_warning(state: &mut LuaState) -> LuaResult<u32> {
-    let show_warning = borrow_state(state)?.trade_offer_warning;
-    state.push(Val::Bool(show_warning));
-    Ok(1)
-}
-
-#[cfg(feature = "client-ptr")]
-fn set_ptr_trade_offer_warning(state: &mut LuaState) -> LuaResult<u32> {
-    let show_warning = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.trade_offer_warning = show_warning;
-    Ok(0)
+    )
 }
 
 fn pickup_restricted(state: &LuaState) -> LuaResult<bool> {

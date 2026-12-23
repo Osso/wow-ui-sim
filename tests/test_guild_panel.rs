@@ -6,51 +6,6 @@ post_wrath_ui_fixture! {
 use wow_ui_sim::lua_api::state::GuildMember;
 }
 
-/// Eager guild/Communities publishers in dependency order.
-const GUILD_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_Menu",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_UIParentUtil",
-    "Blizzard_Game",
-    "Blizzard_StaticPopup",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_EditMode",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-    "Blizzard_GuildControlUI",
-    "Blizzard_TimerunningUtil",
-    "Blizzard_ChatFrameBase",
-    "Blizzard_ChatFrame",
-    "Blizzard_Communities",
-];
-
 fn setup_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     load_guild_ui(env)
@@ -78,34 +33,9 @@ fn setup_guild_leader_env() -> WowLuaEnv {
 
 fn load_guild_ui(env: WowLuaEnv) -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-        common::panel_fixtures::load_wrath_panel_core(&env);
-        env.apply_post_load_workarounds();
-        fire_startup_events(&env);
-        return env;
-    }
-
-    if common::panel_fixtures::load_production_panel_ui(&env) {
-        install_dropdown_test_helpers(&env);
-        return env;
-    }
-
-    if !common::load_classic_game_startup_inventory(&env) {
-        let ui = blizzard_ui_dir();
-        for addon_name in GUILD_ADDONS {
-            common::load_required_blizzard_addon(&env, &ui, addon_name);
-        }
-    }
-
-    env.apply_post_load_workarounds();
+    common::panel_fixtures::seed_addon_search_paths(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     install_dropdown_test_helpers(&env);
-    fire_startup_events(&env);
     env
 }
 
@@ -159,21 +89,6 @@ fn load_guild_control_ui(env: &WowLuaEnv) {
     }
     let ui = blizzard_ui_dir();
     common::load_required_blizzard_addon(env, &ui, "Blizzard_GuildControlUI");
-}
-
-fn fire_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
 }
 
 #[test]

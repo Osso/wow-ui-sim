@@ -81,7 +81,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_guild_tabard_info,
     )?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        register_retail_forever_methods(state, namespace)?;
+        register_rename_methods(state, namespace)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
+        register_capability_queries(state, namespace)?;
         register_news_filters(state, namespace)?;
         register_membership_query(state, namespace)?;
     }
@@ -111,7 +114,7 @@ fn register_preferred_play_methods(state: &mut LuaState, namespace: GcRef<Table>
     )
 }
 
-fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+fn register_capability_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         namespace,
@@ -129,7 +132,10 @@ fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>
         namespace,
         "GetPreferredPlaySettingsFeatures",
         get_preferred_play_settings_features,
-    )?;
+    )
+}
+
+fn register_rename_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         namespace,

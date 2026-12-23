@@ -7,8 +7,6 @@
 use crate::common;
 #[path = "common/keybindings_panels_detail.rs"]
 mod keybindings_panels_detail;
-#[path = "common/token_ui_fixtures.rs"]
-mod token_ui_fixtures;
 
 use keybindings_panels_detail::{frame_is_shown, setup_env};
 #[cfg(not(feature = "client-wrath"))]

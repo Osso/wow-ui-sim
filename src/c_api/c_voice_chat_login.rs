@@ -1,6 +1,6 @@
 //! Supplied voice-service login state for the loaded Blizzard voice-toggle consumer.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::table_security::unwrap_secret;
@@ -71,7 +71,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn publishes_login_state() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 fn query_logged_in(state: &mut LuaState) -> LuaResult<u32> {
