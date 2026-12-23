@@ -19,9 +19,13 @@ use super::sources::{
 use super::spell::lookup_player_aura;
 #[cfg(not(feature = "retail-12-0-5"))]
 use super::spell::lookup_player_aura_by_instance_id;
-use super::spell::{
-    spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
-};
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+use super::spell::spell_id_for_talent_id;
+use super::spell::{tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura};
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 #[cfg(feature = "client-retail")]
 use crate::c_api::action_macros::macro_tooltip_directive;
