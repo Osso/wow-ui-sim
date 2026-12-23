@@ -5,6 +5,7 @@ use super::helpers::{
     escape_lua_string, generate_scripts_code_for_target, get_size_values, lua_table_field_ref,
     resolve_lua_escapes, resolve_region_name,
 };
+use super::helpers_anim::generate_animation_group_code;
 use super::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
 use crate::xml::{FontStringXml, get_font_string_template};
@@ -397,7 +398,23 @@ pub(super) fn build_fontstring_lua(
         resolved_text,
         args,
     ));
+    append_fontstring_animations_code(&mut code, fontstring);
     code
+}
+
+fn append_fontstring_animations_code(code: &mut String, fontstring: &FontStringXml) {
+    let Some(animations) = &fontstring.animations else {
+        return;
+    };
+    for group in &animations.animations {
+        match (group.is_virtual, &group.name) {
+            (Some(true), Some(name)) => {
+                crate::xml::register_anim_group_template(name, group.clone());
+            }
+            (Some(true), None) => {}
+            _ => code.push_str(&generate_animation_group_code(group, "fs")),
+        }
+    }
 }
 
 /// Create a fontstring from XML definition.
