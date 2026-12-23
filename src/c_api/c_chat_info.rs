@@ -9,7 +9,7 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod emotes;
 
 // Forever 70707 ChatInfoDocumentation.lua:292.
@@ -23,11 +23,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     register_window_queries(state, namespace)?;
     register_channel_queries(state, namespace)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_modern_chat_members(state, namespace)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingCombat", is_logging_combat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -39,7 +39,7 @@ fn register_channel_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_chat_channel_roster(state, namespace)?;
     if super::club_changes::supports_profile() {
         table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
@@ -47,7 +47,7 @@ fn register_channel_queries(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_modern_chat_members(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -69,7 +69,7 @@ fn register_modern_chat_members(
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.outgoing_addon_chat_restricted;
     state.push(Val::Bool(restricted));
@@ -78,7 +78,7 @@ fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED: the existing channel model includes the local player followed
 // by sorted invited members; only return GUIDs supplied by known identity state.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_chat_channel_roster(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -105,7 +105,7 @@ fn register_chat_channel_roster(
     register_chat_link_responses(state, namespace)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_chat_link_responses(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -126,7 +126,7 @@ fn register_chat_link_responses(
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn uncensor_chat_line(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let line = i64::from_stack(state, 1)?;
@@ -137,17 +137,17 @@ fn uncensor_chat_line(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn drop_cautionary(state: &mut LuaState) -> LuaResult<u32> {
     respond_to_cautionary(state, false)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn confirm_cautionary(state: &mut LuaState) -> LuaResult<u32> {
     respond_to_cautionary(state, true)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn respond_to_cautionary(state: &mut LuaState, confirm: bool) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
@@ -159,7 +159,7 @@ fn respond_to_cautionary(state: &mut LuaState, confirm: bool) -> LuaResult<u32> 
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let line = i64::from_stack(state, 1)?;
@@ -168,7 +168,7 @@ fn is_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_censorship_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -178,7 +178,7 @@ pub(crate) fn register_censorship_admin(
         .set_function("GetCautionaryChatMessageResponse", get_cautionary_response)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_cautionary_pending(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
@@ -188,7 +188,7 @@ fn set_cautionary_pending(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
@@ -201,7 +201,7 @@ fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let line = i64::from_stack(state, 1)?;
@@ -215,7 +215,7 @@ fn set_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn valid_combat_filter_name(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let name = String::from_stack(state, 1)?;
@@ -226,7 +226,7 @@ fn valid_combat_filter_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     use crate::lua_bridge::FromStack;
@@ -246,7 +246,7 @@ fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn channel_roster_row(
     sim: &crate::lua_api::SimState,
     channel: u32,
@@ -387,7 +387,7 @@ fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail ChatInfoDocumentation.lua:372–380. INFERRED: advanced is the independent CVar.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_logging_combat(state: &mut LuaState) -> LuaResult<u32> {
     let (enabled, advanced) = {
         let sim = borrow_state(state)?;
@@ -401,7 +401,7 @@ fn is_logging_combat(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_logging_chat(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.session_logging.chat;
     state.push(Val::Bool(enabled));
@@ -424,7 +424,7 @@ fn chat_logging_query_tracks_session_toggle() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_speak_language(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
@@ -440,14 +440,14 @@ fn can_speak_language(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_language_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     builder.set_function("SetChatLanguageEligibility", set_chat_language_eligibility)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_language_eligibility(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
