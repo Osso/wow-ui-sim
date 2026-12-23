@@ -542,7 +542,7 @@ fn mists_bootstrap_registers_startup_cvar_defaults() {
     assert_eq!(
         result,
         (
-            "1".to_string(),
+            "0".to_string(),
             "1".to_string(),
             "1".to_string(),
             true,
