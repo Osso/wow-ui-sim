@@ -65,3 +65,13 @@ fn classic_clients_have_no_cvar_for_settings_they_cannot_name() {
         end
     "#);
 }
+
+#[test]
+fn communities_frame_calls_its_club_queries() {
+    run(r#"
+        assert(C_Club.IsAccountMuted("1") == false)
+        assert(type(C_Club.FocusStream) == "function")
+        C_Club.ClearClubPresenceSubscription()
+        assert(type(C_ClubFinder.GetPlayerApplicantLocaleFlags()) == "number")
+    "#);
+}
