@@ -1,6 +1,6 @@
 # Mists R88ai combat-audio spec settings
 
-This spec covers Mists-only `C_CombatAudioAlert.GetSpecSetting` and `SetSpecSetting` in `src/c_api/mists_r88ai.rs`. The native answer is `pr46-49-decomp-answers.md` (untracked decomp handoff), section `R88ai` (Mists 5.5.4.70631).
+This spec covers `C_CombatAudioAlert.GetSpecSetting` and `SetSpecSetting` in `src/c_api/mists_r88ai.rs`, published on Mists, Era and Anniversary. The native answer is `pr46-49-decomp-answers.md` (untracked decomp handoff), section `R88ai` (Mists 5.5.4.70631).
 
 ## What it must do
 
@@ -13,6 +13,7 @@ This spec covers Mists-only `C_CombatAudioAlert.GetSpecSetting` and `SetSpecSett
 - [x] **VERIFIED (R88ai):** neither function fires a Lua event directly. The simulator emits no event.
 - [x] **VERIFIED consumer path:** with `CAAEnabled=1`, the original `CombatAudioAlertManagerMixin:RefreshEvents` registers `UNIT_TARGET` when SayIfTargeted > 0 and `UNIT_POWER_UPDATE` when either Resource Percent > 0.
 - [x] **INFERRED (R88ai, 70631 applied to the 70268 cache):** the Mists registration is enabled because the cached declarations, enums and default constants match.
+- [ ] **INFERRED (Mists evidence applied to Era and Anniversary):** both profiles publish the same settings; the original manager reads them as soon as `CAAEnabled` is set.
 
 ## How it works
 

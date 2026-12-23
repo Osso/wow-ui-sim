@@ -68,7 +68,7 @@ pub(super) struct Selection {
     pub(super) race: Option<usize>,
 }
 
-fn profile_supports_spec(profile: ClientProfile) -> bool {
+pub(super) fn profile_supports_spec(profile: ClientProfile) -> bool {
     !matches!(
         profile,
         ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary

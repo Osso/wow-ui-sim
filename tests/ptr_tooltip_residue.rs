@@ -130,7 +130,12 @@ fn ptr_tooltip_action_hover_secret_errors_are_distinct_emulated_policy() {
 fn ptr_tooltip_action_hover_rule_and_lookup_gates_preserve_state() {
     let env = WowLuaEnv::new().unwrap();
     supplied_visualization(&env);
-    env.exec("C_ActionBar.EnterActionButton(5)").unwrap();
+    env.exec(
+        "C_ActionBar.EnterActionButton(5) \
+         A_Admin.SetGameRule('ActionCombatSpellHitIndicationEnabled', 0) \
+         C_ActionBar.EnterActionButton(5)",
+    )
+    .unwrap();
     assert_eq!(
         env.state().borrow().spell_range_visualization.stored_slot,
         None

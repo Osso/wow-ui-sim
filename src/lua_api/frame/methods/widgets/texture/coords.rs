@@ -64,9 +64,8 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let coords = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         read_wrath_tex_coords(state)?
     } else {
-        (2..=9).filter_map(|index| opt_f32(state, index)).collect()
+        read_tex_coords(state)?
     };
-    reject_tex_coords_out_of_range(&coords)?;
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
         return Ok(0);
@@ -85,17 +84,31 @@ pub(super) fn set_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// VERIFIED on Retail 70688 and Forever 70707 for four and eight arguments.
-/// The Wrath reader reports its own error first.
+/// Four or eight coordinates. An argument that is not a number reads as 0.
+/// VERIFIED on Retail 70688 and Forever 70707 (clean-room items 50 and 74).
+/// INFERRED: five to seven arguments use the first four. UNKNOWN: the native result for zero to
+/// three arguments; the model ignores the call.
+fn read_tex_coords(state: &LuaState) -> LuaResult<Vec<f32>> {
+    let given = state.top.saturating_sub(state.base).saturating_sub(1);
+    let count = match given {
+        0..=3 => 0,
+        4..=7 => 4,
+        _ => 8,
+    };
+    let coords: Vec<f32> = (2..count + 2)
+        .map(|index| opt_f32(state, index).unwrap_or(0.0))
+        .collect();
+    reject_tex_coords_out_of_range(&coords)?;
+    Ok(coords)
+}
+
+/// NaN and both infinities fail too. Native compares 32-bit floats.
 fn reject_tex_coords_out_of_range(coords: &[f32]) -> LuaResult<()> {
-    const MAX_COORDINATE: f32 = 10000.0;
-    if coords
-        .iter()
-        .any(|coordinate| coordinate.abs() > MAX_COORDINATE)
-    {
-        return Err(rilua::runtime_error("TexCoord out of range"));
+    const ALLOWED: std::ops::RangeInclusive<f32> = -10000.0..=10000.0;
+    if coords.iter().all(|coordinate| ALLOWED.contains(coordinate)) {
+        return Ok(());
     }
-    Ok(())
+    Err(rilua::runtime_error("TexCoord out of range"))
 }
 
 fn read_wrath_tex_coords(state: &mut LuaState) -> LuaResult<Vec<f32>> {

@@ -15,6 +15,8 @@
 - [x] Derive Mists bags, aura, action-bar, status-bar and right-container rectangles from selected Blizzard source; assert ObjectiveTrackerFrame absence where its addon is not selected.
 - [x] Keep Retail clean and reduce failure names on PTR, Forever, Mists, Era and Anniversary relative to master `3ca96ba58`.
 - [x] Reconcile Forever bag, status-manager and managed-right geometry from pinned Camelot inputs; assert bag registration/dimensions/preset, keyboard-manager anchor, and the visible managed-child width bound before geometry. Do not treat the status manager as its Edit Mode child bars.
+- [ ] Keep the size that Edit Mode gives ChatFrame1: 430×120 with the Classic preset on Mists, Era and Anniversary.
+- [ ] Compare the Era and Anniversary right container with the width of `QuestWatchFrame`, and assert its right edge, y and height.
 
 ## Action-bar fixture stages
 
@@ -27,6 +29,7 @@
 
 ## Implementation inventory
 
+- `src/lua_api/chat_init.rs`: chat startup; sets a size only before Edit Mode did.
 - `tests/frame_positions.rs`: shared startup fixture, named geometry/alpha assertions and profile-native input checks.
 
 ## Tests asserting this spec
@@ -37,7 +40,7 @@
 
 - [x] Reconcile source-proven stale expectations without accepting zero-anchor or placeholder geometry as native output.
 - [x] Record residual per-profile failures and native-input questions in the untracked lane report.
-- [ ] Keep Classic bags and chat rectangles failing until native startup inputs are established; do not use simulator-observed rectangles.
+- [ ] Keep the Era and Anniversary bags rectangle failing until the native `IsKeyRingEnabled` result is known; do not use simulator-observed rectangles.
 
 ## Out of scope
 

@@ -101,7 +101,6 @@ impl SimState {
         self.loading_hide_from_global_env = false;
         self.loading_use_forbidden_object_table = false;
         self.loading_allow_untainted_creation = false;
-        self.create_frame_initial_hidden = None;
         self.suppress_runtime_on_load_depth = 0;
         self.xml_load_addon_depth = 0;
         self.addon_performance_messages_shown.clear();

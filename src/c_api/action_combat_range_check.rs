@@ -58,7 +58,7 @@ fn update_registration(state: &mut LuaState) -> LuaResult<u32> {
     let rule_key =
         super::c_game_rules::key_from_name(state, "ActionCombatSpellHitIndicationEnabled");
     let mut sim = borrow_state_mut(state)?;
-    if !sim.game_rules.rules.contains_key(&rule_key) {
+    if !sim.game_rules.rule_is_active(&rule_key) {
         unknown_policy::report_native_diagnostic(
             "Enabling Action Combat range checking requires the ActionCombatSpellHitIndicationEnabled game rule to be enabled",
         );

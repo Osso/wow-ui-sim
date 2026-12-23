@@ -27,7 +27,7 @@ pub(crate) fn bad_argument(index: i32, function: &str, reason: &str) -> rilua::L
 #[cfg(any(
     feature = "retail-12-0-0",
     feature = "client-wowforever",
-    feature = "client-mists"
+    classic_client_api
 ))]
 pub(crate) fn read_untainted_value(
     state: &LuaState,
@@ -121,7 +121,7 @@ pub(crate) fn read_untainted_string_argument(
 
 /// Read a required numeric enum whose low byte must not exceed `max`
 /// (Mists R88ah/R88ai). Overflow has its own text; other failures use `usage`.
-#[cfg(feature = "client-mists")]
+#[cfg(classic_client_api)]
 pub(crate) fn read_low_byte_enum_argument(
     state: &LuaState,
     index: i32,

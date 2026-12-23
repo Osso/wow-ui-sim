@@ -43,7 +43,7 @@ fn query(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = {
         let sim = borrow_state(state)?;
         sim.bank_reagent_object
-            .is_some_and(|permission| !sim.game_rules.rules.contains_key(&rule_key) || permission)
+            .is_some_and(|permission| !sim.game_rules.rule_is_active(&rule_key) || permission)
     };
     publish_unknown_native_policy(state, allowed)
 }

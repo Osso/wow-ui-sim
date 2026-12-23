@@ -755,7 +755,6 @@ macro_rules! build_empty_sim_state {
             action_profession_quality: HashMap::new(),
             addon_base_paths: $collections.addon_base_paths,
             texture_manager: Default::default(),
-            create_frame_initial_hidden: $runtime.create_frame_initial_hidden,
             suppress_runtime_on_load_depth: $runtime.suppress_runtime_on_load_depth,
             defer_xml_frame_anchors: $runtime.defer_xml_frame_anchors,
             mouse_position: $runtime.mouse_position,
@@ -832,11 +831,11 @@ macro_rules! build_empty_sim_state {
             nearest_target_list: None,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_alert_state_gate: $runtime.mists_combat_audio_alert_state_gate,
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_spec_settings: Default::default(),
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
@@ -1566,7 +1565,6 @@ macro_rules! build_empty_sim_state {
             voice_channels: Vec::new(),
             #[cfg(feature = "lfg-endgame-edit-policy")]
             lfg_endgame_policy: Default::default(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             arena_opponents: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             arena_crowd_control: HashMap::new(),
@@ -1820,7 +1818,6 @@ struct EmptyRuntimeState {
     focused_frame_id: Option<u64>,
     visible_on_update_cache: Option<Vec<u64>>,
     strata_buckets: Option<Vec<Vec<u64>>>,
-    create_frame_initial_hidden: Option<bool>,
     suppress_runtime_on_load_depth: u32,
     defer_xml_frame_anchors: bool,
     mouse_position: Option<(f32, f32)>,
@@ -1833,7 +1830,7 @@ struct EmptyRuntimeState {
     current_target: Option<TargetInfo>,
     current_focus: Option<TargetInfo>,
     sound_manager: Option<SoundManager>,
-    #[cfg(feature = "client-mists")]
+    #[cfg(classic_client_api)]
     mists_combat_audio_alert_state_gate: bool,
     last_sound_kit_requested: Option<u32>,
     last_sound_file_requested: Option<String>,
@@ -1889,7 +1886,6 @@ macro_rules! build_empty_runtime_state {
             focused_frame_id: None,
             visible_on_update_cache: None,
             strata_buckets: None,
-            create_frame_initial_hidden: None,
             suppress_runtime_on_load_depth: 0,
             defer_xml_frame_anchors: false,
             mouse_position: None,
@@ -1902,7 +1898,7 @@ macro_rules! build_empty_runtime_state {
             current_target: None,
             current_focus: None,
             sound_manager: None,
-            #[cfg(feature = "client-mists")]
+            #[cfg(classic_client_api)]
             mists_combat_audio_alert_state_gate: true,
             last_sound_kit_requested: None,
             last_sound_file_requested: None,

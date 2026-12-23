@@ -1,7 +1,21 @@
 //! Options-constructor behavior; lifecycle/validation choices are simulator assumptions.
 use crate::lua_api::WowLuaEnv;
 
-#[cfg(feature = "retail-12-1-5")]
+const OPTIONS_TRACED_CONTENT: &str = r#"
+            <Frames>
+                <Frame><Scripts>
+                    <OnLoad>table.insert(OptionsTrace, "child load")</OnLoad>
+                    <OnShow>table.insert(OptionsTrace, "child show")</OnShow>
+                    <OnHide>table.insert(OptionsTrace, "child hide")</OnHide>
+                </Scripts></Frame>
+            </Frames>
+            <Scripts>
+                <OnLoad>table.insert(OptionsTrace, "parent load")</OnLoad>
+                <OnShow>table.insert(OptionsTrace, "parent show")</OnShow>
+                <OnHide>table.insert(OptionsTrace, "parent hide")</OnHide>
+            </Scripts>
+"#;
+
 fn options_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
@@ -15,15 +29,23 @@ fn options_env() -> WowLuaEnv {
             table.insert(OptionsTrace, "show:" .. self.marker)
         end
     "#).unwrap();
-    let ui = crate::xml::parse_xml(
+    let ui = crate::xml::parse_xml(&format!(
         r#"<Ui>
         <Frame name="OptionsFirstTemplate" virtual="true" mixin="OptionsFirst">
             <Scripts><OnLoad function="OptionsLoaded"/><OnShow function="OptionsShown"/></Scripts>
         </Frame>
         <Frame name="OptionsSecondTemplate" virtual="true" mixin="OptionsSecond"/>
-        <Frame name="OptionsHiddenTemplate" virtual="true" hidden="true"/>
-    </Ui>"#,
-    )
+        <Frame name="OptionsSetIDTemplate" virtual="true">
+            <Scripts><OnLoad>OptionsLoadID = self:GetID(); self:SetID(5)</OnLoad></Scripts>
+        </Frame>
+        <Frame name="OptionsVisibleTemplate" virtual="true">
+            {OPTIONS_TRACED_CONTENT}
+        </Frame>
+        <Frame name="OptionsHiddenTemplate" virtual="true" hidden="true">
+            {OPTIONS_TRACED_CONTENT}
+        </Frame>
+    </Ui>"#
+    ))
     .unwrap();
     for element in ui.elements {
         if let crate::xml::XmlElement::Frame(frame) = element {
@@ -34,7 +56,6 @@ fn options_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_identity_and_types() {
     let env = options_env();
@@ -58,7 +79,6 @@ fn create_frame_options_identity_and_types() {
     "#).unwrap();
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_template_order_and_lifecycle() {
     let env = options_env();
@@ -85,15 +105,102 @@ fn create_frame_options_template_order_and_lifecycle() {
     .unwrap();
 }
 
-#[cfg(feature = "retail-12-1-5")]
+/// VERIFIED on Retail and PTR, INFERRED on Forever (item 77): false and nil leave the visibility to the
+/// templates.
 #[test]
-fn create_frame_options_explicit_flags_override_template_visibility() {
+fn create_frame_options_hidden_false_leaves_visibility_to_the_template() {
     let env = options_env();
     env.exec(
         r#"
-        local f = CreateFrameWithOptions({frameType="Frame", hidden=false, forbidden=false,
-            inherits={"OptionsHiddenTemplate"}})
-        assert(f:IsShown() and not f:IsForbidden())
+        for _, hidden in ipairs({"false", "nil"}) do
+            local options = {frameType="Frame", parent=UIParent, inherits={"OptionsHiddenTemplate"}}
+            if hidden == "false" then options.hidden = false end
+            OptionsTrace = {}
+            local f = CreateFrameWithOptions(options)
+            assert(not f:IsShown() and not f:IsForbidden(), hidden)
+            assert(table.concat(OptionsTrace, ",") == "child load,parent load", hidden)
+            f:Show()
+            assert(table.concat(OptionsTrace, ",")
+                == "child load,parent load,child show,parent show", hidden)
+
+            options.inherits = {"OptionsVisibleTemplate"}
+            OptionsTrace = {}
+            assert(CreateFrameWithOptions(options):IsShown(), hidden)
+            assert(table.concat(OptionsTrace, ",")
+                == "child load,child show,parent load,parent show", hidden)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// INFERRED (item 77.3): the option hides the frame after all templates and before OnLoad.
+#[test]
+fn create_frame_options_hidden_true_hides_the_children_of_a_shown_template() {
+    let env = options_env();
+    env.exec(
+        r#"
+        local f = CreateFrameWithOptions({frameType="Frame", parent=UIParent, hidden=true,
+            inherits={"OptionsVisibleTemplate"}})
+        assert(not f:IsShown())
+        assert(table.concat(OptionsTrace, ",") == "child load,child show,child hide,parent load")
+        for _, hidden in ipairs({true, 0, "false"}) do
+            assert(not CreateFrameWithOptions({frameType="Frame", hidden=hidden}):IsShown())
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (item 79): OnLoad reads the option, and the client writes a given id again afterwards.
+#[test]
+fn create_frame_options_id_wins_over_set_id_in_on_load() {
+    let env = options_env();
+    env.exec(
+        r#"
+        local f = CreateFrameWithOptions({frameType="Frame", id=37,
+            inherits={"OptionsSetIDTemplate"}})
+        assert(OptionsLoadID == 37 and f:GetID() == 37)
+        local zero = CreateFrameWithOptions({frameType="Frame", id=0,
+            inherits={"OptionsSetIDTemplate"}})
+        assert(zero:GetID() == 0)
+        local omitted = CreateFrameWithOptions({frameType="Frame",
+            inherits={"OptionsSetIDTemplate"}})
+        assert(omitted:GetID() == 5)
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail (item 79), the text INFERRED on PTR and Forever.
+#[test]
+fn create_frame_options_forbidden_raises_for_a_tainted_caller() {
+    let env = options_env();
+    env.exec(
+        r#"
+        assert(CreateFrameWithOptions({frameType="Frame", forbidden=0}):IsForbidden())
+        local function create(forbidden)
+            return CreateFrameWithOptions({frameType="Frame", name="OptionsTainted",
+                forbidden=forbidden})
+        end
+        debug.setobjecttaint(create, "OptionsAddon")
+        for _, forbidden in ipairs({true, 0}) do
+            local ok, err = pcall(create, forbidden)
+            assert(not ok and err:find("CreateFrameWithOptions(): Cannot create a forbidden " ..
+                "frame from a tainted context.", 1, true), tostring(err))
+            assert(OptionsTainted == nil)
+        end
+        assert(not create(false):IsForbidden())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn create_frame_options_under_hidden_parent_sends_no_on_show() {
+    let env = options_env();
+    env.exec(
+        r#"
         local parent = CreateFrame("Frame")
         parent:Hide()
         OptionsTrace = {}
@@ -106,7 +213,6 @@ fn create_frame_options_explicit_flags_override_template_visibility() {
     .unwrap();
 }
 
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn create_frame_options_rejects_malformed_fields_before_creation() {
     let env = options_env();
@@ -118,7 +224,6 @@ fn create_frame_options_rejects_malformed_fields_before_creation() {
             {frameType="Frame", inherits={"OptionsFirstTemplate", false}},
             {frameType="Frame", inherits={[2]="OptionsFirstTemplate"}},
             {frameType="Frame", inherits={"OptionsFirstTemplate,OptionsSecondTemplate"}},
-            {frameType="Frame", hidden="yes"}, {frameType="Frame", forbidden=1},
             {frameType="Frame", id=1.5}, {frameType="Frame", id=0/0},
         }
         for _, options in ipairs(cases) do
@@ -133,21 +238,19 @@ fn create_frame_options_rejects_malformed_fields_before_creation() {
     "#).unwrap();
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+/// VERIFIED: the globals. INFERRED: the second table of the registration is the secure
+/// environment (item 78 C).
+#[cfg(feature = "client-wowforever")]
 #[test]
-fn create_frame_options_preserves_retail_absence_and_positional_api() {
+fn forever_create_frame_options_exists_in_both_environments() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
-            assert(CreateFrameWithOptions == nil and CreateFrameOptions == nil)
-            local parent = CreateFrame("Frame")
-            local f = CreateFrame("Button", nil, parent, nil, 27)
-            assert(f:GetObjectType() == "Button" and f:GetParent() == parent)
-            assert(f:GetID() == 27 and f:IsShown() and not f:IsForbidden())
-        "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    env.exec(
+        r#"
+        assert(type(CreateFrameWithOptions) == "function")
+        local secure = rawget(__secureenv, "CreateFrameWithOptions")
+        assert(type(secure) == "function")
+        assert(secure({frameType="Frame", id=3}):GetID() == 3)
+    "#,
+    )
+    .unwrap();
 }

@@ -25,7 +25,6 @@ fn build_initial_frame(
     if should_preserve_object_type_name(widget_type, frame_type) {
         frame.object_type_name = Some(frame_type.to_string());
     }
-    apply_initial_visibility(state, &mut frame)?;
     apply_addon_ownership(state, parent_id, &mut frame)?;
     if let Some(user_id) = id {
         frame.user_id = user_id;
@@ -220,17 +219,6 @@ fn should_preserve_object_type_name(widget_type: WidgetType, frame_type: &str) -
     )
 }
 
-fn apply_initial_visibility(state: &mut LuaState, frame: &mut Frame) -> LuaResult<()> {
-    let initial_hidden = borrow_state(state)?
-        .create_frame_initial_hidden
-        .unwrap_or(false);
-    if initial_hidden {
-        frame.visible = false;
-        frame.effective_alpha = 0.0;
-    }
-    Ok(())
-}
-
 fn apply_addon_ownership(
     state: &mut LuaState,
     parent_id: Option<u64>,
@@ -268,12 +256,12 @@ fn register_and_attach_parent(
     if let Some(replaced_frame_id) = replaced_frame_id {
         retire_replaced_named_frame(&mut sim, replaced_frame_id, frame_id);
     }
+    sim.invalidate_strata_buckets();
     let Some(parent_id) = parent_id else {
         return Ok(replaced_frame_id);
     };
     sim.widgets.add_child(parent_id, frame_id);
     inherit_parent_render_state(&mut sim, frame_id, parent_id, parent_explicit);
-    sim.invalidate_strata_buckets();
     Ok(replaced_frame_id)
 }
 

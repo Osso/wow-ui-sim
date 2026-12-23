@@ -18,6 +18,8 @@ pub(crate) mod skirmish;
 pub mod war_mode;
 pub use outdoor_wait_state::OutdoorPvpWorldState;
 
+pub use crate::lua_api::state_types::data::pvp_fields::ArenaOpponent;
+
 pub use crate::lua_api::state_types::data::pvp_fields::PvpRequest;
 
 pub use crate::lua_api::state_types::data::pvp_fields::PvpRequestTransport;

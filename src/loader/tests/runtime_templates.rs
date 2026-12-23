@@ -528,11 +528,17 @@ const SHOW_TRANSITION_TEMPLATES: &str = r#"
         <Frames>
             <Frame parentKey="PlainChild">
                 <Scripts>
+                    <OnLoad>RecordShowOrder("plain child load")</OnLoad>
                     <OnShow>RecordShowOrder("plain child show")</OnShow>
                     <OnHide>RecordShowOrder("plain child hide")</OnHide>
                 </Scripts>
             </Frame>
         </Frames>
+        <Scripts>
+            <OnLoad>RecordShowOrder("plain parent load")</OnLoad>
+            <OnShow>RecordShowOrder("plain parent show")</OnShow>
+            <OnHide>RecordShowOrder("plain parent hide")</OnHide>
+        </Scripts>
     </Frame>
     <Frame name="ShownNodeTemplate" virtual="true" hidden="false">
         <Frames>
@@ -611,16 +617,190 @@ fn nested_child_shown_over_hidden_template_sends_on_show_once() {
     );
 }
 
-/// Records what the simulator does now. It makes no claim about the client.
+/// VERIFIED on Mists and Retail (item 75.4): the frame itself gets no OnShow and no OnHide.
 #[test]
-fn instance_hidden_over_shown_template_sends_no_child_script() {
+fn instance_hidden_over_shown_template_shows_and_hides_the_child() {
     let t = load_show_transition_xml(
         "show-transition-reverse",
         r#"<Frame name="HiddenInstance" parent="UIParent" hidden="true" inherits="PlainNodeTemplate"/>"#,
     );
-    assert_eq!(show_order(&t), "");
+    assert_eq!(
+        show_order(&t),
+        "plain child load, plain child show, plain child hide, plain parent load"
+    );
     let shown: bool = t.env.eval("return HiddenInstance:IsShown()").unwrap();
     assert!(!shown);
+}
+
+const HIDES_BASE_TEMPLATE: &str = r#"<Frame name="HidesBaseTemplate" virtual="true" hidden="true" inherits="PlainNodeTemplate"/>"#;
+
+/// VERIFIED on Retail, INFERRED on Mists (item 75.3).
+#[test]
+fn instance_shown_over_hidden_template_shows_the_child_of_a_shown_base_again() {
+    let t = load_show_transition_xml(
+        "show-transition-shown-over-hidden-over-base",
+        &format!(
+            r#"{HIDES_BASE_TEMPLATE}<Frame name="ShownAgain" parent="UIParent" hidden="false" inherits="HidesBaseTemplate"/>"#
+        ),
+    );
+    assert_eq!(
+        show_order(&t),
+        "plain child load, plain child show, plain child hide, plain child show, \
+         plain parent load, plain parent show"
+    );
+}
+
+/// VERIFIED on Retail, INFERRED on Mists (item 75.3).
+#[test]
+fn template_hidden_over_shown_base_shows_and_hides_the_child() {
+    let t = load_show_transition_xml("show-transition-hidden-over-base", HIDES_BASE_TEMPLATE);
+    t.env
+        .exec(r#"CreateFrame("Frame", nil, UIParent, "HidesBaseTemplate")"#)
+        .unwrap();
+    assert_eq!(
+        show_order(&t),
+        "plain child load, plain child show, plain child hide, plain parent load"
+    );
+}
+
+/// VERIFIED on Mists and Retail (item 75.6): each child of the instance loads and shows before the next.
+#[test]
+fn instance_children_load_and_show_one_by_one_before_the_parent() {
+    let t = load_show_transition_xml(
+        "show-transition-instance-children",
+        r#"
+        <Frame name="ParentOfTwo" parent="UIParent" hidden="false" inherits="HiddenNodeTemplate">
+            <Frames>
+                <Frame><Scripts>
+                    <OnLoad>RecordShowOrder("first load")</OnLoad>
+                    <OnShow>RecordShowOrder("first show")</OnShow>
+                </Scripts></Frame>
+                <Frame><Scripts>
+                    <OnLoad>RecordShowOrder("second load")</OnLoad>
+                    <OnShow>RecordShowOrder("second show")</OnShow>
+                </Scripts></Frame>
+            </Frames>
+        </Frame>
+        "#,
+    );
+    assert_eq!(
+        show_order(&t),
+        "child load, child show, first load, first show, second load, second show, \
+         parent load, parent show"
+    );
+}
+
+/// `Show()` in OnLoad sends OnShow, and the frame gets its OnShow after OnLoad too. VERIFIED on
+/// Mists and Retail for `hidden="false"`, INFERRED for the two other cases (item 75.7, Forever).
+#[test]
+fn hide_and_show_in_on_load_send_a_second_on_show() {
+    let cases = [
+        (
+            r#"hidden="false" inherits="HiddenNodeTemplate""#,
+            "child load, child show, parent load, child hide, parent hide, child show, \
+             parent show, parent show",
+        ),
+        (
+            r#"inherits="HiddenNodeTemplate""#,
+            "child load, parent load, child show, parent show, parent show",
+        ),
+        (
+            r#"inherits="PlainNodeTemplate""#,
+            "plain child load, plain child show, parent load, plain child hide, parent hide, \
+             plain child show, plain parent show, plain parent show",
+        ),
+    ];
+    for (attributes, expected) in cases {
+        let t = load_show_transition_xml(
+            "show-transition-toggle-in-load",
+            &format!(
+                r#"
+                <Frame name="TogglesInLoad" parent="UIParent" {attributes}>
+                    <Scripts>
+                        <OnLoad>RecordShowOrder("parent load"); self:Hide(); self:Show()</OnLoad>
+                        <OnHide>RecordShowOrder("parent hide")</OnHide>
+                    </Scripts>
+                </Frame>
+                "#
+            ),
+        );
+        assert_eq!(show_order(&t), expected, "{attributes}");
+    }
+}
+
+/// VERIFIED on Retail, INFERRED on Mists (item 75.7): the client reads the visibility for the
+/// OnShow of the frame after OnLoad.
+#[test]
+fn on_load_decides_whether_the_frame_gets_on_show() {
+    let instance = |hidden, call| {
+        format!(
+            r#"
+            <Frame name="ChangesInLoad" parent="UIParent" hidden="{hidden}" inherits="HiddenNodeTemplate">
+                <Scripts>
+                    <OnLoad>RecordShowOrder("parent load"); self:{call}()</OnLoad>
+                    <OnHide>RecordShowOrder("parent hide")</OnHide>
+                </Scripts>
+            </Frame>
+            "#
+        )
+    };
+    let hides = load_show_transition_xml("show-transition-hide-in-load", &instance(false, "Hide"));
+    assert_eq!(
+        show_order(&hides),
+        "child load, child show, parent load, child hide, parent hide"
+    );
+    let shows = load_show_transition_xml("show-transition-show-in-load", &instance(true, "Show"));
+    assert_eq!(
+        show_order(&shows),
+        "child load, parent load, child show, parent show, parent show"
+    );
+}
+
+/// VERIFIED on Retail, PTR and Forever (item 79), INFERRED on the other clients.
+#[test]
+fn create_frame_id_argument_wins_over_set_id_in_on_load() {
+    let t = load_test_xml(
+        "create-frame-id-argument",
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SetsIDTemplate" virtual="true">
+                <Scripts><OnLoad>SetsIDLoadID = self:GetID(); self:SetID(5)</OnLoad></Scripts>
+            </Frame>
+        </Ui>"#,
+    );
+    t.env
+        .exec(
+            r#"
+            assert(CreateFrame("Frame", nil, UIParent, "SetsIDTemplate", 37):GetID() == 37)
+            assert(SetsIDLoadID == 37)
+            assert(CreateFrame("Frame", nil, UIParent, "SetsIDTemplate", 0):GetID() == 0)
+            assert(CreateFrame("Frame", nil, UIParent, "SetsIDTemplate"):GetID() == 5)
+            "#,
+        )
+        .unwrap();
+}
+
+/// The form of BarberShopFrame. The frame has no parent from the start, so its children see no
+/// hidden ancestor and its own scripts wait for OnLoad.
+#[test]
+fn parentless_hidden_instance_under_hidden_ui_parent_gets_no_on_show_before_on_load() {
+    let t = load_show_transition_xml(
+        "show-transition-parentless",
+        r#"
+        <Script>UIParent:Hide()</Script>
+        <Frame name="TopLevelParentScaleFrameTemplate" virtual="true"/>
+        <Frame name="ParentlessInstance" toplevel="true" setAllPoints="true" hidden="true"
+            inherits="PlainNodeTemplate, TopLevelParentScaleFrameTemplate"/>
+        "#,
+    );
+    let loaded = "plain child load, plain child show, plain child hide, plain parent load";
+    assert_eq!(show_order(&t), loaded);
+    t.env
+        .exec("assert(ParentlessInstance:GetParent() == nil); ParentlessInstance:Show()")
+        .unwrap();
+    assert_eq!(
+        show_order(&t),
+        format!("{loaded}, plain child show, plain parent show")
+    );
 }
 
 #[test]

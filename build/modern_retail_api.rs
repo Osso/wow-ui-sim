@@ -11,6 +11,7 @@ pub fn emit() {
     println!("cargo:rustc-check-cfg=cfg(modern_retail_api)");
     println!("cargo:rerun-if-env-changed=CARGO_FEATURE_CLIENT_PTR");
     println!("cargo:rustc-check-cfg=cfg(ptr_forever_api)");
+    emit_classic_client_api();
     if std::env::var_os("CARGO_FEATURE_RETAIL_12_1_5").is_some()
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
     {
@@ -20,5 +21,18 @@ pub fn emit() {
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
     {
         println!("cargo:rustc-cfg=ptr_forever_api");
+    }
+}
+
+/// Mists, Era and Anniversary share the current Classic UI branch: their cached
+/// combat-audio and aura-visibility declarations and consumers are identical.
+fn emit_classic_client_api() {
+    println!("cargo:rustc-check-cfg=cfg(classic_client_api)");
+    for feature in ["CLIENT_MISTS", "CLIENT_ERA", "CLIENT_ANNIVERSARY"] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=classic_client_api");
+        }
     }
 }

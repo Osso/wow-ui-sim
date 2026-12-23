@@ -49,7 +49,16 @@ fn nil_set_atlas_keeps_slice_state() {
 #[test]
 fn tex_coord_out_of_range_fails_without_a_change() {
     let env = WowLuaEnv::new().unwrap();
-    for bad in ["0, 10001, 0, 1", "0, 0, 0, 1, 1, 0, 1, -10001"] {
+    for bad in [
+        "0, 10001, 0, 1",
+        "0, 0, 0, 1, 1, 0, 1, -10001",
+        "0, 1, 0, 0/0",
+        "0, 1/0, 0, 1",
+        "-1/0, 1, 0, 1",
+        "0, 0, 0, 1, 1, 0, 1, 0/0",
+        "0, 0, 0, 1, 1, 0, 1/0, 1",
+        "-1/0, 0, 0, 1, 1, 0, 1, 1",
+    ] {
         let (ok, message, same): (bool, String, bool) = env
             .eval(&format!(
                 r#"
@@ -66,4 +75,26 @@ fn tex_coord_out_of_range_fails_without_a_change() {
     }
     env.exec("UIParent:CreateTexture():SetTexCoord(-10000, 10000, -10000, 10000)")
         .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn tex_coord_reads_arguments_that_are_not_numbers_as_zero() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local actual, expected = UIParent:CreateTexture(), UIParent:CreateTexture()
+        local function same(message)
+            assert(table.concat({ actual:GetTexCoord() }, ",")
+                == table.concat({ expected:GetTexCoord() }, ","), message)
+        end
+        actual:SetTexCoord({}, 0.5, nil, 1)
+        expected:SetTexCoord(0, 0.5, 0, 1)
+        same("four")
+        actual:SetTexCoord(nil, 0, 0, 1, 0.5, {}, 0.5, 1)
+        expected:SetTexCoord(0, 0, 0, 1, 0.5, 0, 0.5, 1)
+        same("eight")
+        "#,
+    )
+    .unwrap();
 }

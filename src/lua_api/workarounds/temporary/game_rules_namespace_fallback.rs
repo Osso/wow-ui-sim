@@ -66,13 +66,13 @@ mod tests {
     #[test]
     fn preserves_rust_backed_methods_and_leaves_unmodeled_members_nil() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec("A_Admin.SetGameRule('Hardcore', true)")
+        env.exec("A_Admin.SetGameRule('CharacterlessLogin', true)")
             .expect("admin game rule should set");
 
         let result: String = env
             .eval(
                 r#"
-                if not C_GameRules.IsGameRuleActive("Hardcore") then
+                if not C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterlessLogin) then
                     return "lost_rust_method"
                 end
                 if C_GameRules.NotAModeledRealmRule ~= nil then

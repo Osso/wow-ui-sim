@@ -26,14 +26,6 @@ pub fn fire_lifecycle_scripts(
 ) {
     let _xml_load_addon_guard = crate::loader::enter_xml_load_addon_context(env);
     let _ = env.with_state(|state| {
-        let frame_visible = if lifecycle.on_show {
-            let Ok(sim) = crate::lua_api::methods::borrow_state(state) else {
-                return Ok::<(), crate::Error>(());
-            };
-            sim.widgets.is_ancestor_visible(frame_id)
-        } else {
-            false
-        };
         let Ok(frame) = frame_ref(state, frame_id) else {
             return Ok::<(), crate::Error>(());
         };
@@ -43,7 +35,10 @@ pub fn fire_lifecycle_scripts(
                 state, frame_id,
             );
         }
-        if lifecycle.on_show && frame_visible {
+        // VERIFIED on Retail (item 75): the client reads the visibility after OnLoad.
+        let is_visible = crate::lua_api::methods::borrow_state(state)
+            .is_ok_and(|sim| sim.widgets.is_ancestor_visible(frame_id));
+        if lifecycle.on_show && is_visible {
             fire_handler(state, name, "OnShow", precompiled::fire_onshow, frame);
         }
         Ok::<(), crate::Error>(())

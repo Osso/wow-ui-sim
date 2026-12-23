@@ -67,7 +67,7 @@ fn ptr_tooltip_combat_range_counts_truthiness_and_hover_independence() {
     );
     env.exec(
         r#"
-        A_Admin.SetGameRule('ActionCombatSpellHitIndicationEnabled', false)
+        A_Admin.SetGameRule('ActionCombatSpellHitIndicationEnabled', 0)
         C_ActionBar.EnableActionCombatActionRangeCheck(5, false)
         C_ActionBar.EnableActionCombatActionRangeCheck(6, true)
     "#,

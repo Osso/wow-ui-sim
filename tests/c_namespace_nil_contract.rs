@@ -24,8 +24,8 @@ fn unknown_c_members_remain_nil_without_mutating_namespace() {
                 assert(member ~= key, index .. ": enumeration")
             end
         end
-        A_Admin.SetGameRule("F0Rule", true)
-        assert(C_GameRules.IsGameRuleActive("F0Rule") == true)
+        A_Admin.SetGameRule("CharacterlessLogin", true)
+        assert(C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterlessLogin) == true)
         A_Admin.SetGuildClubId("f0-guild")
         assert(C_GuildInfo.GetClubId() == "f0-guild")
         assert(type(C_Container.GetContainerNumSlots) == "function")

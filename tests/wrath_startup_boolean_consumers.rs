@@ -109,3 +109,30 @@ fn wrath_original_player_world_entry_hides_unsupplied_voice_indicator() {
     )
     .unwrap();
 }
+
+#[test]
+fn wrath_original_frame_positions_read_arena_opponents_at_startup() {
+    let env = load_original_wrath_startup();
+    let errors: Vec<_> = env
+        .state()
+        .borrow()
+        .lua_errors
+        .iter()
+        .filter(|message| {
+            message.contains("GetNumArenaOpponents") || message.contains("cursorOffset")
+        })
+        .cloned()
+        .collect();
+    assert!(
+        errors.is_empty(),
+        "original UIParentManageFramePositions: {errors:?}"
+    );
+    env.exec(
+        r#"
+        WatchFrame:ClearAllPoints()
+        UIParent_ManageFramePositions()
+        assert(WatchFrame:GetNumPoints() == 2, 'positions after the arena query must be applied')
+        "#,
+    )
+    .unwrap();
+}

@@ -70,7 +70,7 @@ version.
   `anchorInfo2`; every version has its token.
 - Settings: one token of byte pairs (setting, chunk), both counted from `#` (35). Setting byte 34 adds
   90 times its chunk to the previous value (lane 100 Q2). A repetition that is not adjacent replaces the
-  value (item 69; this corrects lane 100 Q2, which said radix 93). Pairs with other bytes are dropped.
+  value (VERIFIED on Forever, INFERRED elsewhere, item 69). Radix 90 corrects lane 100 Q2, which said 93. Pairs with other bytes are dropped.
   Not copied: the client reads at most 49 characters and drops values above 8099.
 - A system whose id or index is not in the table is dropped without a report and the layout stays, in a
   file and in `SaveLayouts` (VERIFIED item 71). That is no damage, so the part is still saved.
@@ -168,11 +168,11 @@ version.
   bucket while game rule 14 is active. **UNKNOWN:** how native Forever `customCount` in
   ApplyLayoutInfo relates to the manager combined list; the model keeps the base
   manager-list range contract instead of using the EM2 `selected-3 < customCount` form.
-  Rule-14 activity matches `C_GameRules.IsGameRuleActive` on each profile: Forever tests the
-  numeric rule value (`zero` inactive); other profiles treat key presence as active. The
-  simulator uses the same profile-neutral key resolution as `C_GameRules` (`Id` on Forever,
-  enum-name key elsewhere). An equal current index is a silent no-op and must not write `-1`
-  slots. The table above names the compared value of each client (VERIFIED items 65, 66c, 67a). A
+  Rule 14 is active only with a nonzero value (VERIFIED item 70 on Retail, PTR, Mists and
+  Forever; INFERRED on Era, Anniversary and Wrath), as in
+  [`C_GameRules.IsGameRuleActive`](game-rule-values.md). An equal current index is a silent no-op and
+  must not write `-1` slots. The table above names the compared value of each client
+  (VERIFIED items 65, 66c, 67a). A
   non-equal write updates the current spec slot (and `-1` slots per Q10 and item 65). It does
   not save (VERIFIED item 65, Retail). A specialization index outside 1..=5 writes no slot, but
   the event is sent: VERIFIED on Retail (item 65) and below 1 on Forever (item 61); INFERRED
@@ -216,8 +216,7 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Keep file-import reset separate from live selection; seed live spec slot; live
       selection survives spec round-trips after file import.
 - [x] With rule 14 active, exclude Character rows from both `GetLayouts` and the selectable index range;
-      rule 14 activity matches `C_GameRules.IsGameRuleActive` on each profile (presence on
-      non-Forever, value on Forever).
+      the rule needs a nonzero value.
 - [x] Forever rejected/mismatched selections publish the default (static 1), validate on every
       `GetLayouts` read, and do not publish a rejected index.
 - [x] Read version 5 account and character files on PTR and Forever, with both slot banks, the
@@ -259,6 +258,9 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
+- [ ] With rule 14 active the model still loads both files at world entry, and `OnLayoutAdded` ignores
+  the index of a hidden Character layout. The client requests neither file on Retail, PTR and Mists and
+  has no such check (VERIFIED items 70a, 70c). Only `A_Admin.SetGameRule` can set the rule here.
 - [ ] The 49 characters and the value 8099 of the settings limits are not modeled; UNKNOWN on PTR.
 - [ ] Native relation between Forever `customCount` (EM2 setter/ApplyLayoutInfo guard) and
   the manager combined list (`presets + saved rows`) is UNKNOWN; the model preserves the

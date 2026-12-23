@@ -1,7 +1,11 @@
-#![cfg(feature = "client-mists")]
+//! Classic clients share this behavior: VERIFIED on Mists, INFERRED on Era/Anniversary.
+#![cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 
 use crate::common::lua_error_assertions::assert_lua_error_contains;
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[path = "common/blizzard_addon_closure.rs"]
@@ -21,7 +25,6 @@ const REFRESH_CASES: [(&str, bool, bool); 4] = [
 ];
 
 fn load_combat_audio_manager() -> WowLuaEnv {
-    assert_eq!(ACTIVE, ClientProfile::Mists);
     let ui = closure::blizzard_ui_dir();
     let env = closure::new_blizzard_addon_env(&ui);
     env.state().borrow().cvars.set_imported("CAAEnabled", "1");
@@ -67,7 +70,7 @@ fn combat_audio_manager_refresh_follows_spec_settings() {
 
 #[test]
 fn spec_settings_default_to_absent_values_and_return_one_number() {
-    let env = WowLuaEnv::new().expect("Mists C API should initialize");
+    let env = WowLuaEnv::new().expect("Classic C API should initialize");
     let values: String = env
         .eval(
             "local out = {} for setting = 0, 8 do local count = select('#', C_CombatAudioAlert.GetSpecSetting(setting)) out[#out + 1] = count .. ':' .. C_CombatAudioAlert.GetSpecSetting(setting) end return table.concat(out, ',')",
@@ -91,7 +94,7 @@ fn spec_settings_default_to_absent_values_and_return_one_number() {
 
 #[test]
 fn set_spec_setting_validates_per_setting_and_stores_full_value() {
-    let env = WowLuaEnv::new().expect("Mists C API should initialize");
+    let env = WowLuaEnv::new().expect("Classic C API should initialize");
     let results: String = env
         .eval(
             "local S, G = C_CombatAudioAlert.SetSpecSetting, C_CombatAudioAlert.GetSpecSetting local out = {} local function try(setting, value) out[#out + 1] = tostring(S(setting, value)) .. '/' .. G(setting) end try(0, 5) try(0, 6) try(1, 261) try(3, 101) try(3, -1) try(7, '42') try(2, 0) try(8, 4) try(8, 3) try(8, 256) return table.concat(out, ',')",
@@ -110,7 +113,7 @@ fn set_spec_setting_validates_per_setting_and_stores_full_value() {
 
 #[test]
 fn unloaded_alert_settings_read_zero_and_reject_writes() {
-    let env = WowLuaEnv::new().expect("Mists C API should initialize");
+    let env = WowLuaEnv::new().expect("Classic C API should initialize");
     env.state().borrow_mut().mists_combat_audio_alert_state_gate = false;
     let results: String = env
         .eval(
@@ -141,7 +144,7 @@ const SPEC_SETTING_ERROR_CASES: &[(&str, &[&str])] = &[
 
 #[test]
 fn spec_setting_errors_contain_verified_mists_text() {
-    let env = WowLuaEnv::new().expect("Mists C API should initialize");
+    let env = WowLuaEnv::new().expect("Classic C API should initialize");
     for &(call, fragments) in SPEC_SETTING_ERROR_CASES {
         assert_lua_error_contains(&env, call, fragments);
     }

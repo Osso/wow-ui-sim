@@ -1,10 +1,14 @@
 //! Game-mode, rule, display and lobby state, independent of the simulator runtime.
 
 mod display;
+mod forever_rules;
 mod lobby;
+mod ptr_rules;
 
 pub use display::{GameModeDisplayState, GameModeRow};
+pub use forever_rules::{FOREVER_GAME_RULES, forever_accepts_rule_id};
 pub use lobby::LobbyQueue;
+pub use ptr_rules::PTR_GAME_RULES;
 use std::collections::HashMap;
 
 // Values published by Enum.GameMode.
@@ -13,6 +17,14 @@ pub const PLUNDERSTORM: i32 = 2;
 pub const WOWHACK: i32 = 3;
 
 const DEFAULT_GLUE_SCREEN: &str = "CharacterSelect";
+
+/// The scale factor for eight decimal places. VERIFIED on Forever (item 73, addendum): these
+/// bits, which are not `1e-8_f32`. UNKNOWN on Retail and the other clients.
+const EIGHT_PLACES_SCALE: f32 = if cfg!(feature = "client-wowforever") {
+    f32::from_bits(0x322b_cc79)
+} else {
+    1e-8
+};
 
 pub fn is_standard(active_game_mode: i32) -> bool {
     active_game_mode == STANDARD
@@ -141,10 +153,24 @@ impl GameRuleValue {
         }
     }
 
-    pub fn shifted_float(&self, decimal_places: i32) -> f64 {
-        self.as_float / 10f64.powi(decimal_places.max(0))
+    /// Only an integer rule has a numeric value; every other rule reads 0. VERIFIED on Retail
+    /// and Forever, INFERRED elsewhere (item 73): the native code scales in `f32`, by one factor
+    /// for each eight places and by 0.1 for each remaining place. The rounding order is UNKNOWN.
+    pub fn scaled_integer(&self, decimal_places: u32) -> f32 {
+        let value = self.integer_value.map_or(0.0, |integer| integer as f32);
+        let scaled = value * EIGHT_PLACES_SCALE.powi((decimal_places / 8) as i32);
+        (0..decimal_places % 8).fold(scaled, |scaled, _| scaled * 0.1)
     }
 
+    /// The stored bits, which the native strata lookup reads without a type check
+    /// (VERIFIED on Retail and Forever, item 73).
+    pub fn raw_payload(&self) -> i64 {
+        self.integer_value
+            .unwrap_or_else(|| i64::from((self.as_float as f32).to_bits()))
+    }
+
+    /// A nonzero value; NaN is not active. VERIFIED on Retail and Forever, INFERRED
+    /// elsewhere (item 73).
     fn is_active(&self) -> bool {
         match self.integer_value {
             Some(integer) => integer != 0,
@@ -184,10 +210,8 @@ impl GameRulesState {
         }
     }
 
-    pub fn rule_is_active(&self, key: &GameRuleKey, require_active_value: bool) -> bool {
-        self.rules
-            .get(key)
-            .is_some_and(|value| !require_active_value || value.is_active())
+    pub fn rule_is_active(&self, key: &GameRuleKey) -> bool {
+        self.rules.get(key).is_some_and(GameRuleValue::is_active)
     }
 
     pub fn numeric_rule_is_active_by_id(&self, id: i32, resolved: Option<&GameRuleKey>) -> bool {
@@ -233,18 +257,39 @@ mod tests {
     }
 
     #[test]
-    fn active_value_and_presence_are_distinct() {
+    fn only_integer_rules_scale_by_decimal_places() {
+        let scale = |number, places| GameRuleValue::from_number(number).scaled_integer(places);
+        assert_eq!(scale(125.0, 0), 125.0);
+        assert_eq!(scale(125.0, 2), 1.25);
+        assert_eq!(scale(-3.0, 1), -0.3);
+        assert!((scale(5e8, 9) - 0.5).abs() < 1e-6);
+        assert_eq!(scale(125.0, u32::MAX), 0.0);
+        assert_eq!(scale(1.5, 0), 0.0);
+        assert_eq!(GameRuleValue::from_text("80".into()).scaled_integer(0), 0.0);
+        assert_eq!(GameRuleValue::true_marker().scaled_integer(0), 0.0);
+    }
+
+    #[test]
+    fn raw_payload_of_a_float_is_its_bits() {
+        assert_eq!(GameRuleValue::from_number(4.0).raw_payload(), 4);
+        assert_eq!(GameRuleValue::from_number(1.5).raw_payload(), 0x3fc0_0000);
+        let bits_four = GameRuleValue::from_number(f64::from(f32::from_bits(4)));
+        assert_eq!(bits_four.raw_payload(), 4);
+    }
+
+    #[test]
+    fn a_rule_with_value_zero_is_not_active() {
         let mut rules = GameRulesState::default();
         let name = GameRuleKey::Name("Hardcore".into());
         let id = GameRuleKey::Id(10);
-        assert!(!rules.rule_is_active(&name, false));
+        assert!(!rules.rule_is_active(&name));
         rules.set_rule(name.clone(), Some(GameRuleValue::from_number(1.0)));
         assert!(rules.numeric_rule_is_active_by_id(10, Some(&name)));
         rules.set_rule(id.clone(), Some(GameRuleValue::from_number(0.0)));
-        assert!(rules.rule_is_active(&id, false));
+        assert!(!rules.rule_is_active(&id));
         assert!(!rules.numeric_rule_is_active_by_id(10, Some(&name)));
         rules.set_rule(id.clone(), None);
-        assert!(!rules.rule_is_active(&id, false));
+        assert!(rules.rule_is_active(&name));
         assert!(rules.numeric_rule_is_active_by_id(10, Some(&name)));
     }
 }
