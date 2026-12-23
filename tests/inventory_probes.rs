@@ -181,10 +181,13 @@ fn notify_inspect_queues_inspect_ready_for_player_guid() {
     env.exec(r#"NotifyInspect("player")"#).unwrap();
     env.process_timers().unwrap();
 
-    assert_eq!(
-        event_log::take(&env),
-        [format!("INSPECT_READY|{player_guid}")]
-    );
+    // Wrath reports the reply with its own event, which has no payload.
+    let expected = if cfg!(feature = "client-wrath") {
+        "INSPECT_TALENT_READY".to_string()
+    } else {
+        format!("INSPECT_READY|{player_guid}")
+    };
+    assert_eq!(event_log::take(&env), [expected]);
 }
 
 #[test]
