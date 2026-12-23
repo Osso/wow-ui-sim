@@ -38,6 +38,10 @@ function shownBag(bag)
         if frame:IsShown() and frame:GetID() == bag then return frame end
     end
 end
+-- BankFrame_OnShow opens every bag (TBC and Vanilla BankFrame.lua:304), the Wrath one does not.
+function showBackpack()
+    if not shownBag(0) then ToggleBackpack() end
+end
 function slotButton(bag, slot)
     local frame = assert(shownBag(bag), "bag "..bag.." is not shown")
     for index = 1, frame.size do
@@ -139,7 +143,7 @@ fn bank_items_move_between_bags_and_bank_by_click_and_drag() {
         r#"
         A_Admin.OpenBank()
         assert(BankFrame:IsShown(), "bank frame")
-        ToggleBackpack()
+        showBackpack()
         click(slotButton(0, 1))
         assert(CursorHasItem())
         click(BankFrameItem1)
@@ -181,7 +185,7 @@ fn buying_a_bank_slot_charges_money_and_takes_a_bag() {
         &env,
         r#"
         assert(GetNumBankSlots() == 1 and GetMoney() == 999000)
-        ToggleBackpack()
+        showBackpack()
         click(slotButton(0, 5))
         click(bankBagButton(1))
         local slot = bankBagButton(1):GetInventorySlot()

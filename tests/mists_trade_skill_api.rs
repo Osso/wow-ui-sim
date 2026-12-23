@@ -26,7 +26,9 @@ fn trade_skill_window_lists_the_current_tier_under_headers() {
         assert(GetNumTradeSkills() == 7, "headers only")
         TradeSkillCollapseAllButton:Click()
         SetTradeSkillItemNameFilter("sharpening")
-        assert(GetNumTradeSkills() == 4, "two headers and two recipes")
+        -- The client table has both stones under "Other".
+        assert(GetNumTradeSkills() == 3, "one header and two recipes")
+        assert(GetTradeSkillInfo(1) == "Other")
         SetTradeSkillItemNameFilter("")
         assert(GetNumTradeSkills() == 27)
     "#,
