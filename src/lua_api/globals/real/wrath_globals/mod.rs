@@ -3,6 +3,7 @@
 //! A reader here keeps no state. It takes the arguments and gives the return order of the
 //! Wrath FrameXML consumer. Each panel group has one file with its own tables.
 
+mod bindings;
 mod character;
 mod equipment_sets;
 pub(crate) mod macros;
@@ -22,6 +23,7 @@ type Functions = &'static [(&'static str, RustFn)];
 type Aliases = &'static [(&'static str, &'static str, &'static str)];
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    register_group(lua, bindings::FUNCTIONS, bindings::ALIASES)?;
     register_group(lua, character::FUNCTIONS, character::ALIASES)?;
     register_group(lua, equipment_sets::FUNCTIONS, equipment_sets::ALIASES)?;
     register_group(lua, macros::FUNCTIONS, macros::ALIASES)?;

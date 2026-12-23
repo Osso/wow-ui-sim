@@ -20,6 +20,9 @@
 - [ ] A font string with `text="KEY"` in Wrath XML shows the string of the client's own `GlobalStrings.lua`. The simulator string table is of a later client; 38 keys in Wrath XML differed ("Warband Achievement Points").
 - [ ] The achievement panel shows the categories, achievements and statistics of client build 3.4.3.53788 (VERIFIED tables, `data/achievements/wrath.tsv`). `GetCategoryNumAchievements` does not count child categories; completed achievements come first in a category (VERIFIED `Blizzard_AchievementUI.lua:1360-1376,1988-2006`). Achievements of the other faction are not listed. `GetPreviousAchievement` and `GetNextAchievement` follow the series of the table.
 - [ ] INFERRED: the statistics root and the empty category "BCC" are not listed. Not done: achievement criteria, statistic values, and hiding later steps of a series.
+- [ ] The key binding panel lists the commands and headers of the client's `Bindings.xml` in XML order. `GetBinding(index)` gives command, key 1 and key 2 (VERIFIED `Blizzard_BindingUI.lua:84-115`); other clients give a category second. INFERRED: hidden and platform rows are not listed. `GetBindingByKey(key)` gives the command or nil.
+- [ ] Bindings have an account set and a character set. The current set changes on `SaveBindings` (VERIFIED `Blizzard_BindingUI.xml:470-486`). INFERRED: saving the account set deletes the character set; without a character set, `LoadBindings(2)` loads the account set.
+- [ ] The commands for auto run, walk, sit and move-and-steer change the shared movement state. Not done: camera, vehicle, sheath, interact, iTunes, movie and debug commands. The default keys are those of the simulator, not of the client.
 - [ ] Not done: the shared model on this client does not move items between bags and equipment when a set is used.
 
 ## How we count what is left
@@ -30,11 +33,12 @@
 
 - `src/lua_api/globals/real/wrath_globals/mod.rs`: registration, `flag`, `flag_argument`, aliases
 - `src/lua_api/globals/real/wrath_achievements.rs`: achievement catalog
-- `character.rs`, `equipment_sets.rs`, `macros.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
+- `bindings.rs`, `character.rs`, `equipment_sets.rs`, `macros.rs`, `world_trade.rs`, `social_quest.rs`: one file for each panel group
 
 ## Tests asserting this spec
 
 - `tests/wrath_option_toggles.rs`
 - `tests/wrath_character_pane.rs`
 - `tests/wrath_macro_panel.rs`
+- `tests/wrath_key_bindings.rs`
 - `tests/wrath_achievement_catalog.rs`
