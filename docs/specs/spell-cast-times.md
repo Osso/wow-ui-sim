@@ -59,6 +59,10 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
   `UNIT_SPELLCAST_CHANNEL_UPDATE`.
 - [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel.
+- [ ] The cast time does not include modifiers, haste, the level rule (`PerLevel`, `Minimum`,
+  `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
+- [ ] The Classic tooltip has one cast time row. It has no combined cost, range and cooldown
+  rows and no instant, channeled, next melee or next ranged text (clean room request 106).
 - [ ] A spell that no catalogue names starts no channel. It gets the default
   cast of 1.5 seconds as before (Mists Drain Life 689).
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
