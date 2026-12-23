@@ -82,14 +82,12 @@ fn register_profile_battle_net_methods(
     ) {
         table_set_rust_fn_static(state, table_ref, "SetBlocked", blocked::set_blocked)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         || crate::client_profile::ACTIVE_INTERFACE_VERSION >= 120100
     {
         register_account_feature_methods(state, table_ref)?;
     }
-    #[cfg(feature = "client-ptr")]
-    register_ptr_account_feature_methods(state, table_ref)?;
     Ok(())
 }
 
@@ -222,7 +220,7 @@ fn register_patch_12_1_friend_query_methods(
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_account_feature_methods(
     state: &mut LuaState,
     table_ref: BattleNetTable,
@@ -251,7 +249,7 @@ fn register_account_feature_methods(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_invite_text_features(state: &mut LuaState, table: BattleNetTable) -> LuaResult<()> {
     // 70707 BattleNetDocumentation.lua:29,179.
     table_set_rust_fn_static(
@@ -268,14 +266,14 @@ fn register_invite_text_features(state: &mut LuaState, table: BattleNetTable) ->
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn are_real_id_friends_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.player_bnet_info.is_real_id_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn friend_level_from_text(state: &mut LuaState) -> LuaResult<u32> {
     let text = String::from_stack(state, 1)?;
     // INFERRED precedence (R88h156); 70707 BattleNetSharedDocumentation.lua:13–15.
@@ -290,38 +288,14 @@ fn friend_level_from_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// PTR keeps its pre-model constant-true registrations (unchanged PTR surface).
-#[cfg(feature = "client-ptr")]
-fn register_ptr_account_feature_methods(
-    state: &mut LuaState,
-    table_ref: BattleNetTable,
-) -> LuaResult<()> {
-    for name in [
-        "AreFriendTagsEnabled",
-        "AreTitleFriendCustomNamesEnabled",
-        "AreTitleFriendsEnabled",
-        "IsBattleNetFriendsListEnabled",
-        "IsBattleNetFriendsListSupported",
-    ] {
-        table_set_rust_fn_static(state, table_ref, name, c_bnet_feature_enabled)?;
-    }
-    Ok(())
-}
-
-#[cfg(feature = "client-ptr")]
-fn c_bnet_feature_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    Ok(1)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn are_friend_tags_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.bnet_account_features.friend_tags;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn are_title_friend_custom_names_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?
         .bnet_account_features
@@ -330,14 +304,14 @@ fn are_title_friend_custom_names_enabled(state: &mut LuaState) -> LuaResult<u32>
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn are_title_friends_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.bnet_account_features.title_friends;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_friends_list_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?
         .bnet_account_features
@@ -346,7 +320,7 @@ fn is_friends_list_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_friends_list_supported(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?
         .bnet_account_features
@@ -434,7 +408,7 @@ fn c_bnet_get_friend_invite_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED outgoing legacy request: do not manufacture an incoming invite
 /// or an accepted friend. AddFriendTemplates.lua:204–216 ignores the return.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn send_friend_request(state: &mut LuaState) -> LuaResult<u32> {
     let recipient = String::from_stack(state, 1)?;
     let message = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
@@ -725,11 +699,7 @@ fn register_retail_friend_game_account_methods(
     state: &mut LuaState,
     table_ref: BattleNetTable,
 ) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Forever declarations: BattleNetDocumentation.lua:100, 148, 194, 224.
@@ -1047,9 +1017,7 @@ fn attach_game_account_field(state: &mut LuaState, t: Val, game_account: Option<
     use crate::client_profile::{ACTIVE, ClientProfile};
     let value = match game_account {
         Some(account) => push_game_account_info_table(state, account),
-        None if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
-            offline_game_account_info(state)
-        }
+        None if ACTIVE.shares_retail_12_api() => offline_game_account_info(state),
         None => Val::Nil,
     };
     table_set(state, t, "gameAccountInfo", value);

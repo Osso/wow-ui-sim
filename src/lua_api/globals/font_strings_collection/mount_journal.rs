@@ -193,7 +193,7 @@ fn register_mount_info(tb: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetDisplayedMountInfo", mount_get_displayed_info)?
         .set_function("GetMountInfoByID", mount_get_info_by_id)?
         .set_function("GetMountInfoExtraByID", mount_get_info_extra_by_id)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let tb = tb.set_function(
         "GetDisplayedMountInfoExtra",
         crate::c_api::c_mount_spell_lookup::displayed_mount_extra,
@@ -252,9 +252,9 @@ fn register_mount_equipment_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
             "GetMountEquipmentUnlockLevel",
             crate::c_api::collections_availability::mount_equipment_unlock_level,
         )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let tb = crate::c_api::scenario_observations::mount_equipment::register(tb)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let tb = tb
         .set_function("GetAppliedMountEquipmentID", |_state| Ok(0))?
         .set_function("IsItemMountEquipment", |state| false.into_stack(state))?
@@ -286,8 +286,7 @@ fn register_mount_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn modeled_mount_filters() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 fn only_collected(st: &crate::lua_api::state::SimState) -> bool {
@@ -431,8 +430,7 @@ fn mount_matches(
     let collected = if mount.is_collected { 1 } else { 2 };
     // INFERRED: unowned mounts belong to Not Collected even when unsummonable.
     let unusable = !mount.is_usable
-        && (mount.is_collected
-            || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail);
+        && (mount.is_collected || crate::client_profile::ACTIVE.uses_retail_model());
     if !f.collected(collected) || (unusable && !f.collected(3)) {
         return false;
     }
@@ -612,9 +610,9 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_counts(tb)?;
     let tb = register_mount_info(tb)?;
     let tb = register_mount_stubs(tb)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let tb = crate::c_api::journal_collected::register_dragonriding_mounts(tb)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let tb = crate::c_api::mount_pickup::register(tb)?;
     let t = tb.build();
     set_global_val(lua.state_mut(), "C_MountJournal", t);

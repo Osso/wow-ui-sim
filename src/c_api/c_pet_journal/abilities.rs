@@ -28,13 +28,17 @@ pub(in crate::c_api) fn catalog_ability(id: u32) -> Option<&'static CatalogAbili
     catalog().abilities.get(&id)
 }
 
+#[cfg(not(feature = "client-ptr"))]
+const CATALOG_JSON: &str =
+    include_str!("../../../data/db2/retail-12.1.5.70783/pet-ability-catalog.json");
+#[cfg(feature = "client-ptr")]
+const CATALOG_JSON: &str =
+    include_str!("../../../data/db2/ptr-12.1.7.70493/pet-ability-catalog.json");
+
 fn catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
-        serde_json::from_str(include_str!(
-            "../../../data/db2/retail-12.1.5.70783/pet-ability-catalog.json"
-        ))
-        .expect("invalid committed Retail pet ability catalog")
+        serde_json::from_str(CATALOG_JSON).expect("invalid committed Retail pet ability catalog")
     })
 }
 

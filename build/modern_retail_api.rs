@@ -41,7 +41,12 @@ fn emit_classic_client_api() {
 /// The joined-channel display rows, selection and membership queries.
 fn emit_local_channel_api() {
     println!("cargo:rustc-check-cfg=cfg(local_channel_api)");
-    for feature in ["CLIENT_RETAIL", "CLIENT_WOWFOREVER", "CLIENT_WRATH"] {
+    for feature in [
+        "CLIENT_RETAIL",
+        "CLIENT_PTR",
+        "CLIENT_WOWFOREVER",
+        "CLIENT_WRATH",
+    ] {
         let variable = format!("CARGO_FEATURE_{feature}");
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {

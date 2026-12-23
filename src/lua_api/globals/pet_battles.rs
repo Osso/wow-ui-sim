@@ -21,7 +21,7 @@ use crate::c_api::pet_battle_runtime_model::PetBattleMatchmaking;
 ))]
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 use crate::lua_api::methods::{table_get, table_set};
 #[cfg(any(
     feature = "client-retail",
@@ -41,13 +41,13 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const PET_BATTLE_RUNTIME_STATE_KEY: &str = "__wow_pet_battle_state";
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const NUM_PETS_PLAYER_KEY: &str = "numPetsPlayer";
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const NUM_PETS_ENEMY_KEY: &str = "numPetsEnemy";
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const BATTLE_STATE_KEY: &str = "battleState";
 
 pub fn get_num_pets(state: &mut LuaState) -> LuaResult<u32> {
@@ -63,9 +63,9 @@ pub fn get_num_pets(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_battle_state(state: &mut LuaState) -> LuaResult<u32> {
     let sim_state = borrow_state(state)?.pet_battles.battle_state;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let s = sim_state;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let s = {
         let runtime_state = runtime_state_i32(state, BATTLE_STATE_KEY).unwrap_or(0);
         if runtime_state != 0 {
@@ -120,12 +120,12 @@ pub fn admin_set_pet_battle_counts(state: &mut LuaState) -> LuaResult<u32> {
         st.pet_battles.num_pets_player = player;
         st.pet_battles.num_pets_enemy = enemy;
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     sync_legacy_counts(state, player, enemy);
     Ok(0)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn sync_legacy_counts(state: &mut LuaState, player: i32, enemy: i32) {
     let runtime_state = get_or_create_runtime_state(state);
     table_set(
@@ -149,7 +149,7 @@ pub fn admin_set_pet_battle_state(state: &mut LuaState) -> LuaResult<u32> {
         let mut st = borrow_state_mut(state)?;
         st.pet_battles.battle_state = s;
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let runtime_state = get_or_create_runtime_state(state);
         table_set(state, runtime_state, BATTLE_STATE_KEY, Val::Num(s as f64));
@@ -157,7 +157,7 @@ pub fn admin_set_pet_battle_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn admin_set_pet_battle_availability(state: &mut LuaState) -> LuaResult<u32> {
     let trap_state = u8::try_from(i32::from_stack(state, 1)?)
         .map_err(|_| runtime_error("pet battle trap state must fit in u8"))?;
@@ -171,7 +171,7 @@ pub fn admin_set_pet_battle_availability(state: &mut LuaState) -> LuaResult<u32>
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn admin_set_pet_battle_team_state(state: &mut LuaState) -> LuaResult<u32> {
     let local_team_present = read_boolean(state, 1)?;
     let skip_blocking = read_boolean(state, 2)?;
@@ -248,7 +248,7 @@ fn read_nonnegative_integer(state: &LuaState, index: i32, field: &str) -> LuaRes
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn admin_set_pet_battle_effect_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| runtime_error("pet battle effect name must be a string"))?;
@@ -272,7 +272,7 @@ fn read_boolean(state: &LuaState, index: i32) -> LuaResult<bool> {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn runtime_state_i32(state: &mut LuaState, key: &str) -> Option<i32> {
     match runtime_state(state).map(|runtime_state| table_get(state, runtime_state, key)) {
         Some(Val::Num(value)) => Some(value as i32),
@@ -280,7 +280,7 @@ fn runtime_state_i32(state: &mut LuaState, key: &str) -> Option<i32> {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn runtime_state(state: &mut LuaState) -> Option<Val> {
     let runtime_state = table_get(
         state,
@@ -290,7 +290,7 @@ fn runtime_state(state: &mut LuaState) -> Option<Val> {
     (!matches!(runtime_state, Val::Nil)).then_some(runtime_state)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn get_or_create_runtime_state(state: &mut LuaState) -> Val {
     runtime_state(state).unwrap_or_else(|| {
         let runtime_state = create_table(state);

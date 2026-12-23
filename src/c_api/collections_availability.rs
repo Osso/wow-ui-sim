@@ -122,7 +122,7 @@ fn warband_scenes_available(state: &mut LuaState) -> LuaResult<u32> {
 const RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL: i32 = 10;
 
 pub(crate) fn mount_equipment_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
-    let level = if cfg!(feature = "client-retail") {
+    let level = if cfg!(feature = "retail-12-1-5") {
         RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
     } else {
         0
@@ -136,7 +136,7 @@ pub(crate) fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<
 }
 
 pub(crate) fn mount_equipment_eligible(sim: &crate::lua_api::SimState) -> bool {
-    cfg!(feature = "client-retail")
+    cfg!(feature = "retail-12-1-5")
         && sim.world.collections_availability.mount_equipment
         && sim.player.level >= RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
 }

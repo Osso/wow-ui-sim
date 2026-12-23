@@ -26,7 +26,7 @@ pub(crate) const PROF_SPEC_PERK_IS_MAJOR_BONUS: u32 = 2;
 /// reminders report nothing.
 #[derive(Debug, Default, Clone)]
 pub struct ProfessionSpecInputs {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(super) presentation: Option<super::c_prof_specs_presentation::Presentation>,
     /// Ranks of related SkillLines for the name query's learned gate; base
     /// professions read `profession_data`.

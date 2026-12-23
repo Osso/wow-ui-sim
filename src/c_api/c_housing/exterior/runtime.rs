@@ -22,7 +22,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_HouseExterior")?;
     queries::register(state, namespace)?;
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         core_queries::register(state, namespace)?;
     }
     register_mutations(state, namespace)?;

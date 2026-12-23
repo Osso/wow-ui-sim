@@ -54,11 +54,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_TransmogSets")?;
     table_set_rust_fn_static(state, namespace, "GetVariantSets", catalog::get_variants)?;
     // PTR is deferred: it keeps the temporary Lua relation defaults.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_relation_queries(state, namespace)?;
     }
     table_set_rust_fn_static(state, namespace, "GetAvailableSets", catalog::get_available)?;
@@ -153,7 +149,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
 
 fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     let transmog = ensure_namespace(state, "C_Transmog")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(
             state,
@@ -175,7 +171,7 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED R88h117: TransmogDocumentation.lua:56–67 (Retail and Forever).
 // The source record's item hyperlink supplies identity; no catalog match yields nil.
 // The source-record module is not compiled for Wrath.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
     let source = super::c_transmog_collection::appearance_sources::read_source_id(state)?;
     let item = {
@@ -190,7 +186,7 @@ fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: Retail TransmogDocumentation.lua:71 returns a luaIndex; derive
 // the one-based slot from TransmogConstantsDocumentation.lua:13–25.
 // Forever 70707 TransmogDocumentation.lua:71 and TransmogConstantsDocumentation.lua:13–26.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let inv = i32::from_stack(state, 1)?;
@@ -201,7 +197,7 @@ fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn transmog_slot_for_inventory_type(inv: i32) -> Option<i32> {
     let zero_based = match inv {
         1 => 0,                                                    // Head

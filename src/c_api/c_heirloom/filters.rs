@@ -1,6 +1,6 @@
 //! Retail and Forever heirloom filter state shared across both namespaces.
 use crate::c_api::collection_name_search::CollectionNameSearch;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -61,7 +61,7 @@ impl Filters {
 }
 
 pub(crate) fn applies() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn register_legacy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {

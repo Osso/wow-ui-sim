@@ -4,7 +4,7 @@
 //! Forever. Other profiles keep their existing defaults until audited.
 //! The independent CreateFrame wrapper is intentionally unchanged.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ITEM_BUTTON_FRAME_SURFACE_LUA: &str = r#"
 local function ensure_item_button_surface(button)
     if type(button) ~= "table" then
@@ -69,7 +69,7 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ITEM_BUTTON_HELPER_DEFAULTS_LUA: &str = r#"
 if SetItemButtonTexture == nil then
     function SetItemButtonTexture(button, texture)
@@ -130,10 +130,10 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     _lua.exec(ITEM_BUTTON_FRAME_SURFACE_LUA)?;
     // Retail and Forever load these globals from the original Mainline ItemButton Lua.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     _lua.exec(ITEM_BUTTON_HELPER_DEFAULTS_LUA)?;
     Ok(())
 }
@@ -148,7 +148,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     fn installs_item_button_helper_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
@@ -174,7 +174,7 @@ mod tests {
         );
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     modern_engine_namespace_fixture! {
     fn assert_close(actual: f64, expected: f64) {
         assert!(
@@ -222,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     fn installs_item_button_create_frame_surface() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(

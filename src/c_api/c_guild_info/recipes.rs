@@ -9,10 +9,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         return register_forever(state);
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::registers_retail_12_1_models() {
         return Ok(());
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_reply_globals(state)?;
     use crate::c_api::register_namespace_function_from_r88y as publish;
     // Retail GuildInfoDocumentation.lua:237–263.
@@ -67,7 +67,7 @@ fn request_recipe_members(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.world.guild_recipe_requests.push(query);
         let resolved = sim.world.guild_recipe_query_results.get(&query).copied();
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         {
             sim.world.active_guild_recipe = resolved.map(|recipe| (skill_line, recipe));
         }
@@ -78,7 +78,7 @@ fn request_recipe_members(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_reply_globals(state: &mut LuaState) -> LuaResult<()> {
     use crate::lua_bridge::table_set_rust_fn_static;
     table_set_rust_fn_static(
@@ -90,7 +90,7 @@ fn register_reply_globals(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "GetGuildRecipeMember", recipe_member)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn recipe_reply(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state;
     let reply = {
@@ -112,7 +112,7 @@ fn recipe_reply(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn recipe_member(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{borrow_state, create_string};
     let Some(index) = u32::from_stack(state, 1)?.checked_sub(1) else {

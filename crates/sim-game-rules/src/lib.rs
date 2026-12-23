@@ -55,7 +55,7 @@ pub struct GameRulesState {
     pub rules: HashMap<GameRuleKey, GameRuleValue>,
     /// INFERRED (simulator mapping): host type tags for numeric-ID rules; tags override integer storage.
     /// Native settings packet ingestion remains UNKNOWN (R88ap.3).
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+    #[cfg(feature = "retail-12-1-5")]
     pub non_integer_rule_ids: std::collections::HashSet<i32>,
     /// Supplied PTR capabilities, not inferred native realm/account defaults.
     pub hardcore_active: bool,
@@ -67,9 +67,9 @@ pub struct GameRulesState {
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
     pub event_realm_queues: i32,
     /// Independent host capability for mainline lobby entry.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub mainline_lobby_queue_enabled: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     mainline_lobby: LobbyQueue,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
@@ -88,7 +88,7 @@ impl Default for GameRulesState {
             display: Default::default(),
             rule_set_marker: 0,
             rules: HashMap::new(),
-            #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+            #[cfg(feature = "retail-12-1-5")]
             non_integer_rule_ids: Default::default(),
             hardcore_active: false,
             self_found_allowed: false,
@@ -96,9 +96,9 @@ impl Default for GameRulesState {
             account_has_sd_enabled: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             mainline_lobby_queue_enabled: false,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             mainline_lobby: Default::default(),
             experience_preset_changed: false,
             classic_experience_chosen: None,
@@ -222,7 +222,7 @@ impl GameRulesState {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl GameRulesState {
     pub fn mainline_lobby(&self) -> &LobbyQueue {
         &self.mainline_lobby

@@ -1,15 +1,17 @@
 //! Bounded Forever gamepad capability, mapped sticks and free-look-hover policy.
 
 #[cfg(ptr_forever_api)]
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, create_table, table_set_static};
 #[cfg(ptr_forever_api)]
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_bridge::stack_val;
 #[cfg(ptr_forever_api)]
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 #[cfg(ptr_forever_api)]
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-#[cfg(ptr_forever_api)]
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 /// Simulator input for one named stick. Coordinates are model inputs only;
 /// publishing their Euclidean length is inferred policy, not native verification.
@@ -30,7 +32,7 @@ pub struct MappedStickSnapshot {
 #[cfg(ptr_forever_api)]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_GamePad")?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(
             state,
             namespace,
@@ -106,35 +108,29 @@ fn set_allow_hover_events_with_free_look(state: &mut LuaState) -> LuaResult<u32>
     Ok(0)
 }
 
-#[cfg(ptr_forever_api)]
-fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(modern_retail_api)]
-    let identity = match read_mapped_identity(state)? {
-        Ok(identity) => identity,
-        Err(()) => {
-            state.push(Val::Nil);
-            return Ok(1);
-        }
+/// Shared by Retail, PTR and Forever. Without a mapped identity and without a
+/// configured stick snapshot there is no state.
+pub(crate) fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
+    let Ok(identity) = read_mapped_identity(state)? else {
+        state.push(Val::Nil);
+        return Ok(1);
     };
     let snapshot = borrow_state(state)?.gamepad_mapped_sticks.clone();
-    #[cfg(modern_retail_api)]
     let snapshot = snapshot.or_else(|| identity.as_ref().map(|_| MappedStickSnapshot::default()));
     let Some(snapshot) = snapshot else {
         state.push(Val::Nil);
         return Ok(1);
     };
     let mapped = encode_mapped_sticks(state, &snapshot);
-    #[cfg(modern_retail_api)]
     if let Some((name, label)) = identity {
         super::gamepad_runtime::encode_identity(state, mapped, &name, &label);
     }
-    #[cfg(not(modern_retail_api))]
-    let _ = mapped;
+    if crate::client_profile::ACTIVE.uses_retail_model() {
+        encode_empty_buttons_and_axes(state, mapped);
+    }
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
-#[cfg(ptr_forever_api)]
 fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, String)>, ()>> {
     let requested = stack_val(state, 1);
     let sim = borrow_state(state)?;
@@ -145,7 +141,14 @@ fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, St
     Ok(Ok(gamepad.mapped_identity()))
 }
 
-#[cfg(ptr_forever_api)]
+fn encode_empty_buttons_and_axes(state: &mut LuaState, mapped: Val) {
+    for (count, array) in [("buttonCount", "buttons"), ("axisCount", "axes")] {
+        let samples = create_table(state);
+        table_set_static(state, mapped, count, Val::Num(0.0));
+        table_set_static(state, mapped, array, samples);
+    }
+}
+
 fn encode_mapped_sticks(state: &mut LuaState, snapshot: &MappedStickSnapshot) -> Val {
     let mapped = create_table(state);
     state.push(mapped);

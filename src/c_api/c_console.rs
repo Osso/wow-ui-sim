@@ -108,7 +108,7 @@ fn native_command_names(
         "PlayerDeclineHousingInvitation",
         "PlayerGetHousingInvitation",
     ];
-    let retail = profile == crate::client_profile::ClientProfile::Retail;
+    let retail = profile.uses_retail_model();
     let baseline = if retail && version >= 120000 {
         BASELINE
     } else {

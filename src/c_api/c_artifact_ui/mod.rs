@@ -26,7 +26,7 @@
 mod action_bar;
 mod helpers;
 mod panel;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod supplement;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -137,8 +137,8 @@ const PANEL_METHODS: &[(&str, ArtifactUiFn)] = &[
 const ARTIFACT_UI_METHOD_GROUPS: &[&[(&str, ArtifactUiFn)]] = &[ACTION_BAR_METHODS, PANEL_METHODS];
 
 fn register_equipped_relic_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     table_set_rust_fn_static(
@@ -160,12 +160,12 @@ pub(crate) fn register_c_artifact_ui_surface(state: &mut LuaState) -> LuaResult<
     install_methods(state, ns)?;
     register_equipped_relic_queries(state, ns)?;
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         table_set_rust_fn_static(state, ns, "IsArtifactItem", is_artifact_item)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     supplement::register(state)?;
     Ok(())
 }

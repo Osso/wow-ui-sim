@@ -277,10 +277,7 @@ const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
         ui_map_id: 2248,
         name: "Isle of Dorn",
         map_type: 3,
-        parent_map_id: if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-        ) {
+        parent_map_id: if crate::client_profile::ACTIVE.uses_retail_model() {
             2274 // Retail UiMap 2248 belongs to Khaz Algar (2274).
         } else {
             947
@@ -438,7 +435,7 @@ fn default_map_entry(seed: &DefaultMapSeed) -> (i32, MapData) {
         name: seed.name.into(),
         map_type: seed.map_type,
         parent_map_id: seed.parent_map_id,
-        flags: if cfg!(feature = "client-retail") {
+        flags: if cfg!(feature = "retail-12-1-5") {
             crate::ui_maps::get_ui_map(seed.ui_map_id as u32).map_or(0, |info| info.flags as i32)
         } else {
             0

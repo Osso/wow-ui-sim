@@ -109,7 +109,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_StableInfo")?;
     // Forever StableInfoDocumentation.lua:73–86.
     table_set_rust_fn_static(state, namespace, "GetStablePetFoodTypes", food_types)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "GetNumStableSlots", get_num_stable_slots)?;
         table_set_rust_fn_static(
             state,

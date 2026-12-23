@@ -9,13 +9,13 @@ use rilua::{LuaResult, Val};
 /// INFERRED stock service availability, not a native observation.
 pub(crate) fn stock_lfr_availability() -> Option<bool> {
     match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Mists => Some(true),
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => Some(true),
         ClientProfile::WowForever => Some(false),
         _ => None,
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(enabled) = crate::lua_bridge::stack_val(state, 1) else {
         return Err(rilua::runtime_error(

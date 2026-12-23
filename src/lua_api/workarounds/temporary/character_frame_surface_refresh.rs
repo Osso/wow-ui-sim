@@ -121,7 +121,7 @@ end
 pub(crate) fn patch(env: &WowLuaEnv) {
     // A chunk-local policy preserves non-Retail ordering and error behavior;
     // no public global or Blizzard source is changed.
-    let preserve_original_title = cfg!(feature = "client-retail");
+    let preserve_original_title = cfg!(feature = "retail-12-1-5");
     let source = format!(
         "local preserveOriginalCharacterTitle = {preserve_original_title}\n{CHARACTER_FRAME_SURFACE_REFRESH_WORKAROUND_LUA}"
     );

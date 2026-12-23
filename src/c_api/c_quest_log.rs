@@ -7,7 +7,7 @@ use super::helpers::set_table_array;
 use super::helpers::{ensure_namespace, validate_supplied_relation_id};
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -19,14 +19,14 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -37,13 +37,13 @@ use rilua::{LuaResult, Val};
 use std::time::Duration;
 
 pub mod actions;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod callings;
 pub(crate) mod campaign_headers;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod share;
 
 /// Map and categories highlighted by a quest. The default has no highlights.
@@ -81,7 +81,7 @@ pub struct QuestTimer {
     pub supplied_at: Duration,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     share::register_admin(builder)
 }
@@ -191,7 +191,7 @@ pub(crate) fn legacy_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32>
 pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     table_set_rust_fn_static(state, namespace, "GetInfo", get_info)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         // Retail QuestLogDocumentation.lua:643; Forever:652.
         table_set_rust_fn_static(state, namespace, "GetTitleForLogIndex", title_for_log_index)?;
@@ -201,7 +201,7 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "IsQuestTask", is_quest_task)?;
         table_set_rust_fn_static(state, namespace, "IsQuestBounty", is_quest_bounty)?;
     }
@@ -240,7 +240,7 @@ fn get_quest_timers(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED from both pinned Mainline/MapUtil.lua:41; membership is supplied,
 // not inferred from normal quest or world-quest classification.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
     let id =
         validate_supplied_relation_id(stack_val(state, 1), "IsQuestCalling: expected questID")?;
@@ -252,20 +252,20 @@ fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = callings::register_admin(builder)?;
     offer_classification::register_admin(builder)?
         .set_function("SetQuestCalling", set_quest_calling)?
         .set_function("SetCallingsUnlocked", set_callings_unlocked)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_calling_availability(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever CovenantCallingsDocumentation.lua:11; R88h116.
     let namespace = ensure_namespace(state, "C_CovenantCallings")?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     callings::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
@@ -275,7 +275,7 @@ fn register_calling_availability(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn are_callings_unlocked(state: &mut LuaState) -> LuaResult<u32> {
     let unlocked = borrow_state(state)?.quest_log_entries.callings_unlocked;
     state.push(Val::Bool(unlocked));
@@ -283,14 +283,14 @@ fn are_callings_unlocked(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED R88h116: independent supplied service observation, not native eligibility.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_callings_unlocked(state: &mut LuaState) -> LuaResult<u32> {
     let unlocked = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.quest_log_entries.callings_unlocked = unlocked;
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
     const ERROR: &str = "A_Admin.SetQuestCalling: expected positive integral questID and boolean";
     let id = validate_supplied_relation_id(stack_val(state, 1), ERROR)?
@@ -309,7 +309,7 @@ fn set_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn info_entry_flags(entry: &QuestLogEntry) -> QuestInfoEntryFlags {
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         entry.info_flags
     } else {
         QuestInfoEntryFlags {
@@ -415,7 +415,7 @@ fn write_quest_row(
 fn quest_info_autocomplete(log: &QuestLogState, quest_id: i32) -> bool {
     let prior_flag =
         crate::c_api::quest_objectives::ENABLED && log.readiness.auto_complete.contains(&quest_id);
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         return log
             .info_record_autocomplete
             .get(&quest_id)
@@ -460,7 +460,7 @@ pub(crate) fn quest_log_row(log: &QuestLogState, quest_id: i32) -> Option<usize>
         .map(|index| index + log.campaign_headers.visible_count() + 2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn title_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = super::helpers::read_untainted_signed32_argument(
         state,
@@ -533,7 +533,7 @@ fn write_quest_identity_fields(
     table_set(state, t, "isFailed", Val::Bool(entry.is_failed));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_zone_story_info(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = validate_supplied_relation_id(
         stack_val(state, 1),
@@ -552,12 +552,12 @@ fn get_zone_story_info(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_zone_story_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetZoneStoryInfo", set_zone_story_info)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_zone_story_info(state: &mut LuaState) -> LuaResult<u32> {
     let ids = ["uiMapID", "achievementID", "storyMapID"];
     let mut parsed = [0; 3];
@@ -633,7 +633,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-wowforever")]
     register_forever_queries(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     share::register_legacy_command(state)?;
     if super::c_quest_log_watches::ENABLED {
         super::c_quest_log_watches::register(state)?;
@@ -645,10 +645,10 @@ type LogNamespace = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
 fn register_mainline_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Retail and Forever QuestLogDocumentation.lua:46 declare this query.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "CanAbandonQuest", can_abandon_quest)?;
         // Retail QuestLogDocumentation.lua:675-689; Forever :693-707.
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, namespace, "GetZoneStoryInfo", get_zone_story_info)?;
     }
     // Retail/PTR/Forever QuestLogDocumentation.lua: difficulty :380-392,

@@ -20,7 +20,7 @@ pub struct SpeakTextRequest {
     pub overlap: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CombatAudioAlertSpeakTextRequest {
     pub text: String,
@@ -34,7 +34,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "StopSpeakingText", stop_speaking_text)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_combat_audio_alert(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_CombatAudioAlert")?;
     table_set_rust_fn_static(state, namespace, "SpeakText", combat_audio_speak_text)
@@ -54,7 +54,7 @@ fn speak_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 // INFERRED (R88fc, native evidence pending): queue speech and finish on a later tick.
 fn combat_audio_speak_text(state: &mut LuaState) -> LuaResult<u32> {
     let request = read_combat_audio_request(state)?;
@@ -72,7 +72,7 @@ fn combat_audio_speak_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_combat_audio_request(state: &LuaState) -> LuaResult<CombatAudioAlertSpeakTextRequest> {
     Ok(CombatAudioAlertSpeakTextRequest {
         text: read_combat_audio_text(state)?,
@@ -81,7 +81,7 @@ fn read_combat_audio_request(state: &LuaState) -> LuaResult<CombatAudioAlertSpea
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_combat_audio_text(state: &LuaState) -> LuaResult<String> {
     match stack_val(state, 1) {
         Val::Str(_) => val_to_string(state, stack_val(state, 1))
@@ -92,7 +92,7 @@ fn read_combat_audio_text(state: &LuaState) -> LuaResult<String> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_combat_audio_category(state: &LuaState) -> LuaResult<f64> {
     match stack_val(state, 2) {
         Val::Num(value) if value.is_finite() => Ok(value),
@@ -102,7 +102,7 @@ fn read_combat_audio_category(state: &LuaState) -> LuaResult<f64> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_combat_audio_overlap(state: &LuaState) -> LuaResult<bool> {
     match stack_val(state, 3) {
         Val::Nil => Ok(true),

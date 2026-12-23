@@ -439,13 +439,13 @@ fn push_node_active_entry(
     };
 
     let rank = node_rank_for_config(state, config, lookup_node_id);
-    let preview_rank = if cfg!(feature = "client-retail") {
+    let preview_rank = if cfg!(feature = "retail-12-1-5") {
         rank.max(1)
     } else {
         rank
     };
     push_entry_rank(state, info, "activeEntry", entry_id, preview_rank);
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         push_next_entry_rank(state, info, lookup_node_id, entry_id, rank);
     }
 }
@@ -503,7 +503,7 @@ fn push_node_rank_fields(
     table_set(state, info, "ranksPurchased", rank_val);
     table_set(state, info, "currentRank", rank_val);
     table_set(state, info, "activeRank", rank_val);
-    let increased = if cfg!(feature = "client-retail") {
+    let increased = if cfg!(feature = "retail-12-1-5") {
         Val::Num(0.0)
     } else {
         rank_val
@@ -574,7 +574,7 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
     if inspect_talents::is_inspect_config(config_id) {
         return inspect_talents::inspected_spec(sim);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if let Some(spec_id) = sim.talents.saved_loadouts.spec_for_id(config_id) {
         return Some(spec_id);
     }
@@ -815,7 +815,7 @@ fn push_node_info(state: &mut LuaState, config_id: i32, node_id: i32) -> Val {
     info
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn trait_tree_id_for_saved(state: &LuaState, config_id: i32) -> Option<u32> {
     trait_tree_id_for_config(state, config_id)
 }

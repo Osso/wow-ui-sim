@@ -136,8 +136,8 @@ fn read_cvar_fraction(sim: &crate::lua_api::SimState, name: &str) -> Option<f64>
 }
 
 pub(crate) fn uses_wall_clock_samples() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    ACTIVE.shares_retail_12_api()
 }
 
 fn overall_metric_value(state: &crate::lua_api::SimState, metric: i32) -> f64 {

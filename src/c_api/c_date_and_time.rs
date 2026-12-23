@@ -83,11 +83,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn uses_modern_clock() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 fn register_modern_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {

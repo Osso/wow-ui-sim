@@ -7,7 +7,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::{HashMap, HashSet};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use {
     super::container_purchase_args::{self, PurchaseSlot},
     crate::lua_api::methods::{create_table, table_set_static},
@@ -16,7 +16,7 @@ use {
     rilua::vm::{gc::arena::GcRef, table::Table},
 };
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) const USAGE: &str = "Usage: local info = C_Container.GetContainerItemPurchaseInfo(containerIndex, slotIndex, isEquipped)";
 
 #[derive(Debug, Clone, Default)]
@@ -61,7 +61,7 @@ pub struct PurchaseComponent {
     pub text: String,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl PurchaseInputs {
     fn item(&self, container: i32, slot: i32, equipped: bool) -> Option<u64> {
         if equipped {
@@ -96,7 +96,7 @@ impl PurchaseInputs {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn live_purchase(
     sim: &SimState,
     (container, slot, equipped): PurchaseSlot,
@@ -114,7 +114,7 @@ fn live_purchase(
     (seconds > 0).then_some((identity, record, seconds))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn purchase_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = container_purchase_args::read(state)?;
     let info = live_purchase(&*borrow_state(state)?, slot)
@@ -126,7 +126,7 @@ fn purchase_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn publish_record(state: &mut LuaState, record: &PurchaseRecord, seconds: i128) {
     let table = create_table(state);
     table_set_static(state, table, "money", Val::Num(record.money as f64));
@@ -191,12 +191,12 @@ pub(crate) fn set_battle_pay_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod parts;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod refund;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -204,7 +204,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetContainerItemPurchaseInfo",
         purchase_info,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,

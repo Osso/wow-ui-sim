@@ -79,7 +79,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         return Ok(());
     }
     lua.exec(SHARED)?;
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         lua.exec(LEGACY_RESTRICTIONS)?;
     }
     if ACTIVE == ClientProfile::Ptr {

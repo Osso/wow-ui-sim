@@ -303,7 +303,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     lua.exec("debug.getregistry().__wow_native_timer_containers = true")?;
     if crate::lua_api::handler_timing::is_enabled() {
         lua.exec(

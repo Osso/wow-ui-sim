@@ -1,6 +1,6 @@
 //! Retail 70783 and Forever 70707 GarrisonInfoDocumentation.lua:313–327,360–374.
 //! See docs/specs/garrison-talent-reads.md for R88h152 evidence and limits.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod completion;
 mod marshal;
 mod model;
@@ -35,7 +35,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetGarrisonTalentTreeType",
         read_tree_type,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     completion::register(state, namespace)?;
     Ok(())
 }
@@ -81,11 +81,16 @@ fn supply_current_tree(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
+const TALENT_JSON: &str =
+    include_str!("../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json");
+#[cfg(all(feature = "retail-12-1-5", feature = "client-ptr"))]
+const TALENT_JSON: &str = r#"{"trees":{},"talents":{}}"#;
+
+#[cfg(feature = "retail-12-1-5")]
 fn catalog(_: &SimState) -> &model::Catalog {
     static CATALOG: std::sync::LazyLock<model::Catalog> = std::sync::LazyLock::new(|| {
-        let json =
-            include_str!("../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json");
+        let json = TALENT_JSON;
         serde_json::from_str::<model::Catalog>(json)
             .expect("invalid pinned garrison talent catalog")
             .index_members()

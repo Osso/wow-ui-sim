@@ -39,7 +39,7 @@ impl Default for IslandsQueueState {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_IslandsQueue")?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, ns, "QueueForIsland", queue_for_island)?;
     }
     // IslandsQueueUIDocumentation.lua:10–60.
@@ -59,7 +59,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder
         .set_function("SetIslandsQueueScenario", supply)?
         .set_function("GetIslandRewardRequests", reward_requests)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return builder.set_function("GetIslandQueueRequests", queue_requests);
     }
     Ok(builder)

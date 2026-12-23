@@ -8,7 +8,11 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn bare_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("env");
     env.set_screen_size(1600.0, 1200.0);
@@ -143,26 +147,52 @@ fn start_loot_roll_event_carries_third_nil_and_roll_is_queryable_at_dispatch() {
 // Slice 4 — R88h275: C_Minimap.SetMinimapInsetInfo angle clamp.
 // VERIFIED (70688/70707): each angle clamped independently to
 // [0, f32 TAU]; unordered (NaN) -> 0 is INFERRED; scalar unclamped.
-// Registered only on Retail/Forever.
+// Registered on Retail, PTR and Forever. PTR passes an owner id first and
+// `isCircular` last (PTR MinimapDocumentation).
 // ============================================================================
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn set_inset_call(min: &str, max: &str, scalar: &str) -> String {
+    if cfg!(feature = "client-ptr") {
+        format!("C_Minimap.SetMinimapInsetInfo('owner', {min}, {max}, {scalar}, true)")
+    } else {
+        format!("C_Minimap.SetMinimapInsetInfo({min}, {max}, {scalar})")
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn minimap_inset_angles_clamp_independently_scalar_unclamped() {
     let env = bare_env();
     let stored = |env: &WowLuaEnv| env.state().borrow().minimap_inset;
-    env.exec("C_Minimap.SetMinimapInsetInfo(-1.5, 99.0, 2.5)").unwrap();
+    env.exec(&set_inset_call("-1.5", "99.0", "2.5")).unwrap();
     let (lo, hi, sc) = stored(&env).expect("inset stored");
     assert_eq!(lo, 0.0);
     assert_eq!(hi, f64::from(std::f32::consts::TAU));
     assert_eq!(sc, 2.5);
-    env.exec("C_Minimap.SetMinimapInsetInfo(0/0, 1.25, -7.0)").unwrap();
+    env.exec(&set_inset_call("0/0", "1.25", "-7.0")).unwrap();
     let (lo, hi, sc) = stored(&env).expect("inset stored");
     assert_eq!(lo, 0.0, "NaN angle must select zero");
     assert_eq!(hi, 1.25);
     assert_eq!(sc, -7.0, "scalar must stay unclamped");
-    env.exec("C_Minimap.SetMinimapInsetInfo(0.5, 1.0, 0.9)").unwrap();
+    env.exec(&set_inset_call("0.5", "1.0", "0.9")).unwrap();
     assert_eq!(stored(&env), Some((0.5, 1.0, 0.9)));
-    env.exec("C_Minimap.ClearMinimapInsetInfo()").unwrap();
+    if cfg!(feature = "client-ptr") {
+        env.exec("C_Minimap.ClearMinimapInsetInfo('other')")
+            .unwrap();
+        assert_eq!(stored(&env), Some((0.5, 1.0, 0.9)));
+        env.exec("C_Minimap.ClearMinimapInsetInfo('owner')")
+            .unwrap();
+    } else {
+        env.exec("C_Minimap.ClearMinimapInsetInfo()").unwrap();
+    }
     assert_eq!(stored(&env), None);
 }

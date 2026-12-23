@@ -53,7 +53,7 @@ fn read_player_combo_points(sim: &SimState, unit: &str, target: &str) -> LuaResu
         None
     };
     if owner.guid != guid_for_unit(sim, "player") {
-        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        if ACTIVE.shares_retail_12_api() {
             return Err(runtime_error(
                 "GetComboPoints currently supports the modeled player owner only",
             ));
@@ -84,8 +84,6 @@ fn get_combo_points(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Ptr {
-        LuaApiMut::register_function(lua, "GetComboPoints", get_combo_points)?;
-    }
+    LuaApiMut::register_function(lua, "GetComboPoints", get_combo_points)?;
     Ok(())
 }

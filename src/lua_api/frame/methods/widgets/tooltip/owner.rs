@@ -670,7 +670,7 @@ fn frame_global_or_ref_local(state: &mut LuaState, id: u64) -> LuaResult<Val> {
 
 pub(super) fn add_font_strings(state: &mut LuaState) -> LuaResult<u32> {
     // Keep the pre-lane behavior on profiles without Retail R88n.7 evidence.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return add_font_strings_for_legacy_profiles(state);
     }
 

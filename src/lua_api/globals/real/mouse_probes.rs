@@ -93,7 +93,7 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
 
 // INFERRED: Retail SlashCommands.lua:737–740 performs the access checks
 // after resolving the named click target. Do not dispatch a click here.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let target = {
@@ -116,7 +116,7 @@ fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED: Retail EventImplementation.lua:119 queries the current edit box.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_current_keyboard_focus(state: &mut LuaState) -> LuaResult<u32> {
     let focused_id = borrow_state(state)?.focused_frame_id;
     let value = match focused_id {
@@ -127,7 +127,7 @@ fn get_current_keyboard_focus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_focus(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetClickFrame", get_click_frame)?;
     LuaApiMut::register_function(lua, "GetCurrentKeyBoardFocus", get_current_keyboard_focus)
@@ -198,11 +198,7 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) -> crat
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetCursorPosition", get_cursor_position)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetCursorDelta", get_cursor_delta)?;
     }
     #[cfg(feature = "client-wowforever")]
@@ -211,7 +207,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_focus(lua)?;
     LuaApiMut::register_function(lua, "GetMouseFocus", get_mouse_focus)?;
     LuaApiMut::register_function(lua, "GetMouseFoci", get_mouse_foci)?;

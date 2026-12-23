@@ -280,7 +280,7 @@ fn register_recipe_queries(state: &mut LuaState) -> LuaResult<()> {
             &[("GetSpellSkillLineAbilityRank", recipe_rank)],
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         // Both Blizzard_FrameXML TOCs select Mainline/AlertFrameSystems.lua.
         register_methods(
             state,

@@ -12,24 +12,24 @@
 //! claimed. These bytes are neither CVars nor renderer/device probes.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{table_get_static, val_to_string};
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod graphics;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
 
 /// A supplied multisample antialiasing option.
@@ -52,7 +52,7 @@ pub struct VideoCapabilityBytes {
     pub multisample_anti_aliasing_groups: Vec<MultisampleAntialiasingGroup>,
     pub cmaa_supported: bool,
     pub cmaa2_supported: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub graphics: GraphicsCapabilityInputs,
 }
 
@@ -68,7 +68,7 @@ impl Default for VideoCapabilityBytes {
             multisample_anti_aliasing_groups: Vec::new(),
             cmaa_supported: false,
             cmaa2_supported: false,
-            #[cfg(feature = "client-retail")]
+            #[cfg(feature = "retail-12-1-5")]
             graphics: GraphicsCapabilityInputs::default(),
         }
         // Unpublished fields are inert zero host inputs, not native evidence.
@@ -91,8 +91,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if publishes_antialiasing_capabilities() {
         register_legacy_antialiasing_globals(state)?;
     }
-    if ACTIVE == ClientProfile::Retail {
-        #[cfg(feature = "client-retail")]
+    if ACTIVE.uses_retail_model() {
+        #[cfg(feature = "retail-12-1-5")]
         graphics::register(state)?;
         return Ok(());
     }
@@ -119,7 +119,7 @@ fn register_spell_visual_density(
 }
 
 fn publishes_antialiasing_capabilities() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
@@ -263,7 +263,7 @@ fn is_multisample_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u32
     Ok(result_count)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if publishes_antialiasing_capabilities() {
         builder
@@ -277,7 +277,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u32> {
     let cmaa_supported = bool::from_stack(state, 1)?;
     let cmaa2_supported = bool::from_stack(state, 2)?;
@@ -288,7 +288,7 @@ fn set_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_multisample_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Table(groups_table) = Val::from_stack(state, 1)? else {
         return Err(input_error(
@@ -317,7 +317,7 @@ fn set_multisample_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u3
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_multisample_group(
     state: &mut LuaState,
     group: Val,
@@ -334,7 +334,7 @@ fn read_multisample_group(
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_group_integer(state: &mut LuaState, group: Val, key: &'static str) -> LuaResult<i32> {
     let value = table_get_static(state, group, key);
     let Val::Num(value) = value else {
@@ -346,7 +346,7 @@ fn read_group_integer(state: &mut LuaState, group: Val, key: &'static str) -> Lu
     Ok(value as i32)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_i32_input(value: f64) -> bool {
     if !value.is_finite() {
         return false;
@@ -357,7 +357,7 @@ fn is_i32_input(value: f64) -> bool {
     value >= f64::from(i32::MIN) && value <= f64::from(i32::MAX)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn input_error(message: impl Into<String>) -> LuaError {
     LuaError::Runtime(RuntimeError {
         message: message.into(),

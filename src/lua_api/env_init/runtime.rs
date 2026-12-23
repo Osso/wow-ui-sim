@@ -1,7 +1,7 @@
 //! Per-addon runtime helpers: timing, taint names, and metrics counters.
 
 use super::super::state::{AddonRuntimeMetrics, AppFrameMetrics, SimState};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
@@ -43,7 +43,7 @@ pub(crate) fn record_addon_span(sim: &mut SimState, index: u16, start: Instant) 
         return;
     };
     let end = Instant::now();
-    let duration = if ACTIVE == ClientProfile::Retail {
+    let duration = if ACTIVE.uses_retail_model() {
         attribute_span(&mut sim.app_frame_metrics, start, end)
     } else {
         end.duration_since(start)

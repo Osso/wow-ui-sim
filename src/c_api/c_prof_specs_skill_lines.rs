@@ -3,11 +3,11 @@
 //! Query defaults are INFERRED (R88ez, native evidence pending).
 
 use super::profession_spec_inputs::{ProfessionSpecTabInfo, ProfessionSpecializationTabInfo};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod admin_input;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use admin_input::register_admin;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -25,11 +25,7 @@ const HAS_SPECIALIZATION_USAGE: &str =
 const TAB_INFO_USAGE: &str = "Usage: local tabInfo = C_ProfSpecs.GetTabInfo(tabTreeID)";
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
 

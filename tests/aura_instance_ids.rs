@@ -95,7 +95,7 @@ fn aura_instance_ids_apply_documented_sorting_and_limits() {
 
 #[cfg(all(
     feature = "aura-containers",
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 #[test]
 fn aura_instance_ids_private_queries_follow_existing_private_state() {
@@ -123,7 +123,7 @@ fn aura_instance_ids_private_queries_follow_existing_private_state() {
 
 #[cfg(all(
     feature = "aura-containers",
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 #[test]
 fn aura_instance_ids_source_reports_filter_match_separately() {

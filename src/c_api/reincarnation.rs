@@ -131,7 +131,7 @@ fn push_inactive_character(state: &mut LuaState) -> u32 {
     // INFERRED via the publisher note; the other three are VERIFIED.
     // Forever count/order UNKNOWN (answer:5): keep the base four-nils
     // shape there.
-    if crate::client_profile::is_retail_profile() {
+    if crate::client_profile::registers_retail_12_1_models() {
         state.push(Val::Nil);
         let empty = create_string(state, "");
         state.push(empty.clone());
@@ -162,7 +162,7 @@ fn is_reincarnating(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED (keepmodels86 answer:4, Retail): rule10 false -> false;
     // true -> stored active byte. Forever ternary UNKNOWN (answer:4)
     // — do not borrow the Retail gate.
-    let active = if crate::client_profile::is_retail_profile() {
+    let active = if crate::client_profile::registers_retail_12_1_models() {
         active && crate::c_api::c_game_rules::rule_10_active(state)?
     } else {
         active

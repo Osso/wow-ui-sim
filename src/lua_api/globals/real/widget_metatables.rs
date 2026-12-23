@@ -1,16 +1,16 @@
 //! Queries of the registered widget method tables, without allocating a frame.
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::security::register_native_function_with_flags;
 use crate::lua_api::methods::{call_function_state, table_get, widget_metatable};
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Retail 70688 native publication table: GetEditBoxMetatable, flag 3.
     register_native_function_with_flags(lua, "GetEditBoxMetatable", edit_box_metatable, 3)?;
@@ -35,7 +35,7 @@ fn edit_box_metatable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetFrameMetatable", frame_metatable)?;
     LuaApiMut::register_function(lua, "GetEditBoxMetatable", edit_box_metatable)?;

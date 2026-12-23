@@ -42,7 +42,7 @@ end
 "#;
 
 /// Retail registers the Rust `GetDifficultyInfo` (`globals/real/difficulty_info.rs`).
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const DIFFICULTY_INFO_DEFAULT_LUA: &str = r#"
 if GetDifficultyInfo == nil then
     function GetDifficultyInfo(difficultyID)
@@ -52,7 +52,7 @@ if GetDifficultyInfo == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const RAID_DIFFICULTY_GLOBAL_DEFAULTS_LUA: &str = r#"
 if GetRaidDifficultyID == nil then
     function GetRaidDifficultyID()
@@ -66,7 +66,7 @@ if GetLegacyRaidDifficultyID == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const DUNGEON_DIFFICULTY_DEFAULT_LUA: &str = r#"
 if rawget(DifficultyUtil, "GetDifficultyName") == nil then
     function DifficultyUtil.GetDifficultyName(difficultyID)
@@ -84,7 +84,7 @@ if rawget(DifficultyUtil, "GetMaxPlayers") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const DIFFICULTY_PVP_METHOD_DEFAULTS_LUA: &str = r#"
 if rawget(DifficultyUtil, "IsPrimaryRaid") == nil then
     local primaryRaids = {
@@ -137,7 +137,7 @@ end
 /// Retail 12.0.7 fallback remains outside the modeled profiles.
 #[cfg(all(
     feature = "retail-12-0-7",
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 const BASE_DIFFICULTY_DEFAULTS_LUA: &str = r#"
 if GetBaseDifficultyID == nil then
@@ -150,7 +150,7 @@ if GetBaseDifficultyID == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const PVP_LIFETIME_STATS_DEFAULT_LUA: &str = r#"
 if GetPVPLifetimeStats == nil then
     function GetPVPLifetimeStats() return 0, 0 end
@@ -159,19 +159,19 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(DIFFICULTY_PVP_UTIL_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(PVP_LIFETIME_STATS_DEFAULT_LUA)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(DIFFICULTY_INFO_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(DIFFICULTY_PVP_METHOD_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(RAID_DIFFICULTY_GLOBAL_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(DUNGEON_DIFFICULTY_DEFAULT_LUA)?;
     #[cfg(all(
         feature = "retail-12-0-7",
-        not(any(feature = "client-retail", feature = "client-wowforever"))
+        not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
     ))]
     lua.exec(BASE_DIFFICULTY_DEFAULTS_LUA)?;
     Ok(())
@@ -181,11 +181,11 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_difficulty_and_pvp_defaults() {
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             return;
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn preserves_existing_utility_members() {
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             return;

@@ -89,11 +89,7 @@ impl CombatLogHistory {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     register_combat_log_namespace(state)?;
@@ -107,7 +103,7 @@ fn register_combat_log_namespace(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_CombatLog")?;
     table_set_rust_fn_static(state, namespace, "GetEntryCount", entry_count)?;
     table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_index)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)?;
     }
     table_set_rust_fn_static(
@@ -254,7 +250,7 @@ fn current_entry_index(state: &mut LuaState) -> LuaResult<u32> {
 
 fn current_entry_info(state: &mut LuaState) -> LuaResult<u32> {
     // R88h169: Retail returns no values when the current entry pointer is absent.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         let has_entry = borrow_state(state)?
             .combat_log_history
             .current_entry_values()

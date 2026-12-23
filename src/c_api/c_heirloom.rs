@@ -51,7 +51,7 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     )?;
     table_set_rust_fn_static(state, table, "IsItemHeirloom", is_item_heirloom)?;
     table_set_rust_fn_static(state, table, "IsPendingHeirloomUpgrade", is_pending_upgrade)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, table, "GetHeirloomItemIDs", get_heirloom_item_ids)?;
     }
     table_set_rust_fn_static(state, table, "UpgradeHeirloom", upgrade_heirloom)

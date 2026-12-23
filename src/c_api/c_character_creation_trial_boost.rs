@@ -1,7 +1,7 @@
 //! `C_CharacterCreation.GetTrialBoostStartingLevel` and its Glue inputs.
 
 use crate::c_api::helpers::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, table_set};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -31,7 +31,7 @@ pub struct TrialBoostLevelState {
 
 impl Default for TrialBoostLevelState {
     fn default() -> Self {
-        let rows = if ACTIVE == ClientProfile::Retail {
+        let rows = if ACTIVE.uses_retail_model() {
             RETAIL_CHARACTER_SERVICE_INFO_ROWS
                 .iter()
                 .map(
@@ -89,7 +89,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
 

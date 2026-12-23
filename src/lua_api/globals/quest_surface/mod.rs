@@ -6,10 +6,10 @@
 
 pub mod data;
 mod handlers;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use handlers::push_quest_reward_item;
 mod legacy_globals;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) use legacy_globals::legacy_quest_green_range;
 mod register;
 #[cfg(any(

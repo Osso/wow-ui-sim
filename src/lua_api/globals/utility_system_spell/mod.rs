@@ -462,13 +462,13 @@ pub fn bn_features_enabled_and_connected(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn player_bnet_features_enabled(state: &mut LuaState) -> LuaResult<bool> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         return Ok(crate::lua_api::methods::borrow_state(state)?
             .bnet_connection
             .features_enabled);
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = state;
         Ok(false)
@@ -476,12 +476,12 @@ fn player_bnet_features_enabled(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn player_bnet_connected(state: &mut LuaState) -> LuaResult<bool> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         let connection = crate::lua_api::methods::borrow_state(state)?.bnet_connection;
         return Ok(connection.features_enabled && connection.connected);
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = state;
         Ok(false)
@@ -490,9 +490,9 @@ fn player_bnet_connected(state: &mut LuaState) -> LuaResult<bool> {
 
 /// INFERRED R88fi: BNConnected aliases BNFeaturesEnabledAndConnected on Retail/Forever.
 pub fn bn_connected(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let connected = player_bnet_connected(state)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let connected = {
         let _ = state;
         true
@@ -803,7 +803,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> rilua::LuaResult<()> {
         state,
     )?;
     crate::lua_api::globals::real::loot_specialization::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::lua_api::globals::real::set_role_button::register(state)?;
     #[cfg(feature = "cinematic-summary")]
     crate::lua_api::globals::real::cinematic_summary::register(state)?;

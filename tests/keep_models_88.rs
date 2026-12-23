@@ -205,7 +205,7 @@ fn gossip_poi_in_battle_map_is_always_boolean() {
 
 /// Non-Retail/Forever profiles keep the base Lua nil default: no Rust
 /// POI getters and no admin effect.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn gossip_poi_keeps_base_nil_default_off_retail_forever() {
     let env = env();

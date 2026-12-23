@@ -64,7 +64,7 @@ fn register_presence_queries(
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
         table_set_rust_fn_static(state, ns, "IsAzeriteItem", is_azerite_item)?;
-        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        if ACTIVE.shares_retail_12_api() {
             table_set_rust_fn_static(state, ns, "HasActiveAzeriteItem", has_active_item)?;
         }
     }
@@ -189,7 +189,7 @@ fn has_active_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder.set_function("SetActiveAzeriteItem", supply_active_item)
     } else {
         Ok(builder)

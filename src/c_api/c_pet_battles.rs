@@ -8,7 +8,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_pet_battles_surface(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, state.global, "UnitCanPetBattle", unit_can_pet_battle)?;
     let namespace = ensure_namespace(state, "C_PetBattles")?;
     table_set_rust_fn_static(state, namespace, "GetPetSpeciesID", get_pet_species_id)?;
@@ -87,7 +87,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         return Ok(builder);
     }
     let builder = builder.set_function("SetPetBattleActionLegality", set_action_legality)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("SetPetBattleDuelEligibility", set_duel_eligibility)?;
     Ok(builder)
 }
@@ -244,7 +244,7 @@ fn get_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail UnitDocumentation.lua:784–796. INFERRED supplied eligibility by GUID pair.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_can_pet_battle(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
     let unit = String::from_stack(state, 1)?;
@@ -261,7 +261,7 @@ fn unit_can_pet_battle(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_duel_eligibility(state: &mut LuaState) -> LuaResult<u32> {
     let pair = (String::from_stack(state, 1)?, String::from_stack(state, 2)?);
     let eligible = bool::from_stack(state, 3)?;

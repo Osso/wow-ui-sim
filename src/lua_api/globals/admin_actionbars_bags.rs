@@ -7,7 +7,7 @@
 
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::state::PossessActionSlot;
 use crate::lua_api::state::{GuildBankRankPermissions, PetActionSlot};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -54,7 +54,7 @@ fn publish_supplied_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<()
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn set_possess_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let texture = String::from_stack(state, 2)?;
@@ -76,7 +76,7 @@ pub(super) fn set_possess_action_slot(state: &mut LuaState) -> LuaResult<u32> {
             });
         }
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if index == 0 {
         crate::c_api::c_tooltip_info_possession::write_possession_spell_id(state, spell_id)?;
     }

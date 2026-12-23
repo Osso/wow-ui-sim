@@ -79,7 +79,7 @@ fn read_reward_currency(state: &mut LuaState) -> LuaResult<u32> {
     {
         #[cfg(feature = "client-wowforever")]
         let result = build_offer_currency(state, &row, icon, quality);
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         let result = crate::c_api::quest_reward_currencies::build_indexed_currency(
             state, &row, icon, quality,
         );

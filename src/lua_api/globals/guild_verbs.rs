@@ -159,7 +159,7 @@ fn request_guild_challenge_info(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         crate::c_api::guild_charter::register(lua.state_mut())?;

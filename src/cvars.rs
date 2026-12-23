@@ -381,11 +381,7 @@ fn insert_social_ui_cvar(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return;
     }
     for name in ["socialUIEnabledClient", "legacyFriendSystemEnabledClient"] {

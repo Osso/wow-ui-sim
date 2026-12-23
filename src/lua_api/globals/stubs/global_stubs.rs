@@ -43,16 +43,16 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "ReportCheating",
     "RequestInspectData",
     "RequestGuildPartyState",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPartyLockInfo",
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     "RequestLFDPlayerLockInfo",
     "RequestPVPOptionsEnabled",
     "RequestPVPRewards",
     "RequestRandomBattlegroundInstanceInfo",
     "RequestRatedInfo",
     // RequestPartyLootMethod is SimState-backed in globals::real::loot_method, not a stub.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "RequestRaidInfo",
     // QuestMapFrame::UpdatePOIs still calls this legacy helper after
     // QuestMapUpdateAllQuests; the sim's quest blob rendering is state-backed
@@ -120,7 +120,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // IsOnGroundFloorInJailersTower is SimState-backed in torghast.rs, not a stub.
     "IsInCinematicScene",
     // IsShiftKeyDown is SimState-backed in globals::real::modifier_keys, not a stub.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "IsThreatWarningEnabled",
     "NeedToDisplayDisclaimer",
     "PetUsesPetFrame",
@@ -253,7 +253,7 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     ("ClassicExpansionAtLeast", stub_classic_expansion_at_least),
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     ("GetServerExpansionLevel", stub_server_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
     ("GetRepairAllCost", stub_repair_all_cost),

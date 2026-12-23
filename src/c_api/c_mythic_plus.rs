@@ -30,7 +30,7 @@
 
 use std::time::Duration;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod score_links;
 
 use super::helpers::{ensure_namespace, set_table_array};
@@ -76,7 +76,7 @@ const AFFIX_NAMES: &[(i32, &str)] = &[
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = super::c_dungeon_score_rarity::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = score_links::register_admin(builder)?;
     if uses_tracked_season_maps() {
         builder
@@ -104,7 +104,7 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
     register_mythic_plus_status_handlers(state, ns)?;
     register_mythic_plus_request_handlers(state, ns)?;
     register_challenge_mode_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     score_links::register(state)?;
     if uses_tracked_season_maps() {
         table_set_rust_fn_static(state, ns, "GetCurrentUIDisplaySeason", get_ui_season_number)?;
@@ -290,11 +290,7 @@ fn register_mythic_plus_status_handlers(state: &mut LuaState, ns: GcRef<Table>) 
 }
 
 fn register_mythic_plus_request_handlers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "GetLastWeeklyChest", get_last_weekly_chest)?;
         table_set_rust_fn_static(state, ns, "RequestCurrentAffixes", request_current_affixes)?;
         table_set_rust_fn_static(state, ns, "RequestMapInfo", request_map_info)?;
@@ -579,7 +575,7 @@ pub(crate) fn affix_name(affix_id: i32) -> Option<&'static str> {
 }
 
 fn affix_icon(affix_id: i32) -> i32 {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return retail_affix_icon(affix_id).unwrap_or(0);
     }
     136243 + affix_id
@@ -697,7 +693,7 @@ fn get_run_history(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u32> {
     let _map_id = i32::from_stack(state, 1)?;
     Ok(0)
@@ -705,7 +701,7 @@ fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u
 
 // INFERRED (Retail MythicPlusInfoDocumentation.lua:154, MythicPlusInfoSharedDocumentation.lua:6):
 // the supplied timed/untimed best snapshots provide score, level and tracked affix.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = i32::from_stack(state, 1)?;
     let best = borrow_state(state)?
@@ -719,7 +715,7 @@ fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u
     push_season_affix_scores(state, [(timed, false), (overtime, true)])
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_season_affix_scores(
     state: &mut LuaState,
     runs: [(Option<crate::lua_api::state::MythicPlusWeeklyBest>, bool); 2],
@@ -748,7 +744,7 @@ fn push_season_affix_scores(
     Ok(2)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn season_affix_score_row(
     state: &mut LuaState,
     best: &crate::lua_api::state::MythicPlusWeeklyBest,

@@ -75,7 +75,7 @@ fn register_bootstrap_globals(
 fn register_bootstrap_time_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetTime", get_time)?;
     LuaApiMut::register_function(lua, "GetTimePreciseSec", get_time)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetSessionTime", get_time)?;
     LuaApiMut::register_function(lua, "GetServerTime", get_server_time)?;
     LuaApiMut::register_function(lua, "GetRaidDifficultyID", get_raid_difficulty_id)?;
@@ -94,9 +94,9 @@ fn register_bootstrap_client_globals(
 ) -> crate::Result<()> {
     super::strings::register_all_ui_strings_for_screen(lua, screen_kind)?;
     super::real::build_info::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::global_text::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",
@@ -104,11 +104,7 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
-    #[cfg(feature = "client-ptr")]
-    super::real::ptr_party_lfg_backfill::register_all(lua)?;
-    #[cfg(feature = "client-ptr")]
-    super::real::global_observations::register_ptr_queries(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     super::real::chat_type_index::register_all(lua)?;
     Ok(())
@@ -116,15 +112,15 @@ fn register_bootstrap_client_globals(
 
 fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::security::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::camera_fov_defaults::register_all(lua)?;
     super::real::source_location::register_all(lua)?;
     super::keybindings::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::run_binding::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_difficulty_catalog(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::debug_environment::register_all(lua)?;
     super::permanent_shims::register_all(lua.state_mut());
     super::action_bar_api::register_all(lua)?;
@@ -134,9 +130,9 @@ fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_difficulty_catalog(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::difficulty_info::register_all(lua)?;
     #[cfg(feature = "client-wowforever")]
     super::real::forever_difficulty_info::register_all(lua)?;
@@ -170,7 +166,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever 1.60.1 VoiceChatDocumentation declares these with the retail signature.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     crate::c_api::c_voice_chat_speak::register(lua.state_mut())?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_voice_chat_speak::register_combat_audio_alert(lua.state_mut())?;
     crate::c_api::c_achievement_telemetry::register(lua.state_mut())?;
     crate::c_api::c_social_contract_glue::register(lua.state_mut())?;
@@ -186,7 +182,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::c_unit_auras::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     crate::c_api::private_aura_sounds::register(lua.state_mut())?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::configuration_warnings::register_all(lua)?;
     Ok(())
 }
@@ -252,17 +248,17 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::game_clock::register_all(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::script_bucket_limits::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::world_presence::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::quest_objective_info::register_all(lua)?;
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]
     super::real::bnet_blocked_list::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::bnet_friend_index::register_all(lua)?;
     super::real::template_queries::register_all(lua)?;
     LuaApiMut::register_function(
@@ -275,7 +271,7 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
 }
 
 fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::system_events::register_all(lua)?;
     register_unit_context(lua)?;
     register_unit_details(lua)?;
@@ -300,9 +296,9 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
         super::real::unit_spell_target_name::register_all(lua)?;
         super::real::spell_confirmation_prompts::register_all(lua)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_speed::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_stagger::register_all(lua)?;
     #[cfg(feature = "charged-power-points")]
     super::real::unit_charged_power_points::register_all(lua)?;
@@ -310,7 +306,7 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_unit_details(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_power_display_mod::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::preferred_interact::register_all(lua)?;
@@ -332,7 +328,7 @@ fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wowforever"
     ))]
     super::real::input_interface::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::player_facing::register_all(lua)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::real::recent_allies_location::register_all(lua)?;
@@ -343,7 +339,7 @@ fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail/Forever byte-identical documentation blocks over shared host state.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         super::real::guild_invites::register_all(lua)?;
         super::real::guild_membership::register_all(lua)?;
@@ -358,7 +354,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::player_actions::register_all(lua)?;
     #[cfg(feature = "vehicle-seats")]
     super::real::vehicle_seats::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::lfd_lock_requests::register_all(lua)?;
     register_lfd_deserter(lua)?;
     #[cfg(feature = "interaction-dialogs")]
@@ -367,9 +363,9 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::quest_giver_requests::register_all(lua)?;
     #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
     super::real::merchant_purchases::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::session_logging::register_all(lua)?;
     super::real::merchant_buyback::register_all(lua)?;
     Ok(())
@@ -427,13 +423,13 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::lfg_list::register_all(lua)?;
     super::real::locale_info::register_all(lua)?;
     super::missing_surface::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::specialization_system::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::pvp_talent_info::register(lua)?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::specialization_system::register(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::glue_state::register(lua.state_mut())?;
     super::real::achievement_eligibility::register(lua)?;
     super::real::achievement_ui_access::register(lua)?;
@@ -445,7 +441,7 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_quest_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::quest_surface::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::quest_reward_reads::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",
@@ -471,9 +467,9 @@ fn register_action_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::combat_verbs::register_all(lua)?;
     super::inventory_verbs::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::item_dialogs::register(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     rilua::LuaApiMut::register_function(
         lua,
         "FlyoutHasSpell",
@@ -599,7 +595,7 @@ fn register_plain_host_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     if classic_markers {
         super::real::publication_12_0_0::register_classic_marker_state(lua)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         super::real::publication_12_0_0::register_world_marker_state(lua)?;
     }
     if modern_plain_globals {
@@ -625,7 +621,7 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     super::bank_storage_verbs::register_guild_tabard_files(lua)?;
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]

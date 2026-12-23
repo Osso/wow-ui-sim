@@ -130,7 +130,7 @@ pub(super) fn set_player_defense_modifier(state: &mut LuaState) -> LuaResult<u32
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn set_player_block_chance(state: &mut LuaState) -> LuaResult<u32> {
     let percent = f64::from_stack(state, 1)?;
     if !percent.is_finite() || percent < 0.0 {
@@ -230,7 +230,7 @@ pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Supply or clear the opaque GUID used by one equipped-copy tooltip request.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn set_equipped_item_guid(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     let guid = Option::<String>::from_stack(state, 2)?;

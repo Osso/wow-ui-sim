@@ -44,7 +44,7 @@ pub(super) fn mark_slot_taint(state: &mut LuaState) -> LuaResult<u32> {
 
 // Clean-room 2026-12-20 item 12, Retail and Forever usage and result shape.
 const VERIFIED_VARIABLE_SECURITY_CONTRACT: bool = cfg!(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever"
 ));
 

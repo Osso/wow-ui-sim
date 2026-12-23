@@ -997,7 +997,7 @@ fn test_create_from_mixins() {
 }
 
 #[test]
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn test_create_and_init_from_mixin() {
     let env = env();
     let val: i32 = env

@@ -7,7 +7,7 @@
 //! and notify VEHICLE_PASSENGERS_CHANGED, the event the indicator refreshes on (R9-5).
 
 mod inputs;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod pitch;
 
 use crate::lua_api::SimState;
@@ -28,9 +28,9 @@ pub struct VehicleSeat {
     pub occupant: Option<(String, String)>,
     pub ejectable: bool,
     pub can_switch: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     next_seat: Option<usize>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     previous_seat: Option<usize>,
 }
 
@@ -42,7 +42,7 @@ pub struct VehicleIndicator {
 }
 
 /// Supplied Vehicle row, current pitch, and held input for an aimable vehicle.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Debug, Clone, Copy)]
 pub struct VehiclePitch {
     radians: f64,
@@ -62,7 +62,7 @@ pub struct VehicleSeatState {
     pub player_seat: Option<usize>,
     pub hides_pet_frame: bool,
     pub has_combo_points: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub pitch: Option<VehiclePitch>,
 }
 
@@ -73,7 +73,7 @@ impl VehicleSeatState {
         self.player_seat = None;
         self.hides_pet_frame = false;
         self.has_combo_points = false;
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         {
             self.pitch = None;
         }
@@ -104,12 +104,12 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_bindings(lua)?;
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
     pitch::register(lua)?;
     // VERIFIED (R88h229, Retail 70688): these request forward and reverse, respectively.
@@ -254,7 +254,7 @@ fn unit_switch_to_vehicle_seat(state: &mut LuaState) -> LuaResult<u32> {
     change_player_seat(state, seat)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn apply_supplied_seat_change(
     state: &mut LuaState,
     destination: impl FnOnce(&VehicleSeat) -> Option<usize>,

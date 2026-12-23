@@ -13,13 +13,15 @@ fn is_retail_12_1_5_epoch() -> bool {
 /// The pinned 12.1.5 member list (PingManagerSecureDocumentation.lua:8–246) has no
 /// ClearPendingPingOffScreenCallback; its assertions belong to the 12.0.7 epoch.
 fn is_pending_clear_published() -> bool {
-    !is_retail_12_1_5_epoch()
+    // c_ping_secure.rs:43 selects the 12.1.5 members for Retail and PTR.
+    !cfg!(feature = "retail-12-1-5")
 }
 
 /// WM38: Retail 12.1.5 refuses tainted callers before reading arguments, returning
 /// no values; tainted argument-error assertions belong to the 12.0.7 epoch.
 fn is_tainted_setter_parsed() -> bool {
-    !is_retail_12_1_5_epoch()
+    // c_ping_secure.rs:43 selects the 12.1.5 members for Retail and PTR.
+    !cfg!(feature = "retail-12-1-5")
 }
 
 fn callback_env() -> WowLuaEnv {
@@ -283,7 +285,7 @@ fn retrieved_callback_keeps_its_taint_when_event_consumer_invokes_it() {
 }
 
 // Clearing is this test's subject; Retail 12.1.5 does not publish the member.
-#[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn replacement_and_clear_inside_callback_take_effect_on_next_event() {
     let env = callback_env();

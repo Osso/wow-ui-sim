@@ -325,7 +325,7 @@ fn assert_legacy_queue_actions(env: &WowLuaEnv) {
     assert_eq!(env.eval::<String>(LEGACY_DUEL_ASSERTIONS).unwrap(), "ok");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn pet_battles_actions_and_queue_state_are_mutable() {
     let env = env();

@@ -14,7 +14,7 @@ fn get_mastery(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -24,7 +24,7 @@ fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -34,7 +34,7 @@ fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_spell_penetration(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.spell_penetration;
     push_stat_number(state, value)?;
@@ -52,7 +52,7 @@ fn push_power_regen(state: &mut LuaState, power_type: i32) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let player = &sim.player;
         let supplied = player.power_regen.get(&power_type).copied();
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         let supplied =
             supplied.or_else(|| Some(super::super::essence::default_regen(player, power_type)));
         supplied.unwrap_or_default()
@@ -103,9 +103,9 @@ fn player_effective_attack_power(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetMastery", get_mastery)?;
     // Forever registers its own conversion/penetration handlers (combat_stats.rs).
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_conversions(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(
         lua,
         "UnitPartialPower",
@@ -126,7 +126,7 @@ pub(super) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_conversions(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(
         lua,

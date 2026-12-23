@@ -37,7 +37,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn get_color(state: &mut LuaState) -> LuaResult<u32> {
     let quality = i32::from_stack(state, 1)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         return publish_packed_quality(state, quality);
     }
     if ACTIVE != ClientProfile::Ptr {

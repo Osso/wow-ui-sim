@@ -279,7 +279,7 @@ pub fn register_table_util(state: &mut LuaState) -> LuaResult<()> {
         table_util_find_indexed_mismatch,
     )?;
     #[cfg(feature = "retail-12-1-5")]
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         crate::c_api::mark_namespace_keys_removed(state, table_ref, &["FindIndexedMismatch"]);
     }
     let key_ref = state.gc.intern_string(b"C_TableUtil");
@@ -293,7 +293,7 @@ pub fn register_table_util(state: &mut LuaState) -> LuaResult<()> {
     }
     state.gc.barrier_back(global_ref);
     #[cfg(feature = "retail-12-1-5")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         crate::c_api::mark_retail_table_util_retirement(state)?;
     }
     Ok(())

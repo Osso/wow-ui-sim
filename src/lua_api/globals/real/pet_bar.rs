@@ -176,7 +176,7 @@ fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSl
     let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
         return Ok(None);
     };
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         commands::project_command_slot(&sim.pet, &mut slot);
     } else if ACTIVE == ClientProfile::Ptr
         && slot.is_token
@@ -294,8 +294,7 @@ fn pet_has_action_bar(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     // VERIFIED R88h191 (Retail 70688): without a first pet identity,
     // both action-bar and spellbook queries return false even with cached slots.
-    let has_pet = crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail
-        || sim.pet.icon.is_some();
+    let has_pet = !crate::client_profile::ACTIVE.uses_retail_model() || sim.pet.icon.is_some();
     let any = has_pet && sim.pet_actions.iter().any(|slot| slot.has_action);
     drop(sim);
     state.push(Val::Bool(any));
@@ -325,7 +324,7 @@ fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn pet_move_to(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return commands::move_to(state);
     }
     crate::c_api::pet_orders::begin_move_to(state)?;
@@ -364,7 +363,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetHasActionBar", pet_has_action_bar)?;
     LuaApiMut::register_function(lua, "GetPetIcon", get_pet_icon)?;
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }
@@ -374,7 +373,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
     }
     Ok(())

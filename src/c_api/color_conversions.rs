@@ -23,7 +23,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // base behaviour.
     if matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
+            | ClientProfile::Mists
     ) {
         // Retail and Forever ColorUtilDocumentation.lua:11,30,51,70.
         table_set_rust_fn_static(state, ns, "ConvertHSLToHSV", hsl_to_hsv)?;

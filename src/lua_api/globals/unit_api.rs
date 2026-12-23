@@ -15,13 +15,13 @@ pub(crate) fn parse_raid_index(unit: &str) -> Option<usize> {
 
 pub(crate) fn is_raid_group(sim: &SimState) -> bool {
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]
     let is_raid = sim.party_is_raid.unwrap_or(sim.party_members.len() >= 6);
     #[cfg(not(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     )))]

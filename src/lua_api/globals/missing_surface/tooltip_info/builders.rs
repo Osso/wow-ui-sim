@@ -172,7 +172,7 @@ fn color_segment_table(state: &mut LuaState, segments: Vec<TooltipColorSegment>)
     table
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 /// Fresh builder used when native ordinary spell content stops before identity.
 /// Its final miss-result shape remains EMULATED and is not a native parity claim.
 pub(crate) fn empty_untyped_tooltip(state: &mut LuaState) -> Val {
@@ -672,7 +672,7 @@ fn eligible_retail_sell_price(
     item: &items::ItemInfo,
     request: Option<RetailSellPriceRequest>,
 ) -> Option<(RetailSellPriceRequest, u32)> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
     }
     let request = request?;

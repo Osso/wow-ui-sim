@@ -7,7 +7,7 @@ use rilua::{LuaResult, Val, runtime_error};
 
 /// Strict boolean positional argument for A_Admin setters (no truthiness coercion).
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -70,7 +70,7 @@ pub(crate) fn string(state: &mut LuaState, table: Val, api: &str, key: &str) -> 
 }
 
 /// The table values of an array field, in order; non-table entries are rejected.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn table_array(
     state: &mut LuaState,
     table: Val,

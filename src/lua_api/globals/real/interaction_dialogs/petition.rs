@@ -137,7 +137,7 @@ fn close_petition(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED: local acceptance appends the named signer once and refreshes the view.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn sign_petition(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -159,7 +159,7 @@ fn sign_petition(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn rename_petition(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let Some(guid) = current(state)?.and_then(|petition| petition.guid) else {
@@ -174,7 +174,7 @@ fn rename_petition(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Other locale-specific validation rules and exact error delivery remain UNKNOWN.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn report_invalid_petition_name(state: &mut LuaState) -> LuaResult<()> {
     use crate::lua_api::methods::table_get;
     let globals = Val::Table(state.global);
@@ -187,7 +187,7 @@ fn report_invalid_petition_name(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn submit_petition_rename(state: &mut LuaState, guid: String, name: String) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -209,7 +209,7 @@ pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumPetitionNames", get_num_petition_names)?;
     LuaApiMut::register_function(lua, "GetPetitionNameInfo", get_petition_name_info)?;
     LuaApiMut::register_function(lua, "CanSignPetition", can_sign_petition)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         LuaApiMut::register_function(lua, "SignPetition", sign_petition)?;
         LuaApiMut::register_function(lua, "RenamePetition", rename_petition)?;

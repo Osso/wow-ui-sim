@@ -34,7 +34,7 @@ pub struct LfgRoleCheck {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetLFGRoleUpdate", get_lfg_role_update)?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         LuaApiMut::register_function(
             lua,
             "GetLFGInviteRoleAvailability",
@@ -45,7 +45,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
     }
     match ACTIVE {
-        ClientProfile::Retail => super::lfg_ready_check::register(lua)?,
+        ClientProfile::Retail | ClientProfile::Ptr => super::lfg_ready_check::register(lua)?,
         ClientProfile::Wrath => {}
         _ => super::lfg_ready_check::register_queries(lua)?,
     }

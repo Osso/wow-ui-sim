@@ -455,10 +455,7 @@ fn wtf_path_candidates(install_root: Option<&PathBuf>) -> Vec<PathBuf> {
 }
 
 fn project_wtf_fallback_enabled() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-    )
+    crate::client_profile::ACTIVE.uses_retail_model()
 }
 
 fn wtf_paths_for_install_root(root: &Path) -> Vec<PathBuf> {
@@ -849,7 +846,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(feature = "profile-retail", not(windows)))]
+    #[cfg(all(feature = "retail-12-1-5", not(windows)))]
     fn wtf_candidates_prefer_install_root_before_project_mirror_on_linux() {
         let install_root = PathBuf::from("/tmp/wow-install");
 

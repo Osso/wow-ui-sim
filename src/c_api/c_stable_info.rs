@@ -1,9 +1,9 @@
 //! State-backed stable APIs; Camelot read data is isolated from other profiles.
 
 pub mod active_list;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod commands;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod diet;
 #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 pub(crate) mod food_catalog;
@@ -31,12 +31,12 @@ pub(crate) fn register_c_stable_info_surface(state: &mut LuaState) -> LuaResult<
     active_list::register(state)?;
     pet_info::register(state)?;
     pet_spec_infos::register(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_commands(state)?;
     register_stable_core(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_commands(state: &mut LuaState) -> LuaResult<()> {
     commands::register(state)?;
     diet::register(state)

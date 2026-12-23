@@ -26,7 +26,7 @@ fn get_pet_experience(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn get_pet_happiness(state: &mut LuaState) -> LuaResult<u32> {
     let pet = borrow_state(state)?.pet.clone();
     state.push(Val::Num(pet.happiness as f64));
@@ -160,7 +160,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "explicit-stat-inputs")]
     LuaApiMut::register_function(lua, "GetPetMeleeHaste", get_pet_melee_haste)?;
     LuaApiMut::register_function(lua, "GetPetExperience", get_pet_experience)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     LuaApiMut::register_function(lua, "GetPetHappiness", get_pet_happiness)?;
     LuaApiMut::register_function(lua, "GetPetLoyalty", get_pet_loyalty)?;
     LuaApiMut::register_function(lua, "GetPetTimeInCombat", get_pet_time_in_combat)?;

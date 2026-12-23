@@ -79,13 +79,13 @@ pub(super) fn register_adventure_journal_surface(state: &mut LuaState) -> LuaRes
     Ok(())
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn adventure_can_be_shown(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(true));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn adventure_can_be_shown(state: &mut LuaState) -> LuaResult<u32> {
     let shown = borrow_state(state)?
         .encounter_journal

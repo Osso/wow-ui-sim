@@ -61,7 +61,7 @@ impl PetInfo {
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(super) fn number(&self) -> u32 {
         self.numeric_fields
             .iter()
@@ -69,7 +69,7 @@ impl PetInfo {
             .map_or(0, |(_, number)| *number as u32)
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(super) fn family(&self) -> &str {
         self.text_fields
             .iter()
@@ -77,19 +77,19 @@ impl PetInfo {
             .map_or("", |(_, family)| family.as_str())
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(super) fn rename(&mut self, name: &str) {
         self.set_text("name", name);
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     fn set_text(&mut self, field: &str, text: &str) {
         if let Some((_, value)) = self.text_fields.iter_mut().find(|(key, _)| *key == field) {
             *value = text.to_owned();
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(super) fn apply_spec(&mut self, spec: &super::pet_spec_infos::PetSpecInfo) {
         let Some((_, id)) = self
             .numeric_fields
@@ -134,7 +134,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         let namespace = super::ensure_namespace(state, "C_StableInfo")?;
         table_set_rust_fn_static(state, namespace, "GetActivePetList", get_active_pet_list)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         let namespace = super::ensure_namespace(state, "C_StableInfo")?;
         table_set_rust_fn_static(state, namespace, "GetNumActivePets", get_num_active_pets)?;
     }

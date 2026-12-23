@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ReportSystem")?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table_ref, "SendReport", send_report)?;
     }
     table_set_rust_fn_static(
@@ -24,10 +24,10 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
         initiate_report_player,
     )?;
     table_set_rust_fn_static(state, table_ref, "SendReportPlayer", send_report_player)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_report_categories(state, table_ref)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, state.global, "ReportPlayerIsPVPAFK", report_afk)?;
     Ok(())
 }
@@ -53,7 +53,7 @@ fn register_report_categories(
 
 // Retail UnitDocumentation.lua:536; Forever :545.
 // INFERRED local AFK report request, no server transport (R88h232).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn report_afk(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     if !name.is_empty() {
@@ -63,7 +63,7 @@ fn report_afk(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder = builder.set_function("SetReportMajorCategories", set_major_categories)?;
         builder = builder.set_function("SetReportMinorCategories", set_minor_categories)?;
     }

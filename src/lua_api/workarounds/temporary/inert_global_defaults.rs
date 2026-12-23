@@ -5,7 +5,7 @@
 //! commentator mode, cinematic playback, or group role composition yet, so keep the defaults
 //! explicit in the workaround layer.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const UNMODELED_WORLD_PRESENCE_LUA: &str = r#"
 if IsPlayerInWorld == nil then
     function IsPlayerInWorld()
@@ -14,7 +14,7 @@ if IsPlayerInWorld == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const BNET_GLOBAL_DEFAULTS_LUA: &str = r#"
 if BNGetNumFriends == nil then
     function BNGetNumFriends() return 0, 0, 0, 0 end
@@ -24,7 +24,7 @@ if BNGetNumFriendInvites == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const DISPLAY_CHANNEL_DEFAULTS_LUA: &str = r#"
 if GetNumDisplayChannels == nil then
     function GetNumDisplayChannels()
@@ -38,21 +38,21 @@ if GetChannelDisplayInfo == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GUILD_FACTION_DEFAULT_LUA: &str = r#"
 if GetGuildFactionGroup == nil then
     function GetGuildFactionGroup() return 1 end
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CAN_SHOW_ROLE_DEFAULT_LUA: &str = r#"
 if CanShowSetRoleButton == nil then
     function CanShowSetRoleButton() return false end
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ARTIFACT_EQUIPPED_DEFAULT_LUA: &str = r#"
 if HasArtifactEquipped == nil then
     function HasArtifactEquipped() return false end
@@ -69,7 +69,7 @@ C_GuildBank = C_GuildBank or __wow_namespace()
 // Base keybinding-category and Battle.net friend-info defaults. VERIFIED
 // absent natively on Retail 70688 and Forever 70707 (cleanroom Q2/Q3), so
 // model profiles skip this block entirely; older profiles keep base values.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ABSENT_DEFAULTS_LUA: &str = r#"
 if ACCOUNT_BINDINGS == nil then ACCOUNT_BINDINGS = 1 end
 if CHARACTER_BINDINGS == nil then CHARACTER_BINDINGS = 2 end
@@ -94,7 +94,7 @@ end
 // owned the final value. On Classic (no declaration and no
 // runtime-selected loader for C_Commentator.SendAddonMessage), the
 // sender stays nil; only Retail/PTR/Forever publish the Rust sender.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GUARDED_GLOBAL_DEFAULTS_LUA: &str = r#"
 EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = false
 CLOCK_TICKER_Y_OVERRIDE = CLOCK_TICKER_Y_OVERRIDE or false
@@ -139,7 +139,7 @@ end
 
 // The modern cursor presentation model owns these globals on Retail, PTR and
 // Forever. Keep the existing guarded compatibility defaults on older profiles.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA: &str = r#"
 if ClearCursorHoveredItem == nil then
     function ClearCursorHoveredItem()
@@ -195,7 +195,7 @@ if GetActiveLootRollIDs == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const INERT_GUILD_PERKS_DEFAULT_LUA: &str = r#"
 if GetNumGuildPerks == nil then
     function GetNumGuildPerks() return 0 end
@@ -207,7 +207,7 @@ if RequestGuildRewards == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const AVAILABLE_BANDWIDTH_DEFAULT_LUA: &str = r#"
 if GetAvailableBandwidth == nil then
     function GetAvailableBandwidth()
@@ -235,10 +235,7 @@ end
 "#;
 
 // Profiles without the modeled native registration keep the inert compatibility value.
-#[cfg(not(any(
-    all(feature = "profile-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const SOCIAL_UI_DEFAULTS_LUA: &str = r#"
 C_SocialUI = C_SocialUI or __wow_namespace()
 if rawget(C_SocialUI, "IsSystemEnabled") == nil then
@@ -246,7 +243,7 @@ if rawget(C_SocialUI, "IsSystemEnabled") == nil then
 end
 "#;
 
-#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const CINEMATIC_SUMMARY_DEFAULT_LUA: &str = r#"
 -- No cinematic ever plays (InCinematic is a false stub), so there is no summary;
 -- the documented result is a non-nil string. Replace with cinematic playback state.
@@ -255,7 +252,7 @@ if GetCurrentCinematicSummary == nil then
 end
 "#;
 
-#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const SOCIAL_SETTINGS_DEFAULTS_LUA: &str = r#"
 if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120100 then
     if rawget(C_SocialRestrictions, "IsFriendsDisabled") == nil then
@@ -287,19 +284,19 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wowforever"
     )))]
     lua.exec(UNMODELED_SPELL_CONFIRMATION_QUERY_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(UNMODELED_WORLD_PRESENCE_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(DISPLAY_CHANNEL_DEFAULTS_LUA)?;
     lua.exec(INERT_GLOBAL_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     apply_nonmodel_bootstrap_defaults(lua)?;
-    #[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     apply_social_and_download_defaults(lua)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn apply_nonmodel_bootstrap_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(ABSENT_DEFAULTS_LUA)?;
     lua.exec(GUARDED_GLOBAL_DEFAULTS_LUA)?;
@@ -310,24 +307,21 @@ fn apply_nonmodel_bootstrap_defaults(lua: &mut rilua::Lua) -> crate::Result<()> 
     Ok(())
 }
 
-#[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn apply_social_and_download_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(INERT_GUILD_PERKS_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(BNET_GLOBAL_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(AVAILABLE_BANDWIDTH_DEFAULT_LUA)?;
-    #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(SOCIAL_SETTINGS_DEFAULTS_LUA)?;
-    #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     if has_cinematic_summary() {
         lua.exec(CINEMATIC_SUMMARY_DEFAULT_LUA)?;
     }
-    #[cfg(not(any(
-        all(feature = "profile-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     if cfg!(feature = "retail-12-1-0") {
         lua.exec(SOCIAL_UI_DEFAULTS_LUA)?;
     }
@@ -401,7 +395,7 @@ return "ok"
 
     fn expected_override(env: &WowLuaEnv, name: &str) {
         let value = if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             "absent"
@@ -415,7 +409,7 @@ return "ok"
 
     fn is_model_profile() -> bool {
         cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         ))
     }
@@ -470,7 +464,7 @@ return "ok"
 
     fn expected_default_language_id() -> i32 {
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             7
@@ -481,7 +475,7 @@ return "ok"
 
     fn expected_max_battlefield_id() -> i32 {
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             3
@@ -492,7 +486,7 @@ return "ok"
 
     fn default_language_check() -> String {
         let world_check = if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             r#"if IsPlayerInWorld() ~= false then return "player_world" end"#

@@ -747,7 +747,7 @@ fn test_chat_window_docked_state_round_trips_through_info(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_chat_frame2_starts_disabled() {
     let env = setup_env();

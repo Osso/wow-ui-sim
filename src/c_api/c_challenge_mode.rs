@@ -94,7 +94,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_power_level_handler(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "GetOverallDungeonScore", overall_score)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_keystone_handlers(state, namespace)?;
     }
     Ok(())
@@ -129,7 +129,7 @@ fn register_keystone_handlers(
     table_set_rust_fn_static(state, namespace, "CloseKeystoneFrame", close_keystone_frame)?;
     table_set_rust_fn_static(state, namespace, "ClearKeystone", clear_keystone)?;
     // Retail ChallengeModeInfoDocumentation.lua:318–325.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(state, namespace, "StartChallengeMode", start_challenge_mode)?;
     table_set_rust_fn_static(
         state,
@@ -148,7 +148,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     } else {
         builder
     };
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder.set_function("SetKeystoneItemInfo", set_keystone_item_info)
     } else {
         Ok(builder)
@@ -274,7 +274,7 @@ fn set_keystone_item_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn start_challenge_mode(state: &mut LuaState) -> LuaResult<u32> {
     let run = run_from_slotted_keystone(state)?;
     let started = run.is_some();
@@ -286,7 +286,7 @@ fn start_challenge_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn run_from_slotted_keystone(
     state: &LuaState,
 ) -> LuaResult<Option<super::challenge_run::ActiveRun>> {
@@ -300,7 +300,7 @@ fn run_from_slotted_keystone(
     Ok(decode_slotted_run(&sim, &modifiers))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn valid_start_selection(sim: &crate::lua_api::SimState) -> bool {
     let Some(location @ KeystoneLocation::Bag(..)) = sim.keystone.selected_location else {
         return false;
@@ -314,7 +314,7 @@ fn valid_start_selection(sim: &crate::lua_api::SimState) -> bool {
         && keystone_matches_current_map(sim, location, item_id)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn decode_slotted_run(
     sim: &crate::lua_api::SimState,
     modifiers: &[(u32, u32)],

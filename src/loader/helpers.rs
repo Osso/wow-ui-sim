@@ -292,7 +292,7 @@ pub fn lua_global_ref(name: &str) -> String {
 /// not by publishing a loader-generated name in the Lua environment.
 pub(crate) fn private_xml_children() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn xml_frame_name<'a>(
@@ -696,11 +696,7 @@ fn native_handler_params(handler_name: &str) -> &'static str {
 /// PTR is not covered by the evidence and legacy profiles are unchanged;
 /// both preserve their existing wrapper verbatim.
 pub(crate) fn uses_native_xml_wrapper_text() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 /// Bind XML argument names without consuming the existing vararg payload.

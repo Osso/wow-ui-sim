@@ -49,7 +49,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn has_url(state: &mut LuaState) -> LuaResult<u32> {
     let promotion_url = borrow_state(state)?.external_event_url.url.clone();
-    let has_url = if ACTIVE == ClientProfile::Retail {
+    let has_url = if ACTIVE.uses_retail_model() {
         promotion_url.as_deref().is_some_and(|url| !url.is_empty())
     } else {
         promotion_url.is_some()
@@ -61,7 +61,7 @@ fn has_url(state: &mut LuaState) -> LuaResult<u32> {
 fn is_new(state: &mut LuaState) -> LuaResult<u32> {
     let is_new = {
         let sim = borrow_state(state)?;
-        if ACTIVE == ClientProfile::Retail {
+        if ACTIVE.uses_retail_model() {
             let current_url = sim.external_event_url.url.as_deref().unwrap_or_default();
             let last_url = sim.last_launched_url.as_deref().unwrap_or_default();
             current_url != last_url
@@ -82,7 +82,7 @@ fn can_show(state: &mut LuaState) -> LuaResult<u32> {
 /// The simulator does not open a browser; it records nonempty URLs as policy.
 fn launch_url(state: &mut LuaState) -> LuaResult<u32> {
     let url = borrow_state(state)?.external_event_url.url.clone();
-    if ACTIVE == ClientProfile::Retail && url.as_deref().is_none_or(str::is_empty) {
+    if ACTIVE.uses_retail_model() && url.as_deref().is_none_or(str::is_empty) {
         borrow_state_mut(state)?
             .console_output
             .push("No external event URL to launch.".to_owned());

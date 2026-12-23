@@ -3,11 +3,11 @@
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod effect;
 #[cfg(feature = "client-wowforever")]
 mod forever_effects;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
 
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
@@ -55,7 +55,7 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
 
 /// Active-aura text is distinct from the cast description where catalogued.
 pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(raw) = retail_effects::aura_description(spell_id) {
         let text = select_aura_amount_conditionals(sim, spell_id, raw);
         return resolve_text(sim, spell_id, &text, 0);
@@ -73,7 +73,7 @@ pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
     resolve_spell_description(sim, spell_id)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn select_aura_amount_conditionals(sim: &SimState, spell_id: u32, text: &str) -> String {
     let mut result = String::new();
     let mut rest = text;
@@ -91,7 +91,7 @@ fn select_aura_amount_conditionals(sim: &SimState, spell_id: u32, text: &str) ->
     result
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn select_positive_aura_branch<'a>(
     sim: &SimState,
     spell_id: u32,
@@ -146,7 +146,7 @@ fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
         35395 => &[("damage", "$s1")],
         // Shield of Vengeance: $shield=${$s2/100*$MHP*(1+$@versadmg)}
         184662 => &[("shield", "$s2/100*$MHP*(1+$@versadmg)")],
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         49143 => retail_effects::FROST_STRIKE_VARIABLES,
         _ => &[],
     }
@@ -575,9 +575,9 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
     Some(match kind {
         'd' => spell_duration_value(spell_id)?,
         'A' => spell_radius_value(spell_id, index)?,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         'a' => retail_effects::radius(spell_id, index)?,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         'w' => retail_effects::amount(sim, spell_id, index)?,
         'x' => spell_count(spell_id, index),
         't' => spell_tick_time_value(spell_id, index)?,
@@ -588,9 +588,9 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
         's' | 'm' => spell_amount(sim, spell_id, index)?,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         'S' => retail_effects::amount(sim, spell_id, index)?,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         'o' => retail_effects::periodic_total(sim, spell_id, index)?,
         #[cfg(feature = "client-wowforever")]
         'o' => forever_effects::periodic_total(sim, spell_id, index)?,
@@ -656,7 +656,7 @@ fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
 }
 
 fn spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(value) = retail_effects::amount(sim, spell_id, effect_index) {
         return Some(value);
     }
@@ -724,7 +724,7 @@ fn player_attack_power(sim: &SimState) -> f64 {
 }
 
 fn spell_duration(spell_id: u32) -> f64 {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(seconds) = retail_effects::duration(spell_id) {
         return seconds;
     }
@@ -916,7 +916,7 @@ fn select_compound_branch<'a>(sim: &SimState, text: &'a str) -> Option<(&'a str,
 
 fn evaluate_description_predicate(sim: &SimState, token: &str) -> Option<bool> {
     let token = token.trim().trim_start_matches('$').trim_start_matches('?');
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if token == "owb==0" {
         return Some(!retail_effects::has_offhand_weapon(sim));
     }

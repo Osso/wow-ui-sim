@@ -153,9 +153,9 @@ fn join_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
         return Ok(0);
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     join_and_route_channel(state, &name, None)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     {
         let mut st = borrow_state_mut(state)?;
         if channel_index(&st.chat_channels, &name).is_none() {
@@ -209,7 +209,7 @@ fn join_and_route_channel(
     let mut sim = borrow_state_mut(state)?;
     let existing = channel_index(&sim.chat_channels, name);
     let index = existing.unwrap_or(sim.chat_channels.len());
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     sim.pending_chat_channel_invites.remove(name);
     if existing.is_none() {
         let owner = (channel_type(name) == CHANNEL_TYPE_CUSTOM).then(|| sim.player.name.clone());
@@ -576,7 +576,7 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = builder.set_function("SetChatChannelGroup", set_chat_channel_group)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = super::real::channel_invites::register_admin(builder)?;
     super::real::display_channels::register_admin(builder)
 }
@@ -621,7 +621,8 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Ptr
+            | ClientProfile::WowForever
             | crate::client_profile::ClientProfile::Wrath
     ) {
         // VERIFIED (R88h174): Retail and Forever register these globals; Wrath
@@ -678,9 +679,9 @@ fn register_chat_info_lookup_functions(
 }
 
 fn register_general_channel_id(state: &mut LuaState, chat_info: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let query = crate::c_api::chat_channel_observations::general_channel_id;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let query = get_general_channel_local_id;
     table_set_rust_fn_static(state, chat_info, "GetGeneralChannelID", query)
 }
@@ -706,7 +707,7 @@ fn register_chat_info_regional_functions(
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_channel_globals(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::real::channel_invites::register(lua)?;
     let state = lua.state_mut();
     register_chat_info_namespace(state)?;
