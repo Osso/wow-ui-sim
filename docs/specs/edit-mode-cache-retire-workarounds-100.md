@@ -196,8 +196,12 @@ UNKNOWN).
   enum-name key elsewhere). An equal current index is a silent no-op and must not write `-1`
   slots. Forever compares the raw slot, so selecting 1 on unset slots writes 0 (VERIFIED item
   61b). Retail compares the published value, so there 1 changes no slot, also when other slots
-  are set (VERIFIED item 65). INFERRED: PTR and the Classic profiles follow Retail. A non-equal write updates the current
-  spec slot (and `-1` slots per Q10 and item 65). It does not save (VERIFIED item 65, Retail).
+  are set (VERIFIED item 65). INFERRED: PTR and the Classic profiles follow Retail. A
+  non-equal write updates the current spec slot (and `-1` slots per Q10 and item 65). It does
+  not save (VERIFIED item 65, Retail). A specialization index outside 1..=5 writes no slot, but
+  the event is sent: VERIFIED on Retail (item 65) and below 1 on Forever (item 61); INFERRED
+  above 5 on Forever and on the other profiles. UNKNOWN: the `activeLayout` that Retail
+  publishes then; the model reads the nearest slot.
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
   when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
   is 1 (VERIFIED item 55, supersedes Q7). Visible rows are ordered Account before Character, so the manager puts

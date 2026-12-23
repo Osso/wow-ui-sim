@@ -809,6 +809,25 @@ fn edit_mode_set_active_layout_publishes_the_active_layout_of_unset_slots() {
 }
 
 #[test]
+fn edit_mode_set_active_layout_without_a_valid_specialization_writes_no_slot() {
+    // VERIFIED (item 65 Retail; item 61 Forever for 0). INFERRED: Forever for 6
+    // and the other profiles.
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    enter_world(&env);
+    record_layout_events(&env);
+    for spec in [0, 6] {
+        let code = format!("A_Admin.SetSpec({spec}); C_EditMode.SetActiveLayout(2)");
+        let events = layout_events_during(&env, &code);
+        assert_eq!(events, "1:0:false", "specialization {spec}");
+        env.exec(
+            "for spec = 1, 5 do A_Admin.SetSpec(spec) \
+             assert(C_EditMode.GetLayouts().activeLayout == 1, 'slot ' .. spec) end",
+        )
+        .expect("every slot is still unset");
+    }
+}
+
+#[test]
 fn edit_mode_set_active_layout_stores_the_layout_before_world_entry() {
     // VERIFIED (item 56a): a closed gate stops only the event.
     let env = WowLuaEnv::new().expect("create Lua environment");

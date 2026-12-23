@@ -221,11 +221,12 @@ impl EditModeCacheState {
         }
     }
 
-    /// VERIFIED (Q10): slot 4 (no specialization) writes all five; otherwise
-    /// the current slot and every unset slot. Forever writes nothing without
-    /// an active specialization (VERIFIED item 61).
+    /// VERIFIED (Q10, item 65): specialization 5 writes all five slots; the others
+    /// write their own and every unset slot. An index outside 1..=5 writes nothing:
+    /// VERIFIED on Retail (item 65) and below 1 on Forever (item 61). INFERRED:
+    /// above 5 on Forever, and both on PTR and the Classic profiles.
     fn write_slot(&mut self, value: i32, context: LayoutContext) {
-        if self.profile == EditModeProfile::WowForever && context.spec_index < 1 {
+        if !(1..=5).contains(&context.spec_index) {
             return;
         }
         let spec_slot = spec_slot_for(context.spec_index);
@@ -295,7 +296,8 @@ impl EditModeCacheState {
     }
 
     /// Published 0-based layout. PTR and the Classic profiles follow the
-    /// Retail rule; their native bytes are UNKNOWN.
+    /// Retail rule; their native bytes are UNKNOWN. UNKNOWN: the Retail value
+    /// without a valid specialization; the model reads the nearest slot.
     fn active_slot(&self, context: LayoutContext) -> i32 {
         let slot = self.slots(context.gamepad)[spec_slot_for(context.spec_index)];
         if self.profile == EditModeProfile::WowForever {
