@@ -186,17 +186,8 @@ pub fn apply_mask_to_deformed_texture(
     };
     clip_deformed_texture_to_cells(batch, vert_before, &cells);
     for vertex in &mut batch.vertices[vert_before..] {
-        let [x, y] = vertex.position;
-        let point = Rectangle::new(iced::Point::new(x, y), iced::Size::ZERO);
-        let uvs = match mask.slice {
-            Some(slice) => sliced_mask_uvs(mask.screen_rect, slice, point),
-            None => {
-                let (left, right, top, bottom) = mask.tex_coords;
-                compute_mask_uvs_from_rects(mask.screen_rect, point, left, right, top, bottom)
-            }
-        };
         vertex.mask_tex_index = -2;
-        vertex.mask_tex_coords = uvs[0];
+        vertex.mask_tex_coords = mask_uv_at(&mask, vertex.position);
     }
     let count = batch.vertices.len() - vert_before;
     batch.mask_texture_requests.push(TextureRequest::new(
@@ -204,6 +195,18 @@ pub fn apply_mask_to_deformed_texture(
         vert_before as u32,
         count as u32,
     ));
+}
+
+fn mask_uv_at(mask: &MaskInfo, [x, y]: [f32; 2]) -> [f32; 2] {
+    let point = Rectangle::new(iced::Point::new(x, y), iced::Size::ZERO);
+    let uvs = match mask.slice {
+        Some(slice) => sliced_mask_uvs(mask.screen_rect, slice, point),
+        None => {
+            let (left, right, top, bottom) = mask.tex_coords;
+            compute_mask_uvs_from_rects(mask.screen_rect, point, left, right, top, bottom)
+        }
+    };
+    uvs[0]
 }
 
 fn vertex_bounds(vertices: &[wow_ui_sim::render::shader::QuadVertex]) -> Option<Rectangle> {

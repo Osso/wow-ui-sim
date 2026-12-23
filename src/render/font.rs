@@ -599,9 +599,26 @@ impl WowFontSystem {
             return 0.0;
         }
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
+        let buffer = self.shape_first_line(text, font_path, metrics);
+        buffer
+            .layout_runs()
+            .next()
+            .map_or(0.0, |run| width(self, &run))
+    }
+
+    fn shape_first_line(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        metrics: cosmic_text::Metrics,
+    ) -> cosmic_text::Buffer {
         let attrs = self.attrs_owned(font_path);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(10000.0), Some(line_height));
+        buffer.set_size(
+            &mut self.font_system,
+            Some(10000.0),
+            Some(metrics.line_height),
+        );
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -610,11 +627,7 @@ impl WowFontSystem {
             None,
         );
         buffer.shape_until_scroll(&mut self.font_system, true);
-
         buffer
-            .layout_runs()
-            .next()
-            .map_or(0.0, |run| width(self, &run))
     }
 
     /// Width of the first line of text that may hold WoW escapes: colors and

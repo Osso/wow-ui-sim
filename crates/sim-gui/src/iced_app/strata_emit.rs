@@ -180,14 +180,22 @@ pub(super) fn build_render_list(
         if eff_alpha <= 0.0 {
             continue;
         }
-        // Rotated and offset textures can reach a clip that their rect misses.
-        let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
-        if outside && !super::quad_builders::texture_is_deformed(f) {
+        if clip_hides_frame(f, rect, clip_rect) {
             continue;
         }
         list.push((id, rect, clip_rect, eff_alpha));
     }
     list
+}
+
+/// Rotated and offset textures can reach a clip that their rect misses.
+fn clip_hides_frame(
+    frame: &wow_ui_sim::widget::Frame,
+    rect: wow_ui_sim::LayoutRect,
+    clip_rect: Option<wow_ui_sim::LayoutRect>,
+) -> bool {
+    let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
+    outside && !super::quad_builders::texture_is_deformed(frame)
 }
 
 fn render_rect_for_frame(

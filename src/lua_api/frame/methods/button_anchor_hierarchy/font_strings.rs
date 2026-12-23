@@ -677,6 +677,11 @@ pub(crate) fn apply_font_object_snapshot(
         fontstring.font_flags = flags;
         fontstring.font_outline = flags.outline();
     }
+    apply_font_object_layout(fontstring, fields);
+    apply_font_object_colors_and_shadow(fontstring, fields);
+}
+
+fn apply_font_object_layout(fontstring: &mut crate::widget::Frame, fields: &FontObjectFields) {
     if let Some(justify_h) = fields.justify_h {
         fontstring.justify_h = justify_h;
     }
@@ -686,7 +691,6 @@ pub(crate) fn apply_font_object_snapshot(
     if let Some(indented) = fields.indented_word_wrap {
         fontstring.indented_word_wrap = indented;
     }
-    apply_font_object_colors_and_shadow(fontstring, fields);
 }
 
 fn apply_font_object_colors_and_shadow(

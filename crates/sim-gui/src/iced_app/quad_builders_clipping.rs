@@ -137,6 +137,15 @@ struct UvSpan {
 }
 
 impl UvSpan {
+    fn new(low: f32, high: f32, scale: f32, offset: f32) -> Self {
+        Self {
+            low,
+            high,
+            scale,
+            offset,
+        }
+    }
+
     fn map(&self, value: f32) -> f32 {
         (value * self.scale + self.offset).clamp(0.0, 1.0)
     }
@@ -148,23 +157,25 @@ const MAX_UV_REPEATS: f32 = 4096.0;
 fn uv_spans(values: [f32; 3], mode: WrapMode) -> Vec<UvSpan> {
     let low = values.into_iter().fold(f32::INFINITY, f32::min);
     let high = values.into_iter().fold(f32::NEG_INFINITY, f32::max);
-    let span = |low, high, scale, offset| UvSpan {
-        low,
-        high,
-        scale,
-        offset,
-    };
-    if !matches!(mode, WrapMode::Repeat | WrapMode::Mirror) {
-        let edges = [
-            (low < 0.0).then(|| span(low, 0.0, 0.0, 0.0)),
-            (low <= 1.0 && high >= 0.0).then(|| span(0.0, 1.0, 1.0, 0.0)),
-            (high > 1.0).then(|| span(1.0, high, 0.0, 1.0)),
-        ];
-        return edges.into_iter().flatten().collect();
+    match mode {
+        WrapMode::Repeat | WrapMode::Mirror => repeated_uv_spans(low, high, mode),
+        _ => clamped_uv_spans(low, high),
     }
+}
+
+fn clamped_uv_spans(low: f32, high: f32) -> Vec<UvSpan> {
+    let edges = [
+        (low < 0.0).then(|| UvSpan::new(low, 0.0, 0.0, 0.0)),
+        (low <= 1.0 && high >= 0.0).then(|| UvSpan::new(0.0, 1.0, 1.0, 0.0)),
+        (high > 1.0).then(|| UvSpan::new(1.0, high, 0.0, 1.0)),
+    ];
+    edges.into_iter().flatten().collect()
+}
+
+fn repeated_uv_spans(low: f32, high: f32, mode: WrapMode) -> Vec<UvSpan> {
     if high - low > MAX_UV_REPEATS {
         let scale = 1.0 / (high - low);
-        return vec![span(low, high, scale, -low * scale)];
+        return vec![UvSpan::new(low, high, scale, -low * scale)];
     }
     let first = low.floor() as i32;
     let last = (high.ceil() as i32).max(first + 1);
@@ -172,9 +183,9 @@ fn uv_spans(values: [f32; 3], mode: WrapMode) -> Vec<UvSpan> {
         .map(|cell| {
             let start = cell as f32;
             if mode == WrapMode::Mirror && cell.rem_euclid(2) == 1 {
-                span(start, start + 1.0, -1.0, start + 1.0)
+                UvSpan::new(start, start + 1.0, -1.0, start + 1.0)
             } else {
-                span(start, start + 1.0, 1.0, -start)
+                UvSpan::new(start, start + 1.0, 1.0, -start)
             }
         })
         .collect()

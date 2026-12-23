@@ -56,13 +56,7 @@ fn apply_atlas_name(
         return Ok(false);
     }
     let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
-        if let Some(frame) = widgets.get_mut_visual(id) {
-            frame.atlas = Some(atlas_name);
-            frame.texture = None;
-            frame.texture_source_dimensions = None;
-            frame.tex_coords = None;
-            frame.atlas_tex_coords = None;
-        }
+        store_unknown_atlas(widgets, id, atlas_name);
         return Ok(false);
     };
     if let Some(frame) = widgets.get_mut(id) {
@@ -72,6 +66,16 @@ fn apply_atlas_name(
     }
     apply_atlas(widgets, id, &atlas_name, &lookup, use_atlas_size);
     Ok(true)
+}
+
+fn store_unknown_atlas(widgets: &mut crate::widget::WidgetRegistry, id: u64, atlas_name: String) {
+    if let Some(frame) = widgets.get_mut_visual(id) {
+        frame.atlas = Some(atlas_name);
+        frame.texture = None;
+        frame.texture_source_dimensions = None;
+        frame.tex_coords = None;
+        frame.atlas_tex_coords = None;
+    }
 }
 
 fn push_atlas_application_result(state: &mut LuaState, applied: bool) -> LuaResult<u32> {
@@ -183,6 +187,18 @@ pub(crate) fn apply_atlas_to_frame(
     frame.texture_source_dimensions = None;
     frame.tex_coords = Some(tex_coords);
     frame.atlas_tex_coords = Some(tex_coords);
+    replace_tile_and_slice_state(frame, info);
+    if use_atlas_size {
+        let width = lookup.width() as f32;
+        let height = lookup.height() as f32;
+        if frame.width != width || frame.height != height {
+            frame.set_size(width, height);
+            widgets.mark_rect_dirty(id);
+        }
+    }
+}
+
+fn replace_tile_and_slice_state(frame: &mut crate::widget::Frame, info: &crate::atlas::AtlasInfo) {
     frame.horiz_tile = info.tiles_horizontally;
     frame.vert_tile = info.tiles_vertically;
     if info.tiles_horizontally {
@@ -195,14 +211,6 @@ pub(crate) fn apply_atlas_to_frame(
     // atlas is read from the atlas itself.
     frame.texture_slice_margins = (0.0, 0.0, 0.0, 0.0);
     frame.texture_slice_mode = 0;
-    if use_atlas_size {
-        let width = lookup.width() as f32;
-        let height = lookup.height() as f32;
-        if frame.width != width || frame.height != height {
-            frame.set_size(width, height);
-            widgets.mark_rect_dirty(id);
-        }
-    }
 }
 
 /// Copy atlas texture/UV data from a child texture onto the parent Button's
@@ -376,7 +384,7 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         secret,
         wrap_modes,
     };
-    store_texture(&mut *borrow_state_mut(state)?, id, assignment);
+    store_texture(&mut borrow_state_mut(state)?, id, assignment);
     state.push(Val::Bool(success));
     Ok(1)
 }

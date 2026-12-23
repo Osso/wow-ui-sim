@@ -572,9 +572,12 @@ fn emit_texture_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>
         frame.bar_fill,
         texture_render_alpha(frame.widget, frame.registry, frame.eff_alpha),
     );
-    if frame.widget.mask_textures.is_empty() {
-        return;
+    if !frame.widget.mask_textures.is_empty() {
+        apply_frame_masks(batch, frame, vert_before);
     }
+}
+
+fn apply_frame_masks(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, vert_before: usize) {
     if texture_is_deformed(frame.widget) {
         apply_mask_to_deformed_texture(
             batch,

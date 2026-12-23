@@ -136,6 +136,16 @@ fn emit_texture_geometry(
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
     wrap_texture_uvs(batch, vertex_start, f.wrap_modes);
+    apply_texture_effects(batch, vertex_start, bounds, f, alpha);
+}
+
+fn apply_texture_effects(
+    batch: &mut QuadBatch,
+    vertex_start: usize,
+    bounds: Rectangle,
+    f: &wow_ui_sim::widget::Frame,
+    alpha: f32,
+) {
     if f.desaturated {
         apply_desaturate_flag(batch, vertex_start);
     }
@@ -360,35 +370,44 @@ fn emit_explicit_texture_slice(
     if bar_fill.is_some() {
         return false;
     }
-    let Some(slice) = texture_slice(frame) else {
+    let supported = |slice: &TextureSlice| {
+        slice_margins_supported(slice.margins)
+            && slice_dimensions_fit(bounds, slice.margins, slice.source_size)
+    };
+    let Some(slice) = texture_slice(frame).filter(supported) else {
         return false;
     };
-    if !slice_margins_supported(slice.margins)
-        || !slice_dimensions_fit(bounds, slice.margins, slice.source_size)
-    {
-        return false;
-    }
-    // The slice grid covers the whole texture or atlas entry. SetTexCoord maps
-    // that grid through its UV quad and does not change the margins.
     let (path, _) = remap_atlas_crop(tex_path, None, frame.atlas_tex_coords);
+    emit_mapped_texture_slice(batch, bounds, frame, slice, &path, tint)
+}
+
+/// The slice grid covers the whole texture or atlas entry. SetTexCoord maps
+/// that grid through its UV quad and does not change the margins.
+fn emit_mapped_texture_slice(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    frame: &wow_ui_sim::widget::Frame,
+    slice: TextureSlice,
+    path: &str,
+    tint: [f32; 4],
+) -> bool {
+    let TextureSlice {
+        margins,
+        mode,
+        source_size,
+    } = slice;
     let quad = region_uv_quad(frame);
     let crop = upright_crop(quad);
     let texture = TexturedSlice {
-        path: &path,
+        path,
         uvs: crop.unwrap_or(FULL_UVS),
         isolate_tiles: crop.is_some(),
         tint,
         blend: frame.blend_mode,
     };
     let start = batch.vertices.len();
-    let emitted = emit_explicit_texture_slice_mode(
-        batch,
-        slice.mode,
-        bounds,
-        texture,
-        slice.margins,
-        slice.source_size,
-    );
+    let emitted =
+        emit_explicit_texture_slice_mode(batch, mode, bounds, texture, margins, source_size);
     if crop.is_none() {
         map_uvs_through_quad(&mut batch.vertices[start..], quad);
     }
