@@ -4,6 +4,7 @@ use super::{civil, count_pending_calendar_invites, day_event_projection::push_da
 use crate::c_api::helpers::validate_supplied_relation_id;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -16,25 +17,24 @@ pub(super) fn query_first_pending_invite(state: &mut LuaState) -> LuaResult<u32>
     let day = civil::numeric_argument(state, 2)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
         .ok_or_else(|| rilua::runtime_error(USAGE))? as u32;
-    let position = {
-        let host = borrow_state(state)?;
-        let shown = host.calendar_displayed_month;
-        let month = i64::from(shown.year) * 12 + i64::from(shown.month) - 1 + i64::from(offset);
-        let year = month.div_euclid(12) as i32;
-        let month = (month.rem_euclid(12) + 1) as u8;
-        if !(-1..=1).contains(&offset)
-            || day == 0
-            || day > u32::from(civil::days_in_month(year, month))
-        {
-            None
-        } else {
-            host.calendar_day_events
-                .get(&(offset, day))
-                .and_then(|rows| rows.iter().position(|row| row.has_pending_invite))
-        }
-    };
+    let position = first_pending_position(&*borrow_state(state)?, offset, day);
     state.push(position.map_or(Val::Nil, |index| Val::Num((index + 1) as f64)));
     Ok(1)
+}
+
+/// Zero-based row of the day's first pending invite, within the adjacent months.
+pub(crate) fn first_pending_position(host: &SimState, offset: i32, day: u32) -> Option<usize> {
+    let shown = host.calendar_displayed_month;
+    let month = i64::from(shown.year) * 12 + i64::from(shown.month) - 1 + i64::from(offset);
+    let year = month.div_euclid(12) as i32;
+    let month = (month.rem_euclid(12) + 1) as u8;
+    if !(-1..=1).contains(&offset) || day == 0 || day > u32::from(civil::days_in_month(year, month))
+    {
+        return None;
+    }
+    host.calendar_day_events
+        .get(&(offset, day))
+        .and_then(|rows| rows.iter().position(|row| row.has_pending_invite))
 }
 
 pub(super) fn query_num_pending_invites(state: &mut LuaState) -> LuaResult<u32> {
@@ -46,7 +46,7 @@ pub(super) fn query_num_pending_invites(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-pub(super) fn query_num_day_events(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn query_num_day_events(state: &mut LuaState) -> LuaResult<u32> {
     let [offset, day] =
         read_required_numbers(state, "GetNumDayEvents", ["monthOffset", "monthDay"])?;
     let count = match represented_day_key(offset, day)? {

@@ -30,6 +30,17 @@ mod submission_policy;
 mod supplemental_reads;
 mod view_info;
 
+/// Model entry points that the Wrath `Calendar*` globals share with `C_Calendar`.
+#[cfg(feature = "client-wrath")]
+pub(crate) use {
+    civil::{set_abs_month, set_month, weekday},
+    context_reads::clipboard_exists,
+    day_event_queries::{first_pending_position, query_num_day_events},
+    selection::{close_event, resolve_selection},
+    submission_policy::EARLIEST_DATE,
+    supplemental_reads::{max_create_date, open_calendar},
+};
+
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, create_table, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};

@@ -570,14 +570,15 @@ fn register_guild_permission_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
     LuaApiMut::register_function(lua, "CanGuildRemove", can_guild_remove)?;
     LuaApiMut::register_function(lua, "CanEditPublicNote", can_edit_public_note)?;
     LuaApiMut::register_function(lua, "CanEditMOTD", can_edit_motd)?;
-    // Retail Blizzard_Calendar.lua:2215 and 4181 and the Classic
-    // Blizzard_Calendar.lua:2208 consume this legacy global.
+    // Retail Blizzard_Calendar.lua:2215 and 4181 and the Classic and Wrath
+    // Blizzard_Calendar.lua consume this legacy global.
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
+            | crate::client_profile::ClientProfile::Wrath
     ) {
         LuaApiMut::register_function(
             lua,

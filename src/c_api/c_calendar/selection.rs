@@ -91,7 +91,7 @@ fn select_context(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn close_event(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn close_event(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.calendar_opened_selection = None;
     Ok(0)
 }
@@ -103,7 +103,7 @@ fn get_context(state: &mut LuaState) -> LuaResult<u32> {
     get_selection(state, true)
 }
 
-pub(super) fn resolve_selection(
+pub(crate) fn resolve_selection(
     host: &crate::lua_api::state::SimState,
     selection: &CalendarSelection,
 ) -> Option<CalendarEventIndexInfo> {
