@@ -43,6 +43,7 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetDefensiveMode", defensive)?;
     LuaApiMut::register_function(lua, "PetAggressiveMode", aggressive)?;
     LuaApiMut::register_function(lua, "PetCanBeAbandoned", can_abandon)?;
+    LuaApiMut::register_function(lua, "PetCanBeRenamed", can_rename)?;
     LuaApiMut::register_function(lua, "PetCanBeDismissed", can_dismiss)?;
     LuaApiMut::register_function(lua, "PetDismiss", dismiss)?;
     if ACTIVE != ClientProfile::Wrath {
@@ -184,6 +185,17 @@ fn can_abandon(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = {
         let sim = borrow_state(state)?;
         sim.pet.icon.is_some() && sim.pet.can_abandon
+    };
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+/// The other clients replace the only caller with a test of `PetCanBeAbandoned`
+/// (`Blizzard_UnitPopup`, `UnitPopupPetRenameButtonMixin:CanShow`).
+fn can_rename(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = {
+        let sim = borrow_state(state)?;
+        sim.pet.icon.is_some() && sim.pet.can_rename
     };
     state.push(Val::Bool(allowed));
     Ok(1)

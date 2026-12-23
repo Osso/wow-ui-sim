@@ -68,17 +68,21 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Known gaps
 
-- [ ] A cast that replaces a running cast sends no end event for the old one, so
-  `/castsequence` waits for the old cast until its reset. A refused cast sends no
-  `UNIT_SPELLCAST_FAILED`.
+- [ ] A cast during another cast replaces it without an end event for the old one. UNKNOWN:
+  whether the native client replaces the cast or refuses the new one; the text
+  `SPELL_FAILED_SPELL_IN_PROGRESS` suggests the refusal. Until then `/castsequence` waits for the
+  old cast until its reset, and the action button of the old spell keeps its cast animation.
+- [ ] A refused cast sends neither SENT nor `UNIT_SPELLCAST_FAILED` (native events UNKNOWN).
+  `/castsequence` needs FAILED only after SENT. On Wrath it compares only the unit and the spell
+  name, so a FAILED for the same spell also ends the wait for a running cast.
 - [ ] No `UNIT_SPELLCAST_SENT`: pet spells, crafting, specialization changes, `A_Admin` casts
-  and the auto repeat of Forever.
+  and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
 - [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
   (simulator default), and the catalogue also gives spells that the player does not know.
-- [ ] A channel sends no `UNIT_SPELLCAST_SUCCEEDED` of its own: the server sets its place
-  (UNKNOWN), and an instant spell sends none here either.
+- [ ] The server sets the place of `UNIT_SPELLCAST_SUCCEEDED` against CHANNEL_START
+  (clean room request 106, item 5). The order here is INFERRED.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
   `UNIT_SPELLCAST_CHANNEL_UPDATE`.
 - [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel, and on Mists, Era and

@@ -395,6 +395,31 @@ fn the_pet_menu_requests_the_dismissal() {
     assert!(env.state().borrow().pet.dismiss_requested);
 }
 
+/// The original menu code decides which entries of the pet menu are visible.
+#[test]
+fn the_pet_menu_offers_a_new_name_only_once() {
+    let env = macro_env();
+    summon_pet(&env);
+    env.state().borrow_mut().pet.can_abandon = true;
+    for can_rename in [false, true] {
+        env.state().borrow_mut().pet.can_rename = can_rename;
+        let shown: i32 = env
+            .eval(
+                r#"
+                UIDROPDOWNMENU_MENU_LEVEL = 1
+                UIDROPDOWNMENU_INIT_MENU = PetFrameDropDown
+                PetFrameDropDown.which, PetFrameDropDown.unit = "PET", "pet"
+                UnitPopup_HideButtons()
+                for index, name in ipairs(UnitPopupMenus.PET) do
+                    if name == "PET_RENAME" then return UnitPopupShown[1][index] end
+                end
+                "#,
+            )
+            .expect("original pet menu");
+        assert_eq!(shown, i32::from(can_rename));
+    }
+}
+
 #[test]
 fn pet_autocast_lines_and_the_pet_book_change_one_action() {
     let env = macro_env();

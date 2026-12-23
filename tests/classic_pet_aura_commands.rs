@@ -59,6 +59,25 @@ fn assist_stance_move_order_and_dismissal_reach_the_shared_pet_state() {
     assert!(env.state().borrow().pet.dismiss_requested);
 }
 
+/// The condition is the one of `UnitPopupSharedButtonMixins.lua:1070`.
+#[test]
+fn a_pet_needs_both_capabilities_for_a_new_name() {
+    let env = env_with_pet();
+    for (can_abandon, can_rename) in [(false, false), (true, false), (false, true), (true, true)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.pet.can_abandon = can_abandon;
+            sim.pet.can_rename = can_rename;
+        }
+        let shown: bool = env
+            .eval("return PetCanBeAbandoned() and PetCanBeRenamed()")
+            .unwrap();
+        assert_eq!(shown, can_abandon && can_rename);
+    }
+    env.state().borrow_mut().pet.icon = None;
+    env.exec("assert(PetCanBeRenamed() == false)").unwrap();
+}
+
 #[test]
 fn spell_autocast_changes_the_named_pet_action() {
     env_with_pet()
