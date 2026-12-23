@@ -23,6 +23,8 @@ fn test_patch_12_0_0_force_allow_aero_cvar_removed() {
     );
 }
 
+// Wrath still has some of these CVars, for example playerStatLeftDropdown.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_patch_12_0_0_removed_nameplate_cvars() {
     let env = WowLuaEnv::new().unwrap();
