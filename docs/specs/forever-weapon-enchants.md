@@ -27,3 +27,7 @@ The simulator infers `hasExpirationTime` from a positive snapshot time.
 declares the query and result shape. The focused regressions verify the
 selected AuraContainer display consumes the supplied snapshot and clears when
 it disappears. [Forever regressions](../../tests/forever_temporary_enchantment.rs)
+
+## Legacy return order per client
+
+`GetWeaponEnchantInfo()` returns six values on Wrath: flag, expiration and charges for the main hand, then the same for the off hand. VERIFIED: the vendor consumer reads this order (`BuffFrame.lua:400`). UNKNOWN: whether the native 12340 function returns more values. The other clients return eight values, with the enchant ID after the charges; the Era, Anniversary and Mists consumers read the off-hand flag as value five (`SecureGroupHeaders.lua:686,824`). `tests/wrath_weapon_enchants.rs` covers the Wrath order.

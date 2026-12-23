@@ -419,8 +419,9 @@ fn wrath_position(test: &str) -> Option<(&'static str, f32, f32, f32, f32, f32)>
         "bags_bar" => ("MainMenuBarBackpackButton", 1269.0, 1161.0, 37.0, 37.0, 1.0),
         // MainMenuBarMicroButtons.xml:5-7,33-39: 28x58, BOTTOMLEFT (552,2) of the bar.
         "micro_menu" => ("CharacterMicroButton", 840.0, 1140.0, 28.0, 58.0, 1.0),
-        // BuffFrame.xml:100-110: 50x50, TOPRIGHT (-205,-13).
-        "buff_frame" => ("BuffFrame", 1345.0, 13.0, 50.0, 50.0, 1.0),
+        // BuffFrame.xml:100-110: 50x50. With no weapon enchant BuffFrame.lua:381-405 moves it
+        // to the TOPRIGHT of ConsolidatedBuffs, which is at (-180,-13) (BuffFrame.xml:118-125).
+        "buff_frame" => ("BuffFrame", 1370.0, 13.0, 50.0, 50.0, 1.0),
         // FloatingChatFrame.xml:871-874,894: 430x120, left clamp inset -35. UIParent.lua:1187:
         // BOTTOMLEFT (32, 55 + 40 + 35 for the shown stance bar); the clamp moves x to 35.
         "chat_frame" => ("ChatFrame1", 35.0, 950.0, 430.0, 120.0, 1.0),
