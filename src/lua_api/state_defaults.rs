@@ -59,29 +59,48 @@ pub(super) fn forever_equipment() -> HashMap<i32, EquippedItem> {
 
 pub(super) fn default_bag_info() -> HashMap<i32, sim_inventory::BagInfo> {
     let mut bags = sim_inventory::BagInfo::default_bags();
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Ptr
-    ) {
-        return bags;
+    if let Some(layout) = crate::lua_api::state::classic_bag_layout::layout() {
+        shape_classic_bags(&mut bags, layout);
+        seed_carried_bags(&mut bags, [4500; 4]);
+    } else {
+        seed_carried_bags(&mut bags, [4500, 21841, 4500, 21841]);
     }
+    bags
+}
+
+fn seed_carried_bags(bags: &mut HashMap<i32, sim_inventory::BagInfo>, item_ids: [u32; 4]) {
     let e = |item_id| {
         (
             item_id,
             crate::items::get_item(item_id).expect("seeded bag item must exist"),
         )
     };
-    for (index, (item_id, item)) in [e(4500), e(21841), e(4500), e(21841)]
-        .into_iter()
-        .enumerate()
-    {
+    for (index, (item_id, item)) in item_ids.map(e).into_iter().enumerate() {
         let bag = bags.get_mut(&(index as i32 + 1)).expect("seeded bag slot");
         bag.name = Some(item.name.to_owned());
         bag.item_id = Some(item_id);
     }
-    bags
+}
+
+/// Replace the modern reagent bag with the classic bank, bank bags and keyring.
+fn shape_classic_bags(
+    bags: &mut HashMap<i32, sim_inventory::BagInfo>,
+    layout: &crate::lua_api::state::classic_bag_layout::ClassicBagLayout,
+) {
+    use crate::lua_api::state::classic_bag_layout as classic;
+    let empty = bags[&classic::FIRST_BANK_BAG].clone();
+    let mut set = |bag: i32, num_slots: i32, inventory_slot: Option<i32>| {
+        let mut info = empty.clone();
+        (info.num_slots, info.inventory_slot) = (num_slots, inventory_slot);
+        bags.insert(bag, info);
+    };
+    set(classic::BANK_CONTAINER, layout.bank_slots, None);
+    set(classic::BANK_BAG_CONTAINER, layout.bank_bag_slots, None);
+    set(classic::KEYRING_CONTAINER, classic::KEYRING_SLOTS, None);
+    for index in 1..=layout.bank_bag_slots {
+        let bag = classic::FIRST_BANK_BAG + index - 1;
+        set(bag, 0, Some(layout.bank_bag_inventory_slot(index)));
+    }
 }
 
 struct MountSeed {

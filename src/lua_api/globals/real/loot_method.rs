@@ -9,7 +9,6 @@
 //! - `RequestPartyLootMethod()`    → fires `PARTY_LOOT_METHOD_CHANGED`
 //!   so listeners re-poll on demand.
 
-use crate::event::Event;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -53,10 +52,9 @@ fn get_opt_out_of_loot(state: &mut LuaState) -> LuaResult<u32> {
 /// The sim already holds authoritative state, so we just replay the
 /// event for listeners.
 fn request_party_loot_method(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "PARTY_LOOT_METHOD_CHANGED".to_string(),
-        args: Vec::new(),
-    });
+    borrow_state_mut(state)?
+        .events
+        .push_unique("PARTY_LOOT_METHOD_CHANGED");
     Ok(0)
 }
 
@@ -100,6 +98,93 @@ fn set_loot_threshold(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Loot method and master looter selection, shared by `C_PartyInfo.SetLootMethod` and the
+/// Wrath `SetLootMethod`. An unknown method or master name changes nothing.
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+pub(crate) fn select_loot_method(
+    sim: &mut crate::lua_api::state::SimState,
+    method: &str,
+    master: Option<&str>,
+) -> bool {
+    if !LOOT_METHOD_TOKENS.contains(&method) {
+        return false;
+    }
+    let Some((party, raid)) = master_indices(sim, method, master) else {
+        return false;
+    };
+    apply_loot_method(sim, method, party, raid);
+    true
+}
+
+/// Numeric `Enum.LootMethod` order from `missing_enums.lua`.
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+pub(crate) const LOOT_METHOD_TOKENS: [&str; 6] = [
+    "freeforall",
+    "roundrobin",
+    "master",
+    "group",
+    "needbeforegreed",
+    "personalloot",
+];
+
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+fn master_indices(
+    sim: &crate::lua_api::state::SimState,
+    method: &str,
+    master: Option<&str>,
+) -> Option<(i32, i32)> {
+    if method != "master" {
+        return Some((0, 0));
+    }
+    let name = master.filter(|name| !name.is_empty())?;
+    if !sim.party_group_active || sim.party_members.is_empty() {
+        return None;
+    }
+    if crate::lua_api::globals::unit_api::is_raid_group(sim) {
+        // Only the local player's raid selection is modeled.
+        return (name == sim.player.name).then_some((0, 1));
+    }
+    let index = sim
+        .party_members
+        .iter()
+        .position(|member| member.name == name)?;
+    let party = i32::try_from(index + 1).ok()?;
+    Some((party, 0))
+}
+
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+fn apply_loot_method(
+    sim: &mut crate::lua_api::state::SimState,
+    method: &str,
+    party: i32,
+    raid: i32,
+) {
+    let loot = &mut sim.loot_method;
+    if loot.method == method && loot.party_master_index == party && loot.raid_master_index == raid {
+        return;
+    }
+    loot.method = method.into();
+    loot.party_master_index = party;
+    loot.raid_master_index = raid;
+    sim.events.push_unique("PARTY_LOOT_METHOD_CHANGED");
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLootMethod", get_loot_method)?;
     LuaApiMut::register_function(lua, "GetMasterLooterThreshold", get_master_looter_threshold)?;
@@ -116,8 +201,6 @@ fn register_loot_selection_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         LuaApiMut::register_function(lua, "GetLootThreshold", get_master_looter_threshold)?;
         LuaApiMut::register_function(lua, "GetOptOutOfLoot", get_opt_out_of_loot)?;
-    }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         LuaApiMut::register_function(lua, "SetOptOutOfLoot", set_opt_out_of_loot)?;
         LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
     }

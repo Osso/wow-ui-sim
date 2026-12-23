@@ -349,7 +349,11 @@ impl App {
         self.selected_class = class_name.to_string();
         {
             let env = self.env.borrow();
-            env.state().borrow_mut().player.class_index = index;
+            {
+                let mut state = env.state().borrow_mut();
+                state.player.class_index = index;
+                state.learn_wrath_class_spells();
+            }
             self.fire_portrait_update(&env);
         }
         self.save_config();
@@ -365,7 +369,11 @@ impl App {
         self.selected_race = race_name.to_string();
         {
             let env = self.env.borrow();
-            env.state().borrow_mut().player.race_index = index;
+            {
+                let mut state = env.state().borrow_mut();
+                state.player.race_index = index;
+                state.learn_wrath_class_spells();
+            }
             self.fire_portrait_update(&env);
         }
         self.save_config();

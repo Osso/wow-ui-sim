@@ -370,6 +370,7 @@ fn emit_perf_tooltip_quads(
             eff_alpha: tooltip_frame.alpha,
             eff_scale: tooltip_frame.effective_scale,
             draw_background: true,
+            has_backdrop: false,
         },
         &mut text_ctx,
     );

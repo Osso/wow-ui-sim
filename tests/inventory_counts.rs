@@ -58,6 +58,21 @@ fn modern_bag_slots() -> bool {
     cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))
 }
 
+/// Bank capacity, bank bag slot count, and the inventory slots of containers 3
+/// and 5. The classic clients have no reagent bag: container 5 is the first bank
+/// bag. Mists numbers are clean-room VERIFIED, the others follow the FrameXML.
+fn default_bank_and_inventory() -> (i32, i32, i32, i32) {
+    if modern_bag_slots() {
+        (28, 7, 31, 33)
+    } else if cfg!(feature = "client-mists") {
+        (28, 7, 33, 88)
+    } else if cfg!(feature = "client-wrath") {
+        (28, 7, 22, 68)
+    } else {
+        (24, 6, 33, 68)
+    }
+}
+
 #[test]
 fn container_default_bags_retain_seeded_capacity_name_and_inventory_mapping() {
     let env = env();
@@ -69,18 +84,19 @@ fn container_default_bags_retain_seeded_capacity_name_and_inventory_mapping() {
          C_Container.ContainerIDToInventoryID(3)",
         )
         .unwrap();
+    let (bank_slots, bank_bag_slots, third_bag_slot, fifth_bag_slot) = default_bank_and_inventory();
     assert_eq!(
         (backpack, bag, bank, bank_bag, reagent_bag),
-        (16, 16, 28, 7, 0)
+        (16, 16, bank_slots, bank_bag_slots, 0)
     );
     assert_eq!(name, "Backpack");
-    assert_eq!(inventory, if modern_bag_slots() { 31 } else { 23 });
+    assert_eq!(inventory, third_bag_slot);
     let reagent_inventory: i32 = env
         .eval("return C_Container.ContainerIDToInventoryID(5)")
         .unwrap();
     assert_eq!(
-        reagent_inventory, if modern_bag_slots() { 33 } else { 25 },
-        "unequipped reagent bags still have an inventory-slot identity"
+        reagent_inventory, fifth_bag_slot,
+        "an empty fifth container still has an inventory-slot identity"
     );
 }
 
@@ -209,7 +225,9 @@ fn total_free_slots_use_captured_capacities_including_bag_five() {
     let total: i32 = env
         .eval("return C_Container.CalculateTotalNumberOfFreeBagSlots()")
         .unwrap();
-    assert_eq!(total, 16 * 4 + 35);
+    // Container 5 is a carried bag on the modern clients only.
+    let fifth_bag_free = if modern_bag_slots() { 35 } else { 0 };
+    assert_eq!(total, 16 * 4 + fifth_bag_free);
 }
 
 #[test]

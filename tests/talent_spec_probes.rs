@@ -9,10 +9,20 @@ fn env() -> WowLuaEnv {
 // ── Talent tab / talent info ──────────────────────────────────────────────────
 
 #[test]
-fn get_num_talent_tabs_returns_zero() {
+fn get_num_talent_tabs_counts_the_classic_talent_trees() {
     let env = env();
     let n: i32 = env.eval("return GetNumTalentTabs()").unwrap();
-    assert_eq!(n, 0);
+    // The Paladin has three talent trees on the clients with talent trees.
+    let expected = if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        3
+    } else {
+        0
+    };
+    assert_eq!(n, expected);
 }
 
 #[cfg(not(feature = "client-retail"))]

@@ -71,12 +71,12 @@ const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"
         fail("CraftFrame selection did not populate the selected craft detail")
     end
 
-    TradeSkillFrame_LoadUI()
-    ShowUIPanel(TradeSkillFrame)
+    CastSpellByID(2018)
     assertShown(TradeSkillFrame, "TradeSkillFrame")
-    TradeSkillSkillButton_OnClick(TradeSkillSkill1, "LeftButton")
-    if GetTradeSkillSelectionIndex() ~= 1 or TradeSkillSkillName:GetText() ~= "Rough Sharpening Stone" then
-        fail("TradeSkillFrame row click did not select and render the first recipe")
+    -- Row one is the first subclass header.
+    TradeSkillSkillButton_OnClick(TradeSkillSkill3, "LeftButton")
+    if GetTradeSkillSelectionIndex() ~= 3 or TradeSkillSkillName:GetText() ~= GetTradeSkillInfo(3) then
+        fail("TradeSkillFrame row click did not select and render the recipe")
     end
     TradeSkillFrameIncrement_OnClick()
     if TradeSkillInputBox:GetNumber() ~= 2 then

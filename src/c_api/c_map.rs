@@ -169,11 +169,7 @@ fn register_c_map_methods(state: &mut LuaState, table_ref: LuaTableRef) -> LuaRe
         table_set_rust_fn_static(state, table_ref, name, *rust_fn)?;
     }
     register_world_map_actions(state, table_ref)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Retail
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // Retail and Forever MapDocumentation.lua:548-561.
         table_set_rust_fn_static(
             state,

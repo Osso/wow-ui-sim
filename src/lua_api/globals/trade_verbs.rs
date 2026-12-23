@@ -35,11 +35,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const TRADE_SLOTS: usize = 7;
 
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
+/// Queue a server reply. `client_events` delivers it at the next timer pass.
+pub(super) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
+    borrow_state_mut(state)?.events.push_simple(name);
     Ok(())
 }
 
@@ -122,7 +120,11 @@ fn accept_trade(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn push_accept_update(state: &mut LuaState, player: bool, target: bool) -> LuaResult<()> {
+pub(super) fn push_accept_update(
+    state: &mut LuaState,
+    player: bool,
+    target: bool,
+) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push(Event {
         name: "TRADE_ACCEPT_UPDATE".to_owned(),
         args: vec![
@@ -233,7 +235,7 @@ fn close_trade(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `SetTradeCurrency(copper)` — set player money. Silent no-op without
 /// a trade open.
-fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
     let Some(money) = stack_u64(state, 1) else {
         return Ok(0);
     };

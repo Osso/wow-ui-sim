@@ -1,10 +1,10 @@
 {
-  "configured_interface": 11507,
+  "configured_interface": 11509,
   "later_registers": [],
   "observed_compatibility_identity": [
-    "12.0.7",
-    "68256",
-    "120007"
+    "1.15.9",
+    "70003",
+    "11509"
   ],
   "raw_getter_types": [
     "function",

@@ -407,6 +407,8 @@ fn apply_xml_properties_direct(
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
     direct::apply_xml_hit_rect_insets(state, frame_id, frame);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
+    #[cfg(feature = "client-wrath")]
+    crate::wrath::backdrop::apply_xml_backdrop(state, frame_id, frame, inherits);
     direct::apply_xml_clamped_to_screen(state, frame_id, frame, inherits);
     direct::apply_xml_protected(state, frame_id, frame, inherits);
     direct::apply_xml_id(state, frame_id, frame);

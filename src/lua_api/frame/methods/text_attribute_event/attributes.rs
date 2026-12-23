@@ -267,8 +267,10 @@ pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
         .widgets
         .get(id)
         .is_some_and(|frame| frame.attributes.contains_key(&name));
+    // No OnAttributeChanged: VERIFIED for Retail and Forever (clean-room 98).
+    // Forever SecureHelper.lua:49,80 clears the attribute its handler serves.
     if existed {
-        write_attribute(state, id, &name, Val::Nil)?;
+        let _ = store_simple_attribute(state, id, &name, Val::Nil)?;
     }
     state.push(Val::Bool(existed));
     Ok(1)

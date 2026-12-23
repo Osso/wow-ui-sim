@@ -47,7 +47,6 @@ fn consume_withdrawal(sim: &mut SimState, index: usize) {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn split_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     use crate::lua_api::state::CursorItemOrigin;
@@ -66,7 +65,6 @@ pub(crate) fn split_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn split_stack(
     sim: &mut SimState,
     source: (i32, i32),
@@ -98,7 +96,6 @@ fn split_stack(
     Some(split)
 }
 
-#[cfg(feature = "client-retail")]
 pub(crate) fn deposit_cursor_item(state: &mut LuaState) -> LuaResult<()> {
     let tab = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
@@ -110,7 +107,6 @@ pub(crate) fn deposit_cursor_item(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
 fn deposit_stack(sim: &mut SimState, destination: (i32, i32)) -> bool {
     use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
     if !can_deposit_at(sim, destination) {
@@ -133,7 +129,6 @@ fn deposit_stack(sim: &mut SimState, destination: (i32, i32)) -> bool {
     true
 }
 
-#[cfg(feature = "client-retail")]
 fn can_deposit_at(sim: &SimState, destination: (i32, i32)) -> bool {
     // Blizzard_GuildBankUI.lua displays 98 slots per tab.
     const LAST_SLOT: i32 = 98;

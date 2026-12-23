@@ -12,7 +12,7 @@ mod encoding_util;
 mod encounter_events;
 mod encounter_journal;
 mod encounter_warnings;
-mod friend_list;
+pub(crate) mod friend_list;
 mod garrison;
 mod gossip_info;
 mod heirloom;
@@ -31,7 +31,7 @@ pub(crate) mod tooltip_info;
 pub(crate) mod traits;
 mod transmog;
 mod transmog_collection;
-mod tutorial;
+pub(crate) mod tutorial;
 mod voice_chat;
 mod warband_scene;
 mod zone_ability;
@@ -324,10 +324,15 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-wowforever"
     ))]
     c_api::c_friend_list::current::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    c_api::c_friend_list::selected_ignore::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    c_api::c_friend_list_edit::register(state)?;
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
+    {
+        c_api::c_friend_list::selected_ignore::register(state)?;
+        c_api::c_friend_list_edit::register(state)?;
+    }
     recruit_a_friend::register_recruit_a_friend_surface(state)?;
     voice_chat::register_voice_chat_surface(state)?;
     // Forever VoiceChatDocumentation.lua:177-191 declares GetChannelForCommunityStream.

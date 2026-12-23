@@ -213,12 +213,26 @@ fn resolve_named_relative(
     if private {
         return resolve_private_named_relative(state, parent_id, relative);
     }
-    let parent = parent_id.and_then(|id| state.widgets.get(id));
-    let parent_name = parent.and_then(|f| f.name.as_deref()).unwrap_or(frame_name);
+    let parent_name = substitution_parent_name(state, parent_id).unwrap_or(frame_name);
     let target = state
         .widgets
         .get_id_by_name(&format!("{parent_name}{}", &relative[7..]));
     (target, None)
+}
+
+/// Name that `$parent` stands for on the clients that publish anonymous XML
+/// frames: a loader-generated `__` name is not a name, so the search continues
+/// upwards, as child naming does. A frame without any name ends the search:
+/// its template children are named after the caller's `frame_name`.
+fn substitution_parent_name(state: &SimState, mut parent_id: Option<u64>) -> Option<&str> {
+    while let Some(frame) = parent_id.and_then(|id| state.widgets.get(id)) {
+        let name = frame.name.as_deref()?;
+        if !name.starts_with("__") {
+            return Some(name);
+        }
+        parent_id = frame.parent_id;
+    }
+    None
 }
 
 fn resolve_private_named_relative(

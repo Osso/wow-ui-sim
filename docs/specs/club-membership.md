@@ -6,7 +6,7 @@
 
 - [x] The guild self member exposes the local character race ID with its level and class. Remote race remains absent without observation (VERIFIED nullable fields: Retail `ClubDocumentation.lua:1822–1824`).
 
-- [x] Retail and Forever: `CompareBattleNetDisplayName` compares the supplied community member display names case-insensitively, returning a negative, zero, or positive number. INFERRED: case folding and errors for unknown IDs; native locale collation is not established. Pinned `ClubDocumentation.lua:106` on both profiles.
+- [x] Retail, PTR and Forever: `CompareBattleNetDisplayName` compares the supplied community member display names case-insensitively, returning a negative, zero, or positive number. INFERRED: case folding and errors for unknown IDs; native locale collation is not established. Pinned `ClubDocumentation.lua:106` on both profiles.
 
 - [x] Return stable opaque IDs from member lists, member info and message authors; reject numeric member selectors.
 - [x] Update roles/notes and remove members before synchronous callbacks observe state.

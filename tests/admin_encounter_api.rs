@@ -219,19 +219,25 @@ fn test_start_loot_roll_fires_event() {
 fn test_get_loot_roll_item_info_returns_data() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = env();
-    let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever);
+    let modern = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
+    let wrath = matches!(ACTIVE, ClientProfile::Wrath);
     let (texture, name, quality, skill, arity): (String, String, i32, i32, i32) = env
         .eval(&format!(r#"
             A_Admin.StartLootRoll(1, 30, "Heroic Sword", "Interface\\Icons\\inv_sword", 4, 639, '', {{deSkillRequired=125}})
             local tex, n, count, q = GetLootRollItemInfo(1)
             return tex, n, q, select({}, GetLootRollItemInfo(1)), select('#', GetLootRollItemInfo(1))
-            "#, if modern { 12 } else { 10 }))
+            "#, if modern || wrath { 12 } else { 10 }))
         .unwrap();
     assert_eq!(texture, "Interface\\Icons\\inv_sword");
     assert_eq!(name, "Heroic Sword");
     assert_eq!(quality, 4);
-    assert_eq!(skill, if modern { 125 } else { 639 });
-    assert_eq!(arity, if modern { 13 } else { 10 });
+    assert_eq!(skill, if modern || wrath { 125 } else { 639 });
+    // Wrath FrameXML `LootFrame.lua:339` reads 12 values: three reasons, then the skill.
+    let classic_arity = if wrath { 12 } else { 10 };
+    assert_eq!(arity, if modern { 13 } else { classic_arity });
 }
 
 #[test]

@@ -370,6 +370,24 @@ end)
 
 The simulator exposes an `A_Admin` Lua namespace for controlling state in tests (player identity, combat, party, buffs, zone, economy, etc.). See [docs/admin-api/](docs/admin-api/README.md).
 
+## Bundled addons
+
+These addons of the simulator, in `Interface/AddOns/`, load on every client. Other addons keep the out-of-date check.
+
+| Addon | What it gives you |
+|---|---|
+| Admin | `/admin` or `/aa` commands for the `A_Admin` API. `/aa help` lists them. |
+| SimCommands | A searchable command palette. It opens at login; Ctrl+P or the `Sim` minimap button opens and closes it. |
+| TestFramework | `test`, `async_test` and assertions. It loads on demand; `run-tests` loads it. |
+
+Some Classic panels call an API that the simulator does not provide yet. The command then prints the name of that API and does nothing:
+
+- Wrath: Open Bank, Open Merchant, Open Guild Bank.
+- Mists: `/aa combat on`, Talk to Quest NPC, Talk to Multi-Quest NPC.
+- Era and Anniversary: `/aa combat on`, Open Mailbox, Open Bank, Talk to Quest NPC, Open Blacksmithing.
+
+The simulator loads a TOC only if its `## Interface` list contains the exact client number. When a client gets a new number, add it to the three bundled TOCs; the `bundled_addon_tocs_list_every_client_interface_version` test fails until you do.
+
 ## License
 
 GPL-3.0-only

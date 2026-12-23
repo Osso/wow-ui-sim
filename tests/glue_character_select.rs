@@ -1092,6 +1092,9 @@ fn character_select_boot_skips_core_missing_stub_errors() {
     }
 }
 
+// The Wrath manifest has no glue UI, so nothing owns this screen and ChatFrame1
+// is only the bootstrap placeholder.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn character_select_hides_chat_frames() {
     test_timeout! {

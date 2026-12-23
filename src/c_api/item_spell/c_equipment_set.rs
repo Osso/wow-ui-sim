@@ -11,6 +11,7 @@
 //! set is invisible. Without (2) firing, the pane never refreshes
 //! even if state changes.
 
+mod carried_relocation;
 mod retail_relocation;
 
 use crate::c_api::item_location::ItemSlot;
@@ -19,7 +20,6 @@ use crate::lua_api::state::SimState;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::c_api::ensure_namespace;
-use crate::event::Event;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
@@ -30,7 +30,7 @@ use crate::lua_api::script_helpers::{
 };
 #[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::state_types::CharacterStats;
-use crate::lua_api::state_types::{CursorInfo, EquipmentSet, EquippedItem};
+use crate::lua_api::state_types::{CursorInfo, EquipmentSet};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -87,12 +87,6 @@ fn val_to_optional_string(state: &LuaState, val: Val) -> Option<String> {
 }
 
 fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) -> LuaResult<()> {
-    if let Ok(mut sim) = borrow_state_mut(state) {
-        sim.events.push(Event {
-            name: event_name.to_string(),
-            args: Vec::new(),
-        });
-    }
     for widget_id in get_event_listeners(state, event_name) {
         let Ok(frame) = frame_ref(state, widget_id) else {
             continue;
@@ -148,10 +142,7 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
     if ACTIVE == ClientProfile::Retail {
         return retail_relocation::equip_owned_set(state, &set);
     }
-    let mut sim = borrow_state_mut(state)?;
-    apply_saved_slots(&mut sim, &set);
-    finish_set(&mut sim, set_id);
-    Ok(true)
+    carried_relocation::equip_carried_set(state, &set)
 }
 
 fn finish_set(sim: &mut SimState, set_id: i32) {
@@ -167,46 +158,6 @@ fn finish_set(sim: &mut SimState, set_id: i32) {
             CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
     }
     sim.equipment_manager.last_used_set_id = Some(set_id);
-}
-
-fn apply_saved_slots(sim: &mut SimState, set: &EquipmentSet) {
-    let slots_to_update: HashSet<i32> = sim
-        .player
-        .equipped_items
-        .keys()
-        .chain(set.item_ids.keys())
-        .copied()
-        .filter(|slot| !set.ignored_slots.contains(slot))
-        .collect();
-    for slot in slots_to_update {
-        apply_saved_slot(sim, set, slot);
-    }
-}
-
-fn apply_saved_slot(sim: &mut SimState, set: &EquipmentSet, slot: i32) {
-    // Do not replace an unchanged saved owned copy with a template-only item.
-    if set.item_identities.get(&slot).is_some_and(|id| {
-        super::item_equip::identity_at(sim, ItemSlot::Equipment(slot)) == Some(*id)
-    }) {
-        return;
-    }
-    match set.item_ids.get(&slot) {
-        Some(item_id) => {
-            sim.player.equipped_items.insert(
-                slot,
-                EquippedItem {
-                    item_id: *item_id,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                    owned_identity: None,
-                },
-            );
-        }
-        None => {
-            sim.player.equipped_items.remove(&slot);
-        }
-    }
 }
 
 // ── mutation surface ────────────────────────────────────────────────
@@ -344,14 +295,29 @@ pub(crate) fn use_equipment_set_by_id(state: &mut LuaState, set_id: i32) -> LuaR
     let exists = apply_equipment_set(state, set_id)?;
     if exists {
         fire_event(state, EQUIPMENT_SWAP_PENDING, Vec::new())?;
-        fire_event(
-            state,
-            EQUIPMENT_SWAP_FINISHED,
-            vec![Val::Bool(true), Val::Num(set_id as f64)],
-        )?;
+        let set = swapped_set_value(state, set_id)?;
+        fire_event(state, EQUIPMENT_SWAP_FINISHED, vec![Val::Bool(true), set])?;
         fire_event(state, EQUIPMENT_SETS_CHANGED, Vec::new())?;
     }
     Ok(exists)
+}
+
+/// `EQUIPMENT_SWAP_FINISHED` gives the set name on Wrath (PaperDollFrame.lua:2211) and the
+/// set ID on other clients.
+fn swapped_set_value(state: &mut LuaState, set_id: i32) -> LuaResult<Val> {
+    if ACTIVE != ClientProfile::Wrath {
+        return Ok(Val::Num(f64::from(set_id)));
+    }
+    let name = {
+        let sim = borrow_state(state)?;
+        let set = sim
+            .equipment_manager
+            .sets
+            .iter()
+            .find(|set| set.id == set_id);
+        set.map(|set| set.name.clone())
+    };
+    Ok(name.map_or(Val::Nil, |name| create_string(state, &name)))
 }
 
 /// Retail installs cursor mode 12 (WM46, WM54); the wrapper's guards are

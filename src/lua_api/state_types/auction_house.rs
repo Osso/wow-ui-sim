@@ -1,5 +1,7 @@
 //! Auction House sim-state types.
 
+use std::collections::HashMap;
+
 /// One row of the Auction House Browse results list. Drives
 /// `C_AuctionHouse.GetBrowseResults`. Seeded with a couple of
 /// representative entries.
@@ -246,4 +248,45 @@ pub struct BidAuction {
     /// Remaining auction duration in seconds.
     pub time_left_seconds: i64,
     pub bidder: Option<String>,
+}
+
+/// Client-side state of the classic `Blizzard_AuctionUI`: the sort order of
+/// each list, the last browse query and whether the Auctions tab is shown.
+/// The auctions themselves stay in the shared auction lists of `SimState`.
+#[derive(Debug, Clone, Default)]
+pub struct LegacyAuctionState {
+    /// Sort criteria per list (`list`, `bidder`, `owner`). The last is primary.
+    pub sorts: HashMap<String, Vec<LegacyAuctionSort>>,
+    /// The last browse query; `None` shows every browse row in supplied order.
+    pub query: Option<LegacyAuctionQuery>,
+    pub auctions_tab_showing: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct LegacyAuctionSort {
+    pub column: String,
+    pub reverse: bool,
+}
+
+/// The filters of one `QueryAuctionItems` call.
+#[derive(Debug, Clone, Default)]
+pub struct LegacyAuctionQuery {
+    pub text: String,
+    pub exact_match: bool,
+    /// Required level bounds; 0 is no bound.
+    pub min_level: i32,
+    pub max_level: i32,
+    pub usable_only: bool,
+    pub min_quality: i32,
+    /// An item passes if the list is empty or one entry accepts it.
+    pub categories: Vec<LegacyAuctionCategory>,
+    pub page: usize,
+    pub get_all: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct LegacyAuctionCategory {
+    pub class_id: u8,
+    pub subclass_id: Option<u8>,
+    pub inventory_type: Option<u8>,
 }

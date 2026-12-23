@@ -55,7 +55,7 @@ pub(super) fn numeric_argument(state: &mut LuaState, index: i32) -> LuaResult<Op
     }
 }
 
-fn set_abs_month(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_abs_month(state: &mut LuaState) -> LuaResult<u32> {
     let month = numeric_argument(state, 1)?;
     let year = numeric_argument(state, 2)?;
     let valid_month = month.filter(|n| n.is_finite() && (0.0..=4294967295.0).contains(n));
@@ -83,7 +83,7 @@ fn set_abs_month(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn set_month(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_month(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Calendar.SetMonth(offsetMonths)";
     let offset = numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
@@ -126,7 +126,7 @@ pub(crate) fn days_in_month(year: i32, month: u8) -> u8 {
     }
 }
 
-pub(super) fn weekday(year: i32, month: u8, day: u8) -> u8 {
+pub(crate) fn weekday(year: i32, month: u8, day: u8) -> u8 {
     let offsets = [0_i64, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let mut y = i64::from(year);
     if month < 3 {

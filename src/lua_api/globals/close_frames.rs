@@ -1,61 +1,89 @@
-//! Frame-close verbs that flip per-kind `SimState.*_open` flags and fire
-//! the matching `*_CLOSED` event.
+//! Frame-close verbs that clear per-kind `SimState.*_open` flags and send the
+//! matching `*_CLOSED` event.
 //!
-//! Migrates 9 entries off `GLOBAL_NIL_STUBS`:
-//!
-//! | Function            | SimState flag cleared        | Event fired         |
-//! |---------------------|------------------------------|---------------------|
-//! | CloseBankFrame      | bank_frame_open              | BANKFRAME_CLOSED    |
-//! | CloseGuildBankFrame | guild_bank_frame_open        | GUILDBANKFRAME_CLOSED |
-//! | CloseMerchant       | merchant_frame_open          | MERCHANT_CLOSED     |
-//! | CloseTabardCreation | tabard_frame_open            | TABARD_CANCELED     |
-//! | CloseTrainerFrame   | trainer_frame_open           | TRAINER_CLOSED      |
-//! | CloseSocketInfo     | socket_frame_open            | SOCKET_INFO_CLOSE   |
-//! | CloseLoot           | loot_frame_open              | LOOT_CLOSED         |
-//! | CloseGuildRegistrar | guild_registrar_open         | PETITION_CLOSED     |
+//! | Function            | SimState flag           | Event                 |
+//! |---------------------|-------------------------|-----------------------|
+//! | CloseBankFrame      | bank_frame_open         | BANKFRAME_CLOSED      |
+//! | CloseGuildBankFrame | guild_bank_frame_open   | GUILDBANKFRAME_CLOSED |
+//! | CloseMerchant       | merchant_frame_open     | MERCHANT_CLOSED       |
+//! | CloseTabardCreation | tabard_frame_open       | none                  |
+//! | CloseTrainerFrame   | trainer_frame_open      | TRAINER_CLOSED        |
+//! | CloseSocketInfo     | socket_frame_open       | SOCKET_INFO_CLOSE     |
+//! | CloseLoot           | loot_frame_open         | LOOT_CLOSED           |
+//! | CloseGuildRegistrar | guild_registrar_open    | PETITION_CLOSED       |
 //! `ClosePetStables` is a classic-only wrapper for the `C_StableInfo` model.
 //!
-//! `CloseInbox` is handled by `mail_verbs.rs` since it fires `MAIL_CLOSED`
-//! and belongs to the mail pipeline.
+//! `CloseInbox` is handled by `mail_verbs.rs` since it belongs to the mail
+//! pipeline.
 //!
-//! Flags are always cleared (idempotent); events always fire so addons
-//! observing a "close at startup" sequence still see the drained edges.
+//! Guild bank, merchant and loot windows are opened by the model, so their
+//! event is sent at the call and only when the window was open. A close handler
+//! that calls the verb again therefore sends nothing.
+//!
+//! INFERRED: nothing in the model sets the trainer, socket, registrar or pet
+//! stable flags, or the bank flag on the modern clients, so each of those calls
+//! queues one event. The classic bank is modelled (`real::classic_bank`), and on
+//! Wrath `real::wrath_item_socketing` replaces `CloseSocketInfo`.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::event::Event;
+use crate::lua_api::client_events;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
-fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
-}
-
 macro_rules! define_close_verb {
     ($fn_name:ident, $field:ident, $event:literal) => {
         fn $fn_name(state: &mut LuaState) -> LuaResult<u32> {
-            borrow_state_mut(state)?.$field = false;
-            push_event(state, $event)?;
+            let was_open = std::mem::take(&mut borrow_state_mut(state)?.$field);
+            if was_open {
+                client_events::signal(state, $event, &[])?;
+            }
             Ok(0)
         }
     };
 }
 
-define_close_verb!(close_bank_frame, bank_frame_open, "BANKFRAME_CLOSED");
+macro_rules! define_queued_close_verb {
+    ($fn_name:ident, $field:ident, $event:literal) => {
+        fn $fn_name(state: &mut LuaState) -> LuaResult<u32> {
+            let mut sim = borrow_state_mut(state)?;
+            sim.$field = false;
+            sim.events.push_simple($event);
+            Ok(0)
+        }
+    };
+}
+
+define_queued_close_verb!(close_modern_bank_frame, bank_frame_open, "BANKFRAME_CLOSED");
+
+/// The classic bank opens in the model, so its close verb acts at the call.
+fn close_bank_frame(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::lua_api::state::classic_bag_layout::layout().is_some() {
+        return super::real::classic_bank::close_bank_frame(state);
+    }
+    close_modern_bank_frame(state)
+}
 define_close_verb!(
     close_guild_bank_frame,
     guild_bank_frame_open,
     "GUILDBANKFRAME_CLOSED"
 );
 define_close_verb!(close_merchant, merchant_frame_open, "MERCHANT_CLOSED");
-define_close_verb!(close_tabard_creation, tabard_frame_open, "TABARD_CANCELED");
-define_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
-define_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
+define_queued_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
+define_queued_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
+define_queued_close_verb!(
+    close_guild_registrar,
+    guild_registrar_open,
+    "PETITION_CLOSED"
+);
+
+/// No client documents an event for this call.
+fn close_tabard_creation(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.tabard_frame_open = false;
+    Ok(0)
+}
+
 fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let claimed = std::mem::take(&mut sim.loot_claimed_slots);
@@ -65,16 +93,13 @@ fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
         index += 1;
         keep
     });
-    sim.loot_frame_open = false;
+    let was_open = std::mem::take(&mut sim.loot_frame_open);
     drop(sim);
-    push_event(state, "LOOT_CLOSED")?;
+    if was_open {
+        client_events::signal(state, "LOOT_CLOSED", &[])?;
+    }
     Ok(0)
 }
-define_close_verb!(
-    close_guild_registrar,
-    guild_registrar_open,
-    "PETITION_CLOSED"
-);
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CloseBankFrame", close_bank_frame)?;

@@ -127,21 +127,21 @@ end
 "#;
 
 pub(crate) fn patch(env: &LoaderEnv<'_>) {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // Retail and PTR use the Rust House Finder and owned-house models.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         return;
     }
-    let mut result = env
+    let result = env
         .exec(super::housing_owned_house_requests::OWNED_HOUSE_REQUESTS_LUA)
-        .and_then(|()| env.exec(HOUSING_DASHBOARD_PRELOAD_WORKAROUND_LUA));
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
-        result = result.and_then(|()| env.exec(HOUSE_FINDER_COMPAT_LUA));
-    }
+        .and_then(|()| env.exec(HOUSING_DASHBOARD_PRELOAD_WORKAROUND_LUA))
+        .and_then(|()| env.exec(HOUSE_FINDER_COMPAT_LUA));
     if let Err(error) = result {
         eprintln!("[housing-dashboard-preload] {error}");
     }
 }
 
-#[cfg(all(test, not(feature = "client-retail")))]
+#[cfg(all(test, not(any(feature = "client-retail", feature = "client-ptr"))))]
 mod tests {
     use super::*;
     use crate::lua_api::WowLuaEnv;

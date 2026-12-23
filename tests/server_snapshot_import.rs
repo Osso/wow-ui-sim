@@ -29,8 +29,10 @@ const CAPTURE_BAG_APIS: &str = r#"
 fn expected_capture_bag_slot() -> i32 {
     if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) {
         29
-    } else {
+    } else if cfg!(feature = "client-wrath") {
         20
+    } else {
+        31
     }
 }
 

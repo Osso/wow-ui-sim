@@ -48,7 +48,7 @@ pub(crate) fn register(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder.set_function("SetCalendarEventTypes", set_event_types)
     } else {
         Ok(builder)

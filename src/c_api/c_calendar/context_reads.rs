@@ -53,7 +53,7 @@ fn guild_event_selection(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-fn clipboard_exists(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn clipboard_exists(state: &mut LuaState) -> LuaResult<u32> {
     let exists = borrow_state(state)?.calendar_clipboard.is_some();
     state.push(Val::Bool(exists));
     Ok(1)

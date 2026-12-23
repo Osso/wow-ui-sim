@@ -97,7 +97,11 @@ if rawget(C_Calendar, "CloseEvent") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 const CLUB_CALENDAR_EVENTS_DEFAULT_LUA: &str = r#"
 if rawget(C_Calendar, "GetClubCalendarEvents") == nil then
     function C_Calendar.GetClubCalendarEvents()
@@ -108,7 +112,11 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CALENDAR_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     lua.exec(CLUB_CALENDAR_EVENTS_DEFAULT_LUA)?;
     Ok(())
 }
@@ -118,7 +126,11 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     fn installs_empty_calendar_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let month: (i32, i32) = env

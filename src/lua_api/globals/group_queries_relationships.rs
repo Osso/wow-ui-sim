@@ -145,7 +145,14 @@ pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     };
     #[cfg(feature = "client-wowforever")]
     let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_actual;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    // The Wrath player frame shows the flag that `SetPVP` controls.
+    #[cfg(feature = "client-wrath")]
+    let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_enabled;
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    )))]
     let is_pvp = false;
     state.push(Val::Bool(is_pvp));
     finish_identity_restricted(state, &[&unit], 1)
@@ -456,7 +463,17 @@ pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &st
     crate::c_api::c_party_info::roles_1207::is_assistant(st, unit)
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(feature = "client-wrath")]
+pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    let name = if matches!(unit, "player" | "pet" | "vehicle") {
+        Some(st.player.name.as_str())
+    } else {
+        visible_party_member(st, unit).map(|member| member.name.as_str())
+    };
+    name.is_some_and(|name| st.everyone_assistant || st.party_assistants.contains(name))
+}
+
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wrath")))]
 pub(crate) fn is_group_assistant(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
     st.everyone_assistant
         && (matches!(unit, "player" | "pet" | "vehicle")

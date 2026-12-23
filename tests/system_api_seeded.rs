@@ -3,6 +3,8 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -215,6 +217,7 @@ fn test_bn_get_friend_info_nil() {
 #[test]
 fn test_c_friend_list_returns_seeded_wow_friends() {
     let env = env();
+    event_log::install(&env);
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     let friend_info_api = "C_FriendList.GetFriendInfo";
     #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
@@ -305,15 +308,10 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
         "C_FriendList should expose seeded WoW friends: {result}"
     );
 
-    let state = env.state().borrow();
-    let has_friend_list_update = state
-        .events
-        .pending()
-        .iter()
-        .any(|event| event.name == "FRIENDLIST_UPDATE");
-    assert!(
-        has_friend_list_update,
-        "C_FriendList.ShowFriends should queue FRIENDLIST_UPDATE"
+    assert_eq!(
+        event_log::count_after_pass(&env, "FRIENDLIST_UPDATE"),
+        1,
+        "C_FriendList.ShowFriends should deliver FRIENDLIST_UPDATE once"
     );
 }
 
@@ -388,7 +386,12 @@ fn test_c_loss_of_control_returns_seeded_active_event() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+// Wrath reads the macro records: tests/wrath_macro_panel.rs.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+)))]
 #[test]
 fn test_macro_apis_return_seeded_macros() {
     let env = env();

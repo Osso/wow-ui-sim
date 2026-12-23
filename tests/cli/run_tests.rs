@@ -85,6 +85,62 @@ fn copy_current_cvars(data: &Path) {
     std::fs::write(storage.join("cvars.json"), bytes).expect("copy current CVars byte-for-byte");
 }
 
+/// Prints one line: the bundled addons ran and are usable, the old addon did not
+/// run, and no addon tainted a global that Blizzard code reads.
+const BUNDLED_ADDONS_PROBE: &str = r#"
+print('BUNDLED', C_AddOns.IsAddOnLoaded('Admin'), C_AddOns.IsAddOnLoaded('SimCommands'),
+    SlashCmdList.ADMIN ~= nil, SimCommands ~= nil and SimCommands:IsShown(),
+    C_AddOns.IsAddOnLoaded('OutOfDateFixture'), OutOfDateFixtureRan,
+    (issecurevariable('SlashCmdList')))
+"#;
+
+fn write_out_of_date_addon(addons: &Path) {
+    let addon = addons.join("OutOfDateFixture");
+    std::fs::create_dir_all(&addon).expect("create out-of-date addon");
+    let toc = "## Interface: 10000\nOutOfDateFixture.lua\n";
+    std::fs::write(addon.join("OutOfDateFixture.toc"), toc).expect("write fixture TOC");
+    std::fs::write(
+        addon.join("OutOfDateFixture.lua"),
+        "OutOfDateFixtureRan = true",
+    )
+    .expect("write fixture Lua");
+}
+
+/// `run-tests` force-loads its target, so this starts through `lua-errors`.
+fn default_start(third_party: &Path, data: &Path) -> Output {
+    let bundled = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Interface/AddOns");
+    bounded_process::output(
+        90,
+        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+            .arg("--session-wtf-path")
+            .arg(data.join("wow-sim"))
+            .args(["--no-saved-vars", "--addons-path", bundled, "--addons-path"])
+            .arg(third_party)
+            .args(["--exec-lua", BUNDLED_ADDONS_PROBE, "lua-errors"])
+            .env("XDG_DATA_HOME", data)
+            .env("WOW_SIM_WTF_PATH", data.join("wtf"))
+            .env_remove("WOW_SIM_LOAD_OUT_OF_DATE_ADDONS")
+            .env_remove("WOW_SIM_NO_ADDONS"),
+    )
+    .expect("run bounded default start")
+}
+
+#[test]
+fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
+    let root = tempfile::tempdir().expect("create bundled addons fixture");
+    let third_party = root.path().join("AddOns");
+    write_out_of_date_addon(&third_party);
+    let data = root.path().join("data");
+    copy_current_cvars(&data);
+    let output = default_start(&third_party, &data);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("BUNDLED\ttrue\ttrue\ttrue\ttrue\tfalse\tnil\ttrue\n"),
+        "{stdout}"
+    );
+    assert!(output.status.success(), "lua-errors is not empty: {stdout}");
+}
+
 #[test]
 fn delay_dispatches_addon_timer_and_updates_before_exec_lua() {
     let root = tempfile::tempdir().expect("create delay fixture");

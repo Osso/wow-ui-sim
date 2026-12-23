@@ -80,6 +80,14 @@ fn register_secure_callmethod(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // Wrath 3.3.5a predates the function.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        secure_env::register_unknown_allowlist_function(
+            lua,
+            "issecurevalue",
+            value_access::issecurevalue,
+        )?;
+    }
     secure_env::register_unknown_allowlist_function(
         lua,
         "issecurevariable",

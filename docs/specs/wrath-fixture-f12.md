@@ -35,7 +35,7 @@ metadata and owner bidder-name resolution remain unmodified gaps, not parity cla
 
 ## Implementation inventory
 
-- `src/lua_api/globals/auction_verbs.rs`: profile-specific valid-row packing and coherent Wrath browse counts.
+- `src/lua_api/globals/real/legacy_auction/`: profile-specific valid-row packing and coherent Wrath browse counts.
 - `tests/common/auction_fixtures.rs`: bare Wrath model environment and native LoD fixture selection; other profiles retain their prior bootstrap.
 - `tests/blizzard_auction_house_*.rs`: exact F12 model probes and unchanged modern surface oracles.
 - `tests/wrath_auction_fixture.rs`: additive original cached AuctionUI consumer assertions.

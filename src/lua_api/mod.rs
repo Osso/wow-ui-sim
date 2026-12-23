@@ -10,6 +10,7 @@ mod cast_success;
 #[cfg(feature = "player-cast-durations")]
 pub(crate) mod channeling;
 pub mod chat_init;
+pub(crate) mod client_events;
 mod diagnostics;
 pub(crate) mod editbox_update;
 mod env;

@@ -3,26 +3,22 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::BattlefieldStatus;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
-fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
-}
-
 fn watch_queue_status(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         QueueUpdates=0
         local listener=CreateFrame('Frame')
         listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
         listener:SetScript('OnEvent',function() QueueUpdates=QueueUpdates+1 end)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // ── JoinBattlefield ───────────────────────────────────────────────────────────
@@ -115,8 +111,12 @@ fn toggle_battlefield_minimap_flips_flag_twice() {
 #[test]
 fn request_battlefield_positions_fires_score_event() {
     let env = env();
+    event_log::install(&env);
     env.exec("RequestBattlefieldPositions()").unwrap();
-    assert!(fired(&env, "UPDATE_BATTLEFIELD_SCORE"));
+    assert_eq!(
+        event_log::count_after_pass(&env, "UPDATE_BATTLEFIELD_SCORE"),
+        1
+    );
 }
 
 // ── BattlefieldStatus as_wow_str ──────────────────────────────────────────────

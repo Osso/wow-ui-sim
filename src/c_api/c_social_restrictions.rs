@@ -7,7 +7,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let consumer_profile = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let consumer_profile = ACTIVE.shares_retail_12_api();
     let squelch_profile = matches!(
         ACTIVE,
         ClientProfile::Retail

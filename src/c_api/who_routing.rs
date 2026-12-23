@@ -197,7 +197,7 @@ fn parse_level_range(levels: &str) -> Option<std::ops::RangeInclusive<i32>> {
 /// (`FriendsFrame.lua:2729-2733`), which sorts without refreshing itself.
 /// INFERRED: without `ascending`, repeating the current key reverses the
 /// order and a new key sorts ascending.
-fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
     let key = String::from_stack(state, 1)?;
     let ascending = match stack_val(state, 2) {
         Val::Nil => None,

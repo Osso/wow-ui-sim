@@ -184,7 +184,7 @@ fn gem_ids_are_available_from_each_socket_even_before_item_data_loads() {
         .unwrap();
 }
 
-fn lookup_gem(id: u32) -> Option<(&'static str, u8)> {
+pub(crate) fn lookup_gem(id: u32) -> Option<(&'static str, u8)> {
     let gems = sim_data::gem_items::GEMS;
     if let Ok(index) = gems.binary_search_by_key(&id, |gem| gem.0) {
         let (_, name, quality) = gems[index];

@@ -90,15 +90,6 @@ fn record_existing_tooltip_line_id(
     right_side: bool,
     line_index: usize,
 ) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Wrath
-            | crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        return Ok(());
-    }
     let mut sim = borrow_state_mut(state)?;
     record_tooltip_line_child_id(&mut sim, tooltip_id, line_id, right_side, line_index);
     Ok(())
@@ -264,7 +255,7 @@ fn write_tooltip_line_frame(
         frame.text_stripped = stripped;
         frame.text_color = color;
         frame.text_segments = text_segments;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        if super::rows::rows_show_with_text() {
             frame.word_wrap = !right_side && wrap;
             frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
         }

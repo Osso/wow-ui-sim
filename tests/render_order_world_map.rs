@@ -350,6 +350,8 @@ fn voice_chat_prompt_renders_below_world_map_panel_in_combined_stack() {
     );
 }
 
+// Wrath has no chat voice button and no WorldMapFrame.BorderFrame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn chat_frame_voice_button_overlaps_world_map_but_renders_below_panel_border() {
     let env = env_with_isolated_world_map_ui();

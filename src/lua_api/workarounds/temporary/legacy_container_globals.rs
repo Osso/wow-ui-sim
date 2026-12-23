@@ -43,6 +43,15 @@ mod tests {
             super::apply_bootstrap(&mut lua).expect("legacy container globals should apply");
         }
 
+        // The 12340 global returns the texture first; the others return a table.
+        let info_type = if cfg!(feature = "client-wrath") {
+            "number"
+        } else {
+            "table"
+        };
+        env.exec(&format!("expectedItemInfoType = '{info_type}'"))
+            .unwrap();
+
         let result: String = env
             .eval(
                 r#"
@@ -51,7 +60,7 @@ mod tests {
                 if ContainerFrameContainer ~= nil then return "vendor_owned_container" end
                 if type(GetContainerItemInfo) ~= "function" then return "container_info" end
                 local item_info = GetContainerItemInfo(0, 1)
-                if type(item_info) ~= "table" then return "item_info" end
+                if type(item_info) ~= expectedItemInfoType then return "item_info" end
                 return "ok"
                 "#,
             )

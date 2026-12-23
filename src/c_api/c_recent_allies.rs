@@ -83,21 +83,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, namespace, "SearchRecentAllies", search_recent_allies)?;
     }
     table_set_rust_fn_static(state, namespace, "GetRecentAllies", get_recent_allies)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "IsSystemEnabled", is_system_enabled)?;
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         table_set_rust_fn_static(state, namespace, "IsSystemSupported", is_system_supported)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_ally_commands(state, namespace)?;
     }
     Ok(())

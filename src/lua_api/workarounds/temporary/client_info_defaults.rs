@@ -3,20 +3,17 @@
 //! These globals describe simulated client identity and account expansion state.
 //! They are compatibility defaults until the simulator has a real client/session
 //! metadata model.
-//!
-//! Mists uses this fallback because no modeled client/session metadata source
-//! supplies its display-expansion level. Native value 4 is VERIFIED for 5.5.4.70631
-//! only (R88ao). Remove the Mists branch when profile-scoped metadata supplies
-//! this value from verified Mists inputs.
 
-/// Selected Era/Anniversary caches are 1.15.9.70003 and route [Game] to Vanilla.
-/// Their documented ExpansionLevel.None is 0, not the shared War Within value.
-/// Other profiles retain their existing compatibility policy; Forever's separate
-/// modeled current expansion identity remains 0.
-pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = match crate::client_profile::ACTIVE {
-    crate::client_profile::ClientProfile::Era
-    | crate::client_profile::ClientProfile::Anniversary => 0.0,
-    _ => 10.0,
+/// `GetClassicExpansionLevel` and its two comparisons. Classic clients report
+/// their own expansion (Wrath 2, Mists 4, Era and Anniversary 0: the loaded data
+/// is 1.15.9 Vanilla). The Retail family keeps 10: no source gives its value.
+pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = {
+    let profile = crate::client_profile::ACTIVE;
+    if profile.shares_retail_12_api() {
+        10.0
+    } else {
+        profile.current_expansion_level() as f64
+    }
 };
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -104,12 +101,6 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const CLIENT_IDENTITY_DEFAULTS_LUA: &str = r#"
-if GetBuildInfo == nil then
-  function GetBuildInfo()
-    return "__WOW_CLIENT_VERSION__", "__WOW_CLIENT_BUILD__", "__WOW_CLIENT_DATE__", __WOW_CLIENT_INTERFACE__, "", " "
-  end
-end
-
 if GetExpansionLevel == nil then
   function GetExpansionLevel()
     return __WOW_EXPANSION_LEVEL__
@@ -186,25 +177,16 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let (version, build) = crate::client_profile::client_identity()?;
     let code = CLIENT_IDENTITY_DEFAULTS_LUA
-        .replace("__WOW_CLIENT_VERSION__", &version)
-        .replace("__WOW_CLIENT_BUILD__", &build)
-        .replace(
-            "__WOW_CLIENT_DATE__",
-            crate::client_profile::CLIENT_BUILD_DATE,
-        )
-        .replace(
-            "__WOW_CLIENT_INTERFACE__",
-            &crate::client_profile::CLIENT_INTERFACE.to_string(),
-        )
         .replace(
             "__WOW_CLIENT_DISPLAY_EXPANSION_LEVEL__",
             &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string(),
         )
         .replace(
             "__WOW_EXPANSION_LEVEL__",
-            &crate::client_profile::ACTIVE.expansion_level().to_string(),
+            &crate::client_profile::ACTIVE
+                .current_expansion_level()
+                .to_string(),
         );
     lua.exec(&code)?;
     lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
@@ -233,7 +215,7 @@ mod tests {
     non_mists_client_identity_fixture! {
     const CLIENT_INFO_PROBE: &str = r#"
                 local version, build, date, interface = GetBuildInfo()
-                if version ~= "__VERSION__" or build ~= "__BUILD__" or date ~= "Jun 17 2026" or interface ~= __INTERFACE__ then
+                if version ~= "__VERSION__" or build ~= "__BUILD__" or date ~= "__DATE__" or interface ~= __INTERFACE__ then
                   return "build"
                 end
                 if GetRealmName() ~= "SimulatedRealm" or GetNormalizedRealmName() ~= "SimulatedRealm" then return "realm" end
@@ -305,11 +287,12 @@ mod tests {
 
     fn client_info_probe() -> String {
         let (version, build) = crate::client_profile::client_identity().unwrap();
-        let expansion = crate::client_profile::ACTIVE.expansion_level().to_string();
+        let expansion = crate::client_profile::ACTIVE.current_expansion_level().to_string();
         let modeled_realm = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
         CLIENT_INFO_PROBE
             .replace("__VERSION__", &version)
             .replace("__BUILD__", &build)
+            .replace("__DATE__", crate::client_profile::CLIENT_BUILD_DATE)
             .replace(
                 "__INTERFACE__",
                 &crate::client_profile::CLIENT_INTERFACE.to_string(),
@@ -318,7 +301,7 @@ mod tests {
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
             .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
-            .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
+            .replace("__DISPLAY_EXPANSION__", &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string())
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
             // Retail supplies no native graphics API by default; Auto is the final choice.
             .replace("__GRAPHICS_PRIMARY__", if cfg!(feature = "client-retail") { "'Auto'" } else { "'D3D12'" })

@@ -25,7 +25,6 @@ use crate::c_api::item_spell::item_equip::{
     dispatch_lock_transition, ensure_cursor_identity, find_identity_slot, set_lock_reason,
 };
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::event::Event;
 use crate::lua_api::globals::admin::build_mail;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
@@ -43,10 +42,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use std::collections::BTreeSet;
 
 fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: name.to_string(),
-        args: Vec::new(),
-    });
     for widget_id in get_event_listeners(state, name) {
         let Ok(frame) = frame_ref(state, widget_id) else {
             continue;

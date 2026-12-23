@@ -2,17 +2,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
-}
+use crate::common::event_log;
 
-fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
 // ── AcceptDuel / DeclineDuel ──────────────────────────────────────────────────
@@ -23,7 +18,7 @@ fn accept_duel_consumes_offer_and_fires_duel_finished() {
     env.state().borrow_mut().pending_duel = Some("Arthas".into());
     env.exec("AcceptDuel()").unwrap();
     assert!(env.state().borrow().pending_duel.is_none());
-    assert!(fired(&env, "DUEL_FINISHED"));
+    assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 1);
 }
 
 #[test]
@@ -31,7 +26,7 @@ fn accept_duel_without_offer_is_silent() {
     let env = env();
     assert!(env.state().borrow().pending_duel.is_none());
     env.exec("AcceptDuel()").unwrap();
-    assert!(!fired(&env, "DUEL_FINISHED"));
+    assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 0);
 }
 
 #[test]
@@ -40,7 +35,7 @@ fn decline_duel_consumes_offer_and_fires_duel_finished() {
     env.state().borrow_mut().pending_duel = Some("Arthas".into());
     env.exec("DeclineDuel()").unwrap();
     assert!(env.state().borrow().pending_duel.is_none());
-    assert!(fired(&env, "DUEL_FINISHED"));
+    assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 1);
 }
 
 // ── AcceptResurrect / DeclineResurrect ────────────────────────────────────────
@@ -58,7 +53,7 @@ fn accept_resurrect_clears_dead_since_and_fires_player_alive() {
     assert!(st.pending_resurrect.is_none());
     assert_eq!(st.player.health, st.player.health_max);
     drop(st);
-    assert!(fired(&env, "PLAYER_ALIVE"));
+    assert_eq!(event_log::count_after_pass(&env, "PLAYER_ALIVE"), 1);
 }
 
 #[test]
@@ -67,7 +62,7 @@ fn decline_resurrect_clears_offer_silently() {
     env.state().borrow_mut().pending_resurrect = Some("Tyrande".into());
     env.exec("DeclineResurrect()").unwrap();
     assert!(env.state().borrow().pending_resurrect.is_none());
-    assert!(!fired(&env, "PLAYER_ALIVE"));
+    assert_eq!(event_log::count_after_pass(&env, "PLAYER_ALIVE"), 0);
 }
 
 // ── RetrieveCorpse ────────────────────────────────────────────────────────────
@@ -85,15 +80,16 @@ fn retrieve_corpse_revives_player_and_fires_events() {
     assert!(!st.corpse_available);
     assert_eq!(st.player.health, st.player.health_max);
     drop(st);
-    assert!(fired(&env, "PLAYER_ALIVE"));
-    assert!(fired(&env, "CORPSE_IN_RANGE"));
+    assert_eq!(event_log::count_after_pass(&env, "PLAYER_ALIVE"), 1);
+    assert_eq!(event_log::count_after_pass(&env, "CORPSE_OUT_OF_RANGE"), 1);
+    assert_eq!(event_log::count_after_pass(&env, "CORPSE_IN_RANGE"), 0);
 }
 
 #[test]
 fn retrieve_corpse_without_corpse_is_noop() {
     let env = env();
     env.exec("RetrieveCorpse()").unwrap();
-    assert!(!fired(&env, "PLAYER_ALIVE"));
+    assert_eq!(event_log::count_after_pass(&env, "PLAYER_ALIVE"), 0);
 }
 
 // ── ResurrectGetOfferer ───────────────────────────────────────────────────────

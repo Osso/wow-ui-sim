@@ -15,10 +15,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const POINT: u8 = 1;
-const BUY: u8 = 3;
+pub(crate) const BUY: u8 = 3;
 const INSPECT: u8 = 7;
 pub(crate) const REPAIR: u8 = 17;
-const UNABLE_BUY: u8 = 49;
+pub(crate) const UNABLE_BUY: u8 = 49;
 const CUSTOM: u8 = 91;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -73,7 +73,7 @@ fn presentation_allowed(state: &LuaState) -> LuaResult<bool> {
     Ok(!sim.cursor_storage.presentation_gate_a && !sim.cursor_storage.presentation_gate_b)
 }
 
-fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
+pub(crate) fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
     let notify = {
         let mut sim = borrow_state_mut(state)?;
         let cursor = &mut sim.cursor_storage;
@@ -112,7 +112,7 @@ pub(crate) fn display_vendor_hover(state: &mut LuaState) -> LuaResult<()> {
     display(state, BUY)
 }
 
-fn show_buyback_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn show_buyback_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     if !presentation_allowed(state)?
         || borrow_state(state)?.cursor_storage.presentation_base != POINT
     {
@@ -146,7 +146,7 @@ fn show_buyback_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn show_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn show_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
     if !presentation_allowed(state)? {
         return Ok(0);
     }
@@ -165,7 +165,7 @@ fn show_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
 /// `HideRepairCursor()` (the repair button's second click): leaves repair mode
 /// and returns the cursor to the pointer. INFERRED (R-ag10-14): outside repair
 /// mode it changes nothing.
-fn hide_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn hide_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let repairing = borrow_state(state)?.cursor_storage.presentation_base == REPAIR;
     if repairing {
         borrow_state_mut(state)?.cursor_storage.presentation_base = POINT;
@@ -174,7 +174,7 @@ fn hide_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn in_repair_mode(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn in_repair_mode(state: &mut LuaState) -> LuaResult<u32> {
     let repair = borrow_state(state)?.cursor_storage.presentation_base == REPAIR;
     state.push(Val::Bool(repair));
     Ok(1)

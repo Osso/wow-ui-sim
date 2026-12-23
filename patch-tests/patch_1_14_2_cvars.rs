@@ -1,9 +1,9 @@
-//! Current headless Era11507 getters, not native11402 or physical LED effects.
+//! Current headless Era11509 getters, not native11402 or physical LED effects.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn frozen_page_cvar_defaults_against_current_era_getters() {
-    assert_eq!(wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION, 11507);
+    assert_eq!(wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION, 11509);
     let env = WowLuaEnv::new().expect("current headless Era environment");
     for (name, page_default, expected_current) in [
         ("GamePadFactionColor", Some("1"), Some("1")),

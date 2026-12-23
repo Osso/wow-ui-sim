@@ -51,7 +51,7 @@ impl PetInfo {
             .map_or(0, |(_, value)| *value as u32)
     }
 
-    pub(super) fn set_slot(&mut self, slot: u32) {
+    pub(crate) fn set_slot(&mut self, slot: u32) {
         if let Some((_, value)) = self
             .numeric_fields
             .iter_mut()
@@ -104,6 +104,18 @@ impl PetInfo {
         *id = spec.spec_id;
         self.set_text("specialization", &spec.specialization_name);
         self.abilities[1] = super::pet_spec_infos::spec_abilities(spec.spec_id);
+    }
+
+    #[cfg(feature = "client-wrath")]
+    pub(crate) fn number_field(&self, name: &str) -> f64 {
+        let field = self.numeric_fields.iter().find(|(key, _)| *key == name);
+        field.map_or(0.0, |(_, value)| *value)
+    }
+
+    #[cfg(feature = "client-wrath")]
+    pub(crate) fn text_field(&self, name: &str) -> &str {
+        let field = self.text_fields.iter().find(|(key, _)| *key == name);
+        field.map_or("", |(_, text)| text.as_str())
     }
 
     pub(super) fn favorite(&self) -> bool {

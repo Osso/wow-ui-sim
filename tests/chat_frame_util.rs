@@ -168,6 +168,8 @@ fn add_system_message_with_no_args_records_empty_string() {
     assert_eq!(state.system_chat_log, vec![String::new()]);
 }
 
+// The Wrath FrameXML has no ChatFrameUtil: tests/wrath_chat_filters.rs covers its filters.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn add_system_message_does_not_clobber_other_chat_frame_util_entries() {
     // VERIFIED — Blizzard_ChatFrameBase.toc loads Shared/ChatFrameFilters.lua.

@@ -537,8 +537,7 @@ mod tests {
         // The binding factory is a modeled capability, not a function of
         // `GetBuildInfo`: docs/specs/duration-text-binding.md:7 exposes it on
         // Forever and Retail-family 12.0.7+, and keeps color-curve methods to
-        // Forever and Retail-family 12.1+. Wrath's shared temporary
-        // `GetBuildInfo` default reports 120007, so interface alone misstates it.
+        // Forever and Retail-family 12.1+.
         let (expect_binding, expect_modern) = match crate::client_profile::ACTIVE {
             crate::client_profile::ClientProfile::WowForever => (true, true),
             crate::client_profile::ClientProfile::Retail

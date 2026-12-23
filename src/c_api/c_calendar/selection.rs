@@ -76,7 +76,7 @@ fn open_event(state: &mut LuaState) -> LuaResult<u32> {
     };
     borrow_state_mut(state)?.calendar_opened_selection = Some(selection);
     // R88h237 verifies the receiver and payload; local emission timing is INFERRED.
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         let kind = create_string(state, &calendar_type);
         dispatch_event_now(state, "CALENDAR_OPEN_EVENT", &[kind])?;
     }
@@ -91,7 +91,7 @@ fn select_context(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn close_event(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn close_event(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.calendar_opened_selection = None;
     Ok(0)
 }
@@ -103,7 +103,7 @@ fn get_context(state: &mut LuaState) -> LuaResult<u32> {
     get_selection(state, true)
 }
 
-pub(super) fn resolve_selection(
+pub(crate) fn resolve_selection(
     host: &crate::lua_api::state::SimState,
     selection: &CalendarSelection,
 ) -> Option<CalendarEventIndexInfo> {

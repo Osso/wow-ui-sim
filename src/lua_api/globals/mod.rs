@@ -32,8 +32,6 @@ pub mod admin_vault;
 pub mod admin_zone_economy;
 pub mod adventure_map;
 pub mod archaeology;
-#[cfg(any(feature = "client-mists", feature = "client-wrath"))]
-pub mod auction_verbs;
 pub mod auras;
 pub mod bank_storage_verbs;
 pub mod battlefield_lfg_probes;

@@ -3,6 +3,7 @@
 //! and Blizzard_Game EventImplementation (HandleResurrectRequest, area spirit healer handlers).
 
 use crate::common::blizzard_addon_harness as harness;
+use crate::common::event_log;
 
 const RELEASE_AND_RESURRECT: &str = r#"
     A_Admin.SetManualClock(50)
@@ -82,29 +83,34 @@ const AREA_SPIRIT_HEALER: &str = r#"
     return true
 "#;
 
-/// Runs `script` and returns the names of events queued for the next frame.
+/// Runs `script` and returns the events that the next timer pass delivers.
 fn run(script: &str) -> Vec<String> {
     harness::with_blizzard_addon_startup_shape(
         &["Blizzard_Game", "Blizzard_StaticPopup_Game"],
         &[],
         |env, loaded| {
-            assert!(loaded.iter().any(|name| name == "Blizzard_StaticPopup_Game"));
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_StaticPopup_Game")
+            );
             let result: bool = env.eval(script).expect("original death consumers run");
             assert!(result);
-            let state = env.state().borrow();
-            state.events.pending().iter().map(|event| event.name.clone()).collect()
+            event_log::install(env);
+            env.process_timers().expect("deliver queued events");
+            event_log::take(env)
         },
     )
 }
 
 #[test]
 fn release_and_resurrect_offers_drive_original_dialogs() {
-    let queued = run(RELEASE_AND_RESURRECT);
+    let delivered = run(RELEASE_AND_RESURRECT);
     assert!(
-        queued.iter().any(|name| name == "PLAYER_UNGHOST"),
-        "a resurrected ghost raises PLAYER_UNGHOST: {queued:?}"
+        delivered.iter().any(|name| name == "PLAYER_UNGHOST"),
+        "a resurrected ghost raises PLAYER_UNGHOST: {delivered:?}"
     );
-    assert!(!queued.iter().any(|name| name == "PLAYER_ALIVE"));
+    assert!(!delivered.iter().any(|name| name == "PLAYER_ALIVE"));
 }
 
 #[test]

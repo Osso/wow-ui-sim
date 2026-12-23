@@ -36,10 +36,10 @@ pub use types_elements::{
 };
 pub use types_fonts::{FontFamilyMemberXml, FontFamilyXml, FontXml};
 pub use types_support::{
-    AbsDimensionXml, AnchorXml, AnchorsXml, AnimationsXml, AttributeXml, AttributesXml,
-    BackdropXml, BindingXml, ColorXml, FontRefXml, GradientXml, InsetsXml, KeyValueXml,
-    KeyValuesXml, MixinXml, MixinsXml, ModifiedClickXml, OffsetXml, ResizeBoundsXml, ScriptBodyXml,
-    ScriptsXml, ScrollChildXml, SizeXml,
+    AbsDimensionXml, AbsValueXml, AnchorXml, AnchorsXml, AnimationsXml, AttributeXml,
+    AttributesXml, BackdropValueXml, BackdropXml, BindingXml, ColorXml, FontRefXml, GradientXml,
+    InsetsXml, KeyValueXml, KeyValuesXml, MixinXml, MixinsXml, ModifiedClickXml, OffsetXml,
+    ResizeBoundsXml, ScriptBodyXml, ScriptsXml, ScrollChildXml, SizeXml,
 };
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+use super::classic_item_catalog;
 use super::helpers::{
     inv_type_to_class_id, inv_type_to_equip_loc, inv_type_to_subclass, item_class_from_inv_type,
     item_class_name, item_cooldown_pair, item_subclass_name, unit_is_reachable,
@@ -1213,7 +1214,6 @@ fn c_item_get_detailed_item_level_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_item_get_current_item_level(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if let Some(slot) = crate::c_api::item_location::read_numeric_item_slot(state, input) {
         let level = crate::c_api::item_upgrade_preview::owned_level(&*borrow_state(state)?, slot);
         if let Some(level) = level {
@@ -1387,8 +1387,18 @@ fn c_item_get_item_guid(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_item_get_item_inventory_slot_info(state: &mut LuaState) -> LuaResult<u32> {
-    let inv_type = i32::from_stack(state, 1)?;
-    let label = create_string(state, inv_type_to_subclass(inv_type.max(0) as u8));
+    let inv_type = i32::from_stack(state, 1)?.max(0) as u8;
+    let label = inventory_slot_label(state, inv_type);
     state.push(label);
     Ok(1)
+}
+
+/// The classic auction house builds its armor slot filters from these names, so
+/// the classic clients answer with their localized `INVTYPE_*` string.
+fn inventory_slot_label(state: &mut LuaState, inv_type: u8) -> Val {
+    if classic_item_catalog::catalog().is_none() {
+        return create_string(state, inv_type_to_subclass(inv_type));
+    }
+    let token = inv_type_to_equip_loc(inv_type);
+    table_get(state, Val::Table(state.global), token)
 }

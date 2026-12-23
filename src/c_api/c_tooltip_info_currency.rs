@@ -272,7 +272,7 @@ pub(crate) fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
                 currency_id,
                 quantity,
             }) => Some((*currency_id, *quantity)),
-            Some(LootSlot::Item(_)) | None => None,
+            Some(LootSlot::Item(_) | LootSlot::Coin { .. }) | None => None,
         })
     };
     let Some((currency_id, quantity)) = currency else {

@@ -124,6 +124,8 @@ fn get_binding_key_for_action_returns_first_match() {
     assert_eq!(k.as_deref(), Some("SPACE"));
 }
 
+// Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_num_bindings_counts_user_set_entries() {
     let env = env();
@@ -141,6 +143,8 @@ fn get_num_bindings_counts_user_set_entries() {
     assert_eq!(after_count, base_count + 1);
 }
 
+// Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_binding_returns_1_indexed_pair() {
     let env = env();
@@ -313,6 +317,8 @@ fn social_binding_dispatches_friends_panel_toggle() {
     assert!(shown, "TOGGLESOCIAL keybind should show FriendsFrame");
 }
 
+// Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn c_keybindings_index_resolves_registry_rows() {
     let env = env();

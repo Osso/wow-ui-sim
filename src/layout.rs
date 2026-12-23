@@ -1,6 +1,7 @@
 //! Layout computation helpers for WoW frame positioning.
 
 use rustc_hash::FxHashMap;
+use std::borrow::Cow;
 
 #[path = "layout_cache.rs"]
 mod layout_cache;
@@ -120,6 +121,7 @@ struct AnchorPointTargets([Option<(f32, f32)>; 9]);
 fn resolve_multi_anchor_edges(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchors: &[Anchor],
     parent_rect: LayoutRect,
     screen_width: f32,
     screen_height: f32,
@@ -127,7 +129,7 @@ fn resolve_multi_anchor_edges(
 ) -> AnchorEdges {
     let mut targets = empty_anchor_point_targets();
 
-    for anchor in &frame.anchors {
+    for anchor in anchors {
         resolve_multi_anchor_target(
             &mut targets,
             registry,
@@ -413,12 +415,12 @@ fn resolve_axis_position(
 fn resolve_single_anchor(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchor: &Anchor,
     parent_rect: LayoutRect,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> LayoutRect {
-    let anchor = &frame.anchors[0];
     let (width, height) = scaled_intrinsic_size(registry, frame);
     let relative_rect = resolve_anchor_relative_rect(
         registry,
@@ -501,14 +503,23 @@ fn resolve_uncached_frame_layout(
     }
 
     let parent = resolve_parent_layout(registry, frame, screen_width, screen_height, cache);
+    let anchors = constraining_anchors(
+        registry,
+        frame,
+        parent,
+        (screen_width, screen_height),
+        cache,
+    );
     let rect = resolve_adjusted_rect(
         registry,
         frame,
+        &anchors,
         parent.rect,
         (screen_width, screen_height),
         cache,
     );
-    let (rect_valid, anchor_invalidated) = frame_rect_status(registry, frame, id, parent, cache);
+    let (rect_valid, anchor_invalidated) =
+        frame_rect_status(registry, frame, id, anchors.len(), parent, cache);
     CachedFrameLayout {
         rect,
         rect_valid,
@@ -517,9 +528,42 @@ fn resolve_uncached_frame_layout(
     }
 }
 
+/// The points that constrain the rect. A point whose relative has no valid rect is skipped
+/// while another point resolves (clean-room requests 82 and 94). Without such a point the
+/// frame has no valid rect and all points still place it.
+fn constraining_anchors<'frame>(
+    registry: &WidgetRegistry,
+    frame: &'frame crate::widget::Frame,
+    parent: CachedFrameLayout,
+    (screen_width, screen_height): (f32, f32),
+    cache: &mut LayoutCache,
+) -> Cow<'frame, [Anchor]> {
+    if frame.anchors.len() < 2 {
+        return Cow::Borrowed(&frame.anchors);
+    }
+    let mut skipped = 0u32;
+    for (index, anchor) in frame.anchors.iter().enumerate() {
+        if let Some(id) = anchor.relative_to_id.map(|id| id as u64)
+            && Some(id) != frame.parent_id
+        {
+            compute_frame_rect_cached(registry, id, screen_width, screen_height, cache);
+        }
+        if !frame_anchor_target_rect_status(registry, frame, anchor, parent, cache).0 {
+            skipped |= 1 << index;
+        }
+    }
+    if skipped == 0 || skipped.count_ones() as usize == frame.anchors.len() {
+        return Cow::Borrowed(&frame.anchors);
+    }
+    let kept = frame.anchors.iter().enumerate();
+    let kept = kept.filter(|(index, _)| skipped & (1 << index) == 0);
+    Cow::Owned(kept.map(|(_, anchor)| anchor.clone()).collect())
+}
+
 fn resolve_adjusted_rect(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchors: &[Anchor],
     parent_rect: LayoutRect,
     (screen_width, screen_height): (f32, f32),
     cache: &mut LayoutCache,
@@ -527,6 +571,7 @@ fn resolve_adjusted_rect(
     let base = resolve_frame_layout_rect(
         registry,
         frame,
+        anchors,
         parent_rect,
         screen_width,
         screen_height,
@@ -591,6 +636,7 @@ fn frame_rect_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     id: u64,
+    constraining_count: usize,
     parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
@@ -602,7 +648,7 @@ fn frame_rect_status(
 
     let (has_geometry_source, targets_valid, anchor_invalidated) =
         read_frame_anchor_target_status(registry, frame, parent, cache);
-    let has_position = !has_single_anchor_without_size(frame);
+    let has_position = !has_single_anchor_without_size(frame, constraining_count);
     let rect_valid = has_geometry_source && targets_valid && has_position;
     (rect_valid, anchor_invalidated)
 }
@@ -620,12 +666,13 @@ fn read_frame_anchor_target_status(
         let (valid, invalidated) = resolved_target_rect_status(registry, parent_id, parent);
         return (true, valid, invalidated);
     }
-    let mut targets_valid = true;
+    // One point with a valid relative is enough; `constraining_anchors` drops the others.
+    let mut targets_valid = false;
     let mut anchor_invalidated = false;
     for anchor in &frame.anchors {
         let (target_valid, target_invalidated) =
             frame_anchor_target_rect_status(registry, frame, anchor, parent, cache);
-        targets_valid &= target_valid;
+        targets_valid |= target_valid;
         anchor_invalidated |= target_invalidated;
     }
     (true, targets_valid, anchor_invalidated)
@@ -654,14 +701,14 @@ fn frame_anchor_target_rect_status(
     cached_target_rect_status(registry, target_id, cache)
 }
 
-fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
+fn has_single_anchor_without_size(frame: &crate::widget::Frame, anchor_count: usize) -> bool {
     let has_automatic_extent = frame.uses_fontstring_auto_size_floor()
         && (frame.width_is_text_auto || frame.height_is_text_auto);
     // Preserve Retail's existing eligibility for explicitly zero-size FontStrings.
     let retail_fontstring =
         cfg!(feature = "client-retail") && frame.widget_type == WidgetType::FontString;
     !(has_automatic_extent || retail_fontstring)
-        && frame.anchors.len() == 1
+        && anchor_count == 1
         && frame.width == 0.0
         && frame.height == 0.0
 }
@@ -695,16 +742,18 @@ fn resolve_parent_layout(
 fn resolve_frame_layout_rect(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchors: &[Anchor],
     parent_rect: LayoutRect,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> LayoutRect {
-    match frame.anchors.len() {
+    match anchors.len() {
         0 => anchorless_rect(registry, frame, parent_rect),
         1 => resolve_single_anchor(
             registry,
             frame,
+            &anchors[0],
             parent_rect,
             screen_width,
             screen_height,
@@ -713,6 +762,7 @@ fn resolve_frame_layout_rect(
         _ => resolve_multiple_anchors(
             registry,
             frame,
+            anchors,
             parent_rect,
             screen_width,
             screen_height,
@@ -724,17 +774,19 @@ fn resolve_frame_layout_rect(
 fn resolve_multiple_anchors(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchors: &[Anchor],
     parent_rect: LayoutRect,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> LayoutRect {
-    if let Some(rect) = resolve_parent_opposite_corners(registry, frame, parent_rect) {
+    if let Some(rect) = resolve_parent_opposite_corners(registry, frame, anchors, parent_rect) {
         return rect;
     }
     let edges = resolve_multi_anchor_edges(
         registry,
         frame,
+        anchors,
         parent_rect,
         screen_width,
         screen_height,
@@ -747,10 +799,11 @@ fn resolve_multiple_anchors(
 fn resolve_parent_opposite_corners(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    anchors: &[Anchor],
     parent_rect: LayoutRect,
 ) -> Option<LayoutRect> {
     use AnchorPoint::{BottomRight, TopLeft};
-    let [first, second] = frame.anchors.as_slice() else {
+    let [first, second] = anchors else {
         return None;
     };
     let uses_parent = |anchor: &Anchor| {

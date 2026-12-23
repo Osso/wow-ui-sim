@@ -8,13 +8,19 @@ fn legacy_specialization_globals_are_registered_by_c_specialization_owner() {
     } else {
         (2, 66, "Protection", "TANK")
     };
+    let count = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        "0"
+    } else {
+        "nil"
+    };
     let result: String = env
         .eval(
             &format!(r##"
             local count = GetNumSpecializations()
-            if count ~= C_SpecializationInfo.GetNumSpecializationsForClassID(select(3, UnitClass("player"))) then
-                return "count"
-            end
+            -- Vanilla and TBC have talent trees and no specializations.
+            local expected = {count}
+                or C_SpecializationInfo.GetNumSpecializationsForClassID(select(3, UnitClass("player")))
+            if count ~= expected then return "count" end
 
             local specID, name, description, icon, role, recommended, allowedForBoost =
                 GetSpecializationInfoForClassID(2, {index})

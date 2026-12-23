@@ -236,15 +236,8 @@ fn find_runtime_addon_toc_for_screen(
         return None;
     }
 
-    let (bases, tocs) = {
-        let sim = borrow_state(state).ok()?;
-        let bases = if sim.addon_base_paths.is_empty() {
-            default_runtime_addon_bases()
-        } else {
-            sim.addon_base_paths.clone()
-        };
-        (bases, sim.toc_cache())
-    };
+    let bases = runtime_addon_bases(state);
+    let tocs = borrow_state(state).ok()?.toc_cache();
     for base in bases {
         let addon_dir = base.join(addon_name);
         if let Some(toc_path) = crate::loader::find_toc_file(&addon_dir)
@@ -254,6 +247,36 @@ fn find_runtime_addon_toc_for_screen(
         }
     }
     None
+}
+
+fn runtime_addon_bases(state: &LuaState) -> Vec<PathBuf> {
+    match borrow_state(state) {
+        Ok(sim) if !sim.addon_base_paths.is_empty() => sim.addon_base_paths.clone(),
+        _ => default_runtime_addon_bases(),
+    }
+}
+
+/// Addon names ignore case: stock `BarberShopFrame_LoadUI` asks for
+/// `Blizzard_BarberShopUI`, which ships as `Blizzard_BarbershopUI`.
+fn canonical_addon_name(state: &LuaState, requested: &str) -> String {
+    let registered = borrow_state(state).ok().and_then(|sim| {
+        sim.addons
+            .iter()
+            .find(|addon| addon.folder_name.eq_ignore_ascii_case(requested))
+            .map(|addon| addon.folder_name.clone())
+    });
+    registered
+        .or_else(|| addon_folder_ignoring_case(&runtime_addon_bases(state), requested))
+        .unwrap_or_else(|| requested.to_owned())
+}
+
+fn addon_folder_ignoring_case(bases: &[PathBuf], requested: &str) -> Option<String> {
+    bases
+        .iter()
+        .filter_map(|base| std::fs::read_dir(base).ok())
+        .flatten()
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .find(|name| name.eq_ignore_ascii_case(requested))
 }
 
 fn runtime_toc_matches_profile_and_screen(
@@ -658,6 +681,7 @@ pub fn c_addons_load_addon(state: &mut LuaState) -> LuaResult<u32> {
     let Some(addon_name) = addon_name_from_value(state, stack_val(state, 1)) else {
         return push_load_result(state, false, Some("MISSING"));
     };
+    let addon_name = canonical_addon_name(state, &addon_name);
     crate::lua_api::warnings::begin_warning_operation_state(state)?;
     let result = request_addon_load(state, &addon_name, false);
     crate::lua_api::warnings::finish_warning_operation_state(state)?;

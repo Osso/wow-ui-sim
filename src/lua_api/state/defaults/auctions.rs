@@ -1,6 +1,16 @@
 use super::*;
 
 pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<AuctionBrowseResult> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Wrath
+            | ClientProfile::Mists
+            | ClientProfile::Era
+            | ClientProfile::Anniversary
+    ) {
+        return classic_browse_results();
+    }
     vec![
         AuctionBrowseResult {
             auction_id: Some(1),
@@ -19,6 +29,20 @@ pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<Auction
             contains_owner_item: true,
         },
     ]
+}
+
+/// Items every classic client has: Refreshing Spring Water and Gnoll Casting
+/// Gloves. The classic frames color rows by quality, which ends at 6 there.
+fn classic_browse_results() -> Vec<AuctionBrowseResult> {
+    let listing = |auction_id, item_id, min_price, total_quantity| AuctionBrowseResult {
+        auction_id: Some(auction_id),
+        item_id,
+        item_level: 0,
+        min_price,
+        total_quantity,
+        contains_owner_item: false,
+    };
+    vec![listing(1, 159, 500, 20), listing(2, 892, 15_000, 1)]
 }
 
 /// Seed the `SimState.auction_replicate_items` list with two

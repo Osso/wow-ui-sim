@@ -11,6 +11,11 @@ use serde::Deserialize;
 #[derive(Debug, Default)]
 pub(crate) struct RatingObservations {
     inspected: HashMap<String, HashMap<u32, GameRecord>>,
+    /// Mists has no honor-reply model; the inspect selection lives here.
+    #[cfg(feature = "client-mists")]
+    pub(crate) selected_guid: Option<String>,
+    #[cfg(feature = "client-mists")]
+    pub(crate) replied_guid: Option<String>,
     #[cfg(feature = "client-retail")]
     shuffle: Option<SpecStats>,
     #[cfg(feature = "client-retail")]
@@ -66,7 +71,11 @@ pub(crate) fn register_inspected(
         ("GetInspectRatedSoloShuffleData", inspected_shuffle),
         ("GetInspectRatedBGBlitzData", inspected_blitz),
     ] {
-        table_set_rust_fn_static(state, ns, name, function)?;
+        // Mists `PaperDollInfoDocumentation.lua` has only the rated battleground read.
+        let mists = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists;
+        if !mists || name == "GetInspectRatedBGData" {
+            table_set_rust_fn_static(state, ns, name, function)?;
+        }
     }
     Ok(())
 }
@@ -124,9 +133,11 @@ pub(crate) fn valid_bracket(bracket: u32) -> bool {
 
 pub(crate) fn arena_record(state: &mut LuaState, bracket: u32) -> LuaResult<GameRecord> {
     let sim = borrow_state(state)?;
-    Ok(sim
-        .inspect_honor
-        .selected_guid
+    #[cfg(not(feature = "client-mists"))]
+    let selected = &sim.inspect_honor.selected_guid;
+    #[cfg(feature = "client-mists")]
+    let selected = &sim.pvp_ratings.selected_guid;
+    Ok(selected
         .as_ref()
         .and_then(|guid| sim.pvp_ratings.inspected.get(guid))
         .and_then(|ratings| ratings.get(&bracket))
