@@ -11,7 +11,6 @@ Public Lua `Button:Click` dispatches the scripted click lifecycle. The implement
 - [x] Route handler errors through the error handler, continue later phases and release the recursion guard so a later click can run.
 - [x] Preserve the `ScriptedInput` forbidden-aspect guard before mutation or callbacks. It refuses only a tainted caller. VERIFIED on Retail 12.1.5.70688 (request 81).
 - [ ] A forbidden button raises `:Click cannot be called on Forbidden frames.` for every caller. VERIFIED on Retail (request 81), INFERRED on the other clients. The text before the colon is UNKNOWN and not added. INFERRED: native flags 1 and 4 are the ordinary forbidden state, not full lockdown.
-- [ ] Tests and tools activate a button of a forbidden dialog with a mouse click or `GetScript("OnClick")(button)`, as Blizzard does in `CommunitiesAddDialog.xml`.
 - [ ] INFERRED: both errors come before the CheckButton toggle, because the Lua method raises them and then calls the virtual click that toggles.
 - [ ] Click has no protected-frame or combat-lockdown refusal and ignores `RegisterForClicks`. VERIFIED on Retail (request 81).
 - [ ] The scripts take the source that [script taint source](script-taint-source.md) defines.
