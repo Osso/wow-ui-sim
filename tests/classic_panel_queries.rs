@@ -65,6 +65,8 @@ fn classic_clients_have_no_cvar_for_settings_they_cannot_name() {
         }) do
             assert(_G[label] == nil, label)
             assert(C_CVar.GetCVar(name) == nil, name)
+            SetCVar(name, "1")
+            assert(C_CVar.GetCVar(name) == nil, "a stored value: " .. name)
         end
     "#);
 }
