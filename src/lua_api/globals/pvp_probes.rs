@@ -30,7 +30,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(not(feature = "client-wrath"))]
 const SPECIFIC_BATTLEGROUND_COUNT: usize = 4;
+#[cfg(feature = "client-wrath")]
+const SPECIFIC_BATTLEGROUND_COUNT: usize = 6;
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -332,6 +335,7 @@ mod legacy_battleground {
             game_type: "Capture and Hold",
             icon_texture: "Interface\\Icons\\Achievement_BG_winEOS",
         },
+        #[cfg(not(feature = "client-wrath"))]
         SpecificBattlegroundInfo {
             name: "Silvershard Mines",
             bg_id: 14,
@@ -340,7 +344,49 @@ mod legacy_battleground {
             game_type: "Payload Race",
             icon_texture: "Interface\\Icons\\Achievement_BG_KillFlagCarriers_grabFlag_CapIt",
         },
+        #[cfg(feature = "client-wrath")]
+        SpecificBattlegroundInfo {
+            name: "Alterac Valley",
+            bg_id: 1,
+            map_id: 30,
+            max_players: 40,
+            game_type: "War Game",
+            icon_texture: "Interface\\Icons\\Achievement_BG_winAV",
+        },
+        #[cfg(feature = "client-wrath")]
+        SpecificBattlegroundInfo {
+            name: "Strand of the Ancients",
+            bg_id: 9,
+            map_id: 607,
+            max_players: 15,
+            game_type: "Siege",
+            icon_texture: "Interface\\Icons\\Achievement_BG_winSOA",
+        },
+        #[cfg(feature = "client-wrath")]
+        SpecificBattlegroundInfo {
+            name: "Isle of Conquest",
+            bg_id: 30,
+            map_id: 628,
+            max_players: 40,
+            game_type: "Siege",
+            icon_texture: "Interface\\Icons\\Achievement_BG_winIOC",
+        },
     ];
+
+    /// Name of the row that `GetBattlegroundInfo(index)` returns.
+    #[cfg(feature = "client-wrath")]
+    pub(crate) fn battleground_type_name(
+        world: &crate::lua_api::state_types::WorldState,
+        index: usize,
+    ) -> Option<String> {
+        let row = index.checked_sub(1)?;
+        if let Some(area) = world.world_pvp_areas.get(row) {
+            return Some(area.name.clone());
+        }
+        SPECIFIC_BATTLEGROUND_ROWS
+            .get(row - world.world_pvp_areas.len())
+            .map(|row| row.name.to_string())
+    }
 
     pub(super) fn get_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
         let index = stack_i32(state, 1).unwrap_or(0);
@@ -450,6 +496,8 @@ mod legacy_battleground {
         Ok(13)
     }
 } // legacy_battleground
+#[cfg(feature = "client-wrath")]
+pub(crate) use legacy_battleground::battleground_type_name;
 
 fn request_battleground_instance_info(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)

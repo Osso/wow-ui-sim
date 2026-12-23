@@ -479,7 +479,7 @@ end
 
 if rawget(_G, "GetCurrentArenaSeason") == nil then
   function GetCurrentArenaSeason()
-    return 0
+    return 8 -- UNVERIFIED fixture; 0 shows the off-season notice
   end
 end
 
@@ -503,7 +503,7 @@ end
 
 if rawget(_G, "GetPreviousArenaSeason") == nil then
   function GetPreviousArenaSeason()
-    return 0
+    return 7
   end
 end
 
@@ -548,4 +548,13 @@ if rawget(_G, "SearchLFGJoin") == nil then
   function SearchLFGGetEncounterResults() end
   function SearchLFGSort() end
   function RefreshLFGList() end
+end
+
+-- Wintergrasp battle times and battlemaster windows are not modeled; the
+-- battleground list keeps its one order.
+if rawget(_G, "GetWintergraspWaitTime") == nil then
+  function GetWintergraspWaitTime() return 9000 end
+  function CanQueueForWintergrasp() return false end
+  function SortBGList() end
+  function CloseBattlefield() end
 end

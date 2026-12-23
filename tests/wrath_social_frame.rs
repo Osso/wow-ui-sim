@@ -205,3 +205,26 @@ fn the_dungeon_finder_lists_and_queues_northrend_dungeons() {
         )
         .unwrap();
 }
+
+#[test]
+fn joining_a_battleground_queues_the_selected_one() {
+    env()
+        .exec(
+            r#"
+        assert(GetCurrentArenaSeason() > 0, "in season")
+        SortBGList()
+        for index = 1, GetNumBattlegroundTypes() do
+            local name = GetBattlegroundInfo(index)
+            assert(name ~= "Silvershard Mines")
+            if name == "Alterac Valley" then
+                RequestBattlegroundInstanceInfo(index)
+            end
+        end
+        JoinBattlefield(0)
+        local status, map = GetBattlefieldStatus(1)
+        assert(status == "queued" and map == "Alterac Valley", tostring(map))
+        LeaveBattlefield()
+    "#,
+        )
+        .unwrap();
+}

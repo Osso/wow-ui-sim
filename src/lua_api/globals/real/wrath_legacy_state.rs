@@ -158,6 +158,9 @@ pub struct WrathLegacyState {
     pub battlefields: Vec<Battlefield>,
     /// One-based index last requested through RequestBattlegroundInstanceInfo.
     pub requested_battlefield: Option<usize>,
+    /// The same request as a `GetBattlegroundInfo` index; zero before the first one.
+    #[cfg(feature = "client-wrath")]
+    pub requested_battleground_type: usize,
     /// Explicit eligibility IDs in the shared mount/species identity domain.
     pub eligible_mounts: HashSet<i32>,
     pub eligible_critters: HashSet<i32>,
