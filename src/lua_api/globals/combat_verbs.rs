@@ -647,21 +647,23 @@ fn spell_is_targeting(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `SpellStopCasting()` — interrupt the active cast marker when one exists.
+/// On the Classic clients the Auto Attack marker is not a cast. INFERRED: native auto
+/// attack has no cast bar and `/stopcasting` does not end it.
+fn can_stop_casting(cast: &CastingState) -> bool {
+    crate::client_profile::ACTIVE.shares_retail_12_api() || cast.spell_id != 0
+}
+
+/// `SpellStopCasting()` — cancel the active cast or channel.
 fn spell_stop_casting(state: &mut LuaState) -> LuaResult<u32> {
-    let cast = borrow_state_mut(state)?.casting.take();
-    #[cfg(feature = "player-cast-durations")]
+    let cast = borrow_state_mut(state)?
+        .casting
+        .take_if(|cast| can_stop_casting(cast));
     if let Some(cast) = &cast {
-        let interrupted_by = {
-            let sim = borrow_state(state)?;
-            super::unit_misc::guid_for_unit(&sim, "player")
-        };
-        crate::lua_api::spellcast_events::fire_player_cast_interrupted(
+        crate::lua_api::spellcast_events::fire_player_cast_canceled(
             state,
             cast.cast_id,
             cast.spell_id,
-            &interrupted_by,
-        );
+        )?;
     }
     let stopped = cast.is_some();
     #[cfg(feature = "player-cast-durations")]

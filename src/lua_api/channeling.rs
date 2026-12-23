@@ -17,7 +17,7 @@ use rilua::{LuaResult, Val};
 use super::game_data::CastingState;
 use super::methods::{borrow_state, borrow_state_mut, create_string};
 use super::script_helpers::fire_named_event_state;
-use super::spellcast_events::{fire_player_cast_interrupted, player_cast_args};
+use super::spellcast_events::{fire_player_cast_canceled, player_cast_args};
 
 fn actor_guid(state: &LuaState) -> LuaResult<String> {
     let sim = borrow_state(state)?;
@@ -108,8 +108,7 @@ fn replace(state: &mut LuaState, incoming: CastingState) -> LuaResult<()> {
     let empowered = incoming.empower.is_some();
     let (old_cast, old_channel, id) = install_incoming(state, incoming)?;
     if let Some(cast) = old_cast {
-        let actor = actor_guid(state)?;
-        fire_player_cast_interrupted(state, cast.cast_id, cast.spell_id, &actor);
+        fire_player_cast_canceled(state, cast.cast_id, cast.spell_id)?;
     }
     if let Some(cast) = old_channel {
         emit_stop(state, &cast, false)?;

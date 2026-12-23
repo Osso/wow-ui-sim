@@ -1,6 +1,6 @@
 //! Shared modeled player-cast payload; GUID spelling is simulator-specific.
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 use super::methods::create_string;
 use super::script_helpers::fire_named_event_state;
@@ -98,17 +98,34 @@ pub(crate) fn fire_player_cast_event(
     fire_named_event_state(state, event, &args);
 }
 
-/// Self-cancel policy: interruption first, then STOP for non-interruption listeners.
-#[cfg(feature = "player-cast-durations")]
-pub(crate) fn fire_player_cast_interrupted(
+/// The player cancels the cast. VERIFIED on Mists (clean room request 106, item 4):
+/// FAILED_QUIET, then STOP, without INTERRUPTED. INFERRED on the other Classic clients.
+pub(crate) fn fire_player_cast_canceled(
     state: &mut LuaState,
     cast_id: u32,
     spell_id: u32,
-    interrupted_by: &str,
-) {
+) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return fire_player_cast_interrupted(state, cast_id, spell_id);
+    }
+    fire_player_cast_event(state, "UNIT_SPELLCAST_FAILED_QUIET", cast_id, spell_id);
+    fire_player_cast_event(state, "UNIT_SPELLCAST_STOP", cast_id, spell_id);
+    Ok(())
+}
+
+/// Self-cancel policy: interruption first, then STOP for non-interruption listeners.
+fn fire_player_cast_interrupted(
+    state: &mut LuaState,
+    cast_id: u32,
+    spell_id: u32,
+) -> LuaResult<()> {
+    let interrupted_by = {
+        let sim = super::methods::borrow_state(state)?;
+        super::globals::unit_misc::guid_for_unit(&sim, "player")
+    };
     let [unit, guid, spell, bar_id] =
         player_cast_args(cast_id, spell_id, |text| create_string(state, text));
-    let actor = create_string(state, interrupted_by);
+    let actor = create_string(state, &interrupted_by);
     fire_named_event_state(
         state,
         "UNIT_SPELLCAST_INTERRUPTED",
@@ -117,4 +134,5 @@ pub(crate) fn fire_player_cast_interrupted(
     // Recreate Lua values after callbacks; IDs still describe the canceled cast.
     let stopped = player_cast_args(cast_id, spell_id, |text| create_string(state, text));
     fire_named_event_state(state, "UNIT_SPELLCAST_STOP", &stopped);
+    Ok(())
 }

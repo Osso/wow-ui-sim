@@ -20,6 +20,10 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [x] A name without a rank casts the highest known rank. Mists prefers the spell without a
   subtext.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
+- [x] Classic `SpellStopCasting` on a cast sends `UNIT_SPELLCAST_FAILED_QUIET`, then
+  `UNIT_SPELLCAST_STOP`, and gives true. It sends no `UNIT_SPELLCAST_INTERRUPTED` (clean room
+  request 106, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary). Auto attack is
+  not a cast there: false, and the attack goes on (INFERRED).
 
 ## Sources
 
@@ -33,6 +37,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Known gaps
 
+- [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
+  (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
 - [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
   (simulator default), and the catalogue also gives spells that the player does not know.
 - [ ] Channels: the data is ready (see below), but the Classic clients have no channel
