@@ -175,7 +175,7 @@ fn resolve_mode_change(sim: &mut SimState, result: i32) -> Option<(&'static str,
 fn leave(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.housing.editor.pending_mode = None;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::preview::clear_session(&mut sim.housing);
     if sim.housing.active_house_editor_mode != MODE_NONE {
         // INFERRED: leaving is a local transition; never requires a server acknowledgment.
@@ -198,7 +198,7 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     #[cfg(feature = "housing-room-queries")]
     let builder = super::layout::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::presentation::register_admin(builder)?;
     builder
         .set_function("SetHouseEditorStatus", admin_set_status)?
