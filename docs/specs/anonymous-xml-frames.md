@@ -2,6 +2,7 @@
 
 - [x] VERIFIED (W23, Retail 70688 and Forever 70707): Retail and Forever must not publish simulator-generated frame names for unnamed XML children, template children, or bar, thumb and color selector textures. Keep named children public even if their names resemble internal names.
 - [x] VERIFIED: `$parent` skips unnamed ancestors and uses the nearest named ancestor or `Top` if none is named. Keep parent keys and scripts attached to the actual owner. A template anchor `relativeTo="$parentTarget"` under an unnamed owner resolves to that sibling whether it precedes or follows the declaration.
+- [x] VERIFIED (Retail 12.1.5, R88t.t2): named-frame publication keeps an existing non-nil global, so a `$parent` child of an unnamed row does not take the name from an authored frame (`Blizzard_AchievementUI.xml` `$parentObjectives`). INFERRED for Forever; ordinary (non-secure) `CreateFrame` follows the community observation that only a vacant name is bound.
 - [x] VERIFIED: `GetName()` returns nil for null names. INFERRED: anonymous objects store a null name.
 - [x] VERIFIED (wowless errorhandler suite): top-level unnamed XML frames are instantiated and run their lifecycle scripts; they keep a nil name and no public alias.
 - [x] Do not forward descendant keys through anonymous frames created by Lua inside a template handler. Bind SimpleHTML fonts and empty button slots even if the owner is unnamed.
