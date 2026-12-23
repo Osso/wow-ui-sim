@@ -256,6 +256,48 @@ fn the_player_health_bar_keeps_its_unit_after_startup() {
     }
 }
 
+const EDIT_AND_SAVE_LUA: &str = r#"
+    local manager = EditModeManagerFrame
+    local function selections()
+        local shown = 0
+        for _, frame in ipairs(manager.registeredSystemFrames) do
+            if frame.Selection and frame.Selection:IsShown() then shown = shown + 1 end
+        end
+        return shown
+    end
+    assert(manager.EnterEditMode == EditModeManagerFrameMixin.EnterEditMode, "enter is replaced")
+    assert(manager.ExitEditMode == EditModeManagerFrameMixin.ExitEditMode, "exit is replaced")
+    ShowUIPanel(manager)
+    assert(manager:IsEditModeActive() and selections() > 0, "Edit Mode is open")
+    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[Constants.EditModeLayoutConsts.EditModeDefaultLayout + 1]
+    manager:MakeNewLayout(layout, Enum.EditModeLayoutType.Account, "Changed", false)
+    manager:OnSystemSettingChange(MainActionBar, Enum.EditModeActionBarSetting.NumRows, 2)
+    assert(MainActionBar.numRows == 2 and manager:HasActiveChanges(), "the change is live")
+    manager.SaveChangesButton:Click()
+    assert(not manager:HasActiveChanges(), "the change is saved")
+    HideUIPanel(manager)
+    assert(not manager:IsEditModeActive() and selections() == 0, "Edit Mode is closed")
+    assert(MainActionBar.numRows == 2, "the change stays after the exit")
+"#;
+
+/// Enter, change, save and exit with the vendor functions of the manager.
+#[test]
+fn an_edit_mode_session_saves_its_change_for_the_next_start() {
+    test_timeout! {
+        let root = tempfile::tempdir().expect("isolated storage");
+        let (mut env, mut manager) = start_saving_session(root.path());
+        env.exec(EDIT_AND_SAVE_LUA).expect("one Edit Mode session");
+        env.finalize_session(&mut manager).expect("close the session");
+        drop(env);
+
+        let (env, _manager) = start_saving_session(root.path());
+        env.exec(r#"
+            assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Changed")
+            assert(MainActionBar.numRows == 2, "rows " .. tostring(MainActionBar.numRows))
+        "#).expect("the saved change is live after the restart");
+    }
+}
+
 /// Changed sizes with the values of the Modern preset.
 #[cfg(any(
     feature = "client-retail",
