@@ -16,7 +16,7 @@ fn header(faction_id: u32, name: &str) -> FactionEntry {
     }
 }
 
-fn faction(faction_id: i32, name: &str) -> FactionEntry {
+fn faction(faction_id: u32, name: &str) -> FactionEntry {
     FactionEntry {
         faction_id,
         name: name.into(),
