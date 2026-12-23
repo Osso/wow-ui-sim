@@ -72,6 +72,11 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_GamepadSharedUtility",
     "Blizzard_GameMenu",
     "Blizzard_HelpFrame",
+    // The Edit Mode layout event reads these before it creates the account settings that
+    // the Edit Mode button needs.
+    "Blizzard_Minimap",
+    "Blizzard_BuffFrame",
+    "Blizzard_StatusTrayManager",
 ];
 
 pub fn setup_game_menu_env() -> WowLuaEnv {
@@ -111,9 +116,9 @@ pub fn setup_game_menu_env() -> WowLuaEnv {
     env.apply_post_load_workarounds();
 
     fire_addon_loaded(&env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    let _ = env.fire_event("VARIABLES_LOADED");
+    let _ = env.fire_edit_mode_layouts_updated();
+    let _ = env.fire_event("PLAYER_LOGIN");
     fire_player_entering_world(&env, true, false);
     for event in [
         "UPDATE_BINDINGS",

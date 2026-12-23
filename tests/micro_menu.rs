@@ -160,9 +160,9 @@ fn install_fixture_globals(env: &WowLuaEnv) {
 /// Fire startup events (same sequence as main.rs).
 fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    let _ = env.fire_event("VARIABLES_LOADED");
+    let _ = env.fire_edit_mode_layouts_updated();
+    let _ = env.fire_event("PLAYER_LOGIN");
     common::call_global_if_present(env, "RequestTimePlayed");
     common::fire_player_entering_world(env, true, false);
     for event in [

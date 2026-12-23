@@ -92,8 +92,6 @@ fn test_game_menu_buttons_created_on_show() {
 
         // These localisation keys resolve to English strings in the simulator.
         // Verify the expected set is a subset of what was created.
-        // Note: "Edit Mode" is absent because EditModeManagerFrame:CanEnterEditMode()
-        // returns false in the headless simulator.
         let expected: Vec<String> = if cfg!(feature = "client-wrath") {
             let labels: String = env.eval(r#"
                 -- Native GameMenu OnShow calls VoiceChat_Toggle, selecting VOICE_SOUND
@@ -114,7 +112,7 @@ fn test_game_menu_buttons_created_on_show() {
             );
         }
 
-        // At minimum 8 buttons (the required set above, Shop may be absent).
+        // At minimum 8 buttons (the required set above and Edit Mode, Shop may be absent).
         let count: i32 = env
             .eval(&menu_button_chunk(r#"
                 local n = 0
