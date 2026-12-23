@@ -26,7 +26,7 @@ const fn zone(name: &'static str, file: &'static str, area_id: i32, ui_map: u32)
     }
 }
 
-pub(super) const CONTINENTS: [Continent; 4] = [
+pub(super) static CONTINENTS: [Continent; 4] = [
     Continent {
         map: zone("Kalimdor", "Kalimdor", 14, 12),
         world_map: 1,
