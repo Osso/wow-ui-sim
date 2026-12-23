@@ -9,7 +9,12 @@ Public Lua `Button:Click` dispatches the scripted click lifecycle. The implement
 - [x] Suppress callbacks for disabled buttons and same-button recursive clicks; allow another button to dispatch. Enabling restores dispatch.
 - [x] Toggle CheckButton state before enabled and recursion guards; disabled or recursive script clicks may change checked state without dispatching callbacks.
 - [x] Route handler errors through the error handler, continue later phases and release the recursion guard so a later click can run.
-- [x] Preserve the `ScriptedInput` forbidden-aspect guard before mutation or callbacks.
+- [x] Preserve the `ScriptedInput` forbidden-aspect guard before mutation or callbacks. It refuses only a tainted caller. VERIFIED on Retail 12.1.5.70688 (request 81).
+- [ ] A forbidden button raises `:Click cannot be called on Forbidden frames.` for every caller. VERIFIED on Retail (request 81), INFERRED on the other clients. The text before the colon is UNKNOWN and not added. INFERRED: native flags 1 and 4 are the ordinary forbidden state, not full lockdown.
+- [ ] Tests and tools activate a button of a forbidden dialog with a mouse click or `GetScript("OnClick")(button)`, as Blizzard does in `CommunitiesAddDialog.xml`.
+- [ ] INFERRED: both errors come before the CheckButton toggle, because the Lua method raises them and then calls the virtual click that toggles.
+- [ ] Click has no protected-frame or combat-lockdown refusal and ignores `RegisterForClicks`. VERIFIED on Retail (request 81).
+- [ ] The scripts take the source that [script taint source](script-taint-source.md) defines.
 
 ## How it works
 
@@ -25,7 +30,7 @@ Public Lua `Button:Click` dispatches the scripted click lifecycle. The implement
 ## Tests asserting this spec
 
 - `tests/methods_button.rs`: original default-click/no-handler controls.
-- `tests/methods_button/click_callbacks.rs`: scripted phases, arguments/hooks, disabled state, CheckButton recursion, independent-button recursion and handler-error recovery; moved without behavior changes into the same grouped integration target.
+- `tests/methods_button/click_callbacks.rs`: scripted phases, arguments/hooks, disabled state, CheckButton recursion, forbidden buttons, independent-button recursion and handler-error recovery; moved without behavior changes into the same grouped integration target.
 - `tests/forbidden_aspect_creation.rs`: scripted-input guards.
 
 ## Known gaps (current cycle)

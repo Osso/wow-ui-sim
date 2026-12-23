@@ -340,8 +340,23 @@ pub(super) fn is_down_over(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED on Retail (request 81): the refusal applies to secure callers too.
+fn ensure_click_not_forbidden(state: &LuaState, id: u64) -> LuaResult<()> {
+    let forbidden = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.forbidden);
+    if forbidden {
+        return Err(runtime_error(
+            ":Click cannot be called on Forbidden frames.",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn click(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    ensure_click_not_forbidden(state, id)?;
     ensure_forbidden_aspect_absent(state, id, "ScriptedInput")?;
     crate::lua_api::frame::methods::widgets::toggle_checkbutton_for_click(state, id)?;
     if !begin_click(state, id)? {

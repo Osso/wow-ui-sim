@@ -216,3 +216,37 @@ fn test_click_preclick_error_reports_and_later_phases_continue() {
     assert_eq!(count, 1);
     assert!(message.contains("preclick sentinel"), "{message}");
 }
+
+#[test]
+fn test_click_on_a_forbidden_checkbutton_fails_for_secure_and_addon_callers() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        ForbiddenClickCalls = 0
+        ForbiddenClickButton = CreateFrame("CheckButton", nil, UIParent)
+        ForbiddenClickButton:SetScript("OnClick", function()
+            ForbiddenClickCalls = ForbiddenClickCalls + 1
+        end)
+        ForbiddenClickButton:SetForbidden(true)
+        assert(ForbiddenClickButton:IsForbidden())
+        assert(issecure())
+        SecureClickOk, SecureClickError = pcall(ForbiddenClickButton.Click, ForbiddenClickButton)
+        local function addonClick()
+            AddonClickOk = pcall(ForbiddenClickButton.Click, ForbiddenClickButton)
+        end
+        debug.setobjecttaint(addonClick, "ClickProbeAddon")
+        addonClick()
+        "#,
+    )
+    .unwrap();
+    let (secure_ok, addon_ok, message, calls, checked): (bool, bool, String, i64, bool) = env
+        .eval("return SecureClickOk, AddonClickOk, tostring(SecureClickError), ForbiddenClickCalls, ForbiddenClickButton:GetChecked()")
+        .unwrap();
+    assert!(!secure_ok && !addon_ok);
+    assert!(
+        message.contains(":Click cannot be called on Forbidden frames."),
+        "{message}"
+    );
+    assert_eq!(calls, 0);
+    assert!(!checked, "a refused click does not toggle");
+}

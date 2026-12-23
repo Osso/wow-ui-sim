@@ -93,7 +93,7 @@ const COMMUNITY_CREATE_OPENS_BOTH_TYPES: &str = r#"
     for _, value in ipairs({{'CreateWoWCommunityButton',Enum.ClubType.Character,COMMUNITIES_CREATE_DIALOG_WOW_LABEL,71,134400},{'CreateBattleNetGroupButton',Enum.ClubType.BattleNet,COMMUNITIES_CREATE_DIALOG_BATTLE_NET_LABEL,82,135349}}) do
         row:Click(); A_Admin.AdvanceTime(.4)
         local b=CommunitiesAddDialog[value[1]]
-        assert(b:IsVisible() and b:IsEnabled()); b:Click(); A_Admin.AdvanceTime(.3)
+        assert(b:IsVisible() and b:IsEnabled()); b:GetScript('OnClick')(b, 'LeftButton', false); A_Admin.AdvanceTime(.3)
         local f=CommunitiesCreateDialog
         assert(f:IsVisible() and not CommunitiesAddDialog:IsVisible(), 'creation form did not open')
         assert(f:GetClubType()==value[2] and f.DialogLabel:GetText()==value[3])
