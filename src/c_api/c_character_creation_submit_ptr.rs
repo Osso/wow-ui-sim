@@ -2,7 +2,7 @@
 //! No request serialization, outcomes, events, or inferred reader conversions.
 
 use crate::c_api::helpers::bad_argument;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set_static};
+use crate::lua_api::methods::{borrow_state_mut, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
