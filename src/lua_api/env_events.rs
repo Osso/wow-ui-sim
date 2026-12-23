@@ -377,7 +377,7 @@ impl WowLuaEnv {
     fn apply_collection_host_event(&self, event: &str, args: &[Val]) {
         use crate::client_profile::{ACTIVE, ClientProfile};
         match event {
-            "PLAYER_LOGIN" if ACTIVE == ClientProfile::Retail => {
+            "PLAYER_LOGIN" if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) => {
                 let mut sim = self.state.borrow_mut();
                 sim.world.mount_filters.initialize_login();
                 sim.housing.catalog.initialize_login();
