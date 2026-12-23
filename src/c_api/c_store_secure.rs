@@ -11,7 +11,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         super::c_store_secure_catalog::register(state)?;
         return super::c_store_secure_vas::register(state);
     }

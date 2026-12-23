@@ -51,7 +51,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetAvailableOutputDevices",
         output_devices,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "SetInputDevice", set_input_device)?;
         table_set_rust_fn_static(state, namespace, "SetOutputDevice", set_output_device)?;
     }

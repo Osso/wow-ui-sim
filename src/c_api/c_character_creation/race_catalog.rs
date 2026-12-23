@@ -54,6 +54,8 @@ fn catalog() -> &'static RaceCatalog {
     #[cfg(feature = "client-retail")]
     const DATA: &str =
         include_str!("../../../data/character-creation/retail-12.1.5.70688-races.json");
+    #[cfg(feature = "client-ptr")]
+    const DATA: &str = r#"{"races":{},"abilities":{}}"#;
     #[cfg(feature = "client-wowforever")]
     const DATA: &str =
         include_str!("../../../data/character-creation/wowforever-1.60.1.70707-races.json");
@@ -66,6 +68,8 @@ fn race_inputs() -> &'static RaceInputs {
     #[cfg(feature = "client-retail")]
     const DATA: &str =
         include_str!("../../../data/character-creation/retail-12.1.5.70688-race-inputs.json");
+    #[cfg(feature = "client-ptr")]
+    const DATA: &str = r#"{"rows":[],"faction_groups":[]}"#;
     #[cfg(feature = "client-wowforever")]
     const DATA: &str =
         include_str!("../../../data/character-creation/wowforever-1.60.1.70707-race-inputs.json");

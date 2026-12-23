@@ -83,13 +83,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         set_removed,
     )?;
     table_set_rust_fn_static(state, private, "GetPrivateAuraAnchors", list)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, private, "AnchorPrivateAura", anchor_private_aura)?;
     warning::register(state, public, private)
 }
 
 /// INFERRED while R88bw is pending: the consumer ignores this placement call's return values.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn anchor_private_aura(state: &mut LuaState) -> LuaResult<u32> {
     let aura_frame = input::read_frame(state, stack_val(state, 1), "auraFrame")?;
     let icon_frame = input::read_frame(state, stack_val(state, 2), "icon")?;
@@ -108,7 +108,7 @@ fn anchor_private_aura(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn private_aura_placement(state: &LuaState, anchor_id: u64) -> LuaResult<(AnchorRecord, i32)> {
     let sim = borrow_state(state)?;
     let record = sim
@@ -130,7 +130,7 @@ fn private_aura_placement(state: &LuaState, anchor_id: u64) -> LuaResult<(Anchor
     Ok((record, aura))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn private_aura_icon_at_index(
     auras: &[crate::c_api::private_aura_data::PrivateAuraEntry],
     index: usize,
@@ -151,7 +151,7 @@ fn private_aura_icon_at_index(
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Copy)]
 struct AuraRegions {
     frame: u64,
@@ -159,7 +159,7 @@ struct AuraRegions {
     duration: u64,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn apply_private_aura_placement(
     state: &mut LuaState,
     regions: AuraRegions,
@@ -179,7 +179,7 @@ fn apply_private_aura_placement(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn reparent_aura_frame(
     state: &mut LuaState,
     frame_id: u64,
@@ -213,7 +213,7 @@ fn reparent_aura_frame(
     Ok((was_visible, sim.widgets.is_ancestor_visible(frame_id)))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn apply_region_anchors(
     state: &mut LuaState,
     regions: AuraRegions,
@@ -233,7 +233,7 @@ fn apply_region_anchors(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_aura_icon(sim: &mut crate::lua_api::SimState, icon_id: u64, info: &IconInfo, file_id: i32) {
     if let Some(icon) = sim.widgets.get_mut_for_anchor_edit(icon_id) {
         icon.set_size(info.width as f32, info.height as f32);
@@ -249,7 +249,7 @@ fn set_aura_icon(sim: &mut crate::lua_api::SimState, icon_id: u64, info: &IconIn
     sim.widgets.mark_anchor_rect_dirty(icon_id);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn apply_anchor_binding(
     sim: &mut crate::lua_api::SimState,
     frame_id: u64,

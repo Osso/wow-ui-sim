@@ -63,8 +63,7 @@ fn location_eligibility(sim: &SimState, slot: ItemSlot) -> bool {
             .get(&slot)
             .is_some_and(|row| row.eligible && row.item_id == item_id);
     }
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-        && eligible_cursor_slot(sim) == Some(slot)
+    ACTIVE.shares_retail_12_api() && eligible_cursor_slot(sim) == Some(slot)
 }
 
 pub(crate) fn eligible_cursor_slot(sim: &SimState) -> Option<ItemSlot> {
@@ -161,7 +160,7 @@ pub(crate) fn swap_with_cursor(sim: &mut SimState, slot: ItemSlot) {
         displaced.map(|observation| (slot.cursor_origin(), observation));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn move_bag_observations(sim: &mut SimState, moves: &[((i32, i32), (i32, i32))]) {
     let moved = moves
         .iter()

@@ -28,7 +28,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetCalendarTimeFromEpoch",
         calendar_from_epoch,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "AdjustTimeByMonths", adjust_months)?;
     table_set_rust_fn_static(state, namespace, "AdjustTimeByDays", adjust_days)?;
     table_set_rust_fn_static(state, namespace, "AdjustTimeByMinutes", adjust_minutes)
@@ -158,7 +158,7 @@ fn push_calendar_time(state: &mut LuaState, timestamp: i64) -> LuaResult<u32> {
 }
 
 // DateAndTimeDocumentation.lua:43. INFERRED: clamp the day in the destination month.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn adjust_months(state: &mut LuaState) -> LuaResult<u32> {
     let mut date = read_civil_time(state)?;
     let delta = integer_argument(state, 2, f64::from(i32::MIN), f64::from(i32::MAX))?;

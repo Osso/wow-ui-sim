@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::event::{Event, EventArg};
 use crate::lua_api::state::SimState;
 
@@ -20,7 +20,7 @@ pub struct QuestSpecialItemInputs {
     pub special_item_in_range: HashMap<i32, bool>,
     /// Host-provided current charges, independent of the bag stack count.
     pub special_item_charges: HashMap<i32, i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) use_requests: Vec<QuestItemUseRequest>,
     /// Special-item fields copied from the resolved quest-cache records.
     pub cached_quest_records: HashMap<i32, QuestSpecialItemCacheRecord>,
@@ -38,7 +38,7 @@ pub struct QuestSpecialItemInputs {
     pub autocomplete_notification_quest_ids: HashSet<i32>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct QuestItemUseRequest {
     pub(crate) quest_id: i32,
@@ -84,7 +84,7 @@ const CALLBACK_MODE_UNREADY_REMOVAL: u8 = 1;
 const CALLBACK_MODE_DESTROYED: u8 = 4;
 
 pub(crate) fn process_host_cache_updates(sim: &mut SimState) {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return;
     }
     let updates = std::mem::take(

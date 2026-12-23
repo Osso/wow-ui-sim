@@ -11,7 +11,7 @@ pub(crate) use queries::{
 };
 
 pub const ENABLED: bool = cfg!(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever"
 ));
 

@@ -12,7 +12,7 @@ use rilua::{LuaResult, Val};
 
 mod categories;
 mod layout;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod observations;
 pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
@@ -27,7 +27,7 @@ pub struct CatalogShopProducts {
     pub sections: HashMap<(i32, i32), CatalogShopSectionInfo>,
     /// INFERRED host "new" labels in display order, independent of ownership.
     pub new_product_ids: Vec<i32>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     observations: observations::CatalogObservations,
 }
 
@@ -143,14 +143,10 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     let namespace = ensure_namespace(state, "C_CatalogShop")?;
     #[cfg(feature = "rest-policy-flags")]
     table_set_rust_fn_static(state, namespace, "GetNewProducts", new_products)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "HasNewProducts", has_new_products)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     observations::register(state, namespace)?;
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
@@ -163,7 +159,7 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_notice_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -171,7 +167,7 @@ pub(crate) fn register_notice_admin(
         .set_function("SetCatalogShopNewProducts", set_new_products)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::crafting_input::{integer, read_array};
     let values = read_array(state, Val::from_stack(state, 1)?)?;

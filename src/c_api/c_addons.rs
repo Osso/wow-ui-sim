@@ -5,7 +5,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, registry_get, registry_set,
     val_to_string,
 };
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
@@ -576,7 +576,7 @@ fn c_addons_get_addon_dependencies(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Retail and Forever AddOnsDocumentation.lua:211 (variadic dependencies).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_addons_get_optional_dependencies(state: &mut LuaState) -> LuaResult<u32> {
     let Some(directory) =
         with_addon(state, stack_val(state, 1), |addon| addon.addon_dir.clone()).flatten()
@@ -612,15 +612,15 @@ fn c_addons_is_addon_default_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_addons_get_scripts_disallowed_for_beta(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let disallowed = borrow_state(state)?.scripts_disallowed_for_beta;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let disallowed = false;
     state.push(Val::Bool(disallowed));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function(
         "SetScriptsDisallowedForBeta",
@@ -628,7 +628,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_scripts_disallowed_for_beta(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(disallowed) = stack_val(state, 1) else {
         return Err(rilua::runtime_error(

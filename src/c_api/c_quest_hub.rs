@@ -25,7 +25,7 @@ pub(crate) fn register_c_quest_hub_surface(state: &mut LuaState) -> LuaResult<()
         is_quest_currently_related_to_hub,
     )?;
     // Both modern pins: QuestHubInfoDocumentation.lua:11–24.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::lua_bridge::table_set_rust_fn_static(
         state,
         quest_hub,
@@ -62,7 +62,7 @@ fn is_quest_currently_related_to_hub(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_area_poi_currently_related_to_hub(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let area_poi_id = i32::from_stack(state, 1)?;

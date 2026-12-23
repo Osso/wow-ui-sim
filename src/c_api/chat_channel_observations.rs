@@ -13,7 +13,7 @@ pub(crate) struct ChannelObservations {
     server_rulesets: HashMap<u32, i32>,
     local_rulesets: HashMap<String, i32>,
     shortcuts: HashMap<u32, String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     general_channel_id: Option<u32>,
 }
 
@@ -64,7 +64,7 @@ fn local_ruleset(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -74,7 +74,7 @@ pub(crate) fn register_admin(
         .set_function("SetGeneralChannelID", set_general_channel_id)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_ruleset(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;
@@ -108,7 +108,7 @@ fn shortcut(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn general_channel_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?
         .chat_channel_observations
@@ -117,7 +117,7 @@ pub(crate) fn general_channel_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_shortcut(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;
@@ -135,7 +135,7 @@ fn set_shortcut(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_general_channel_id(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;

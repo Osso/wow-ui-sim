@@ -10,7 +10,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const CREATE_USAGE: &str =
     "Usage: C_CharacterCreation.CreateCharacter(name, useNPE [, raceFaction])";
 #[cfg(feature = "client-wowforever")]
@@ -46,9 +46,9 @@ pub struct CharacterCreationState {
     /// R78 Q9/#208: native qword is cleared with the flag.
     pub visual_kit_value: u64,
     /// INFERRED: the 2D simulator records requests, not a running 3D effect.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub requested_character_visual_kit: Option<i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub requested_ground_visual_kit: Option<i32>,
 }
 
@@ -136,7 +136,7 @@ fn create_character(state: &mut LuaState) -> LuaResult<u32> {
     let name = text_argument(state, 1)?;
     #[cfg(feature = "client-wowforever")]
     let (surname, use_npe_index) = (Some(text_argument(state, 2)?), 3);
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let (surname, use_npe_index) = (None, 2);
     let use_npe_argument = stack_val(state, use_npe_index);
     if matches!(use_npe_argument, Val::Nil) {
@@ -176,7 +176,7 @@ fn stop_all_spell_visual_kits(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.character_creation.visual_kit_active = false;
     sim.character_creation.visual_kit_value = 0;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         sim.character_creation.requested_character_visual_kit = None;
     }

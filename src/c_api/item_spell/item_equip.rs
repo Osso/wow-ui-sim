@@ -1,6 +1,6 @@
 //! Owned-item state for Retail equip requests (WM44-B, WM57).
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod dialogs;
 
 use std::collections::HashMap;
@@ -230,7 +230,7 @@ pub(crate) fn set_lock_reason(
     was_locked != is_locked
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn is_selected_for_mail(sim: &SimState, slot: ItemSlot) -> bool {
     use crate::lua_api::globals::mail_verbs::MAIL_SELECTION_LOCK;
     identity_at(sim, slot)
@@ -351,11 +351,7 @@ pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
             crate::c_api::c_challenge_mode::KeystoneLocation::Equipment(index)
         }
     };
-    let owned_locks = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
+    let owned_locks = crate::client_profile::ACTIVE.shares_retail_12_api();
     sim.keystone.is_locked(keystone_slot)
         || (owned_locks && sim.item_equip.is_locked(identity_at(sim, slot)))
 }

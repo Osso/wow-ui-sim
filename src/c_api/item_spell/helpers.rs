@@ -392,12 +392,12 @@ pub(crate) fn unit_is_reachable(state: &SimState, unit: &str) -> bool {
 pub(crate) fn current_item_upgrade_location(
     state: &mut LuaState,
 ) -> Option<crate::c_api::item_location::ItemSlot> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         let sim = crate::lua_api::methods::borrow_state(state).ok()?;
         crate::c_api::item_upgrade_preview::selected_slot(&sim)
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let storage = global_table(state, "__item_upgrade_state");
         let location = crate::lua_api::methods::table_get(state, storage, "location");

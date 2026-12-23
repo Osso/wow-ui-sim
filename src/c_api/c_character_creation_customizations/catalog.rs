@@ -9,9 +9,17 @@ const UNDRESS_MODEL: u32 = 1;
 const SUBCATEGORY: u32 = 2;
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../data/db2/retail-12.1.5.70688/character-creation-catalog.json"
-    ))
+    serde_json::from_str(
+        ({
+            #[cfg(not(feature = "client-ptr"))]
+            let data = include_str!(
+                "../../../data/db2/retail-12.1.5.70688/character-creation-catalog.json"
+            );
+            #[cfg(feature = "client-ptr")]
+            let data = r#"{"models":[],"categories":[],"options":{}}"#;
+            data
+        }),
+    )
     .expect("invalid Retail character creation DB2 projection")
 });
 

@@ -12,10 +12,10 @@ use std::collections::HashSet;
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state_mut, val_to_string};
 use crate::lua_api::state_types::{BnetFriend, SEEDED_LOCAL_CHARACTER_NAME, SocialFriend};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -60,7 +60,7 @@ pub(crate) fn register_c_auto_complete_surface(state: &mut LuaState) -> LuaResul
         "GetAutoCompletePresenceID",
         c_auto_complete_get_presence_id,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -70,7 +70,7 @@ pub(crate) fn register_c_auto_complete_surface(state: &mut LuaState) -> LuaResul
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_auto_complete_realms(state: &mut LuaState) -> LuaResult<u32> {
     let realms = borrow_state(state)?.auto_complete_realms.clone();
     let table = create_table(state);
@@ -83,17 +83,17 @@ fn get_auto_complete_realms(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         return builder.set_function("SetAutoCompleteRealms", set_auto_complete_realms);
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         Ok(builder)
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_auto_complete_realms(state: &mut LuaState) -> LuaResult<u32> {
     let values = crate::c_api::crafting_input::read_array(state, stack_val(state, 1))?;
     let realms = values

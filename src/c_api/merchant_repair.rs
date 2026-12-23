@@ -86,7 +86,7 @@ pub(crate) fn bag_repair_quote(sim: &SimState, slot: (i32, i32)) -> Option<i64> 
 }
 
 /// R88h214: equipped and bag tooltip quotes price the selected owned item.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn equipped_repair_quote(sim: &SimState, slot: i32) -> Option<i64> {
     if !sim.merchant_frame_open || !sim.merchant_repair_capable {
         return None;
@@ -101,7 +101,7 @@ fn price_damage(sim: &SimState, id: u32, (current, maximum): (u32, u32)) -> i64 
     if lost == 0 {
         return 0;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return retail_price_damage(sim, id, lost).unwrap_or_default();
     }
     // INFERRED R88h153: preserve the prior non-Retail scenario pricing.
@@ -218,7 +218,7 @@ fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
     true
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 enum EquippedRepair {
     NoPositiveQuote,
     InsufficientFunds,
@@ -227,7 +227,7 @@ enum EquippedRepair {
 
 /// VERIFIED (Retail R88h234): repair mode has priority over equipped pickup.
 /// INFERRED (R88h222/R88h234): settle a positive quote in place in the simulator.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResult<bool> {
     use crate::lua_api::globals::real::cursor_presentation::REPAIR;
     let result = {
@@ -245,10 +245,10 @@ pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResul
     Ok(true)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn report_equipped_repair_shortfall(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::Retail {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     // VERIFIED (R88h235): native reporter ID 47 selects ERR_NOT_ENOUGH_MONEY.
@@ -260,7 +260,7 @@ fn report_equipped_repair_shortfall(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn publish_equipped_repair(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
     #[cfg(feature = "client-wowforever")]
@@ -269,7 +269,7 @@ fn publish_equipped_repair(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pay_and_restore_equipped_item(sim: &mut SimState, slot: i32) -> EquippedRepair {
     let Some(cost) = equipped_repair_quote(sim, slot).filter(|&cost| cost > 0) else {
         return EquippedRepair::NoPositiveQuote;
