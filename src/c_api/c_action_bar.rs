@@ -21,15 +21,7 @@ const SPELL_RESTRICTION_USAGE: &str = "Usage: local actionMatchesSpellTypeRestri
 pub(crate) fn register_profile_methods(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if crate::client_profile::is_active_retail_12_1_5() {
-        register_interrupt_query(state)?;
-        let namespace = crate::c_api::helpers::ensure_namespace(state, "C_ActionBar")?;
-        crate::lua_bridge::table_set_rust_fn_static(
-            state,
-            namespace,
-            SPELL_RESTRICTION_FUNCTION,
-            spell_matches_action_spell_type_restriction,
-        )?;
-        return Ok(());
+        return register_interrupt_query(state);
     }
     if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
