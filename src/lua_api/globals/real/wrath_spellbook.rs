@@ -2,7 +2,9 @@
 
 pub(crate) mod catalog;
 
+use std::collections::BTreeSet;
 use std::ffi::{CStr, CString};
+use std::sync::OnceLock;
 
 use super::wrath_spell_slots::{SpellSlot, has_supplied_book};
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -181,6 +183,18 @@ pub(super) fn icon_path(file_id: u32) -> String {
         Some(name) => format!("Interface\\Icons\\{name}"),
         None => String::new(),
     }
+}
+
+/// Icons that the macro and equipment-set pickers offer: the question mark, then the icons
+/// of the spell catalog. INFERRED: the client has a longer list in another order.
+pub(super) fn macro_icons() -> &'static [String] {
+    static ICONS: OnceLock<Vec<String>> = OnceLock::new();
+    ICONS.get_or_init(|| {
+        let icons: BTreeSet<_> = catalog::icon_ids().map(icon_path).collect();
+        let question_mark = "Interface\\Icons\\INV_Misc_QuestionMark".to_string();
+        let icons = icons.into_iter().filter(|icon| !icon.is_empty());
+        std::iter::once(question_mark).chain(icons).collect()
+    })
 }
 
 fn ordered_known_spells(sim: &SimState) -> Vec<u32> {

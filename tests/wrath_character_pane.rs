@@ -120,3 +120,41 @@ fn skill_currency_and_companion_lists_have_rows() {
         )
         .expect("skills, currency and companions");
 }
+
+#[test]
+fn equipment_manager_saves_shows_uses_and_deletes_a_set() {
+    scenario_env()
+        .exec(
+            r#"
+            ShowUIPanel(CharacterFrame)
+            GearManagerDialog:Show()
+            GearManagerDialogPopup:Show()
+            assert(GetNumMacroIcons() > 100)
+            assert(GetMacroIconInfo(1) == "Interface\\Icons\\INV_Misc_QuestionMark")
+
+            EquipmentManagerIgnoreSlotForSave(1)
+            SaveEquipmentSet("Tank", -16)
+            assert(GetNumEquipmentSets() == 1)
+            local name, icon = GetEquipmentSetInfo(1)
+            assert(name == "Tank" and icon == GetInventoryItemTexture("player", 16), "icon of the slot")
+            assert(GearSetButton1Name:GetText() == "Tank", "set button")
+            local items = GetEquipmentSetItemIDs("Tank")
+            assert(#items == 19 and items[1] == 1, "ignored slot")
+            assert(items[16] == GetInventoryItemID("player", 16), "saved item")
+
+            GameTooltip:SetOwner(UIParent, "ANCHOR_CENTER")
+            GameTooltip:SetEquipmentSet("Tank")
+            assert(GameTooltipTextLeft1:GetText() == "Tank", "tooltip")
+
+            EquipmentManager_EquipSet("Tank")
+            assert(GearManagerDialog.selectedSetName == "Tank", "event gives the name")
+
+            SaveEquipmentSet("Tank", 2)
+            assert(GetNumEquipmentSets() == 1, "overwrite")
+            assert(select(2, GetEquipmentSetInfo(1)) == GetMacroIconInfo(2))
+            DeleteEquipmentSet("Tank")
+            assert(GetNumEquipmentSets() == 0 and not GetEquipmentSetInfoByName("Tank"))
+            "#,
+        )
+        .expect("equipment manager");
+}

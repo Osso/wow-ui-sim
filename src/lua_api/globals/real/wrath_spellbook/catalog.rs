@@ -129,6 +129,12 @@ pub(crate) fn spell(id: u32) -> Option<&'static CatalogSpell> {
     catalog.by_id.get(&id).map(|&index| &catalog.spells[index])
 }
 
+/// Icon file IDs of all spells in the catalog.
+pub(super) fn icon_ids() -> impl Iterator<Item = u32> {
+    let spells = catalog().spells.iter();
+    spells.map(|spell| spell.info.icon_file_data_id)
+}
+
 /// The General tab, then the tabs of the class.
 pub(super) fn tabs(class_id: i32) -> impl Iterator<Item = (usize, &'static Tab)> {
     let is_visible = move |tab: &Tab| tab.class_id == 0 || tab.class_id == class_id;

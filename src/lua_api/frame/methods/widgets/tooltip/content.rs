@@ -252,6 +252,31 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `SetEquipmentSet(name)`: the set name, then its items (INFERRED content).
+pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let argument = stack_val(state, 2);
+    let name = val_to_string(state, argument).unwrap_or_default();
+    let lines = {
+        let sim = borrow_state(state)?;
+        let sets = &sim.equipment_manager.sets;
+        let Some(set) = sets.iter().find(|set| set.name == name) else {
+            return Ok(0);
+        };
+        let items: std::collections::BTreeMap<_, _> = set.item_ids.iter().collect();
+        let names = items
+            .values()
+            .filter_map(|&&item_id| crate::items::get_item(item_id))
+            .map(|item| item.name.to_string());
+        std::iter::once(name)
+            .chain(names)
+            .map(plain_tooltip_line)
+            .collect()
+    };
+    apply_tooltip_lines(state, tooltip_id, lines, None, None, true)?;
+    Ok(0)
+}
+
 /// Name with the rank on the right, then the description.
 fn wrath_spell_lines(record: SpellSlot) -> Vec<TooltipLine> {
     let description = spell_description(record.spell_id);
