@@ -1,4 +1,4 @@
-use super::{fire_addon_loaded, fire_player_entering_world};
+use super::{fire_login_events, fire_player_entering_world};
 use std::path::PathBuf;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
@@ -115,10 +115,7 @@ pub fn setup_game_menu_env() -> WowLuaEnv {
 
     env.apply_post_load_workarounds();
 
-    fire_addon_loaded(&env, "WoWUISim");
-    let _ = env.fire_event("VARIABLES_LOADED");
-    let _ = env.fire_edit_mode_layouts_updated();
-    let _ = env.fire_event("PLAYER_LOGIN");
+    fire_login_events(&env);
     fire_player_entering_world(&env, true, false);
     for event in [
         "UPDATE_BINDINGS",
