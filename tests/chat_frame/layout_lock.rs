@@ -34,3 +34,35 @@ fn chat_frame_layout_stays_locked() {
     let env = setup_env();
     chat_frame_layout_stays_locked::run(&env);
 }
+
+/// The Classic clients have their own chat source, preset place and button column.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_chat_frame_layout_stays_locked() {
+    // Classic/EditModePresetLayouts.lua (Mists :398, Era and Anniversary :404) gives
+    // (35,110). Classic/UIParentPanelManagerOverrides.lua:77 adds Clamp(stack - 30, 0, 28).
+    // The stack is StanceBar 30 + 10 (:50-55) and one status bar: 15 on Mists, which
+    // shows the secondary bar (:141), and 5 on Era and Anniversary (:144).
+    let chat_y = if cfg!(feature = "client-mists") {
+        135
+    } else {
+        125
+    };
+    let env = setup_env();
+    // The button column is laid out on the next frame.
+    env.fire_on_update(0.016).unwrap();
+    env.exec(&format!("CLASSIC_CHAT_Y = {chat_y}")).unwrap();
+
+    let result: String = env
+        .eval(include_str!("classic_layout_lock.lua"))
+        .expect("Classic chat frame lock eval failed");
+
+    assert_eq!(
+        result, "ok",
+        "ChatFrame1 layout should remain fully locked: {result}"
+    );
+}
