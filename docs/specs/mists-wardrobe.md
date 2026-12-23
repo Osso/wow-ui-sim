@@ -5,7 +5,7 @@ The Appearances tab of the Mists collections journal shows 5.5.4 items and sets 
 ## What it must do
 
 - [ ] Load every file that `Blizzard_Collections_Mists.toc` lists, without a Lua error.
-- [ ] List items for each equipment slot and weapon type, one row for each look.
+- [ ] List items for each equipment slot and weapon type, one row for each look; a look is collected through any of its sources.
 - [ ] List only the armor type of the player's class in armor slots. INFERRED: the Mists panel has no class menu.
 - [ ] Search items by name and sets by name, label or description. The two searches are independent.
 - [ ] Show the sets of the player's class and faction, their variants and their items.
@@ -20,7 +20,7 @@ The Appearances tab of the Mists collections journal shows 5.5.4 items and sets 
 
 ## Implementation inventory
 
-- `build/modern_retail_api.rs`: `wardrobe_api`, the Retail, Forever and Mists gate.
+- `build/modern_retail_api.rs`: `collections_api`, the Retail, Forever and Mists gate.
 - `crates/sim-data-profile/data/wardrobe_mists.rs`: generated catalog.
 - `src/lua_api/state/shipped_scenario/mists_wardrobe.rs`: example collection.
 - `src/c_api/wardrobe_items.rs`: item names, quality and armor class.

@@ -14,7 +14,7 @@ use crate::lua_api::state_types::{
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 const DEFAULT_CLASS_FILTER: i32 = 2;
 type StaticLuaFn = fn(&mut LuaState) -> LuaResult<u32>;
@@ -704,28 +704,29 @@ fn transmog_appearance(state: &LuaState, source_id: i32) -> Option<TransmogAppea
         .cloned()
 }
 
-/// The looks that the active filters show: one row for each visual, taken from a
-/// collected source when there is one.
+/// The looks that the active filters show: one row for each visual. A look is
+/// collected through any of its sources, also one that the filters hide.
 fn visible_looks(state: &LuaState, category_id: Option<i32>) -> Vec<TransmogAppearance> {
     let Ok(sim) = borrow_state(state) else {
         return Vec::new();
     };
-    let mut looks: Vec<TransmogAppearance> = Vec::new();
-    let mut positions = HashMap::new();
-    for appearance in matching_transmog_appearances(&sim.world, None, category_id)
-        .filter(|row| source_filter_allows(&sim.world, row))
-        .filter(|row| search_filter_allows(&sim.world, row))
+    let world = &sim.world;
+    let collected: HashSet<i32> = matching_transmog_appearances(world, None, None)
+        .filter(|row| row.is_collected)
+        .map(|row| row.visual_id)
+        .collect();
+    let mut listed = HashSet::new();
+    matching_transmog_appearances(world, None, category_id)
+        .filter(|row| source_filter_allows(world, row))
+        .filter(|row| search_filter_allows(world, row))
         .filter(|row| wardrobe_items::suits_player(&sim, row))
-    {
-        let position = *positions.entry(appearance.visual_id).or_insert(looks.len());
-        if position == looks.len() {
-            looks.push(appearance.clone());
-        } else if appearance.is_collected && !looks[position].is_collected {
-            looks[position] = appearance.clone();
-        }
-    }
-    looks.retain(|look| collection_filter_allows(&sim.world, look));
-    looks
+        .filter(|row| listed.insert(row.visual_id))
+        .map(|row| TransmogAppearance {
+            is_collected: collected.contains(&row.visual_id),
+            ..row.clone()
+        })
+        .filter(|look| collection_filter_allows(world, look))
+        .collect()
 }
 
 fn transmog_appearances(

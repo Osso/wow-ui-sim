@@ -968,6 +968,7 @@ pub struct WorldState {
 pub enum TransmogSearch {
     Items = 1,
     BaseSets = 2,
+    UsableSets = 3,
 }
 
 impl WorldState {

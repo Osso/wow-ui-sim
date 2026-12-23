@@ -815,9 +815,13 @@ pub(super) fn get_all_set_appearances(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_available(state: &mut LuaState) -> LuaResult<u32> {
     let entries = {
         let sim = borrow_state(state)?;
+        // The search box of the transmog window lists these sets. GetUsableSets
+        // finds the applied set, so it ignores the search.
+        let search = sim.world.transmog_search(TransmogSearch::UsableSets);
         sim.transmog_sets
             .entries
             .iter()
+            .filter(|entry| matches_search(entry, search))
             .filter(|entry| {
                 let collection_filter = if entry.collected { 1 } else { 2 };
                 let content_filter = if entry.is_pvp { 4 } else { 3 };
