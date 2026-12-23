@@ -9,7 +9,7 @@ mod bounded_process;
 mod wow_sim_binary;
 
 #[test]
-fn mists_collections_tabs_render_without_wardrobe() {
+fn mists_collections_tabs_render() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
@@ -25,6 +25,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
                 { "PetJournal", PetJournal },
                 { "ToyBox", ToyBox },
                 { "HeirloomsJournal", HeirloomsJournal },
+                { "WardrobeCollectionFrame", WardrobeCollectionFrame },
             }
             for _, entry in ipairs(requiredFrames) do
                 if entry[2] == nil then
@@ -32,10 +33,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
                 end
             end
 
-            if WardrobeCollectionFrame ~= nil or CollectionsJournalTab5 ~= nil then
-                error("Mists Collections should not expose Wardrobe")
-            end
-            if CollectionsJournal.numTabs ~= 4 then
+            if CollectionsJournal.numTabs ~= 5 then
                 error("Mists Collections tab count mismatch")
             end
 
@@ -44,6 +42,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
                 { 2, PetJournal },
                 { 3, ToyBox },
                 { 4, HeirloomsJournal },
+                { 5, WardrobeCollectionFrame },
             }
             for _, check in ipairs(panelChecks) do
                 CollectionsJournal_SetTab(CollectionsJournal, check[1])

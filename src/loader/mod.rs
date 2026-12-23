@@ -916,11 +916,6 @@ pub fn is_addon_excluded_for_active_profile(addon_name: &str) -> bool {
     excluded_addons_for_active_profile().contains(&addon_name)
 }
 
-/// Whether runtime loading skips this TOC entry for the active client profile.
-pub fn is_addon_toc_file_excluded_for_active_profile(toc: &TocFile, file: &Path) -> bool {
-    addon::should_skip_addon_file(toc, file)
-}
-
 /// Whether runtime loading visits this TOC entry in any environment pass.
 pub fn is_addon_toc_file_loaded_for_active_profile(
     folder_name: &str,

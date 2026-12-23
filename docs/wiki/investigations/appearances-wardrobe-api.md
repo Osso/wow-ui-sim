@@ -32,6 +32,10 @@ Implementation direction:
 - Keep in-world `Blizzard_Transmog` compatible through the shared `C_TransmogCollection` surface, but defer transmogrifier transaction/apply-cost behavior until browsing/filtering works.
 - Keep 3D model preview gaps isolated to existing model stubs.
 
+## Mists
+
+Mists loads the Classic, Wrath and Shared wardrobe files. Until December 2026 the loader skipped them, and a post-load patch removed the fifth tab. Both are gone: the shared model serves the panel, with rows from the 5.5.4 tables. See [Mists wardrobe](../../specs/mists-wardrobe.md).
+
 ## Retail and Forever source queries
 
 INFERRED: wardrobe favorites mutate the same supplied visual-ID set that the collection readers observe. Source category and collection identity come from the existing catalog; account and player eligibility and appearance restrictions remain explicit host inputs. Illusion display queries use the illusion source ID and the supplied record/string inputs. The selected `Blizzard_TransmogShared.lua:451–474`, `Blizzard_FrameXMLUtil/CollectionsUtil.lua:399–440`, and `Blizzard_FrameXMLUtil/RenownRewardUtil.lua:47–52` consume these providers.
