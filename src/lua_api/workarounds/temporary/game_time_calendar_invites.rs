@@ -4,7 +4,7 @@
 
 #[cfg(any(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 use crate::lua_api::WowLuaEnv;
 
