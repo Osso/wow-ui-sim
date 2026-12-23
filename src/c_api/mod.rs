@@ -58,6 +58,8 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
+#[cfg(wardrobe_api)]
+pub(crate) mod collection_observation;
 pub(crate) mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
@@ -76,6 +78,7 @@ pub(crate) mod tooltip_azerite_catalog_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod tooltip_info_retail_epoch_and_forever;
 pub(crate) mod turn_strafe;
+pub(crate) mod wardrobe_items;
 // The pinned TooltipInfoDocumentation.lua:710 declares GetPvpBrawl on Retail,
 // PTR and Forever; the supplied-brawl model is compiled for the same profiles.
 pub(crate) mod c_tooltip_info_possession;
@@ -894,6 +897,8 @@ pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResu
 fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_observation_query_tables(state)?;
+    #[cfg(wardrobe_api)]
+    collection_observation::register(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

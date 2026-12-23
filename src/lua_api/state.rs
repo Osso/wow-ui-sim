@@ -280,6 +280,8 @@ macro_rules! build_empty_sim_state {
             toc_cache: Default::default(),
             addon_saved_enable_state: None,
             addon_saved_version_check_enabled: None,
+            #[cfg(wardrobe_api)]
+            collection_observation: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scenario_observations: Default::default(),
             #[cfg(modern_retail_api)]
@@ -545,9 +547,9 @@ macro_rules! build_empty_sim_state {
             expansion_trial_dialog_clicks: 0,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-mists"))]
             transmog_usable_refreshes: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-mists"))]
             transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
             #[cfg(any(
@@ -585,7 +587,7 @@ macro_rules! build_empty_sim_state {
             pvp_area_inputs: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             special_event_brawl: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(wardrobe_api)]
             transmog_collectable_sources: HashMap::new(),
             #[cfg(any(
                 feature = "retail-12-0-0",

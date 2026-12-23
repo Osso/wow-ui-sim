@@ -1,12 +1,11 @@
 //! Typed host observations for otherwise unmodeled client services.
 //! See docs/admin-api/scenario-observations.md for the input contracts.
 //! The empty observation is not a claim about native login state.
-use super::{ensure_namespace, helpers::set_table_array};
+use super::helpers::{read_input, register_methods, set_table_array};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val, runtime_error};
-use serde::de::DeserializeOwned;
+use rilua::{LuaResult, Val};
 mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
@@ -20,9 +19,6 @@ mod character_service_display;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
 mod client_catalog;
-mod collection_illusion;
-mod collection_observation;
-mod collection_source;
 mod commentator_readings;
 mod console_catalog;
 mod content_availability;
@@ -106,7 +102,6 @@ pub(crate) struct Observations {
     #[cfg(feature = "client-retail")]
     mount_equipment: mount_equipment::MountEquipment,
     housing_observation: housing_observation::HousingObservation,
-    collection_observation: collection_observation::CollectionObservation,
     gamepad_bindings: gamepad_bindings::GamepadBindings,
     pet_displays: pet_displays::PetDisplays,
     #[cfg(feature = "client-wowforever")]
@@ -134,7 +129,6 @@ fn register_first_observations(state: &mut LuaState) -> LuaResult<()> {
     content_availability::register(state)?;
     minimap_presentation::register(state)?;
     housing_observation::register(state)?;
-    collection_observation::register(state)?;
     Ok(())
 }
 
@@ -251,7 +245,6 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_forever_observation_admin(builder)?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?
-        .set_function("SetCollectionObservation", collection_observation::supply)?
         .set_function("SetGamePadBindings", gamepad_bindings::supply)?
         .set_function("SetPetDisplayCatalog", pet_displays::supply)?
         .set_function(
@@ -310,24 +303,6 @@ fn supply_surname_policy(state: &mut LuaState) -> LuaResult<u32> {
     let display = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.player.should_display_surname = Some(display);
     Ok(0)
-}
-
-fn read_input<T: DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {
-    let json = String::from_stack(state, 1)?;
-    serde_json::from_str(&json)
-        .map_err(|error| runtime_error(format!("invalid scenario observation: {error}")))
-}
-
-fn register_methods(
-    state: &mut LuaState,
-    namespace: &'static str,
-    methods: &[(&'static str, RustFn)],
-) -> LuaResult<()> {
-    let ns = ensure_namespace(state, namespace)?;
-    for &(name, handler) in methods {
-        table_set_rust_fn_static(state, ns, name, handler)?;
-    }
-    Ok(())
 }
 
 fn project(state: &mut LuaState, value: impl FnOnce(&Observations) -> Val) -> LuaResult<u32> {

@@ -29,6 +29,8 @@ mod item_set;
 pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
+#[cfg(feature = "client-mists")]
+pub(crate) use item_type::equip_location_token;
 mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;

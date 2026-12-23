@@ -22,7 +22,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
@@ -48,7 +47,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // IsBaseSetCollected are at lines 36, 70, 86, 199, 264, 290, and 358.
     // Forever declares the same members at the same lines except IsBaseSetCollected
     // at line 367. TransmogDocumentation.lua:41 declares GetAllSetAppearancesByID.
-    if !cfg!(feature = "retail-12-0-0") && !forever {
+    // Mists 5.5.4 declares them with the same arguments and results.
+    if !cfg!(any(feature = "retail-12-0-0", wardrobe_api)) {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_TransmogSets")?;
@@ -58,9 +58,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     ) {
         register_relation_queries(state, namespace)?;
     }
+    register_available_sets(state, namespace)
+}
+
+/// The outfit-set menu: available sets and their filters.
+fn register_available_sets(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetAvailableSets", catalog::get_available)?;
     table_set_rust_fn_static(state, namespace, "GetSetsFilter", get_sets_filter)?;
     table_set_rust_fn_static(state, namespace, "SetSetsFilter", set_sets_filter)?;
@@ -141,7 +147,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
         "IsBaseSetCollected",
         catalog::is_base_set_collected,
     )?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-0-0", wardrobe_api))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -153,7 +159,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
 
 fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     let transmog = ensure_namespace(state, "C_Transmog")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(wardrobe_api)]
     {
         table_set_rust_fn_static(
             state,
@@ -175,7 +181,7 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED R88h117: TransmogDocumentation.lua:56–67 (Retail and Forever).
 // The source record's item hyperlink supplies identity; no catalog match yields nil.
 // The source-record module is not compiled for Wrath.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(wardrobe_api)]
 fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
     let source = super::c_transmog_collection::appearance_sources::read_source_id(state)?;
     let item = {
@@ -190,7 +196,8 @@ fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: Retail TransmogDocumentation.lua:71 returns a luaIndex; derive
 // the one-based slot from TransmogConstantsDocumentation.lua:13–25.
 // Forever 70707 TransmogDocumentation.lua:71 and TransmogConstantsDocumentation.lua:13–26.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+// Mists 5.5.4 declares the same thirteen slots plus Ranged.
+#[cfg(wardrobe_api)]
 fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let inv = i32::from_stack(state, 1)?;
@@ -201,23 +208,26 @@ fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(wardrobe_api)]
+const HAS_RANGED_SLOT: bool = cfg!(any(feature = "client-wowforever", feature = "client-mists"));
+
+#[cfg(wardrobe_api)]
 pub(crate) fn transmog_slot_for_inventory_type(inv: i32) -> Option<i32> {
     let zero_based = match inv {
-        1 => 0,                                                    // Head
-        3 => 1,                                                    // Shoulder
-        16 => 2,                                                   // Back
-        5 | 20 => 3,                                               // Chest / robe
-        4 => 4,                                                    // Body
-        19 => 5,                                                   // Tabard
-        9 => 6,                                                    // Wrist
-        10 => 7,                                                   // Hand
-        6 => 8,                                                    // Waist
-        7 => 9,                                                    // Legs
-        8 => 10,                                                   // Feet
-        15 | 25 | 26 if cfg!(feature = "client-wowforever") => 13, // Ranged
-        13 | 15 | 17 | 21 | 25 | 26 => 11,                         // Mainhand
-        14 | 22 | 23 => 12,                                        // Offhand
+        1 => 0,                                // Head
+        3 => 1,                                // Shoulder
+        16 => 2,                               // Back
+        5 | 20 => 3,                           // Chest / robe
+        4 => 4,                                // Body
+        19 => 5,                               // Tabard
+        9 => 6,                                // Wrist
+        10 => 7,                               // Hand
+        6 => 8,                                // Waist
+        7 => 9,                                // Legs
+        8 => 10,                               // Feet
+        15 | 25 | 26 if HAS_RANGED_SLOT => 13, // Ranged
+        13 | 15 | 17 | 21 | 25 | 26 => 11,     // Mainhand
+        14 | 22 | 23 => 12,                    // Offhand
         _ => return None,
     };
     Some(zero_based + 1)

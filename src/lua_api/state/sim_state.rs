@@ -19,6 +19,8 @@ pub struct SimState {
         std::collections::BTreeSet<u64>,
     >,
     pub click_binding_profile: Vec<ClickBindingInfo>,
+    #[cfg(wardrobe_api)]
+    pub(crate) collection_observation: crate::c_api::collection_observation::CollectionObservation,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
     #[cfg(modern_retail_api)]
@@ -629,11 +631,11 @@ pub struct SimState {
     /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
     /// usable-refresh calls. The refresh itself is a recorded no-op;
     /// no collected/known state is mutated. Predicate UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
     pub transmog_usable_refreshes: u32,
     /// INFERRED (retail-ui86): recorded `GetAppearanceCameraIDBySource`
     /// calls (permanent 3D-gap placeholder; see transmog_collection.rs).
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
     pub transmog_camera_calls: u32,
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
@@ -691,7 +693,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_illusions: Vec<crate::c_api::c_transmog_collection::IllusionInfo>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(wardrobe_api)]
     pub transmog_collectable_sources: HashMap<i64, bool>,
     /// Explicit itemModifiedAppearanceID-keyed inputs only.
     #[cfg(any(

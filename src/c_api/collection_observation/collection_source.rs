@@ -1,7 +1,6 @@
 //! INFERRED source policy and detail projections from supplied collection data.
-use super::borrow_state;
 use crate::c_api::c_transmog_collection::read_source_info;
-use crate::lua_api::methods::{create_table, table_set};
+use crate::lua_api::methods::{borrow_state, create_table, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -17,6 +16,24 @@ pub(super) struct AppearanceDetails {
     source_is_known: bool,
     can_display_on_player: bool,
     is_any_source_valid_for_player: bool,
+}
+
+impl AppearanceDetails {
+    /// A source without conditions: usable, and known when it is collected.
+    #[cfg(feature = "client-mists")]
+    pub(super) fn unconditional(collected: bool) -> Self {
+        Self {
+            source_is_collected_permanent: collected,
+            source_is_collected_conditional: false,
+            meets_transmog_player_condition: true,
+            appearance_has_any_non_level_requirements: false,
+            appearance_meets_non_level_requirements: true,
+            appearance_is_usable: true,
+            source_is_known: collected,
+            can_display_on_player: true,
+            is_any_source_valid_for_player: true,
+        }
+    }
 }
 
 pub(super) fn category(state: &mut LuaState) -> LuaResult<u32> {
@@ -43,7 +60,6 @@ pub(super) fn account_can_collect(state: &mut LuaState) -> LuaResult<u32> {
     let has_data = read_source_info(&sim, id).is_some();
     let can_collect = has_data
         && sim
-            .scenario_observations
             .collection_observation
             .account_collectable_sources
             .contains(&id);
@@ -64,7 +80,6 @@ struct SourceDetails {
 fn source_details(sim: &crate::lua_api::SimState, id: i64) -> Option<SourceDetails> {
     let source = read_source_info(sim, id)?;
     let details = sim
-        .scenario_observations
         .collection_observation
         .appearance_details
         .get(&id)?

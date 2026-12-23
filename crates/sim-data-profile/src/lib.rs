@@ -85,6 +85,10 @@ pub mod api_profile;
 )]
 pub mod item_effects;
 
+#[cfg(feature = "client-mists")]
+#[path = "../data/wardrobe_mists.rs"]
+pub mod wardrobe_mists;
+
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 #[path = "../data/scripted_animation_effects_retail.rs"]
 pub mod scripted_animation_effects;

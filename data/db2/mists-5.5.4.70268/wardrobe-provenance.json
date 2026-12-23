@@ -1,0 +1,30 @@
+{
+  "build": "5.5.4.70268",
+  "source": "Wago DB2 CSV",
+  "urls": {
+    "TransmogSet": "https://wago.tools/db2/TransmogSet/csv?build=5.5.4.70268",
+    "TransmogSetItem": "https://wago.tools/db2/TransmogSetItem/csv?build=5.5.4.70268",
+    "TransmogSetGroup": "https://wago.tools/db2/TransmogSetGroup/csv?build=5.5.4.70268",
+    "ItemNameDescription": "https://wago.tools/db2/ItemNameDescription/csv?build=5.5.4.70268",
+    "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=5.5.4.70268",
+    "ItemAppearance": "https://wago.tools/db2/ItemAppearance/csv?build=5.5.4.70268",
+    "Item": "https://wago.tools/db2/Item/csv?build=5.5.4.70268",
+    "ItemSparse": "https://wago.tools/db2/ItemSparse/csv?build=5.5.4.70268"
+  },
+  "sha256": {
+    "TransmogSet": "f25ba5f56b5b289258a7490c0eb6952afa5013b05b83893c5228215c9f14e4e1",
+    "TransmogSetItem": "d399d7df2b21df65efb84e92adc805f86d3c7ea9de5619220b2b0fddb78af8d6",
+    "TransmogSetGroup": "aa3f0ec4c22842e120d6730753609b21887b3451d06b3981789994c52f4ceaae",
+    "ItemNameDescription": "fca79537d481ae99634f2ca5d4cdfc6e09f68d35821c54a3c3ce38ee1d7cfb2e",
+    "ItemModifiedAppearance": "d1580f94267e8e2a8044e53d66b104230368f02eec348a8c44b43427c4cfc19b",
+    "ItemAppearance": "df8eff8020adefbbda2e0c05a03524ca850073e28073d4bd407ef265e11b766f",
+    "Item": "dada63306931d8a94a8e1986e8734caeb607ab590aad2c23ae63ac1623daa9f8",
+    "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf"
+  },
+  "generator": "tools/gen_mists_wardrobe.py",
+  "output": "crates/sim-data-profile/data/wardrobe_mists.rs",
+  "output_sha256": "ea855cb26cebe71a69992126ba3cbf3facfc9434dc677a1902b56118ef54e4f8",
+  "sources": 14410,
+  "sets": 701,
+  "regenerate": "python3 tools/gen_mists_wardrobe.py --tables DIRECTORY"
+}

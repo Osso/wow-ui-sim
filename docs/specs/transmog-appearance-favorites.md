@@ -15,7 +15,7 @@ Retail and Forever expose one mutable, simulator-local set of favorite visual ID
 
 ## Implementation inventory
 
-- `src/c_api/scenario_observations/collection_observation.rs` — visual identity, query and mutation.
+- `src/c_api/collection_observation.rs` — visual identity, query and mutation.
 
 ## Tests asserting this spec
 

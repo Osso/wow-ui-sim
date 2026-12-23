@@ -10,6 +10,8 @@ use sim_inventory::BagInfo;
 mod delve_background;
 #[cfg(feature = "client-retail")]
 mod honor;
+#[cfg(feature = "client-mists")]
+mod mists_wardrobe;
 #[cfg(feature = "client-retail")]
 mod wardrobe;
 
@@ -39,7 +41,10 @@ impl SimState {
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         #[cfg(feature = "client-mists")]
-        self.seed_scenario_catalog_shop();
+        {
+            self.seed_scenario_catalog_shop();
+            self.seed_scenario_mists_wardrobe();
+        }
         self.seed_scenario_mail();
     }
 

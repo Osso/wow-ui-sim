@@ -579,6 +579,8 @@ fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder>
 fn register_admin_location_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::scenario_observations::register_admin(builder)?;
+    #[cfg(wardrobe_api)]
+    let builder = crate::c_api::collection_observation::register_admin(builder)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr

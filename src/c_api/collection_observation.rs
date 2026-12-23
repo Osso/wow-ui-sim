@@ -1,21 +1,25 @@
-#[path = "wardrobe_acquisition.rs"]
+//! Host-supplied collection facts behind the wardrobe and journal queries.
+mod collection_illusion;
+mod collection_source;
 mod wardrobe_acquisition;
 // C_TransmogCollection.HasFavorites: Retail TransmogItemsDocumentation.lua:690; Forever TransmogItemsDocumentation.lua:700.
 // C_ArtifactUI.DoesEquippedArtifactHaveAnyRelicsSlotted: ArtifactUIDocumentation.lua:120.
-use super::{borrow_state, borrow_state_mut, project, read_input, register_methods};
-use crate::lua_bridge::FromStack;
+use super::helpers::{read_input, register_methods};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CollectionObservation {
+pub(crate) struct CollectionObservation {
     equipped_artifact_relic_item_ids: BTreeSet<u32>,
     favorite_appearance_ids: BTreeSet<u32>,
-    pub(super) account_collectable_sources: BTreeSet<i64>,
-    pub(super) appearance_details: BTreeMap<i64, super::collection_source::AppearanceDetails>,
-    pub(super) illusion_strings: BTreeMap<i64, super::collection_illusion::IllusionStrings>,
+    account_collectable_sources: BTreeSet<i64>,
+    appearance_details: BTreeMap<i64, collection_source::AppearanceDetails>,
+    illusion_strings: BTreeMap<i64, collection_illusion::IllusionStrings>,
     pet_creatures: BTreeMap<u32, PetCreature>,
     wardrobe_acquisition: wardrobe_acquisition::WardrobeAcquisition,
 }
@@ -27,25 +31,47 @@ struct PetCreature {
     max_allowed: u32,
 }
 
-pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(feature = "client-mists")]
+impl CollectionObservation {
+    pub(crate) fn supply_unconditional_source(&mut self, source: i64, collected: bool) {
+        let details = collection_source::AppearanceDetails::unconditional(collected);
+        self.appearance_details.insert(source, details);
+    }
+}
+
+fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let observation = read_input(state)?;
-    borrow_state_mut(state)?
-        .scenario_observations
-        .collection_observation = observation;
+    borrow_state_mut(state)?.collection_observation = observation;
     Ok(0)
 }
 
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetCollectionObservation", supply)
+}
+
+fn project(
+    state: &mut LuaState,
+    value: impl FnOnce(&CollectionObservation) -> bool,
+) -> LuaResult<u32> {
+    let result = value(&borrow_state(state)?.collection_observation);
+    state.push(Val::Bool(result));
+    Ok(1)
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    register_methods(
-        state,
-        "C_ArtifactUI",
-        &[("DoesEquippedArtifactHaveAnyRelicsSlotted", relics_slotted)],
-    )?;
+    // The Mists documentation has no equipped-relic query.
+    if ACTIVE != ClientProfile::Mists {
+        register_methods(
+            state,
+            "C_ArtifactUI",
+            &[("DoesEquippedArtifactHaveAnyRelicsSlotted", relics_slotted)],
+        )?;
+    }
     register_favorites(state)?;
     register_source_queries(state)?;
     register_illusion_queries(state)?;
     wardrobe_acquisition::register(state)?;
-    // Retail and Forever PetJournalInfoDocumentation.lua:91.
+    // Retail, Forever and Mists PetJournalInfoDocumentation.lua.
     register_methods(
         state,
         "C_PetJournal",
@@ -54,19 +80,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn relics_slotted(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Bool(
-            !o.collection_observation
-                .equipped_artifact_relic_item_ids
-                .is_empty(),
-        )
-    })
+    project(state, |o| !o.equipped_artifact_relic_item_ids.is_empty())
 }
 
 fn has_favorites(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| {
-        Val::Bool(!o.collection_observation.favorite_appearance_ids.is_empty())
-    })
+    project(state, |o| !o.favorite_appearance_ids.is_empty())
 }
 
 // Retail TransmogItemsDocumentation.lua:505,690,1048; Forever:506,700,1058.
@@ -89,13 +107,7 @@ fn read_visual_id(state: &LuaState) -> LuaResult<u32> {
 
 fn is_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_visual_id(state)?;
-    project(state, |o| {
-        Val::Bool(
-            o.collection_observation
-                .favorite_appearance_ids
-                .contains(&id),
-        )
-    })
+    project(state, |o| o.favorite_appearance_ids.contains(&id))
 }
 
 // INFERRED: the same visual-ID set drives all three collection queries.
@@ -108,10 +120,7 @@ fn set_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
     };
     let changed = {
         let mut sim = borrow_state_mut(state)?;
-        let favorites = &mut sim
-            .scenario_observations
-            .collection_observation
-            .favorite_appearance_ids;
+        let favorites = &mut sim.collection_observation.favorite_appearance_ids;
         if favorite {
             favorites.insert(id)
         } else {
@@ -129,7 +138,6 @@ fn set_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_source_queries(state: &mut LuaState) -> LuaResult<()> {
-    use super::collection_source;
     // Retail TransmogItemsDocumentation.lua:11,164,279; Forever:11,164,280.
     register_methods(
         state,
@@ -149,7 +157,6 @@ fn register_source_queries(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_illusion_queries(state: &mut LuaState) -> LuaResult<()> {
-    use super::collection_illusion;
     // Retail TransmogItemsDocumentation.lua:446,462; Forever:447,463.
     register_methods(
         state,
@@ -165,12 +172,7 @@ fn pet_counts(state: &mut LuaState) -> LuaResult<u32> {
     let creature = u32::from_stack(state, 1)?;
     let (max, count) = {
         let sim = borrow_state(state)?;
-        match sim
-            .scenario_observations
-            .collection_observation
-            .pet_creatures
-            .get(&creature)
-        {
+        match sim.collection_observation.pet_creatures.get(&creature) {
             Some(record) => (
                 record.max_allowed,
                 sim.world

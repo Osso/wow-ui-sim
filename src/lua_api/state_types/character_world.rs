@@ -963,6 +963,23 @@ pub struct WorldState {
     pub guild_events: Vec<GuildEvent>,
 }
 
+/// `Enum.TransmogSearchType` values with a modeled search.
+#[derive(Clone, Copy, Debug)]
+pub enum TransmogSearch {
+    Items = 1,
+    BaseSets = 2,
+}
+
+impl WorldState {
+    /// The nonblank text of one wardrobe search box.
+    pub fn transmog_search(&self, kind: TransmogSearch) -> Option<&str> {
+        self.transmog_search_text
+            .get(&(kind as i32))
+            .map(String::as_str)
+            .filter(|text| !text.trim().is_empty())
+    }
+}
+
 /// A guild member: display name, optional host-supplied GUID, rank, and online state.
 /// INFERRED (R88ce): membership matches GUIDs exactly; unseeded members have no GUID.
 /// Rank 1 is highest (Guild Master). Higher values = lower rank.

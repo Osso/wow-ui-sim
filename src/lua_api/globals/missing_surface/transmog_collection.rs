@@ -2,14 +2,19 @@
 //! and `WorldState.collected_transmogs`.
 
 use super::ensure_namespace;
+use crate::c_api::wardrobe_items;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
     val_to_string,
 };
-use crate::lua_api::state_types::{TransmogAppearance, character_world::WorldState};
+use crate::lua_api::state_types::{
+    TransmogAppearance,
+    character_world::{TransmogSearch, WorldState},
+};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::HashMap;
 
 const DEFAULT_CLASS_FILTER: i32 = 2;
 type StaticLuaFn = fn(&mut LuaState) -> LuaResult<u32>;
@@ -180,8 +185,8 @@ fn register_transmog_collection_outfits(
 }
 
 /// INFERRED (retail-ui86): by-source camera query and usable refresh
-/// were missing. Retail only, matching their secure-publication rows.
-#[cfg(feature = "client-retail")]
+/// were missing. Retail matches their secure-publication rows; Mists declares both.
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn register_retail_ui86_transmog_surface(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -200,7 +205,7 @@ fn register_retail_ui86_transmog_surface(
     )
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-mists")))]
 fn register_retail_ui86_transmog_surface(
     _state: &mut LuaState,
     _table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -331,7 +336,7 @@ fn get_all_appearance_sources(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_category_appearances(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let appearances = filtered_transmog_appearances(state, None, Some(category_id));
+    let appearances = visible_looks(state, Some(category_id));
     let array = create_table(state);
     let Val::Table(array_ref) = array else {
         state.push(Val::Nil);
@@ -349,14 +354,19 @@ fn get_category_appearances(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let (name, is_weapon, can_enchant, can_main_hand, can_off_hand) = category_info(category_id);
-    let category_name = create_string(state, name);
+    let info = category_info(category_id);
+    let category_name = create_string(state, info.name);
     state.push(category_name);
-    state.push(Val::Bool(is_weapon));
-    state.push(Val::Bool(can_enchant));
-    state.push(Val::Bool(can_main_hand));
-    state.push(Val::Bool(can_off_hand));
-    Ok(5)
+    for flag in [
+        info.is_weapon,
+        info.can_have_illusions,
+        info.can_main_hand,
+        info.can_off_hand,
+        info.can_ranged,
+    ] {
+        state.push(Val::Bool(flag));
+    }
+    Ok(6)
 }
 
 fn player_knows_source(state: &mut LuaState) -> LuaResult<u32> {
@@ -392,7 +402,7 @@ fn is_valid_transmog_source(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_filtered_category_collected_count(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let count = filtered_transmog_appearances(state, None, Some(category_id))
+    let count = visible_looks(state, Some(category_id))
         .iter()
         .filter(|appearance| appearance.is_collected)
         .count();
@@ -402,7 +412,7 @@ fn get_filtered_category_collected_count(state: &mut LuaState) -> LuaResult<u32>
 
 fn get_filtered_category_total(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let count = filtered_transmog_appearances(state, None, Some(category_id)).len();
+    let count = visible_looks(state, Some(category_id)).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -559,7 +569,7 @@ fn end_search(state: &mut LuaState) -> LuaResult<u32> {
 
 fn search_size(state: &mut LuaState) -> LuaResult<u32> {
     let _search_type = i32::from_stack(state, 1).unwrap_or_default();
-    let count = filtered_transmog_appearances(state, None, None).len();
+    let count = visible_looks(state, None).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -592,7 +602,7 @@ fn get_appearance_camera_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 /// Permanent-workaround classification (retail-ui86): permanent 3D-gap
 /// placeholder in `lua_api/workarounds/permanent/` scope — the camera
 /// ID feeds only 3D model-scene camera setup, an intentionally
@@ -614,7 +624,7 @@ fn get_appearance_camera_id_by_source(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 /// VERIFIED (retail-ui87 Q3a): retained text proves only that a native
 /// update helper runs; no usable-flag predicate is shown. Recorded
 /// no-op (retail-ui86): counts the call and mutates no collected or
@@ -646,16 +656,23 @@ fn appearance_row(
     set_bool_field(state, row, "isFavorite", false);
     set_number_field(state, row, "sourceType", appearance.source_type);
     set_number_field(state, row, "itemModID", appearance.item_mod_id);
-    set_number_field(state, row, "quality", 4);
-    set_appearance_name_field(state, row, appearance.item_id);
+    set_item_identity_fields(state, row, appearance);
     if let Some(ui_order) = ui_order {
         set_number_field(state, row, "uiOrder", ui_order);
     }
     row
 }
 
-fn set_appearance_name_field(state: &mut LuaState, row: Val, item_id: i32) {
-    let name = create_string(state, &format!("Item {}", item_id));
+/// INFERRED: an item without a catalog row keeps a numbered name and epic quality.
+fn set_item_identity_fields(state: &mut LuaState, row: Val, appearance: &TransmogAppearance) {
+    let (name, quality) = match wardrobe_items::identity(appearance) {
+        Some((name, quality)) => (create_string(state, name), quality),
+        None => {
+            let name = format!("Item {}", appearance.item_id);
+            (create_string(state, &name), 4)
+        }
+    };
+    set_number_field(state, row, "quality", quality);
     table_set(state, row, "name", name);
 }
 
@@ -687,12 +704,28 @@ fn transmog_appearance(state: &LuaState, source_id: i32) -> Option<TransmogAppea
         .cloned()
 }
 
-fn filtered_transmog_appearances(
-    state: &LuaState,
-    visual_id: Option<i32>,
-    category_id: Option<i32>,
-) -> Vec<TransmogAppearance> {
-    collect_transmog_appearances(state, visual_id, category_id, true)
+/// The looks that the active filters show: one row for each visual, taken from a
+/// collected source when there is one.
+fn visible_looks(state: &LuaState, category_id: Option<i32>) -> Vec<TransmogAppearance> {
+    let Ok(sim) = borrow_state(state) else {
+        return Vec::new();
+    };
+    let mut looks: Vec<TransmogAppearance> = Vec::new();
+    let mut positions = HashMap::new();
+    for appearance in matching_transmog_appearances(&sim.world, None, category_id)
+        .filter(|row| source_filter_allows(&sim.world, row))
+        .filter(|row| search_filter_allows(&sim.world, row))
+        .filter(|row| wardrobe_items::suits_player(&sim, row))
+    {
+        let position = *positions.entry(appearance.visual_id).or_insert(looks.len());
+        if position == looks.len() {
+            looks.push(appearance.clone());
+        } else if appearance.is_collected && !looks[position].is_collected {
+            looks[position] = appearance.clone();
+        }
+    }
+    looks.retain(|look| collection_filter_allows(&sim.world, look));
+    looks
 }
 
 fn transmog_appearances(
@@ -700,24 +733,11 @@ fn transmog_appearances(
     visual_id: Option<i32>,
     category_id: Option<i32>,
 ) -> Vec<TransmogAppearance> {
-    collect_transmog_appearances(state, visual_id, category_id, false)
-}
-
-fn collect_transmog_appearances(
-    state: &LuaState,
-    visual_id: Option<i32>,
-    category_id: Option<i32>,
-    use_active_filters: bool,
-) -> Vec<TransmogAppearance> {
     borrow_state(state)
-        .ok()
         .map(|sim| {
             matching_transmog_appearances(&sim.world, visual_id, category_id)
-                .filter(|appearance| {
-                    !use_active_filters || active_filters_allow(&sim.world, appearance)
-                })
                 .cloned()
-                .collect::<Vec<_>>()
+                .collect()
         })
         .unwrap_or_default()
 }
@@ -732,12 +752,6 @@ fn matching_transmog_appearances(
         .iter()
         .filter(move |appearance| visual_id.is_none_or(|id| appearance.visual_id == id))
         .filter(move |appearance| category_id.is_none_or(|id| appearance.category_id == id))
-}
-
-fn active_filters_allow(world: &WorldState, appearance: &TransmogAppearance) -> bool {
-    collection_filter_allows(world, appearance)
-        && source_filter_allows(world, appearance)
-        && search_filter_allows(world, appearance)
 }
 
 fn collection_filter_allows(world: &WorldState, appearance: &TransmogAppearance) -> bool {
@@ -755,10 +769,15 @@ fn source_filter_allows(world: &WorldState, appearance: &TransmogAppearance) -> 
 }
 
 fn search_filter_allows(world: &WorldState, appearance: &TransmogAppearance) -> bool {
-    let Some(search_text) = active_transmog_search_text(world) else {
+    let Some(search_text) = world.transmog_search(TransmogSearch::Items) else {
         return true;
     };
-    let needle = search_text.to_ascii_lowercase();
+    let needle = search_text.to_lowercase();
+    if wardrobe_items::identity(appearance)
+        .is_some_and(|(name, _)| name.to_lowercase().contains(&needle))
+    {
+        return true;
+    }
     [
         appearance.source_id.to_string(),
         appearance.visual_id.to_string(),
@@ -766,34 +785,103 @@ fn search_filter_allows(world: &WorldState, appearance: &TransmogAppearance) -> 
         appearance.category_id.to_string(),
     ]
     .iter()
-    .any(|value| value.to_ascii_lowercase().contains(&needle))
+    .any(|value| value.contains(&needle))
 }
 
-fn active_transmog_search_text(world: &WorldState) -> Option<&str> {
-    world
-        .transmog_search_text
-        .values()
-        .find(|text| !text.trim().is_empty())
-        .map(String::as_str)
+/// Name and capabilities of an `Enum.TransmogCollectionType` value.
+struct CategoryInfo {
+    name: &'static str,
+    is_weapon: bool,
+    can_have_illusions: bool,
+    can_main_hand: bool,
+    can_off_hand: bool,
+    can_ranged: bool,
 }
 
-fn category_info(category_id: i32) -> (&'static str, bool, bool, bool, bool) {
+impl CategoryInfo {
+    const fn armor(name: &'static str) -> Self {
+        Self {
+            name,
+            is_weapon: false,
+            can_have_illusions: false,
+            can_main_hand: false,
+            can_off_hand: false,
+            can_ranged: false,
+        }
+    }
+
+    const fn main_hand(name: &'static str) -> Self {
+        Self {
+            is_weapon: true,
+            can_have_illusions: true,
+            can_main_hand: true,
+            ..Self::armor(name)
+        }
+    }
+
+    const fn one_hand(name: &'static str) -> Self {
+        Self {
+            can_off_hand: true,
+            ..Self::main_hand(name)
+        }
+    }
+
+    const fn off_hand(name: &'static str) -> Self {
+        Self {
+            is_weapon: true,
+            can_off_hand: true,
+            ..Self::armor(name)
+        }
+    }
+
+    /// INFERRED: only a client with a ranged transmog slot reports `canRanged`;
+    /// the others use bows and guns in the main hand.
+    const fn ranged(name: &'static str) -> Self {
+        let has_slot = cfg!(any(feature = "client-mists", feature = "client-wowforever"));
+        Self {
+            can_main_hand: !has_slot,
+            can_ranged: has_slot,
+            ..Self::main_hand(name)
+        }
+    }
+}
+
+fn category_info(category_id: i32) -> CategoryInfo {
     match category_id {
-        1 => ("Head", false, false, false, false),
-        2 => ("Shoulder", false, false, false, false),
-        3 => ("Back", false, false, false, false),
-        4 => ("Chest", false, false, false, false),
-        5 => ("Shirt", false, false, false, false),
-        6 => ("Tabard", false, false, false, false),
-        7 => ("Wrist", false, false, false, false),
-        8 => ("Hands", false, false, false, false),
-        9 => ("Waist", false, false, false, false),
-        10 => ("Legs", false, false, false, false),
-        11 => ("Feet", false, false, false, false),
-        14 => ("One-Handed Swords", true, true, true, true),
-        18 => ("Shield", true, false, false, true),
-        23 => ("Staff", true, true, true, false),
-        _ => ("", false, false, false, false),
+        1 => CategoryInfo::armor("Head"),
+        2 => CategoryInfo::armor("Shoulder"),
+        3 => CategoryInfo::armor("Back"),
+        4 => CategoryInfo::armor("Chest"),
+        5 => CategoryInfo::armor("Shirt"),
+        6 => CategoryInfo::armor("Tabard"),
+        7 => CategoryInfo::armor("Wrist"),
+        8 => CategoryInfo::armor("Hands"),
+        9 => CategoryInfo::armor("Waist"),
+        10 => CategoryInfo::armor("Legs"),
+        11 => CategoryInfo::armor("Feet"),
+        _ => weapon_category_info(category_id),
+    }
+}
+
+fn weapon_category_info(category_id: i32) -> CategoryInfo {
+    match category_id {
+        12 => CategoryInfo::ranged("Wands"),
+        13 => CategoryInfo::one_hand("One-Handed Axes"),
+        14 => CategoryInfo::one_hand("One-Handed Swords"),
+        15 => CategoryInfo::one_hand("One-Handed Maces"),
+        16 => CategoryInfo::one_hand("Daggers"),
+        17 => CategoryInfo::one_hand("Fist Weapons"),
+        18 => CategoryInfo::off_hand("Shield"),
+        19 => CategoryInfo::off_hand("Held In Off-hand"),
+        20 => CategoryInfo::main_hand("Two-Handed Axes"),
+        21 => CategoryInfo::main_hand("Two-Handed Swords"),
+        22 => CategoryInfo::main_hand("Two-Handed Maces"),
+        23 => CategoryInfo::main_hand("Staff"),
+        24 => CategoryInfo::main_hand("Polearms"),
+        25 => CategoryInfo::ranged("Bows"),
+        26 => CategoryInfo::ranged("Guns"),
+        27 => CategoryInfo::ranged("Crossbows"),
+        _ => CategoryInfo::armor(""),
     }
 }
 

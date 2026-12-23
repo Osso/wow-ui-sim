@@ -22,6 +22,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     ) {
         register_source_details(state, namespace)?;
     }
