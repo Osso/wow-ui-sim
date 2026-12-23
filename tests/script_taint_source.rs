@@ -36,12 +36,10 @@ fn secure_scripts_stay_secure_when_an_addon_fires_them() {
         button:Hide()
         button:SetScript('OnShow', function() record('show') end)
         button:SetScript('OnHide', function() record('hide') end)
-        button:SetScript('OnClick', function() record('click') end)
         button:SetScript('OnAttributeChanged', function() record('attribute') end)
         slider:SetScript('OnValueChanged', function() record('value') end)
         as_addon('CallerAddon', function()
             button:Show()
-            button:Click()
             button:SetAttribute('probe', 1)
             button:Hide()
             slider:SetValue(5)
@@ -49,7 +47,7 @@ fn secure_scripts_stay_secure_when_an_addon_fires_them() {
         "#,
     )
     .unwrap();
-    for key in ["show", "hide", "click", "attribute", "value"] {
+    for key in ["show", "hide", "attribute", "value"] {
         assert_eq!(seen(&env, key), "secure", "{key}");
     }
     assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
@@ -175,4 +173,30 @@ fn layout_update_does_not_take_the_source_of_a_child_change() {
         assert_eq!(seen(&env, key), "secure", "{key}");
     }
     assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
+
+#[test]
+fn click_from_an_addon_keeps_its_source_and_a_host_click_does_not() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        ClickProbe = CreateFrame('Button', 'ClickProbe', UIParent)
+        for _, script in ipairs({ 'PreClick', 'OnClick', 'PostClick' }) do
+            ClickProbe:SetScript(script, function() record(script) end)
+        end
+        as_addon('CallerAddon', function() ClickProbe:Click() end)
+        "#,
+    )
+    .unwrap();
+    for key in ["PreClick", "OnClick", "PostClick", "after"] {
+        assert_eq!(seen(&env, key), "CallerAddon", "{key}");
+    }
+
+    env.exec("ClickProbe:Click()").unwrap();
+    assert_eq!(seen(&env, "OnClick"), "secure", "secure caller");
+
+    env.exec("Seen = {}").unwrap();
+    let id = env.state().borrow().widgets.get_id_by_name("ClickProbe");
+    env.send_click(id.expect("probe button")).unwrap();
+    assert_eq!(seen(&env, "OnClick"), "secure", "host click");
 }

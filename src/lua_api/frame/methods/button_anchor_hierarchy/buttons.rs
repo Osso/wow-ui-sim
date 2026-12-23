@@ -10,7 +10,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, run_script_entry,
+    call_error_handler_state, get_scripts_for_dispatch, run_script_entry, run_scripted_click_entry,
 };
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -381,7 +381,7 @@ fn dispatch_click_scripts(state: &mut LuaState, id: u64) -> LuaResult<()> {
 fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
     for script in ["PreClick", "OnClick", "PostClick"] {
         for handler in get_scripts_for_dispatch(state, id, script) {
-            if let Err(error) = run_script_entry(state, &handler, |state, handler| {
+            if let Err(error) = run_scripted_click_entry(state, &handler, |state, handler| {
                 call_function_state(state, handler, args)
             }) {
                 call_error_handler_state(state, &error.to_string());

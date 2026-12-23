@@ -179,6 +179,22 @@ pub(crate) fn run_script_entry<R>(
     result
 }
 
+/// Run a script entry for a click that Lua requested. A tainted caller keeps
+/// its own source; a secure caller gets the stored source.
+///
+/// INFERRED: the API documentation does not protect `Button:Click`, and player
+/// reports describe blocked actions under the addon that calls it.
+pub(crate) fn run_scripted_click_entry<R>(
+    state: &mut LuaState,
+    entry: &ScriptDispatchHandler,
+    call: impl FnOnce(&mut LuaState, Val) -> R,
+) -> R {
+    if crate::lua_api::taint::is_active_stack_tainted(state) {
+        return call(state, entry.handler);
+    }
+    run_script_entry(state, entry, call)
+}
+
 /// Get a named table from rilua's registry, returning None if absent.
 ///
 pub fn registry_table(state: &mut LuaState, key: &'static str) -> Option<GcRef<Table>> {
