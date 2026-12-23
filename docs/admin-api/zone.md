@@ -69,3 +69,11 @@ A_Admin.SetInInstance(true)
 local isInstance, instanceType = IsInInstance()
 -- isInstance=true
 ```
+
+### A_Admin.SetOnDigSite(onDigSite)
+
+Sets whether the player stands on an archaeology dig site. The start state is false.
+
+- **onDigSite** `boolean` -- New state
+- **Affects:** `CanScanResearchSite()`
+- **Fires:** nothing
