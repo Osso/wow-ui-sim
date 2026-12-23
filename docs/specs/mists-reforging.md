@@ -1,0 +1,14 @@
+# Mists reforging
+
+Client: Mists. Consumer: `Blizzard_ReforgingUI`. Only the Mists `UIParent` registers `FORGE_MASTER_OPENED`, so Era and Anniversary never open it.
+
+- `A_Admin.SetReforgeItemStat(itemID, statID, value)` supplies a secondary stat: Spirit 6, Dodge 13, Parry 14, Hit 31, Critical Strike 32, Haste 36, Expertise 37, Mastery 49.
+- `A_Admin.OpenReforge()` fires `FORGE_MASTER_OPENED`. `C_Reforge.CloseReforge` empties the slot and fires `FORGE_MASTER_CLOSED`.
+- The slot takes a bag or equipped item with supplied stats from the cursor.
+- VERIFIED: reforge IDs 113-168 and their 40% multiplier are `ItemReforge` 5.5.4.71089.
+- INFERRED: the moved amount is rounded down; the destination is a stat the item lacks; the fee is the item's vendor sell price; restoring is free; `GetReforgeItemInfo` index is -1 for an unreforged item, as the vendor UI tests `> -1`.
+- INFERRED: `GetNumReforgeOptions` counts source and destination pairs.
+
+## Not modeled
+
+A reforge changes no item stat outside `C_Reforge`: tooltips and character stats keep the base values.

@@ -1185,6 +1185,7 @@ pub struct SimState {
     pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
     pub(crate) item_upgrade_previews: crate::c_api::item_upgrade_preview::ItemUpgradePreviews,
+    pub(crate) reforge: crate::c_api::c_reforge::ReforgeState,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
     pub loading_addon_index: Option<u16>,

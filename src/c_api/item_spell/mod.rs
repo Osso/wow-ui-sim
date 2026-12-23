@@ -81,6 +81,7 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     super::item_set_bonuses::register(state)?;
     c_container::register_c_item_upgrade(state)?;
     super::item_upgrade_eligibility::register(state)?;
+    super::c_reforge::register(state)?;
     c_container::register_c_container(state)?;
     c_currency::register_c_currency_info(state)?;
     c_equipment_set::register_c_equipment_set(state)?;

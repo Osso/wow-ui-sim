@@ -512,6 +512,7 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
     let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
     let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
+    let builder = crate::c_api::c_reforge::register_admin(builder)?;
     crate::c_api::reputation_admin::register_admin(builder)
 }
 

@@ -647,6 +647,27 @@ pub(super) fn set_socketed_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Native method the Mists `Blizzard_ReforgingUI.xml` item slot calls.
+pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::item_location::ItemSlot;
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let Some(slot) = crate::c_api::c_reforge::selected_slot(&*borrow_state(state)?) else {
+        return Ok(0);
+    };
+    let (method, args) = match slot {
+        ItemSlot::Bag(bag, index) => {
+            let args = [Val::Num(f64::from(bag)), Val::Num(f64::from(index))];
+            ("GetBagItem", args)
+        }
+        ItemSlot::Equipment(index) => {
+            let unit = create_string(state, "player");
+            ("GetInventoryItem", [unit, Val::Num(f64::from(index))])
+        }
+    };
+    let _ = populate_tooltip_from_method(state, tooltip_id, method, &args, None)?;
+    Ok(0)
+}
+
 pub(super) fn set_socket_gem(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let index = stack_val(state, 2);

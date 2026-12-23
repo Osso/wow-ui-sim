@@ -953,6 +953,7 @@ macro_rules! build_empty_sim_state {
             container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
             item_upgrade_previews: Default::default(),
+            reforge: Default::default(),
             r88s_inventory_inputs: Default::default(),
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,

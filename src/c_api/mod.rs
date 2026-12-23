@@ -32,6 +32,7 @@ pub mod c_lore_text;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
+pub(crate) mod c_reforge;
 #[cfg(feature = "client-wowforever")]
 pub mod c_skill_info;
 pub(crate) mod c_tooltip_comparison;
