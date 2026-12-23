@@ -32,14 +32,15 @@ impl Grammar {
     }
 }
 
-/// Exactly five integer slots, no count token (VERIFIED Q3). Stops at the
-/// NUL terminator; missing/non-integer slots read 0.
-pub(crate) fn parse_character_slots(text: Option<&str>) -> [f64; 5] {
-    let mut slots = [0.0; 5];
+/// Exactly five 0-based integer slots, no count token (VERIFIED Q3). Stops at
+/// the NUL terminator; a missing slot stays unset (-1, VERIFIED item 55) and a
+/// non-integer slot reads 0.
+pub(crate) fn parse_character_slots(text: Option<&str>) -> [i32; 5] {
+    let mut slots = [-1; 5];
     let Some(text) = text else { return slots };
     let text = text.split('\0').next().unwrap_or_default();
-    for (slot, token) in text.split_whitespace().take(5).enumerate() {
-        slots[slot] = token.parse::<i64>().map_or(0.0, |value| value as f64);
+    for (slot, token) in slots.iter_mut().zip(text.split_whitespace()) {
+        *slot = token.parse().unwrap_or(0);
     }
     slots
 }

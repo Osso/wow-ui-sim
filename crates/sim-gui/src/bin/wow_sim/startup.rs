@@ -122,10 +122,6 @@ fn run_reload_load(
     Ok(())
 }
 
-#[cfg(all(test, feature = "gui", not(feature = "client-wrath")))]
-#[path = "../../../../../tests/common/edit_mode_fixture.rs"]
-mod edit_mode_fixture;
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -385,17 +381,26 @@ mod tests {
     #[cfg(feature = "gui")]
     fn write_reload_edit_mode_fixture(fixture: &tempfile::TempDir) -> std::path::PathBuf {
         let wtf = fixture.path().join("WTF");
-        let config = wow_ui_sim::saved_variables::WtfConfig::new(
-            &wtf, "ReloadAccount", "Test Realm", "ReloadChar",
-        );
-        let slots = if cfg!(feature = "client-wowforever") {
-            "4 4 4 4 4\0"
-        } else if cfg!(feature = "client-ptr") {
-            "2 4 4 4 4\0"
+        let account = wtf.join("Account/ReloadAccount");
+        let character = account.join("Test Realm/ReloadChar");
+        std::fs::create_dir_all(&character).unwrap();
+        let cache: &[u8] = if cfg!(feature = "client-wowforever") {
+            include_bytes!(
+                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account-forever.txt"
+            )
         } else {
-            "2 3 3 3 3\0"
+            include_bytes!(
+                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
+            )
         };
-        edit_mode_fixture::write_edit_mode_caches(&config, slots);
+        // 0-based slot of the first saved layout after the presets (item 55).
+        let slots: &[u8] = if cfg!(any(feature = "client-wowforever", feature = "client-ptr")) {
+            b"3 3 3 3 3\0"
+        } else {
+            b"2 2 2 2 2\0"
+        };
+        std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
+        std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();
         wtf
     }
 
@@ -550,7 +555,6 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
-    state.sync_edit_mode_spec_slot();
     Ok(())
 }
 
