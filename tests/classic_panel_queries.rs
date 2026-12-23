@@ -44,3 +44,11 @@ fn settings_registrar_reports_loaded_settings() {
 fn audio_assist_settings_read_the_voice_connection() {
     run("assert(C_VoiceChat.IsVoiceChatConnected() == false)");
 }
+
+#[test]
+fn graphics_settings_read_the_high_res_texture_toggle() {
+    run(r#"
+        assert(C_BattleNet.CanToggleHighResTexturesWithoutClientReload()
+            == C_BattleNet.AreHighResTexturesInstalled())
+    "#);
+}
