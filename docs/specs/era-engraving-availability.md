@@ -9,6 +9,7 @@ Era and Anniversary expose engraving availability through `src/c_api/c_engraving
 - [x] Keep Season of Discovery as an explicit supplied scenario input, without inferring seasonal policy.
 - [x] Drive the selected original `RuneFrameControlButton` XML-bound OnLoad with supplied true/false and the stock default, including transitions and independent environments.
 - [x] Attempt the complete original settings closure as preservation and report its actual boundary, without claiming full-settings behavior acceptance.
+- [ ] Publish `GetEngravingModeEnabled` (false) and `GetCurrentRuneCast` (nil) from the shared Mists model, because `ContainerFrame_Shared.lua:315-316` reads both on each bag open. INFERRED: the stock values are not a native observation.
 
 ## How it works
 
@@ -17,7 +18,7 @@ Era and Anniversary expose engraving availability through `src/c_api/c_engraving
 
 ## Implementation inventory
 
-- `src/c_api/c_engraving.rs` — shared availability reader; remaining six members stay Mists-only by the registrar's second profile gate.
+- `src/c_api/c_engraving.rs` — shared availability, mode and current-cast readers; the other five members stay Mists-only by the registrar's second profile gate.
 - `src/c_api/engraving_inputs.rs` — existing environment-local `enabled: Option<bool>` input.
 - `src/lua_api/workarounds/temporary/classic_startup_defaults.rs` — no engraving policy remains.
 
@@ -31,7 +32,7 @@ The earlier supplied-only implementation exposed an unset error and its ScriptEr
 
 ## Out of scope
 
-Bags and full LoD EngravingUI are excluded. Native availability values remain unknown; the stock default is a user decision, not a native observation. No complete engraving lifecycle is claimed. Mists' existing seven-member model is retained; no other profile gains publication. The other25 declared members remain outside Era/Anniversary's modeled surface:
+Rune overlays in bags and full LoD EngravingUI are excluded. Native availability values remain unknown; the stock default is a user decision, not a native observation. No complete engraving lifecycle is claimed. Mists' existing seven-member model is retained; no other profile gains publication. The other 23 declared members remain outside Era/Anniversary's modeled surface:
 
 | Domain | Excluded members |
 |---|---|
@@ -39,7 +40,7 @@ Bags and full LoD EngravingUI are excluded. Native availability values remain un
 | Catalog | GetNumRunesKnown, GetRuneCategories, GetRunesForCategory, IsKnownRuneSpell, IsRuneEquipped |
 | Equipment | GetRuneForEquipmentSlot, IsEquipmentSlotEngravable |
 | Inventory | GetRuneForInventorySlot, IsInventorySlotEngravable, IsInventorySlotEngravableByCurrentRuneCast |
-| Casting/mode/refresh | CastRune, GetCurrentRuneCast, GetEngravingModeEnabled, RefreshRunesList, SetEngravingModeEnabled |
+| Casting/mode/refresh | CastRune, RefreshRunesList, SetEngravingModeEnabled |
 
 ## Pinned declaration
 

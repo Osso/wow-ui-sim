@@ -21,12 +21,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_Engraving")?;
     // All three pinned EngravingInfoDocumentation.lua files declare this at 179-186.
     table_set_rust_fn_static(state, ns, "IsEngravingEnabled", is_engraving_enabled)?;
+    // Every client's ContainerFrame_Shared.lua:315-316 reads both on bag open.
+    table_set_rust_fn_static(state, ns, "GetEngravingModeEnabled", get_mode_enabled)?;
+    table_set_rust_fn_static(state, ns, "GetCurrentRuneCast", get_current_rune)?;
     if ACTIVE != ClientProfile::Mists {
         return Ok(());
     }
-    table_set_rust_fn_static(state, ns, "GetEngravingModeEnabled", get_mode_enabled)?;
     table_set_rust_fn_static(state, ns, "SetEngravingModeEnabled", set_mode_enabled)?;
-    table_set_rust_fn_static(state, ns, "GetCurrentRuneCast", get_current_rune)?;
     table_set_rust_fn_static(state, ns, "IsInventorySlotEngravable", is_slot_engravable)?;
     table_set_rust_fn_static(state, ns, "GetRuneForInventorySlot", get_slot_rune)?;
     table_set_rust_fn_static(
@@ -69,7 +70,12 @@ fn set_mode_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_current_rune(state: &mut LuaState) -> LuaResult<u32> {
     let input = borrow_state(state)?.engraving.current_rune.clone();
-    let rune = require_supplied(input, "GetCurrentRuneCast")?;
+    let rune = if ACTIVE == ClientProfile::Mists {
+        require_supplied(input, "GetCurrentRuneCast")?
+    } else {
+        // Era/Anniversary stock default: no rune cast is in progress.
+        input.flatten()
+    };
     push_optional_rune(state, rune.as_ref())
 }
 
