@@ -2,19 +2,19 @@
 
 ## Contract
 
-- Retail 12.1.5+ and Forever expose `GetTextureMetatable()` before addon loading.
-- It returns the actual per-type metatable, not a fabricated method table. **INFERRED (Retail):** the no-argument query resolves the widget metatable cache without creating a live Texture or Frame. PTR and Forever use the same query (before, a Lua helper created a Frame and a Texture on each call).
+- Retail 12.1.5+, PTR and Forever expose `GetTextureMetatable()` before addon loading.
+- It returns the actual per-type metatable, not a fabricated method table. **INFERRED (Retail):** the no-argument query resolves the widget metatable cache without creating a live Texture or Frame.
 - Like the existing FontString helper, an optional Texture argument selects that object's metatable.
 - Repeated calls and calls with different ordinary textures return the same per-type metatable. Its `__index` methods operate on real Texture objects.
-- Earlier Retail epochs and other profiles retain their prior global surface.
+- Mists, Wrath, Era, Anniversary and Retail before 12.1.5 do not have the function.
 
 ## Consumer and proof
 
 Forever 1.60.1.69913 `Blizzard_UnitFrame/Mainline/UnitFrameUtil.lua:67` copies `GetTextureMetatable().__index` and uses its `IsObjectType` method. `tests/wowforever_texture_metatable.rs` loads that unmodified source and exercises metatable identity, type queries, and texture mutation through the real methods.
 
-Retail 12.1.5.70448 moves this consumer to `Blizzard_UnitFrame/Shared/UnitFrameUtil.lua:119`. Its missing producer aborts the original file before role/PvP helpers are defined. `tests/retail_70448_startup_roots.rs` loads that complete original file and checks copied real-method dispatch; the initial test fails at line 119.
+Retail 12.1.5.70448 moves this consumer to `Blizzard_UnitFrame/Shared/UnitFrameUtil.lua:119`. Without the function, the original file stops before it defines the role and PvP helpers. `tests/retail_70448_startup_roots.rs` loads that complete original file and checks copied real-method dispatch.
 
-This preserves simulator metatable-helper behavior; optional-argument validation and native metatable mutation/security semantics are not established by this test.
+Optional-argument validation and native metatable mutation/security semantics are not established by this test.
 
 **VERIFIED (publication):** `data/secure-publication/retail-12-1-5-70688.csv:5798` gives flag 3 in both contexts. `tests/workaround_consumer_models.rs` exercises the selected role icon utility with heights 17 and 29 and checks that loading it does not add an unused texture. Native allocation and argument semantics remain UNKNOWN.
 
