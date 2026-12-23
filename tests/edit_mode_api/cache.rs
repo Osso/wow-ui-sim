@@ -1064,33 +1064,19 @@ fn save_mixed_buckets(env: &WowLuaEnv) {
     .expect("save mixed buckets");
 }
 
-fn assert_rule_14_zero_visibility(env: &WowLuaEnv) {
+fn assert_rule_14_zero_hides_nothing(env: &WowLuaEnv) {
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', 0)")
         .expect("store zero rule 14 value");
-    let rule_active: bool = env
-        .eval("return C_GameRules.IsGameRuleActive(14)")
-        .expect("read rule 14 activity");
-    let expected = if rule_active { "Acct" } else { "Acct,Char" };
-    assert_eq!(
-        layout_names(env),
-        expected,
-        "GetLayouts matches C_GameRules"
-    );
-    assert_eq!(
-        rule_active,
-        ACTIVE != ClientProfile::WowForever,
-        "zero value is presence-active only outside Forever"
-    );
+    assert_eq!(layout_names(env), "Acct,Char", "zero is not active");
 }
 
 #[test]
 fn edit_mode_get_layouts_hides_character_layouts_with_rule_14() {
-    // VERIFIED (item 70a): active game rule 14 hides Character rows; C_GameRules
-    // tests the value on Forever and presence on other profiles.
+    // VERIFIED (item 70a) on Retail, PTR, Mists and Forever; INFERRED on the other clients.
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_mixed_buckets(&env);
     assert_eq!(layout_names(&env), "Acct,Char", "Account rows first");
-    assert_rule_14_zero_visibility(&env);
+    assert_rule_14_zero_hides_nothing(&env);
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', nil)")
         .expect("remove rule 14");
     assert_eq!(layout_names(&env), "Acct,Char", "removed rule");
@@ -1146,23 +1132,15 @@ fn edit_mode_rule_14_does_not_publish_a_hidden_index() {
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', 0)")
         .expect("store zero rule 14 value");
     let offset = character_row_offset();
-    let (rule_active, active, index): (bool, i32, i32) = env
+    let (active, index): (i32, i32) = env
         .eval(&format!(
             r#"
             local presets = Enum.EditModePresetLayoutsMeta.NumValues
-            return C_GameRules.IsGameRuleActive(14), C_EditMode.GetLayouts().activeLayout, presets + {offset}
+            return C_EditMode.GetLayouts().activeLayout, presets + {offset}
             "#,
         ))
-        .expect("read rule activity and active layout");
-    if !rule_active {
-        assert_eq!(active, index, "an inactive rule keeps the row visible");
-    } else {
-        assert_eq!(
-            active,
-            unset_layout(),
-            "a hidden selection reads the default"
-        );
-    }
+        .expect("read the active layout");
+    assert_eq!(active, index, "value 0 keeps the selection");
     assert_active_rule_14_hides_the_selection(&env);
 }
 

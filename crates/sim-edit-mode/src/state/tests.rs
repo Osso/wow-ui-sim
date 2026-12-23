@@ -743,6 +743,29 @@ fn version_five_files_fill_both_banks_and_both_layout_kinds() {
     }
 }
 
+/// The worked example of item 72: two presets, then the Account and Character layouts.
+#[test]
+fn retail_file_slots_select_presets_then_account_then_character_layouts() {
+    let load_example = |slots: &str| {
+        let mut cache = EditModeCacheState::new(EditModeProfile::Retail);
+        let character = format!("2 {slots} 1 C 0\0");
+        let problems = load_files(&mut cache, "2 0 1 A 0 1 B 0\0", &character);
+        assert_eq!(problems, ImportProblems::default());
+        cache
+    };
+    let mut cache = load_example("0 1 2 3 4");
+    let published = cache.published_layouts(context(0));
+    assert_eq!(names(&layout_rows(&published)), ["A", "B", "C"]);
+    let indices = [0, 1, 2, 3, 4].map(|spec| active(&cache, spec));
+    assert_eq!(indices, [1.0, 2.0, 3.0, 4.0, 5.0]);
+    assert_eq!(active(&load_example("-1 -1 -1 -1 -1"), 0), 1.0);
+
+    assert!(cache.accept_added_layout(3.0, false, context(0)));
+    assert_eq!(cache.character_slots, [0, 1, 3, 4, 5]);
+    assert!(cache.delete_layout(3.0, false));
+    assert_eq!(cache.character_slots, [0, 1, 2, 3, 4]);
+}
+
 /// The character file is intact, so its slots stay for a later complete import.
 #[test]
 fn a_damaged_account_file_does_not_reset_the_retail_slots() {

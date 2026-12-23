@@ -26,6 +26,11 @@ fn forever_reagents_from_bank_allowed_reads_player_and_restriction_state() {
     env.exec("assert(ReagentsFromBankAllowed() == false, 'active restriction denies clear permission bit')")
         .expect("active restriction denies the clear permission bit");
 
+    env.exec("A_Admin.SetGameRule('CraftFromBankRestricted', 0)")
+        .expect("supply the restriction rule with value 0");
+    env.exec("assert(ReagentsFromBankAllowed() == true, 'value 0 is not a restriction')")
+        .expect("a rule with value 0 is inactive");
+
     env.exec("A_Admin.SetGameRule('CraftFromBankRestricted', nil)")
         .expect("remove the restriction rule");
     env.exec(

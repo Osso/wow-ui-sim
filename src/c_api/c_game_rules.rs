@@ -1,10 +1,12 @@
 //! C_GameRules publication and live Enum.GameRule key resolution.
 
+pub(crate) mod native_enum;
 mod queries;
 mod register;
 
 pub use register::register_all;
 
+use super::helpers::bad_argument;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
@@ -17,9 +19,8 @@ use sim_game_rules::GameRuleKey;
 const HARDCORE_RULE_ID: i32 = 10;
 const SELF_FOUND_ALLOWED_RULE_ID: i32 = 22;
 
-pub(super) fn uses_numeric_rule_activation() -> bool {
-    ACTIVE == ClientProfile::WowForever
-}
+/// The Retail `Enum.GameRule` has this rule, but the client rejects its id (VERIFIED item 73).
+const NO_MULTIBOXING_RULE_ID: i64 = 15;
 
 pub(crate) fn key_from_name(state: &mut LuaState, name: &str) -> GameRuleKey {
     if ACTIVE == ClientProfile::WowForever {
@@ -31,12 +32,11 @@ pub(crate) fn key_from_name(state: &mut LuaState, name: &str) -> GameRuleKey {
 }
 
 pub(crate) fn key_from_id(state: &mut LuaState, id: i64) -> Option<GameRuleKey> {
-    let name = find_rule_name_for_id(state, id)?;
-    Some(if ACTIVE == ClientProfile::WowForever {
-        GameRuleKey::Id(id as i32)
-    } else {
-        GameRuleKey::Name(name)
-    })
+    if ACTIVE == ClientProfile::WowForever {
+        let id = i32::try_from(id).ok()?;
+        return sim_game_rules::forever_accepts_rule_id(id).then_some(GameRuleKey::Id(id));
+    }
+    find_rule_name_for_id(state, id).map(GameRuleKey::Name)
 }
 
 fn game_rule_table(state: &mut LuaState) -> Option<GcRef<Table>> {
@@ -122,6 +122,37 @@ pub(crate) fn read_rule_key(state: &mut LuaState) -> Option<GameRuleKey> {
     }
 }
 
+/// The rule id of argument 1. Numeric strings convert and fractions truncate. Every other
+/// value, and an id that the client does not know, raises on argument 1: VERIFIED on Forever
+/// (item 73, addendum) and PTR (item 78 B, also the text), INFERRED on Retail.
+pub(super) fn read_rule_id(
+    state: &mut LuaState,
+    function: &str,
+    usage: &str,
+) -> LuaResult<GameRuleKey> {
+    let value = stack_val(state, 1);
+    #[cfg(feature = "retail-12-1-0")]
+    let value = rilua::table_security::unwrap_secret(state, value)?;
+    let number = match value {
+        Val::Num(number) => Some(number),
+        Val::Str(text) => {
+            read_rule_text(state, text).and_then(|text| text.trim().parse::<f64>().ok())
+        }
+        _ => None,
+    }
+    .ok_or_else(|| bad_argument(1, function, usage))?;
+    if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
+        return Err(rilua::runtime_error(format!(
+            "integer overflow attempting to store {number:.6}"
+        )));
+    }
+    let id = number.trunc() as i64;
+    let rejected = ACTIVE == ClientProfile::Retail && id == NO_MULTIBOXING_RULE_ID;
+    key_from_id(state, id)
+        .filter(|_| !rejected)
+        .ok_or_else(|| bad_argument(1, function, usage))
+}
+
 pub(crate) fn read_rule_text(
     state: &LuaState,
     value: GcRef<rilua::vm::string::LuaString>,
@@ -152,7 +183,7 @@ pub(crate) fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> Lu
     let Some(key) = key_from_id(state, i64::from(rule_id)) else {
         return Ok(false);
     };
-    Ok(borrow_state(state)?.game_rules.rule_is_active(&key, true))
+    Ok(borrow_state(state)?.game_rules.rule_is_active(&key))
 }
 
 /// Whether game rule 10 is active. VERIFIED (keepmodels86 answer:4,

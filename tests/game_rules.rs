@@ -113,6 +113,264 @@ fn forever_self_found_allowed_uses_rule_22_and_defaults_false() {
     assert_eq!(query_self_found_allowed(&env), (true, 1));
 }
 
+/// VERIFIED on Retail and Forever, INFERRED elsewhere (item 73).
+#[test]
+fn game_rule_activity_needs_a_nonzero_value() {
+    let env = env();
+    let cases = [
+        ("nil", false),
+        ("0", false),
+        ("-0.0", false),
+        ("0 / 0", false),
+        ("1", true),
+        ("-1", true),
+        ("0.5", true),
+        ("true", true),
+    ];
+    for (value, expected) in cases {
+        env.exec(&format!("A_Admin.SetGameRule('MicrobarScale', {value})"))
+            .unwrap();
+        let active: bool = env
+            .eval("return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale)")
+            .unwrap();
+        assert_eq!(active, expected, "{value}");
+    }
+}
+
+/// VERIFIED on Retail and Forever, INFERRED elsewhere (item 73).
+#[test]
+fn game_rule_float_reads_only_integers_and_scales_them() {
+    let env = env();
+    let cases = [
+        ("nil", "", 0.0),
+        ("0", "", 0.0),
+        ("125", "", 125.0),
+        ("125", ", nil", 125.0),
+        ("125", ", 2", 1.25),
+        ("125", ", 2.9", 1.25),
+        ("1.5", "", 0.0),
+        ("true", "", 0.0),
+        ("'80'", "", 0.0),
+    ];
+    for (value, places, expected) in cases {
+        env.exec(&format!("A_Admin.SetGameRule('MicrobarScale', {value})"))
+            .unwrap();
+        let read =
+            format!("return C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale{places})");
+        assert_eq!(env.eval::<f64>(&read).unwrap(), expected, "{value}{places}");
+    }
+    env.exec(
+        r#"
+        A_Admin.SetGameRule('MicrobarScale', 125)
+        local rule = Enum.GameRule.MicrobarScale
+        assert(C_GameRules.GetGameRuleAsFloat(rule, 4294967295) == 0)
+        for _, places in ipairs({ -1, 4294967296, 0 / 0, math.huge }) do
+            local ok, err = pcall(C_GameRules.GetGameRuleAsFloat, rule, places)
+            assert(not ok, tostring(places))
+            assert(err:find("bad argument #2", 1, true), err)
+            assert(err:find("outside of expected range 0 to 4294967295", 1, true), err)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (item 76). The Retail names of ids 15 and 38 do not exist on Forever.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_rule_enum_has_the_native_names_and_values() {
+    env()
+        .exec(
+            r#"
+            local expected = {
+                NoDebuffLimit = 1, ProfessionsPanelDisabled = 38, AeLootDisabled = 89,
+                EnableAmmoSystem = 177, CraftFromBankRestricted = 211,
+                TrackAchievementsDisabled = 228, RequirePvPFlagForPvPKillCredit = 255,
+            }
+            for name, id in pairs(expected) do
+                assert(Enum.GameRule[name] == id, name)
+            end
+            assert(rawget(Enum.GameRule, "NoMultiboxing") == nil)
+            assert(rawget(Enum.GameRule, "SpellbookPanelDisabled") == nil)
+            local count = 0
+            for _ in pairs(Enum.GameRule) do count = count + 1 end
+            local meta = Enum.GameRuleMeta
+            assert(count == 169 and meta.NumValues == 169, count)
+            assert(meta.MinValue == 1 and meta.MaxValue == 255)
+
+            A_Admin.SetGameRule("TrackAchievementsDisabled", true)
+            assert(C_GameRules.IsGameRuleActive(Enum.GameRule.TrackAchievementsDisabled))
+            assert(C_GameRules.IsGameRuleActive(228))
+            assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.ProfessionsPanelDisabled))
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 76). Id 137 has another name on Forever and Retail.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_rule_enum_has_the_native_names_and_values() {
+    env()
+        .exec(
+            r#"
+            local expected = {
+                NoDebuffLimit = 1, ProfessionsPanelDisabled = 38, TimerunningSeason = 137,
+                ActionCombatSpellHitIndicationEnabled = 204, CraftFromBankRestricted = 211,
+                RewardsShopFlags = 217, TrackAchievementsDisabled = 228,
+                CharacterSelectMusicOverrideID = 268,
+            }
+            for name, id in pairs(expected) do
+                assert(Enum.GameRule[name] == id, name)
+                A_Admin.SetGameRule(name, true)
+                assert(C_GameRules.IsGameRuleActive(id), name)
+            end
+            for _, name in ipairs({ "NoMultiboxing", "SpellbookPanelDisabled", "TimerunningAllowed" }) do
+                assert(rawget(Enum.GameRule, name) == nil, name)
+            end
+            local count = 0
+            for _ in pairs(Enum.GameRule) do count = count + 1 end
+            local meta = Enum.GameRuleMeta
+            assert(count == 210 and meta.NumValues == 210, count)
+            assert(meta.MinValue == 1 and meta.MaxValue == 268)
+            assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.SecuredQuests))
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 78 B), also the error texts.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_rule_queries_raise_for_rejected_rule_ids() {
+    env()
+        .exec(
+            r#"
+            local rejected = {
+                0, -1, 15, 95, 267, 269, "MicrobarScale", {}, true, false, function() end,
+            }
+            for _, name in ipairs({ "IsGameRuleActive", "GetGameRuleAsFloat", "GetGameRuleAsFrameStrata" }) do
+                local query = C_GameRules[name]
+                local function assert_raises(text, ...)
+                    local ok, err = pcall(query, ...)
+                    assert(not ok, name)
+                    assert(err:find(text, 1, true), err)
+                end
+                local bad_argument = "bad argument #1 to '" .. name .. "' (Usage: "
+                assert_raises(bad_argument)
+                assert_raises(bad_argument, nil)
+                for _, value in ipairs(rejected) do
+                    assert_raises(bad_argument, value)
+                end
+                assert_raises("integer overflow attempting to store 2147483648.000000", 2^31)
+                assert_raises("integer overflow attempting to store -2147483649.000000", -2^31 - 1)
+                assert_raises("integer overflow attempting to store", 0 / 0)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 78 B): an accepted id without an entry, and numeric strings.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_game_rule_queries_accept_ids_without_an_entry_and_numeric_strings() {
+    env()
+        .exec(
+            r#"
+            for _, id in ipairs({ 1, 137, 268, "268" }) do
+                assert(C_GameRules.IsGameRuleActive(id) == false, id)
+                assert(C_GameRules.GetGameRuleAsFloat(id) == 0, id)
+                assert(C_GameRules.GetGameRuleAsFrameStrata(id) == nil, id)
+            end
+            A_Admin.SetGameRule(268, 4)
+            assert(C_GameRules.IsGameRuleActive("268"))
+            assert(C_GameRules.GetGameRuleAsFloat("268") == 4)
+            assert(C_GameRules.GetGameRuleAsFrameStrata("268") == "HIGH")
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 73, addendum). The error text is INFERRED.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_rule_queries_follow_the_accepted_rule_ids() {
+    env()
+        .exec(
+            r#"
+            for _, id in ipairs({ 1, 89, 112, 182, 255 }) do
+                assert(C_GameRules.IsGameRuleActive(id) == false, id)
+                assert(C_GameRules.GetGameRuleAsFloat(id) == 0, id)
+                assert(C_GameRules.GetGameRuleAsFrameStrata(id) == nil, id)
+                A_Admin.SetGameRule(id, 4)
+                for _, form in ipairs({ id, id + 0.9, tostring(id) }) do
+                    assert(C_GameRules.IsGameRuleActive(form), form)
+                    assert(C_GameRules.GetGameRuleAsFloat(form) == 4, form)
+                    assert(C_GameRules.GetGameRuleAsFrameStrata(form) == "HIGH", form)
+                end
+            end
+            local names = { "IsGameRuleActive", "GetGameRuleAsFloat", "GetGameRuleAsFrameStrata" }
+            local rejected = { 0, -1, 6, 15, 95, 254, 256, "MicrobarScale", {}, true }
+            for _, name in ipairs(names) do
+                assert(not pcall(C_GameRules[name]), name)
+                local ok, err = pcall(C_GameRules[name], nil)
+                assert(not ok, name)
+                assert(err:find("bad argument #1 to '" .. name .. "'", 1, true), err)
+                for _, id in ipairs(rejected) do
+                    local ok, err = pcall(C_GameRules[name], id)
+                    assert(not ok, name .. " " .. tostring(id))
+                    assert(err:find("bad argument #1 to '" .. name .. "'", 1, true), err)
+                end
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// VERIFIED (item 73, addendum): the factor for eight places has the bits 0x322bcc79, so the
+/// result is not exactly 1.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_game_rule_float_uses_the_native_eight_place_factor() {
+    let env = env();
+    env.exec("A_Admin.SetGameRule('MicrobarScale', 100000000)")
+        .unwrap();
+    let value: f64 = env
+        .eval("return C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale, 8)")
+        .unwrap();
+    assert_eq!(value, f64::from(1e8_f32 * f32::from_bits(0x322b_cc79)));
+    assert_ne!(value, 1.0);
+}
+
+/// VERIFIED (item 73), also that Retail rejects id 15, which its enum contains.
+/// INFERRED (addendum): the rejection raises.
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_game_rule_queries_convert_or_reject_the_rule_id() {
+    env()
+        .exec(
+            r#"
+            A_Admin.SetGameRule("CharacterlessLogin", 4)
+            for _, id in ipairs({ 14, 14.9, "14" }) do
+                assert(C_GameRules.IsGameRuleActive(id))
+                assert(C_GameRules.GetGameRuleAsFloat(id) == 4)
+                assert(C_GameRules.GetGameRuleAsFrameStrata(id) == "HIGH")
+            end
+            assert(not pcall(C_GameRules.IsGameRuleActive))
+            assert(not pcall(C_GameRules.GetGameRuleAsFloat))
+            local rejected = { "CharacterlessLogin", {}, true, 0, -1, 6, 15, 191, 2^31, 0 / 0 }
+            for _, id in ipairs(rejected) do
+                local text = tostring(id)
+                assert(not pcall(C_GameRules.IsGameRuleActive, id), text)
+                assert(not pcall(C_GameRules.GetGameRuleAsFloat, id), text)
+                assert(not pcall(C_GameRules.GetGameRuleAsFrameStrata, id), text)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 #[cfg(feature = "client-wowforever")]
 fn forever_game_rule_activity_uses_numeric_payload_truthiness() {
@@ -197,8 +455,8 @@ fn defaults_no_rules_standard_mode_with_profile_glue_default() {
     ) = env()
         .eval(
             r#"
-            return C_GameRules.IsGameRuleActive("Anything"),
-                   C_GameRules.GetGameRuleAsFloat("Anything"),
+            return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale),
+                   C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale),
                    C_GameRules.GetGameRuleAsInt("Anything"),
                    C_GameRules.GetGameRuleAsString("Anything"),
                    C_GameRules.IsPlunderstorm(),
@@ -219,15 +477,15 @@ fn defaults_no_rules_standard_mode_with_profile_glue_default() {
 #[test]
 fn number_rule_round_trips_as_float_int_and_string() {
     let env = env();
-    env.exec(r#"A_Admin.SetGameRule("MAX_PLAYERS", 42)"#)
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", 42)"#)
         .unwrap();
     let (active, f, i, s): (bool, f64, i64, String) = env
         .eval(
             r#"
-            return C_GameRules.IsGameRuleActive("MAX_PLAYERS"),
-                   C_GameRules.GetGameRuleAsFloat("MAX_PLAYERS"),
-                   C_GameRules.GetGameRuleAsInt("MAX_PLAYERS"),
-                   C_GameRules.GetGameRuleAsString("MAX_PLAYERS")
+            return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale),
+                   C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale),
+                   C_GameRules.GetGameRuleAsInt("MicrobarScale"),
+                   C_GameRules.GetGameRuleAsString("MicrobarScale")
             "#,
         )
         .unwrap();
@@ -242,35 +500,31 @@ fn string_rule_parses_numeric_form_when_possible() {
     let env = env();
     env.exec(r#"A_Admin.SetGameRule("LEVEL_CAP", "80")"#)
         .unwrap();
-    let (f, i, s): (f64, i64, String) = env
+    let (i, s): (i64, String) = env
         .eval(
             r#"
-            return C_GameRules.GetGameRuleAsFloat("LEVEL_CAP"),
-                   C_GameRules.GetGameRuleAsInt("LEVEL_CAP"),
+            return C_GameRules.GetGameRuleAsInt("LEVEL_CAP"),
                    C_GameRules.GetGameRuleAsString("LEVEL_CAP")
             "#,
         )
         .unwrap();
-    assert_eq!(f, 80.0);
     assert_eq!(i, 80);
     assert_eq!(s, "80");
 }
 
 #[test]
-fn non_numeric_string_keeps_string_form_but_numbers_default_to_zero() {
+fn non_numeric_string_keeps_string_form_and_reads_int_zero() {
     let env = env();
     env.exec(r#"A_Admin.SetGameRule("SEASON", "DragonFlight")"#)
         .unwrap();
-    let (f, i, s): (f64, i64, String) = env
+    let (i, s): (i64, String) = env
         .eval(
             r#"
-            return C_GameRules.GetGameRuleAsFloat("SEASON"),
-                   C_GameRules.GetGameRuleAsInt("SEASON"),
+            return C_GameRules.GetGameRuleAsInt("SEASON"),
                    C_GameRules.GetGameRuleAsString("SEASON")
             "#,
         )
         .unwrap();
-    assert_eq!(f, 0.0);
     assert_eq!(i, 0);
     assert_eq!(s, "DragonFlight");
 }
@@ -278,16 +532,16 @@ fn non_numeric_string_keeps_string_form_but_numbers_default_to_zero() {
 #[test]
 fn bool_true_is_active_false_removes() {
     let env = env();
-    env.exec(r#"A_Admin.SetGameRule("FEATURE_FOO", true)"#)
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", true)"#)
         .unwrap();
     let active: bool = env
-        .eval(r#"return C_GameRules.IsGameRuleActive("FEATURE_FOO")"#)
+        .eval(r#"return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale)"#)
         .unwrap();
     assert!(active);
-    env.exec(r#"A_Admin.SetGameRule("FEATURE_FOO", false)"#)
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", false)"#)
         .unwrap();
     let active: bool = env
-        .eval(r#"return C_GameRules.IsGameRuleActive("FEATURE_FOO")"#)
+        .eval(r#"return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale)"#)
         .unwrap();
     assert!(!active, "SetGameRule(name, false) removes the rule");
 }
@@ -295,10 +549,12 @@ fn bool_true_is_active_false_removes() {
 #[test]
 fn nil_removes_rule() {
     let env = env();
-    env.exec(r#"A_Admin.SetGameRule("X", 5)"#).unwrap();
-    env.exec(r#"A_Admin.SetGameRule("X", nil)"#).unwrap();
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", 5)"#)
+        .unwrap();
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", nil)"#)
+        .unwrap();
     let active: bool = env
-        .eval(r#"return C_GameRules.IsGameRuleActive("X")"#)
+        .eval(r#"return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale)"#)
         .unwrap();
     assert!(!active);
 }
@@ -350,15 +606,17 @@ fn set_active_game_mode_back_to_standard_resets_glue_default() {
 #[test]
 fn multiple_rules_coexist() {
     let env = env();
-    env.exec(r#"A_Admin.SetGameRule("A", 1)"#).unwrap();
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", 1)"#)
+        .unwrap();
     env.exec(r#"A_Admin.SetGameRule("B", "bee")"#).unwrap();
-    env.exec(r#"A_Admin.SetGameRule("C", true)"#).unwrap();
+    env.exec(r#"A_Admin.SetGameRule("CharacterlessLogin", true)"#)
+        .unwrap();
     let (a, b, c): (f64, String, bool) = env
         .eval(
             r#"
-            return C_GameRules.GetGameRuleAsFloat("A"),
+            return C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale),
                    C_GameRules.GetGameRuleAsString("B"),
-                   C_GameRules.IsGameRuleActive("C")
+                   C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterlessLogin)
             "#,
         )
         .unwrap();

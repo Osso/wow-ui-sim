@@ -6,7 +6,7 @@
 pub(crate) mod unknown_policy;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state_mut, table_get};
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -57,17 +57,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::helpers::ensure_namespace(state, "C_ActionBar")?;
     table_set_rust_fn_static(state, namespace, "EnterActionButton", enter)?;
     table_set_rust_fn_static(state, namespace, "LeaveActionButton", leave)?;
-    // Native-only enum names/values from WM92 PTR 70668; the pinned original
-    // ActionButton.lua:941,951 uses ActionCombatSpellHitIndicationEnabled.
-    let enums = super::helpers::ensure_enum_table(state);
-    let rules = table_get(state, enums, "GameRule");
-    super::helpers::set_namespace_member(
-        state,
-        rules,
-        "ActionCombatSpellHitIndicationEnabled",
-        Val::Num(204.0),
-    )?;
-    super::helpers::set_namespace_member(state, rules, "CraftFromBankRestricted", Val::Num(211.0))?;
     Ok(())
 }
 
@@ -114,7 +103,7 @@ fn select_visualization(
     slot: u32,
     rule_key: &sim_game_rules::GameRuleKey,
 ) -> Option<u32> {
-    if !sim.game_rules.rules.contains_key(rule_key) {
+    if !sim.game_rules.rule_is_active(rule_key) {
         return None;
     }
     let spell = sim.action_bars.get(&(slot + 1))?;

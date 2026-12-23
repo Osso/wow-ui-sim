@@ -315,6 +315,7 @@ fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
         include_str!("../../c_api/photo_sharing_upload_status.lua"),
     )?;
     crate::c_api::ptr_edit_mode_enums::register(lua.state_mut());
+    crate::c_api::c_game_rules::native_enum::register(lua.state_mut())?;
     #[cfg(feature = "retail-12-0-5")]
     crate::c_api::patch_12_0_5_enums::register(lua.state_mut());
     #[cfg(feature = "client-wowforever")]
