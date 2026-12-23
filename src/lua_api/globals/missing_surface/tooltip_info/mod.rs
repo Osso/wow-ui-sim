@@ -291,7 +291,7 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
 pub(crate) use spell::tooltip_for_mount_link;
 
 pub(crate) fn uses_stance_spell_content() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
 }
 

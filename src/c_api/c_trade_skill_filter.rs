@@ -22,7 +22,7 @@ use rilua::{LuaResult, Val, runtime_error};
 /// INFERRED (R88h145 and Retail audit 8): a completed bag batch queues an
 /// independent recipe-list refresh in the original Retail and Forever panels.
 pub(crate) fn schedule_after_bag_update(state: &LuaState, event: &str) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if event != "BAG_UPDATE_DELAYED" || !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }

@@ -1,5 +1,5 @@
 //! R88p.p3 reagent inventory selection. No bank fetch or update-event claims.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use std::collections::{HashMap, HashSet};
 

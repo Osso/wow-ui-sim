@@ -98,7 +98,7 @@ fn register_cursor_queries(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

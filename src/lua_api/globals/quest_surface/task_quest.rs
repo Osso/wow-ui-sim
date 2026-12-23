@@ -1,7 +1,9 @@
 //! Quest map and C_TaskQuest handlers.
 
 use crate::c_api::quest_objectives;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
+#[cfg(feature = "client-wowforever")]
+use crate::client_profile::ClientProfile;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;

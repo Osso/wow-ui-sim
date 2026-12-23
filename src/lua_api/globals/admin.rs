@@ -1845,7 +1845,7 @@ fn publish_item_cooldown(
     bank_bags: BTreeSet<i32>,
 ) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if ACTIVE.shares_retail_12_api() {
         dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
     }

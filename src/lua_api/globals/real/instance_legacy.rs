@@ -3,7 +3,9 @@
 //! The difficulty mapping is shared with `C_EncounterJournal`. Mapping 233→16
 //! and 250→17 is VERIFIED for Forever (R88gb) and INFERRED for Retail.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
+#[cfg(feature = "client-wowforever")]
+use crate::client_profile::ClientProfile;
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{Lua, LuaApiMut, LuaResult, Val};

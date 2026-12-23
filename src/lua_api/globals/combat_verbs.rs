@@ -831,6 +831,6 @@ fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn has_mainline_combat_commands() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
 }

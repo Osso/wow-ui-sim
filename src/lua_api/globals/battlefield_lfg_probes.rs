@@ -838,7 +838,7 @@ fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return None;
     }

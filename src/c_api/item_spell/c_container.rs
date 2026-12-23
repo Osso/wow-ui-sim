@@ -203,7 +203,7 @@ fn register_cleanup_and_search_methods(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }

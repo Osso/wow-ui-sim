@@ -303,7 +303,7 @@ pub fn lua_global_ref(name: &str) -> String {
 /// On these clients, anonymous children are addressed by their frame ID,
 /// not by publishing a loader-generated name in the Lua environment.
 pub(crate) fn private_xml_children() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
 }
 

@@ -896,7 +896,7 @@ fn can_player_use_lfd(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_finder_decision(state: &mut LuaState, decision: Option<FinderAccess>) -> LuaResult<u32> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     let (allowed, reason) = match decision {
         Some(decision) => (decision.allowed, create_string(state, &decision.reason)),
         // INFERRED stock success: no denial text. Keep other profiles unchanged.

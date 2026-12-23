@@ -213,7 +213,7 @@ fn append_quest_requirements(state: &mut LuaState, tooltip: Val, id: u32) -> Lua
 }
 
 fn quest_hyperlink_title(state: &LuaState, id: u32) -> LuaResult<Option<String>> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if ACTIVE.shares_retail_12_api() {
         // INFERRED R88h218/R88h226: known catalog records resolve after abandon.
         // Native record availability after abandonment is UNKNOWN.

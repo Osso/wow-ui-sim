@@ -337,7 +337,7 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
 }
 
 fn supports_browse_projection() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
 }
 
