@@ -4,11 +4,8 @@
 -- callable as Lua closures.
 local declared = __wow_api_declared
 local namespaces = __wow_api_namespaces
+local is_lua_function = __wow_api_is_lua_function
 local wrap_declared_lua = __wow_wrap_declared_lua
-
-local function is_lua_function(func)
-  return (pcall(coroutine.create, func))
-end
 
 local function wrap_extra_function(orig)
   return function(...)
