@@ -3,7 +3,7 @@
 use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::real::specialization_helpers::push_specialization_identity;
 use crate::lua_api::globals::spellbook_data;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_set;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::workarounds::get_legacy_talent_info;
@@ -15,10 +15,10 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use super::helpers::ensure_namespace;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::helpers::{read_untainted_signed32_argument, read_untainted_truthy_argument};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone, Default)]
 pub struct PvpTalentInfoRecord {
     pub talent_id: i32,
@@ -47,13 +47,13 @@ pub struct PvpTalentState {
     pub has_unspent_slot: bool,
     pub has_new_talent: bool,
     /// Simulator-session lock set; native lifetime and persistence are unknown.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub locked_talent_ids: std::collections::HashSet<i32>,
     /// Host-supplied selected talent IDs in slot order.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub selected_talent_ids: Vec<i32>,
     /// Host-supplied slot unlock levels, keyed by talent slot.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub slot_unlock_levels: std::collections::HashMap<i32, i32>,
     /// Forever host-supplied PvP talent unlock levels, keyed by talent ID.
     #[cfg(feature = "client-wowforever")]
@@ -63,10 +63,10 @@ pub struct PvpTalentState {
     pub slot_infos:
         std::collections::HashMap<i32, super::c_tooltip_info_pvp_talent::PvpTalentSlotInput>,
     /// Host-supplied inspected talent IDs, keyed by unit token and slot.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub inspect_selected_talent_ids: std::collections::HashMap<(String, i32), i32>,
     /// Host-supplied `GetPvpTalentInfo` records; no records are seeded.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub info_by_id: std::collections::HashMap<i32, PvpTalentInfoRecord>,
 }
 
@@ -88,9 +88,9 @@ const C_SPECIALIZATION_INFO_METHODS: &[(&str, RustLuaFn)] = &[
     ),
     ("CanPlayerUseTalentUI", c_spec_can_player_use_talent_ui),
     ("GetActiveSpecGroup", c_spec_get_active_spec_group),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("MatchesCurrentSpecSet", matches_current_spec_set),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetPvpTalentInfo", get_pvp_talent_info),
     #[cfg(feature = "client-mists")]
     ("GetTalentInfo", c_spec_get_talent_info),
@@ -130,9 +130,9 @@ fn register_c_specialization_info_profile_methods(
         register_c_specialization_info_forever_methods(state, t_ref)?;
     }
     register_c_specialization_info_talent_info(state, t_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_c_specialization_info_retail_pvp_methods(state, t_ref)?;
     register_c_specialization_info_inspect_method(state, t_ref)?;
     #[cfg(modern_retail_api)]
@@ -179,7 +179,7 @@ fn register_c_specialization_info_talent_info(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_c_specialization_info_pvp_selection_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -220,7 +220,7 @@ fn register_forever_pvp_methods(state: &mut LuaState, t_ref: GcRef<Table>) -> Lu
     table_set_rust_fn_static(state, t_ref, "SetPvpTalentLocked", set_pvp_talent_locked)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_c_specialization_info_retail_pvp_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -250,7 +250,7 @@ fn register_c_specialization_info_retail_pvp_methods(
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
@@ -266,7 +266,7 @@ fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn select_retail_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
     let pvp = &mut sim.pvp_talents;
     let inputs = &mut sim.pvp_talent_tooltip;
@@ -296,7 +296,7 @@ fn select_retail_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: u
     true
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn pvp_talent_eligible(row: &PvpTalentInfoRecord) -> bool {
     row.available && row.unlocked == Some(true) && !row.dependencies_unmet
 }
@@ -306,11 +306,7 @@ fn register_c_specialization_info_inspect_method(
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     // Forever 70707 SpecializationInfoDocumentation.lua:121–135 (R88h132).
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             t_ref,
@@ -342,7 +338,7 @@ fn register_c_specialization_info_pvp_availability_methods(
 ) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     // INFERRED shared model; SpecializationInfoDocumentation.lua:11 (Retail), :21 (Forever).
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             t_ref,
@@ -406,25 +402,25 @@ fn register_c_specialization_info_ptr_talent_point(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const GET_PVP_TALENT_INFO_USAGE: &str =
     "Usage: local talentInfo = C_SpecializationInfo.GetPvpTalentInfo(talentID)";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE: &str =
     "Usage: local requiredLevel = C_SpecializationInfo.GetPvpTalentSlotUnlockLevel(talentIndex)";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const GET_PVP_TALENT_UNLOCK_LEVEL_USAGE: &str =
     "Usage: local requiredLevel = C_SpecializationInfo.GetPvpTalentUnlockLevel(talentID)";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const IS_PVP_TALENT_LOCKED_USAGE: &str =
     "Usage: local locked = C_SpecializationInfo.IsPvpTalentLocked(talentID)";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SET_PVP_TALENT_LOCKED_USAGE: &str =
     "Usage: C_SpecializationInfo.SetPvpTalentLocked(talentID, locked)";
 
 // VERIFIED populated-row fields; UNKNOWN missing-row public arity. R88eq eq1.
 // INFERRED: Forever mirrors the Retail supplied-record path. R88eq eq1.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
@@ -444,7 +440,7 @@ fn get_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_pvp_talent_info(state: &mut LuaState, record: &PvpTalentInfoRecord) {
     let result = create_table(state);
     state.push(result);
@@ -453,7 +449,7 @@ fn push_pvp_talent_info(state: &mut LuaState, record: &PvpTalentInfoRecord) {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pvp_talent_info_fields(
     state: &mut LuaState,
     record: &PvpTalentInfoRecord,
@@ -484,7 +480,7 @@ fn pvp_talent_info_fields(
 }
 
 // VERIFIED: a matching row returns its integer; a miss returns nil. R88eq eq1.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     let talent_index = read_untainted_signed32_argument(
         state,
@@ -520,7 +516,7 @@ fn get_forever_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u
 }
 
 // VERIFIED row/miss results; INFERRED: catalog rows supply Retail levels. R88eq eq1.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
@@ -557,7 +553,7 @@ fn get_forever_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED: this getter publishes a Boolean. R88eq eq1.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
@@ -575,7 +571,7 @@ fn is_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
 
 // VERIFIED: the setter normally returns no values. R88eq eq1.
 // INFERRED: truthy inserts the ID; false erases it. R88eq eq1.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = read_untainted_signed32_argument(
         state,
@@ -602,7 +598,7 @@ fn set_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED list result; Forever uses the same host-supplied list as INFERRED. R88eq eq1.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_all_selected_pvp_talent_ids(state: &mut LuaState) -> LuaResult<u32> {
     let selected = borrow_state(state)?.pvp_talents.selected_talent_ids.clone();
     let result = create_table(state);
@@ -619,7 +615,7 @@ fn get_all_selected_pvp_talent_ids(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED nil-or-cached-ID result; Forever mirrors the supplied cache as INFERRED. R88eq eq1.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_inspect_selected_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let unit = String::from_stack(state, 1)?;
@@ -633,7 +629,7 @@ fn get_inspect_selected_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -667,14 +663,14 @@ fn register_forever_pvp_admin(
     )?)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_forever_pvp_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     Ok(builder)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_pvp_talent_ui_availability(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let can_use = bool::from_stack(state, 1)?;
@@ -686,7 +682,7 @@ fn admin_set_pvp_talent_ui_availability(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 // VERIFIED fields; row inputs are simulator host data. R88eq eq1.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_pvp_talent_alert_status(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let has_unspent_slot = bool::from_stack(state, 1)?;
@@ -700,7 +696,7 @@ fn admin_set_pvp_talent_alert_status(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_pvp_talent_update(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let record = PvpTalentInfoRecord {
@@ -724,14 +720,14 @@ fn admin_set_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_pvp_talent_update(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn store_pvp_talent_info(
     state: &mut LuaState,
     talent_id: i32,
     record: PvpTalentInfoRecord,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         // INFERRED R88h253: the supplied picker and tooltip share the base spell identity.
         sim.pvp_talent_tooltip
@@ -744,11 +740,11 @@ fn store_pvp_talent_info(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_selected_pvp_talent_ids(state: &mut LuaState) -> LuaResult<u32> {
     let selected = read_pvp_talent_id_array(state, 1, "A_Admin.SetSelectedPvpTalentIDs")?;
     // INFERRED host input: Retail slot buttons read their selections from the active group.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let mut sim = borrow_state_mut(state)?;
         sim.pvp_talents.selected_talent_ids = selected.clone();
@@ -763,7 +759,7 @@ fn admin_set_selected_pvp_talent_ids(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_pvp_talent_update(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_pvp_talent_id_array(
     state: &LuaState,
     index: i32,
@@ -788,7 +784,7 @@ fn read_pvp_talent_id_array(
         .collect()
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn dispatch_pvp_talent_update(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED event; R88eq eq2 leaves event semantics UNKNOWN.
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
@@ -799,7 +795,7 @@ fn dispatch_pvp_talent_update(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_inspect_selected_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let unit = String::from_stack(state, 1)?;
@@ -818,7 +814,7 @@ fn admin_set_inspect_selected_pvp_talent(state: &mut LuaState) -> LuaResult<u32>
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let slot = i32::from_stack(state, 1)?;
@@ -842,7 +838,7 @@ fn admin_set_forever_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<
     dispatch_pvp_talent_update(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn admin_set_pvp_talent_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let slot_index = i32::from_stack(state, 1)?;
@@ -851,7 +847,7 @@ fn admin_set_pvp_talent_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         level: i32::from_stack(state, 3)?,
         available_talent_ids: read_pvp_talent_id_array(state, 4, "A_Admin.SetPvpTalentSlotInfo")?,
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let slot_index = usize::try_from(slot_index).map_err(|_| {
             rilua::runtime_error("A_Admin.SetPvpTalentSlotInfo: slot index must be nonnegative")
@@ -1155,7 +1151,7 @@ fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
 // SpecializationInfoDocumentation.lua:379 (Retail, Forever).
 // INFERRED: no spec-set catalog is modeled, so the current spec's own ID is
 // the active set; any other ID does not match.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn matches_current_spec_set(state: &mut LuaState) -> LuaResult<u32> {
     let supplied = crate::lua_bridge::val_to_i32(stack_val(state, 1), 1)?;
     let active = {
@@ -1172,15 +1168,15 @@ fn c_spec_get_active_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
     {
         borrow_state(state)?.talents.forever.current_group + 1
-    } else if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        #[cfg(feature = "client-retail")]
+    } else if crate::client_profile::ACTIVE.uses_retail_model() {
+        #[cfg(feature = "retail-12-1-5")]
         {
             borrow_state(state)?
                 .pvp_talent_tooltip
                 .active_group_index
                 .saturating_add(1)
         }
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         {
             1
         }
