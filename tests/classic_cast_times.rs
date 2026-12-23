@@ -1,0 +1,173 @@
+//! Cast times of the client tables in the original cast bar, the spell queries
+//! and the tooltip. See `docs/specs/spell-cast-times.md`.
+#![cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+#[cfg(feature = "client-wrath")]
+use crate::common;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::cast_completion::tick_casting;
+
+#[cfg(not(feature = "client-wrath"))]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+/// The highest known rank of Flash of Light. Mists has no ranks.
+const FLASH_OF_LIGHT: u32 = if cfg!(feature = "client-wrath") {
+    27137
+} else if cfg!(feature = "client-mists") {
+    19750
+} else {
+    19939
+};
+
+/// The original bar and one reader for the values that differ in position.
+#[cfg(feature = "client-wrath")]
+const CLIENT_HELPERS: &str = r#"
+    bar, barText = CastingBarFrame, CastingBarFrameText
+    function castTimeOf(spell) return (select(7, GetSpellInfo(spell))) end
+    function castSpan()
+        local _, _, _, _, first, last = UnitCastingInfo("player")
+        return last - first
+    end
+"#;
+#[cfg(not(feature = "client-wrath"))]
+const CLIENT_HELPERS: &str = r#"
+    bar, barText = PlayerCastingBarFrame, PlayerCastingBarFrame.Text
+    function castTimeOf(spell) return (select(4, GetSpellInfo(spell))) end
+    function castSpan()
+        local _, _, _, first, last = UnitCastingInfo("player")
+        return last - first
+    end
+"#;
+
+const EVENT_LOG: &str = r#"
+    events = {}
+    local watcher = CreateFrame("Frame")
+    for _, event in ipairs({"START", "STOP", "SUCCEEDED"}) do
+        watcher:RegisterEvent("UNIT_SPELLCAST_" .. event)
+    end
+    watcher:SetScript("OnEvent", function(_, event)
+        events[#events + 1] = event:gsub("UNIT_SPELLCAST_", "")
+    end)
+"#;
+
+/// A level 70 human paladin.
+#[cfg(feature = "client-wrath")]
+fn caster() -> common::LockedEnv {
+    let env = common::action_bar_fixture::wrath_env();
+    run(
+        &env,
+        "A_Admin.SetPlayerRace(0) A_Admin.SetPlayerClass(2) A_Admin.SetPlayerLevel(70)",
+    );
+    prepare(&env);
+    env
+}
+
+/// A paladin; Era and Anniversary know two ranks of Flash of Light.
+#[cfg(not(feature = "client-wrath"))]
+fn caster() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    if !cfg!(feature = "client-mists") {
+        run(&env, "A_Admin.LearnSpell(19939) A_Admin.LearnSpell(19750)");
+    }
+    prepare(&env);
+    env
+}
+
+fn prepare(env: &WowLuaEnv) {
+    run(env, CLIENT_HELPERS);
+    run(env, EVENT_LOG);
+    run(env, "A_Admin.SetManualClock(1000)");
+}
+
+fn run(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).expect("cast script");
+}
+
+fn casting_spell(env: &WowLuaEnv) -> Option<u32> {
+    let state = env.state().borrow();
+    state.casting.as_ref().map(|cast| cast.spell_id)
+}
+
+#[test]
+fn a_spell_name_casts_the_highest_known_rank_in_the_original_bar() {
+    let env = caster();
+    run(&env, r#"CastSpellByName("Flash of Light")"#);
+    assert_eq!(casting_spell(&env), Some(FLASH_OF_LIGHT));
+    run(
+        &env,
+        r#"
+        assert(bar.casting and bar:IsShown(), "the bar shows the cast")
+        assert(barText:GetText() == "Flash of Light")
+        assert(math.abs(bar.maxValue - 1.5) < 0.001, bar.maxValue)
+        assert(math.abs(castSpan() - 1500) < 0.001, castSpan())
+        A_Admin.AdvanceTime(1.4)
+    "#,
+    );
+    tick_casting(&env);
+    run(
+        &env,
+        r#"
+        assert(bar.casting and UnitCastingInfo("player"), "1.4 seconds do not end the cast")
+        A_Admin.AdvanceTime(0.2)
+    "#,
+    );
+    tick_casting(&env);
+    run(
+        &env,
+        r#"
+        assert(not bar.casting and not UnitCastingInfo("player"), "the cast ends")
+        assert(table.concat(events, ",") == "START,STOP,SUCCEEDED", table.concat(events, ","))
+    "#,
+    );
+}
+
+/// The stop event names the cast as `UnitCastingInfo` does, so the bar ends
+/// before its own time is over.
+#[test]
+fn the_stop_event_ends_the_cast_of_the_original_bar() {
+    let env = caster();
+    run(
+        &env,
+        r#"
+        CastSpellByName("Flash of Light")
+        assert(bar.casting)
+        assert(A_Admin.FailCasting(true))
+        assert(not bar.casting, "the bar accepts the stop event")
+        assert(events[#events] == "STOP")
+    "#,
+    );
+}
+
+/// Hearthstone was not in the old list of three spells.
+#[test]
+fn a_ten_second_spell_is_not_instant() {
+    let env = caster();
+    run(&env, "CastSpellByID(8690)");
+    assert_eq!(casting_spell(&env), Some(8690));
+    run(
+        &env,
+        r#"
+        assert(bar.casting and barText:GetText() == "Hearthstone")
+        assert(math.abs(bar.maxValue - 10) < 0.001, bar.maxValue)
+        assert(castTimeOf(8690) == 10000 and castTimeOf(19750) == 1500)
+        assert(castTimeOf(642) == 0, "Divine Shield is instant")
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetSpellByID(8690)
+        assert(GameTooltipTextLeft2:GetText() == format(SPELL_CAST_TIME_SEC, 10))
+    "#,
+    );
+}
+
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn a_spell_name_with_a_rank_casts_that_rank() {
+    let env = caster();
+    run(&env, r#"CastSpellByName("flash of light(rank 1)")"#);
+    assert_eq!(casting_spell(&env), Some(19750));
+}
