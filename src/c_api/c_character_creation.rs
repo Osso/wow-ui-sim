@@ -653,7 +653,10 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
         _ => return Ok(()),
     };
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(all(
+        any(feature = "retail-12-1-5", feature = "client-wowforever"),
+        not(feature = "client-ptr")
+    ))]
     super::c_character_creation_submit::update_registration(state, namespace, is_glue)?;
     #[cfg(feature = "client-ptr")]
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
