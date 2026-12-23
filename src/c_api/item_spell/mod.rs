@@ -14,6 +14,7 @@ pub(crate) use c_equipment_set::{
 };
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;
+mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;
 pub mod item_child;
@@ -26,6 +27,8 @@ mod item_drop_on_unit;
 mod item_effects;
 pub mod item_equip;
 mod item_gem;
+#[cfg(feature = "client-wrath")]
+pub(crate) use item_gem::get_item_gem;
 pub(crate) use item_gem::lookup_gem;
 mod item_guid;
 mod item_pickup;
@@ -74,6 +77,8 @@ pub(crate) use c_item::{
     item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id, push_item_info,
     spell_link_for_id,
 };
+#[cfg(feature = "client-wrath")]
+pub(crate) use gem_link_field::gem_enchantment;
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
 #[cfg(feature = "client-wrath")]

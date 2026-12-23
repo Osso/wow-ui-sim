@@ -96,23 +96,12 @@ fn bag_location(state: &mut LuaState) -> LuaResult<(i32, i32)> {
     Ok((i32::from_stack(state, 1)?, i32::from_stack(state, 2)?))
 }
 
-fn parse_item_link_gems(link: &str) -> [u32; 3] {
-    let mut gems = [0; 3];
-    if let Some((_, item)) = link.split_once("item:") {
-        for (gem, field) in gems.iter_mut().zip(item.split(':').skip(2)) {
-            *gem = field.parse().unwrap_or(0);
-        }
-    }
-    gems
-}
-
 fn get_container_item_gems(state: &mut LuaState) -> LuaResult<u32> {
     let location = bag_location(state)?;
     let gems = borrow_state(state)?
         .bag_items
         .get(&location)
-        .and_then(|item| item.hyperlink.as_deref())
-        .map(parse_item_link_gems)
+        .map(|item| crate::c_api::item_spell::equipped_from_bag_item(item).gem_ids)
         .unwrap_or_default();
     Ok(push_gems(state, gems))
 }

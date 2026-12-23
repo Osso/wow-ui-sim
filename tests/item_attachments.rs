@@ -4,9 +4,14 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquipmentSet, EquippedItem};
 
-/// Skinning Knife with enchant 1900 (Crusader) and the gems 23094 and 22459.
+/// Skinning Knife.
 const KNIFE: u32 = 7005;
+/// Enchant 1900 (Crusader) and the gems 23094 and 22459. INFERRED: a Wrath link
+/// holds the gem enchantments 2690 and 2948.
+#[cfg(not(feature = "client-wrath"))]
 const PAYLOAD: &str = "item:7005:1900:23094:22459:";
+#[cfg(feature = "client-wrath")]
+const PAYLOAD: &str = "item:7005:1900:2690:2948:";
 
 const COPPER_AXE: u32 = 2845;
 
@@ -21,7 +26,7 @@ function bagLink()
     end
 end
 function assertAttached(link, where)
-    assert(link and link:find("item:7005:1900:23094:22459:", 1, true), where..": "..tostring(link))
+    assert(link and link:find(PAYLOAD, 1, true), where..": "..tostring(link))
 end
 function pickupKnife()
     local _, bag, slot = bagLink()
@@ -48,6 +53,7 @@ fn env_with_knife() -> WowLuaEnv {
         };
         sim.bag_items.insert((0, 1), knife);
     }
+    env.exec(&format!("PAYLOAD = \"{PAYLOAD}\"")).unwrap();
     env.exec(HELPERS).unwrap();
     env
 }
@@ -297,7 +303,7 @@ fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
         assert(GetExistingSocketInfo(1) == "Bold Blood Garnet")
         assert(C_Container.GetContainerItemID(0, 2) == nil, "the gem is used")
         local link = C_Container.GetContainerItemLink(0, 1)
-        assert(link:find("item:249920::23095:", 1, true), link)
+        assert(link:find("item:249920::2691:", 1, true), link)
         C_Container.PickupContainerItem(0, 1)
         EquipCursorItem(11)
         "#,
@@ -306,4 +312,20 @@ fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
     let state = env.state();
     let sim = state.borrow();
     assert_eq!(sim.player.equipped_items[&11].gem_ids, [23095, 0, 0]);
+}
+
+/// `GetItemGem` gives the gem item of the enchantment in the link.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_links_name_gems_by_enchantment() {
+    let env = env_with_knife();
+    env.exec(
+        r#"
+        local name, gem = GetItemGem("item:7005:1900:2691:0:0", 1)
+        assert(name == "Bold Blood Garnet", tostring(name))
+        assert(gem:find("item:23095:", 1, true), gem)
+        assert(GetItemGem("item:7005:1900:2691:0:0", 2) == nil)
+        "#,
+    )
+    .unwrap();
 }

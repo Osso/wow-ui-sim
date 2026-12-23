@@ -140,7 +140,9 @@ fn seed_bag_observations(env: &WowLuaEnv) {
     load_wrath_inventory(env);
     let mut state = env.state().borrow_mut();
     let item = state.bag_items.get_mut(&(0, 1)).expect("carried ring");
-    item.hyperlink = Some("|Hitem:49803:0:40111:40112:0:0|h[Ring]|h".into());
+    // INFERRED: Wrath links hold gem enchantments (docs/specs/item-attachments.md).
+    // The gems 40111 and 40112.
+    item.hyperlink = Some("|Hitem:49803:0:3518:3519:0:0|h[Ring]|h".into());
     item.durability = Some((27, 83));
     state.item_cooldowns.insert(
         49803,
@@ -183,7 +185,8 @@ fn seed_two_bag_observations(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let second = state.bag_items.get_mut(&(1, 2)).expect("second carried ring");
     second.item_id = 49812;
-    second.hyperlink = Some("|Hitem:49812:0:40201:40202:0:0|h[Ring]|h".into());
+    // The gems 40113 and 40114.
+    second.hyperlink = Some("|Hitem:49812:0:3520:3521:0:0|h[Ring]|h".into());
     second.durability = Some((42, 91));
     state.item_cooldowns.insert(
         49812,
@@ -246,7 +249,7 @@ fn original_wrath_bag_location_reads_gems() {
                 assert(first == expectedFirst and second == expectedSecond, "consumer gems mismatch")
             end
             check(0, 1, 40111, 40112)
-            check(1, 2, 40201, 40202)
+            check(1, 2, 40113, 40114)
         "#).unwrap();
     }
 }

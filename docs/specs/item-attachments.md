@@ -8,7 +8,11 @@ An item keeps its enchant and gems when it moves between the equipment, the bags
 - A container item (`BagItem`) keeps them in its item link: field 1 after the item ID is the enchant, fields 2 to 4 are gems.
 - The two forms change into each other when the item is put on or taken off. An item without enchant and gems keeps no link of its own and shows the catalog link.
 
-INFERRED: gem fields hold gem item IDs on all clients, as `C_Item.GetItemGemID` reads them. UNKNOWN: the native Wrath 3.3.5 gem fields can be enchant IDs.
+Gem fields of a link:
+- INFERRED: Wrath holds the enchantment ID of the gem. Source: "Embedded gems re-use EnchantId indices" (https://addonstudio.org/wiki/WoW:ItemString). The clean room has no evidence (request 99).
+- Other clients hold the gem item ID, as `C_Item.GetItemGemID` reads it. The Mists, Era and Anniversary vendor sources show no other format.
+
+A worn item has gem item IDs on all clients. The Wrath pairs come from the 3.4.3.53788 tables, because no 3.3.5 table is available: `ItemSparse.Gem_properties`, `GemProperties.Enchant_ID` and `SpellItemEnchantment.GemItemID`.
 
 ## What it must do
 
@@ -18,9 +22,14 @@ INFERRED: gem fields hold gem item IDs on all clients, as `C_Item.GetItemGemID` 
 - [ ] A letter carries the whole item: link, durability and identity. The draft, the inbox and the received item show the same link. A letter supplied by the admin API has a catalog item.
 - [ ] A cancelled classic auction mails the same item back.
 - [ ] Guild bank and buyback links are the item's own link.
+- [ ] Wrath: `GetContainerItemGems` gives gem item IDs from the enchantments in the link.
+- [ ] Wrath: the global `GetItemGem` gives the name and link of the gem item that belongs to the enchantment in the link. Only an item with a gem enchantment goes into a socket.
 - [ ] Wrath: the socket panel of a bag item reads the socket types of the item record and the gems of the link. An accepted gem is written to the link, so it stays when the item is put on.
 
 ## Known gaps
+
+- Wrath: six enchantments belong to more than one gem item. After a move, such a gem reads as the item that `SpellItemEnchantment` names.
+- Wrath: a gem field with an unknown enchantment ID is lost when the item is put on.
 
 - A worn item keeps no other link data. Suffix, bonus IDs and modifiers of a bag item are lost when it is put on.
 - Retail `GetCursorInfo` gives a link built from the item ID (WM46).
@@ -30,6 +39,7 @@ INFERRED: gem fields hold gem item IDs on all clients, as `C_Item.GetItemGemID` 
 ## Implementation inventory
 
 - `src/c_api/item_spell/item_attachments.rs`: both directions and the Wrath gem write.
+- `src/c_api/item_spell/gem_link_field.rs`, `tools/gen_wrath_gems.py`: the gem field of a link.
 - `src/c_api/container_inventory.rs`, `src/c_api/classic_bag_slots.rs`, `src/c_api/item_spell/c_equipment_set/retail_relocation.rs`: put on and take off.
 - `src/lua_api/state_types/collections.rs`: `MailAttachment.owned_item`.
 

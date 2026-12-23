@@ -81,13 +81,7 @@ fn held_gem(state: &LuaState) -> LuaResult<Option<(u32, i32, i32)>> {
     else {
         return Ok(None);
     };
-    let listed = sim_data::gem_items::GEMS
-        .binary_search_by_key(item_id, |gem| gem.0)
-        .is_ok();
-    let is_gem = listed
-        || sim
-            .item_info(*item_id)
-            .is_some_and(|item| item.gem_properties != 0);
+    let is_gem = crate::c_api::item_spell::gem_enchantment(*item_id).is_some();
     Ok(is_gem.then_some((*item_id, *bag, *slot)))
 }
 

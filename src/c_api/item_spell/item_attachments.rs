@@ -4,6 +4,7 @@
 //! See `docs/specs/item-attachments.md`.
 
 use super::c_item::{DEFAULT_LINK_FIELDS, item_link_payload, item_link_with_fields};
+use super::gem_link_field::{field_from_gem_item, gem_item_from_field};
 use crate::c_api::item_descriptor::parse_bounded_item_link;
 use crate::lua_api::state::{BagItem, EquippedItem};
 
@@ -13,7 +14,7 @@ const FIRST_GEM_FIELD: usize = 2;
 
 /// Link of a worn item with an enchant or a gem; `None` leaves the catalog link.
 pub(crate) fn attached_item_link(item: &EquippedItem) -> Option<String> {
-    let [first, second, third] = item.gem_ids;
+    let [first, second, third] = item.gem_ids.map(field_from_gem_item);
     let attachments = [item.enchant_id, first, second, third];
     if attachments == [0; 4] {
         return None;
@@ -32,18 +33,18 @@ pub(crate) fn attached_item_link(item: &EquippedItem) -> Option<String> {
 /// The container item as it is worn, with the enchant and gems of its link.
 pub(crate) fn equipped_from_bag_item(item: &BagItem) -> EquippedItem {
     let link = item.hyperlink.as_deref().and_then(parse_bounded_item_link);
-    let (enchant_id, gem_ids) =
+    let (enchant_id, gem_fields) =
         link.map_or((0, [0; 3]), |link| (link.enchant_id, link.socket_item_ids));
     EquippedItem {
         item_id: item.item_id,
         enchant_id,
-        gem_ids,
+        gem_ids: gem_fields.map(gem_item_from_field),
         applied_transmog: item.applied_transmog,
         owned_identity: item.owned_identity,
     }
 }
 
-/// Write a gem into the link of a container item.
+/// Write a gem item into the link of a container item.
 #[cfg(feature = "client-wrath")]
 pub(crate) fn set_bag_item_gem(item: &mut BagItem, socket: usize, gem: u32) {
     let link = super::container_item_link(item);
@@ -61,6 +62,6 @@ fn link_with_gem(link: &str, socket: usize, gem: u32) -> String {
     if fields.len() <= position {
         fields.resize(position + 1, String::new());
     }
-    fields[position] = gem.to_string();
+    fields[position] = field_from_gem_item(gem).to_string();
     format!("{}{}{}", &link[..start], fields.join(":"), &link[end..])
 }

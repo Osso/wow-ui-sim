@@ -1,3 +1,4 @@
+use super::gem_link_field::gem_item_from_field;
 use crate::items;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -30,7 +31,7 @@ fn parse_socket(link: &str, socket: usize) -> Socket {
     let fields: Vec<&str> = payload.split(':').collect();
     let id = fields
         .get(2 + socket)
-        .map_or(0, |field| parse_number(field));
+        .map_or(0, |field| gem_item_from_field(parse_number(field)));
     let main_count = fields.get(12).map_or(0, |field| parse_number(field)) as usize;
     let Some(mut position) = 13usize.checked_add(main_count) else {
         return Socket {
@@ -217,7 +218,7 @@ fn gem_link(id: u32, name: &str, quality: u8, bonuses: &[u32], level: i32, spec:
     format!("|cnIQ{quality}:|Hitem:{}|h[{name}]|h|r", fields.join(":"))
 }
 
-pub(super) fn get_item_gem(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn get_item_gem(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let query = match value {
         Val::Str(_) => {
