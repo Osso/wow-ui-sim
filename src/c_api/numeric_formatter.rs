@@ -70,6 +70,7 @@ fn formatter_for(state: &mut LuaState, object: Val) -> LuaResult<Option<FormatFn
     Ok(None)
 }
 
+#[cfg(feature = "aura-containers")]
 pub(crate) fn is_formatter(state: &mut LuaState, object: Val) -> LuaResult<bool> {
     Ok(formatter_for(state, object)?.is_some())
 }
