@@ -303,10 +303,7 @@ fn install_multi_action_bar_grid_stubs(env: &WowLuaEnv) {
 }
 
 pub fn fire_startup_events(env: &WowLuaEnv) {
-    super::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    crate::common::fire_login_events(env);
     super::fire_player_entering_world(env, true, false);
     for event in [
         "UPDATE_BINDINGS",
