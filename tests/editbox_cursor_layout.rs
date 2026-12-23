@@ -159,13 +159,34 @@ fn programmatic_cursor_layout_delivers_before_onupdate_and_suppresses_unchanged_
     env.exec("assert(#CursorUpdateObservations == 4)").unwrap();
 }
 
+/// Build 12340 sends the change from the dirty pass, after the cursor; other
+/// profiles send it when the outermost Lua call returns.
+const EXPECTED_TRACE: &str = if cfg!(feature = "client-wrath") {
+    r#"ExpectedTrace = {
+        atReturn = 'set,returned',
+        atCursor = 'set,returned,cursor',
+        atChanged = 'set,returned,cursor,changed',
+        atUpdate = 'set,returned,cursor,changed,update',
+        cursorsAtChanged = 1,
+    }"#
+} else {
+    r#"ExpectedTrace = {
+        atReturn = 'set,returned,changed',
+        atCursor = 'set,returned,changed,cursor',
+        atChanged = 'set,returned,changed',
+        atUpdate = 'set,returned,changed,cursor,update',
+        cursorsAtChanged = 0,
+    }"#
+};
+
 #[test]
-fn programmatic_text_lifecycle_dispatches_changed_at_host_return_before_cursor_layout() {
+fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
     for assignment in [
         "CursorBox:SetText('x\\né猫')",
         "CursorBox:SetFormattedText('%s\\n%s', 'x', 'é猫')",
     ] {
         let env = create_env_with_installed_fonts();
+        env.exec(EXPECTED_TRACE).unwrap();
         env.exec("CursorBox:SetCursorPosition(3)").unwrap();
         env.fire_on_update(TICK_SECONDS).unwrap();
         assert!(
@@ -210,7 +231,7 @@ fn programmatic_text_lifecycle_dispatches_changed_at_host_return_before_cursor_l
             CursorBox:HookScript('OnCursorChanged', function(self)
                 LifecycleTrace[#LifecycleTrace + 1] = 'cursor'
                 assert_current_cursor(self)
-                assert(table.concat(LifecycleTrace, ',') == 'set,returned,changed,cursor')
+                assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atCursor)
             end)
             -- Public lifecycle observer, NOT a genuine cached ScrollingEdit consumer.
             CursorBox:SetScript('OnTextChanged', function(self, userInput)
@@ -218,14 +239,14 @@ fn programmatic_text_lifecycle_dispatches_changed_at_host_return_before_cursor_l
                 assert(self:GetText() == 'x\né猫', 'callback sees current text')
                 assert(self:GetCursorPosition() == 2, 'callback sees byte cursor')
                 assert(self:GetUTF8CursorPosition() == 2, 'callback sees scalar cursor')
-                assert(#CursorRecords == 0, 'text notification does not force cursor presentation')
+                assert(#CursorRecords == ExpectedTrace.cursorsAtChanged, 'cursor deliveries before the change')
                 assert(userInput == false, 'programmatic assignment is not user input')
-                assert(table.concat(LifecycleTrace, ',') == 'set,returned,changed')
+                assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atChanged)
             end)
             CursorBox:HookScript('OnUpdate', function(self)
                 LifecycleTrace[#LifecycleTrace + 1] = 'update'
                 assert_current_cursor(self)
-                assert(table.concat(LifecycleTrace, ',') == 'set,returned,changed,cursor,update')
+                assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atUpdate)
                 assert(#CursorUpdateObservations == 1, 'existing OnUpdate observer preserved')
                 local observation = CursorUpdateObservations[1]
                 assert(observation.record == CursorRecords[1] and observation.count == 1)
@@ -258,7 +279,7 @@ fn programmatic_text_lifecycle_dispatches_changed_at_host_return_before_cursor_l
         assignment_result.unwrap();
         env.exec(
             r#"
-            assert(table.concat(LifecycleTrace, ',') == 'set,returned,changed',
+            assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atReturn,
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 0 and #CursorUpdateObservations == 0)
             "#,
@@ -276,7 +297,7 @@ fn programmatic_text_lifecycle_dispatches_changed_at_host_return_before_cursor_l
         tick_result.unwrap();
         env.exec(
             r#"
-            assert(table.concat(LifecycleTrace, ',') == 'set,returned,changed,cursor,update',
+            assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atUpdate,
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 1 and #CursorUpdateObservations == 1)
             assert(CursorBox:GetText() == 'x\né猫')
@@ -432,6 +453,10 @@ fn create_dirty_flush_env() -> WowLuaEnv {
     env
 }
 
+fn assert_after_key(env: &WowLuaEnv, trace: &str, text_check: &str) {
+    exec_dirty_flush_lua(env, &format!("AssertDirtyTrace('{trace}'); {text_check}"));
+}
+
 fn assert_dirty_flush_stable(env: &WowLuaEnv, expected: &str) {
     exec_dirty_flush_lua(env, &format!("AssertDirtyTrace('{expected}')"));
     tick_dirty_flush(env);
@@ -568,13 +593,12 @@ fn dirty_flush_keydown_presents_pending_text_before_keydown_and_char() {
     assert_dirty_flush_errors_empty(&env);
     result.unwrap();
     env.send_key_up("X");
-    exec_dirty_flush_lua(
-        &env,
-        r#"
-        AssertDirtyTrace('set:ab|changed:false:ab|key:X:ab|char:x:abx|changed:true:abx')
-        AssertDirtyText('abx', 3, 3)
-        "#,
-    );
+    let after_key = if cfg!(feature = "client-wrath") {
+        "set:ab|changed:false:ab|key:X:ab|char:x:abx"
+    } else {
+        "set:ab|changed:false:ab|key:X:ab|char:x:abx|changed:true:abx"
+    };
+    assert_after_key(&env, after_key, "AssertDirtyText('abx', 3, 3)");
     tick_dirty_flush(&env);
     assert_dirty_flush_stable(
         &env,
@@ -600,13 +624,12 @@ fn dirty_flush_settext_inside_single_keyboard_onchar_sets_programmatic_origin() 
     let result = env.send_key_press("X", Some("x"));
     assert_dirty_flush_errors_empty(&env);
     result.unwrap();
-    exec_dirty_flush_lua(
-        &env,
-        r#"
-        AssertDirtyTrace('key:X:é\n猫z|char:x:x|set:b|changed:false:b')
-        AssertDirtyText('b', 1, 1)
-        "#,
-    );
+    let after_key = if cfg!(feature = "client-wrath") {
+        "key:X:é\\n猫z|char:x:x|set:b"
+    } else {
+        "key:X:é\\n猫z|char:x:x|set:b|changed:false:b"
+    };
+    assert_after_key(&env, after_key, "AssertDirtyText('b', 1, 1)");
     tick_dirty_flush(&env);
     assert_dirty_flush_stable(&env, "key:X:é\\n猫z|char:x:x|set:b|changed:false:b");
 }
@@ -628,18 +651,19 @@ fn dirty_flush_settext_inside_keydown_then_keyboard_insert_sets_user_origin() {
     let result = env.send_key_press("X", Some("x"));
     assert_dirty_flush_errors_empty(&env);
     result.unwrap();
-    exec_dirty_flush_lua(
-        &env,
-        r#"
-        AssertDirtyTrace('key:X:é\n猫z|set:ab|changed:false:ab|char:x:abx|changed:true:abx')
-        AssertDirtyText('abx', 3, 3)
-        "#,
-    );
+    // Without a drain after OnKeyDown, both edits share one pending change.
+    let (after_key, delivered) = if cfg!(feature = "client-wrath") {
+        (
+            "key:X:é\\n猫z|set:ab|char:x:abx",
+            "key:X:é\\n猫z|set:ab|char:x:abx|changed:true:abx",
+        )
+    } else {
+        let delivered = "key:X:é\\n猫z|set:ab|changed:false:ab|char:x:abx|changed:true:abx";
+        (delivered, delivered)
+    };
+    assert_after_key(&env, after_key, "AssertDirtyText('abx', 3, 3)");
     tick_dirty_flush(&env);
-    assert_dirty_flush_stable(
-        &env,
-        "key:X:é\\n猫z|set:ab|changed:false:ab|char:x:abx|changed:true:abx",
-    );
+    assert_dirty_flush_stable(&env, delivered);
 }
 
 #[cfg(feature = "gui")]

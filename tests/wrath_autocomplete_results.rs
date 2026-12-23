@@ -75,7 +75,7 @@ assert(select('#', GetAutoCompleteResults('F09', AUTOCOMPLETE_FLAG_ALL, 0, 2)) =
 AutoComplete_Update(F09EditBox, 'F09', 3)
 assert(AutoComplete_GetNumResults(AutoCompleteBox) == 4)
 assert(AutoCompleteButton5:GetText() == CONTINUED)
-assert(not AutoCompleteButton5:IsEnabled())
+assert(AutoCompleteButton5:IsEnabled() == 0)
 "#,
     );
 }

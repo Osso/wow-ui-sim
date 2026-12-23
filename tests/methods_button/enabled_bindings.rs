@@ -37,7 +37,8 @@ fn enabled_transitions_dispatch_intrinsic_normal_hook_and_post_with_committed_st
         local button
         function ButtonEnableProbe(self, binding, enabled, ...)
             assert(self == button and select('#', ...) == 0, 'only self must be passed to scripts')
-            assert(self:IsEnabled() == enabled, 'script must see committed enabled state')
+            local value = self:IsEnabled()
+            assert((value == true or value == 1) == enabled, 'script must see committed enabled state')
             calls[#calls + 1] = binding .. ':' .. tostring(enabled)
         end
         button = CreateFrame('Button', nil, UIParent, 'ButtonEnablePrecall,ButtonEnablePostcall')
@@ -79,7 +80,8 @@ fn precall_error_reports_and_continues_normal_hook_and_post() {
         seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
         function ButtonEnableProbe(self, binding, enabled, ...)
             assert(self == button and select('#', ...) == 0)
-            assert(self:IsEnabled() == enabled)
+            local value = self:IsEnabled()
+            assert((value == true or value == 1) == enabled)
             calls[#calls + 1] = binding
             if binding == 'pre' then error('enabled precall sentinel') end
         end
@@ -102,11 +104,13 @@ fn hook_only_enabled_transitions_dispatch_without_intrinsic_bindings() {
         local button = CreateFrame('Button', nil, UIParent)
         local calls = {}
         button:HookScript('OnDisable', function(self, ...)
-            assert(self == button and select('#', ...) == 0 and not self:IsEnabled())
+            local value = self:IsEnabled()
+            assert(self == button and select('#', ...) == 0 and (value == false or value == 0))
             calls[#calls + 1] = 'disable'
         end)
         button:HookScript('OnEnable', function(self, ...)
-            assert(self == button and select('#', ...) == 0 and self:IsEnabled())
+            local value = self:IsEnabled()
+            assert(self == button and select('#', ...) == 0 and (value == true or value == 1))
             calls[#calls + 1] = 'enable'
         end)
         button:Disable()

@@ -113,7 +113,7 @@ The `ScriptHandler` enum defines all recognized handler types. Each frame can ha
 | `OnSpacePressed` | Space key in EditBox | none |
 | `OnEditFocusGained` | EditBox gains focus | none |
 | `OnEditFocusLost` | EditBox loses focus | none |
-| `OnTextChanged` | Changed EditBox text delivered after the outermost Lua call returns to host | `userInput` |
+| `OnTextChanged` | Changed EditBox text delivered after the outermost Lua call returns to host; on Wrath, in the update or key flush after `OnCursorChanged` | `userInput` |
 | `OnValueChanged` | Slider value changes | `value` |
 | `OnMinMaxChanged` | Slider min/max changes | `min`, `max` |
 | `OnTooltipCleared` | Tooltip content cleared | none |
@@ -416,7 +416,7 @@ Mutual `OnShow`/`OnHide` changes are drained iteratively for at most 12 handler 
 
 ## EditBox dirty-flush boundary
 
-Logical text edits remain immediate; changed `SetText`, `SetNumber`, and `SetFormattedText` run `OnTextSet` synchronously and queue at most one pending `OnTextChanged` per EditBox. The simulator can drain that notification after the outermost Lua call returns to the host; a reentrant handler can queue a later notification. R88h233 does not establish that native delivery boundary. This does not force layout or cursor presentation. The next update or key flush still refreshes caret geometry before `OnCursorChanged`; keyboard/nonempty Lua insertion still runs synchronous `OnChar`. The [owning contract](specs/editbox-text-position-selection.md#cursor-geometry-follow-up) defines origin semantics and retains historical RED/native limits. Changed presentation inputs emit cursor notification; idle inputs/ticks are suppressed. Geometry-tuple-only suppression was not an explicit user requirement, and no native callback-count policy is claimed. Saved `3a530` bounded runtime validation is independently COMPLETE; [saved EditBox receipt](specs/editbox-text-position-selection.md#saved-retail-execution--2026-10-15) owns counts, stderr caveats and historical compile/oracle failures. Genuine cached consumer acceptance remains open; Wrath guard intact. No GPU/native or clean-startup acceptance.
+Logical text edits remain immediate; changed `SetText`, `SetNumber`, and `SetFormattedText` run `OnTextSet` synchronously and queue at most one pending `OnTextChanged` per EditBox. The simulator can drain that notification after the outermost Lua call returns to the host; a reentrant handler can queue a later notification. R88h233 does not establish that native delivery boundary. Wrath skips this drain: build 12340 delivers the notification only in the dirty pass, after `OnCursorChanged`. This does not force layout or cursor presentation. The next update or key flush still refreshes caret geometry before `OnCursorChanged`; keyboard/nonempty Lua insertion still runs synchronous `OnChar`. The [owning contract](specs/editbox-text-position-selection.md#cursor-geometry-follow-up) defines origin semantics and retains historical RED/native limits. Changed presentation inputs emit cursor notification; idle inputs/ticks are suppressed. Geometry-tuple-only suppression was not an explicit user requirement, and no native callback-count policy is claimed. Saved `3a530` bounded runtime validation is independently COMPLETE; [saved EditBox receipt](specs/editbox-text-position-selection.md#saved-retail-execution--2026-10-15) owns counts, stderr caveats and historical compile/oracle failures. Genuine cached consumer acceptance remains open; Wrath guard intact. No GPU/native or clean-startup acceptance.
 
 ## OnUpdate Tick Mechanism
 

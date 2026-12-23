@@ -296,7 +296,7 @@ pub fn offer_response(env: &ConsumerEnv) {
         r#"
         assert(QuestFrameRewardPanel:IsShown() and not QuestFrameProgressPanel:IsShown(), 'original reward panel consumes server offer')
         assert(QuestInfoTitleHeader:GetText() == 'Wrath northern recovery', 'reward uses dialog quest')
-        assert(QuestFrameCompleteQuestButton:IsEnabled(), 'original claim usable')
+        assert(QuestFrameCompleteQuestButton:IsEnabled() == 1, 'original claim usable')
         assert(TurnInCount('QUEST_COMPLETE') == 1, 'one server reward presentation')
     "#,
     );
@@ -311,7 +311,7 @@ pub fn open_rewards(env: &ConsumerEnv) {
         QuestLogFrame:Show()
         SelectQuestLogEntry(2)
         QuestFrameProgressPanel:Hide(); QuestFrameProgressPanel:Show()
-        assert(QuestFrameCompleteButton:IsEnabled(), 'supplied readiness enables original UI')
+        assert(QuestFrameCompleteButton:IsEnabled() == 1, 'supplied readiness enables original UI')
     "#,
     );
     dispatch_queued(env);

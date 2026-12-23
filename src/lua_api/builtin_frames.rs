@@ -96,7 +96,10 @@ pub fn create_builtin_frames(
 
     // Stubs for addons not yet in BLIZZARD_ADDONS:
     create_buff_frame(widgets, ui_parent_id, owner); // Blizzard_BuffFrame
-    create_debuff_frame(widgets, ui_parent_id, owner); // Blizzard_BuffFrame (referenced by Blizzard_UnitFrame)
+    // Wrath's FrameXML has no DebuffFrame: BuffFrame.xml owns the debuff buttons.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        create_debuff_frame(widgets, ui_parent_id, owner); // Blizzard_BuffFrame (referenced by Blizzard_UnitFrame)
+    }
     create_stub_frames(widgets, ui_parent_id, owner); // Various not-loaded addons
 }
 
@@ -343,7 +346,8 @@ fn create_stub_frames(widgets: &mut WidgetRegistry, ui_parent_id: u64, o: u16) {
     // These Classic profile sources have no ObjectiveTrackerFrame producer.
     if !matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Mists
+        crate::client_profile::ClientProfile::Wrath
+            | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {

@@ -497,12 +497,26 @@ fn insert_wrath_legacy_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    // Blizzard Wrath FrameXML/InterfaceOptionsFrame.lua:319 UI default.
-    defaults.insert("targetoftargetmode".into(), "5".into());
-    original_names.insert("targetoftargetmode".into(), "targetOfTargetMode".into());
-    // User-approved Wrath simulator policy (2026-10-17), not a native default.
-    defaults.insert("basemip".into(), "0".into());
-    original_names.insert("basemip".into(), "BaseMip".into());
+    for (name, value) in [
+        // Blizzard Wrath FrameXML/InterfaceOptionsFrame.lua:319 UI default.
+        ("targetOfTargetMode", "5"),
+        // User-approved Wrath simulator policy (2026-10-17), not a native default.
+        ("BaseMip", "0"),
+        // INFERRED for 12340: the 3.4.0 CVar list gives 0 for both, and
+        // FrameXML/WatchFrame.lua:4 and :57 start with the same settings.
+        ("watchFrameWidth", "0"),
+        ("trackerSorting", "0"),
+        // INFERRED for 12340 from the same list. WatchFrame.lua:1438-1441 does
+        // arithmetic on the value, so nil is wrong; 7 shows all tracked entries.
+        ("trackerFilter", "7"),
+        // PaperDollFrame.lua:163-173 selects the columns for the class when the
+        // value is empty.
+        ("playerStatLeftDropdown", ""),
+        ("playerStatRightDropdown", ""),
+    ] {
+        defaults.insert(name.to_lowercase(), value.to_owned());
+        original_names.insert(name.to_lowercase(), name.to_owned());
+    }
 }
 
 fn insert_script_bucket_cvars(
@@ -1166,6 +1180,21 @@ mod tests {
         // Corrupt file — should fall back to defaults
         let storage = CVarStorage::with_path(path);
         assert_eq!(storage.get("checkaddonversion"), Some("1".to_string()));
+    }
+
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn wrath_vendor_cvars_have_defaults() {
+        let storage = CVarStorage::new();
+        for (name, value) in [
+            ("watchFrameWidth", "0"),
+            ("trackerSorting", "0"),
+            ("trackerFilter", "7"),
+            ("playerStatLeftDropdown", ""),
+            ("playerStatRightDropdown", ""),
+        ] {
+            assert_eq!(storage.get_default(name).as_deref(), Some(value), "{name}");
+        }
     }
 
     #[test]

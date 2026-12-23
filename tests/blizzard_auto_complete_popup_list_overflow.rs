@@ -67,10 +67,10 @@ fn blizzard_auto_complete_popup_list_overflow_count_tracks_remaining_results() {
 AutoComplete_UpdateResults(AutoCompleteBox, 'A','B','C','D','E','F','G')
 assert(AutoComplete_GetNumResults(AutoCompleteBox) == 4)
 assert(AutoCompleteButton5:GetText() == CONTINUED)
-assert(not AutoCompleteButton5:IsEnabled())
+assert(AutoCompleteButton5:IsEnabled() == 0)
 AutoComplete_UpdateResults(AutoCompleteBox, 'A','B','C','D','E')
 assert(AutoComplete_GetNumResults(AutoCompleteBox) == 5)
-assert(AutoCompleteButton5:IsEnabled())
+assert(AutoCompleteButton5:IsEnabled() == 1)
 assert(AutoCompleteButton5:GetText() == 'E')
 "#,
         );

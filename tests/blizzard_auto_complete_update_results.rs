@@ -131,7 +131,7 @@ fn blizzard_auto_complete_update_results_uses_continued_indicator() {
 AutoComplete_Update(F09EditBox, 'F09', 3)
 assert(AutoCompleteButton5:IsShown())
 assert(AutoCompleteButton5:GetText() == CONTINUED)
-assert(not AutoCompleteButton5:IsEnabled())
+assert(AutoCompleteButton5:IsEnabled() == 0)
 assert(AutoComplete_GetNumResults(AutoCompleteBox) == 4)
 "#,
         );
