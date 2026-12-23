@@ -412,29 +412,22 @@ impl WowLuaEnv {
         timer_fired: usize,
         replies: TimerReplySnapshot,
     ) -> Result<usize> {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-        return self.dispatch_profile_timer_replies(timer_fired, replies);
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-        {
-            let _ = replies;
-            Ok(timer_fired)
-        }
-    }
-
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    fn dispatch_profile_timer_replies(
-        &self,
-        timer_fired: usize,
-        replies: TimerReplySnapshot,
-    ) -> Result<usize> {
         #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-        let housing_replies = self.fire_owned_house_replies(replies.owned_house_replies)?
+        let timer_fired = timer_fired
+            + self.fire_owned_house_replies(replies.owned_house_replies)?
             + self.fire_house_finder_replies(replies.house_finder_replies)?;
-        #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-        let housing_replies = 0;
-        self.fire_raid_info_replies(replies.raid_info_replies)?;
-        let completions = self.dispatch_combat_audio_completions(replies.pending_completions)?;
-        Ok(timer_fired + housing_replies + completions)
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        let timer_fired = {
+            self.fire_raid_info_replies(replies.raid_info_replies)?;
+            timer_fired + self.dispatch_combat_audio_completions(replies.pending_completions)?
+        };
+        #[cfg(not(any(
+            feature = "client-retail",
+            feature = "client-ptr",
+            feature = "client-wowforever"
+        )))]
+        let _ = replies;
+        Ok(timer_fired)
     }
 
     fn process_regular_timers(&self) -> usize {
