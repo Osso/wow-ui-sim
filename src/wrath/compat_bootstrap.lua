@@ -559,7 +559,10 @@ if rawget(_G, "GetWintergraspWaitTime") == nil then
   function CloseBattlefield() end
 end
 
--- Loot slots hold no coin.
+-- Loot slots hold no coin, and keyring keys are not modeled.
 if rawget(_G, "LootSlotIsCoin") == nil then
   function LootSlotIsCoin() end
+end
+if rawget(_G, "HasKey") == nil then
+  function HasKey() end
 end

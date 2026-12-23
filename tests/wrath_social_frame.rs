@@ -239,6 +239,7 @@ fn loot_window_and_roll_give_the_wrath_return_order() {
         assert(select("#", GetLootSlotInfo(1)) == 5)
         local _, _, quantity, quality = GetLootSlotInfo(1)
         assert(quantity == 3 and ITEM_QUALITY_COLORS[quality])
+        assert(not HasKey())
 
         A_Admin.StartLootRoll(9, 60000, "Frostmourne", "Interface\\Icons\\INV_Sword_04", 5, 284)
         assert(select("#", GetLootRollItemInfo(9)) == 12)
