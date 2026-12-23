@@ -1,4 +1,4 @@
-## Interface: 110100
+## Interface: 11507, 16001, 38001, 50504, 120000, 120005, 120007, 120100, 120105, 120107
 ## Title: TestFramework
 ## Notes: Lightweight test framework for wow-ui-sim (test/async_test/assertions)
 ## LoadOnDemand: 1
