@@ -76,8 +76,15 @@ const STORE_COMMERCIAL_LUA: &str = r#"
         PlaySound(SOUNDKIT[soundKitKey])
     end
 
-    StoreMicroButton:GetScript("OnClick")(StoreMicroButton, "LeftButton", false)
+    -- UIParent.lua ToggleStoreUI: without Shop2 the button drives StoreFrame.
+    assert(not C_CatalogShop.IsShop2Enabled(), "no Shop2 input is supplied")
+    StoreMicroButton:Click()
+    assertShown(StoreFrame, "StoreFrame")
+    assert(not CatalogShopFrame:IsShown(), "the legacy store does not open the catalog shop")
+    StoreMicroButton:Click()
+    assert(not StoreFrame:IsShown(), "a second click closes the store")
 
+    CatalogShopInboundInterface.SetShown(true)
     assertShown(CatalogShopFrame, "CatalogShopFrame")
 
     local categoryIDs = C_CatalogShop.GetAvailableCategoryIDs()
