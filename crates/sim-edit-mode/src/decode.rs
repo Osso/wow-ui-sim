@@ -21,6 +21,10 @@ const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
 struct Grammar {
     v2: bool,
     forever: bool,
+    /// Token 1 of a PTR header is not a known interface style, and PTR reads the
+    /// row byte as one. INFERRED: such a row has no style, like a nil
+    /// `interfaceStyle` in the shipped PTR manager. The PTR header is UNKNOWN.
+    drops_header_byte: bool,
 }
 
 impl Grammar {
@@ -28,6 +32,7 @@ impl Grammar {
         Self {
             v2: version >= 2.0,
             forever: profile == EditModeProfile::WowForever,
+            drops_header_byte: profile == EditModeProfile::Ptr,
         }
     }
 }
@@ -269,7 +274,11 @@ fn header_spec_byte(
     if grammar.forever {
         return forever_header(reader, token1, allow_optional);
     }
-    let low = (token1 & 0xff) as f64;
+    let low = if grammar.drops_header_byte {
+        0.0
+    } else {
+        (token1 & 0xff) as f64
+    };
     if allow_optional && let Some(second) = peek_int(reader) {
         if second != -1 {
             reader.read_int()?;

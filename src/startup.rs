@@ -363,14 +363,13 @@ fn time_startup_step(env: &WowLuaEnv, label: &str, step: impl FnOnce()) {
 
 /// The caches are loaded before this point. VERIFIED (items 55a, 62): native world
 /// entry then publishes the layouts before PLAYER_ENTERING_WORLD, and a UI reload
-/// publishes them before PLAYER_LOGIN. INFERRED: the first load also publishes
-/// before PLAYER_LOGIN; Retail uses the same code path for both. INFERRED: the
-/// player counts as in the world from here, because this event needs the open
-/// world gate (item 56a). The other profiles are UNKNOWN.
+/// publishes them before PLAYER_LOGIN. The first load also publishes before
+/// PLAYER_LOGIN: VERIFIED on PTR (item 66c), INFERRED on Retail and Forever.
+/// INFERRED: world entry sends this event on Mists, and Era and Anniversary follow
+/// Mists. INFERRED: the player counts as in the world from here, because this event
+/// needs the open world gate (item 56a).
 fn enter_world_with_edit_mode_layouts(env: &WowLuaEnv) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !crate::client_profile::ACTIVE.publishes_edit_mode_layouts() {
         log_with_timestamp(env, "[Startup] Skipping EDIT_MODE_LAYOUTS_UPDATED");
         return;
     }

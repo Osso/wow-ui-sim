@@ -7,6 +7,8 @@ const PROFILES: [EditModeProfile; 4] = [
     EditModeProfile::Classic,
     EditModeProfile::WowForever,
 ];
+/// Clients with one bank of slots per interface style.
+const STYLED: [EditModeProfile; 2] = [EditModeProfile::WowForever, EditModeProfile::Ptr];
 const ACCOUNT: f64 = 1.0;
 const CHARACTER: f64 = 2.0;
 
@@ -122,6 +124,15 @@ fn active_in(cache: &EditModeCacheState, context: LayoutContext) -> f64 {
         .expect("active layout")
 }
 
+/// The Lua index of an unset slot: VERIFIED 1 (items 55, 66c), on Mists 2 (item 66c).
+fn unset_index(profile: EditModeProfile) -> f64 {
+    if profile == EditModeProfile::Classic {
+        2.0
+    } else {
+        1.0
+    }
+}
+
 fn saved(profile: EditModeProfile, rows: &[(&str, f64)]) -> EditModeCacheState {
     let mut cache = EditModeCacheState::new(profile);
     let rows = rows
@@ -222,26 +233,70 @@ fn set_active_layout_accepts_only_new_indices_in_the_visible_list() {
     }
 }
 
-/// An unset slot reads 1. Forever compares the raw slot, so selecting 1 writes
-/// it (VERIFIED item 61b). Retail compares the published value, so 1 is already
-/// active and no slot changes, also when other slots are set (VERIFIED item 65).
-/// INFERRED: PTR and the Classic profiles follow Retail.
+/// The slot that selecting `index` writes for `stored`, UNSET_SLOT when it writes none.
+fn written_slot(profile: EditModeProfile, stored: i32, index: f64, context: LayoutContext) -> i32 {
+    let mut cache = EditModeCacheState::new(profile);
+    *cache.slots_mut(context.gamepad) = [stored; 5];
+    cache.set_active_layout(index, context);
+    let slot = cache.stored_slot(context);
+    if slot == stored { UNSET_SLOT } else { slot }
+}
+
+/// Selecting the first two presets on unset slots. VERIFIED: Retail compares the
+/// published value (item 65), PTR and Mists the default of an unset slot (item 66c),
+/// and Forever the raw slot (item 61b).
 #[test]
-fn set_active_layout_one_is_new_for_unset_slots_only_on_forever() {
+fn set_active_layout_on_unset_slots_follows_the_compare_rule() {
+    for (profile, first, second) in [
+        (EditModeProfile::Retail, UNSET_SLOT, 1),
+        (EditModeProfile::Ptr, UNSET_SLOT, 1),
+        (EditModeProfile::Classic, 0, UNSET_SLOT),
+        (EditModeProfile::WowForever, 0, 1),
+    ] {
+        let written = [1.0, 2.0].map(|index| written_slot(profile, UNSET_SLOT, index, context(1)));
+        assert_eq!(written, [first, second], "{profile:?}");
+    }
+}
+
+/// VERIFIED (item 65 Retail): the other slots do not change the comparison.
+#[test]
+fn set_active_layout_fills_only_the_unset_slots_of_the_other_specializations() {
     for profile in PROFILES {
         let mut cache = EditModeCacheState::new(profile);
-        cache.set_active_layout(1.0, context(1));
-        let slot = if profile == EditModeProfile::WowForever {
-            0
-        } else {
-            UNSET_SLOT
-        };
-        assert_eq!(cache.character_slots, [slot; 5], "{profile:?}");
-        assert_eq!(active(&cache, 1), 1.0, "{profile:?}");
         cache.character_slots = [1, UNSET_SLOT, 1, UNSET_SLOT, 1];
         cache.set_active_layout(1.0, context(1));
+        let slot = match profile {
+            EditModeProfile::Retail | EditModeProfile::Ptr => UNSET_SLOT,
+            EditModeProfile::Classic | EditModeProfile::WowForever => 0,
+        };
         assert_eq!(cache.character_slots, [1, slot, 1, slot, 1], "{profile:?}");
     }
+}
+
+/// VERIFIED (item 66c): the stored gamepad preset publishes 1, but the setter
+/// compares it before that remap.
+#[test]
+fn styled_clients_compare_the_slot_before_the_published_remap() {
+    for profile in STYLED {
+        let written = [1.0, 3.0].map(|index| written_slot(profile, 2, index, context(1)));
+        assert_eq!(written, [0, UNSET_SLOT], "{profile:?}");
+    }
+    let unset = |profile| written_slot(profile, UNSET_SLOT, 3.0, gamepad(1));
+    assert_eq!(unset(EditModeProfile::Ptr), UNSET_SLOT, "the style default");
+    assert_eq!(unset(EditModeProfile::WowForever), 2);
+}
+
+/// VERIFIED (item 66c).
+#[test]
+fn ptr_unset_slots_compare_the_experience_preset() {
+    let mut cache = EditModeCacheState::new(EditModeProfile::Ptr);
+    cache.seed_default_layout_fixture(1);
+    cache.set_active_layout(2.0, context(0));
+    assert_eq!(cache.character_slots, [UNSET_SLOT; 5]);
+    assert_eq!(active(&cache, 0), 2.0);
+    cache.set_active_layout(1.0, context(0));
+    assert_eq!(cache.character_slots, [0; 5]);
+    assert_eq!(active(&cache, 0), 1.0);
 }
 
 #[test]
@@ -256,47 +311,42 @@ fn set_active_layout_fills_unset_slots_and_the_last_slot_fills_all() {
     assert_eq!(cache.character_slots, [1; 5]);
 }
 
-/// Items 55 and 56: Lua sees slot + 1, and an unset or invalid slot reads 1.
+/// Items 55, 56 and 66c: Lua sees slot + 1. An unset slot and a slot after the last
+/// layout read the default.
 #[test]
 fn character_file_slots_are_zero_based() {
     let two_layouts = "2 0 2 A 0 2 B 0";
-    for profile in [
-        EditModeProfile::Retail,
-        EditModeProfile::Ptr,
-        EditModeProfile::Classic,
-    ] {
+    for profile in PROFILES {
         let presets = profile.preset_count();
+        let unset = unset_index(profile);
         for (slot, index) in [
-            (-1.0, 1.0),
+            (-1.0, unset),
             (0.0, 1.0),
             (1.0, 2.0),
             (presets, presets + 1.0),
             (presets + 1.0, presets + 2.0),
-            (presets + 2.0, 1.0),
+            (presets + 2.0, unset),
         ] {
             let mut cache = EditModeCacheState::new(profile);
             load(&mut cache, two_layouts, &slot.to_string());
+            // VERIFIED (Q3): the Retail import stores 0 for a slot without a row.
             assert_eq!(active(&cache, 0), index, "{profile:?} {slot}");
-            assert_eq!(active(&cache, 1), 1.0, "missing slot");
+            assert_eq!(active(&cache, 1), unset, "{profile:?} missing slot");
         }
     }
 }
 
 #[test]
-fn a_new_character_has_the_first_preset_active() {
+fn a_new_character_has_the_default_preset_active() {
     for profile in PROFILES {
         let cache = EditModeCacheState::new(profile);
-        assert_eq!([0, 1, 4].map(|slot| active(&cache, slot)), [1.0; 3]);
+        let unset = unset_index(profile);
+        assert_eq!([0, 1, 4].map(|slot| active(&cache, slot)), [unset; 3]);
     }
 }
 
-/// VERIFIED (item 61).
-#[test]
-fn forever_selection_follows_the_interface_style() {
-    let mut cache = saved(
-        EditModeProfile::WowForever,
-        &[("A", ACCOUNT), ("B", ACCOUNT)],
-    );
+fn assert_styled_selection(profile: EditModeProfile) {
+    let mut cache = saved(profile, &[("A", ACCOUNT), ("B", ACCOUNT)]);
     cache.layouts[1].spec_byte = 1.0;
     for (slot, index, with_experience_preset, with_gamepad) in [
         (UNSET_SLOT, 1.0, 2.0, 3.0),
@@ -310,54 +360,87 @@ fn forever_selection_follows_the_interface_style() {
         cache.character_slots = [slot; 5];
         cache.gamepad_slots = [slot; 5];
         cache.seed_default_layout_fixture(0);
-        assert_eq!(active(&cache, 1), index, "{slot}");
+        assert_eq!(active(&cache, 1), index, "{profile:?} {slot}");
         assert_eq!(active_in(&cache, gamepad(1)), with_gamepad, "{slot}");
         cache.seed_default_layout_fixture(1);
         assert_eq!(active(&cache, 1), with_experience_preset, "{slot}");
     }
 }
 
-/// VERIFIED (item 61): the remap is only in the published value.
+/// VERIFIED (items 61, 66c).
 #[test]
-fn forever_stores_the_gamepad_preset_and_keeps_one_bank_per_style() {
-    let mut cache = saved(EditModeProfile::WowForever, &[("A", ACCOUNT)]);
-    cache.set_active_layout(3.0, context(0));
-    assert_eq!(active(&cache, 0), 1.0);
-    assert_eq!(cache.character_slots, [2; 5]);
-    cache.set_active_layout(4.0, gamepad(0));
-    assert_eq!(active_in(&cache, gamepad(0)), 3.0, "A is not a gamepad row");
-    assert_eq!(
-        (cache.character_slots, cache.gamepad_slots),
-        ([2; 5], [3; 5])
-    );
+fn styled_selection_follows_the_interface_style() {
+    for profile in STYLED {
+        assert_styled_selection(profile);
+    }
 }
 
-/// VERIFIED (item 61).
+/// VERIFIED (items 61, 66c): the remap is only in the published value.
 #[test]
-fn forever_without_a_specialization_ignores_the_slots() {
-    let mut cache = saved(EditModeProfile::WowForever, &[("A", ACCOUNT)]);
-    cache.seed_default_layout_fixture(1);
-    let none = LayoutContext::default();
-    let none_gamepad = LayoutContext {
-        gamepad: true,
-        ..none
-    };
-    cache.set_active_layout(4.0, none);
-    assert_eq!(cache.character_slots, [UNSET_SLOT; 5]);
-    assert_eq!(active_in(&cache, none), 1.0);
-    assert_eq!(active_in(&cache, none_gamepad), 3.0);
+fn styled_clients_store_the_gamepad_preset_and_keep_one_bank_per_style() {
+    for profile in STYLED {
+        let mut cache = saved(profile, &[("A", ACCOUNT)]);
+        cache.set_active_layout(3.0, context(0));
+        assert_eq!(active(&cache, 0), 1.0);
+        assert_eq!(cache.character_slots, [2; 5]);
+        cache.set_active_layout(4.0, gamepad(0));
+        assert_eq!(active_in(&cache, gamepad(0)), 3.0, "A is not a gamepad row");
+        assert_eq!(
+            (cache.character_slots, cache.gamepad_slots),
+            ([2; 5], [3; 5]),
+            "{profile:?}"
+        );
+    }
+}
+
+/// VERIFIED: Forever (item 61), and 1 on Mists (item 66c). INFERRED: PTR, and an index
+/// above 5.
+#[test]
+fn an_invalid_specialization_ignores_the_slots() {
+    for profile in PROFILES {
+        if profile == EditModeProfile::Retail {
+            continue; // UNKNOWN: the published value.
+        }
+        let mut cache = saved(profile, &[("A", ACCOUNT)]);
+        cache.seed_default_layout_fixture(1);
+        for spec_index in [0, 6] {
+            let none = LayoutContext {
+                spec_index,
+                ..LayoutContext::default()
+            };
+            cache.set_active_layout(profile.preset_count() + 1.0, none);
+            assert_eq!(cache.character_slots, [UNSET_SLOT; 5]);
+            assert_eq!(active_in(&cache, none), 1.0, "{profile:?} {spec_index}");
+            let with_gamepad = LayoutContext {
+                gamepad: true,
+                ..none
+            };
+            let expected = if STYLED.contains(&profile) { 3.0 } else { 1.0 };
+            assert_eq!(active_in(&cache, with_gamepad), expected, "{profile:?}");
+        }
+    }
 }
 
 #[test]
 fn a_row_saved_with_an_interface_style_uses_it() {
-    let mut cache = EditModeCacheState::new(EditModeProfile::WowForever);
-    let row = EditModeValue::object([
-        ("layoutType", EditModeValue::Number(ACCOUNT)),
-        ("interfaceStyle", EditModeValue::Number(1.0)),
-    ]);
-    cache.save_layouts(save_info(vec![row]));
-    cache.set_active_layout(4.0, gamepad(0));
-    assert_eq!(active_in(&cache, gamepad(0)), 4.0);
+    for profile in STYLED {
+        let mut cache = EditModeCacheState::new(profile);
+        let row = EditModeValue::object([
+            ("layoutType", EditModeValue::Number(ACCOUNT)),
+            ("interfaceStyle", EditModeValue::Number(1.0)),
+        ]);
+        cache.save_layouts(save_info(vec![row]));
+        cache.set_active_layout(4.0, gamepad(0));
+        assert_eq!(active_in(&cache, gamepad(0)), 4.0, "{profile:?}");
+    }
+}
+
+/// INFERRED: a PTR row has no style when its file header names none that is known.
+#[test]
+fn imported_ptr_layouts_belong_to_the_mouse_and_keyboard_interface() {
+    let mut cache = EditModeCacheState::new(EditModeProfile::Ptr);
+    load(&mut cache, "2 0 9 A 0", "3 3 3 3 3");
+    assert_eq!(active(&cache, 0), 4.0);
 }
 
 #[test]
@@ -461,17 +544,13 @@ fn added_layout_shifts_the_slots_at_or_after_it() {
     assert_eq!(active(&cache, 0), 4.0, "A stays selected");
 }
 
-/// VERIFIED (item 62a).
+/// VERIFIED (items 62a, 66c). INFERRED: Era and Anniversary follow Mists.
 #[test]
 fn reconcile_flag_lasts_until_the_next_event() {
     for profile in PROFILES {
         let mut cache = EditModeCacheState::new(profile);
         load(&mut cache, "2 0 1 A 0", "0 0 0 0 0");
-        let first_load = matches!(
-            profile,
-            EditModeProfile::Retail | EditModeProfile::WowForever
-        );
-        assert_eq!(cache.take_reconcile(), first_load, "{profile:?} first load");
+        assert!(cache.take_reconcile(), "{profile:?} first load");
         assert!(!cache.take_reconcile(), "{profile:?} later event");
         cache.request_reconcile();
         cache.set_active_layout(1.0, context(1));

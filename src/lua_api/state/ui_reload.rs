@@ -23,8 +23,7 @@ impl SimState {
         self.ui_reloaded = true;
         self.is_logged_in = false;
         // INFERRED: reconstructed addons load before the next world-entry dispatch.
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-        {
+        if crate::client_profile::ACTIVE.publishes_edit_mode_layouts() {
             self.in_world = false;
         }
         self.account_cvar_callback_pending = false;
