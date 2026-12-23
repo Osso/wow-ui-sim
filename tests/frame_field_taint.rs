@@ -1,6 +1,7 @@
 //! Table fields of frames take and lose taint as fields of plain tables do
 //! (clean-room request 89): no `__newindex` in the client, `Mixin` is `rawset`.
 
+use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env_with_helpers() -> WowLuaEnv {
@@ -136,4 +137,61 @@ fn a_tagged_mixin_field_spreads_its_source() {
             "#,
         )
         .unwrap();
+}
+
+const ADDON_XML: &str = r#"<Ui>
+    <Script file="FieldAddon.lua"/>
+    <Frame name="FieldAddonFrame" parent="UIParent" parentKey="FieldAddonKey" mixin="FieldAddonMixin">
+        <KeyValues><KeyValue key="fromKeyValue" value="yes"/></KeyValues>
+        <Layers><Layer><Texture parentKey="Art"/></Layer></Layers>
+        <Frames><Frame parentKey="Child"/></Frames>
+    </Frame>
+</Ui>"#;
+
+/// Write an addon into a folder with its name: the source of an addon.
+fn load_field_addon(env: &WowLuaEnv) {
+    let addons = tempfile::tempdir().unwrap();
+    let dir = addons.path().join("FieldAddon");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("FieldAddon.toc"), "FieldAddon.xml\n").unwrap();
+    std::fs::write(dir.join("FieldAddon.xml"), ADDON_XML).unwrap();
+    std::fs::write(
+        dir.join("FieldAddon.lua"),
+        "FieldAddonMixin = { Ping = function() end }",
+    )
+    .unwrap();
+    load_addon(&env.loader_env(), &dir.join("FieldAddon.toc")).unwrap();
+}
+
+#[test]
+fn addon_xml_stores_are_tagged_with_the_addon() {
+    let env = env_with_helpers();
+    load_field_addon(&env);
+    env.exec(
+        r#"
+        assert_tainted(UIParent, 'FieldAddonKey')
+        for _, key in ipairs({ 'Child', 'Art', 'fromKeyValue', 'Ping' }) do
+            assert_tainted(FieldAddonFrame, key)
+        end
+        assert(issecure(), 'the loader restores its own source')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn blizzard_template_of_an_addon_constructor_stays_secure() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local parent = CreateFrame('Frame')
+        local made = as_addon(function()
+            return CreateFrame('CheckButton', nil, parent, 'UICheckButtonTemplate')
+        end)
+        for key in pairs(made) do
+            assert_secure(made, key)
+        end
+        "#,
+    )
+    .unwrap();
 }

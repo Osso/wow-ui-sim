@@ -281,10 +281,10 @@ fn apply_template_parent_links(
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
-    let template_parent_key = chain
+    let parent_key_entry = chain
         .iter()
         .rev()
-        .find_map(|entry| entry.frame.parent_key.as_deref());
+        .find(|entry| entry.frame.parent_key.is_some());
     let template_parent_array = chain
         .iter()
         .rev()
@@ -295,10 +295,14 @@ fn apply_template_parent_links(
     let Some(parent_id) = parent_id else {
         return Ok(());
     };
-    if let Some(parent_key) = template_parent_key {
-        crate::lua_api::globals::template::assign_parent_key(
-            state, parent_id, parent_key, frame_id,
-        )?;
+    if let Some(entry) = parent_key_entry
+        && let Some(parent_key) = entry.frame.parent_key.as_deref()
+    {
+        with_template_source(state, entry, |state| {
+            crate::lua_api::globals::template::declare_parent_key(
+                state, parent_id, parent_key, frame_id,
+            )
+        })?;
     }
     if let Some(parent_array) = template_parent_array {
         append_parent_array_entry(state, parent_id, parent_array, frame_id);

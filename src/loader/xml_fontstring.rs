@@ -463,7 +463,7 @@ fn sync_fontstring_child_to_rilua(
         return Ok(());
     };
     env.with_state(|state| {
-        crate::lua_api::globals::template::assign_parent_key(state, parent_id, key, child_id)
+        crate::lua_api::globals::template::declare_parent_key(state, parent_id, key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))
     })
 }

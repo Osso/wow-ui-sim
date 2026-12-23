@@ -325,6 +325,11 @@ function __wow_xml_set_key_value(object, key, value)
     rawset(getForbiddenObjectTable(object), key, value)
   else
     __wow_public_set(object, key, value)
+    -- The client's loader stores the value under the source of the load.
+    local source = readStackTaint()
+    if source then
+      __sim_mark_slot_taint(object, key, source)
+    end
   end
 end
 
@@ -408,13 +413,11 @@ function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition,
   local projectArguments = projectForbiddenDelegateArguments
     and secureDelegates == true and inboundName == "forbidden"
 
-  for key, value in pairs(__wow_resolve_secure_mixin_methods(mixin)) do
-    local applied = __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
-    if target == object then
-      __wow_public_set(object, key, applied)
-    else
-      rawset(target, key, applied)
-    end
+  local methods = __wow_resolve_secure_mixin_methods(mixin)
+  for key in pairs(methods) do
+    -- As in the native Mixin: a tagged source field spreads its tag.
+    local applied = __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, methods[key])
+    rawset(target, key, applied)
   end
   return object
 end
