@@ -185,7 +185,7 @@ fn bootstrap_leaves_vendor_xml_names_vacant() {
         r#"
         for _, name in ipairs({
             "ChatAlertFrame", "ContainerFrameContainer", "MiniMapTrackingBackground",
-            "UIFrameManager", "UIWidgetManager",
+            "MiniMapTrackingIcon", "UIFrameManager", "UIWidgetManager",
         }) do
             assert(rawget(_G, name) == nil, name .. " is occupied before the vendor XML loads")
         end

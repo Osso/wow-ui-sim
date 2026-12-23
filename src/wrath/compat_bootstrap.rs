@@ -35,10 +35,7 @@ pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-/// Wrath-only frame proxies for `MiniMapTrackingIcon` and
-/// `PlayerArrowEffectFrame`. Must NOT be loaded under mists — mists's
-/// `Blizzard_SharedXML` defines real frames for these names and the proxies
-/// would shadow them and cause runaway recursion in error handling.
+/// Wrath-only frame proxy for `PlayerArrowEffectFrame`, which no vendor XML creates.
 #[cfg(feature = "client-wrath")]
 pub fn init_wrath_only_proxies(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(WRATH_COMPAT_FRAME_PROXIES_LUA)?;
