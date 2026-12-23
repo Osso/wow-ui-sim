@@ -42,7 +42,7 @@ pub(super) use fields::{
     animation_set_duration, animation_set_end_delay, animation_set_flipbook_columns,
     animation_set_flipbook_frame_height, animation_set_flipbook_frame_width,
     animation_set_flipbook_frames, animation_set_flipbook_rows, animation_set_order,
-    animation_set_start_delay, set_animation_child_key,
+    animation_set_start_delay, set_animation_child_key, set_animation_target_key,
 };
 pub(crate) use runtime::{
     advance_animation_groups, advance_animation_groups_state,
@@ -78,6 +78,9 @@ pub(super) fn resolve_anim_target_id(
         AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
         AnimationTarget::ChildKey(key) => navigate_relative_key(sim, owner_id, key)
             .or_else(|| find_child_by_key(sim, sim.widgets.get(owner_id)?, key)),
+        AnimationTarget::TargetKey { animation_id, key } => {
+            navigate_relative_key(sim, *animation_id, key)
+        }
     }
 }
 

@@ -6,7 +6,7 @@ use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Load one XML file as an addon and return the warnings of the load.
-fn load_xml(env: &WowLuaEnv, xml: &str) -> String {
+pub(crate) fn load_xml(env: &WowLuaEnv, xml: &str) -> String {
     let root = tempfile::tempdir().unwrap();
     let addon = root.path().join("MaskPath");
     std::fs::create_dir_all(&addon).unwrap();

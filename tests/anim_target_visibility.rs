@@ -3,6 +3,9 @@
 //! Verifies the OnLoad → Mixin Hide → SetTargetsShown → GetTarget → SetShown chain
 //! that hides animation targets (like cast bar Flakes textures) on load.
 
+#[cfg(classic_client_api)]
+use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use crate::xml_mask_child_path::load_xml;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn setup() -> WowLuaEnv {
@@ -224,6 +227,112 @@ fn a_dotted_child_key_animates_only_the_nested_texture() {
         "#,
     )
     .unwrap();
+}
+
+/// `$parent` of an animation is its group, `$parent.$parent` the group owner.
+#[test]
+fn set_target_key_animates_the_named_child_and_not_the_owner() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "TargetKeyRoot", UIParent)
+        root.Panel = CreateFrame("Frame", nil, root)
+        root.Panel.Label = root.Panel:CreateFontString()
+        local group = root:CreateAnimationGroup()
+        local anim = group:CreateAnimation("Alpha")
+        anim:SetDuration(1)
+        anim:SetFromAlpha(0)
+        anim:SetToAlpha(1)
+        anim:SetTargetKey("$parent.$parent.Panel.Label")
+        assert(anim:GetTarget() == root.Panel.Label)
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local root = TargetKeyRoot
+        local alpha = root.Panel.Label:GetAlpha()
+        assert(math.abs(alpha - 0.5) < 0.1, alpha)
+        assert(root:GetAlpha() == 1 and root.Panel:GetAlpha() == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The template names the child before any instance has it.
+#[test]
+fn xml_target_key_animates_the_child_of_each_instance() {
+    let env = setup();
+    load_xml(
+        &env,
+        r#"<Frame name="TargetKeyTemplate" virtual="true">
+            <Animations><AnimationGroup parentKey="Fade">
+                <Alpha fromAlpha="0" toAlpha="1" duration="1" targetKey="$parent.$parent.Icon"/>
+            </AnimationGroup></Animations>
+            <Layers><Layer><Texture parentKey="Icon"/></Layer></Layers>
+        </Frame>
+        <Frame name="TargetKeyXml" inherits="TargetKeyTemplate"/>"#,
+    );
+    env.exec(
+        r#"
+        TargetKeyMade = CreateFrame("Frame", nil, UIParent, "TargetKeyTemplate")
+        TargetKeyXml.Fade:Play()
+        TargetKeyMade.Fade:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        for _, frame in ipairs({TargetKeyXml, TargetKeyMade}) do
+            assert(math.abs(frame.Icon:GetAlpha() - 0.5) < 0.1, frame.Icon:GetAlpha())
+            assert(frame:GetAlpha() == 1)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// Consumer: `Blizzard_UIPanels_Game/Classic/LootFrame.xml:160-184`.
+#[cfg(classic_client_api)]
+#[test]
+fn bonus_roll_fades_its_parts_and_not_the_whole_frame() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.exec(
+            r#"
+            BonusRollFrame:Show()
+            BonusRollFrame.StartRollAnim:Play()
+            "#,
+        )
+        .unwrap();
+        env.fire_on_update(0.125).unwrap();
+        env.exec(
+            r#"
+            local frame = BonusRollFrame
+            local alpha = frame.PromptFrame:GetAlpha()
+            assert(math.abs(alpha - 0.5) < 0.1, alpha)
+            assert(frame.RollingFrame:GetAlpha() == 0)
+            assert(frame:GetAlpha() == 1)
+            frame.StartRollAnim:Stop()
+            frame.RollingFrame:SetAlpha(1)
+            frame.FinishRollAnim:Play()
+            "#,
+        )
+        .unwrap();
+        env.fire_on_update(0.1).unwrap();
+        env.exec(
+            r#"
+            local frame = BonusRollFrame
+            local alpha = frame.RollingFrame.Label:GetAlpha()
+            assert(math.abs(alpha - 0.5) < 0.1, alpha)
+            assert(frame.RollingFrame:GetAlpha() == 1 and frame:GetAlpha() == 1)
+            frame.FinishRollAnim:Stop()
+            "#,
+        )
+        .unwrap();
+    });
 }
 
 #[test]

@@ -106,6 +106,18 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_animation
     Ok(0)
 }
 
+pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_animation_target_key(
+    state: &mut LuaState,
+) -> LuaResult<u32> {
+    let animation_id = frame_id_from_stack(state, 1)?;
+    let key = String::from_stack(state, 2)?;
+    with_animation_state_mut(state, |animation| {
+        animation.target =
+            crate::lua_api::animation::AnimationTarget::TargetKey { animation_id, key };
+    })?;
+    Ok(0)
+}
+
 // ── Flipbook animation ────────────────────────────────────────────────────────
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_flipbook_rows(

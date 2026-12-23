@@ -6,6 +6,7 @@
 
 - [ ] XML `AnimationGroup` instances bind an inherited `parentKey` on the owning region when the instance supplies no key. An explicit instance key takes precedence. This is separate from publishing a virtual template's name.
 
+- [ ] `childKey`/`SetChildKey` is a dotted key path from the group owner. `targetKey`/`SetTargetKey` is a dotted key path from the animation: `$parent` is the group and `$parent.$parent` its owner. The path resolves at each use, so a template can name a child that is created later. A path that names nothing animates nothing. Vendor consumer: `Blizzard_UIPanels_Game/Classic/LootFrame.xml:160-184`.
 - [x] Omitted/nil type and name create distinct generic animations with order one and duration zero; explicit type/name and group ownership are retained.
 - [x] Named instances advance on the owner's ordered timeline and deliver their own completion callback once.
 - [x] Register top-level virtual animation definitions, including typed animation tags, without creating runtime objects or publishing template names as globals.
@@ -73,7 +74,7 @@ Profiles ran separately. Logs: `/tmp/animation-templates-61eb0d358-{ptr,retail}.
 The PTR `changed:SimpleAnimGroup.CreateAnimation` row is best-effort/behavioral from committed code/test/spec review at `df07f0c37` over implementation commits `b171612210` and `61eb0d358`. That historical credit covers the ordinary factory, supported XML fields and scripts, isolation, and PTR/earlier-retail behavior. The item 43 tests cover the entry and traversal rules above for Retail and Forever. They do not establish PTR `AddAnimations` enforcement, `SecretArguments` enforcement, native coercion, or unsupported engine fields.
 
 ## Known gaps (current cycle)
-- [ ] Existing engine methods for transforms/origin and named/key targets remain no-ops; XML values are dispatched through the shared path, not claimed as functional motion/target support. `childKey` targeting is tested.
+- [ ] Existing engine methods for transforms/origin and `SetTargetName`/`SetTargetParent` remain no-ops; XML values are dispatched through the shared path, not claimed as functional motion/target support. `childKey` targeting is tested.
 - [ ] Rotation `radians`, path control points/curve, and texture-coordinate offsets have no shared XML application support. No implementation claim for those fields or vertex-color animation data.
 - [ ] Errors from generated chunks or template scripts can occur after registration. Rollback and obscured wrapper tails are outside the item 43 evidence.
 - [ ] The simulator's XML warning queue does not store native severity metadata. The full cross-kind field map, native callback boundaries, and broader script security are unverified.
