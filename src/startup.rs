@@ -535,9 +535,25 @@ fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
     }
 }
 
+/// VERIFIED (item 55a, b; Retail and Forever): with the caches loaded, native
+/// world entry publishes the layouts with reconcileLayouts=true before
+/// PLAYER_ENTERING_WORLD. The other profiles are UNKNOWN.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn publish_loaded_edit_mode_layouts(env: &WowLuaEnv) {
+    log_with_timestamp(env, "[Startup] Firing EDIT_MODE_LAYOUTS_UPDATED");
+    if let Err(e) = env.fire_edit_mode_layouts_updated() {
+        log_with_timestamp(env, &format!("Error firing EDIT_MODE_LAYOUTS_UPDATED: {e}"));
+    }
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn publish_loaded_edit_mode_layouts(env: &WowLuaEnv) {
+    log_with_timestamp(env, "[Startup] Skipping EDIT_MODE_LAYOUTS_UPDATED");
+}
+
 /// Fire EDIT_MODE_LAYOUTS_UPDATED, TIME_PLAYED_MSG, and PLAYER_ENTERING_WORLD.
 fn fire_world_enter_sequence(env: &WowLuaEnv) {
-    log_with_timestamp(env, "[Startup] Skipping EDIT_MODE_LAYOUTS_UPDATED");
+    publish_loaded_edit_mode_layouts(env);
 
     log_with_timestamp(
         env,
