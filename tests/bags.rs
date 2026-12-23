@@ -6,44 +6,10 @@
 //! that item slots are populated with real item data from the mock inventory.
 
 use crate::common;
-#[path = "common/keybinding_panel_fixtures.rs"]
-mod keybinding_panel_fixtures;
-
-use keybinding_panel_fixtures::setup_env;
-#[cfg(not(feature = "client-wrath"))]
-use keybinding_panel_fixtures::{BLIZZARD_ADDONS, BLIZZARD_TOKEN_UI_ADDON, blizzard_ui_dir};
+use crate::common::panel_fixtures::started_panel_env as setup_env;
 #[cfg(not(feature = "client-wrath"))]
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-#[cfg(not(feature = "client-wrath"))]
-fn setup_env_with_bootstrap_loaded_token_ui() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    if common::load_classic_game_startup_inventory(&env) {
-        keybinding_panel_fixtures::load_token_ui(&env);
-    } else {
-        let ui = blizzard_ui_dir();
-        for addon_name in BLIZZARD_ADDONS
-            .iter()
-            .copied()
-            .chain(std::iter::once(BLIZZARD_TOKEN_UI_ADDON))
-        {
-            common::load_required_blizzard_addon(&env, &ui, addon_name);
-            // ContainerFrame.lua:2174-2177 creates the token tracker on this event.
-            common::fire_original_addon_loaded(&env, addon_name);
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    env
-}
 
 fn install_test_error_handler(env: &WowLuaEnv) {
     common::install_error_collector(env, "__test_errors");
@@ -562,7 +528,7 @@ fn test_new_bag_item_button_icon_matches_its_slot_after_refresh() {
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_toggle_backpack_bootstrap_token_ui_does_not_nil_error() {
-    let env = setup_env_with_bootstrap_loaded_token_ui();
+    let env = setup_env();
     install_test_error_handler(&env);
     clear_recorded_lua_errors(&env);
 
