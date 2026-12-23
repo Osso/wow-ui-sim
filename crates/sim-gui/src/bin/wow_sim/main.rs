@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 use tracing_subscriber::EnvFilter;
+use wow_ui_sim::edit_mode_store::EditModeStorage;
 use wow_ui_sim::font::WowFontSystem;
 use wow_ui_sim::logging;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -215,6 +216,15 @@ impl Args {
             ScreenKind::CharacterSelect
         } else {
             self.screen
+        }
+    }
+
+    /// Only the GUI session saves Edit Mode changes; subcommands read the copies.
+    fn edit_mode_storage(&self) -> EditModeStorage {
+        if self.command.is_none() {
+            EditModeStorage::ReadWrite
+        } else {
+            EditModeStorage::ReadOnly
         }
     }
 
@@ -829,6 +839,26 @@ fn update_dump_layout_rects(env: &WowLuaEnv) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_gui_session_saves_edit_mode_changes() {
+        let storage = |argv: &[&str]| {
+            Args::try_parse_from(argv)
+                .expect("parse the command line")
+                .edit_mode_storage()
+        };
+        assert_eq!(storage(&["wow-sim"]), EditModeStorage::ReadWrite);
+        for argv in [
+            ["wow-sim", "dump-tree"].as_slice(),
+            &["wow-sim", "lua-errors"],
+            &["wow-sim", "self-test"],
+            &["wow-sim", "run-tests", "Probe"],
+            #[cfg(feature = "gui")]
+            &["wow-sim", "screenshot"],
+        ] {
+            assert_eq!(storage(argv), EditModeStorage::ReadOnly, "{argv:?}");
+        }
+    }
 
     #[test]
     fn session_wtf_path_is_optional_and_accepts_subcommand_placement() {

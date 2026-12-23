@@ -617,7 +617,9 @@ impl WowLuaEnv {
     pub fn fire_edit_mode_layouts_updated(&self) -> Result<()> {
         let args =
             crate::c_api::c_edit_mode_cache::take_layout_event_args(self.rilua_mut().state_mut())?;
-        self.fire_event_with_args("EDIT_MODE_LAYOUTS_UPDATED", &args)
+        let result = self.fire_event_with_args("EDIT_MODE_LAYOUTS_UPDATED", &args);
+        self.state.borrow_mut().settle_edit_mode_startup();
+        result
     }
 
     /// Get the time until the next timer fires, if any.

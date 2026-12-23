@@ -34,8 +34,8 @@ Retail, PTR, Forever, Mists, and also Era/Anniversary (their shipped
 PRESERVATION, no native byte evidence). Wrath has no Edit Mode entry in
 `data/blizzard-ui-files/wrath.txt`, no cached Edit Mode consumer and no shipped Edit Mode
 declarations, so it publishes no `C_EditMode` members. `GetEditModeDefaultLayout` is
-PTR/Forever only; `OnEditModeExit` is a modeled no-op on the six profiles (native side effects
-UNKNOWN).
+PTR/Forever only; `OnEditModeExit` saves [the simulator copies](edit-mode-save.md) on the six
+profiles and does nothing without a saving session.
 
 ## Native cache grammar
 
@@ -112,7 +112,7 @@ UNKNOWN).
   a 0-based layout index (VERIFIED item 55); slot `specIdx` (zero-based, converted from the
   one-based player spec) selects (fallback 4). A missing slot stays `-1` (unset). The model
   stores only these slots; Lua indices are slot + 1 and convert only in the Lua-facing calls.
-  The simulator reads this file and never writes it. The player's `active_spec_index` is the
+  The simulator never writes this file; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
   single source of the current spec.
   - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
     (EM2). This file rule is not re-applied to live selections.
@@ -248,8 +248,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Load caches host-side (`load_caches`); warn on truncated caches; initialize the preset
       count even when both files are absent; publish the profile-correct preset count in the
       no-file case (2 on Retail/Mists/Era/Anniversary, 3 on PTR/Forever).
-- [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` as a
-      modeled no-op on the supported profiles.
+- [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` on
+      the supported profiles.
 - [x] Publish the client default for an unset layout (items 55, 66c); the manager copy is not remapped. Startup tests
       enter Edit Mode through the real Game Menu opener and open the real New Layout dialog on a
       new account.
@@ -331,7 +331,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [ ] The experience-preset writer of +0x72 is not modeled, and PTR initial +0x72 is UNKNOWN.
 - [ ] The replacement for a selected Character row that rule 14 hides is UNKNOWN; the model
   publishes the client default instead of an index with no row.
-- [ ] `OnEditModeExit` native side-effects beyond callability are UNKNOWN.
+- [ ] `OnEditModeExit` is a native save point (VERIFIED items 56e and 65); other native side effects
+  are UNKNOWN.
 - [ ] `systemId == -1` continuation prefix token shape is INFERRED; the settings merge is
   INFERRED native behavior.
 - [ ] The PTR account header and the token order of its two slot banks are UNKNOWN.

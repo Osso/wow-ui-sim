@@ -6,6 +6,10 @@ The first non-nil global keeps a frame name on every client. Removed bootstrap t
 
 Updated [Duplicate Named Region Binding](investigations/duplicate-named-region-binding.md): the first non-nil global keeps a region name, and XML special textures no longer call public setters.
 
+## [2026-12-22] implementation | Edit Mode session copies
+
+Linked the [Edit Mode crate](design/api-domain-crates.md#edit-mode) to the contract for changes kept between sessions.
+
 ## [2026-12-22] implementation | Cached textures without an install
 
 Documented the [read-only extract-cache lookup](systems/casc-asset-cache.md#without-an-install).

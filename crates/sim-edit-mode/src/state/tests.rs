@@ -653,3 +653,84 @@ fn default_layout_is_the_gamepad_preset_for_the_gamepad_interface() {
     let numbers = [false, true].map(|gamepad| cache.default_layout_number(gamepad));
     assert_eq!(numbers, [1.0, 2.0]);
 }
+
+fn assert_copies_restore(profile: EditModeProfile) {
+    let mut cache = saved(profile, &[("C", CHARACTER), ("A", ACCOUNT)]);
+    cache.layouts[1].spec_byte = 1.0;
+    cache.character_slots = [UNSET_SLOT, 3, UNSET_SLOT, 0, 1];
+    cache.gamepad_slots = [3, UNSET_SLOT, UNSET_SLOT, UNSET_SLOT, UNSET_SLOT];
+    cache.set_account_setting(2.0, 0.0, Vec::new());
+    let (account, character) = (cache.account_copy(), cache.character_copy());
+
+    let mut restored = saved(profile, &[("Imported", ACCOUNT)]);
+    restored.account_settings = Some(vec![setting_record(2.0, 1.0), setting_record(99.0, 7.0)]);
+    restored.apply_copies(Some(account), Some(character.clone()));
+
+    assert_eq!(restored.character_copy(), character, "{profile:?}");
+    assert_eq!(restored.gamepad_slots, cache.gamepad_slots, "{profile:?}");
+    let published = restored.published_layouts(with_rule_14(0));
+    assert_eq!(names(&layout_rows(&published)), ["A", "C"]);
+    assert_eq!(restored.layouts[0].spec_byte, 1.0);
+    let settings = setting_pairs(&restored.account_settings(Vec::new()));
+    assert!(settings.contains(&(2.0, 0.0)), "the copy wins");
+    assert!(settings.contains(&(99.0, 7.0)), "a new setting stays");
+}
+
+#[test]
+fn copies_restore_slots_and_layouts_of_both_kinds() {
+    for profile in PROFILES {
+        assert_copies_restore(profile);
+    }
+}
+
+/// The copy holds the raw slot, not the default of the client.
+#[test]
+fn copies_keep_unset_slots_unset() {
+    for profile in PROFILES {
+        let character = EditModeCacheState::new(profile).character_copy();
+        let mut restored = EditModeCacheState::new(profile);
+        restored.character_slots = [0, 1, 0, 1, 0];
+        restored.gamepad_slots = [2; 5];
+        restored.apply_copies(None, Some(character));
+        assert_eq!(restored.character_slots, [UNSET_SLOT; 5], "{profile:?}");
+        assert_eq!(restored.gamepad_slots, [UNSET_SLOT; 5], "{profile:?}");
+        assert_eq!(active(&restored, 0), unset_index(profile), "{profile:?}");
+    }
+}
+
+/// A new world entry in the same process loads the files again.
+#[test]
+fn a_file_load_resets_both_slot_banks() {
+    for profile in STYLED {
+        let mut cache = EditModeCacheState::new(profile);
+        cache.character_slots = [1; 5];
+        cache.gamepad_slots = [2; 5];
+        load(&mut cache, "2 0 0", "-1 -1 -1 -1 -1");
+        assert_eq!(cache.character_slots, [UNSET_SLOT; 5], "{profile:?}");
+        assert_eq!(cache.gamepad_slots, [UNSET_SLOT; 5], "{profile:?}");
+    }
+}
+
+/// Each interface style selects from its own restored bank.
+#[test]
+fn copies_keep_the_selection_of_both_interface_styles() {
+    for profile in STYLED {
+        let mut cache = saved(profile, &[("A", ACCOUNT), ("B", ACCOUNT)]);
+        cache.layouts[1].spec_byte = 1.0;
+        cache.set_active_layout(4.0, context(0));
+        cache.set_active_layout(5.0, gamepad(0));
+        let mut restored = EditModeCacheState::new(profile);
+        restored.apply_copies(Some(cache.account_copy()), Some(cache.character_copy()));
+        assert_eq!(active(&restored, 0), 4.0, "{profile:?}");
+        assert_eq!(active_in(&restored, gamepad(0)), 5.0, "{profile:?}");
+    }
+}
+
+#[test]
+fn an_account_copy_alone_keeps_the_imported_slots() {
+    let account = saved(EditModeProfile::Retail, &[("A", ACCOUNT)]).account_copy();
+    let mut cache = saved(EditModeProfile::Retail, &[("X", ACCOUNT), ("Y", ACCOUNT)]);
+    cache.character_slots = [1, 2, 3, UNSET_SLOT, 0];
+    cache.apply_copies(Some(account), None);
+    assert_eq!(cache.character_slots, [1, 2, 0, UNSET_SLOT, 0]);
+}

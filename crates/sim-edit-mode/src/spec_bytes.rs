@@ -7,10 +7,17 @@ use crate::value::{EditModeKey, EditModeValue, lua_table_value_eq};
 /// One saved account row with its Forever header byte (EM2: header byte when
 /// type>=4, else 0), the row's interface style (VERIFIED item 61). The byte stays attached to the row through
 /// SaveLayouts and deletion shifting.
-#[derive(Clone)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) struct LayoutRow {
     pub(crate) value: EditModeValue,
     pub(crate) spec_byte: f64,
+}
+
+/// A row that Lua saved again without a change omits its nil fields.
+impl PartialEq for LayoutRow {
+    fn eq(&self, other: &Self) -> bool {
+        self.spec_byte == other.spec_byte && lua_table_value_eq(&self.value, &other.value)
+    }
 }
 
 impl LayoutRow {

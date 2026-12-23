@@ -1,0 +1,239 @@
+//! Edit Mode changes between sessions: docs/specs/edit-mode-save.md.
+
+#![cfg(not(feature = "client-wrath"))]
+
+use std::path::{Path, PathBuf};
+
+use wow_ui_sim::edit_mode_store::EditModeStorage;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};
+
+const FIRST_SAVED: &str = "Enum.EditModePresetLayoutsMeta.NumValues + 1";
+const SAVE_LUA: &str = r#"
+    GRID_SPACING = 1
+    function SaveNamed(...)
+        local layouts = {}
+        for _, name in ipairs({ ... }) do
+            table.insert(layouts, {
+                layoutName = name,
+                layoutType = Enum.EditModeLayoutType.Account,
+                systems = {},
+            })
+        end
+        C_EditMode.SaveLayouts({ layouts = layouts })
+    end
+"#;
+
+struct Session {
+    env: WowLuaEnv,
+    manager: Option<SavedVariablesManager>,
+}
+
+impl Session {
+    fn start(root: &Path, storage: EditModeStorage) -> Self {
+        let env = WowLuaEnv::new().expect("create Lua environment");
+        env.state().borrow_mut().player.active_spec_index = 1;
+        let mut manager = SavedVariablesManager::with_storage_dir(root.join("saved"));
+        manager.set_wtf_config(wtf_config(root));
+        manager.set_edit_mode_storage(storage);
+        env.loader_env()
+            .with_state(|state| manager.load_edit_mode_cache(state))
+            .expect("load the Edit Mode state");
+        env.exec(SAVE_LUA).expect("define the save helper");
+        Self {
+            env,
+            manager: Some(manager),
+        }
+    }
+
+    fn run(&self, code: &str) {
+        self.env.exec(code).expect("run Edit Mode calls");
+    }
+
+    /// Layout names, then the active index relative to the last preset.
+    fn layouts(&self) -> String {
+        self.env
+            .eval(
+                "local info = C_EditMode.GetLayouts() local names = {} \
+                 for _, layout in ipairs(info.layouts) do table.insert(names, layout.layoutName) end \
+                 return table.concat(names, ',') .. ':' .. \
+                 (info.activeLayout - Enum.EditModePresetLayoutsMeta.NumValues)",
+            )
+            .expect("read the layouts")
+    }
+
+    fn grid_spacing(&self) -> f64 {
+        self.env
+            .eval(
+                "for _, row in ipairs(C_EditMode.GetAccountSettings()) do \
+                 if row.setting == GRID_SPACING then return row.value end end",
+            )
+            .expect("read the grid spacing")
+    }
+
+    fn close(mut self) {
+        self.env
+            .finalize_session(&mut self.manager)
+            .expect("close the session");
+    }
+}
+
+fn wtf_config(root: &Path) -> WtfConfig {
+    WtfConfig::new(root.join("WTF"), "Account", "Realm", "Hero")
+}
+
+fn write_wtf(root: &Path, account: &str, character: &str) {
+    let config = wtf_config(root);
+    let path = config.edit_mode_character_cache_file();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, character).unwrap();
+    std::fs::write(config.edit_mode_account_cache_file(), account).unwrap();
+}
+
+fn copies(root: &Path) -> (PathBuf, PathBuf) {
+    let profile = wow_ui_sim::client_profile::ACTIVE.cache_subdir();
+    let account = root.join("saved/EditMode").join(profile).join("Account");
+    (
+        account.join("account.json"),
+        account.join("Realm/Hero.json"),
+    )
+}
+
+fn assert_no_copies(root: &Path) {
+    assert!(!root.join("saved/EditMode").exists());
+}
+
+#[test]
+fn changes_survive_a_restart_and_win_over_a_newer_wtf_file() {
+    let root = tempfile::tempdir().unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run(&format!(
+        "SaveNamed('A', 'B') C_EditMode.SetActiveLayout({FIRST_SAVED} + 1) \
+         C_EditMode.SetAccountSetting(GRID_SPACING, 40)"
+    ));
+    assert_no_copies(root.path());
+    session.close();
+    let (account, character) = copies(root.path());
+    assert!(account.is_file() && character.is_file());
+
+    write_wtf(root.path(), "2 0 2 Newer 0\0", "0 0 0 0 0\0");
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert_eq!(session.layouts(), "A,B:2");
+    assert_eq!(session.grid_spacing(), 40.0);
+}
+
+#[test]
+fn leaving_edit_mode_saves() {
+    let root = tempfile::tempdir().unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run("SaveNamed('A') C_EditMode.OnEditModeExit()");
+    drop(session);
+    let session = Session::start(root.path(), EditModeStorage::ReadOnly);
+    assert!(session.layouts().starts_with("A:"));
+}
+
+#[test]
+fn a_session_without_changes_creates_no_file() {
+    let root = tempfile::tempdir().unwrap();
+    write_wtf(root.path(), "2 0 2 A 0\0", "1 -1 -1 -1 -1\0");
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run(
+        "C_EditMode.GetAccountSettings() C_EditMode.SetActiveLayout(2) \
+         C_EditMode.SaveLayouts(C_EditMode.GetLayouts()) C_EditMode.OnEditModeExit()",
+    );
+    session.close();
+    assert_no_copies(root.path());
+}
+
+#[test]
+fn a_deleted_layout_stays_deleted_and_unset_slots_stay_unset() {
+    let root = tempfile::tempdir().unwrap();
+    let presets: usize = Session::start(root.path(), EditModeStorage::Off)
+        .env
+        .eval::<i32>("return Enum.EditModePresetLayoutsMeta.NumValues")
+        .unwrap() as usize;
+    write_wtf(
+        root.path(),
+        "2 0 2 A 0 2 B 0\0",
+        &format!("{presets} -1 -1 -1 -1\0"),
+    );
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert_eq!(session.layouts(), "A,B:1");
+    session.run(&format!(
+        "SaveNamed('B') C_EditMode.OnLayoutDeleted({FIRST_SAVED})"
+    ));
+    session.close();
+
+    let character = std::fs::read(copies(root.path()).1).unwrap();
+    let character: serde_json::Value = serde_json::from_slice(&character).unwrap();
+    assert_eq!(character["slots"], serde_json::json!([0, -1, -1, -1, -1]));
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert_eq!(session.layouts(), format!("B:{}", 1 - presets as i32));
+}
+
+#[test]
+fn an_unreadable_copy_is_kept_and_does_not_stop_the_exit() {
+    let root = tempfile::tempdir().unwrap();
+    write_wtf(root.path(), "2 0 2 A 0\0", "0 0 0 0 0\0");
+    let (account, character) = copies(root.path());
+    std::fs::create_dir_all(account.parent().unwrap()).unwrap();
+    std::fs::write(&account, b"{ not a copy").unwrap();
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    assert!(session.layouts().starts_with("A:"), "the import is used");
+    session.run("SaveNamed('A', 'B') C_EditMode.SetActiveLayout(2)");
+    session.close();
+    assert_eq!(std::fs::read(&account).unwrap(), b"{ not a copy");
+    assert!(character.is_file(), "the other part is saved");
+}
+
+#[test]
+fn only_a_writing_session_saves_and_only_enabled_storage_reads() {
+    let root = tempfile::tempdir().unwrap();
+    for storage in [EditModeStorage::Off, EditModeStorage::ReadOnly] {
+        let session = Session::start(root.path(), storage);
+        session.run("SaveNamed('A') C_EditMode.OnEditModeExit()");
+        session.close();
+        assert_no_copies(root.path());
+    }
+    let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run("SaveNamed('A')");
+    session.close();
+    for (storage, expected) in [
+        (EditModeStorage::Off, ":"),
+        (EditModeStorage::ReadOnly, "A:"),
+    ] {
+        let session = Session::start(root.path(), storage);
+        assert!(session.layouts().starts_with(expected), "{storage:?}");
+    }
+}
+
+#[test]
+fn startup_reconciliation_is_no_change_but_a_later_change_is_saved() {
+    let root = tempfile::tempdir().unwrap();
+    write_wtf(root.path(), "2 0 2 Old 0\0", "0 0 0 0 0\0");
+    let start = || {
+        let session = Session::start(root.path(), EditModeStorage::ReadWrite);
+        session.run(
+            "local listener = CreateFrame('Frame') \
+             listener:RegisterEvent('EDIT_MODE_LAYOUTS_UPDATED') \
+             listener:SetScript('OnEvent', function(_, _, info, reconcile) \
+                 if not reconcile then return end \
+                 info.layouts[1].layoutName = 'Reconciled' \
+                 C_EditMode.SaveLayouts(info) end)",
+        );
+        session
+            .env
+            .fire_edit_mode_layouts_updated()
+            .expect("publish the first layout event");
+        assert!(session.layouts().starts_with("Reconciled:"));
+        session
+    };
+    start().close();
+    assert_no_copies(root.path());
+
+    let session = start();
+    session.run("SaveNamed('Reconciled', 'New')");
+    session.close();
+    let session = Session::start(root.path(), EditModeStorage::ReadOnly);
+    assert!(session.layouts().starts_with("Reconciled,New:"));
+}

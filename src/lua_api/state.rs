@@ -180,6 +180,7 @@ macro_rules! build_empty_sim_state {
             edit_mode_cache: sim_edit_mode::EditModeCacheState::new(
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
+            edit_mode_store: None,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
