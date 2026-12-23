@@ -138,6 +138,27 @@ fn hook_without_a_script_is_a_plain_installation() {
     assert_eq!(seen(&env, "hook"), "HookingAddon");
 }
 
+/// The simulator creates these values on first read. The client has them before
+/// any addon runs, so the read must not taint them.
+#[test]
+fn values_created_on_first_read_do_not_take_the_reader_taint() {
+    let env = env_with_helpers();
+    let secure: (bool, bool, bool, bool) = env
+        .eval(
+            r#"
+            as_addon('ReadingAddon', function()
+                local _ = { ERR_FIRST_READ_PROBE, FIRST_READ_PROBE_COLOR, Constants.FirstReadProbe }
+            end)
+            return (issecurevariable(_G, 'ERR_FIRST_READ_PROBE')),
+                (issecurevariable(_G, 'FIRST_READ_PROBE_COLOR')),
+                (issecurevariable(FIRST_READ_PROBE_COLOR, 'r')),
+                (issecurevariable(Constants, 'FirstReadProbe'))
+            "#,
+        )
+        .unwrap();
+    assert_eq!(secure, (true, true, true, true));
+}
+
 #[test]
 fn layout_update_does_not_take_the_source_of_a_child_change() {
     let env = env_with_helpers();

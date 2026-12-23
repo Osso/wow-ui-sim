@@ -223,6 +223,10 @@ Removed/stale paths that older docs may mention:
 - `src/lua_api/secure_env.rs`
 - `src/lua_api/frame/methods/combat_lockdown.rs`
 
+## Bootstrap objects created on demand
+
+A Lua closure takes the source that is current when it is created, and addon XML loads under the addon name. Simulator code that creates closures or default values on demand (forbidden views, missing `ERR_*`, `*_COLOR`, `Constants.*`) does it through the private secure call (`env_init/bootstrap.rs::with_secure_call`).
+
 ## See Also
 
 - [[lua-api]] — Lua-facing compatibility surfaces and modeled boundaries
