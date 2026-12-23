@@ -265,12 +265,9 @@ fn read_system(reader: &mut FileReader<'_>, version: i64) -> Option<EditModeValu
     if version == 0 && system == 13 {
         update_oldest_micro_menu(&mut settings);
     }
-    // INFERRED: the status tracking bar (15) is hidden away from its default position.
-    let hidden = system == 15 && !in_default_position;
     Some(EditModeValue::object([
         ("system", EditModeValue::Number(system as f64)),
         ("systemIndex", index),
-        ("hidden", EditModeValue::Boolean(hidden)),
         (
             "isInDefaultPosition",
             EditModeValue::Boolean(in_default_position),
