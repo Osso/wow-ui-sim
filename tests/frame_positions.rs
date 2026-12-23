@@ -142,8 +142,9 @@ const POSITION_TESTS: &[TestCase] = &[
     ("minor_encounter_warnings",   "MinorEncounterWarnings",         550.0,  130.0,  500.0,  36.0, 1.0),
     // Managed containers
     ("right_managed_container",    "RightManagedFrameContainer",     1335.0, 260.0, 260.0, 847.0, 1.0),
-    // Casting bar (hidden — no active cast; attached to PlayerFrame via PlayerFrame_AttachCastBar)
-    ("casting_bar",                "PlayerCastingBarFrame",              696.0,  594.5,  208.0,  11.0, 1.0),
+    // Shown cast bar in the managed container. From the screen bottom: MainActionBar 45+45, spacer 5, StanceBar 30,
+    // container margin 15, spacing 10 before EncounterBar and bottomPadding 8 = 158, so y = 1200-158-11.
+    ("casting_bar",                "PlayerCastingBarFrame",              696.0, 1031.0,  208.0,  11.0, 1.0),
 ];
 
 /// ActionButton1 only checks x position (y/size depend on bar layout).
@@ -331,6 +332,14 @@ fn expected_position(test: TestCase) -> TestCase {
         | (ClientProfile::Era, "chat_edit_box")
         | (ClientProfile::Anniversary, "chat_edit_box") => {
             (name, frame, 30.0, 1152.0, 440.0, 32.0, 0.35)
+        }
+        // Camelot measures the bottom bars from MicroMenuContainer (6+40). Margin 15,
+        // spacing 10 and bottomPadding 8 follow: 1200-79-11.
+        (ClientProfile::WowForever, "casting_bar") => {
+            (name, frame, 696.0, 1110.0, 208.0, 11.0, 1.0)
+        }
+        (ClientProfile::Mists | ClientProfile::Wrath, "casting_bar") => {
+            (name, frame, 696.0, 594.5, 208.0, 11.0, 1.0)
         }
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
             (name, frame, 702.5, 593.5, 195.0, 13.0, 1.0)
@@ -763,6 +772,18 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
         assert_below_minimap_widget_container_layout(env);
     }
     let assertion = match (ACTIVE, test) {
+        (ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever, "casting_bar") => {
+            // Mainline/EditModePresetLayouts.lua: the preset anchor "doesn't actually get applied
+            // because cast bar is a bottom managed frame". Only a shown frame is managed.
+            r#"
+            PlayerCastingBarFrame:Show()
+            assert(PlayerCastingBarFrame:IsVisible() and PlayerCastingBarFrame:IsInDefaultPosition())
+            assert(PlayerCastingBarFrame:GetParent() == BottomManagedFrameContainer)
+            local point, relative, relativePoint, x, y = PlayerCastingBarFrame:GetPoint(1)
+            assert(point == "TOP" and relative == BottomManagedFrameContainer and relativePoint == "TOP")
+            assert(x == 0 and y == 0)
+            "#
+        }
         (
             ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary,
             "raid_boss_emote_anchor",
