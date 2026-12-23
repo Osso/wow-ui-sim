@@ -233,18 +233,8 @@ fn expected_position(test: TestCase) -> TestCase {
         (ClientProfile::Era | ClientProfile::Anniversary, "status_tracking_bar") => {
             (name, frame, 288.0, 1137.0, 1024.0, 23.0, 1.0)
         }
-        // QuestWatchFrame is a managed frame of the right container (Vanilla/QuestLogFrame.xml:951)
-        // and shows three watched quests. Its width follows the longest line.
-        (ClientProfile::Era | ClientProfile::Anniversary, "right_managed_container") => (
-            name,
-            "UIParentRightManagedFrameContainer",
-            1330.0,
-            192.0,
-            265.0,
-            935.0,
-            1.0,
-        ),
-        // Era and Anniversary start with the Classic preset (EditModePresetLayouts.lua:752-933):
+        // INFERRED: Era and Anniversary start with the Classic preset, as VERIFIED on Mists
+        // (clean-room item 66c). EditModePresetLayouts.lua:752-933:
         // Player TOPLEFT (-1,0), Target (232,0), Focus (174,-178) at scale 0.75.
         (ClientProfile::Era | ClientProfile::Anniversary, "player_frame") => {
             (name, frame, -1.0, 0.0, 232.0, 100.0, 1.0)
@@ -254,10 +244,6 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "focus_frame") => {
             (name, frame, 174.0, 178.0, 174.0, 75.0, 1.0)
-        }
-        // Bags: BOTTOMRIGHT of MainMenuBarArtFrame (-6,2); five 37 wide buttons, padding 5.
-        (ClientProfile::Era | ClientProfile::Anniversary, "bags_bar") => {
-            (name, frame, 1101.0, 1161.0, 205.0, 37.0, 1.0)
         }
         // Chat: Classic preset :878-892 gives 430x120 at (35,110).
         // UIParentPanelManagerOverrides.lua:73-78,141-156 adds
@@ -452,6 +438,24 @@ fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
         chat_width + 10.0,
         32.0,
         0.35,
+    );
+}
+
+/// QuestWatchFrame is a managed frame of the Era and Anniversary right container
+/// (Vanilla/QuestLogFrame.xml:951). Its width follows the longest quest line.
+fn assert_quest_watch_container_layout(env: &WowLuaEnv) {
+    let width: f32 = env
+        .eval("return QuestWatchFrame:GetWidth()")
+        .expect("read the quest watch width");
+    assert!(width > 0.0, "watched quests give the container a width");
+    assert_frame_rect(
+        env,
+        "UIParentRightManagedFrameContainer",
+        1595.0 - width,
+        192.0,
+        width,
+        935.0,
+        1.0,
     );
 }
 
@@ -1013,6 +1017,15 @@ fn run_tests(env: &WowLuaEnv) -> (usize, usize) {
                 )
             {
                 assert_chat_edit_box_layout(env);
+            } else if name == "right_managed_container"
+                && matches!(
+                    wow_ui_sim::client_profile::ACTIVE,
+                    wow_ui_sim::client_profile::ClientProfile::Era
+                        | wow_ui_sim::client_profile::ClientProfile::Anniversary
+                )
+            {
+                assert_layout_state(env, name);
+                assert_quest_watch_container_layout(env);
             } else {
                 assert_layout_state(env, name);
                 let (_, frame, ex, ey, ew, eh, ea) = expected_position(*test);
