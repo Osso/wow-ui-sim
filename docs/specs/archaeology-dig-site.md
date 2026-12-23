@@ -4,9 +4,9 @@
 
 ## What it must do
 
-Evidence: `Blizzard_FrameXML/ArchaeologyProgressBar.lua`, and the [Warcraft Wiki page](https://warcraft.wiki.gg/wiki/API:CanScanResearchSite).
+Evidence: clean-room request 84 (Retail 12.1.5, Forever 1.60.1), `Blizzard_FrameXML/ArchaeologyProgressBar.lua`, and the [Warcraft Wiki page](https://warcraft.wiki.gg/wiki/API:CanScanResearchSite).
 
-- [ ] The function returns true while the player stands on a dig site, and false otherwise. The start state is false.
+- [ ] VERIFIED on Retail and Forever: the result is a Lua boolean. It is true while the player stands on a dig site, and false otherwise. The start state is false.
 - [ ] The vendor progress bar closes after the player leaves the dig site, and stays open on it.
 - [ ] `A_Admin.SetOnDigSite(onDigSite)` changes the state. It sends no event.
 - [ ] INFERRED from the client list of the wiki: Retail, PTR, Forever and Mists have the function; Wrath, Era and Anniversary do not.
@@ -22,4 +22,4 @@ Evidence: `Blizzard_FrameXML/ArchaeologyProgressBar.lua`, and the [Warcraft Wiki
 
 ## Known gaps
 
-- [ ] The simulator has no dig site areas, so the zone and the player position do not change the state.
+- [ ] The Forever client compares the player position with the site list of the map and the area of each site (INFERRED). The simulator has no dig site areas, so the zone and the player position do not change the state.

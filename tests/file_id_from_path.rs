@@ -3,14 +3,18 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(not(feature = "client-wrath"))]
-fn file_id(env: &WowLuaEnv, path: &str) -> i64 {
-    env.eval::<f64>(&format!("return GetFileIDFromPath([[{path}]])"))
-        .unwrap() as i64
+fn assert_file_id(env: &WowLuaEnv, path: &str, expected: &str) {
+    let result: String = env
+        .eval(&format!(
+            "return select('#', GetFileIDFromPath([[{path}]])) .. ' ' .. tostring(GetFileIDFromPath([[{path}]]))"
+        ))
+        .unwrap();
+    assert_eq!(result, format!("1 {expected}"), "{path}");
 }
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn interface_paths_return_the_catalog_id() {
+fn the_extension_case_and_slashes_do_not_matter() {
     let env = WowLuaEnv::new().unwrap();
     for path in [
         "Interface/Icons/INV_Misc_QuestionMark",
@@ -18,49 +22,38 @@ fn interface_paths_return_the_catalog_id() {
         "interface/icons/inv_misc_questionmark.blp",
         "Interface/Icons/INV_Misc_QuestionMark.tga",
     ] {
-        assert_eq!(file_id(&env, path), 134400, "{path}");
+        assert_file_id(&env, path, "134400");
     }
-    assert_eq!(file_id(&env, "Interface/Icons/Temp"), 136235);
+    assert_file_id(&env, "Interface/Icons/Temp", "136235");
 }
 
-/// `inv_belt_57.blp` (323402) and `inv_belt_57.tga.blp` (323403) are two files.
+/// `inv_belt_57.blp` and `inv_belt_57.tga.blp` are two files. A model path gives the texture.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn a_dot_in_the_name_is_not_an_extension() {
+fn blp_replaces_only_the_last_extension() {
     let env = WowLuaEnv::new().unwrap();
-    assert_eq!(file_id(&env, "Interface/Icons/INV_Belt_57"), 323402);
-    assert_eq!(file_id(&env, "Interface/Icons/INV_Belt_57.tga"), 323403);
-}
-
-/// The catalog has `minimaparrow.blp`, but not the model of the same name.
-#[cfg(not(feature = "client-wrath"))]
-#[test]
-fn a_model_path_does_not_return_the_texture_of_the_same_name() {
-    let env = WowLuaEnv::new().unwrap();
-    assert_eq!(file_id(&env, "Interface/Minimap/MinimapArrow"), 136431);
-    assert!(file_id(&env, "Interface/Minimap/MinimapArrow.m2") < 0);
+    assert_file_id(&env, "Interface/Icons/INV_Belt_57.tga", "323402");
+    assert_file_id(&env, "Interface/Icons/INV_Belt_57.tga.blp", "323403");
+    assert_file_id(&env, "Interface/Minimap/MinimapArrow.m2", "136431");
 }
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn paths_outside_the_catalog_return_a_stable_negative_id() {
-    let env = WowLuaEnv::new().unwrap();
-    let addon_file = file_id(&env, "Interface/AddOns/MyAddon/Logo.png");
-    let other_file = file_id(&env, "hello/test.jpg");
-    assert!(addon_file < 0 && other_file < 0);
-    assert_ne!(addon_file, other_file);
-    assert_eq!(
-        file_id(&env, "interface\\addons\\myaddon\\logo.png"),
-        addon_file
-    );
-}
-
-#[cfg(not(feature = "client-wrath"))]
-#[test]
-fn a_catalog_file_outside_interface_does_not_return_its_id() {
+fn a_path_without_a_blp_file_returns_one_nil() {
     let env = WowLuaEnv::new().unwrap();
     assert!(wow_ui_sim::limited_listfile::lookup_path("Fonts/FRIZQT__.TTF").is_some());
-    assert!(file_id(&env, "Fonts/FRIZQT__.TTF") < 0);
+    for path in [
+        "Interface/AddOns/MyAddon/Logo.png",
+        "hello/test.jpg",
+        "Fonts/FRIZQT__.TTF",
+        "",
+    ] {
+        assert_file_id(&env, path, "nil");
+    }
+    let number: String = env
+        .eval("return tostring(GetFileIDFromPath(134400))")
+        .unwrap();
+    assert_eq!(number, "nil");
 }
 
 #[cfg(not(feature = "client-wrath"))]

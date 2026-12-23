@@ -53,17 +53,14 @@ pub fn lookup_texture_path(path: &str) -> Option<u32> {
     .find_map(|candidate| BY_PATH.get(&candidate).map(|entry| entry.fdid))
 }
 
-/// The file ID of an `Interface/` path. INFERRED order: the exact path, the path with `.blp`
-/// added, then the `.blp` file in place of a `.tga` file. Other extensions are not replaced.
-pub fn lookup_interface_path(path: &str) -> Option<u32> {
+/// The `.blp` file of a path: `.blp` replaces the extension, or is added when there is none.
+pub fn lookup_as_blp(path: &str) -> Option<u32> {
     let normalized = normalize_path(path);
-    if !normalized.starts_with("interface/") {
-        return None;
-    }
-    let find = |candidate: &str| BY_PATH.get(candidate).map(|entry| entry.fdid);
-    find(&normalized)
-        .or_else(|| find(&format!("{normalized}.blp")))
-        .or_else(|| find(&format!("{}.blp", normalized.strip_suffix(".tga")?)))
+    let name_start = normalized.rfind('/').map_or(0, |slash| slash + 1);
+    let stem_end = normalized[name_start..]
+        .rfind('.')
+        .map_or(normalized.len(), |dot| name_start + dot);
+    lookup_path(&format!("{}.blp", &normalized[..stem_end]))
 }
 
 pub fn entries() -> impl Iterator<Item = ListfileEntry> {

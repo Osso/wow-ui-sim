@@ -871,9 +871,6 @@ pub struct SimState {
     /// INFERRED loaded-root file paths, normalized lowercase/slash; native table inclusion UNKNOWN.
     #[cfg(feature = "retail-12-0-7")]
     pub known_loose_asset_paths: HashSet<String>,
-    /// Negative IDs of paths that `GetFileIDFromPath` does not find in the bundled listfile.
-    #[cfg(not(feature = "client-wrath"))]
-    pub temporary_file_ids: crate::lua_api::globals::real::file_ids::TemporaryFileIds,
     /// INFERRED observable request input only; no eligibility response or event model.
     pub last_delve_eligibility_map_id: Option<i32>,
     /// Explicit host links keyed by resolved spell ID and rarity; no fabricated links.
