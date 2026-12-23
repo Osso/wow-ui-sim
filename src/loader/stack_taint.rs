@@ -1,3 +1,4 @@
+use super::error::LoadError;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::taint::{
     clear_active_stack_taint, restore_active_stack_taint, set_frame_taint,
@@ -33,6 +34,29 @@ pub(crate) fn with_source<T>(
     let result = f(state);
     restore(state, saved_taints);
     result
+}
+
+/// Run `apply` for an XML slot under the source of its declaration: the running
+/// source when the element declares the slot, else that of the innermost
+/// template that does.
+pub(crate) fn with_slot_source<T>(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    declares: impl Fn(&crate::xml::FrameXml) -> bool,
+    apply: impl FnOnce() -> Result<T, LoadError>,
+) -> Result<T, LoadError> {
+    if declares(frame) {
+        return apply();
+    }
+    let chain = crate::xml::get_template_chain(inherits);
+    let Some(entry) = chain.iter().rev().find(|entry| declares(&entry.frame)) else {
+        return apply();
+    };
+    let source = env
+        .with_state(|state| crate::lua_api::globals::create_frame::template_source(state, entry))
+        .map_err(|error| LoadError::Lua(error.to_string()))?;
+    with_loader_source(env, source.as_deref(), apply)
 }
 
 /// [`with_source`] for loader work that borrows the state itself.

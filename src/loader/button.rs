@@ -4,6 +4,7 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{escape_lua_string, generate_set_point_code, get_size_values, lua_global_ref};
+use super::stack_taint::with_slot_source;
 use super::xml_lua_args::XmlLuaArgs;
 
 /// One XML state texture of a button, with the Lua expressions its generated code uses.
@@ -186,7 +187,21 @@ pub fn apply_button_textures_with_ref(
     // The Lua atlas path calls Get*Texture() which needs the child to exist.
     ensure_button_texture_children(env, &texture_slots, button_id);
     let reference = format!("__frame_{button_id}");
-    apply_button_texture_lua(env, &texture_slots, &reference, button_name)
+    for ((method, _, texture), (_, _, declared)) in
+        texture_slots.iter().zip(BUTTON_TEXTURE_SLOT_DEFS)
+    {
+        let Some(texture) = texture else {
+            continue;
+        };
+        with_slot_source(
+            env,
+            frame_xml,
+            inherits,
+            |frame| declared(frame).is_some(),
+            || apply_button_texture_lua(env, method, texture, &reference, button_name),
+        )?;
+    }
+    Ok(())
 }
 
 type SlotAccessor = fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>;
@@ -255,30 +270,23 @@ fn resolve_button_texture_slot(
 
 fn apply_button_texture_lua(
     env: &LoaderEnv<'_>,
-    texture_slots: &[(&'static str, &'static str, Option<crate::xml::TextureXml>); 6],
+    method: &str,
+    texture: &crate::xml::TextureXml,
     button_ref_name: &str,
     button_name: &str,
 ) -> Result<(), LoadError> {
     let mut args = XmlLuaArgs::default();
-    let mut lua_code = String::new();
-    for (method, _, texture) in texture_slots {
-        if let Some(texture) = texture {
-            let slot =
-                ButtonTextureSlot::bind(button_name, button_ref_name, method, texture, &mut args);
-            lua_code.push_str(&generate_button_texture_code(&slot, &mut args));
-        }
+    let slot = ButtonTextureSlot::bind(button_name, button_ref_name, method, texture, &mut args);
+    let lua_code = generate_button_texture_code(&slot, &mut args);
+    if lua_code.is_empty() {
+        return Ok(());
     }
-
-    if !lua_code.is_empty() {
-        env.exec_with_args(&lua_code, &args.values).map_err(|e| {
-            LoadError::Lua(format!(
-                "Failed to apply button textures to {}: {}",
-                button_name, e
-            ))
-        })?;
-    }
-
-    Ok(())
+    env.exec_with_args(&lua_code, &args.values).map_err(|e| {
+        LoadError::Lua(format!(
+            "Failed to apply button textures to {}: {}",
+            button_name, e
+        ))
+    })
 }
 
 /// Ensure texture children exist for all button XML texture slots.
@@ -447,25 +455,41 @@ pub fn apply_button_text_with_ref(
     button_ref_name: &str,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    if let Some(mut button_text) = resolve_button_text_child(frame_xml, inherits) {
-        if button_text.parent_key.is_none() {
-            button_text.parent_key = Some("Text".to_string());
-        }
-        super::xml_fontstring::create_fontstring_from_xml_with_ref(
+    if let Some(button_text) = resolve_button_text_child(frame_xml, inherits) {
+        with_slot_source(
             env,
-            &button_text,
-            button_name,
-            button_ref_name,
-            "ARTWORK",
-            0,
+            frame_xml,
+            inherits,
+            |frame| frame.button_text().is_some(),
+            || create_button_text(env, button_text, button_name, button_ref_name),
         )?;
-        if button_text.is_virtual != Some(true) {
-            attach_declared_button_text(env, button_ref_name, button_text.parent_key.as_deref())?;
-        }
     }
     if let Some(text_key) = resolve_button_text_key(frame_xml, inherits) {
         env.exec(&generate_set_text_code(button_ref_name, &text_key))
             .ok();
+    }
+    Ok(())
+}
+
+fn create_button_text(
+    env: &LoaderEnv<'_>,
+    mut button_text: crate::xml::FontStringXml,
+    button_name: &str,
+    button_ref_name: &str,
+) -> Result<(), LoadError> {
+    if button_text.parent_key.is_none() {
+        button_text.parent_key = Some("Text".to_string());
+    }
+    super::xml_fontstring::create_fontstring_from_xml_with_ref(
+        env,
+        &button_text,
+        button_name,
+        button_ref_name,
+        "ARTWORK",
+        0,
+    )?;
+    if button_text.is_virtual != Some(true) {
+        attach_declared_button_text(env, button_ref_name, button_text.parent_key.as_deref())?;
     }
     Ok(())
 }

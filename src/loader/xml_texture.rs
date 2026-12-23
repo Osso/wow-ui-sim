@@ -229,10 +229,15 @@ fn generate_mixin_code(texture: &crate::xml::TextureXml) -> String {
         return String::new();
     }
     let mut code = String::new();
+    let inherited = collect_texture_mixins(&crate::xml::TextureXml {
+        mixin: None,
+        ..texture.clone()
+    });
     for m in &mixins {
-        code.push_str(&format!(
-            "\n        if {} then Mixin(tex, {}) end\n        ",
-            m, m
+        code.push_str(&super::helpers::region_mixin_code(
+            "tex",
+            m,
+            inherited.contains(m),
         ));
     }
     code

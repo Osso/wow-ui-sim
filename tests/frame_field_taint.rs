@@ -3,7 +3,9 @@
 
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::xml::{XmlElement, clear_templates, parse_xml, register_template};
+use wow_ui_sim::xml::{
+    XmlElement, clear_templates, parse_xml, register_font_string_template, register_template,
+};
 
 fn env_with_helpers() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -205,6 +207,113 @@ fn secure_template_of_an_addon_constructor_stays_secure() {
         assert_secure(parent, 'FromTemplate')
         assert_secure(made, 'fromKeyValue')
         assert_secure(made, 'Child')
+        "#,
+    )
+    .unwrap();
+}
+
+const SLOT_TEMPLATES: &str = r#"<Ui>
+    <Button name="FieldButtonTemplate" virtual="true">
+        <NormalTexture parentKey="NormalTexture"/>
+    </Button>
+    <StatusBar name="FieldBarTemplate" virtual="true">
+        <BarTexture/>
+    </StatusBar>
+    <FontString name="FieldFontTemplate" virtual="true" mixin="FieldRegionMixin"/>
+</Ui>"#;
+
+const SLOT_ADDON_XML: &str = r#"<Ui>
+    <Button name="FieldSlotButton" inherits="FieldButtonTemplate"/>
+    <StatusBar name="FieldSlotBar" inherits="FieldBarTemplate"/>
+    <Frame name="FieldSlotRegion">
+        <Layers><Layer>
+            <FontString parentKey="Label" inherits="FieldFontTemplate"/>
+        </Layer></Layers>
+    </Frame>
+</Ui>"#;
+
+/// Declare the slot templates as secure code does.
+fn register_slot_templates(env: &WowLuaEnv) {
+    clear_templates();
+    for element in &parse_xml(SLOT_TEMPLATES).unwrap().elements {
+        match element {
+            XmlElement::Button(button) => {
+                register_template("FieldButtonTemplate", "Button", button.clone())
+            }
+            XmlElement::StatusBar(bar) => {
+                register_template("FieldBarTemplate", "StatusBar", bar.clone())
+            }
+            XmlElement::FontString(font) => {
+                register_font_string_template("FieldFontTemplate", font.clone())
+            }
+            _ => panic!("unexpected element"),
+        }
+    }
+    env.exec("FieldRegionMixin = { Trim = function() end }")
+        .unwrap();
+}
+
+#[test]
+fn inherited_slots_of_an_addon_constructor_stay_secure() {
+    let env = env_with_helpers();
+    register_slot_templates(&env);
+    env.exec(
+        r#"
+        local button, bar, holder, label = as_addon(function()
+            local holder = CreateFrame('Frame')
+            return CreateFrame('Button', nil, nil, 'FieldButtonTemplate'),
+                CreateFrame('StatusBar', nil, nil, 'FieldBarTemplate'),
+                holder, holder:CreateFontString(nil, 'ARTWORK', 'FieldFontTemplate')
+        end)
+        assert(button.NormalTexture and bar.Bar and label.Trim, 'slots are missing')
+        assert_secure(button, 'NormalTexture')
+        assert_secure(bar, 'Bar')
+        assert_secure(label, 'Trim')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn inherited_slots_of_addon_xml_stay_secure() {
+    let env = env_with_helpers();
+    register_slot_templates(&env);
+    let addons = tempfile::tempdir().unwrap();
+    let dir = addons.path().join("FieldSlots");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("FieldSlots.toc"), "FieldSlots.xml\n").unwrap();
+    std::fs::write(dir.join("FieldSlots.xml"), SLOT_ADDON_XML).unwrap();
+    load_addon(&env.loader_env(), &dir.join("FieldSlots.toc")).unwrap();
+    env.exec(
+        r#"
+        assert(FieldSlotRegion.Label.Trim, 'region mixin is missing')
+        assert_secure(FieldSlotButton, 'NormalTexture')
+        assert_secure(FieldSlotBar, 'Bar')
+        assert_secure(FieldSlotRegion.Label, 'Trim')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn addon_xml_mixin_without_key_values_is_tagged() {
+    let env = env_with_helpers();
+    let addons = tempfile::tempdir().unwrap();
+    let dir = addons.path().join("FieldPlain");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("FieldPlain.toc"), "FieldPlain.xml\n").unwrap();
+    std::fs::write(
+        dir.join("FieldPlain.xml"),
+        r#"<Ui><Frame name="FieldPlainFrame" mixin="FieldPlainMixin"/></Ui>"#,
+    )
+    .unwrap();
+    env.exec("FieldPlainMixin = { Ping = function() end }")
+        .unwrap();
+    load_addon(&env.loader_env(), &dir.join("FieldPlain.toc")).unwrap();
+    env.exec(
+        r#"
+        local secure, source = issecurevariable(FieldPlainFrame, 'Ping')
+        assert(not secure and source == 'FieldPlain', 'the XML mixin was not tagged')
         "#,
     )
     .unwrap();

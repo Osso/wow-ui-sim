@@ -71,8 +71,11 @@ pub(crate) fn apply_child_object_template(
 ) -> LuaResult<()> {
     let chain = crate::xml::get_template_chain(name);
     for entry in chain.iter() {
-        apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
-        apply_template_key_values(state, child_id, entry.frame.all_key_values());
+        with_template_source(state, entry, |state| {
+            apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
+            apply_template_key_values(state, child_id, entry.frame.all_key_values());
+            Ok(())
+        })?;
     }
     Ok(())
 }

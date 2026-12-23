@@ -193,10 +193,14 @@ fn generate_fontstring_mixin_code(fontstring: &crate::xml::FontStringXml) -> Str
         return String::new();
     }
 
+    let inherited = crate::xml::collect_font_string_mixins(fontstring.inherits.as_deref(), None);
     let mut code = String::new();
     for mixin in mixins {
-        code.push_str(&format!(
-            "\n        if {mixin} then Mixin(fs, {mixin}) end\n        "
+        let from_template = inherited.contains(&mixin);
+        code.push_str(&super::helpers::region_mixin_code(
+            "fs",
+            &mixin,
+            from_template,
         ));
     }
     code

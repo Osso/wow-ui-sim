@@ -66,3 +66,25 @@ fn start_with_a_bundled_addon_keeps_blizzard_frame_fields_secure() {
     let env = load_selected_game_ui_with("", &[], load_bundled_addon);
     assert_eq!(tagged_fields(&env), "", "tagged Blizzard frame fields");
 }
+
+#[test]
+fn addon_action_button_keeps_inherited_textures_secure() {
+    let env = load_selected_game_ui("", &[]);
+    env.exec(
+        r#"
+        local function create()
+            return CreateFrame('CheckButton', 'FieldActionButton', UIParent,
+                'ActionBarButtonTemplate')
+        end
+        debug.setobjecttaint(create, 'FieldAddon')
+        local button = create()
+        for _, key in ipairs({ 'NormalTexture', 'PushedTexture', 'HighlightTexture',
+            'CheckedTexture' }) do
+            assert(button[key], key .. ' is missing')
+            local secure, source = issecurevariable(button, key)
+            assert(secure, key .. ' tagged by ' .. tostring(source))
+        end
+        "#,
+    )
+    .unwrap();
+}
