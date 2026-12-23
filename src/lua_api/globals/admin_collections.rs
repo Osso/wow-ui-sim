@@ -23,20 +23,29 @@ const DEFAULT_TRANSMOG_SOURCE_TYPE: i32 = 1;
 
 pub(super) fn add_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .world
-        .collected_transmogs
-        .insert(id);
+    let mut sim = borrow_state_mut(state)?;
+    sim.world.collected_transmogs.insert(id);
+    set_source_collected(&mut sim, id, true);
     Ok(0)
 }
 
 pub(super) fn remove_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .world
-        .collected_transmogs
-        .remove(&id);
+    let mut sim = borrow_state_mut(state)?;
+    sim.world.collected_transmogs.remove(&id);
+    set_source_collected(&mut sim, id, false);
     Ok(0)
+}
+
+fn set_source_collected(sim: &mut crate::lua_api::SimState, id: i32, collected: bool) {
+    let rows = sim.world.transmog_appearances.iter_mut();
+    for row in rows.filter(|row| row.source_id == id) {
+        row.is_collected = collected;
+    }
+    #[cfg(not(feature = "client-wrath"))]
+    if let Some(source) = sim.transmog_appearance_sources.get_mut(&i64::from(id)) {
+        source.is_collected = collected;
+    }
 }
 
 pub(super) fn add_transmog_appearance(state: &mut LuaState) -> LuaResult<u32> {

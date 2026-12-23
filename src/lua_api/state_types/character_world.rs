@@ -978,6 +978,22 @@ pub enum TransmogSearch {
 }
 
 impl WorldState {
+    /// Whether the player collected a look of this item; `modifier` selects one look.
+    /// `collected_transmogs` also holds IDs without a row, supplied by `A_Admin.AddTransmog`.
+    pub fn has_collected_item(&self, item_id: i32, modifier: Option<i32>) -> bool {
+        let mut rows = self
+            .transmog_appearances
+            .iter()
+            .filter(|row| {
+                row.item_id == item_id && modifier.is_none_or(|value| row.item_mod_id == value)
+            })
+            .peekable();
+        if rows.peek().is_none() {
+            return self.collected_transmogs.contains(&item_id);
+        }
+        rows.any(|row| row.is_collected)
+    }
+
     /// The nonblank text of one wardrobe search box.
     pub fn transmog_search(&self, kind: TransmogSearch) -> Option<&str> {
         self.transmog_search_text

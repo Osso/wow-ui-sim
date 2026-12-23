@@ -282,8 +282,12 @@ fn get_source_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_has_transmog(state: &mut LuaState) -> LuaResult<u32> {
-    let source_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(has_collected_transmog(state, source_id)));
+    let item_id = i32::from_stack(state, 1)?;
+    let modifier = Option::<i32>::from_stack(state, 2)?.unwrap_or(0);
+    let collected = borrow_state(state)?
+        .world
+        .has_collected_item(item_id, Some(modifier));
+    state.push(Val::Bool(collected));
     Ok(1)
 }
 
@@ -292,7 +296,10 @@ fn player_has_transmog_by_item_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    state.push(Val::Bool(has_collected_transmog(state, item_id as i32)));
+    let collected = borrow_state(state)?
+        .world
+        .has_collected_item(item_id as i32, None);
+    state.push(Val::Bool(collected));
     Ok(1)
 }
 
@@ -318,8 +325,12 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_has_transmog_item_modified_appearance(state: &mut LuaState) -> LuaResult<u32> {
-    let appearance_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(has_collected_transmog(state, appearance_id)));
+    let source_id = i32::from_stack(state, 1)?;
+    let collected = match transmog_appearance(state, source_id) {
+        Some(appearance) => appearance.is_collected,
+        None => has_collected_transmog(state, source_id),
+    };
+    state.push(Val::Bool(collected));
     Ok(1)
 }
 

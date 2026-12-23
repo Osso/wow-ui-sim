@@ -31,14 +31,6 @@ struct PetCreature {
     max_allowed: u32,
 }
 
-#[cfg(feature = "client-mists")]
-impl CollectionObservation {
-    pub(crate) fn supply_unconditional_source(&mut self, source: i64, collected: bool) {
-        let details = collection_source::AppearanceDetails::unconditional(collected);
-        self.appearance_details.insert(source, details);
-    }
-}
-
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let observation = read_input(state)?;
     borrow_state_mut(state)?.collection_observation = observation;
