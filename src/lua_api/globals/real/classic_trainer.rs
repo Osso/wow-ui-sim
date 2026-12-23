@@ -1,13 +1,14 @@
-//! `ClassTrainerFrame` globals of Vanilla, TBC and Wrath for a profession
-//! trainer, and `A_Admin.OpenTrainer`, which stands for talking to the NPC.
-//! Class and pet trainers are not modeled.
+//! `ClassTrainerFrame` globals of Vanilla, TBC and Wrath for class and
+//! profession trainers, and `A_Admin.OpenTrainer`, which stands for talking to
+//! the NPC. Pet, riding and weapon trainers are not modeled.
 
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_checked, push_number, push_optional, push_text,
 };
+use crate::c_api::classic_class_trainer::{self as class_trainer, ClassSpell};
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{List, Row};
-use crate::c_api::classic_professions::trainer::{self, Filters};
+use crate::c_api::classic_professions::trainer::{self, Filters, Teaches};
 use crate::c_api::classic_professions::{BLACKSMITHING, ENCHANTING};
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
@@ -78,19 +79,32 @@ fn filters(sim: &SimState) -> Filters {
     return sim.classic_professions.trainer_filters.0;
 }
 
-/// `A_Admin.OpenTrainer([profession])`: `"Blacksmithing"` or `"Enchanting"`.
+/// `A_Admin.OpenTrainer([name])`: `"Class"`, `"Blacksmithing"` or
+/// `"Enchanting"`.
 fn open_trainer(state: &mut LuaState) -> LuaResult<u32> {
     let name = val_to_string(state, stack_val(state, 1));
-    let line = match name.as_deref() {
-        None => BLACKSMITHING,
-        Some(name) => [BLACKSMITHING, ENCHANTING]
-            .into_iter()
-            .find(|&line| catalog::profession_name(line) == Some(name))
-            .ok_or_else(|| runtime_error("A_Admin.OpenTrainer: unknown profession"))?,
+    let teaches = match name.as_deref() {
+        None => Teaches::Profession(BLACKSMITHING),
+        Some("Class") => Teaches::Class,
+        Some(name) => Teaches::Profession(profession_named(name)?),
     };
-    trainer::open(&mut *borrow_state_mut(state)?, line);
+    let selected = {
+        let sim = borrow_state(state)?;
+        match teaches {
+            Teaches::Class => class_trainer::first_available(&sim),
+            Teaches::Profession(line) => trainer::first_available(&sim, line),
+        }
+    };
+    trainer::open(&mut *borrow_state_mut(state)?, teaches, selected);
     show_interaction(state)?;
     Ok(0)
+}
+
+fn profession_named(name: &str) -> LuaResult<u32> {
+    [BLACKSMITHING, ENCHANTING]
+        .into_iter()
+        .find(|&line| catalog::profession_name(line) == Some(name))
+        .ok_or_else(|| runtime_error("A_Admin.OpenTrainer: unknown trainer"))
 }
 
 fn interaction_id() -> LuaResult<i32> {
@@ -127,22 +141,83 @@ fn close_trainer(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// One row of the open trainer.
+#[derive(Clone, Copy)]
+pub(crate) enum Service {
+    Recipe(&'static Recipe),
+    Spell(&'static ClassSpell),
+}
+
+impl Service {
+    pub(crate) fn spell(self) -> u32 {
+        match self {
+            Self::Recipe(recipe) => recipe.spell,
+            Self::Spell(entry) => entry.spell,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Recipe(recipe) => recipe.name,
+            Self::Spell(entry) => entry.name,
+        }
+    }
+
+    fn sub_text(self) -> &'static str {
+        match self {
+            Self::Recipe(_) => "",
+            Self::Spell(entry) => entry.rank,
+        }
+    }
+
+    pub(crate) fn description(self) -> &'static str {
+        match self {
+            Self::Recipe(recipe) => recipe.description,
+            Self::Spell(entry) => &entry.description,
+        }
+    }
+
+    fn service_type(self, sim: &SimState) -> &'static str {
+        match self {
+            Self::Recipe(recipe) => trainer::service_type(sim, recipe),
+            Self::Spell(entry) => class_trainer::service_type(sim, entry),
+        }
+    }
+
+    fn cost(self) -> u32 {
+        match self {
+            Self::Recipe(recipe) => trainer::cost(recipe),
+            Self::Spell(entry) => class_trainer::cost(entry),
+        }
+    }
+
+    pub(crate) fn title(self) -> (&'static str, &'static str) {
+        (self.name(), self.sub_text())
+    }
+}
+
 /// Rows of the open trainer; `None` before a trainer was opened.
-fn current_list(state: &LuaState) -> LuaResult<Option<List>> {
+fn current_list(state: &LuaState) -> LuaResult<Option<List<Service>>> {
     let sim = borrow_state(state)?;
+    let shown = filters(&sim);
     Ok(sim
         .classic_professions
         .trainer
-        .line
-        .map(|line| trainer::services_list(&sim, line, filters(&sim))))
+        .teaches
+        .map(|teaches| match teaches {
+            Teaches::Profession(line) => {
+                trainer::services_list(&sim, line, shown).map(Service::Recipe)
+            }
+            Teaches::Class => class_trainer::services_list(&sim, shown).map(Service::Spell),
+        }))
 }
 
-pub(crate) fn recipe_at(state: &LuaState, index: i32) -> LuaResult<Option<&'static Recipe>> {
+pub(crate) fn service_at(state: &LuaState, index: i32) -> LuaResult<Option<Service>> {
     Ok(current_list(state)?.and_then(|list| list.recipe(index)))
 }
 
-fn recipe_argument(state: &LuaState) -> LuaResult<Option<&'static Recipe>> {
-    recipe_at(state, int_arg(state, 1))
+fn service_argument(state: &LuaState) -> LuaResult<Option<Service>> {
+    service_at(state, int_arg(state, 1))
 }
 
 fn get_num_services(state: &mut LuaState) -> LuaResult<u32> {
@@ -162,10 +237,10 @@ fn get_service_info(state: &mut LuaState) -> LuaResult<u32> {
             push_text(state, "header");
             push_checked(state, *expanded);
         }
-        Some(Row::Recipe(recipe)) => {
-            let service_type = trainer::service_type(&*borrow_state(state)?, recipe);
-            push_text(state, recipe.name);
-            push_text(state, "");
+        Some(Row::Recipe(service)) => {
+            let service_type = service.service_type(&*borrow_state(state)?);
+            push_text(state, service.name());
+            push_text(state, service.sub_text());
             push_text(state, service_type);
             state.push(Val::Nil);
         }
@@ -176,13 +251,15 @@ fn get_service_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_selection_index(state: &mut LuaState) -> LuaResult<u32> {
     let selected = borrow_state(state)?.classic_professions.trainer.selected;
-    let index = current_list(state)?.map_or(0, |list| list.index_of(selected));
+    let index = current_list(state)?.map_or(0, |list| {
+        list.position_of(|service| Some(service.spell()) == selected)
+    });
     push_number(state, index as u32);
     Ok(1)
 }
 
 fn select_service(state: &mut LuaState) -> LuaResult<u32> {
-    let selected = recipe_argument(state)?.map(|recipe| recipe.spell);
+    let selected = service_argument(state)?.map(Service::spell);
     borrow_state_mut(state)?
         .classic_professions
         .trainer
@@ -191,11 +268,17 @@ fn select_service(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn buy_service(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(recipe) = recipe_argument(state)? else {
-        return Ok(0);
-    };
+    match service_argument(state)? {
+        Some(Service::Recipe(recipe)) => buy_recipe(state, recipe)?,
+        Some(Service::Spell(entry)) => buy_spell(state, entry)?,
+        None => {}
+    }
+    Ok(0)
+}
+
+fn buy_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
     if !trainer::learn(&mut *borrow_state_mut(state)?, recipe) {
-        return Ok(0);
+        return Ok(());
     }
     fire_named_event_state(state, "PLAYER_MONEY", &[]);
     fire_named_event_state(state, "TRAINER_UPDATE", &[]);
@@ -213,7 +296,24 @@ fn buy_service(state: &mut LuaState) -> LuaResult<u32> {
     if craft {
         fire_named_event_state(state, "CRAFT_UPDATE", &[]);
     }
-    Ok(0)
+    Ok(())
+}
+
+/// INFERRED event order. The spell goes to the one class tab of the spellbook.
+fn buy_spell(state: &mut LuaState, entry: &ClassSpell) -> LuaResult<()> {
+    if !class_trainer::learn(&mut *borrow_state_mut(state)?, entry) {
+        return Ok(());
+    }
+    fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    let learned = [
+        Val::Num(f64::from(entry.spell)),
+        Val::Num(1.0),
+        Val::Bool(false),
+    ];
+    fire_named_event_state(state, "LEARNED_SPELL_IN_SKILL_LINE", &learned);
+    fire_named_event_state(state, "SPELLS_CHANGED", &[]);
+    fire_named_event_state(state, "TRAINER_UPDATE", &[]);
+    Ok(())
 }
 
 fn collapse_header(state: &mut LuaState) -> LuaResult<u32> {
@@ -251,8 +351,9 @@ fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
 }
 
 fn get_icon(state: &mut LuaState) -> LuaResult<u32> {
-    match recipe_argument(state)? {
-        Some(recipe) => push_number(state, values::recipe_icon(recipe)),
+    match service_argument(state)? {
+        Some(Service::Recipe(recipe)) => push_number(state, values::recipe_icon(recipe)),
+        Some(Service::Spell(entry)) => push_number(state, entry.icon),
         None => state.push(Val::Nil),
     }
     Ok(1)
@@ -261,7 +362,7 @@ fn get_icon(state: &mut LuaState) -> LuaResult<u32> {
 /// No service teaches a new profession: `moneyCost, isProfession`, or on
 /// Wrath `moneyCost, talentPointCost, professionPointCost`.
 fn get_cost(state: &mut LuaState) -> LuaResult<u32> {
-    let cost = recipe_argument(state)?.map_or(0, trainer::cost);
+    let cost = service_argument(state)?.map_or(0, Service::cost);
     push_number(state, cost);
     if cfg!(feature = "client-wrath") {
         push_number(state, 0);
@@ -272,22 +373,26 @@ fn get_cost(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// `stepName, hasRequirement`: recipes have no step.
+/// `stepName, hasRequirement`: no service has a step.
 #[cfg(feature = "client-wrath")]
 fn get_step_requirement(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
 fn get_description(state: &mut LuaState) -> LuaResult<u32> {
-    let description = recipe_argument(state)?.map_or("", |recipe| recipe.description);
+    let description = service_argument(state)?.map_or("", Service::description);
     push_text(state, description);
     Ok(1)
 }
 
 fn get_item_link(state: &mut LuaState) -> LuaResult<u32> {
-    let link = match recipe_argument(state)? {
-        Some(recipe) if recipe.item == 0 => Some(values::recipe_link(recipe)),
-        Some(recipe) => values::item_link(state, recipe.item)?,
+    let link = match service_argument(state)? {
+        Some(Service::Recipe(recipe)) if recipe.item == 0 => Some(values::recipe_link(recipe)),
+        Some(Service::Recipe(recipe)) => values::item_link(state, recipe.item)?,
+        Some(Service::Spell(entry)) => Some(format!(
+            "|cff71d5ff|Hspell:{}|h[{}]|h|r",
+            entry.spell, entry.name
+        )),
         None => None,
     };
     push_optional(state, link)
@@ -295,13 +400,17 @@ fn get_item_link(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Profession recipes have no level requirement.
 fn get_level_requirement(state: &mut LuaState) -> LuaResult<u32> {
-    push_number(state, 0);
+    let level = match service_argument(state)? {
+        Some(Service::Spell(entry)) => entry.level,
+        _ => 0,
+    };
+    push_number(state, level);
     Ok(1)
 }
 
-/// `skillName, rank, hasRequirement`.
+/// `skillName, rank, hasRequirement`; nothing for a class spell.
 fn get_skill_requirement(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(recipe) = recipe_argument(state)? else {
+    let Some(Service::Recipe(recipe)) = service_argument(state)? else {
         return Ok(0);
     };
     let rank = borrow_state(state)?
@@ -318,32 +427,47 @@ fn get_skill_requirement(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let name = recipe_argument(state)?
-        .and_then(|recipe| catalog::profession_name(recipe.skill_line))
-        .map(str::to_string);
-    push_optional(state, name)
+    let name = match service_argument(state)? {
+        Some(Service::Recipe(recipe)) => catalog::profession_name(recipe.skill_line),
+        Some(Service::Spell(entry)) => Some(entry.line),
+        None => None,
+    };
+    push_optional(state, name.map(str::to_string))
+}
+
+/// The spell that a class service requires, if the client tables name it.
+fn required_spell(state: &LuaState) -> LuaResult<Option<(u32, &'static ClassSpell)>> {
+    let Some(Service::Spell(entry)) = service_argument(state)? else {
+        return Ok(None);
+    };
+    Ok(class_trainer::spell(entry.requires).map(|required| (required.spell, required)))
 }
 
 fn get_num_ability_requirements(state: &mut LuaState) -> LuaResult<u32> {
-    push_number(state, 0);
+    let count = u8::from(required_spell(state)?.is_some());
+    push_number(state, count);
     Ok(1)
 }
 
-fn get_ability_requirement(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
+/// `abilityName, hasRequirement`.
+fn get_ability_requirement(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((spell, required)) = required_spell(state)? else {
+        return Ok(0);
+    };
+    let known = class_trainer::knows(&*borrow_state(state)?, spell);
+    push_text(state, &format!("{} ({})", required.name, required.rank));
+    push_checked(state, known);
+    Ok(2)
 }
 
 fn is_tradeskill_trainer(state: &mut LuaState) -> LuaResult<u32> {
-    let open = borrow_state(state)?
-        .classic_professions
-        .trainer
-        .line
-        .is_some();
+    let teaches = borrow_state(state)?.classic_professions.trainer.teaches;
+    let open = matches!(teaches, Some(Teaches::Profession(_)));
     push_checked(state, open);
     Ok(1)
 }
 
-/// A recipe service teaches no player or pet spell.
+/// Vanilla to Wrath services teach no pet spell through this query.
 fn is_learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     state.push(Val::Nil);

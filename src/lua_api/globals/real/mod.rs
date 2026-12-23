@@ -38,6 +38,8 @@ pub(crate) mod classic_craft;
     feature = "client-anniversary"
 ))]
 pub(crate) mod classic_profession_values;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) mod classic_spellbook;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",

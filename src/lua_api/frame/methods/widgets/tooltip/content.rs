@@ -640,6 +640,7 @@ pub(super) fn set_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let slot = stack_val(state, 2);

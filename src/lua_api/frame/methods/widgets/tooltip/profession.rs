@@ -1,12 +1,17 @@
 //! Tooltips of the Vanilla and TBC CraftFrame (`SetCraftSpell`, `SetCraftItem`)
-//! and of the profession trainer (`SetTrainerService`).
+//! and spellbook, and of the trainer (`SetTrainerService`).
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use super::content::set_item_tooltip;
 use super::content::{apply_tooltip_lines, fire_tooltip_script};
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+use crate::c_api::classic_class_trainer as class_trainer;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::c_api::classic_professions::catalog::Recipe;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::classic_craft::recipe_at;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+use crate::lua_api::globals::real::classic_spellbook::spell_in_slot;
 use crate::lua_api::globals::real::classic_trainer;
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
@@ -25,8 +30,15 @@ fn index_arg(state: &LuaState, position: i32) -> i32 {
 
 pub(super) fn set_trainer_service(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    if let Some(recipe) = classic_trainer::recipe_at(state, index_arg(state, 2))? {
-        show_recipe(state, tooltip_id, recipe)?;
+    if let Some(service) = classic_trainer::service_at(state, index_arg(state, 2))? {
+        let (name, _) = service.title();
+        show_spell(
+            state,
+            tooltip_id,
+            name,
+            service.description(),
+            service.spell(),
+        )?;
     }
     Ok(0)
 }
@@ -61,18 +73,54 @@ pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The Vanilla and TBC spellbook lists known spells, not the static catalogue.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let slot = index_arg(state, 2).max(0) as u32;
+    let entry = spell_in_slot(state, slot).and_then(class_trainer::spell);
+    if let Some(entry) = entry {
+        show_spell(
+            state,
+            tooltip_id,
+            entry.name,
+            &entry.description,
+            entry.spell,
+        )?;
+    }
+    state.push(Val::Bool(entry.is_some()));
+    Ok(1)
+}
+
 /// The recipe itself: its name and description.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 fn show_recipe(state: &mut LuaState, tooltip_id: u64, recipe: &Recipe) -> LuaResult<()> {
+    show_spell(
+        state,
+        tooltip_id,
+        recipe.name,
+        recipe.description,
+        recipe.spell,
+    )
+}
+
+fn show_spell(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    name: &str,
+    description: &str,
+    spell: u32,
+) -> LuaResult<()> {
     let lines = vec![
-        line(recipe.name, (1.0, 1.0, 1.0), false),
-        line(recipe.description, DESCRIPTION_COLOR, true),
+        line(name, (1.0, 1.0, 1.0), false),
+        line(description, DESCRIPTION_COLOR, true),
     ];
     apply_tooltip_lines(
         &mut *borrow_state_mut(state)?,
         tooltip_id,
         lines,
         None,
-        Some(recipe.spell),
+        Some(spell),
         true,
     );
     fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");

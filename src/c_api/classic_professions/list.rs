@@ -5,26 +5,26 @@ use super::{ClassicProfessionState, Window, available};
 use crate::lua_api::state::SimState;
 use std::collections::BTreeMap;
 
-pub enum Row {
+pub enum Row<T = &'static Recipe> {
     Header { name: String, expanded: bool },
-    Recipe(&'static Recipe),
+    Recipe(T),
 }
 
 /// `rows[..shown]` is the visible list. Recipes that a filter or a collapsed
 /// header hides follow, so that the selection keeps an index.
-pub struct List {
-    pub rows: Vec<Row>,
+pub struct List<T = &'static Recipe> {
+    pub rows: Vec<Row<T>>,
     pub shown: usize,
 }
 
-impl List {
-    pub fn row(&self, index: i32) -> Option<&Row> {
+impl<T: Copy> List<T> {
+    pub fn row(&self, index: i32) -> Option<&Row<T>> {
         self.rows.get(usize::try_from(index).ok()?.checked_sub(1)?)
     }
 
-    pub fn recipe(&self, index: i32) -> Option<&'static Recipe> {
+    pub fn recipe(&self, index: i32) -> Option<T> {
         match self.row(index)? {
-            Row::Recipe(recipe) => Some(recipe),
+            Row::Recipe(recipe) => Some(*recipe),
             Row::Header { .. } => None,
         }
     }
@@ -50,12 +50,31 @@ impl List {
             .map_or(0, |position| position + 1)
     }
 
-    /// One-based index of a recipe, or zero.
-    pub fn index_of(&self, spell: Option<u32>) -> usize {
+    /// One-based index of the first matching entry, or zero.
+    pub fn position_of(&self, wanted: impl Fn(T) -> bool) -> usize {
         self.rows
             .iter()
-            .position(|row| matches!(row, Row::Recipe(recipe) if Some(recipe.spell) == spell))
+            .position(|row| matches!(row, Row::Recipe(entry) if wanted(*entry)))
             .map_or(0, |position| position + 1)
+    }
+
+    /// The same rows with each entry converted.
+    pub fn map<U>(self, convert: impl Fn(T) -> U) -> List<U> {
+        let rows = self.rows.into_iter().map(|row| match row {
+            Row::Header { name, expanded } => Row::Header { name, expanded },
+            Row::Recipe(entry) => Row::Recipe(convert(entry)),
+        });
+        List {
+            rows: rows.collect(),
+            shown: self.shown,
+        }
+    }
+}
+
+impl List {
+    /// One-based index of a recipe, or zero.
+    pub fn index_of(&self, spell: Option<u32>) -> usize {
+        self.position_of(|recipe| Some(recipe.spell) == spell)
     }
 }
 

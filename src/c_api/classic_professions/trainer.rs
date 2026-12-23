@@ -1,4 +1,4 @@
-//! The profession trainer: it teaches the recipes that the character does not
+//! The trainer window, and the profession trainer: it teaches the recipes that the character does not
 //! know. Trainer lists, skill requirements and prices are server data; the
 //! selection, `yellow - 30` requirement and price are simulator choices.
 
@@ -12,10 +12,16 @@ const REQUIREMENT_BELOW_YELLOW: u32 = 30;
 /// Copper for each required skill point.
 const COPPER_PER_RANK: u32 = 10;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Teaches {
+    Profession(u32),
+    Class,
+}
+
 #[derive(Debug, Default)]
 pub struct TrainerWindow {
-    /// Profession that the open trainer teaches.
-    pub line: Option<u32>,
+    /// What the open trainer teaches.
+    pub teaches: Option<Teaches>,
     pub selected: Option<u32>,
     pub collapsed: BTreeSet<String>,
 }
@@ -57,7 +63,7 @@ pub fn service_type(sim: &SimState, recipe: &Recipe) -> &'static str {
     }
 }
 
-fn shows(filters: Filters, service_type: &str) -> bool {
+pub fn shows(filters: Filters, service_type: &str) -> bool {
     match service_type {
         "available" => filters[0],
         "unavailable" => filters[1],
@@ -96,14 +102,18 @@ pub fn services_list(sim: &SimState, skill_line: u32, filters: Filters) -> List 
     list::append_hidden(rows, services(skill_line))
 }
 
-/// Open the trainer of a profession with its first available service selected.
-pub fn open(sim: &mut SimState, skill_line: u32) {
-    let selected = services(skill_line)
+/// The first available recipe, to select when the trainer opens.
+pub fn first_available(sim: &SimState, skill_line: u32) -> Option<u32> {
+    services(skill_line)
         .filter(|recipe| service_type(sim, recipe) == "available")
         .min_by_key(|recipe| (required_rank(recipe), recipe.name))
-        .map(|recipe| recipe.spell);
+        .map(|recipe| recipe.spell)
+}
+
+/// Open a trainer with one service selected.
+pub fn open(sim: &mut SimState, teaches: Teaches, selected: Option<u32>) {
     sim.classic_professions.trainer = TrainerWindow {
-        line: Some(skill_line),
+        teaches: Some(teaches),
         selected,
         collapsed: BTreeSet::new(),
     };
