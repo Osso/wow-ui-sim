@@ -12,7 +12,9 @@ mod value;
 mod work;
 
 pub use account_settings::default_account_settings;
-pub use state::{CacheLoad, EditModeCacheState, LayoutContext};
+pub use state::{
+    CacheLoad, EditModeAccountCopy, EditModeCacheState, EditModeCharacterCopy, LayoutContext,
+};
 pub use value::{EditModeKey, EditModeValue};
 
 /// Client differences in cache grammar, preset count and selection.

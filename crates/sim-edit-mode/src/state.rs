@@ -10,11 +10,15 @@ use crate::spec_bytes::{
 };
 use crate::value::{EditModeValue, setting_record};
 
+mod copies;
 #[cfg(test)]
 mod tests;
 
+pub use copies::{EditModeAccountCopy, EditModeCharacterCopy};
+
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
+const CHARACTER_LAYOUT_TYPE: f64 = 2.0;
 /// VERIFIED (item 55d): every specialization starts here.
 const UNSET_SLOT: i32 = -1;
 /// Forever and PTR insert the Gamepad preset third.
@@ -241,7 +245,7 @@ impl EditModeCacheState {
     fn visible_layout_count(&self, rule_14: bool) -> usize {
         self.layouts
             .iter()
-            .filter(|row| rule_14 || row.value.layout_type() != Some(2.0))
+            .filter(|row| rule_14 || row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
             .count()
     }
 
@@ -350,13 +354,13 @@ impl EditModeCacheState {
         let mut rows: Vec<&LayoutRow> = self
             .layouts
             .iter()
-            .filter(|row| row.value.layout_type() != Some(2.0))
+            .filter(|row| row.value.layout_type() != Some(CHARACTER_LAYOUT_TYPE))
             .collect();
         if rule_14 {
             rows.extend(
                 self.layouts
                     .iter()
-                    .filter(|row| row.value.layout_type() == Some(2.0)),
+                    .filter(|row| row.value.layout_type() == Some(CHARACTER_LAYOUT_TYPE)),
             );
         }
         rows

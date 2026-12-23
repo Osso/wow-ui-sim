@@ -136,6 +136,14 @@ the next valid source. A missing file means no stored entries; malformed content
 reported and ignored, and startup continues. `WOW_SIM_CASC=0` neither reads nor writes the
 file.
 
+### Edit Mode layouts
+
+Edit Mode changes are kept between GUI sessions in `SavedVariables/EditMode/<profile>/<account>/`
+below the session directory (default on Linux: `~/.local/share/wow-sim`). These files win over the
+Edit Mode files of a WoW installation, which are never changed. To import the WoW layouts again,
+close the simulator and delete that directory. `--no-saved-vars` ignores the files. See the
+[contract](docs/specs/edit-mode-save.md).
+
 ### Environment variables
 
 These are the variables a player normally sets:

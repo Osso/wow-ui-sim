@@ -574,3 +574,37 @@ fn default_layout_is_the_gamepad_preset_for_the_gamepad_interface() {
     let numbers = [false, true].map(|gamepad| cache.default_layout_number(gamepad));
     assert_eq!(numbers, [1.0, 2.0]);
 }
+
+#[test]
+fn copies_restore_slots_and_layouts_of_both_kinds() {
+    let mut cache = saved(
+        EditModeProfile::WowForever,
+        &[("C", CHARACTER), ("A", ACCOUNT)],
+    );
+    cache.layouts[1].spec_byte = 1.0;
+    cache.character_slots = [UNSET_SLOT, 4, UNSET_SLOT, 0, 1];
+    cache.gamepad_slots = [3, UNSET_SLOT, UNSET_SLOT, UNSET_SLOT, UNSET_SLOT];
+    cache.set_account_setting(2.0, 0.0, Vec::new());
+    let (account, character) = (cache.account_copy(), cache.character_copy());
+
+    let mut restored = saved(EditModeProfile::WowForever, &[("Imported", ACCOUNT)]);
+    restored.account_settings = Some(vec![setting_record(2.0, 1.0), setting_record(99.0, 7.0)]);
+    restored.apply_copies(Some(account), Some(character.clone()));
+
+    assert_eq!(restored.character_copy(), character);
+    let published = restored.published_layouts(with_rule_14(0));
+    assert_eq!(names(&layout_rows(&published)), ["A", "C"]);
+    assert_eq!(restored.layouts[0].spec_byte, 1.0);
+    let settings = setting_pairs(&restored.account_settings(Vec::new()));
+    assert!(settings.contains(&(2.0, 0.0)), "the copy wins");
+    assert!(settings.contains(&(99.0, 7.0)), "a new setting stays");
+}
+
+#[test]
+fn an_account_copy_alone_keeps_the_imported_slots() {
+    let account = saved(EditModeProfile::Retail, &[("A", ACCOUNT)]).account_copy();
+    let mut cache = saved(EditModeProfile::Retail, &[("X", ACCOUNT), ("Y", ACCOUNT)]);
+    cache.character_slots = [1, 2, 3, UNSET_SLOT, 0];
+    cache.apply_copies(Some(account), None);
+    assert_eq!(cache.character_slots, [1, 2, 0, UNSET_SLOT, 0]);
+}

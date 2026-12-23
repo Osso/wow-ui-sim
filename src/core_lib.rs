@@ -37,6 +37,7 @@ pub mod debug_helpers;
 pub mod dump;
 #[cfg(feature = "gui")]
 pub mod dump_texture;
+pub mod edit_mode_store;
 pub use sim_data::encounter_journal_data;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub mod era;

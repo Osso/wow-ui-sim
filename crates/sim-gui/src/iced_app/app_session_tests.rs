@@ -64,6 +64,34 @@ fn close_quit_and_ctrl_q_finalize_once_before_exiting() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn window_close_saves_edit_mode_changes() {
+    use wow_ui_sim::edit_mode_store::EditModeStorage;
+    let directory = tempfile::tempdir().unwrap();
+    let mut app = persisted_app(directory.path());
+    let manager = app.saved_vars.as_mut().unwrap();
+    manager.set_edit_mode_storage(EditModeStorage::ReadWrite);
+    app.env
+        .borrow()
+        .loader_env()
+        .with_state(|state| manager.load_edit_mode_cache(state))
+        .unwrap();
+    app.env
+        .borrow()
+        .exec("C_EditMode.SetActiveLayout(2)")
+        .unwrap();
+    assert_exit(app.update(Message::CloseRequested));
+    let profile = wow_ui_sim::client_profile::ACTIVE.cache_subdir();
+    let copies = directory
+        .path()
+        .join("EditMode")
+        .join(profile)
+        .join("SimAccount");
+    assert!(copies.join("SimRealm/SimPlayer.json").is_file());
+    assert!(!copies.join("account.json").exists(), "unchanged part");
+}
+
 #[test]
 fn failed_close_reaches_the_caller_and_drop_does_not_retry() {
     let directory = tempfile::tempdir().unwrap();

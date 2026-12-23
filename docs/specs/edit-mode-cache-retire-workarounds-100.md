@@ -112,7 +112,7 @@ UNKNOWN).
   a 0-based layout index (VERIFIED item 55); slot `specIdx` (zero-based, converted from the
   one-based player spec) selects (fallback 4). A missing slot stays `-1` (unset). The model
   stores only these slots; Lua indices are slot + 1 and convert only in the Lua-facing calls.
-  The simulator reads this file and never writes it. The player's `active_spec_index` is the
+  The simulator never writes this file; [its own copies](edit-mode-save.md) keep changes. The player's `active_spec_index` is the
   single source of the current spec.
   - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
     (EM2). This file rule is not re-applied to live selections.

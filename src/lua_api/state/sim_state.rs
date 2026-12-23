@@ -122,6 +122,8 @@ pub struct SimState {
     ))]
     pub(crate) gamepad_cursor_control_enabled: bool,
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
+    /// Set only in a session that saves Edit Mode changes.
+    pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,

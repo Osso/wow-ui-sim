@@ -103,7 +103,9 @@ impl WowLuaEnv {
             }
         }
         let shutdown_state = self.capture_shutdown_state();
-        if let Err(error) = self.save_final_session(saved_vars) {
+        let saved = self.save_final_session(saved_vars);
+        self.state.borrow_mut().save_edit_mode_changes();
+        if let Err(error) = saved {
             self.restore_shutdown_state(shutdown_state);
             return Err(error);
         }

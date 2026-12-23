@@ -1,3 +1,7 @@
+## [2026-12-22] implementation | Edit Mode session copies
+
+Linked the [Edit Mode crate](design/api-domain-crates.md#edit-mode) to the contract for changes kept between sessions.
+
 ## [2026-12-22] implementation | Cached textures without an install
 
 Documented the [read-only extract-cache lookup](systems/casc-asset-cache.md#without-an-install).

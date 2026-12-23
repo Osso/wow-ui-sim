@@ -71,7 +71,9 @@ fn is_valid_layout_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn on_edit_mode_exit(_state: &mut LuaState) -> LuaResult<u32> {
+/// VERIFIED (items 56e, 65): the native client saves here and at shutdown.
+fn on_edit_mode_exit(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.save_edit_mode_changes();
     Ok(0)
 }
 
