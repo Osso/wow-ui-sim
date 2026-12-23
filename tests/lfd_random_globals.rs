@@ -245,7 +245,7 @@ fn is_lfg_dungeon_joinable_in_range() {
     let result: String = env
         .eval(
             r#"
-            -- 1205 = Grim Batol, min_level=15, max_level=80; player default level 70
+            -- 1205 = Grim Batol, min_level=15, max_level=80; player default level 60 or 70
             local all, player, hide, size = IsLFGDungeonJoinable(1205)
             if all ~= true then return "all=" .. tostring(all) end
             if player ~= true then return "player=" .. tostring(player) end
@@ -264,7 +264,7 @@ fn is_lfg_dungeon_joinable_out_of_range() {
     let result: String = env
         .eval(
             r#"
-            -- -1 = Random Heroic header, min/max=80; player default level 70
+            -- -1 = Random Heroic header, min/max=80; player default level 60 or 70
             local all, player, hide, size = IsLFGDungeonJoinable(-1)
             if all ~= true then return "all=" .. tostring(all) end
             if player ~= false then return "player=" .. tostring(player) end

@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
@@ -331,10 +332,18 @@ impl Default for MovementSpeeds {
     }
 }
 
+/// Level of the seeded paladin: 70, or the level cap of a client that ends below
+/// it (Era and Anniversary, 60).
+const SEEDED_PLAYER_LEVEL: i32 = if DEFAULT_MAX_PLAYER_LEVEL < 70 {
+    DEFAULT_MAX_PLAYER_LEVEL
+} else {
+    70
+};
+
 /// Player character state: identity, combat, power, health, buffs, spec.
 ///
 /// `Default` is derived: every field is its zero/empty value. The seeded
-/// "level 70 paladin" preset lives in [`PlayerState::seeded`].
+/// paladin preset lives in [`PlayerState::seeded`].
 #[derive(Debug, Clone, Default)]
 pub struct PlayerState {
     /// Explicit active-player input for the native guild-info permission predicate.
@@ -497,7 +506,7 @@ impl PlayerState {
             std::array::from_fn(|_| senders.next().map(|mail| mail.sender.clone()));
     }
 
-    /// Seeded "level 70 paladin" preset used to bootstrap a fresh `Sim`.
+    /// Seeded paladin preset used to bootstrap a fresh `Sim`.
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {
         let equipped_items = default_equipped_items();
@@ -507,7 +516,7 @@ impl PlayerState {
             health: 100_000,
             health_max: 100_000,
             class_index: 2,
-            level: 70,
+            level: SEEDED_PLAYER_LEVEL,
             sex: 2,
             power: 100,
             power_max: 100,
@@ -560,7 +569,7 @@ impl Default for AccountTypeState {
 }
 
 /// XP / honor / rest globals consumed by `Blizzard_ActionBar/Shared/ExpBar.lua`
-/// and `Mainline/HonorBar.lua`. Default values mirror "level 70 paladin in a
+/// and `Mainline/HonorBar.lua`. Default values mirror "seeded paladin in a
 /// rested inn, no Trial restrictions": no exhaustion XP, rest state 1
 /// ("Rested", 1.5x multiplier), no honor banked, no trial cap.
 /// XP totals (`xp` / `xp_max`) live on [`PlayerState`] alongside health
@@ -577,8 +586,8 @@ pub struct PlayerXpState {
     pub rest_state_name: String,
     /// `GetRestState()` third return — XP gain multiplier (1.5 while rested).
     pub rest_multiplier: f64,
-    /// `IsPlayerAtEffectiveMaxLevel()`. Default false — the seeded paladin
-    /// is at 70, not at the cap.
+    /// `IsPlayerAtEffectiveMaxLevel()`. By default true only if the seeded
+    /// paladin is at the level cap (Era and Anniversary).
     pub is_max_level: bool,
     /// `UnitHonor("player")` — current honor within the level.
     pub honor: i32,
@@ -605,7 +614,7 @@ impl Default for PlayerXpState {
             rest_state: 1,
             rest_state_name: "Rested".to_string(),
             rest_multiplier: 1.5,
-            is_max_level: false,
+            is_max_level: SEEDED_PLAYER_LEVEL == DEFAULT_MAX_PLAYER_LEVEL,
             honor: 0,
             honor_max: 0,
             trial_xp: 0,
