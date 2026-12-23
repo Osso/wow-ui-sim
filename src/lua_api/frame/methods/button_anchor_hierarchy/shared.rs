@@ -5,7 +5,7 @@ use crate::lua_api::globals::create_frame::helpers_shared::{
     publish_named_object_to_global_env, remember_ordinary_xml_name,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, frame_ref, val_to_string,
+    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -238,6 +238,14 @@ pub(super) fn bind_named_region_global(
     region_id: u64,
 ) -> LuaResult<()> {
     bind_named_global_with_policy(state, name, region_id, ExistingGlobalPolicy::Native)
+}
+
+/// XML-only native step: publish the declared name of a special texture (texture, name).
+pub(crate) fn publish_region_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let region_id = frame_id_from_stack(state, 1)?;
+    let name = String::from_stack(state, 2)?;
+    bind_named_region_global(state, &name, region_id)?;
+    Ok(0)
 }
 
 /// Publish a named animation group or control point.

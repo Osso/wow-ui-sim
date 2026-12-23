@@ -67,15 +67,10 @@ pub(crate) fn apply_bar_texture(
     let name_arg = texture_name_argument(&bar, &bar_name);
     let mut code = build_bar_texture_header(&parent_ref, &name_arg, &mut args);
     append_bar_texture_properties(&mut code, &bar);
-    code.push_str("            parent:SetStatusBarTexture(bar)\n");
+    let set_bar = args.bind_special_texture_method("SetStatusBarTexture");
+    code.push_str(&format!("            {set_bar}(parent, bar)\n"));
     let parent_key = bar.parent_key.as_deref().unwrap_or("Bar");
     code.push_str(&format!("            parent.{} = bar\n", parent_key));
-    if bar.name.is_some() {
-        code.push_str(&format!(
-            "            _G[\"{}\"] = bar\n",
-            escape_lua_string(&bar_name)
-        ));
-    }
     code.push_str("        end\n");
     env.exec_with_args(&code, &args.values)
         .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {}: {}", name, e)))?;
@@ -100,7 +95,7 @@ pub(crate) fn apply_thumb_texture(
     let name_arg = texture_name_argument(&resolved, &thumb_name);
     let mut code = build_thumb_texture_header(&parent_ref, &name_arg, &mut args);
     append_texture_common_properties(&mut code, &resolved, name);
-    append_thumb_texture_binding(&mut code, &resolved, &thumb_name);
+    append_thumb_texture_binding(&mut code, &resolved, &thumb_name, &mut args);
     code.push_str("        end\n");
     env.exec_with_args(&code, &args.values).map_err(|e| {
         LoadError::Lua(format!("Failed to create thumb texture on {}: {}", name, e))
@@ -179,8 +174,7 @@ fn apply_colorselect_texture(
     let texture = crate::xml::resolve_texture_inheritance(texture);
     let texture_name = resolved_texture_name(&texture, name, "__colorselect_");
     let mut args = XmlLuaArgs::default();
-    let create = args.bind_texture_creator(false, false);
-    let code = build_colorselect_texture_code(role, &texture, &texture_name, name, id, &create);
+    let code = build_colorselect_texture_code(role, &texture, &texture_name, name, id, &mut args);
     env.exec_with_args(&code, &args.values)
         .map_err(|error| LoadError::Lua(format!("Failed to create {role} on {name}: {error}")))
 }
@@ -191,21 +185,19 @@ fn build_colorselect_texture_code(
     texture_name: &str,
     name: &str,
     id: u64,
-    create: &str,
+    args: &mut XmlLuaArgs,
 ) -> String {
+    let create = args.bind_texture_creator(false, false);
+    let get = args.bind_special_texture_method(&format!("Get{role}"));
+    let set = args.bind_special_texture_method(&format!("Set{role}"));
     let parent_ref = lua_frame_ref_by_id(id);
     let mut code = format!(
-        "local parent = {parent_ref}\nif parent then\n    local thumb = parent:Get{role}()\n    if not thumb then\n        thumb = {create}(parent, {}, \"ARTWORK\")\n    end\n",
+        "local parent = {parent_ref}\nif parent then\n    local thumb = {get}(parent)\n    if not thumb then\n        thumb = {create}(parent, {}, \"ARTWORK\")\n    end\n",
         texture_name_argument(texture, texture_name)
     );
     append_texture_common_properties(&mut code, texture, name);
-    code.push_str(&format!("    parent:Set{role}(thumb)\n"));
-    if texture.name.is_some() {
-        code.push_str(&format!(
-            "    _G[\"{}\"] = thumb\n",
-            escape_lua_string(texture_name)
-        ));
-    }
+    code.push_str(&format!("    {set}(parent, thumb)\n"));
+    append_thumb_publication(&mut code, texture, texture_name, args);
     if let Some(parent_key) = texture.parent_key.as_deref() {
         code.push_str(&format!(
             "    {} = thumb\n",
@@ -266,7 +258,7 @@ fn build_bar_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaA
     format!(
         r#"
         local parent = {parent_ref}
-        if parent and parent.SetStatusBarTexture then
+        if parent then
             local bar = {create}(parent, {name_arg}, "ARTWORK")
         "#,
     )
@@ -274,14 +266,16 @@ fn build_bar_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaA
 
 fn build_thumb_texture_header(parent_ref: &str, name_arg: &str, args: &mut XmlLuaArgs) -> String {
     let create = args.bind_texture_creator(false, false);
+    let get = args.bind_special_texture_method("GetThumbTexture");
+    let set = args.bind_special_texture_method("SetThumbTexture");
     format!(
         r#"
         local parent = {parent_ref}
         if parent then
-            local thumb = parent:GetThumbTexture()
+            local thumb = {get}(parent)
             if not thumb then
                 thumb = {create}(parent, {name_arg}, "ARTWORK")
-                parent:SetThumbTexture(thumb)
+                {set}(parent, thumb)
             end
         "#,
     )
@@ -312,24 +306,29 @@ fn append_thumb_texture_binding(
     code: &mut String,
     texture: &crate::xml::TextureXml,
     thumb_name: &str,
+    args: &mut XmlLuaArgs,
 ) {
-    if texture.name.is_some() {
-        let escaped_thumb_name = escape_lua_string(thumb_name);
-        code.push_str(&format!(
-            "            _G[\"{}\"] = thumb\n",
-            escaped_thumb_name
-        ));
-        code.push_str(&format!(
-            "            parent:SetThumbTexture(_G[\"{}\"])\n",
-            escaped_thumb_name
-        ));
-    } else {
-        code.push_str("            parent:SetThumbTexture(thumb)\n");
-    }
+    append_thumb_publication(code, texture, thumb_name, args);
+    let set = args.bind_special_texture_method("SetThumbTexture");
+    code.push_str(&format!("            {set}(parent, thumb)\n"));
     code.push_str("            parent.ThumbTexture = thumb\n");
     if let Some(parent_key) = texture.parent_key.as_deref() {
         let parent_field = lua_table_field_ref("parent", parent_key);
         code.push_str(&format!("            {parent_field} = thumb\n"));
+    }
+}
+
+/// Publish the declared name also when the getter returned a texture that already existed.
+fn append_thumb_publication(
+    code: &mut String,
+    texture: &crate::xml::TextureXml,
+    name: &str,
+    args: &mut XmlLuaArgs,
+) {
+    if texture.name.is_some() {
+        let publish = args.bind_region_publisher();
+        let name = args.bind_string(name);
+        code.push_str(&format!("            {publish}(thumb, {name})\n"));
     }
 }
 

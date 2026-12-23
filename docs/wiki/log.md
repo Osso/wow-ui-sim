@@ -1,3 +1,7 @@
+## [2026-12-22] implementation | Named regions and special textures
+
+Updated [Duplicate Named Region Binding](investigations/duplicate-named-region-binding.md): the first non-nil global keeps a region name, and XML special textures no longer call public setters.
+
 ## [2026-12-22] implementation | Cached textures without an install
 
 Documented the [read-only extract-cache lookup](systems/casc-asset-cache.md#without-an-install).

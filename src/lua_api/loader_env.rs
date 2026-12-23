@@ -21,11 +21,11 @@ use super::state::SimState;
 pub(crate) enum GeneratedChunkArg {
     String(String),
     Number(f64),
-    /// A native region factory. XML regions never call the public `Create*` methods,
-    /// so replacing those methods in Lua does not affect XML loading.
-    RegionCreator {
+    /// A native function. XML regions never call the public `Create*` and `Set*Texture`
+    /// methods, so replacing those methods in Lua does not affect XML loading.
+    NativeFunction {
         key: &'static str,
-        create: RustFn,
+        function: RustFn,
     },
 }
 
@@ -336,8 +336,8 @@ fn create_generated_args_table(state: &mut LuaState, args: &[GeneratedChunkArg])
         let value = match arg {
             GeneratedChunkArg::String(text) => create_string(state, text),
             GeneratedChunkArg::Number(number) => Val::Num(*number),
-            GeneratedChunkArg::RegionCreator { key, create } => {
-                table_set_rust_fn_static(state, table_ref, key, *create)
+            GeneratedChunkArg::NativeFunction { key, function } => {
+                table_set_rust_fn_static(state, table_ref, key, *function)
                     .map_err(|error| crate::Error::Other(error.to_string()))?;
                 continue;
             }

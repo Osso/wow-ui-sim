@@ -22,6 +22,13 @@ mod checkbutton;
 mod colorselect;
 mod scroll_controller;
 mod thumb_texture;
+
+pub(super) use colorselect::COLORSELECT_TEXTURE_METHODS;
+
+pub(super) const THUMB_TEXTURE_METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
+    ("SetThumbTexture", thumb_texture::set_thumb_texture),
+    ("GetThumbTexture", thumb_texture::get_thumb_texture),
+];
 pub(super) use checkbutton::register_checkbutton;
 pub(super) use checkbutton::toggle_checkbutton_for_click;
 pub(super) use colorselect::register_colorselect;
@@ -809,18 +816,9 @@ pub(super) fn register_slider(state: &mut LuaState, metatable: GcRef<Table>) -> 
     table_set_rust_fn_static(state, metatable, "SetStepsPerPage", set_steps_per_page)?;
     table_set_rust_fn_static(state, metatable, "GetStepsPerPage", get_steps_per_page)?;
     table_set_rust_fn_static(state, metatable, "IsDraggingThumb", is_dragging_thumb)?;
-    table_set_rust_fn_static(
-        state,
-        metatable,
-        "SetThumbTexture",
-        thumb_texture::set_thumb_texture,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        metatable,
-        "GetThumbTexture",
-        thumb_texture::get_thumb_texture,
-    )?;
+    for &(name, function) in THUMB_TEXTURE_METHODS {
+        table_set_rust_fn_static(state, metatable, name, function)?;
+    }
     table_set_rust_fn_static(
         state,
         metatable,
