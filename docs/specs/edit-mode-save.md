@@ -35,6 +35,7 @@ source. User decision (2026-12-22): the simulator copy wins over the WTF files.
 - [ ] `C_EditMode.OnEditModeExit` and the session end save (VERIFIED native save points, items 56e
   and 65). A window close, Ctrl-Q and an in-game exit all end the session. `SetActiveLayout` does
   not save (VERIFIED item 65). INFERRED: `/reload` does not save; it keeps the state in memory.
+- [ ] A session end after a failed `/reload` saves too, although the exit reports the failure.
 - [ ] A new world entry in the same process saves before it loads again. A session that starts at
   character select saves like any other. Its files keep the name of the configured WTF character,
   also when the user enters with another one, as SavedVariables do.

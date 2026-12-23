@@ -257,6 +257,22 @@ fn a_readable_copy_is_saved_again_after_a_failed_import() {
 }
 
 #[test]
+fn a_close_after_a_failed_reload_saves() {
+    let root = tempfile::tempdir().unwrap();
+    let mut session = Session::start(root.path(), EditModeStorage::ReadWrite);
+    session.run("SaveNamed('A') ReloadUI()");
+    session
+        .env
+        .set_reload_loader(|_, _| Err(wow_ui_sim::Error::Other("the reload fails".to_owned())));
+    let Session { env, manager } = &mut session;
+    assert!(env.service_reload(manager).is_err());
+    assert_no_copies(root.path());
+    assert!(env.finalize_session(manager).is_err());
+    let session = Session::start(root.path(), EditModeStorage::ReadOnly);
+    assert!(session.layouts().starts_with("A:"));
+}
+
+#[test]
 fn only_a_writing_session_saves_and_only_enabled_storage_reads() {
     let root = tempfile::tempdir().unwrap();
     for storage in [EditModeStorage::Off, EditModeStorage::ReadOnly] {
