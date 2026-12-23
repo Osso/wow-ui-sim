@@ -42,7 +42,7 @@ pub(crate) fn selected_item(
     };
     // Wrath has no supplied rows: a bag item reads its record and link, as a worn one.
     if ACTIVE == ClientProfile::Wrath {
-        let gems = super::item_spell::equipped_from_bag_item(item).gem_ids;
+        let gems = super::item_spell::equipped_from_bag_item(item).gem_ids();
         let rows = sim
             .item_info(item.item_id)
             .and_then(|info| equipped_socket_rows(info.socket_types, gems))
@@ -89,7 +89,7 @@ pub(crate) fn selected_equipped_item(
     let Some(item) = sim.item_info(equipped.item_id) else {
         return Ok(None);
     };
-    let rows = equipped_socket_rows(item.socket_types, equipped.gem_ids);
+    let rows = equipped_socket_rows(item.socket_types, equipped.gem_ids());
     Ok(rows
         .filter(|rows| !rows.is_empty())
         .map(|rows| (equipped.item_id, rows)))

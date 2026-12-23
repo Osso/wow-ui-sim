@@ -839,15 +839,28 @@ pub enum LootSlot {
     },
 }
 
-/// An equipped item in an inventory slot.
+/// An equipped item in an inventory slot. Its enchant and gems are in the link:
+/// see `EquippedItem::enchant_id` and `EquippedItem::gem_ids`.
 #[derive(Debug, Clone)]
 pub struct EquippedItem {
     /// Simulator-owned identity, retained when the item changes location.
     pub owned_identity: Option<u64>,
     pub item_id: u32,
-    pub enchant_id: u32,
-    pub gem_ids: [u32; 3],
+    /// The item's own link; `None` shows the catalog link.
+    pub hyperlink: Option<String>,
     pub applied_transmog: Option<AppliedTransmog>,
+}
+
+impl EquippedItem {
+    /// A plain item: catalog link, no identity, no transmog.
+    pub fn new(item_id: u32) -> Self {
+        Self {
+            owned_identity: None,
+            item_id,
+            hyperlink: None,
+            applied_transmog: None,
+        }
+    }
 }
 
 /// Server-received active group vote and the local player's response.

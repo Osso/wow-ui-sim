@@ -55,11 +55,8 @@ fn equipped_bag_alias_does_not_duplicate_identity_on_the_cursor() {
         sim.player.equipped_items.insert(
             21,
             EquippedItem {
-                item_id: 21841,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
                 owned_identity: Some(71),
+                ..EquippedItem::new(21841)
             },
         );
     }

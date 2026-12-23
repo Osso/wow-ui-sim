@@ -1,54 +1,56 @@
-//! Enchant and gems of an item that moves between the equipment and a container.
-//!
-//! `EquippedItem` has fields for them; `BagItem` keeps them in its link.
+//! Enchant and gems of an item. Worn and container items both keep them in the item link.
 //! See `docs/specs/item-attachments.md`.
 
-use super::c_item::{DEFAULT_LINK_FIELDS, item_link_payload, item_link_with_fields};
-use super::gem_link_field::{field_from_gem_item, gem_item_from_field};
-use crate::c_api::item_descriptor::parse_bounded_item_link;
+#[cfg(feature = "client-wrath")]
+use super::c_item::{DEFAULT_LINK_FIELDS, item_link_for_id, item_link_payload};
+#[cfg(feature = "client-wrath")]
+use super::gem_link_field::field_from_gem_item;
+use super::gem_link_field::gem_item_from_field;
+use crate::c_api::item_descriptor::{ParsedItemLink, parse_bounded_item_link};
 use crate::lua_api::state::{BagItem, EquippedItem};
 
 /// Payload position of the first gem, after the item ID and the enchant.
 #[cfg(feature = "client-wrath")]
 const FIRST_GEM_FIELD: usize = 2;
 
-/// Link of a worn item with an enchant or a gem; `None` leaves the catalog link.
-pub(crate) fn attached_item_link(item: &EquippedItem) -> Option<String> {
-    let [first, second, third] = item.gem_ids.map(field_from_gem_item);
-    let attachments = [item.enchant_id, first, second, third];
-    if attachments == [0; 4] {
-        return None;
+impl EquippedItem {
+    fn parsed_link(&self) -> Option<ParsedItemLink> {
+        parse_bounded_item_link(self.hyperlink.as_deref()?)
     }
-    let mut fields = DEFAULT_LINK_FIELDS;
-    for (field, id) in fields.iter_mut().zip(attachments) {
-        *field = i64::from(id);
+
+    /// Enchantment ID in the link, 0 without one.
+    pub fn enchant_id(&self) -> u32 {
+        self.parsed_link().map_or(0, |link| link.enchant_id)
     }
-    // An item without a catalog row has no name, but it keeps its attachments.
-    item_link_with_fields(item.item_id, &fields).or_else(|| {
-        let payload = item_link_payload(item.item_id, &fields);
-        Some(format!("|Hitem:{payload}|h[]|h"))
-    })
+
+    /// Gem item IDs of the three sockets in the link, 0 for an empty socket.
+    pub fn gem_ids(&self) -> [u32; 3] {
+        self.parsed_link()
+            .map_or([0; 3], |link| link.socket_item_ids)
+            .map(gem_item_from_field)
+    }
 }
 
-/// The container item as it is worn, with the enchant and gems of its link.
+/// The container item as it is worn.
 pub(crate) fn equipped_from_bag_item(item: &BagItem) -> EquippedItem {
-    let link = item.hyperlink.as_deref().and_then(parse_bounded_item_link);
-    let (enchant_id, gem_fields) =
-        link.map_or((0, [0; 3]), |link| (link.enchant_id, link.socket_item_ids));
     EquippedItem {
         item_id: item.item_id,
-        enchant_id,
-        gem_ids: gem_fields.map(gem_item_from_field),
+        hyperlink: item.hyperlink.clone(),
         applied_transmog: item.applied_transmog,
         owned_identity: item.owned_identity,
     }
 }
 
-/// Write a gem item into the link of a container item.
+/// Write a gem item into the link of a worn or container item.
 #[cfg(feature = "client-wrath")]
-pub(crate) fn set_bag_item_gem(item: &mut BagItem, socket: usize, gem: u32) {
-    let link = super::container_item_link(item);
-    item.hyperlink = link.map(|link| link_with_gem(&link, socket, gem));
+pub(crate) fn set_link_gem(item_id: u32, link: &mut Option<String>, socket: usize, gem: u32) {
+    let own = link.take().or_else(|| item_link_for_id(item_id));
+    // An item without a catalog row has no name, but it keeps its gems.
+    let own = own.unwrap_or_else(|| {
+        let payload = item_link_payload(item_id, &DEFAULT_LINK_FIELDS);
+        format!("|Hitem:{payload}|h[]|h")
+    });
+    *link = Some(link_with_gem(&own, socket, gem));
 }
 
 #[cfg(feature = "client-wrath")]

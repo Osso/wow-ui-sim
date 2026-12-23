@@ -73,7 +73,10 @@ fn equip_and_unequip_keep_enchant_and_gems() {
         let state = env.state();
         let sim = state.borrow();
         let worn = &sim.player.equipped_items[&16];
-        assert_eq!((worn.enchant_id, worn.gem_ids), (1900, [23094, 22459, 0]));
+        assert_eq!(
+            (worn.enchant_id(), worn.gem_ids()),
+            (1900, [23094, 22459, 0])
+        );
     }
     env.exec(
         r#"
@@ -85,6 +88,27 @@ fn equip_and_unequip_keep_enchant_and_gems() {
     )
     .unwrap();
     assert_eq!(knife_in_bags(&env).durability, Some((12, 20)));
+}
+
+/// Suffix -14 with unique ID 77, two bonus IDs and one modifier.
+#[test]
+fn a_worn_item_keeps_suffix_bonus_ids_and_modifiers() {
+    let env = env_with_knife();
+    let link = format!("|H{PAYLOAD}::-14:77:80:70::3:2:6652:1472:1:28:2164|h[Skinning Knife]|h");
+    let carried = env.state().borrow_mut().bag_items.remove(&(0, 1)).unwrap();
+    let knife = BagItem {
+        hyperlink: Some(link.clone()),
+        ..carried
+    };
+    env.state().borrow_mut().bag_items.insert((0, 1), knife);
+    env.exec("pickupKnife(); EquipCursorItem(16)").unwrap();
+    let worn: String = env
+        .eval("return GetInventoryItemLink('player', 16)")
+        .unwrap();
+    assert_eq!(worn, link);
+    env.exec("PickupInventoryItem(16); PutItemInBackpack()")
+        .unwrap();
+    assert_eq!(knife_in_bags(&env).hyperlink, Some(link));
 }
 
 #[test]
@@ -172,10 +196,8 @@ fn an_equipment_set_keeps_the_attachments_of_both_items() {
         sim.player.equipped_items.clear();
         let axe = EquippedItem {
             owned_identity: Some(7002),
-            item_id: COPPER_AXE,
-            enchant_id: 803,
-            gem_ids: [0; 3],
-            applied_transmog: None,
+            hyperlink: Some("|Hitem:2845:803:::::::|h[Copper Axe]|h".into()),
+            ..EquippedItem::new(COPPER_AXE)
         };
         sim.player.equipped_items.insert(16, axe);
         let knife = sim.bag_items.get_mut(&(0, 1)).unwrap();
@@ -311,7 +333,7 @@ fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
     .unwrap();
     let state = env.state();
     let sim = state.borrow();
-    assert_eq!(sim.player.equipped_items[&11].gem_ids, [23095, 0, 0]);
+    assert_eq!(sim.player.equipped_items[&11].gem_ids(), [23095, 0, 0]);
 }
 
 /// `GetItemGem` gives the gem item of the enchantment in the link.

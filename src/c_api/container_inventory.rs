@@ -498,7 +498,7 @@ pub(crate) fn equipped_cursor_payload(
     BagItem {
         item_id: item.item_id,
         stack_count: 1,
-        hyperlink: crate::c_api::item_spell::attached_item_link(&item),
+        hyperlink: item.hyperlink,
         durability,
         applied_transmog: item.applied_transmog,
         owned_identity: item.owned_identity,

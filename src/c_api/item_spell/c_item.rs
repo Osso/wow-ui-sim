@@ -829,7 +829,7 @@ pub(crate) fn resolve_equipped_location_item(
             let link = bag
                 .filter(|bag| bag.item_id == Some(item.item_id))
                 .and_then(|bag| bag.hyperlink.clone())
-                .or_else(|| super::attached_item_link(item));
+                .or_else(|| item.hyperlink.clone());
             (item.item_id, link)
         })
         .or_else(|| bag.and_then(|bag| bag.item_id.map(|id| (id, bag.hyperlink.clone()))))

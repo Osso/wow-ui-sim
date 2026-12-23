@@ -81,9 +81,9 @@ pub(crate) use c_item::{
 pub(crate) use gem_link_field::gem_enchantment;
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
+pub(crate) use item_attachments::equipped_from_bag_item;
 #[cfg(feature = "client-wrath")]
-pub(crate) use item_attachments::set_bag_item_gem;
-pub(crate) use item_attachments::{attached_item_link, equipped_from_bag_item};
+pub(crate) use item_attachments::set_link_gem;
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 

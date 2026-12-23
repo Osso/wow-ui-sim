@@ -29,11 +29,6 @@ pub(super) fn gem_item_from_field(field: u32) -> u32 {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-pub(super) fn field_from_gem_item(gem_item: u32) -> u32 {
-    gem_item
-}
-
-#[cfg(not(feature = "client-wrath"))]
 pub(super) fn gem_item_from_field(field: u32) -> u32 {
     field
 }

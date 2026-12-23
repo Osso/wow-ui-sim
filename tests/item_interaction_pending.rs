@@ -564,16 +564,9 @@ fn seed_equipped_items(env: &WowLuaEnv, items: &[(i32, u32)]) {
     let mut sim = env.state().borrow_mut();
     sim.player.equipped_items.clear();
     for (slot, item_id) in items {
-        sim.player.equipped_items.insert(
-            *slot,
-            EquippedItem {
-                owned_identity: None,
-                item_id: *item_id,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-            },
-        );
+        sim.player
+            .equipped_items
+            .insert(*slot, EquippedItem::new(*item_id));
     }
 }
 

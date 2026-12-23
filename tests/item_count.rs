@@ -39,13 +39,7 @@ fn stack(item_id: u32, stack_count: i32) -> BagItem {
 }
 
 fn worn(item_id: u32) -> EquippedItem {
-    EquippedItem {
-        owned_identity: None,
-        item_id,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-        applied_transmog: None,
-    }
+    EquippedItem::new(item_id)
 }
 
 /// 3 + 4 cloth in the bags, 20 in the bank and, on modern clients, 100 in the

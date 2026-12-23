@@ -122,8 +122,10 @@ fn original_wrath_equipment_location_reads_socketed_gems() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("initialize Wrath Lua environment");
         load_wrath_inventory(&env);
+        // The link holds the enchantments of the gems 40111 and 40112.
         env.state().borrow_mut().player.equipped_items.get_mut(&12)
-            .expect("fixture ring is equipped").gem_ids = [40111, 40112, 0];
+            .expect("fixture ring is equipped").hyperlink =
+            Some("|Hitem:49803:0:3518:3519:0:0|h[Ring]|h".into());
         env.exec(r##"
             local id, _, _, _, _, _, _, _, _, _, _, _, gem1, gem2, gem3 =
                 EquipmentManager_GetItemInfoByLocation(ITEM_INVENTORY_LOCATION_PLAYER + 12)

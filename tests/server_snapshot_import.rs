@@ -213,13 +213,7 @@ fn server_snapshot_rejects_bag_mapping_to_profession_equipment() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().player.equipped_items.insert(
         26,
-        wow_ui_sim::lua_api::state::EquippedItem {
-            item_id: 6256,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        },
+        wow_ui_sim::lua_api::state::EquippedItem::new(6256),
     );
     env.exec(
         r#"

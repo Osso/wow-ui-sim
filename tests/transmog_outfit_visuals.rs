@@ -9,16 +9,9 @@ fn env() -> WowLuaEnv {
     env.state().borrow_mut().transmog_availability.enabled = Some(true);
     let state = env.state();
     let mut sim = state.borrow_mut();
-    sim.player.equipped_items.insert(
-        1,
-        EquippedItem {
-            item_id: 109984,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
+    sim.player
+        .equipped_items
+        .insert(1, EquippedItem::new(109984));
     let mut source = sim.world.transmog_appearances[0].clone();
     source.source_id = 190000;
     source.visual_id = 90000;
@@ -99,16 +92,11 @@ fn transmog_outfit_visuals_inventory_selectors_distinguish_shoulders_and_weapon_
 #[test]
 fn transmog_outfit_visuals_item_eligibility_returns_boolean_and_error_enum() {
     let env = env();
-    env.state().borrow_mut().player.equipped_items.insert(
-        16,
-        EquippedItem {
-            item_id: 250448,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
+    env.state()
+        .borrow_mut()
+        .player
+        .equipped_items
+        .insert(16, EquippedItem::new(250448));
     env.state().borrow_mut().player.equipped_items.remove(&17);
     env.eval::<()>(
         r#"

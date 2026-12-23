@@ -75,7 +75,7 @@ fn get_inventory_item_gems(state: &mut LuaState) -> LuaResult<u32> {
         .player
         .equipped_items
         .get(&slot)
-        .map(|item| item.gem_ids)
+        .map(|item| item.gem_ids())
         .unwrap_or_default();
     Ok(push_gems(state, gems))
 }
@@ -101,7 +101,7 @@ fn get_container_item_gems(state: &mut LuaState) -> LuaResult<u32> {
     let gems = borrow_state(state)?
         .bag_items
         .get(&location)
-        .map(|item| crate::c_api::item_spell::equipped_from_bag_item(item).gem_ids)
+        .map(|item| crate::c_api::item_spell::equipped_from_bag_item(item).gem_ids())
         .unwrap_or_default();
     Ok(push_gems(state, gems))
 }

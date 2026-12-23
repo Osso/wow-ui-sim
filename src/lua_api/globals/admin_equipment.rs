@@ -175,16 +175,8 @@ fn update_equipped_item(
         &mut st,
         crate::c_api::item_location::ItemSlot::Equipment(slot),
     );
-    let previous = st.player.equipped_items.insert(
-        slot,
-        EquippedItem {
-            item_id,
-            enchant_id: 0,
-            gem_ids: [0, 0, 0],
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
+    let item = EquippedItem::new(item_id);
+    let previous = st.player.equipped_items.insert(slot, item);
     st.equipped_item_tooltip_guids.remove(&slot);
     if previous.as_ref().is_none_or(|item| item.item_id != item_id) {
         st.equipped_item_durability.remove(&slot);

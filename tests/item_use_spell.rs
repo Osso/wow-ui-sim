@@ -165,11 +165,8 @@ fn item_use_spell_retail_catalog_preserves_existing_and_new_associations() {
     env.state().borrow_mut().player.equipped_items.insert(
         1,
         EquippedItem {
-            item_id: 278743,
-            owned_identity: None,
-            enchant_id: 3290,
-            gem_ids: [0; 3],
-            applied_transmog: None,
+            hyperlink: Some("item:278743:3290".into()),
+            ..EquippedItem::new(278743)
         },
     );
     env.exec(
@@ -212,11 +209,8 @@ fn item_use_spell_unnamed_selection_suppresses_enchantment_fallback() {
         sim.player.equipped_items.insert(
             1,
             EquippedItem {
-                item_id: 1165,
-                owned_identity: None,
-                enchant_id: 3290,
-                gem_ids: [0; 3],
-                applied_transmog: None,
+                hyperlink: Some("item:1165:3290".into()),
+                ..EquippedItem::new(1165)
             },
         );
         sim.item_use_eligibility.insert((1165, 7291), true);
@@ -241,11 +235,8 @@ fn item_use_spell_keeps_equipped_enchantment_fallback_scoped_to_retail() {
     env.state().borrow_mut().player.equipped_items.insert(
         1,
         EquippedItem {
-            item_id: 211993,
-            owned_identity: None,
-            enchant_id: 3290,
-            gem_ids: [0; 3],
-            applied_transmog: None,
+            hyperlink: Some("item:211993:3290".into()),
+            ..EquippedItem::new(211993)
         },
     );
     if cfg!(feature = "profile-retail") {

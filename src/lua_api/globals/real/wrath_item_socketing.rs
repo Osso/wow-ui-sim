@@ -214,7 +214,7 @@ fn set_bag_gem(
     let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) else {
         return false;
     };
-    crate::c_api::item_spell::set_bag_item_gem(item, position, gem);
+    crate::c_api::item_spell::set_link_gem(item.item_id, &mut item.hyperlink, position, gem);
     true
 }
 
@@ -242,7 +242,8 @@ fn set_equipped_gem(
     let equipped = sim.player.equipped_items.get_mut(&slot);
     match (position, equipped) {
         (Some(position), Some(equipped)) => {
-            equipped.gem_ids[position] = gem;
+            let link = &mut equipped.hyperlink;
+            crate::c_api::item_spell::set_link_gem(item_id, link, position, gem);
             true
         }
         _ => false,

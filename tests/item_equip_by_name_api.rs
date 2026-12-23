@@ -387,10 +387,7 @@ fn carried_bag_contents_take_priority_over_equipment() {
             16,
             EquippedItem {
                 owned_identity: Some(92),
-                item_id: 7005,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
+                ..EquippedItem::new(7005)
             },
         );
     }
