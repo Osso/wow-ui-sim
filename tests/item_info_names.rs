@@ -1,10 +1,4 @@
 //! `GetItemInfo` separates items from other names. See `docs/specs/classic-item-catalog.md`.
-#![cfg(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -13,6 +7,7 @@ fn only_a_text_that_names_an_item_gives_item_values() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
+        -- `pairs` skips the global on a client without it.
         for label, query in pairs({ global = GetItemInfo, namespace = C_Item.GetItemInfo }) do
             local _, link = query(6948)
             assert(link, label)
@@ -34,8 +29,8 @@ fn an_item_id_without_a_row_keeps_the_placeholder() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        assert(GetItemInfo(99999999) == "Unknown")
-        assert(GetItemInfo("item:99999999") == "Unknown")
+        assert(C_Item.GetItemInfo(99999999) == "Unknown")
+        assert(C_Item.GetItemInfo("item:99999999") == "Unknown")
         "#,
     )
     .unwrap();
