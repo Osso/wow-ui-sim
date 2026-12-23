@@ -22,7 +22,8 @@ const WOD_FOLLOWER: u32 = 1;
 const ARCHITECT_JSON: &str =
     include_str!("../../../data/db2/retail-12.1.5.70783/garrison-architect-catalog.json");
 #[cfg(feature = "client-ptr")]
-const ARCHITECT_JSON: &str = r#"{"sizes":[],"buildings":[]}"#;
+const ARCHITECT_JSON: &str =
+    include_str!("../../../data/db2/ptr-12.1.7.70493/garrison-architect-catalog.json");
 
 static STOCK_CATALOG: LazyLock<ArchitectCatalog> = LazyLock::new(|| {
     serde_json::from_str(ARCHITECT_JSON).expect("exact-build garrison catalogue must be valid")
