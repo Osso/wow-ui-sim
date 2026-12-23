@@ -92,7 +92,7 @@ end
 if chat:GetNumPoints() ~= 1 then
     return "chat_points=" .. tostring(chat:GetNumPoints())
 end
-if not has_point(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 50, 0.1) then
+if not has_point(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, CHAT_OFFSET_Y, 0.1) then
     return "chat_anchor_mismatch"
 end
 if not approx(chatRect.w, 430, 0.1) or not approx(chatRect.h, 170, 0.1) then

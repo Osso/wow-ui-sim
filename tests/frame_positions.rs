@@ -344,6 +344,14 @@ fn expected_position(test: TestCase) -> TestCase {
         | (ClientProfile::Anniversary, "chat_edit_box") => {
             (name, frame, 30.0, 1152.0, 440.0, 32.0, 0.35)
         }
+        // Mainline/EditModePresetLayouts.lua:502-516 (Modern) gives 430x170 at BOTTOMLEFT
+        // (35, CHAT_FRAME_ANCHOR_OFFSET_Y). Camelot/EditModePresetLayoutConstants.lua:66
+        // sets 145, Standard:59 (Retail, PTR) 50: y = 1200-145-170.
+        (ClientProfile::WowForever, "chat_frame") => (name, frame, 35.0, 885.0, 430.0, 170.0, 1.0),
+        // Two below the chat frame, as on Retail and PTR.
+        (ClientProfile::WowForever, "chat_edit_box") => {
+            (name, frame, 30.0, 1057.0, 466.0, 32.0, 0.35)
+        }
         // Camelot measures the bottom bars from MicroMenuContainer (6+40). Margin 15,
         // spacing 10 and bottomPadding 8 follow: 1200-79-11.
         (ClientProfile::WowForever, "casting_bar") => {

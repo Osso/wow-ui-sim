@@ -7,6 +7,7 @@
 
 use std::path::Path;
 use std::process::Command;
+use wow_ui_sim::edit_mode_store::EditModeStorage;
 use wow_ui_sim::loader::{
     StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
 };
@@ -309,6 +310,59 @@ fn character_file_selects_the_first_saved_layout() {
             assert(C_EditMode.GetLayouts().activeLayout == 3)
             assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Ultrawide")
         "#).expect("manager selects the captured layout");
+    }
+}
+
+/// A game session that reads and writes the simulator copies in `root`.
+fn start_saving_session(root: &Path) -> (WowLuaEnv, Option<SavedVariablesManager>) {
+    let env = WowLuaEnv::new().expect("fresh environment");
+    env.state().borrow_mut().player.active_spec_index = 1;
+    let mut manager = SavedVariablesManager::with_storage_dir(root.join("local-sv"));
+    manager.set_edit_mode_storage(EditModeStorage::ReadWrite);
+    env.loader_env()
+        .with_state(|state| manager.load_edit_mode_cache(state))
+        .expect("load the Edit Mode copies");
+    load_whole_game_ui(&env);
+    (env, Some(manager))
+}
+
+const SAVE_MOVED_CHAT_LUA: &str = r#"
+    local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
+    local sizes = {
+        [Enum.EditModeChatFrameSetting.WidthHundreds] = 5,
+        [Enum.EditModeChatFrameSetting.WidthTensAndOnes] = 12,
+        [Enum.EditModeChatFrameSetting.HeightHundreds] = 2,
+        [Enum.EditModeChatFrameSetting.HeightTensAndOnes] = 34,
+    }
+    for _, system in ipairs(layout.systems) do
+        if system.system == Enum.EditModeSystem.ChatFrame then
+            system.isInDefaultPosition = false
+            system.anchorInfo.offsetX, system.anchorInfo.offsetY = 300, 400
+            for _, row in ipairs(system.settings) do row.value = sizes[row.setting] end
+        end
+    end
+    EditModeManagerFrame:MakeNewLayout(layout, Enum.EditModeLayoutType.Account, "Moved chat", false)
+"#;
+
+#[test]
+fn saved_chat_place_and_size_survive_a_restart() {
+    test_timeout! {
+        let root = tempfile::tempdir().expect("isolated storage");
+        let (mut env, mut manager) = start_saving_session(root.path());
+        env.exec(SAVE_MOVED_CHAT_LUA).expect("save the layout with the original manager");
+        env.finalize_session(&mut manager).expect("close the session");
+        drop(env);
+
+        let (env, _manager) = start_saving_session(root.path());
+        let chat: String = env.eval(r#"
+            local point, relative, relativePoint, x, y = ChatFrame1:GetPoint(1)
+            return table.concat({
+                EditModeManagerFrame:GetActiveLayoutInfo().layoutName, ChatFrame1:GetNumPoints(),
+                point, relative:GetName(), relativePoint, x, y,
+                ChatFrame1:GetWidth(), ChatFrame1:GetHeight(),
+            }, " ")
+        "#).expect("read the chat frame");
+        assert_eq!(chat, "Moved chat 1 BOTTOMLEFT UIParent BOTTOMLEFT 300 400 512 234");
     }
 }
 
