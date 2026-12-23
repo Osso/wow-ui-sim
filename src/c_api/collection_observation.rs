@@ -24,6 +24,14 @@ pub(crate) struct CollectionObservation {
     wardrobe_acquisition: wardrobe_acquisition::WardrobeAcquisition,
 }
 
+impl CollectionObservation {
+    pub(crate) fn supplied_source_is_known(&self, id: i64) -> Option<bool> {
+        self.appearance_details
+            .get(&id)
+            .map(|details| details.source_is_known)
+    }
+}
+
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PetCreature {

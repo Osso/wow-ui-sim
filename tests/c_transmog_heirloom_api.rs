@@ -468,12 +468,24 @@ fn test_transmog_collection_get_category_info_shield() {
 }
 
 #[test]
-fn test_transmog_collection_player_knows_source() {
-    let env = env();
-    let knows: bool = env
-        .eval("return C_TransmogCollection.PlayerKnowsSource(1)")
+fn player_knows_exactly_the_collected_sources() {
+    env()
+        .exec(
+            r#"
+            local C = C_TransmogCollection
+            local seen = {}
+            for id = 1, 5 do
+                local collected = C.GetSourceInfo(id).isCollected
+                assert(C.PlayerKnowsSource(id) == collected, id)
+                seen[collected] = true
+            end
+            assert(seen[true] and seen[false])
+            A_Admin.RemoveTransmog(1)
+            assert(C.PlayerKnowsSource(1) == false)
+            assert(C.PlayerKnowsSource(999999) == false)
+            "#,
+        )
         .unwrap();
-    assert!(!knows);
 }
 
 #[test]

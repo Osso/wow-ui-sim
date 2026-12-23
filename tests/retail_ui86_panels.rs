@@ -111,7 +111,7 @@ const WARDROBE_SCRIPT: &str = r#"
     assert(C_TransmogCollection.PlayerHasTransmog(990861) == false,
         "removed source is not collected")
     assert(C_TransmogCollection.PlayerKnowsSource(990861) == false,
-        "knows-source is false before the refresh (base behavior)")
+        "a removed source is not known")
     assert(A_Admin.GetTransmogUsableRefreshCount() == 0, "no usable refresh yet")
     if A_Admin and A_Admin.SetManualClock then pcall(A_Admin.SetManualClock, 100) end
     C_AddOns.LoadAddOn("Blizzard_Collections")
@@ -125,7 +125,7 @@ const WARDROBE_SCRIPT: &str = r#"
     assert(C_TransmogCollection.PlayerHasTransmog(990861) == false,
         "usable refresh must not re-add a removed source")
     assert(C_TransmogCollection.PlayerKnowsSource(990861) == false,
-        "knows-source keeps base behavior after the refresh")
+        "usable refresh does not make the source known")
 "#;
 
 const WARDROBE_CAMERA_SCRIPT: &str = r#"

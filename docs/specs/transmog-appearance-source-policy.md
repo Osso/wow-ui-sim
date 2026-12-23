@@ -6,8 +6,9 @@ Retail and Forever use the actual source catalog with explicit host-supplied acc
 
 - [ ] `C_Transmog.GetItemIDForSource(sourceID)` resolves the item ID from the existing source record, or nil when no item identity is available (INFERRED R88h117; both TransmogDocumentation.lua:56–67).
 - [ ] `GetCategoryForItem(sourceID)` returns the corresponding source category, or no values for an unknown source.
-- [ ] `PlayerCanCollectSource` and `AccountCanCollectSource` distinguish known source data from the independently supplied eligibility policy.
-- [ ] `GetAppearanceInfoBySource` returns the documented record for a known source with supplied restrictions. Appearance identity, collection state and source count come from the existing catalog. Without supplied restrictions, return no values.
+- [ ] `PlayerCanCollectSource` and `AccountCanCollectSource` distinguish known source data from the independently supplied eligibility policy. INFERRED: without a supplied player policy a known source has no conditions, so the player can collect it.
+- [ ] INFERRED: `PlayerKnowsSource` returns `sourceIsKnown` of the supplied details, or the collected state of the source without them. Consumer: the dressing room slot tooltip (`DressUpFrames.lua`, state "uncollected").
+- [ ] `GetAppearanceInfoBySource` returns the documented record for a known source with supplied restrictions. Appearance identity, collection state and source count come from the existing catalog. A source without supplied restrictions has no conditions.
 
 ## How it works
 
@@ -24,6 +25,8 @@ Retail and Forever use the actual source catalog with explicit host-supplied acc
 - `tests/api_gaps_33_collections.rs::original_preferred_source_uses_collection_policy` — original `CollectionWardrobeUtil.GetPreferredSourceID` in `Blizzard_FrameXMLUtil/CollectionsUtil.lua:399–440`.
 
 - `tests/api_gaps_40_consumers.rs::renown_reward_resolves_item_from_transmog_source` — original renown reward utility projects two source records into distinct item names.
+
+- `tests/api_gaps_33_collections.rs::source_without_supplied_policy_has_no_conditions` and `tests/c_transmog_heirloom_api.rs::player_knows_exactly_the_collected_sources`.
 
 ## Known gaps (current cycle)
 

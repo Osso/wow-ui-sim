@@ -13,7 +13,7 @@ pub(super) struct AppearanceDetails {
     appearance_has_any_non_level_requirements: bool,
     appearance_meets_non_level_requirements: bool,
     appearance_is_usable: bool,
-    source_is_known: bool,
+    pub(super) source_is_known: bool,
     can_display_on_player: bool,
     is_any_source_valid_for_player: bool,
 }
