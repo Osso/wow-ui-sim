@@ -473,6 +473,20 @@ class SlotBuildTests(unittest.TestCase):
                 self.assertFalse(unit.exists())
                 self.assertGreater(begun["report"]["freed_bytes"], 0)
 
+    def test_incremental_context_ignores_only_test_arguments(self):
+        build = ["cargo", "test", "-p", "demo", "--lib"]
+        cases = [(build + ["--", "xml::", "--test-threads=4"], True), (build, True),
+                 (build[:-1] + ["--test", "integration", "--", "loader::"], False),
+                 (build + ["--features", "tools", "--", "loader::"], False)]
+        for cargo, kept in cases:
+            with self.subTest(cargo=cargo):
+                request = self.incremental_request()
+                request["cargo"] = build + ["--", "loader::"]
+                unit, _, _ = self.prime_cache_fixture(request)
+                request["cargo"] = cargo
+                self.module.begin_incremental(request)
+                self.assertEqual(unit.exists(), kept)
+
     def test_incremental_cleanup_owner_lock_blocks_new_claims(self):
         request = self.incremental_request()
         with self.module.hold_pruning_locks(self.slot, request["owner"], False):
@@ -2693,6 +2707,63 @@ class SourceFreshnessTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 first = json.loads(receipt.read_text())
         return result, first, json.loads(receipt.read_text())
+
+    def run_filter_change_after_commit(self, fresh):
+        """Build, commit a source edit, then build with another test filter."""
+        emitter = (
+            'import json,sys; from pathlib import Path\n'
+            'slot,source=map(Path,sys.argv[1:3])\n'
+            'plan=json.loads((slot/"plan.json").read_text())\n'
+            'binary=slot/"debug/probe"\n'
+            'session=slot/"debug/incremental/probe-aaaaaaaaaaaaaaaa/s-new"\n'
+            'session.mkdir(parents=True,exist_ok=True)\n'
+            '(session/"work-products.bin").write_text(plan["bytes"])\n'
+            'if not plan["fresh"]:\n'
+            '    binary.write_text(plan["bytes"])\n'
+            '    binary.with_suffix(".d").write_text(f"{binary}: {source}\\n")\n'
+            'print(json.dumps({"reason":"compiler-artifact","package_id":sys.argv[3],\n'
+            '    "target":{"name":"probe","kind":["bin"]},"executable":str(binary),\n'
+            '    "filenames":[str(binary)],"fresh":plan["fresh"]}))\n'
+        )
+        source = self.tree / "src/main.rs"
+        metadata = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--no-deps", "--format-version", "1", "--offline"],
+            cwd=self.tree))
+        request, receipt = self.slot / "request.json", self.slot / "receipt.json"
+        (self.slot / ".owner").write_text("test-owner")
+
+        def build(test_filter, content, is_fresh):
+            (self.slot / "plan.json").write_text(
+                json.dumps({"bytes": content, "fresh": is_fresh}))
+            request.write_text(json.dumps({
+                "slot": str(self.slot), "worktree": str(self.tree),
+                "owner": "test-owner", "unit": "filter-change", "receipt": str(receipt),
+                "release_lease": False, "incremental": True,
+                "cargo": [sys.executable, "-c", emitter, str(self.slot), str(source),
+                          metadata["packages"][0]["id"], "--", test_filter]}))
+            result = subprocess.run(
+                [sys.executable, str(self.module.__file__), "--execute", str(request)],
+                capture_output=True)
+            return result, json.loads(receipt.read_text())
+
+        first, _ = build("loader::", "A binary", False)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        source.write_text(source.read_text() + "\n// next commit\n")
+        self.git("commit", "-qam", "next commit")
+        return build("xml::", "B binary", fresh)
+
+    def test_filter_change_after_commit_keeps_cache_and_certifies_rebuild(self):
+        result, receipt = self.run_filter_change_after_commit(fresh=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(receipt["result"], "success")
+        self.assertGreater(
+            receipt["incremental_cleanup"]["before"]["remaining_bytes"], 0)
+
+    def test_filter_change_after_commit_still_rejects_stale_artifact(self):
+        result, receipt = self.run_filter_change_after_commit(fresh=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        self.assertFalse((self.slot / "debug/incremental").exists())
 
     def test_same_package_test_edit_does_not_judge_fresh_bin(self):
         (self.tree / "tests").mkdir()

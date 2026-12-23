@@ -619,7 +619,10 @@ def remove_stale_cache_units(slot, kept, report):
 
 
 def incremental_context(request):
-    return {"owner": request["owner"], "cargo": request["cargo"],
+    # Arguments after `--` go to the test executable and cannot change compilation.
+    cargo = request["cargo"]
+    build_args = cargo[:cargo.index("--")] if "--" in cargo else cargo
+    return {"owner": request["owner"], "cargo": build_args,
             "worktree": str(Path(request["worktree"]).resolve())}
 
 
