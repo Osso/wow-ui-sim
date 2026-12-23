@@ -88,8 +88,6 @@ fn register_profile_battle_net_methods(
     {
         register_account_feature_methods(state, table_ref)?;
     }
-    #[cfg(feature = "client-ptr")]
-    register_ptr_account_feature_methods(state, table_ref)?;
     Ok(())
 }
 
@@ -287,30 +285,6 @@ fn friend_level_from_text(state: &mut LuaState) -> LuaResult<u32> {
         3
     };
     state.push(Val::Num(f64::from(level)));
-    Ok(1)
-}
-
-/// PTR keeps its pre-model constant-true registrations (unchanged PTR surface).
-#[cfg(feature = "client-ptr")]
-fn register_ptr_account_feature_methods(
-    state: &mut LuaState,
-    table_ref: BattleNetTable,
-) -> LuaResult<()> {
-    for name in [
-        "AreFriendTagsEnabled",
-        "AreTitleFriendCustomNamesEnabled",
-        "AreTitleFriendsEnabled",
-        "IsBattleNetFriendsListEnabled",
-        "IsBattleNetFriendsListSupported",
-    ] {
-        table_set_rust_fn_static(state, table_ref, name, c_bnet_feature_enabled)?;
-    }
-    Ok(())
-}
-
-#[cfg(feature = "client-ptr")]
-fn c_bnet_feature_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
     Ok(1)
 }
 
