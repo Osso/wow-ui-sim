@@ -66,29 +66,80 @@ fn unpaid_send_mail_reports_failure_without_an_item() {
     assert_eq!(take_mail_events(&env), [expected]);
 }
 
+/// The names of the mail and error events since the last read; `MAIL_FAILED` keeps its item ID.
+fn take_refusal_events(env: &WowLuaEnv) -> Vec<String> {
+    event_log::take(env)
+        .into_iter()
+        .filter_map(|event| match event.split_once('|') {
+            Some(("UI_ERROR_MESSAGE", _)) => Some("UI_ERROR_MESSAGE".to_owned()),
+            _ => event.starts_with("MAIL_").then_some(event),
+        })
+        .collect()
+}
+
+/// Clean-room VERIFIED order for Retail, Forever, PTR and Mists.
 #[test]
 fn full_bags_report_the_refused_mail_item() {
-    let env = env();
-    env.exec(
-        r#"A_Admin.ClearBags()
-           A_Admin.ClearInbox()
-           for bag = 0, 5 do
-               for slot = 1, C_Container.GetContainerNumSlots(bag) do
-                   A_Admin.AddBagItem(bag, slot, 6948, 1)
-               end
-           end
-           A_Admin.AddMail("Thrall", "Copper", "Take it", 0, {{ item_id = 2840, count = 1 }})"#,
-    )
-    .unwrap();
-    event_log::install(&env);
-    env.exec("TakeInboxItem(1, 1)").unwrap();
-    assert_eq!(env.state().borrow().player.inbox[0].items.len(), 1);
     let expected: &[&str] = if cfg!(feature = "client-wrath") {
         &[]
-    } else {
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
         &["MAIL_FAILED|2840"]
+    } else if cfg!(feature = "client-mists") {
+        &["UI_ERROR_MESSAGE", "MAIL_FAILED|2840"]
+    } else {
+        &["MAIL_FAILED|2840", "UI_ERROR_MESSAGE"]
     };
-    assert_eq!(take_mail_events(&env), expected);
+    for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
+        let env = env();
+        env.exec(
+            r#"A_Admin.ClearBags()
+               A_Admin.ClearInbox()
+               for bag = 0, 5 do
+                   for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                       A_Admin.AddBagItem(bag, slot, 6948, 1)
+                   end
+               end
+               A_Admin.AddMail("Thrall", "Copper", "Take it", 0, {{ item_id = 2840, count = 1 }})"#,
+        )
+        .unwrap();
+        event_log::install(&env);
+        env.exec(claim).unwrap();
+        assert_eq!(env.state().borrow().player.inbox[0].items.len(), 1);
+        assert_eq!(take_refusal_events(&env), expected, "{claim}");
+    }
+}
+
+/// The client refuses the claim itself, so there is no `MAIL_FAILED` (clean-room VERIFIED for
+/// Mists, and for `AutoLootMailItem` on Retail).
+#[test]
+fn unaffordable_cod_claims_report_only_the_error() {
+    let expected: &[&str] = if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        &[]
+    } else {
+        &["UI_ERROR_MESSAGE"]
+    };
+    for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
+        let env = env();
+        env.exec(
+            r#"A_Admin.ClearBags()
+               A_Admin.ClearInbox()
+               A_Admin.SetMoney(99)
+               A_Admin.AddMail("Thrall", "Copper", "Pay me", 0, {{ item_id = 2840, count = 1 }})"#,
+        )
+        .unwrap();
+        env.state().borrow_mut().player.inbox[0].cod_amount = 100;
+        event_log::install(&env);
+        env.exec(claim).unwrap();
+        let state = env.state().borrow();
+        assert_eq!(state.player.inbox[0].items.len(), 1);
+        assert_eq!(state.player.money, 99);
+        drop(state);
+        assert_eq!(take_refusal_events(&env), expected, "{claim}");
+    }
 }
 
 #[test]

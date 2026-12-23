@@ -92,7 +92,7 @@ fn purchase_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// UI error 0x131 (Mists, VERIFIED); the 12340 event carries the text only.
-fn publish_not_enough_money(state: &mut LuaState) -> LuaResult<()> {
+pub(crate) fn publish_not_enough_money(state: &mut LuaState) -> LuaResult<()> {
     const NOT_ENOUGH_MONEY_ERROR: f64 = 0x131 as f64;
     let text = crate::c_api::global_val(state, "ERR_NOT_ENOUGH_MONEY");
     let args = [Val::Num(NOT_ENOUGH_MONEY_ERROR), text];

@@ -11,16 +11,17 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Retail single attachment
 
-- [x] **INFERRED (R88h243):** A valid non-COD attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
+- [x] **INFERRED (R88h243):** A valid attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
 - **VERIFIED:** Retail `Blizzard_MailFrame.toc:5–8` selects `MailFrame.xml:252–258` and the non-COD click in `MailFrame.lua:913–924`. `SystemDocumentation.lua:189–197` declares `UI_ERROR_MESSAGE`. R88h243 verifies the click and existing error metadata, not the error produced by the server or the native retry outcome.
-- `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Open All, COD and outgoing mail retain their existing behavior.
+- `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Outgoing mail retains its existing behavior.
 
 ## Failure event
 
-- [ ] A refused `SendMail` sends `MAIL_FAILED(nil)`. VERIFIED: `MailInfoDocumentation.lua` declares one optional `itemID` on the six documented clients. INFERRED: a refused send has no item.
-- [ ] A claim that the full bags refuse sends `MAIL_FAILED(itemID)` with the attachment item, except on Wrath. VERIFIED: the Open All handlers (Retail `MailFrame.lua:1339-1343`, Mists `Classic/MailFrame.lua:1203`) skip the item with that ID. INFERRED: a refused claim is that failure, and on Retail the event follows `UI_ERROR_MESSAGE`.
-- [ ] Wrath sends `MAIL_FAILED` without an argument for a refused send. VERIFIED: `FrameXML/MailFrame.lua:72` reads no argument.
-- UNKNOWN: the event for a refused `AutoLootMailItem`; the simulator sends none.
+- `MAIL_FAILED` comes from the server's mail result, never from a refusal by the client itself. VERIFIED: Retail, Forever, PTR and Mists. UNKNOWN: Wrath, Era and Anniversary.
+- [ ] A refused `SendMail` sends `MAIL_FAILED(nil)`; Wrath sends no argument. VERIFIED: `MailInfoDocumentation.lua` declares one optional `itemID` on the six documented clients, and the Wrath `FrameXML/MailFrame.lua:72` reads no argument. INFERRED: a refused send has no item, and the server refuses a send that the player cannot pay. The simulator sends no error text for it; the native text is UNKNOWN.
+- [ ] A claim that the full bags refuse sends `MAIL_FAILED(itemID)` with the attachment item, for `TakeInboxItem` and `AutoLootMailItem`, also with a COD price, except on Wrath. VERIFIED: the server refuses it, and the Open All handlers (Retail `MailFrame.lua:1339-1343`, Mists `Classic/MailFrame.lua:1203`) skip the item with that ID. INFERRED: the argument for a refused claim.
+- [ ] Order: Retail, Forever and PTR send `MAIL_FAILED` and then `UI_ERROR_MESSAGE`; Mists sends `UI_ERROR_MESSAGE` first (VERIFIED). INFERRED: the error is `ERR_INV_FULL`. UNKNOWN: the error on Wrath, Era and Anniversary; the simulator sends none there.
+- [ ] A COD claim without enough money sends only the `ERR_NOT_ENOUGH_MONEY` error. VERIFIED: Mists for both functions, Retail for `AutoLootMailItem`. INFERRED: Forever, PTR, and `TakeInboxItem` on Retail. UNKNOWN: Wrath, Era and Anniversary; the simulator sends nothing there.
 - Tests: `tests/mail_verbs.rs`.
 
 ## Close
