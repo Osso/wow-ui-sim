@@ -134,6 +134,7 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     trace_debug_getter_values(lua, "before_runtime_bootstrap");
     bootstrap::init_runtime_surface_bootstrap(lua)?;
     super::globals::real::display_scale::register(lua)?;
+    super::env_runtime::register_screen_dimensions(lua.state_mut());
     #[cfg(feature = "client-retail")]
     super::globals::real::profession_spell_selection::register(lua)?;
     trace_debug_getter_values(lua, "after_runtime_bootstrap");

@@ -780,14 +780,15 @@ fn update_screen_widgets_for_dimensions(state: &mut SimState, width: f32, height
 }
 
 fn install_screen_size_globals(env: &WowLuaEnv) {
-    register_screen_dimensions(env.lua.borrow_mut().state_mut());
     let reference_height = UI_REFERENCE_HEIGHT.to_string();
     let script = PIXEL_CONVERSION_LUA.replace("{UI_REFERENCE_HEIGHT}", &reference_height);
     env.exec(&script)
         .expect("install pixel conversion function");
 }
 
-fn register_screen_dimensions(state: &mut LuaState) {
+/// Registered during bootstrap, before the globals are copied into the secure
+/// environment: Blizzard_SimpleCheckout reads the physical size from there.
+pub(super) fn register_screen_dimensions(state: &mut LuaState) {
     let dimensions: [(&str, RustFn); 3] = [
         ("GetScreenWidth", ui_dimension::<true>),
         ("GetScreenHeight", ui_dimension::<false>),
