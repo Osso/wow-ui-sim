@@ -6,6 +6,7 @@
 use std::ops::RangeInclusive;
 
 use super::item_spec_derive::{ItemSpecInput, item_spec_input};
+use crate::c_api::classic_bag_slots;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model::{MODE_ITEM, native_mode};
@@ -103,15 +104,23 @@ pub(crate) fn register_classic(state: &mut LuaState) -> LuaResult<()> {
 fn classic_can_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let primaries = primary_profession_skill_lines(state);
-    let compatible = match slot.checked_sub(1) {
-        Some(native_slot) => {
-            let sim = crate::lua_api::methods::borrow_state(state)?;
-            is_cursor_compatible(&sim, native_slot, primaries)
-        }
-        None => false,
+    let compatible = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        classic_slot_accepts(&sim, slot, primaries)
     };
     state.push(Val::Bool(compatible));
     Ok(1)
+}
+
+/// The bag slot numbers differ per classic client, so the bag model decides
+/// them; the masks below carry the modern numbers.
+fn classic_slot_accepts(sim: &SimState, slot: u32, primaries: [Option<i32>; 2]) -> bool {
+    if classic_bag_slots::bag_of_slot(sim, slot as i32).is_some() {
+        return cursor_owned_item(sim)
+            .is_some_and(|(item_id, _)| classic_bag_slots::bag_capacity(item_id).is_some());
+    }
+    slot.checked_sub(1)
+        .is_some_and(|native_slot| is_cursor_compatible(sim, native_slot, primaries))
 }
 
 /// INFERRED auto-equip policy: use compatible modeled equipment slots,
