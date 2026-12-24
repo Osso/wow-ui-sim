@@ -5,6 +5,7 @@
 use crate::common;
 mod render_order_support;
 
+#[cfg(not(feature = "client-wrath"))]
 use render_order_support::env_with_isolated_world_map;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -84,6 +85,8 @@ fn world_map_fog_pin_refreshes_for_two_maps_and_hides_stale_assets() {
     );
 }
 
+// The Wrath cache has no Blizzard_MapCanvas; its WorldMapFrame.lua has no pin pools.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn world_map_zone_map_shows_seeded_quest_pins() {
     let env = env_with_isolated_world_map();

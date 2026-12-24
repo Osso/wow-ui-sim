@@ -22,6 +22,7 @@ The simulated server answers at once.
 - A buyout takes money, ends the listing and mails the item. Cancelling an own auction mails the item back.
 - Too little money changes nothing and raises `UI_ERROR_MESSAGE` with `ERR_NOT_ENOUGH_MONEY`.
 - `ClickAuctionSellItemButton` swaps the cursor item and the sell slot.
+- With an empty sell slot, `GetAuctionSellItemInfo` gives nil for name, texture and usability, quality -1 and 0 for the numbers. VERIFIED consumers: Wrath indexes `ITEM_QUALITY_COLORS[quality]`; the other clients compare `count` and multiply `price` (`Classic/Blizzard_AuctionUI.lua:1958,1970`). INFERRED: the exact values.
 - INFERRED: while the Auctions tab is shown, using a bag item moves it to the sell slot.
 - `CancelSell` and `CloseAuctionHouse` change nothing: no multisell stays pending and no auctioneer session is modeled.
 

@@ -45,6 +45,8 @@ fn photo_sharing_status_and_clear_authorization_follow_account_flags() {
     .expect("clearing unlinks the account");
     assert_eq!(
         delivered_events(&env),
-        ["PHOTO_SHARING_AUTHORIZATION_UPDATED"]
+        // INFERRED: showNotification is false for the player's own clear. No source
+        // decides the value; the vendor documentation declares only the argument.
+        ["PHOTO_SHARING_AUTHORIZATION_UPDATED|false"]
     );
 }

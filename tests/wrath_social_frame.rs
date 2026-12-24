@@ -102,6 +102,12 @@ fn guild_roster_sorts_hides_notes_and_demotes() {
         vec![member("Zed", 2, false), member("Amy", 3, true)];
     env.exec(
         r#"
+        A_Admin.SetGuildRanks({
+            {name = "Guild Master", flags = {}},
+            {name = "Officer", flags = {}},
+            {name = "Member", flags = {}},
+            {name = "Initiate", flags = {}},
+        })
         SetGuildRosterSelection(1)
         SortGuildRoster("name")
         assert(GetGuildRosterInfo(1) == "Amy" and GetGuildRosterSelection() == 2)

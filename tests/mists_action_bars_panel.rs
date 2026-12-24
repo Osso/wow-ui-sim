@@ -95,7 +95,7 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
 
             A_Admin.ClearActionBars()
             A_Admin.SetActionSlot(1, 19750)
-            ActionButton_Update(ActionButton1)
+            ActionButton1:Update()
             local actionType, actionID = GetActionInfo(1)
             if actionType ~= "spell" or actionID ~= 19750 then
                 error("action button slot mismatch")

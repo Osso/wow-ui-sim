@@ -6,7 +6,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 
 - [ ] Give the character Blacksmithing and Enchanting at rank 80 of 150, with the recipes that need rank 80 or less, turn grey-capable at 100 or less and are not taught by an item.
 - [ ] Open the window when the profession spell is cast or `C_TradeSkillUI.OpenTradeSkill` is called. Blacksmithing uses the trade skill window; enchanting uses the craft window on Era and Anniversary and the trade skill window on Wrath and Mists.
-- [ ] List trade skill recipes under item subclass headers, orange recipes first. Collapse, expand, subclass, slot, name (ignoring case), level and have-materials filters change the list. A selected recipe stays selected when the order or a filter changes.
+- [ ] List trade skill recipes under item subclass headers, orange recipes first. Collapse, expand, subclass, slot, name (ignoring case), level and have-materials filters change the list; on Mists also the skill-up filter, which hides grey recipes. A selected recipe stays selected when the order or a filter changes.
 - [ ] On Wrath, send `TRADE_SKILL_FILTER_UPDATE` when the name filter changes. Before a window was opened, keep the answers of [the 12340 filter contract](wrath-legacy-lod-apis.md).
 - [ ] Mists: the character is in the first tier: no recipe with Pandaria reagents. Rows return `numSkillUps` 1, `indentLevel` 0 and no rank bar. A profession without modeled recipes opens an empty list under its name. Mists never opens the craft window for enchanting; its CraftFrame globals are a separate legacy module.
 - [ ] List craft recipes without headers. On Anniversary, filter them by enchanted slot and by have materials.
@@ -21,6 +21,8 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] List the recipes with a grey rank up to 130 that the character does not know, under item subclass headers that collapse and expand. A recipe requires its yellow rank minus 30 and costs ten copper for each required point.
 - [ ] Show each service as available, unavailable or used, and filter by these types. Used services start hidden.
 - [ ] `BuyTrainerService` of an available, affordable service takes the money, adds the recipe to its window and sends `PLAYER_MONEY` and `TRAINER_UPDATE`. Otherwise change nothing.
+
+- [ ] The items of the client's profession table also answer `GetItemInfo` and the other item lookups. The shared item table is of a later client and does not have them.
 
 ## Evidence
 

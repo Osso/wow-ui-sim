@@ -154,6 +154,9 @@ fn quest_map_log_title_button_click_records_selected_id() {
 
 // ── SetAbandonQuest ───────────────────────────────────────────────────────────
 
+/// Wrath `SetAbandonQuest` only names the quest; `AbandonQuest` removes it
+/// (docs/specs/wrath-quest-abandon.md).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn set_abandon_quest_removes_selected_and_fires_removed() {
     let env = env();

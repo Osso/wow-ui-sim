@@ -20,12 +20,28 @@ const SPARE_BAG: u32 = 4500;
 #[cfg(not(feature = "client-mists"))]
 const KEY: u32 = 228996;
 
+/// Wrath `GetTexture` gives the path of a file.
+const ICONS: &str = if cfg!(feature = "client-wrath") {
+    r"
+BAG_ICON = [[Interface\ICONS\inv_misc_bag_08]]
+HEARTHSTONE_ICON = [[Interface\ICONS\INV_MISC_RUNE_01]]
+WATER_ICON = [[Interface\ICONS\INV_Drink_01]]
+KEY_ICON = [[Interface\ICONS\INV_Relics_Warpring]]
+"
+} else {
+    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON = 133633, 134414, 132788, 526765"
+};
+
 const HELPERS: &str = r#"
 function shownBag(bag)
     for index = 1, NUM_CONTAINER_FRAMES do
         local frame = _G["ContainerFrame"..index]
         if frame:IsShown() and frame:GetID() == bag then return frame end
     end
+end
+-- BankFrame_OnShow opens every bag (TBC and Vanilla BankFrame.lua:304), the Wrath one does not.
+function showBackpack()
+    if not shownBag(0) then ToggleBackpack() end
 end
 function slotButton(bag, slot)
     local frame = assert(shownBag(bag), "bag "..bag.." is not shown")
@@ -69,6 +85,7 @@ fn classic_env() -> WowLuaEnv {
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env.exec(ICONS).expect("icons");
     env.exec(HELPERS).expect("helpers");
     clear_recorded_lua_errors(&env);
     env
@@ -106,15 +123,15 @@ fn every_carried_bag_opens_with_its_items_counts_and_tooltips() {
             assert(frame.size == 16, "size "..bag)
         end
         local portrait = _G[shownBag(1):GetName().."Portrait"]
-        assert(portrait:GetTexture() == 133633, tostring(portrait:GetTexture()))
-        assert(icon(slotButton(0, 1)) == 134414, "hearthstone icon")
-        assert(icon(slotButton(0, 2)) == 132788, "water icon")
+        assert(portrait:GetTexture() == BAG_ICON, tostring(portrait:GetTexture()))
+        assert(icon(slotButton(0, 1)) == HEARTHSTONE_ICON, "hearthstone icon")
+        assert(icon(slotButton(0, 2)) == WATER_ICON, "water icon")
         assert(countText(slotButton(0, 2)) == "5", "water count")
         assert(hoverName(slotButton(0, 1)) == "Hearthstone")
         assert(icon(slotButton(1, 1)) == nil, "empty slot")
         drag(slotButton(0, 1), slotButton(1, 3))
         assert(GetContainerItemID(1, 3) == 6948 and not GetContainerItemID(0, 1))
-        assert(icon(slotButton(1, 3)) == 134414 and icon(slotButton(0, 1)) == nil)
+        assert(icon(slotButton(1, 3)) == HEARTHSTONE_ICON and icon(slotButton(0, 1)) == nil)
     "#,
     );
 }
@@ -127,12 +144,12 @@ fn bank_items_move_between_bags_and_bank_by_click_and_drag() {
         r#"
         A_Admin.OpenBank()
         assert(BankFrame:IsShown(), "bank frame")
-        ToggleBackpack()
+        showBackpack()
         click(slotButton(0, 1))
         assert(CursorHasItem())
         click(BankFrameItem1)
         assert(GetContainerItemID(-1, 1) == 6948 and not GetContainerItemID(0, 1))
-        assert(icon(BankFrameItem1) == 134414, "bank icon")
+        assert(icon(BankFrameItem1) == HEARTHSTONE_ICON, "bank icon")
         assert(hoverName(BankFrameItem1) == "Hearthstone", "bank tooltip")
         drag(slotButton(0, 2), BankFrameItem2)
         assert(countText(BankFrameItem2) == "5", "bank count")
@@ -169,13 +186,13 @@ fn buying_a_bank_slot_charges_money_and_takes_a_bag() {
         &env,
         r#"
         assert(GetNumBankSlots() == 1 and GetMoney() == 999000)
-        ToggleBackpack()
+        showBackpack()
         click(slotButton(0, 5))
         click(bankBagButton(1))
         local slot = bankBagButton(1):GetInventorySlot()
         assert(not CursorHasItem() and not GetContainerItemID(0, 5), "bag left backpack")
         assert(GetInventoryItemID("player", slot) == 4500, "bag slot item")
-        assert(icon(bankBagButton(1)) == 133633, "bag slot icon")
+        assert(icon(bankBagButton(1)) == BAG_ICON, "bag slot icon")
         assert(hoverName(bankBagButton(1)) == "Traveler's Backpack", "bag tooltip")
         click(bankBagButton(1))
         local frame = assert(shownBag(5), "bank bag opens")
@@ -210,7 +227,7 @@ fn a_key_goes_into_the_keyring_and_shows_there() {
         assert(GetContainerItemID(-2, 1) == 228996 and not CursorHasItem())
         assert(HasKey())
         click(KeyRingButton)
-        assert(icon(slotButton(-2, 1)) == 526765, "key icon")
+        assert(icon(slotButton(-2, 1)) == KEY_ICON, "key icon")
         assert(hoverName(slotButton(-2, 1)) == "Relic of Crystal Connections")
     "#,
     );

@@ -159,6 +159,7 @@ fn wrath_skills(level: i32) -> Vec<Skill> {
 fn faction_header(name: &str, is_child: bool) -> FactionEntry {
     FactionEntry {
         name: name.into(),
+        standing: NEUTRAL.0,
         is_header: true,
         is_child,
         ..FactionEntry::default()

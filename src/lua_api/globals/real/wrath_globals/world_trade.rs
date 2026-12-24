@@ -16,6 +16,7 @@ use crate::lua_api::globals::real::cursor_presentation::{
 use crate::lua_api::globals::real::wrath_trade::{accept_trade, set_trade_money};
 
 pub(crate) use stable::register_admin as register_stable_admin;
+pub(crate) use world_map::quests::register_blob_methods;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),

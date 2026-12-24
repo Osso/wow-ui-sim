@@ -22,6 +22,18 @@ const FIRST_TIER: (u32, &str) = if cfg!(feature = "client-wrath") {
 /// Holy talent button of a tier-2 talent, locked without five points.
 const SECOND_TIER: u32 = if cfg!(feature = "client-wrath") { 5 } else { 1 };
 
+/// First talent icon of the Holy, Protection and Retribution trees.
+/// Wrath `GetTexture` gives the path of a file.
+const ICONS: [&str; 3] = if cfg!(feature = "client-wrath") {
+    [
+        r"[[Interface\ICONS\Spell_Arcane_Blink]]",
+        r"[[Interface\ICONS\Ability_Defend]]",
+        r"[[Interface\ICONS\Spell_Holy_FistOfJustice]]",
+    ]
+} else {
+    ["135736", "132110", "135906"]
+};
+
 fn open_talents() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
     env.state().borrow_mut().lua_errors.clear();
@@ -46,6 +58,9 @@ fn check(env: &WowLuaEnv, lua: &str) {
     let (button, name) = FIRST_TIER;
     let code = lua
         .replace("%POINTS%", &POINTS.to_string())
+        .replace("ICON_HOLY", ICONS[0])
+        .replace("ICON_PROTECTION", ICONS[1])
+        .replace("ICON_RETRIBUTION", ICONS[2])
         .replace("FIRST_BUTTON", &format!("PlayerTalentFrameTalent{button}"))
         .replace("FIRST_NAME", name)
         .replace(
@@ -67,11 +82,11 @@ fn talent_frame_shows_the_paladin_trees() {
         assert(PlayerTalentFrameTab3:GetText() == "Retribution")
         assert(GetUnspentTalentPoints() == %POINTS%)
         assert(PlayerTalentFrameTalent1:IsVisible())
-        assert(PlayerTalentFrameTalent1IconTexture:GetTexture() == 135736)
+        assert(PlayerTalentFrameTalent1IconTexture:GetTexture() == ICON_HOLY)
         PlayerTalentFrameTab3:Click()
-        assert(PlayerTalentFrameTalent1IconTexture:GetTexture() == 135906)
+        assert(PlayerTalentFrameTalent1IconTexture:GetTexture() == ICON_RETRIBUTION)
         PlayerTalentFrameTab2:Click()
-        assert(PlayerTalentFrameTalent1IconTexture:GetTexture() == 132110)
+        assert(PlayerTalentFrameTalent1IconTexture:GetTexture() == ICON_PROTECTION)
     "#,
     );
     assert_no_lua_errors(&env);

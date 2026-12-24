@@ -14,9 +14,12 @@ const RELATED_USAGE: &str =
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let enabled = match ACTIVE {
-        ClientProfile::WowForever => true,
+        ClientProfile::WowForever
+        | ClientProfile::Mists
+        | ClientProfile::Era
+        | ClientProfile::Anniversary => true,
         ClientProfile::Retail | ClientProfile::Ptr => cfg!(feature = "retail-12-1-5"),
-        _ => false,
+        ClientProfile::Wrath => false,
     };
     if enabled {
         let namespace = super::ensure_namespace(state, "C_AccountInfo")?;

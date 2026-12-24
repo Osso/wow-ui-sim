@@ -31,6 +31,8 @@
 - [ ] `SetCurrencyUnused(index, 1)` moves a currency to an "Unused" header at the end; 0 returns it. VERIFIED arguments: `Blizzard_TokenUI.xml:328-337`. INFERRED: the header and its position.
 - [ ] "Reset Tutorials" is active after a tutorial was seen (INFERRED) and clears the seen tutorials. The Battle.net language filter and the CVar `profanityFilter` have one value. `DetectWowMouse()` fires `WOW_MOUSE_NOT_FOUND`: the simulator has no gaming mouse. VERIFIED consumers: `InterfaceOptionsPanels.xml:1078,3368,3669-3677`, `UIParent.lua:1133`.
 - [ ] Using a set follows [equipment set use](equipment-set-use.md). `UseEquipmentSet` gives nil when nothing moves.
+- [ ] `GetGuildRosterSelection` and `SetGuildRosterSelection` use the shared roster selection, which stays on its member when the list is sorted.
+- [ ] `WorldMapBlobFrame:DrawQuestBlob(questID, shown)` draws or removes the quest's areas on the shown map. `UpdateMouseOverTooltip(x, y)` gives the quest log row and the objective count of the drawn quest at that point, or nothing. VERIFIED consumers: `WorldMapFrame.lua:1571-1846,1929`. `GetNumTooltips` gives 0 because the simulator's areas name no objective; the tooltip then lists all objectives (`WorldMapFrame.lua:1893-1901`).
 
 ## How we count what is left
 
