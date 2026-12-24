@@ -22,6 +22,33 @@ architecture.
 - [ ] `OnAttributeChanged` exposes `self, name, value`; `OnSizeChanged` exposes `self, w, h` (W18 supersedes W13); `OnEvent` exposes `self, event, ...`.
 - [ ] The three signatures declare real parameters (VERIFIED templates, INFERRED name mapping). Other signatures retain their current argument and vararg contracts pending native confirmation.
 
+#### Names read by vendor bodies (all profiles)
+
+A name that a vendor inline body reads must be a parameter, or the body gets
+nil. The names are INFERRED from the vendor use; native names are unconfirmed.
+Paths are relative to the client's `blizzard-ui` cache.
+
+| Handler | Parameters | Vendor proof |
+| --- | --- | --- |
+| `OnKeyDown` | `self, key` | retail `Blizzard_GlueXML/Mainline/RealmList.xml:349`, `Blizzard_FrameXML/DestinyFrame.xml:151` |
+| `OnKeyUp` | `self, key` | mists `Blizzard_GlueXML/MovieFrame.xml:38` |
+| `OnDragStart` | `self, button` | retail `Blizzard_MailFrame/MailFrame.xml:222` |
+| `OnReceiveDrag` | `self, button` | mists `Blizzard_ReforgingUI/Classic/Blizzard_ReforgingUI.xml:358` |
+| `PostClick` | `self, button, down` | mists `Blizzard_ActionBar/Classic/MultiCastActionBarFrame.xml:46` |
+| `OnAttributeChanged` | `self, name, value` | wrath `FrameXML/ActionBarFrame.xml:10` |
+| `OnColorSelect` | `self, r, g, b` | mists `Blizzard_FrameXML/Classic/ColorPickerFrame.xml:158` |
+| `OnButtonUpdate` | `self, action` | retail `Blizzard_HelpFrame/HelpFrame.xml:27` |
+| `OnExternalLink` | `self, url` | retail `Blizzard_HelpFrame/HelpFrame.xml:20` |
+| `OnInputLanguageChanged` | `self, language` | wrath `FrameXML/ChatFrame.xml:167` |
+| `OnTooltipAddMoney` | `self, cost, maxcost` | wrath `FrameXML/GameTooltipTemplate.xml:249` |
+
+`method="..."` and `function="..."` handlers, including empty ones, are not
+affected: they bind a Lua function, which declares its own names.
+
+- [ ] Each handler in the table that XML installs gives its body the listed names, on frames from XML and from templates.
+- [ ] Gap: the XML loader does not install `<OnColorSelect>`, `<OnButtonUpdate>` or `<OnExternalLink>`, so their names have no effect yet.
+- [ ] A template body that passes a handler name to a call (`RealmList_OnKeyDown(key)`, `SetItemRef(link, text, button)`) passes the argument, not the global of the same name.
+
 ### Immediate protected evaluation
 - [ ] The formatted wrapper is protected-called in the same invocation that installs it; extra results are discarded.
 - [ ] A body `end, <expr>--` evaluates `<expr>` exactly once per applied template stage (e.g. LOW, MEDIUM, HIGH, DIALOG for `WowlessTemplate1/2/3 → WowlessFrame`).

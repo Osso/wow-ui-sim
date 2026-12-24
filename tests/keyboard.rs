@@ -202,6 +202,7 @@ fn create_forced_propagation_env() -> WowLuaEnv {
         SetBinding('F24')
         PropagationOrder = {}
         PropagationParent = CreateFrame('Frame', nil, UIParent)
+        PropagationParent:EnableKeyboard(true)
         PropagationParent:SetScript('OnKeyDown', function(_, key)
             table.insert(PropagationOrder, 'parent:' .. key)
         end)

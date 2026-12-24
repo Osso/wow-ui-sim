@@ -7,7 +7,7 @@ use crate::lua_api::methods::{
     call_function as call_rilua_function, create_string, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
+    ScriptBinding, ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
     get_event_listeners, get_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
     run_script_entry,
 };
@@ -460,9 +460,9 @@ impl WowLuaEnv {
         handler_name: &str,
         handler: &ScriptDispatchHandler,
         call_args: &[Val],
-    ) {
+    ) -> Val {
         let previous = self.enter_click_context(lua, handler_name, call_args);
-        call_widget_handler_state(
+        let returned = call_widget_handler_state(
             lua.state_mut(),
             &self.state,
             widget_id,
@@ -474,6 +474,7 @@ impl WowLuaEnv {
         if let Some(previous) = previous {
             self.state.borrow_mut().mouse_buttons.script_button = previous;
         }
+        returned
     }
 
     fn enter_click_context(
@@ -592,6 +593,33 @@ impl WowLuaEnv {
         handler_name: &str,
         extra_args: Vec<Val>,
     ) -> Result<bool> {
+        let returned = self.run_script_bindings(widget_id, handler_name, extra_args)?;
+        Ok(returned.is_some())
+    }
+
+    /// `fire_script_handler`; `true` when the normal script returned boolean
+    /// `true`.
+    pub(crate) fn fire_script_handler_returns_true(
+        &self,
+        widget_id: u64,
+        handler_name: &str,
+        extra_args: Vec<Val>,
+    ) -> Result<bool> {
+        let returned = self.run_script_bindings(widget_id, handler_name, extra_args);
+        let flush = super::editbox_update::flush_at_host_boundary(self);
+        let returned_true = matches!(returned?, Some(Val::Bool(true)));
+        flush?;
+        Ok(returned_true)
+    }
+
+    /// Run every binding of the script. `None` without one, else the first
+    /// result of the normal script.
+    fn run_script_bindings(
+        &self,
+        widget_id: u64,
+        handler_name: &str,
+        extra_args: Vec<Val>,
+    ) -> Result<Option<Val>> {
         let addon_idx = self.handler_owner_addon(widget_id);
         let mut lua = self.lua.borrow_mut();
         let handlers = {
@@ -599,12 +627,13 @@ impl WowLuaEnv {
             crate::lua_api::script_helpers::get_scripts_for_dispatch(state, widget_id, handler_name)
         };
         if handlers.is_empty() {
-            return Ok(false);
+            return Ok(None);
         }
 
         let call_args = self.build_script_call_args(&mut lua, widget_id, extra_args)?;
+        let mut returned = Val::Nil;
         for handler in handlers {
-            self.call_widget_handler(
+            let result = self.call_widget_handler(
                 &mut lua,
                 widget_id,
                 addon_idx,
@@ -612,8 +641,11 @@ impl WowLuaEnv {
                 &handler,
                 &call_args,
             );
+            if handler.binding == ScriptBinding::Normal {
+                returned = result;
+            }
         }
-        Ok(true)
+        Ok(Some(returned))
     }
 
     /// Check if a script handler is registered for a widget.
@@ -755,12 +787,17 @@ fn call_widget_handler_state(
     handler_name: &str,
     handler: &ScriptDispatchHandler,
     call_args: &[Val],
-) {
+) -> Val {
     let start = Instant::now();
     sim.borrow_mut().executing_addon_index = addon_idx;
     let call_result = run_script_entry(state, handler, |state, handler| {
         call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args)
     });
+    let first_result = call_result
+        .as_ref()
+        .ok()
+        .and_then(|results| results.first());
+    let returned = first_result.copied().unwrap_or(Val::Nil);
     if let Err(error) = call_result {
         let source = widget_handler_source_label(state, handler.handler);
         let error = widget_handler_error_message(
@@ -785,6 +822,7 @@ fn call_widget_handler_state(
         elapsed,
         source.as_deref(),
     );
+    returned
 }
 
 fn call_budgeted_widget_handler(

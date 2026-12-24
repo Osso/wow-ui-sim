@@ -679,7 +679,8 @@ pub(crate) fn script_clears_handler(script: &crate::xml::ScriptBodyXml) -> bool 
 ///
 /// W13 (VERIFIED, Retail + Forever): native arg lists are per-handler,
 /// never a generic `function(self, ...)`; see `native_handler_params`.
-/// PTR (uncovered) and legacy profiles keep `legacy_handler_params`.
+/// PTR (uncovered) and legacy profiles use `legacy_handler_params`; its
+/// names are the ones vendor inline bodies read.
 pub(crate) fn handler_params(handler_name: &str) -> &'static str {
     if uses_native_xml_wrapper_text() {
         native_handler_params(handler_name)
@@ -692,9 +693,16 @@ fn legacy_handler_params(handler_name: &str) -> &'static str {
     match handler_name {
         "OnUpdate" => "self, elapsed",
         "OnEvent" => "self, event, ...",
-        "OnClick" | "OnDoubleClick" => "self, button, down",
+        "OnClick" | "OnDoubleClick" | "PostClick" => "self, button, down",
         "OnEnter" | "OnLeave" => "self, motion",
-        "OnMouseDown" | "OnMouseUp" => "self, button",
+        "OnMouseDown" | "OnMouseUp" | "OnDragStart" | "OnReceiveDrag" => "self, button",
+        "OnKeyDown" | "OnKeyUp" => "self, key",
+        "OnAttributeChanged" => "self, name, value",
+        "OnColorSelect" => "self, r, g, b",
+        "OnButtonUpdate" => "self, action",
+        "OnExternalLink" => "self, url",
+        "OnInputLanguageChanged" => "self, language",
+        "OnTooltipAddMoney" => "self, cost, maxcost",
         // Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml:1404 uses userInput.
         "OnValueChanged" => "self, value, userInput",
         // Blizzard_HelpFrame/HelpFrame.xml:32 forwards msg to its parent.
@@ -711,7 +719,6 @@ fn legacy_handler_params(handler_name: &str) -> &'static str {
 /// existing argument bindings, including scroll varargs.
 fn native_handler_params(handler_name: &str) -> &'static str {
     match handler_name {
-        "OnAttributeChanged" => "self, name, value",
         "OnSizeChanged" => "self, w, h",
         _ => legacy_handler_params(handler_name),
     }
