@@ -385,11 +385,35 @@ fn unbinding_a_customized_key_succeeds() {
     env.exec(UNDECLARED_PRELUDE).unwrap();
     env.exec(
         r#"
-        for _, unbind in ipairs({ { "X" }, { "X", nil, 1 }, { "X", "NONE" } }) do
+        for _, unbind in ipairs({ { "X" }, { "X", nil, 1 }, { "X", "" }, { "X", "NONE" } }) do
             bind(true, "X", "JUMP")
             bind(true, unpack(unbind, 1, 3))
             assert(GetBindingAction("X") == "" and GetBindingKey("JUMP") == nil)
         end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail and Mists (request 185); Wrath follows the same rule by choice.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn none_is_the_value_of_an_unbound_key_and_not_a_command() {
+    let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        bind(true, "X", "JUMP")
+        SetOverrideBinding(nil, false, "X", "JUMP")
+        -- More than two keys: `NONE` does not count against a command.
+        for _, key in ipairs({ "X", "F1", "F2", "F3" }) do
+            bind(true, key, "nOnE")
+            assert(GetBindingAction(key) == "", key)
+        end
+        assert(GetBindingKey("NONE") == nil and GetBindingKey("nOnE") == nil)
+        assert(GetBindingKey("JUMP") == nil)
+        assert(GetBindingAction("X", true) == "JUMP", "the override stays")
         "#,
     )
     .unwrap();

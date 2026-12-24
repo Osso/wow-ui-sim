@@ -545,10 +545,10 @@ pub fn set_binding(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Whether `SetBinding` refuses `command`. VERIFIED (request 182 part A, Retail and Mists): an
 /// undeclared command is refused for a binding mode 1 to 9 and on a key with a customized
-/// binding. `NONE` is not a command: the PTR panel unbinds with it
-/// (`Blizzard_Keybindings.lua:463`) and expects `true` (INFERRED).
+/// binding. An unbind is never refused (VERIFIED, request 185): the PTR panel unbinds with
+/// `NONE` (`Blizzard_Keybindings.lua:463`).
 fn refuses_command(state: &LuaState, key: &str, command: &str) -> LuaResult<bool> {
-    if command.is_empty() || command == "NONE" {
+    if Keybindings::unbinds(command) {
         return Ok(false);
     }
     let in_mode = matches!(stack_val(state, 3), Val::Num(mode) if (1.0..=9.0).contains(&mode));

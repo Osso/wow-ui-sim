@@ -1073,12 +1073,18 @@ impl Keybindings {
         self.unbound.contains(key) || self.base.iter().any(|(bound_key, _)| bound_key == key)
     }
 
-    /// Bind `key` to `action`. An empty action unbinds `key`. A second
+    /// Whether `command` unbinds a key: missing, empty or `NONE` in any case. The client stores
+    /// `NONE` as the value of the key (VERIFIED, request 185).
+    pub(crate) fn unbinds(command: &str) -> bool {
+        command.is_empty() || command.eq_ignore_ascii_case("NONE")
+    }
+
+    /// Bind `key` to `action`, or unbind it (`unbinds`). A second
     /// key binding to the same action evicts the oldest key still bound
     /// (WoW's 2-keys-per-action limit).
     pub fn set(&mut self, key: &str, action: &str) {
         self.base.retain(|(k, _)| k != key);
-        if action.is_empty() {
+        if Self::unbinds(action) {
             self.unbound.insert(key.to_string());
             return;
         }
