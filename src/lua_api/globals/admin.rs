@@ -1431,18 +1431,27 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
             &[player_unit],
         )?;
     }
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) && changed
-    {
-        // INFERRED host notifications: refresh the original spellbook and stance bar.
+    publish_class_change(state, changed, &slots)?;
+    Ok(0)
+}
+
+/// INFERRED host notifications of a class change: the spellbook, the stance bar and the
+/// action slots. `SPELLS_CHANGED` is sent once.
+fn publish_class_change(state: &mut LuaState, changed: bool, slots: &[u32]) -> LuaResult<()> {
+    let refreshes_bars = changed
+        && cfg!(any(
+            feature = "retail-12-1-5",
+            feature = "client-wowforever"
+        ));
+    if refreshes_bars {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
         publish_class_bar_updates(state)?;
     }
-    publish_slot_changes(state, &slots)?;
-    notify_classic_spells_changed(state)?;
-    Ok(0)
+    publish_slot_changes(state, slots)?;
+    if !refreshes_bars {
+        notify_classic_spells_changed(state)?;
+    }
+    Ok(())
 }
 
 /// Apply `change` and return its result and the action slots whose content it changed.
