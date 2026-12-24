@@ -1,6 +1,6 @@
 //! Example character state for a shipped simulator session, not native defaults.
 use super::*;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
 #[cfg(feature = "client-retail")]
@@ -22,10 +22,23 @@ mod wrath;
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
+        // Retail and PTR read achievements and reputation from the same Rust models,
+        // and both models start empty.
+        #[cfg(feature = "retail-12-1-5")]
+        {
+            self.seed_scenario_achievements();
+            self.seed_scenario_reputation();
+        }
         #[cfg(feature = "client-retail")]
         self.seed_retail_scenario();
+        // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
+        // the reply to a request that needs a connection. Retail sets it with its raids.
+        #[cfg(feature = "client-ptr")]
+        {
+            self.lfd_lock_requests.connection_present = true;
+        }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         #[cfg(feature = "client-mists")]
@@ -48,10 +61,8 @@ impl SimState {
     fn seed_retail_scenario(&mut self) {
         self.seed_scenario_endgame_level();
         self.seed_scenario_dungeon_rewards();
-        self.seed_scenario_achievements();
         self.seed_scenario_catalog_shop();
         self.seed_scenario_delve_background();
-        self.seed_scenario_reputation();
         self.seed_scenario_journeys();
         self.seed_scenario_bank();
         self.seed_scenario_bags();
@@ -104,7 +115,7 @@ impl SimState {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_social(&mut self) {
         self.bnet_connection.connected = true;
         self.player_bnet_account_present = true;
@@ -119,7 +130,7 @@ impl SimState {
         self.seed_scenario_guild();
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_guild(&mut self) {
         use crate::c_api::club_model::GUILD_ID;
         self.world.guild_id = 1;
@@ -164,7 +175,7 @@ impl SimState {
         self.lfg_tooltip_rewards_ready = true;
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
     fn seed_scenario_achievements(&mut self) {
         use crate::c_api::c_calendar::CivilDateTime;
         // Explicit example completion history, not native player defaults.
@@ -181,7 +192,7 @@ impl SimState {
                 },
             );
         }
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         crate::c_api::c_content_tracking::seed_scenario_achievement_catalog(self);
     }
 
@@ -204,7 +215,7 @@ impl SimState {
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     fn seed_scenario_reputation(&mut self) {
         self.reputation.factions = vec![
             faction(72, "Stormwind", 6, 9_000, 21_000, 13_400),
@@ -239,7 +250,7 @@ impl SimState {
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     fn seed_scenario_renown(&mut self) {
         for (id, level, earned) in [
             (2590, 12, 1450),
@@ -583,7 +594,7 @@ fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_st
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn guild_member(name: &str, rank_index: i32, online: bool) -> GuildMember {
     GuildMember {
         name: name.into(),
@@ -593,7 +604,7 @@ fn guild_member(name: &str, rank_index: i32, online: bool) -> GuildMember {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn faction(
     id: i32,
     name: &str,
@@ -673,7 +684,7 @@ fn scenario_raid(line: &str) -> LfdDungeonInfo {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn scenario_faction_description(id: i32) -> Option<String> {
     include_str!("../../../data/db2/retail-12.1.5.70688/reputation-description-source.tsv")
         .lines()

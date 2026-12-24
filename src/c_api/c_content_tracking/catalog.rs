@@ -37,7 +37,7 @@ impl Trackable {
         (self.trackable_type, self.id)
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(super) fn scenario_achievement(info: &crate::lua_api::state::AchievementInfo) -> Self {
         // ContentTrackingTypesDocumentation.lua:54,69.
         Self {

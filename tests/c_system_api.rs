@@ -335,6 +335,21 @@ fn test_c_reputation_get_watched_faction_data() {
     assert!(!name.is_empty(), "expected watched faction to have a name");
 }
 
+/// PTR reads the Rust models of Retail, so its shipped session needs the same start data.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_shipped_scenario_fills_reputation_and_achievements() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let (factions, watched, completed): (i32, i32, bool) = env
+        .eval(
+            "return C_Reputation.GetNumFactions(), \
+             C_Reputation.GetWatchedFactionData().factionID, HasCompletedAnyAchievement()",
+        )
+        .unwrap();
+    assert_eq!((factions, watched, completed), (6, 2710, true));
+}
+
 #[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_set_watched_faction_by_id_noop() {

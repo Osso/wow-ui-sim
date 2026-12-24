@@ -1955,24 +1955,36 @@ fn glue_experience_preset_setter_orders_native_cvar_and_login_events() {
 
 #[test]
 #[cfg(feature = "client-ptr")]
-fn glue_preset_login_notification_survives_synchronous_cvar_callback_error() {
+fn glue_preset_login_notification_survives_synchronous_cvar_handler_error() {
     let env = common::lock_env(|| WowLuaEnv::new().unwrap());
     env.set_screen_mode(ScreenKind::Login);
-    env.exec(r#"
+    env.exec(
+        r#"
         SetCVar('hasSelectedExperiencePreset', '0')
-        local callback = C_FunctionContainers.CreateCallback(function() error('preset callback probe') end)
-        RegisterEventCallback('CVAR_UPDATE', callback)
+        -- ConsoleDocumentation.lua (PTR) declares CVAR_UPDATE without CallbackEvent.
+        local callback = C_FunctionContainers.CreateCallback(function() end)
+        assert(not pcall(RegisterEventCallback, 'CVAR_UPDATE', callback))
+        local failing = CreateFrame('Frame')
+        failing:RegisterEvent('CVAR_UPDATE')
+        failing:SetScript('OnEvent', function() error('preset handler probe') end)
         loginNotified = 0
         local frame = CreateFrame('Frame')
         frame:RegisterEvent('LOGIN_STATE_CHANGED')
         frame:SetScript('OnEvent', function() loginNotified = loginNotified + 1 end)
-        local ok, message = pcall(C_GameRules.SetForeverExperiencePresetPreLogin, 1)
-        assert(not ok and message:find('preset callback probe', 1, true))
+        C_GameRules.SetForeverExperiencePresetPreLogin(1)
         assert(loginNotified == 1)
         assert(GetCVar('hasSelectedExperiencePreset') == '1')
-        UnregisterEventCallback('CVAR_UPDATE', callback)
-    "#).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty());
+    "#,
+    )
+    .unwrap();
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(
+        !errors.is_empty()
+            && errors
+                .iter()
+                .all(|error| error.to_string().contains("preset handler probe")),
+        "only the failing handler reports: {errors:?}"
+    );
 }
 
 #[test]

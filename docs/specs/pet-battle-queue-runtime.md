@@ -3,7 +3,7 @@
 ## What it must do
 
 - [ ] On PTR, publish the four PvP queue calls from the Rust pet-battle runtime instead of the temporary Lua state: `GetPVPMatchmakingInfo`, `CanAcceptQueuedPVPMatch`, `StartPVPMatchmaking`, `AcceptQueuedPVPMatch`.
-- [ ] VERIFIED (Retail, clean-room): idle publishes `nil` as the first of 3 values. INFERRED (clean-room): `GetPVPMatchmakingInfo` always returns 3 values. The meanings and units of the second and third values are UNKNOWN; do not model their units.
+- [ ] VERIFIED (Retail, clean-room): idle publishes `nil` as the first of 3 values. INFERRED (clean-room): `GetPVPMatchmakingInfo` always returns 3 values. VERIFIED (consumer, `QueueStatusFrame.lua`, same code on Retail and PTR): the third value is compared with `GetTime()`, so publish seconds. The unit of the second value is UNKNOWN; publish the host value unchanged.
 - [ ] VERIFIED (consumer strings): states publish `"queued"`, `"suspended"`, `"proposal"`, `"entry"` as the first value.
 - [ ] INFERRED (clean-room): `StartPVPMatchmaking()` alone does not change queue state. It records a host request only; it is not an acknowledgement.
 - [ ] VERIFIED (clean-room): only proposal (state 3) transitions on accept, to entry (state 4). INFERRED: accept elsewhere does nothing and raises no error.
@@ -31,7 +31,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: native meanings and units of the second and third `GetPVPMatchmakingInfo` returns.
+- [ ] UNKNOWN: native meaning and unit of the second `GetPVPMatchmakingInfo` return.
 - [ ] UNKNOWN: PTR native parity for queue returns; simulator PTR return values are INFERRED from PTR consumers only.
 - [ ] UNKNOWN: `CanAcceptQueuedPVPMatch` final return count; INFERRED boolean read-only guard.
 - [ ] UNKNOWN: `GetXP` required-XP value for an absent pet; unchanged by this lane.
