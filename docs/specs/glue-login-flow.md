@@ -947,16 +947,19 @@ Both screens work on the simulator roster (two default characters). 3D models an
 
 - **VERIFIED (DB2 builds Mists 5.5.4.70268, Era 1.15.9.70003):** races, classes, their combinations, customization options and name lists come from `tools/gen_classic_character_catalog.py`. Mists uses the Mists rows; Era and Anniversary use the Era rows.
 - **INFERRED (vendor consumers):** return shapes of `C_CharacterCreation`, `GetCharacterInfo` (35 values) and the connection and character-list queries.
-- **INFERRED:** `CreateCharacter` appends to the roster and sends `CHARACTER_CREATION_RESULT` on the next timer pass. It rejects an empty, too short, too long, taken or reserved name, and a full roster.
-- **INFERRED:** `DeleteCharacter` removes the row and sends `CHARACTER_LIST_UPDATE` and `CHARACTER_DELETION_RESULT` on the next timer pass.
-- **INFERRED:** the character limit is 11 on Mists and 9 on Era and Anniversary.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `CreateCharacter` sends `CHARACTER_CREATION_RESULT(true, nil, guid)` or `(false, errorKey, nil)` and no list update. The vendor screen requests the list itself.
+- [ ] **INFERRED:** the simulator appends the character before the result and rejects an empty, too short, too long, taken or reserved name, and a full roster.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** a list retrieval, from `GetCharacterListUpdate` or a deletion, sends `CHARACTER_LIST_RETRIEVING`, `UPDATE_SELECTED_CHARACTER(index)`, `CHARACTER_LIST_UPDATE(count)`, `CHARACTER_LIST_RETRIEVAL_RESULT(...)`. All arrive on the next timer pass (**UNKNOWN:** native delays). **INFERRED:** the result's argument is `true`, and `index` is the selection when the event fires, 0 for none.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `DeleteCharacter` sends `CHARACTER_DELETION_RESULT(true, nil)` before its list retrieval. A refusal sends `(false, errorKey)` and no retrieval. **Gap:** no roster state refuses a deletion, so the simulator sends no refusal; an index without a character does nothing.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `CanCreateCharacter` is true when the server's character limit is known and the realm has fewer characters. **INFERRED (simulated server):** the limit is known while connected; it is 11 on Mists and 9 on Era and Anniversary.
+- [ ] **INFERRED:** `GetSoMNotificationEnabled` is false: the simulator's realm has no season. A successful list retrieval asks for it.
 - The simulator has one realm, `SimRealm` (user decision). `GetServerName` returns it with no PvP or RP rules, and new characters belong to it. No server population is modeled.
 - **INFERRED:** no character lock, boost, rename or other paid service is active. Name reservation mode is off.
-- **INFERRED:** `ToggleSelfFoundMode` stores the choice for the next create request, and `IsCharacterSelfFound` reads it back (Era and Anniversary checkbox).
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `ToggleSelfFoundMode(active)` stores the boolean and does not invert; `CreateCharacter` reads it, and `IsCharacterSelfFound(index)` reads the character's record. **UNKNOWN:** when native resets the setting; the simulator resets it with the other choices.
 - **UNKNOWN:** native rejection order and native event timing.
 - Not registered, unreachable without a flag or a flow that is not modeled: boost, paid services, store, undelete and character copy calls; `SetLastCharacterGuid` (boost), `HideGMOnly` (GM client).
 
-- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, empty roster, create, self-found, create Back, enter-world request, disconnect).
+- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, deletion event order and selection, empty roster, create, creation without a connection, self-found, create Back, enter-world request, disconnect).
 
 ### Realm list
 
@@ -964,7 +967,8 @@ Both screens work on the simulator roster (two default characters). 3D models an
 
 - **VERIFIED (vendor files):** Era and Anniversary load `Vanilla/RealmList.{lua,xml}`; Mists loads `TBC/RealmList.lua` and `Cata/RealmList.xml`. `GlueParent` shows the list while `C_Login.GetState` reports a realm list.
 - The Classic `C_RealmList` members exist on Glue only. They change the same realm-list availability that `C_Login.GetState` reports; the connection stays as it was.
-- **INFERRED:** `RequestChangeRealmList` sends `LOGIN_STATE_CHANGED` and then `REALM_LIST_UPDATED`; `ClearRealmList` and `ConnectToRealm` send `LOGIN_STATE_CHANGED`. All arrive on the next timer pass. **UNKNOWN:** native order and timing.
+- **INFERRED:** `RequestChangeRealmList()` takes no argument, returns nothing and is asynchronous. **VERIFIED (Mists native):** a ready realm list sends `LOGIN_STATE_CHANGED`, a refresh sends `REALM_LIST_UPDATED`.
+- **INFERRED:** `RequestChangeRealmList` sends `LOGIN_STATE_CHANGED` and then `REALM_LIST_UPDATED`; `ClearRealmList` and `ConnectToRealm` send `LOGIN_STATE_CHANGED`. All arrive on the next timer pass, never inside the call. **UNKNOWN:** native sequence and timing.
 - **INFERRED:** realm info has population `MEDIUM` (the list needs a value other than `OFFLINE` to enable Okay), no season and no version. The one category is never shown as a tab.
 - [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (open, select, Cancel, close button).
 - [ ] Keyboard on the realm list (Escape, Enter, Print Screen) has no effect: Glue key input is not modeled for it.

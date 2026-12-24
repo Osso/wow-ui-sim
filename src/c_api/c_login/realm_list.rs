@@ -57,7 +57,9 @@ fn publish_availability(state: &mut LuaState, available: bool) -> LuaResult<()> 
     classic_glue::defer(state, "LOGIN_STATE_CHANGED", Vec::<EventArg>::new())
 }
 
-/// INFERRED event order: the screen change first, then the list update.
+/// Asynchronous and without return values (INFERRED). Native sends
+/// `LOGIN_STATE_CHANGED` when the list is ready and `REALM_LIST_UPDATED` on a
+/// refresh (VERIFIED Mists); their order after this call is UNKNOWN.
 fn request_change_realm_list(state: &mut LuaState) -> LuaResult<u32> {
     publish_availability(state, true)?;
     classic_glue::defer(state, "REALM_LIST_UPDATED", Vec::new())?;
