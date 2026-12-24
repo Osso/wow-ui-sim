@@ -697,7 +697,8 @@ fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     state.push(sub_name);
     state.push(Val::Num(spell.icon_file_data_id as f64));
-    state.push(Val::Num(0.0));
+    let cast_time = crate::spell_cast_times::cast_time_ms(spell_id_arg);
+    state.push(Val::Num(f64::from(cast_time)));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     state.push(Val::Num(spell_id_arg as f64));
