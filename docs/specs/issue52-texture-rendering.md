@@ -58,7 +58,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - No invented gamepad input dispatch. No simulator button-event source is established.
 - INFERRED: pinned docs do not define behavior for invalid/negative margins or a source/destination with no positive center. The simulator leaves these cases on the normal texture-rendering path; native behavior remains a decomp question.
 - The filter argument, the black and white border of the CLAMPTO modes, and `resetTexCoords` of `SetAtlas` have no effect. XML `hWrapMode` and `vWrapMode` REPEAT still set the tile flags.
-- `SetRotation` on a MaskTexture or a FontString does not change pixels. The animation `Rotation` stores its angle only.
+- `SetRotation` on a MaskTexture or a FontString does not change pixels. The animation `Rotation` draws ([animation transforms](animation-transforms.md)).
 - UNKNOWN: native edge sampling of sliced textures. Invalid slice modes and status-bar fills combined with manual slicing remain unmodeled. Atlas metadata uses its logical entry dimensions; native parity for uncommon atlas/margin combinations and UI-scale behavior is unverified.
 - No vendor changes or performance-driven changes to Blizzard Lua.
 

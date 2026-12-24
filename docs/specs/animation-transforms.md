@@ -29,6 +29,13 @@ Plain `Scale` (from and to apply):
 - [ ] A mask that a `Scale` or `Translation` changes cuts where it is drawn.
 - [ ] Simulator limit: the quad of a region is its rect; vertex offsets and `SetRotation` of a texture do not move the origin point.
 
+`Rotation`:
+
+- [ ] VERIFIED (clean-room 136, native transform; INFERRED visible result): a texture turns its current quad about the selected point, default `CENTER`; positive degrees are counter-clockwise on screen. The degree convention is INFERRED for Mists.
+- [ ] VERIFIED (clean-room 136): a `FontString` turns its glyphs and ignores the origin and the offsets. A frame passes the rotation on; each recipient turns about its own point.
+- [ ] UNKNOWN: the screen position of the text-local zero. The simulator uses the centre of the string's rect.
+- [ ] A line turns its stroke quad. INFERRED from the texture rule.
+
 ## How it works
 
 - [Layout system](../layout-system.md)
@@ -83,7 +90,7 @@ Historical tests/passive scaffold: `680a35a1e`; producer: `269ed6f17`. The indep
 
 - [x] Saved passive-scaffold value/layout RED accepted; exact reached boundaries are above. Existing setter-callability tests in `animation_anim.rs` earn no new A1 credit.
 - [ ] Producer and preservation acceptance is bounded by the resolved receipts above; format/check/startup and other profiles remain separate.
-- [ ] `SetScale` / XML `scaleX`, `scaleY` of a `Scale` draw nothing. Rotation animations draw nothing.
+- [ ] `SetScale` / XML `scaleX`, `scaleY` of a `Scale` draw nothing.
 
 ## Out of scope
 

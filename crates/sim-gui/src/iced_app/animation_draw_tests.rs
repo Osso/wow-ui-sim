@@ -161,3 +161,56 @@ fn a_scaled_mask_cuts_in_its_drawn_place() {
         );
     }
 }
+
+/// 0 to 180 degrees over two seconds: 90 after one.
+const TURN: &str = r#"
+    local turn = Group:CreateAnimation("Rotation")
+    turn:SetDegrees(180)
+    turn:SetDuration(2)
+"#;
+
+/// A 40x20 square at `Owner` (210, 210), with the turn played half way.
+fn turned(origin: &str) -> wow_ui_sim::lua_api::WowLuaEnv {
+    played(&format!(
+        r#"
+        local texture = Square(Owner, "AnimWide", 0.25, Owner, 10, -10)
+        texture:SetWidth(40)
+        {TURN}
+        {origin}
+        "#
+    ))
+}
+
+#[test]
+fn a_texture_turns_its_quad_counter_clockwise() {
+    let env = turned("");
+    let vertices = square(&env, 0.25);
+    assert_close(&bounds(&vertices), &[220.0, 200.0, 240.0, 240.0]);
+    // The corner of the first texel was top left and is bottom left now.
+    let first = vertices
+        .iter()
+        .find(|v| v.tex_coords == [0.0, 0.0])
+        .unwrap();
+    assert_close(&first.position, &[220.0, 240.0]);
+}
+
+#[test]
+fn a_rotation_origin_is_a_point_of_the_quad() {
+    let env = turned(r#"turn:SetOrigin("TOPLEFT", 0, 0)"#);
+    assert_close(&bounds(&square(&env, 0.25)), &[210.0, 170.0, 230.0, 210.0]);
+}
+
+#[test]
+fn a_frame_rotation_turns_each_region_about_itself() {
+    let env = played(&format!(
+        r#"
+        local near = Square(Owner, "AnimNear", 0.25, Owner, 10, -10)
+        local far = Square(Owner, "AnimFar", 0.5, Owner, 60, -60)
+        near:SetWidth(40)
+        far:SetWidth(40)
+        {TURN}
+        "#
+    ));
+    assert_close(&bounds(&square(&env, 0.25)), &[220.0, 200.0, 240.0, 240.0]);
+    assert_close(&bounds(&square(&env, 0.5)), &[270.0, 250.0, 290.0, 290.0]);
+}

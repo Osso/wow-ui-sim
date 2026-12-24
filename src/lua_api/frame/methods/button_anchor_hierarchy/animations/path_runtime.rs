@@ -1,4 +1,5 @@
-//! Path, Translation and Scale change the drawing of a region, not its layout.
+//! Path, Translation, Scale and Rotation change the drawing of a region, not
+//! its layout.
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
 use super::line_runtime::{
     origin_fraction, reset_group_line_presentation, scale_at, write_group_line_presentation,
@@ -39,8 +40,7 @@ enum Change {
     Pivot(PivotTransform),
 }
 
-/// Per target, what the started Translation, Path and Scale animations of the
-/// group draw differently.
+/// Per target, what the started animations of the group draw differently.
 fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionTransform)> {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return Vec::new();
@@ -82,18 +82,32 @@ fn sampled_change(animation: &AnimState, group: &AnimGroupState) -> Option<Chang
     match animation.anim_type {
         AnimationType::Translation => interpolate_translation(animation, group).map(Change::Move),
         AnimationType::Scale => sampled_scale(animation, group).map(Change::Pivot),
+        AnimationType::Rotation => sampled_rotation(animation, group).map(Change::Pivot),
         _ => interpolate_path(animation).map(Change::Move),
     }
 }
 
 fn sampled_scale(animation: &AnimState, group: &AnimGroupState) -> Option<PivotTransform> {
-    let elapsed = elapsed_within_order(group, animation.order);
-    let factors = scale_at(animation, animation_progress(animation, elapsed));
-    (factors != [1.0; 2]).then(|| PivotTransform {
-        change: PivotChange::Scale(factors),
+    let factors = scale_at(animation, sampled_progress(animation, group));
+    (factors != [1.0; 2]).then(|| pivot_transform(animation, PivotChange::Scale(factors)))
+}
+
+fn sampled_rotation(animation: &AnimState, group: &AnimGroupState) -> Option<PivotTransform> {
+    let degrees = animation.rotation_degrees * sampled_progress(animation, group);
+    let angle = degrees.to_radians() as f32;
+    (degrees % 360.0 != 0.0).then(|| pivot_transform(animation, PivotChange::Rotate(angle)))
+}
+
+fn sampled_progress(animation: &AnimState, group: &AnimGroupState) -> f64 {
+    animation_progress(animation, elapsed_within_order(group, animation.order))
+}
+
+fn pivot_transform(animation: &AnimState, change: PivotChange) -> PivotTransform {
+    PivotTransform {
+        change,
         origin: origin_fraction(&animation.origin_point),
         origin_offset: animation.origin_offset.map(|v| v as f32),
-    })
+    }
 }
 
 // Model policy: use the existing eased time and layout axes, not native geometry.
