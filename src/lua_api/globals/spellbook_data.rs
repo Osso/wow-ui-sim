@@ -397,16 +397,6 @@ pub fn skill_line_offset(index: i32) -> i32 {
     line_offset(SKILL_LINES, index)
 }
 
-/// Check if a spell ID is known (exists in any non-offspec skill line).
-pub fn is_spell_known(spell_id: u32) -> bool {
-    is_known_in_catalogue(SKILL_LINES, spell_id)
-}
-
-/// Find a spell ID by name (case-insensitive).
-pub fn find_spell_by_name(name: &str) -> Option<u32> {
-    find_catalogue_spell(SKILL_LINES, name)
-}
-
 /// Find the spellbook slot for a given spell ID.
 /// Returns (slot_index, spell_bank) where spell_bank is 0 for player.
 pub fn find_spell_slot(spell_id: u32) -> Option<(i32, i32)> {
