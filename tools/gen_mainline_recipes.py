@@ -3,12 +3,13 @@
 
 Usage: python3 tools/gen_mainline_recipes.py CACHE_DIR
 
-RECIPES selects the recipes and their simulator category (`RECIPE_CATEGORIES` in
-`profession_data.rs`). All other values come from the DB2 tables of the client.
+RECIPES selects the recipes. All values come from the DB2 tables of the client.
 
-A row is: category, spell ID, name, output item, output quantity, `item:count`
-reagents. The reagents are those of the spell, then the basic reagent slots in
-slot order. An item with quality tiers is the lowest tier.
+An `R` row is a recipe: spell ID, name, trade skill category, yellow rank, grey
+rank, skill-ups, output item, output quantity, `item:count` reagents. The reagents
+are those of the spell, then the basic reagent slots in slot order. An item with
+quality tiers is the lowest tier. A `C` row is a category of a recipe or a parent
+of it: ID, parent, order, name.
 """
 
 import hashlib
@@ -16,28 +17,16 @@ import json
 import sys
 from pathlib import Path
 
-from classic_db2 import Tables
+from classic_db2 import Tables, category_rows
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
 CLIENTS = ("retail", "ptr")
-RECIPES = {
-    101: (2660, 2662),
-    102: (29545, 29547),
-    103: (52567, 52568),
-    104: (76178, 76179),
-    105: (122568, 122569),
-    106: (171690, 171691),
-    107: (182928, 182929),
-    108: (253110, 253112),
-    109: (307611, 307663),
-    110: (365729, 365730),
-    111: (438914, 438915),
-    112: (1229598, 1229599),
-    1: (450224, 450221, 450228, 450220),
-    2: (450231, 450234),
-    3: (450216, 450217),
-    4: (450291, 450285),
-}
+BLACKSMITHING = "164"
+RECIPES = (
+    2660, 2662, 29545, 29547, 52567, 52568, 76178, 76179, 122568, 122569, 171690, 171691,
+    182928, 182929, 253110, 253112, 307611, 307663, 365729, 365730, 438914, 438915, 1229598,
+    1229599, 450224, 450221, 450228, 450220, 450231, 450234, 450216, 450217, 450291, 450285,
+)
 CREATE_ITEM_EFFECTS = ("24", "157")
 CRAFT_ITEM_EFFECT = "288"
 BASIC_REAGENT = "1"
@@ -52,6 +41,11 @@ def grouped(rows, key):
 
 class Recipes:
     def __init__(self, tables):
+        self.abilities = {
+            int(row["Spell"]): row
+            for row in tables.rows("SkillLineAbility")
+            if row["SkillLine"] == BLACKSMITHING
+        }
         self.names = tables.by_id("SpellName")
         self.effects = grouped(tables.rows("SpellEffect"), "SpellID")
         self.reagents = tables.by_id("SpellReagents", "SpellID")
@@ -103,20 +97,36 @@ class Recipes:
         tiers = self.reagent_tiers[int(category["ModifiedCraftingCategoryID"])]
         return int(min(tiers, key=lambda row: int(row["OrderIndex"]))["ItemID"])
 
-    def row(self, category, spell):
+    def category(self, spell):
+        return int(self.abilities[spell]["TradeSkillCategoryID"])
+
+    def row(self, spell):
         item, quantity = self.output(spell)
         reagents = [*self.spell_reagents(spell), *self.slot_reagents(spell)]
         if not (item and quantity and reagents):
             raise ValueError(f"recipe {spell}: incomplete table data")
         pairs = ",".join(f"{item}:{count}" for item, count in reagents)
         name = self.names[spell]["Name_lang"]
-        return "\t".join(map(str, (category, spell, name, item, quantity, pairs)))
+        ability = self.abilities[spell]
+        fields = (
+            spell,
+            name,
+            self.category(spell),
+            ability["TrivialSkillLineRankLow"],
+            ability["TrivialSkillLineRankHigh"],
+            ability["NumSkillUps"],
+            item,
+            quantity,
+            pairs,
+        )
+        return "\t".join(["R", *map(str, fields)])
 
 
 def generate(client, cache):
     tables = Tables(client, cache)
     recipes = Recipes(tables)
-    rows = [recipes.row(category, spell) for category, spells in RECIPES.items() for spell in spells]
+    categories = list(category_rows(tables, map(recipes.category, RECIPES)))
+    rows = categories + [recipes.row(spell) for spell in RECIPES]
     text = "\n".join(rows) + "\n"
     (OUTPUT / f"{client}.tsv").write_text(text)
     provenance = {
@@ -128,7 +138,7 @@ def generate(client, cache):
         "sha256": hashlib.sha256(text.encode()).hexdigest(),
     }
     (OUTPUT / f"{client}.provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
-    print(client, len(rows), "recipes")
+    print(client, len(RECIPES), "recipes", len(categories), "categories")
 
 
 if __name__ == "__main__":

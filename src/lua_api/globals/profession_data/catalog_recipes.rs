@@ -2,10 +2,9 @@
 
 use super::{ReagentSlot, RecipeEntry};
 use crate::c_api::profession_catalog;
+pub(super) use crate::c_api::profession_catalog::TABLE;
 
 const BLACKSMITHING: u32 = 164;
-/// The "Classic Blacksmithing" row of `RECIPE_CATEGORIES`.
-const CLASSIC_BLACKSMITHING: i32 = 101;
 
 /// The recipes that the character knows without a trainer.
 pub(super) fn recipes() -> Vec<RecipeEntry> {
@@ -22,8 +21,10 @@ fn recipe_from_catalog(recipe: &profession_catalog::Recipe) -> RecipeEntry {
         name: recipe.name,
         learned: true,
         craftable: true,
-        difficulty: 1,
-        category_id: CLASSIC_BLACKSMITHING,
+        yellow_rank: recipe.yellow as i32,
+        grey_rank: recipe.grey as i32,
+        skill_ups: recipe.skill_ups as i32,
+        category_id: recipe.category as i32,
         item_level: 1,
         output_item_id: recipe.item,
         output_quantity: recipe.min_made as i32,

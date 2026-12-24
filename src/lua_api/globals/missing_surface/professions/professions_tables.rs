@@ -15,7 +15,7 @@ use rilua::{LuaResult, Val};
 
 const PROFESSION_TABLE_HASH_FIELDS: usize = 9;
 const CATEGORY_TABLE_HASH_FIELDS: usize = 4;
-const RECIPE_INFO_HASH_FIELDS: usize = 10;
+const RECIPE_INFO_HASH_FIELDS: usize = 13;
 const REAGENT_INFO_HASH_FIELDS: usize = 5;
 const RECIPE_SCHEMATIC_HASH_FIELDS: usize = 6;
 
@@ -242,10 +242,9 @@ fn populate_recipe_info_table(
         // R88h142: schema default for catalog recipes without an overriding capability.
         set_bool_field(state, table, "canCreateMultiple", true);
     }
-    set_number_field(state, table, "difficulty", recipe.difficulty as f64);
     set_number_field(state, table, "categoryID", recipe.category_id as f64);
     set_number_field(state, table, "itemLevel", recipe.item_level as f64);
-    set_number_field(state, table, "maxTrivialLevel", recipe.difficulty as f64);
+    populate_recipe_difficulty(state, table, recipe);
     set_bool_field(state, table, "favorite", favorite);
     let first_craft = crate::c_api::c_trade_skill_first_craft::is_first_craft(
         &borrow_state(state)
@@ -254,6 +253,20 @@ fn populate_recipe_info_table(
         recipe.recipe_id,
     );
     set_bool_field(state, table, "firstCraft", first_craft);
+}
+
+/// INFERRED (clean-room request 150): `maxTrivialLevel` is the grey rank and
+/// `numSkillUps` the table value for each difficulty.
+fn populate_recipe_difficulty(
+    state: &mut LuaState,
+    table: Val,
+    recipe: &profession_data::RecipeEntry,
+) {
+    let difficulty = f64::from(recipe.relative_difficulty() as i32);
+    set_number_field(state, table, "relativeDifficulty", difficulty);
+    set_number_field(state, table, "maxTrivialLevel", recipe.grey_rank as f64);
+    set_number_field(state, table, "numSkillUps", recipe.skill_ups as f64);
+    set_bool_field(state, table, "canSkillUp", recipe.can_skill_up());
 }
 
 fn populate_recipe_schematic_table(
