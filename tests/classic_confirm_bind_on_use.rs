@@ -117,6 +117,8 @@ fn accept_on_the_before_use_popup_uses_the_item() {
             durability: None,
             applied_transmog: None,
         };
+        // The seeded Hearthstone in slot 1 would be used first.
+        sim.bag_items.clear();
         sim.bag_items.insert((0, 2), item);
         sim.container_actions.usable_items.insert(HEARTHSTONE);
         let inputs = OwnedItemEquipInputs {
