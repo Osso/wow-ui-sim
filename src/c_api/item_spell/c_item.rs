@@ -401,6 +401,8 @@ fn register_c_item_inventory_queries(
         super::item_confirmations::register(state, table_ref)?;
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
+    } else if ACTIVE != ClientProfile::Wrath {
+        register_classic_bind_confirmation(state, table_ref)?;
     }
     if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;
@@ -541,6 +543,20 @@ fn register_c_item_retail_inventory_query_group_three(
         super::item_uniqueness::get_item_uniqueness,
     )?;
     Ok(())
+}
+
+/// Mists, Era and Anniversary ItemDocumentation.lua:48. The bind-on-use dialog
+/// (GameDialogDefs.lua:1357) calls it. Wrath documents no `C_Item`.
+fn register_classic_bind_confirmation(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ConfirmBindOnUse",
+        super::item_use_confirm::confirm_on_use,
+    )
 }
 
 /// ItemDocumentation.lua:80, :84, :88, :199, :209 and :1703; Forever declares

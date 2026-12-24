@@ -12,6 +12,8 @@ The ordinary path tests four prompts in this order: `USE_BIND_CONFIRM`, `CONFIRM
 
 `ConfirmBindOnUse`, `ConfirmOnUse` and `ConfirmNoRefundOnUse` read no arguments. If the pending item resolves to a container slot, the confirmed use enters the same request model and bypasses the four prompts. After dispatch returns, the pending item is cleared, also on a lookup miss or a refusal. VERIFIED (WM44-C, WM68). The item-122284 token prompt, target reselection and restriction notifications are not modeled.
 
+Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse` (ItemDocumentation.lua:48) with the same behavior; the Accept button of their `USE_BIND` popup calls it. Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`; its global `ConfirmBindOnUse` (FrameXML/StaticPopup.lua:1566) is not published.
+
 ## EndBoundTradeable
 
 `type` is a string. Only `itemconsume` uses the pending item, with the confirmed-use behavior above. The `itemenchant`, `gem` and `spellenchant` branches read pending enchant-target, socket, gem and spell identities that no simulator action produces, so they submit nothing and leave the pending item unchanged. VERIFIED branch split (WM44-D). Behavior for any other `type` is UNKNOWN; the simulator does nothing.
