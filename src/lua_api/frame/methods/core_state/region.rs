@@ -47,14 +47,15 @@ pub fn is_mouse_over(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// INFERRED from vendor calls (clean-room 164 is open): the offsets move the
-/// edges with WoW's upward y, so a positive top or right and a negative bottom
-/// or left make the area larger.
+/// VERIFIED on Mists, Retail and Forever (clean-room 165), INFERRED on the other
+/// clients: the offsets are in the region's own units and move the edges with
+/// WoW's upward y. All four comparisons are strict, so a rect without width or
+/// height holds no point.
 fn is_mouse_over_bounds(
     state: &crate::lua_api::SimState,
     id: u64,
     fresh: Option<crate::LayoutRect>,
-    [top, bottom, left, right]: [f32; 4],
+    offsets: [f32; 4],
 ) -> bool {
     let Some((mouse_x, mouse_y)) = state.mouse_position else {
         return false;
@@ -69,20 +70,12 @@ fn is_mouse_over_bounds(
         return false;
     };
     let rect = crate::layout::apply_scroll_offsets(&state.widgets, id, rect);
-    let min = (rect.x + left, rect.y - top);
-    let max = (rect.x + rect.width + right, rect.y + rect.height - bottom);
-    let strict = frame.widget_type == crate::widget::WidgetType::Line;
-    holds_point(min, max, (mouse_x, mouse_y), strict)
-}
-
-/// VERIFIED (clean-room 154): a Line compares strictly, so a rect without width
-/// or height holds no point. The other regions include the edges.
-fn holds_point(min: (f32, f32), max: (f32, f32), (x, y): (f32, f32), strict: bool) -> bool {
-    if strict {
-        x > min.0 && x < max.0 && y > min.1 && y < max.1
-    } else {
-        x >= min.0 && x <= max.0 && y >= min.1 && y <= max.1
-    }
+    let scale = frame.effective_scale.max(1e-6);
+    let [top, bottom, left, right] = offsets.map(|offset| offset * scale);
+    mouse_x > rect.x + left
+        && mouse_x < rect.x + rect.width + right
+        && mouse_y > rect.y - top
+        && mouse_y < rect.y + rect.height - bottom
 }
 
 fn can_query_pointer_geometry(frame: &crate::widget::Frame) -> bool {

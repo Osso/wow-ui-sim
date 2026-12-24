@@ -1099,9 +1099,9 @@ fn issue90_xml_line_keeps_its_main_anchors() {
     .unwrap();
 }
 
-/// VERIFIED (clean-room 154): `IsMouseOver` compares strictly with the layout
-/// rect of a line, so a horizontal line is never under the pointer. Another
-/// region includes its edges.
+/// VERIFIED (clean-room 154 and 165): `IsMouseOver` compares strictly with the
+/// layout rect, so a horizontal line is never under the pointer and a frame does
+/// not hold its edges.
 #[test]
 fn issue90_line_is_mouse_over_compares_strictly() {
     let env = line_on_anchor(
@@ -1126,7 +1126,8 @@ fn issue90_line_is_mouse_over_compares_strictly() {
     assert!(over((300.0, 250.0), "Line"));
     assert!(!over((140.0, 250.0), "Line"), "left edge of a line");
     assert!(!over((300.0, 300.0), "Line"), "bottom edge of a line");
-    assert!(over((100.0, 250.0), "Anchor"), "left edge of a frame");
+    assert!(!over((100.0, 250.0), "Anchor"), "left edge of a frame");
+    assert!(over((100.5, 250.0), "Anchor"), "inside the left edge");
 }
 
 #[test]
