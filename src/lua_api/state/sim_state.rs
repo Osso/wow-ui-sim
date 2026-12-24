@@ -1972,11 +1972,12 @@ pub struct SimState {
     pub lfg_endgame_policy: crate::c_api::c_lfg_list_policy::EndgameEditPolicy,
     /// Host-supplied arena opponents by `arenaN` token; empty outside an arena.
     pub arena_opponents: HashMap<String, crate::c_api::c_pvp::ArenaOpponent>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub arena_crowd_control: HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlWindow>,
     /// Arena crowd-control removal spell by unit GUID (`A_Admin.SetArenaCrowdControl`).
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    pub arena_crowd_control_spells: HashMap<String, i32>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub arena_crowd_control_spells:
+        HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlRemover>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub hidden_spell_item_enchantments: std::collections::HashSet<u32>,
     #[cfg(feature = "bnet-presence")]

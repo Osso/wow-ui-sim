@@ -1596,9 +1596,9 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "lfg-endgame-edit-policy")]
             lfg_endgame_policy: Default::default(),
             arena_opponents: HashMap::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             arena_crowd_control: HashMap::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             arena_crowd_control_spells: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             hidden_spell_item_enchantments: std::collections::HashSet::new(),

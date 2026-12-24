@@ -172,12 +172,11 @@ C_PvP = __wow_color_merge_namespace(C_PvP, {
 })
 "#;
 
-/// Retail 12.0.5+ and Forever publish the modeled
+/// Every client except Wrath publishes the modeled
 /// `c_api::c_pvp_crowd_control::GetArenaCrowdControlInfo`.
 /// VERIFIED (clean-room Q3): with no crowd control the native function
 /// returns zero values; `nil` and `(nil, 0, 0)` are refuted. The bare
-/// return below matches that arity on every profile lacking the model
-/// (Mists has no itemID input model, so its active-CC arity stays base).
+/// return below matches that arity on Wrath, which has no declaration.
 const ARENA_CROWD_CONTROL_DEFAULT_LUA: &str = r#"
 if C_PvP ~= nil and rawget(C_PvP, "GetArenaCrowdControlInfo") == nil then
   C_PvP.GetArenaCrowdControlInfo = function(_unit)
@@ -187,10 +186,7 @@ end
 "#;
 
 fn has_modeled_arena_crowd_control() -> bool {
-    cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    ))
+    !cfg!(feature = "client-wrath")
 }
 
 const NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA: &str = r#"
