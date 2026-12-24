@@ -378,6 +378,22 @@ pub fn load_profile_framexml(env: &WowLuaEnv) {
     }
 }
 
+/// Load the client's restricted environment. The `SecureHandler*` and state
+/// driver globals exist only through these vendor files.
+#[cfg(not(feature = "client-wrath"))]
+pub fn restricted_addon_env() -> WowLuaEnv {
+    let roots = ["Blizzard_RestrictedAddOnEnvironment"];
+    blizzard_addon_harness::build_blizzard_addon_closure_env(&blizzard_ui_dir(), &roots, &[]).0
+}
+
+/// Wrath loads these files from FrameXML.
+#[cfg(feature = "client-wrath")]
+pub fn restricted_addon_env() -> WowLuaEnv {
+    let env = blizzard_addon_harness::new_blizzard_addon_env(&blizzard_ui_dir());
+    load_profile_framexml(&env);
+    env
+}
+
 /// Explicit Forever scenario: the player has no outfits. Camelot's spellbook
 /// creates a transmog category (Camelot/SpellBook/Blizzard_SpellBookFrame.lua:138+).
 /// Transmog is unavailable in this scenario, explicitly supplied as required by

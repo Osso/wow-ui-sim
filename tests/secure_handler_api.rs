@@ -1,29 +1,46 @@
-//! `SecureHandlerSetFrameRef` / `SecureHandlerExecute` / `SecureHandlerWrapScript`
-//! Lua fallback contract — see `register_secure_handler_stubs` in
-//! `src/lua_api/globals/security.rs`.
-//!
-//! The fallback is the sim's minimal stand-in before
-//! `Blizzard_RestrictedAddOnEnvironment` loads the full retail
-//! implementation. These tests run against a fresh `WowLuaEnv`, so
-//! Blizzard_RestrictedAddOnEnvironment is *not* loaded and the
-//! fallback is active.
+//! `SecureHandler*` functions of the client's `SecureHandlers.lua`, loaded with
+//! the restricted environment. The `frame:CallMethod` tests cover the
+//! simulator's own frame method and use a bare environment.
 
+use crate::common::restricted_addon_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
+/// Defines `header()`, `named(name)` and `ref_name(frame, label)`. The vendor
+/// functions require an explicitly protected header, and frame refs are read
+/// through the restricted handle.
+const FRAME_REF_HELPERS: &str = r#"
+    function header()
+        return CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+    end
+    function named(name)
+        return CreateFrame("Frame", name, UIParent)
+    end
+    function ref_name(frame, label)
+        SecureHandlerExecute(frame, "local ref = self:GetFrameRef('" .. label .. "'); "
+            .. "self:SetAttribute('refName', ref and ref:GetName() or 'nil')")
+        return frame:GetAttribute("refName")
+    end
+"#;
+
+fn frame_ref_env() -> WowLuaEnv {
+    let env = restricted_addon_env();
+    env.exec(FRAME_REF_HELPERS).expect("frame ref helpers");
+    env
+}
+
 #[test]
 fn set_frame_ref_round_trips_via_get_frame_ref() {
-    let env = env();
+    let env = frame_ref_env();
     let lookup: bool = env
         .eval(
             r#"
-            local frame = CreateFrame("Frame", nil, UIParent)
-            local ref = CreateFrame("Frame", nil, UIParent)
-            SecureHandlerSetFrameRef(frame, "MyRef", ref)
-            return SecureHandlerGetFrameRef(frame, "MyRef") == ref
+            local frame = header()
+            SecureHandlerSetFrameRef(frame, "MyRef", named("RoundTripRef"))
+            return ref_name(frame, "MyRef") == "RoundTripRef"
             "#,
         )
         .unwrap();
@@ -35,17 +52,14 @@ fn set_frame_ref_round_trips_via_get_frame_ref() {
 
 #[test]
 fn set_frame_ref_scopes_per_frame() {
-    let env = env();
+    let env = frame_ref_env();
     let isolated: bool = env
         .eval(
             r#"
-            local a = CreateFrame("Frame", nil, UIParent)
-            local b = CreateFrame("Frame", nil, UIParent)
-            local ref = CreateFrame("Frame", nil, UIParent)
-            SecureHandlerSetFrameRef(a, "Shared", ref)
+            local a, b = header(), header()
+            SecureHandlerSetFrameRef(a, "Shared", named("ScopedRef"))
             -- b never had Shared set -> nil
-            return SecureHandlerGetFrameRef(b, "Shared") == nil
-                and SecureHandlerGetFrameRef(a, "Shared") == ref
+            return ref_name(b, "Shared") == "nil" and ref_name(a, "Shared") == "ScopedRef"
             "#,
         )
         .unwrap();
@@ -54,16 +68,14 @@ fn set_frame_ref_scopes_per_frame() {
 
 #[test]
 fn set_frame_ref_overwrites_same_label() {
-    let env = env();
+    let env = frame_ref_env();
     let overwrote: bool = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
-            local first = CreateFrame("Frame", nil, UIParent)
-            local second = CreateFrame("Frame", nil, UIParent)
-            SecureHandlerSetFrameRef(owner, "Label", first)
-            SecureHandlerSetFrameRef(owner, "Label", second)
-            return SecureHandlerGetFrameRef(owner, "Label") == second
+            local owner = header()
+            SecureHandlerSetFrameRef(owner, "Label", named("FirstRef"))
+            SecureHandlerSetFrameRef(owner, "Label", named("SecondRef"))
+            return ref_name(owner, "Label") == "SecondRef"
             "#,
         )
         .unwrap();
@@ -71,28 +83,30 @@ fn set_frame_ref_overwrites_same_label() {
 }
 
 #[test]
-fn set_frame_ref_is_noop_with_nil_args() {
-    let env = env();
-    let ok: bool = env
+fn set_frame_ref_rejects_invalid_args() {
+    let env = frame_ref_env();
+    let rejected: bool = env
         .eval(
             r#"
-            -- Must not throw even when every arg is nil / wrong-typed.
-            SecureHandlerSetFrameRef(nil, "MyRef", nil)
-            SecureHandlerSetFrameRef(CreateFrame("Frame", nil, UIParent), 42, nil)
-            return true
+            local no_frame = pcall(SecureHandlerSetFrameRef, nil, "MyRef", nil)
+            local bad_label = pcall(SecureHandlerSetFrameRef, header(), 42, nil)
+            return not no_frame and not bad_label
             "#,
         )
         .unwrap();
-    assert!(ok);
+    assert!(
+        rejected,
+        "vendor SecureHandlerSetFrameRef raises on invalid args"
+    );
 }
 
 #[test]
 fn execute_runs_body_with_self_bound_to_frame() {
-    let env = env();
+    let env = restricted_addon_env();
     let captured: String = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", "SecureExecuteOwner", UIParent)
+            local owner = CreateFrame("Frame", "SecureExecuteOwner", UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerExecute(owner, "self:SetAttribute('capturedName', self:GetName())")
             return owner:GetAttribute('capturedName') or ""
             "#,
@@ -102,43 +116,43 @@ fn execute_runs_body_with_self_bound_to_frame() {
 }
 
 #[test]
-fn execute_passes_varargs_to_body() {
-    let env = env();
+fn execute_passes_no_extra_arguments_to_body() {
+    let env = restricted_addon_env();
     let sum: f64 = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
-            SecureHandlerExecute(owner, "local a, b = ...; self:SetAttribute('sum', (a or 0) + (b or 0))", 3, 4)
+            local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+            SecureHandlerExecute(owner, "self:SetAttribute('sum', (a or 0) + (b or 0))", 3, 4)
             return owner:GetAttribute('sum')
             "#,
         )
         .unwrap();
-    assert_eq!(sum, 7.0);
+    assert_eq!(sum, 0.0);
 }
 
 #[test]
 fn execute_uses_restricted_environment_without_global_table_access() {
-    let env = env();
+    let env = restricted_addon_env();
     let leaked: String = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
+            local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             _G.__secure_leak = "clean"
             SecureHandlerExecute(owner, "_G.__secure_leak = 'leaked'; self:SetAttribute('afterLeak', true)")
             return _G.__secure_leak .. ":" .. tostring(owner:GetAttribute('afterLeak'))
             "#,
         )
         .unwrap();
-    assert_eq!(leaked, "clean:nil");
+    assert_eq!(leaked, "clean:true");
 }
 
 #[test]
 fn execute_restricted_environment_allows_math_string_and_print() {
-    let env = env();
+    let env = restricted_addon_env();
     let result: String = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
+            local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerExecute(owner, "local text = string.upper('ok') .. ':' .. math.max(2, 5); print(text); self:SetAttribute('allowed', text)")
             return owner:GetAttribute('allowed') or ""
             "#,
@@ -149,13 +163,13 @@ fn execute_restricted_environment_allows_math_string_and_print() {
 
 #[test]
 fn execute_restricted_environment_allows_table_maxn_for_click_cast_loops() {
-    let env = env();
+    let env = restricted_addon_env();
     let applied: String = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
+            local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerExecute(owner, [[
-                local keybinds = {}
+                local keybinds = newtable()
                 local count = 0
                 for i = 1, table.maxn(keybinds) do
                     count = count + 1
@@ -173,7 +187,7 @@ classic_secret_values_fixture! {
 // R88ae.4 supersedes this legacy registry expectation on Retail only.
 #[cfg(not(feature = "profile-retail"))]
 #[test]
-fn execute_callmethod_propagates_tainted_args_to_insecure_method() {
+fn callmethod_propagates_tainted_args_to_insecure_method() {
     let env = env();
     let (called, returned_is_secret): (bool, bool) = env
         .eval(
@@ -186,10 +200,7 @@ fn execute_callmethod_propagates_tainted_args_to_insecure_method() {
             local payload = "secret-unit-identity"
             debug.settaintmode("rw")
             debug.setstacktaint("evil-addon")
-            SecureHandlerExecute(owner, [[
-                local returned = self:CallMethod('Echo', ...)
-                self:SetAttribute('callmethodReturned', returned)
-            ]], payload)
+            owner:SetAttribute('callmethodReturned', owner:CallMethod('Echo', payload))
             debug.setstacktaint(nil)
 
             local returned = owner:GetAttribute('callmethodReturned')
@@ -206,7 +217,7 @@ fn execute_callmethod_propagates_tainted_args_to_insecure_method() {
 }
 
 #[test]
-fn execute_callmethod_does_not_poison_table_args_or_results() {
+fn callmethod_does_not_poison_table_args_or_results() {
     let env = env();
     let (called, returned_is_secret): (bool, bool) = env
         .eval(
@@ -219,10 +230,7 @@ fn execute_callmethod_does_not_poison_table_args_or_results() {
             local payload = {}
             debug.settaintmode("rw")
             debug.setstacktaint("evil-addon")
-            SecureHandlerExecute(owner, [[
-                local returned = self:CallMethod('Echo', ...)
-                self:SetAttribute('callmethodReturned', returned)
-            ]], payload)
+            owner:SetAttribute('callmethodReturned', owner:CallMethod('Echo', payload))
             debug.setstacktaint(nil)
 
             local returned = owner:GetAttribute('callmethodReturned')
@@ -236,11 +244,11 @@ fn execute_callmethod_does_not_poison_table_args_or_results() {
 
 #[test]
 fn execute_swallows_compile_and_runtime_errors() {
-    let env = env();
+    let env = restricted_addon_env();
     let still_true: bool = env
         .eval(
             r#"
-            local owner = CreateFrame("Frame", nil, UIParent)
+            local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             -- Syntax error: should not bubble.
             SecureHandlerExecute(owner, "return @@@@@")
             -- Runtime error: should not bubble.
@@ -254,20 +262,21 @@ fn execute_swallows_compile_and_runtime_errors() {
 
 #[test]
 fn wrap_script_installs_pre_and_post_around_existing_handler() {
-    let env = env();
+    let env = restricted_addon_env();
     let order: String = env
         .eval(
             r#"
             local frame = CreateFrame("Button", "WrapScriptBtn", UIParent)
-            local header = CreateFrame("Frame", "WrapScriptHeader", UIParent)
+            local header = CreateFrame("Frame", "WrapScriptHeader", UIParent, "SecureHandlerBaseTemplate")
             local function record(tag)
                 header:SetAttribute('log', (header:GetAttribute('log') or '') .. tag .. '|')
             end
             -- Original: records "mid"
             frame:SetScript("OnClick", function() record("mid") end)
+            -- The post body runs only when the pre body returns a message.
             SecureHandlerWrapScript(frame, "OnClick", header,
-                "self:SetAttribute('log', (self:GetAttribute('log') or '') .. 'pre:' .. self:GetName() .. '|')",
-                "self:SetAttribute('log', (self:GetAttribute('log') or '') .. 'post:' .. self:GetName() .. '|')"
+                "owner:SetAttribute('log', (owner:GetAttribute('log') or '') .. 'pre:' .. owner:GetName() .. '|'); return nil, 'message'",
+                "owner:SetAttribute('log', (owner:GetAttribute('log') or '') .. 'post:' .. owner:GetName() .. '|')"
             )
             frame:GetScript("OnClick")(frame)
             return header:GetAttribute('log') or ''
@@ -282,14 +291,14 @@ fn wrap_script_installs_pre_and_post_around_existing_handler() {
 
 #[test]
 fn wrap_script_runs_even_without_existing_handler() {
-    let env = env();
+    let env = restricted_addon_env();
     let fired: bool = env
         .eval(
             r#"
             local frame = CreateFrame("Button", nil, UIParent)
-            local header = CreateFrame("Frame", nil, UIParent)
+            local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerWrapScript(frame, "OnClick", header,
-                "self:SetAttribute('fired', true)",
+                "owner:SetAttribute('fired', true)",
                 nil
             )
             frame:GetScript("OnClick")(frame)
@@ -302,14 +311,14 @@ fn wrap_script_runs_even_without_existing_handler() {
 
 #[test]
 fn wrap_script_post_body_is_optional() {
-    let env = env();
+    let env = restricted_addon_env();
     let pre_only: bool = env
         .eval(
             r#"
             local frame = CreateFrame("Button", nil, UIParent)
-            local header = CreateFrame("Frame", nil, UIParent)
+            local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerWrapScript(frame, "OnClick", header,
-                "self:SetAttribute('preCalled', true)"
+                "owner:SetAttribute('preCalled', true)"
                 -- no postBody
             )
             frame:GetScript("OnClick")(frame)
@@ -321,26 +330,26 @@ fn wrap_script_post_body_is_optional() {
 }
 
 #[test]
-fn wrap_script_isolates_bad_snippets_from_original() {
-    let env = env();
-    let original_ran: bool = env
+fn wrap_script_bad_pre_body_stops_the_click_but_bad_post_body_does_not() {
+    let env = restricted_addon_env();
+    let (pre_failed, post_original_ran): (bool, bool) = env
         .eval(
             r#"
-            local frame = CreateFrame("Button", nil, UIParent)
-            local header = CreateFrame("Frame", nil, UIParent)
-            _G.__original_ran = false
-            frame:SetScript("OnClick", function() _G.__original_ran = true end)
-            SecureHandlerWrapScript(frame, "OnClick", header,
-                "error('bad pre')",
-                "error('bad post')"
-            )
-            frame:GetScript("OnClick")(frame)
-            return _G.__original_ran
+            local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+            local function click(pre, post)
+                local frame = CreateFrame("Button", nil, UIParent)
+                local ran = false
+                frame:SetScript("OnClick", function() ran = true end)
+                SecureHandlerWrapScript(frame, "OnClick", header, pre, post)
+                local ok = pcall(frame:GetScript("OnClick"), frame)
+                return ok, ran
+            end
+            local pre_ok, pre_ran = click("error('bad pre')")
+            local _, post_ran = click("return nil, 'message'", "error('bad post')")
+            return not pre_ok and not pre_ran, post_ran
             "#,
         )
         .unwrap();
-    assert!(
-        original_ran,
-        "A failing pre or post snippet must not prevent the original handler from firing"
-    );
+    assert!(pre_failed, "a failing pre body aborts before the original");
+    assert!(post_original_ran, "the original runs before the post body");
 }

@@ -1,11 +1,15 @@
 # Secure handlers
 
-The restricted snippet API belongs to the client's `SecureHandlers.lua`,
+The `SecureHandler*` globals and the restricted snippet API belong to the client's `SecureHandlers.lua`,
 `RestrictedExecution.lua` and `RestrictedFrames.lua`. The simulator does not
 define it.
 
 ## What it must do
 
+- [ ] Publish `SecureHandlerExecute`, `SecureHandlerWrapScript`,
+      `SecureHandlerUnwrapScript` and `SecureHandlerSetFrameRef` only through the
+      loaded vendor file. An environment without the Blizzard UI has none.
+- [ ] There is no `SecureHandlerGetFrameRef`: no client defines it.
 - [ ] Real frames have no `ChildUpdate` method. Snippets call it on a restricted
       handle, or on `control` on Wrath.
 
@@ -21,7 +25,10 @@ vendor files use.
 
 ## Tests asserting this spec
 
+- `tests/secure_handler_api.rs`
+- `tests/security_api.rs` -- frame refs, execution, unwrap.
 - `tests/security_state_drivers.rs` -- `ChildUpdate` from a snippet.
+- `tests/blizzard_restricted_addon_environment_loads.rs` -- vendor publication.
 
 ## Known gaps (current cycle)
 

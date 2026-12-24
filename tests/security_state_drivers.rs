@@ -1,12 +1,6 @@
 //! Tests for secure state drivers and secure frame helper globals.
 
-#[cfg(feature = "client-wrath")]
-use crate::common;
-#[cfg(not(feature = "client-wrath"))]
-use crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env;
-#[cfg(feature = "client-wrath")]
-use crate::common::blizzard_addon_harness::new_blizzard_addon_env;
-use crate::common::blizzard_ui_dir;
+use crate::common::restricted_addon_env as driver_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -19,21 +13,6 @@ fn env() -> WowLuaEnv {
 const CHILD_UPDATE_CALLER: &str = "control";
 #[cfg(not(feature = "client-wrath"))]
 const CHILD_UPDATE_CALLER: &str = "self";
-
-/// The driver globals exist only through the client's SecureStateDriver.lua.
-#[cfg(not(feature = "client-wrath"))]
-fn driver_env() -> WowLuaEnv {
-    let roots = ["Blizzard_RestrictedAddOnEnvironment"];
-    build_blizzard_addon_closure_env(&blizzard_ui_dir(), &roots, &[]).0
-}
-
-/// Wrath loads the driver file from FrameXML.
-#[cfg(feature = "client-wrath")]
-fn driver_env() -> WowLuaEnv {
-    let env = new_blizzard_addon_env(&blizzard_ui_dir());
-    common::load_profile_framexml(&env);
-    env
-}
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
