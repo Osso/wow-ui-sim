@@ -1,0 +1,70 @@
+{
+  "build": "12.1.5.70783",
+  "generator": "tools/gen_zone_position_grid.py",
+  "sources": {
+    "Map": {
+      "url": "https://wago.tools/db2/Map/csv?build=12.1.5.70783",
+      "sha256": "9039064c63905730a8112cbb9b805de2f43520040fc9c04cf36d1c548434b524"
+    },
+    "grid 804940": {
+      "url": "https://wago.tools/api/casc/804940?version=12.1.5.70783",
+      "sha256": "feb52f7378bf8597812c4c2c8c2cae7ef7cec3a1ddfe9bf02487ad8144ba2698"
+    },
+    "grid 804935": {
+      "url": "https://wago.tools/api/casc/804935?version=12.1.5.70783",
+      "sha256": "433b461cd5c432f8524c30cfc183cf7b091f3d8aa744a1c5671d9caf2ae07017"
+    },
+    "grid 804943": {
+      "url": "https://wago.tools/api/casc/804943?version=12.1.5.70783",
+      "sha256": "f5ac08193c4e8604c7cf2b35e9b83b69d3af37e517fa9b96144ee496a939c3a4"
+    },
+    "grid 804939": {
+      "url": "https://wago.tools/api/casc/804939?version=12.1.5.70783",
+      "sha256": "ebe86c3a1c9e9e1015a374159bbc0bf5b572990d85a2b03a6820e0927f760c26"
+    },
+    "grid 804938": {
+      "url": "https://wago.tools/api/casc/804938?version=12.1.5.70783",
+      "sha256": "a9a0acbf82b4ae247ef1b0e905c8ffbb7a0f2d216b746ad03423aced3fd51e4b"
+    },
+    "grid 918540": {
+      "url": "https://wago.tools/api/casc/918540?version=12.1.5.70783",
+      "sha256": "c02e6b156ae775d2ad6fbd8e10c9f422eae91c2ad98556f9acef3fd8452afa6d"
+    },
+    "grid 1092881": {
+      "url": "https://wago.tools/api/casc/1092881?version=12.1.5.70783",
+      "sha256": "8aa367da628de45d87e3a666f5a49afbcfe161f6372d39699d91132578010ffc"
+    },
+    "grid 1602425": {
+      "url": "https://wago.tools/api/casc/1602425?version=12.1.5.70783",
+      "sha256": "ae6c1c9ef3abdffa675d1fc71529b41541e33f77a5eb217ca9ae03137602c2a4"
+    },
+    "grid 1602424": {
+      "url": "https://wago.tools/api/casc/1602424?version=12.1.5.70783",
+      "sha256": "402237dfe6747f5537cde2c49c28141b39e94ca97d75a24c219abf4545b2b371"
+    },
+    "grid 1693424": {
+      "url": "https://wago.tools/api/casc/1693424?version=12.1.5.70783",
+      "sha256": "d4ed1deacabe9d48de9836cefae75e9aeda10452ce989d97f494b7bf4fe39c5c"
+    },
+    "grid 4763832": {
+      "url": "https://wago.tools/api/casc/4763832?version=12.1.5.70783",
+      "sha256": "ea9f9c9bac5a3152f25581ed72af5c133263eb8234f47839f3931d97c79b6586"
+    },
+    "grid 5871921": {
+      "url": "https://wago.tools/api/casc/5871921?version=12.1.5.70783",
+      "sha256": "479bf417b4cc66289c4f15a516921d371c086df79cf22448afca2e16a16af36f"
+    },
+    "grid 5871925": {
+      "url": "https://wago.tools/api/casc/5871925?version=12.1.5.70783",
+      "sha256": "a41b8752cda642e338eb1ee74c10f95ba545f0da7d6c8a50ba1360352523ea24"
+    },
+    "AreaTable": {
+      "url": "https://wago.tools/db2/AreaTable/csv?build=12.1.5.70783",
+      "sha256": "04a5e83ae631226a9e14ebe78d657f5aad9941c66a612f1faa6920dfd397fa2c"
+    },
+    "UiMap": {
+      "url": "https://wago.tools/db2/UiMap/csv?build=12.1.5.70783",
+      "sha256": "c07589d908b00d7d079e9e88b8c50d80ae8bd36631a661615bd7e636e5bbb7b3"
+    }
+  }
+}

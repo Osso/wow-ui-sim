@@ -3,13 +3,14 @@
 //! `C_Map.GetMapInfoAtPosition` converts the UI position to a world position, reads the
 //! area of the grid cell and takes the map assigned to that area. VERIFIED for Forever,
 //! Mists and Retail by static analysis (clean-room answer 138); INFERRED for Era and
-//! Anniversary. The grids name no related world map: all parents in `Map` are -1.
+//! Anniversary. The generated tables do not model related world maps.
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use super::assignments::{Assignment, assignments};
+use super::assignments::{Assignment, assignments, rows_of};
+use super::map_rects::map_link;
 use crate::client_map_tables as tables;
 use crate::lua_api::SimState;
-use crate::lua_api::state::MapData;
 
 /// World X (to the north) and Y (to the west) in yards, or a UI position.
 type Point = (f32, f32);
@@ -46,7 +47,7 @@ struct ZoneTables {
     /// Sorted by ID.
     areas: Vec<Area>,
     /// `UiMap.System` by UI map.
-    systems: Vec<(i32, i32)>,
+    systems: HashMap<i32, i32>,
 }
 
 impl ZoneTables {
@@ -61,9 +62,7 @@ impl ZoneTables {
                     parent: tables::number(&row, 2),
                 })
                 .collect(),
-            systems: tables::rows(tables::UI_MAP)
-                .map(|row| (tables::number(&row, 1), tables::number(&row, 4)))
-                .collect(),
+            systems: tables::map_systems().collect(),
         })
     }
 
@@ -81,9 +80,8 @@ impl ZoneTables {
         std::iter::successors(self.area(id), |area| self.area(area.parent)).map(|area| area.id)
     }
 
-    fn system(&self, ui_map: i32) -> Option<i32> {
-        let row = self.systems.iter().find(|(id, _)| *id == ui_map)?;
-        Some(row.1)
+    fn system(&self, ui_map: i32) -> i32 {
+        self.systems.get(&ui_map).copied().unwrap_or(0)
     }
 }
 
@@ -149,26 +147,26 @@ fn row_at(ui_map: i32, (x, y): Point) -> Option<&'static Assignment> {
         let dy = (min.1 + max.1) / 2.0 - y;
         dx * dx + dy * dy
     };
-    assignments()
-        .iter()
-        .filter(|row| row.ui_map == ui_map)
+    rows_of(ui_map)
         .filter(|row| contains(single(row.ui_min), single(row.ui_max), (x, y)))
         .min_by(|a, b| center_distance(a).total_cmp(&center_distance(b)))
 }
 
 /// A UI position on a map whose world map has zone position data.
-pub(super) struct ZonePosition<'a> {
-    queried: &'a MapData,
+pub(super) struct ZonePosition {
+    queried: i32,
+    queried_parent: i32,
     grid: &'static Grid,
     world: Point,
 }
 
-impl<'a> ZonePosition<'a> {
-    pub(super) fn find(queried: &'a MapData, point: (f64, f64)) -> Option<Self> {
+impl ZonePosition {
+    pub(super) fn find(queried: i32, queried_parent: i32, point: (f64, f64)) -> Option<Self> {
         let point = single(point);
-        let row = row_at(queried.ui_map_id, point)?;
+        let row = row_at(queried, point)?;
         Some(Self {
             queried,
+            queried_parent,
             grid: ZoneTables::get().grid(row.continent)?,
             world: world_position(row, point),
         })
@@ -176,16 +174,17 @@ impl<'a> ZonePosition<'a> {
 
     /// The map of the area at the position. An empty cell and an area without a map
     /// give nothing; there is no return to the rectangles.
-    pub(super) fn map<'s>(&self, sim: &'s SimState) -> Option<&'s MapData> {
+    pub(super) fn map(&self, sim: &SimState) -> Option<i32> {
         let area = cell_area(&self.grid.runs, world_cell(self.world)?);
-        map_below(sim, self.queried, self.assigned_map(sim, area)?)
+        self.map_below(sim, self.assigned_map(sim, area)?)
     }
 
     /// The map assigned to the area, its nearest parent area, or the world map of the
     /// area. A row whose world region contains the position goes before the others.
     ///
     /// UNKNOWN: how the native score weighs order index, scale and distance. The rows of
-    /// Era and Forever never differ in them for one area.
+    /// Era and Forever never differ in them for one area. Some rows of Mists and Retail
+    /// do; the first one in `assignments` wins.
     fn assigned_map(&self, sim: &SimState, area: i32) -> Option<i32> {
         let tables = ZoneTables::get();
         let world_map = tables.area(area)?.world_map;
@@ -200,27 +199,28 @@ impl<'a> ZonePosition<'a> {
         assignments()
             .iter()
             .filter_map(|row| Some((row, depth(row)?)))
-            .filter(|(row, _)| is_candidate(sim, tables, self.queried, row.ui_map))
+            .filter(|(row, _)| self.is_candidate(sim, row.ui_map))
             .min_by_key(|(row, depth)| (outside(row), *depth))
             .map(|(row, _)| row.ui_map)
     }
-}
 
-fn is_candidate(sim: &SimState, tables: &ZoneTables, queried: &MapData, ui_map: i32) -> bool {
-    let same_system = tables.system(ui_map) == tables.system(queried.ui_map_id);
-    let map = sim.maps.get(&ui_map);
-    same_system && map.is_some_and(|map| !TYPES_WITHOUT_AREA.contains(&map.map_type))
-}
+    fn is_candidate(&self, sim: &SimState, ui_map: i32) -> bool {
+        let tables = ZoneTables::get();
+        let same_system = tables.system(ui_map) == tables.system(self.queried);
+        let has_area = |map_type| !TYPES_WITHOUT_AREA.contains(&map_type);
+        same_system && map_link(sim, ui_map).is_some_and(|map| has_area(map.map_type))
+    }
 
-/// Go up from `ui_map` to the map whose parent is the queried map or the parent of the
-/// queried map. The result can be the queried map itself or a map beside it.
-fn map_below<'s>(sim: &'s SimState, queried: &MapData, ui_map: i32) -> Option<&'s MapData> {
-    // The catalog size bounds the walk, so a cycle ends.
-    std::iter::successors(sim.maps.get(&ui_map), |map| {
-        sim.maps.get(&map.parent_map_id)
-    })
-    .take(sim.maps.len())
-    .find(|map| [queried.ui_map_id, queried.parent_map_id].contains(&map.parent_map_id))
+    /// Go up from `ui_map` to the map whose parent is the queried map or the parent of
+    /// the queried map. The result can be the queried map itself or a map beside it.
+    fn map_below(&self, sim: &SimState, ui_map: i32) -> Option<i32> {
+        let parent_of = |id: &i32| map_link(sim, *id).map(|map| map.parent);
+        let is_below = |parent| [self.queried, self.queried_parent].contains(&parent);
+        // The catalog size bounds the walk, so a cycle ends.
+        std::iter::successors(Some(ui_map), parent_of)
+            .take(sim.maps.len())
+            .find(|id| parent_of(id).is_some_and(is_below))
+    }
 }
 
 #[cfg(test)]

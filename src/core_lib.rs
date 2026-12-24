@@ -72,7 +72,7 @@ pub mod lua_server;
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
 pub use sim_data::manifest_interface_data;
-#[cfg(client_ui_map_table)]
+#[cfg(not(feature = "client-wrath"))]
 mod client_map_tables;
 pub mod map_art;
 pub mod map_exploration;

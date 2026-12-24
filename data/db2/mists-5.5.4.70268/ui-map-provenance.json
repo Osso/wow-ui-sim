@@ -4,6 +4,10 @@
     "UiMap.csv": {
       "url": "https://wago.tools/db2/UiMap/csv?build=5.5.4.70268",
       "sha256": "33d3df90c10c28fe4f2847a48e16a70a3f3cf15b45f5f062a6e7074c3a3f764e"
+    },
+    "UiMapAssignment.csv": {
+      "url": "https://wago.tools/db2/UiMapAssignment/csv?build=5.5.4.70268",
+      "sha256": "51ec0bcb46d49a9886f5d4e6f259a4e02b2fc4b56cbb62174c9e08c1b79f9d24"
     }
   }
 }

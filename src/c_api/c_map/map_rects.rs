@@ -6,7 +6,7 @@
 
 use super::rect_source;
 use crate::lua_api::SimState;
-use crate::lua_api::state::{MapData, MapRect};
+use crate::lua_api::state::MapRect;
 
 const WHOLE_MAP: MapRect = MapRect {
     left: 0.0,
@@ -19,6 +19,28 @@ const WHOLE_MAP: MapRect = MapRect {
 /// a point on them never reads zone position data.
 const TYPES_WITHOUT_POSITION: std::ops::RangeInclusive<i32> = 4..=6;
 
+/// Place of a map in the hierarchy.
+#[derive(Clone, Copy)]
+pub(super) struct MapLink {
+    pub(super) map_type: i32,
+    pub(super) parent: i32,
+}
+
+/// On Retail and PTR the `UiMap` table goes before `SimState.maps`: that list has only
+/// some maps, and some of their types and parents are different.
+pub(super) fn map_link(sim: &SimState, ui_map: i32) -> Option<MapLink> {
+    if let Some(info) = super::ui_map_table_entry(ui_map) {
+        return Some(MapLink {
+            map_type: info.map_type as i32,
+            parent: info.parent_map_id as i32,
+        });
+    }
+    sim.maps.get(&ui_map).map(|map| MapLink {
+        map_type: map.map_type,
+        parent: map.parent_map_id,
+    })
+}
+
 /// Compose the rectangle through each parent up to `top_map`, without a cut at the
 /// edges. `None` when `top_map` is not an ancestor or a map between has no rectangle.
 pub(super) fn map_rect_on_map(sim: &SimState, map: i32, top_map: i32) -> Option<MapRect> {
@@ -29,9 +51,8 @@ pub(super) fn map_rect_on_map(sim: &SimState, map: i32, top_map: i32) -> Option<
         if current == top_map {
             return Some(rect);
         }
-        let data = sim.maps.get(&current)?;
-        rect = place_in_parent(rect_source::rect_on_parent(data)?, rect);
-        current = data.parent_map_id;
+        rect = place_in_parent(rect_source::rect_on_parent(sim, current)?, rect);
+        current = map_link(sim, current)?.parent;
     }
     None
 }
@@ -57,43 +78,46 @@ pub(super) fn map_at(
     queried_map: i32,
     point: (f64, f64),
     ignore_zone_data: bool,
-) -> Option<&MapData> {
-    let queried = sim.maps.get(&queried_map)?;
-    #[cfg(client_map_tables)]
-    if let Some(position) = zone_position(queried, point) {
+) -> Option<i32> {
+    let queried = map_link(sim, queried_map)?;
+    #[cfg(not(feature = "client-wrath"))]
+    if let Some(position) = zone_position(queried_map, queried, point) {
         return if ignore_zone_data {
             None
         } else {
             position.map(sim)
         };
     }
-    // The other clients have no zone position data here.
-    #[cfg(not(client_map_tables))]
+    // Wrath has no zone position data here.
+    #[cfg(feature = "client-wrath")]
     let _ = ignore_zone_data;
-    child_map_at(sim, queried, point)
+    child_map_at(sim, queried_map, point)
 }
 
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
 fn zone_position(
-    queried: &MapData,
+    ui_map: i32,
+    queried: MapLink,
     point: (f64, f64),
-) -> Option<super::zone_grid::ZonePosition<'_>> {
+) -> Option<super::zone_grid::ZonePosition> {
     if TYPES_WITHOUT_POSITION.contains(&queried.map_type) {
         return None;
     }
-    super::zone_grid::ZonePosition::find(queried, point)
+    super::zone_grid::ZonePosition::find(ui_map, queried.parent, point)
 }
 
 /// The child whose rectangle contains the point, edges included, and whose center is
 /// nearest to it. The first one wins a tie.
-fn child_map_at<'a>(sim: &'a SimState, parent: &MapData, point: (f64, f64)) -> Option<&'a MapData> {
+fn child_map_at(sim: &SimState, parent: i32, point: (f64, f64)) -> Option<i32> {
     rect_source::child_rects(sim, parent)
         .into_iter()
         .filter(|(_, rect)| contains(rect, point))
-        .filter_map(|(id, rect)| Some((sim.maps.get(&id)?, center_distance(&rect, point))))
-        .filter(|(map, _)| !TYPES_WITHOUT_POSITION.contains(&map.map_type))
+        .filter(|(id, _)| {
+            map_link(sim, *id).is_some_and(|map| !TYPES_WITHOUT_POSITION.contains(&map.map_type))
+        })
+        .map(|(id, rect)| (id, center_distance(&rect, point)))
         .min_by(|(_, a), (_, b)| a.total_cmp(b))
-        .map(|(map, _)| map)
+        .map(|(id, _)| id)
 }
 
 fn contains(rect: &MapRect, (x, y): (f64, f64)) -> bool {

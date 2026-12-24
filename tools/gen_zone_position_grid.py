@@ -4,6 +4,7 @@
 `Map.ZmpFileDataID` names a grid of 128 x 128 AreaTable IDs for a world map
 (clean-room answer 138). The output has the runs of equal cells of each world map
 that a `UiMapAssignment` row uses, and the AreaTable columns of the areas in them.
+A client without a `UiMap` export here also gets the maps with a system other than 0.
 
 Usage: python3 tools/gen_zone_position_grid.py
 """
@@ -20,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1] / "data/db2"
 CLIENTS = {
     "era-1.15.9.70576": "1.15.9.70576",
     "wowforever-1.60.1.70707": "1.60.1.70707",
+    "mists-5.5.4.70268": "5.5.4.70268",
+    "retail-12.1.5.70783": "12.1.5.70783",
 }
 CELLS = 128 * 128
 
@@ -72,6 +75,11 @@ def write_csv(path, header, rows):
     path.write_text("\n".join(lines) + "\n")
 
 
+def write_systems(directory, source):
+    systems = [(int(row["ID"]), int(row["System"])) for row in source.table("UiMap")]
+    write_csv(directory / "UiMapSystem.csv", "ID,System", sorted(row for row in systems if row[1]))
+
+
 def generate(directory, build):
     source = Source(build)
     with open(directory / "UiMapAssignment.csv") as file:
@@ -93,6 +101,8 @@ def generate(directory, build):
         "ID,ContinentID,ParentAreaID",
         [(id, areas[id]["ContinentID"], areas[id]["ParentAreaID"]) for id in known],
     )
+    if not (directory / "UiMap.csv").exists():
+        write_systems(directory, source)
     receipt = {
         "build": build,
         "generator": "tools/gen_zone_position_grid.py",

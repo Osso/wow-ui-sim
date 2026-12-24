@@ -2,6 +2,7 @@ use super::*;
 
 const EASTERN_KINGDOMS: i32 = 0;
 const ELWYNN: i32 = 12;
+const ELWYNN_MAP: i32 = if cfg!(client_map_tables) { 1429 } else { 37 };
 const GOLDSHIRE: i32 = 87;
 
 fn runs(world_map: i32) -> &'static [Run] {
@@ -10,7 +11,7 @@ fn runs(world_map: i32) -> &'static [Run] {
 
 #[test]
 fn ui_corners_are_the_corners_of_the_world_region() {
-    let row = row_at(1429, (0.0, 0.0)).unwrap();
+    let row = row_at(ELWYNN_MAP, (0.0, 0.0)).unwrap();
     let (min, max) = (single(row.region_min), single(row.region_max));
     assert_eq!(world_position(row, (0.0, 0.0)), max);
     assert_eq!(world_position(row, (1.0, 1.0)), min);

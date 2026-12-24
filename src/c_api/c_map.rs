@@ -57,26 +57,28 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
 mod assignments;
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
 use assignments as rect_source;
-#[cfg(client_map_tables)]
-pub use assignments::PlayerWorldPosition;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use assignments::first_assigned_world_map_id;
 pub(crate) mod highlights;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod levels;
 mod map_rects;
+#[cfg(client_map_tables)]
+mod player_position;
+#[cfg(client_map_tables)]
+pub use player_position::PlayerWorldPosition;
 mod quest_log_selection;
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[path = "c_map/seeded_rects.rs"]
 mod rect_source;
 mod user_waypoint;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
 mod zone_grid;
 
 type LuaTableRef = GcRef<Table>;
@@ -646,12 +648,13 @@ fn c_map_get_map_info_at_position(state: &mut LuaState) -> LuaResult<u32> {
     let resolved = {
         let sim = borrow_state(state)?;
         let point = (normalized_x, normalized_y);
-        map_rects::map_at(&sim, ui_map_id, point, ignore_zone_data).cloned()
+        map_rects::map_at(&sim, ui_map_id, point, ignore_zone_data)
+            .and_then(|found| map_info_source(&sim.maps, found))
     };
-    let Some(child) = resolved else {
+    let Some(found) = resolved else {
         return Ok(0);
     };
-    let details = push_map_details_table(state, &child);
+    let details = found.push_details(state);
     state.push(details);
     Ok(1)
 }
@@ -1273,7 +1276,7 @@ fn unit_position_on_map(
 
 #[cfg(client_map_tables)]
 fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
-    assignments::player_position_on_map(sim, ui_map_id)
+    player_position::player_position_on_map(sim, ui_map_id)
 }
 
 #[cfg(not(client_map_tables))]
