@@ -1455,7 +1455,7 @@ fn publish_class_change(state: &mut LuaState, changed: bool, slots: &[u32]) -> L
 }
 
 /// Apply `change` and return its result and the action slots whose content it changed.
-pub(super) fn change_and_compare_bar<T>(
+pub(crate) fn change_and_compare_bar<T>(
     state: &mut LuaState,
     change: impl FnOnce(&mut SimState) -> T,
 ) -> LuaResult<(T, Vec<u32>)> {
@@ -1711,22 +1711,28 @@ fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
 
 fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let is_new = {
-        let mut sim = borrow_state_mut(state)?;
-        let is_new = sim.known_spells.insert(id);
-        sim.usability_watch.mark_dirty();
+    let (is_new, slots) = change_and_compare_bar(state, |sim| {
+        let is_new = sim.learn_spell(id);
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
             // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
-            crate::c_api::c_spell::record_ranged_auto_attack_spell(&mut sim, id);
+            crate::c_api::c_spell::record_ranged_auto_attack_spell(sim, id);
+            sim.usability_watch.mark_dirty();
         }
         is_new
-    };
+    })?;
     if is_new {
-        announce_learned_spell(state, id)?;
-        notify_classic_spells_changed(state)?;
+        publish_learned_spell(state, id, &slots)?;
     }
     Ok(0)
+}
+
+/// The notifications of a learned spell, for a trainer and `A_Admin.LearnSpell`. INFERRED
+/// order: the learned event, the action slots, `SPELLS_CHANGED`.
+pub(crate) fn publish_learned_spell(state: &mut LuaState, id: u32, slots: &[u32]) -> LuaResult<()> {
+    announce_learned_spell(state, id)?;
+    publish_slot_changes(state, slots)?;
+    notify_classic_spells_changed(state)
 }
 
 fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {

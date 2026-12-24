@@ -219,16 +219,26 @@ fn class_kit(catalog: &Catalog, player: &PlayerFilter) -> HashSet<u32> {
     let spells = catalog.spells.iter();
     let available = spells.filter(|spell| spell.is_available(&catalog.tabs, player));
     let mut kit: HashSet<u32> = available.map(|spell| spell.id).collect();
-    let replaced: Vec<u32> = catalog
-        .replacements
-        .iter()
-        .filter(|(new, _)| kit.contains(new))
-        .map(|&(_, old)| old)
-        .collect();
-    for old in replaced {
+    for old in replaced_by(catalog, &kit) {
         kit.remove(&old);
     }
     kit
+}
+
+/// The spells that a spell of `new_spells` replaces. Only the Mists table has such rows.
+fn replaced_by(catalog: &Catalog, new_spells: &HashSet<u32>) -> Vec<u32> {
+    let replacements = catalog.replacements.iter();
+    replacements
+        .filter(|(new, _)| new_spells.contains(new))
+        .map(|&(_, old)| old)
+        .collect()
+}
+
+/// A learned spell takes the place of the spells that it replaces, as in the class kit.
+pub(crate) fn remove_replaced_by(sim: &mut SimState, spell_id: u32) {
+    for old in replaced_by(catalog(), &HashSet::from([spell_id])) {
+        sim.known_spells.remove(&old);
+    }
 }
 
 /// Give the player the spells that a trainer teaches up to the current level.

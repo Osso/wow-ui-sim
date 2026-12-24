@@ -357,6 +357,20 @@ mod mists {
         );
     }
 
+    /// `A_Admin.LearnSpell` removes a replaced spell, as the class kit does.
+    #[test]
+    fn a_learned_spell_removes_the_spell_that_it_overrides() {
+        run(
+            &mage(2),
+            r#"
+            A_Admin.SetPlayerLevel(23)
+            assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
+            A_Admin.LearnSpell(108853)
+            assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
+        "#,
+        );
+    }
+
     /// SkillLineAbility.SupercedesSpell: Seal of Truth (level 24) over Seal of Command.
     #[test]
     fn a_superceding_spell_removes_the_old_spell() {

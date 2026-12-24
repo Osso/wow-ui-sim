@@ -16,6 +16,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const HOLY_LIGHT_2: u32 = 639;
 const HOLY_LIGHT_2_COST: i64 = 6 * 6 * 12;
 
+/// The learned event of Holy Light Rank 2. Its skill line is Holy, the second one after
+/// General; on Wrath it is the second tab of the stock spellbook.
+const LEARNED: (&str, &str) = if cfg!(feature = "client-wrath") {
+    ("LEARNED_SPELL_IN_TAB", "2")
+} else {
+    ("LEARNED_SPELL_IN_SKILL_LINE", "639,2,false")
+};
+
 fn open_trainer(money: i64) -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
     {
@@ -158,6 +166,53 @@ fn the_spellbook_shows_the_learned_spell() {
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetSpellBookItem(1, "spell"))
         assert(GameTooltipTextLeft1:GetText() == "Holy Light")
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// A purchase takes the path of `A_Admin.LearnSpell`: the learned event names the line of
+/// the spell, and the seeded bar follows the known spells, as after a class change.
+#[test]
+fn a_bought_spell_names_its_skill_line_and_reaches_the_seeded_bar() {
+    let env = open_trainer(10_000);
+    let (event, payload) = LEARNED;
+    run(
+        &env,
+        &format!(
+            r##"
+            local learned = {{}}
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("{event}")
+            listener:SetScript("OnEvent", function(_, _, ...)
+                local parts = {{}}
+                for index = 1, select("#", ...) do
+                    parts[index] = tostring((select(index, ...)))
+                end
+                table.insert(learned, table.concat(parts, ","))
+            end)
+            selectService("Holy Light", "Rank 2")
+            ClassTrainerTrainButton:Click()
+            assert(table.concat(learned, ";") == "{payload}", table.concat(learned, ";"))
+            assert(select(2, GetActionInfo(1)) == 639, "seeded bar")
+            "##
+        ),
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// The stock `SpellBookFrame_OnEvent` flashes the tab of a learned spell.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_spellbook_flashes_the_tab_of_the_bought_spell() {
+    let env = open_trainer(10_000);
+    run(
+        &env,
+        r#"
+        assert(not SpellBookSkillLineTab2Flash:IsShown() and not SpellBookFrame.flashTabs)
+        selectService("Holy Light", "Rank 2")
+        ClassTrainerTrainButton:Click()
+        assert(SpellBookSkillLineTab2Flash:IsShown() and SpellBookFrame.flashTabs == 1)
     "#,
     );
     assert_no_lua_errors(&env);

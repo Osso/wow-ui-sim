@@ -12,6 +12,20 @@ impl SimState {
         self.usability_watch.mark_dirty();
     }
 
+    /// A trainer and `A_Admin.LearnSpell` add one spell here. As after a class change, the
+    /// spells that it replaces go and the seeded bar follows. Returns false for a known spell.
+    pub(crate) fn learn_spell(&mut self, spell_id: u32) -> bool {
+        if !self.known_spells.insert(spell_id) {
+            return false;
+        }
+        if crate::client_profile::LEARNS_FROM_CLASS_DATA {
+            source::remove_replaced_by(self, spell_id);
+            self.reseed_action_bar();
+        }
+        self.usability_watch.mark_dirty();
+        true
+    }
+
     /// A bar that differs from the last seeded bar is the user's and stays.
     fn reseed_action_bar(&mut self) {
         if self.action_bars != self.player.seeded_action_bars {
@@ -42,7 +56,7 @@ mod source {
     use crate::class_spellbook as class_data;
     use std::collections::HashSet;
 
-    pub(super) use class_data::learn_class_spells;
+    pub(super) use class_data::{learn_class_spells, remove_replaced_by};
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
         #[cfg(feature = "client-wowforever")]
@@ -72,6 +86,8 @@ mod source {
     use crate::lua_api::game_data::default_action_bars;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
+
+    pub(super) fn remove_replaced_by(_sim: &mut SimState, _spell_id: u32) {}
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
         #[cfg(feature = "retail-12-1-5")]

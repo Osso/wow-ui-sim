@@ -10,6 +10,7 @@ use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters, Teaches};
 use crate::c_api::classic_professions::{self, BLACKSMITHING, ENCHANTING};
+use crate::lua_api::globals::admin::{change_and_compare_bar, publish_learned_spell};
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -299,19 +300,15 @@ fn buy_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
     Ok(())
 }
 
-/// INFERRED event order. The spell goes to the one class tab of the spellbook.
+/// INFERRED event order: the money, the learned spell as for `A_Admin.LearnSpell`, then
+/// the trainer.
 fn buy_spell(state: &mut LuaState, entry: &ClassSpell) -> LuaResult<()> {
-    if !class_trainer::learn(&mut *borrow_state_mut(state)?, entry) {
+    let (learned, slots) = change_and_compare_bar(state, |sim| class_trainer::learn(sim, entry))?;
+    if !learned {
         return Ok(());
     }
     fire_named_event_state(state, "PLAYER_MONEY", &[]);
-    let learned = [
-        Val::Num(f64::from(entry.spell)),
-        Val::Num(1.0),
-        Val::Bool(false),
-    ];
-    fire_named_event_state(state, "LEARNED_SPELL_IN_SKILL_LINE", &learned);
-    fire_named_event_state(state, "SPELLS_CHANGED", &[]);
+    publish_learned_spell(state, entry.spell, &slots)?;
     fire_named_event_state(state, "TRAINER_UPDATE", &[]);
     Ok(())
 }
