@@ -8,7 +8,7 @@ mod professions_tracking;
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::crafting_execution::{craft_recipe, recipe_is_craftable};
 use crate::lua_api::globals::profession_data::skill_lines::{
-    ProfessionLine, find_line, opened_child, ranked_child,
+    ProfessionLine, all_line_ids, find_line, line_name, opened_child, ranked_child,
 };
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{
@@ -22,10 +22,10 @@ use professions_legacy_craft::register_legacy_craft_globals;
 use professions_registration::{register_crafting_order_namespace, register_trade_skill_namespace};
 pub(crate) use professions_tables::profession_table as profession_info_table;
 use professions_tables::{
-    category_table, child_profession_tables, item_icon, item_link_value,
+    category_table, child_profession_tables, id_table, item_icon, item_link_value,
     profession_for_inventory_slot, profession_slots, profession_table, reagent_index_from_stack,
-    reagent_info_table, recipe_id_table, recipe_info_table, recipe_schematic_table,
-    selected_profession, set_number_field, skill_line_id_table, skill_rank,
+    reagent_info_table, recipe_info_table, recipe_schematic_table, selected_profession,
+    set_number_field, skill_line_id_table, skill_rank,
 };
 use professions_tracking::{
     c_trade_skill_ui_get_recipes_tracked, c_trade_skill_ui_is_recipe_learned,
@@ -252,14 +252,19 @@ fn call_global_function(state: &mut LuaState, name: &str, args: &[Val]) {
 }
 
 fn c_trade_skill_ui_get_all_profession_trade_skill_lines(state: &mut LuaState) -> LuaResult<u32> {
-    let table = skill_line_id_table(state);
+    let lines = all_line_ids();
+    let table = if lines.is_empty() {
+        skill_line_id_table(state)
+    } else {
+        id_table(state, &lines)
+    };
     state.push(table);
     Ok(1)
 }
 
 fn c_trade_skill_ui_get_all_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_ids = profession_data::get_all_recipe_ids();
-    let table = recipe_id_table(state, &recipe_ids);
+    let table = id_table(state, &recipe_ids);
     state.push(table);
     Ok(1)
 }
@@ -408,7 +413,7 @@ fn legacy_profession_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_trade_skill_ui_get_trade_skill_display_name(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
-    let display_name = find_line(skill_line_id).map_or("", |line| line.name);
+    let display_name = line_name(skill_line_id).unwrap_or("");
     let name = create_string(state, display_name);
     state.push(name);
     Ok(1)

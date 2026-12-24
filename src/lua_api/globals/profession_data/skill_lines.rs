@@ -5,12 +5,59 @@
 use super::{PROFESSIONS, ProfessionInfo, is_primary_category_line};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state_types::crafting::CraftingState;
-use sim_data::profession_spec_reminders::SKILL_LINES;
+use std::cmp::Reverse;
+use std::sync::LazyLock;
 
-/// (line, base line, `ParentTierIndex`, name) of the `SkillLine` table of Forever, build
-/// 1.60.1.70707.
-const FOREVER_CHILD_LINES: [(i32, i32, i32, &str); 2] =
-    [(2938, 164, 4, "Blacksmithing"), (2946, 186, 4, "Mining")];
+/// A `SkillLine` record of category 11: a profession, or its line for one expansion.
+struct SkillLineRow {
+    id: i32,
+    parent_id: i32,
+    tier: i32,
+    name: &'static str,
+}
+
+/// The records of category 11 in record order. PTR has the Retail table (INFERRED). Empty on the
+/// clients without lines for expansions.
+static PROFESSION_ROWS: LazyLock<Vec<SkillLineRow>> = LazyLock::new(|| {
+    let table = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            include_str!("../../../../data/skill_lines/retail.tsv")
+        }
+        ClientProfile::WowForever => include_str!("../../../../data/skill_lines/wowforever.tsv"),
+        _ => "",
+    };
+    let rows = table.lines().filter(|row| !row.starts_with('#'));
+    rows.map(parse_row).collect()
+});
+
+fn parse_row(row: &'static str) -> SkillLineRow {
+    let fields: Vec<&'static str> = row.split('\t').collect();
+    let [id, parent_id, tier, name] = fields[..] else {
+        panic!("skill line row: {row}");
+    };
+    let number = |text: &str| -> i32 { text.parse().expect("skill line number") };
+    SkillLineRow {
+        id: number(id),
+        parent_id: number(parent_id),
+        tier: number(tier),
+        name,
+    }
+}
+
+/// All lines of `GetAllProfessionTradeSkillLines`, also those the character has not learned.
+///
+/// VERIFIED on Retail and Forever (clean-room answer 165): the records of category 11 without
+/// another filter. INFERRED: the record order. Empty on the other clients.
+pub fn all_line_ids() -> Vec<i32> {
+    PROFESSION_ROWS.iter().map(|row| row.id).collect()
+}
+
+/// The name of a line, also of a profession that the simulator has no recipes for.
+pub fn line_name(id: i32) -> Option<&'static str> {
+    let row = PROFESSION_ROWS.iter().find(|row| row.id == id);
+    row.map(|row| row.name)
+        .or_else(|| find_line(id).map(|line| line.name))
+}
 
 /// A profession, or its line for one expansion.
 #[derive(Clone, Copy)]
@@ -54,26 +101,18 @@ impl ProfessionLine {
 
 /// The lines of the expansions, newest first. Empty on a client with one line for a profession.
 pub fn child_lines(base: &'static ProfessionInfo) -> Vec<ProfessionLine> {
-    let line = |id, tier, name| ProfessionLine {
-        base,
-        id,
-        name,
-        tier,
-    };
-    let parent = base.skill_line_id;
-    match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => SKILL_LINES
-            .iter()
-            .filter(|row| row.parent_id as i32 == parent)
-            .map(|row| line(row.id as i32, row.parent_tier_index, row.name))
-            .collect(),
-        ClientProfile::WowForever => FOREVER_CHILD_LINES
-            .iter()
-            .filter(|row| row.1 == parent)
-            .map(|row| line(row.0, row.2, row.3))
-            .collect(),
-        _ => Vec::new(),
-    }
+    let mut lines: Vec<ProfessionLine> = PROFESSION_ROWS
+        .iter()
+        .filter(|row| row.parent_id == base.skill_line_id)
+        .map(|row| ProfessionLine {
+            base,
+            id: row.id,
+            name: row.name,
+            tier: row.tier,
+        })
+        .collect();
+    lines.sort_by_key(|line| Reverse(line.tier));
+    lines
 }
 
 pub fn find_line(id: i32) -> Option<ProfessionLine> {

@@ -38,9 +38,9 @@ pub(super) fn skill_line_id_table(state: &mut LuaState) -> Val {
     table
 }
 
-pub(super) fn recipe_id_table(state: &mut LuaState, recipe_ids: &[i32]) -> Val {
+pub(super) fn id_table(state: &mut LuaState, ids: &[i32]) -> Val {
     let table = create_table(state);
-    for (index, recipe_id) in recipe_ids.iter().enumerate() {
+    for (index, recipe_id) in ids.iter().enumerate() {
         set_table_array(
             state,
             table,
