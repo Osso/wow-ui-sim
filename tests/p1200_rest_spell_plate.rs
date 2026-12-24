@@ -5,9 +5,9 @@
 ))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Knows Rank 1 of Flash of Light (19750) only, which is marked important.
 #[cfg(feature = "spell-classification-queries")]
-#[test]
-fn p1200_rest_spell_classification() {
+fn env_with_important_flash_of_light() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     // A name selects the highest known rank (spec spell-cast-times). Forever's paladin knows
     // ranks up to 19943 (data/spellbook/wowforever.tsv); here he knows Rank 1 only.
@@ -17,6 +17,13 @@ fn p1200_rest_spell_classification() {
         .aura_filter_facts
         .important_spell_ids
         .insert(19750);
+    env
+}
+
+#[cfg(feature = "spell-classification-queries")]
+#[test]
+fn p1200_rest_spell_classification() {
+    let env = env_with_important_flash_of_light();
     env.exec(
         r#"
         assert(C_Spell.IsSpellImportant(19750) == true, 'numeric classification')

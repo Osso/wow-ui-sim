@@ -173,17 +173,13 @@ fn the_spellbook_shows_the_learned_spell() {
     assert_no_lua_errors(&env);
 }
 
-/// A purchase takes the path of `A_Admin.LearnSpell`: the learned event names the tab of
-/// the spell, and the action bar stays as it is.
-#[test]
-fn a_bought_spell_names_its_skill_line_and_moves_no_action() {
-    let env = open_trainer(10_000);
-    let (event, payload) = LEARNED;
+/// Records the payload of each `event` in `learned` and the action bar in `before`.
+fn watch_learned_event_and_actions(env: &WowLuaEnv, event: &str) {
     run(
-        &env,
+        env,
         &format!(
             r##"
-            local learned = {{}}
+            learned = {{}}
             local listener = CreateFrame("Frame")
             listener:RegisterEvent("{event}")
             listener:SetScript("OnEvent", function(_, _, ...)
@@ -193,19 +189,36 @@ fn a_bought_spell_names_its_skill_line_and_moves_no_action() {
                 end
                 table.insert(learned, table.concat(parts, ","))
             end)
-            local before, occupied = {{}}, 0
+            before = {{}}
+            local occupied = 0
             for slot = 1, 120 do
                 before[slot] = select(2, GetActionInfo(slot))
                 occupied = occupied + (before[slot] and 1 or 0)
             end
             assert(occupied > 0, "the bar has actions")
+            "##
+        ),
+    );
+}
+
+/// A purchase takes the path of `A_Admin.LearnSpell`: the learned event names the tab of
+/// the spell, and the action bar stays as it is.
+#[test]
+fn a_bought_spell_names_its_skill_line_and_moves_no_action() {
+    let env = open_trainer(10_000);
+    let (event, payload) = LEARNED;
+    watch_learned_event_and_actions(&env, event);
+    run(
+        &env,
+        &format!(
+            r#"
             selectService("Holy Light", "Rank 2")
             ClassTrainerTrainButton:Click()
             assert(table.concat(learned, ";") == "{payload}", table.concat(learned, ";"))
             for slot = 1, 120 do
                 assert(select(2, GetActionInfo(slot)) == before[slot], slot)
             end
-            "##
+            "#
         ),
     );
     assert_no_lua_errors(&env);
