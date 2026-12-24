@@ -356,7 +356,7 @@ fn get_map_art_id_returns_nothing_for_unknown_map() {
     assert_eq!(nret, 0);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn get_map_art_help_text_position_reads_retail_uimap_records() {
     let env = env();
@@ -375,22 +375,7 @@ fn get_map_art_help_text_position_reads_retail_uimap_records() {
     assert_eq!(positions, (1, 1, 3, 4, 0, 0));
 }
 
-#[cfg(feature = "client-ptr")]
-#[test]
-fn ptr_map_art_help_text_position_keeps_existing_temporary_default() {
-    let env = env();
-    let positions: (i32, i32) = env
-        .eval(
-            r#"
-            return C_Map.GetMapArtHelpTextPosition(14),
-                   C_Map.GetMapArtHelpTextPosition(994)
-            "#,
-        )
-        .unwrap();
-    assert_eq!(positions, (2, 2));
-}
-
-// Retail answers child queries from the client UiMap catalog as well as the
+// Retail and PTR answer child queries from the client UiMap catalog as well as the
 // seeded maps (efb1212843); the other profiles see only the seeded tree.
 #[cfg(feature = "retail-12-1-5")]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {

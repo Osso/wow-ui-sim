@@ -143,7 +143,7 @@ fn test_get_action_info_returns_nil_for_empty_slot() {
     assert!(is_nil);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn test_get_action_info_outfit_shadows_macro_and_spell() {
     let env = env();
@@ -164,7 +164,7 @@ fn test_get_action_info_outfit_shadows_macro_and_spell() {
 // Retail and Forever publish the legacy global from the original
 // Blizzard_DeprecatedActionBar addon (86dc74b163 retired the forwarding
 // fallback there).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn bonus_bar_env() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -175,7 +175,7 @@ fn bonus_bar_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn bonus_bar_env() -> WowLuaEnv {
     env()
 }
