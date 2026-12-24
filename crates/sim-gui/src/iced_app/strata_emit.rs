@@ -11,6 +11,7 @@ use wow_ui_sim::widget::WidgetRegistry;
 use wow_ui_sim::widget::WidgetType;
 
 use super::frame_collect::{CollectedFrames, collect_subtree_ids};
+use super::hit_area::hit_grid_rect;
 use super::quad_builders::{
     FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
 };
@@ -507,23 +508,8 @@ pub fn build_hittable_rects(
     collected
         .hittable
         .iter()
-        .map(|&(id, key, r)| {
-            let r = offsets.apply(registry, id, r);
-            let (il, ir, it, ib) = registry
-                .get(id)
-                .map(super::frame_collect::scaled_hit_rect_insets)
-                .unwrap_or((0.0, 0.0, 0.0, 0.0));
-            (
-                id,
-                Rectangle::new(
-                    Point::new((r.x + il) * UI_SCALE, (r.y + it) * UI_SCALE),
-                    Size::new(
-                        (r.width - il - ir).max(0.0) * UI_SCALE,
-                        (r.height - it - ib).max(0.0) * UI_SCALE,
-                    ),
-                ),
-                key,
-            )
+        .filter_map(|&(id, key, rect)| {
+            hit_grid_rect(registry, id, rect, &mut offsets).map(|rect| (id, rect, key))
         })
         .collect()
 }

@@ -64,6 +64,22 @@ the ends are separate from it.
 - [ ] VERIFIED (clean-room 157): the `relativeKey` walk starts at the Line and
   keeps the last region it resolved when a component is missing.
 
+Mouse.
+
+- [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
+  `IsMouseOver` compares strictly with the layout rect and its offsets, so a
+  horizontal or vertical line is not under the pointer with default offsets.
+- [ ] VERIFIED (clean-room 154): mouse input does not use that rect. It needs
+  both ends and uses the segment between them, the thickness times the effective
+  scale, and the hit thickness of `SetHitRectThickness` (default 0, without a
+  scale). `D` is the sum of the two.
+- [ ] INFERRED (clean-room 154): the area is a rectangle along the segment,
+  `D` wide and `D / 2` longer at each end, edges included. UNKNOWN: coincident
+  ends; the simulator then uses the screen x axis.
+- [ ] VERIFIED (clean-room 154): `EnableMouse(true)` and a nonempty `OnEnter`
+  set with `SetScript` enable mouse input.
+- [ ] Only a Line has `SetHitRectThickness` and `GetHitRectThickness`.
+
 Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
 found.
@@ -107,12 +123,13 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 
 - Rect getters, `IsRectValid`, `IsMouseOver`, `GetBoundsRect`, and regions
   anchored to the line.
-- Hit tests and ping targets, only for a line with mouse input. A horizontal or
-  vertical line has a hit area of zero size.
 - `dump-tree` prints this rect. Its warning dump reports `ZERO_HEIGHT` or
   `ZERO_WIDTH` for a horizontal or vertical line.
 - Not the drawing: the renderer takes the stroke, its culling bounds and its
   clip from the ends and the thickness.
+- Not mouse input: the hit grid holds the bounds of the pointer area, and the hit
+  test then tests that area. Both use the set ends, not the animated stroke, and
+  ignore `SetHitRectInsets`.
 
 ## Implementation inventory
 
@@ -123,6 +140,8 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
   an XML `<Line>`.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/line_runtime.rs`:
   what the Line animations change.
+- `crates/sim-gui/src/iced_app/hit_area.rs`: the pointer area of a line.
+- `src/lua_api/frame/methods/core_state/region.rs`: `IsMouseOver`.
 - `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
@@ -131,6 +150,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
+- `crates/sim-gui/src/iced_app/mouse_line_tests.rs`: the pointer area.
 - `crates/sim-gui/src/iced_app/line_scale_clip_tests.rs` (from PR #91): clip of a
   line, its texture mapping, rebuilds that reuse quads, and the layout rect.
 
@@ -144,8 +164,10 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 - The reports `Couldn't find relative key` and `Attempt to anchor to
   non-region` of clean-room 157 do not occur: the simulator's keys hold regions
   only.
-- UNKNOWN: native layout rounding, and native `IsRectValid`, `IsMouseOver`,
-  `GetBoundsRect` and hit tests of a line.
+- UNKNOWN: native layout rounding, float behaviour on the edge of the pointer
+  area, and event delivery to a covered line.
+- `ClearPoint`, `GetPointByName` and the other anchor offset methods still act on
+  a Line as on a texture.
 
 ## Out of scope
 

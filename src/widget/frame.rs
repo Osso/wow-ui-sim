@@ -586,6 +586,8 @@ pub struct FrameCold {
     pub line_end: Option<LineAnchor>,
     /// Line thickness in pixels (for Line widgets).
     pub line_thickness: f32,
+    /// Extra width of the pointer area of a Line (`SetHitRectThickness`).
+    pub line_hit_thickness: f32,
     /// What Line animations currently change in the drawing.
     pub line_presentation: LinePresentation,
 

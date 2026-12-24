@@ -39,6 +39,8 @@ mod button_vis;
 #[cfg(feature = "gui")]
 mod click_probe;
 #[cfg(feature = "gui")]
+mod hit_area;
+#[cfg(feature = "gui")]
 mod hit_grid;
 #[cfg(feature = "gui")]
 mod keybinds;

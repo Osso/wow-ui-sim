@@ -33,7 +33,7 @@ pub(super) fn drawn_line_ends(
     Some((moved(start, shift), moved(end, shift), thickness))
 }
 
-fn set_line_ends(
+pub(super) fn set_line_ends(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<((f32, f32), (f32, f32))> {
@@ -42,7 +42,7 @@ fn set_line_ends(
     Some((start, end))
 }
 
-fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
+pub(super) fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
     f.line_thickness * f.effective_scale * wow_ui_sim::render::texture::UI_SCALE
 }
 

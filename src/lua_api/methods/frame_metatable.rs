@@ -191,6 +191,9 @@ fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, nam
     if matches!(name, "GetFileWidth" | "GetFileHeight") {
         return widget_type != WidgetType::Texture;
     }
+    if matches!(name, "GetHitRectThickness" | "SetHitRectThickness") {
+        return widget_type != WidgetType::Line;
+    }
     if matches!(name, "GetScaleAnimationMode" | "SetScaleAnimationMode") {
         return widget_type != WidgetType::FontString;
     }

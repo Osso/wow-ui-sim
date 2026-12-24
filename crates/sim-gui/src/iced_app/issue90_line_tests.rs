@@ -1098,3 +1098,47 @@ fn issue90_xml_line_keeps_its_main_anchors() {
     )
     .unwrap();
 }
+
+/// VERIFIED (clean-room 154): `IsMouseOver` compares strictly with the layout
+/// rect of a line, so a horizontal line is never under the pointer. Another
+/// region includes its edges.
+#[test]
+fn issue90_line_is_mouse_over_compares_strictly() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -50)
+        -- The other clients answer only for a region with mouse input.
+        Line:EnableMouse(true)
+        Anchor:EnableMouse(true)
+        "#,
+    );
+    let over = |mouse: (f32, f32), name: &str| {
+        env.state().borrow_mut().mouse_position = Some(mouse);
+        env.eval::<bool>(&format!("return {name}:IsMouseOver()"))
+            .unwrap()
+    };
+    // Screen ends (140, 200) and (540, 200): on the center line.
+    assert!(!over((300.0, 200.0), "Line"));
+    env.exec(r#"Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)"#)
+        .unwrap();
+    // Rect x 140..540, y 200..300.
+    assert!(over((300.0, 250.0), "Line"));
+    assert!(!over((140.0, 250.0), "Line"), "left edge of a line");
+    assert!(!over((300.0, 300.0), "Line"), "bottom edge of a line");
+    assert!(over((100.0, 250.0), "Anchor"), "left edge of a frame");
+}
+
+#[test]
+fn issue90_only_a_line_has_a_hit_rect_thickness() {
+    let env = line_on_anchor("");
+    env.exec(
+        r#"
+        assert(Line:GetHitRectThickness() == 0)
+        Line:SetHitRectThickness(6)
+        assert(Line:GetHitRectThickness() == 6)
+        assert(Anchor.SetHitRectThickness == nil and Anchor.GetHitRectThickness == nil)
+        "#,
+    )
+    .unwrap();
+}

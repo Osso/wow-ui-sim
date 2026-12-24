@@ -71,10 +71,20 @@ fn is_mouse_over_bounds(
         return false;
     };
     let rect = crate::layout::apply_scroll_offsets(&state.widgets, id, rect);
-    mouse_x >= rect.x - left
-        && mouse_x <= rect.x + rect.width + right
-        && mouse_y >= rect.y - top
-        && mouse_y <= rect.y + rect.height + bottom
+    let min = (rect.x - left, rect.y - top);
+    let max = (rect.x + rect.width + right, rect.y + rect.height + bottom);
+    let strict = frame.widget_type == crate::widget::WidgetType::Line;
+    holds_point(min, max, (mouse_x, mouse_y), strict)
+}
+
+/// VERIFIED (clean-room 154): a Line compares strictly, so a rect without width
+/// or height holds no point. The other regions include the edges.
+fn holds_point(min: (f32, f32), max: (f32, f32), (x, y): (f32, f32), strict: bool) -> bool {
+    if strict {
+        x > min.0 && x < max.0 && y > min.1 && y < max.1
+    } else {
+        x >= min.0 && x <= max.0 && y >= min.1 && y <= max.1
+    }
 }
 
 fn can_query_pointer_geometry(frame: &crate::widget::Frame) -> bool {
