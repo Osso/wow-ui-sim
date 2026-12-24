@@ -7,8 +7,7 @@ use rilua::{LuaApiMut, Val};
 use super::app::App;
 use super::mouse_drag::{
     SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
-    frame_enabled, frame_motion_scripts_allowed, moving_drag_anchor_update,
-    reanchor_moving_drag_frame, sizing_drag_update,
+    moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
 };
 pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
 
@@ -32,7 +31,7 @@ impl App {
             self.maybe_start_drag(pos);
             self.maybe_move_active_drag_frame(previous_pos, pos);
         }
-        self.update_hovered_frame(pos);
+        self.update_hovered_frame(pos, true);
     }
 
     fn update_slider_thumb_drag(&mut self, pos: Point) -> bool {
@@ -43,9 +42,7 @@ impl App {
                 return false;
             };
             let enabled = state.widgets.get(id).is_some_and(|slider| {
-                slider.mouse_enabled
-                    && frame_enabled(slider)
-                    && state.widgets.is_ancestor_visible(id)
+                slider.mouse_enabled && slider.is_enabled() && state.widgets.is_ancestor_visible(id)
             });
             if !enabled {
                 state.set_active_slider_thumb_drag_frame(None);
@@ -84,8 +81,9 @@ impl App {
         if cleared_pressed {
             self.clear_pressed_frame();
         }
+        self.sync_pointer_focus();
         if self.hovered_frame.is_some() {
-            self.fire_hover_transition(None);
+            self.fire_hover_transition(None, true);
             self.flush_mouse_move_visual_updates();
         } else if cleared_pressed {
             self.flush_mouse_move_visual_updates();
@@ -161,44 +159,71 @@ impl App {
         false
     }
 
-    fn update_hovered_frame(&mut self, pos: Point) {
+    /// The core owns the focus: it drops a hidden frame, and scripts can set it.
+    fn sync_pointer_focus(&mut self) {
+        self.hovered_frame = self.env.borrow().state().borrow().hovered_frame;
+    }
+
+    /// `motion` is true if the pointer moved, false for a hit test at rest.
+    fn update_hovered_frame(&mut self, pos: Point, motion: bool) {
+        self.sync_pointer_focus();
         let new_hovered = self.hit_test(pos);
         if new_hovered == self.hovered_frame {
             self.flush_mouse_move_visual_updates();
             return;
         }
 
-        self.fire_hover_transition(new_hovered);
+        self.fire_hover_transition(new_hovered, motion);
         // OnEnter/OnLeave scripts may show/hide tooltips or change widget
         // state; hit_test freshens the grid on entry, so the pending changes
         // coalesce until the next query instead of being applied eagerly here.
         self.flush_mouse_move_visual_updates();
     }
 
-    fn fire_hover_transition(&mut self, new_hovered: Option<u64>) {
+    fn fire_hover_transition(&mut self, new_hovered: Option<u64>, motion: bool) {
         // Update hovered_frame in both iced_app and SimState BEFORE firing events,
         // so IsMouseMotionFocus() / GetMouseFocus() return correct values in OnEnter.
         let old_hovered = self.hovered_frame;
         self.hovered_frame = new_hovered;
         {
             let env = self.env.borrow();
-            let mouseover_changed = {
+            {
                 let mut state = env.state().borrow_mut();
-                let changed = state.set_hovered_frame(new_hovered);
+                state.hovered_frame = new_hovered;
                 mark_button_state_visuals_dirty(&mut state, old_hovered);
                 mark_button_state_visuals_dirty(&mut state, new_hovered);
-                changed
-            };
+            }
             refresh_hovered_button_fonts(&env, [old_hovered, new_hovered]);
-            if mouseover_changed && let Err(error) = env.fire_event("UPDATE_MOUSEOVER_UNIT") {
+            self.fire_hover_scripts(old_hovered, new_hovered, motion);
+            if let Err(error) = env.update_mouseover_unit() {
                 self.log_messages.push(format!("Event error: {error}"));
             }
-            if let Some(old_id) = old_hovered.filter(|id| self.motion_scripts_allowed(*id)) {
-                let _ = env.fire_script_handler(old_id, "OnLeave", vec![]);
-            }
-            if let Some(new_id) = new_hovered.filter(|id| self.motion_scripts_allowed(*id)) {
-                let _ = env.fire_script_handler(new_id, "OnEnter", vec![]);
-            }
+        }
+    }
+
+    /// `OnLeave` of the old frame, then `OnEnter` of the new one. `OnLeave` can hide the
+    /// new frame, which then leaves the focus again and gets no `OnEnter`.
+    fn fire_hover_scripts(&self, old: Option<u64>, new: Option<u64>, motion: bool) {
+        let env = self.env.borrow();
+        if let Some(id) = old.filter(|id| self.motion_scripts_allowed(*id)) {
+            let _ = env.fire_script_handler(id, "OnLeave", vec![Val::Bool(motion)]);
+        }
+        let focus = env.state().borrow().hovered_frame;
+        let entered = new.filter(|id| focus == Some(*id) && self.motion_scripts_allowed(*id));
+        if let Some(id) = entered {
+            let _ = env.fire_script_handler(id, "OnEnter", vec![Val::Bool(motion)]);
+        }
+    }
+
+    /// Mouse frames were shown or hidden: one hit test at the saved pointer position.
+    pub(super) fn rehit_resting_pointer(&mut self) {
+        let stale = {
+            let env = self.env.borrow();
+            let mut state = env.state().borrow_mut();
+            std::mem::take(&mut state.pointer_focus_stale)
+        };
+        if let Some(pos) = self.mouse_position.filter(|_| stale) {
+            self.update_hovered_frame(pos, false);
         }
     }
 
@@ -273,7 +298,7 @@ impl App {
     pub(super) fn handle_mouse_up(&mut self, pos: Point) {
         self.sync_mouse_position(pos);
         self.release_left_button(Some(pos));
-        self.update_hovered_frame(pos);
+        self.update_hovered_frame(pos, true);
     }
 
     pub(super) fn handle_mouse_up_outside(&mut self) {
@@ -556,7 +581,7 @@ impl App {
         }
         self.flush_post_script_updates();
         if !clear_cursor && let Some(pos) = pos {
-            self.update_hovered_frame(pos);
+            self.update_hovered_frame(pos, true);
         }
     }
 
@@ -795,7 +820,7 @@ impl App {
         state
             .widgets
             .get(frame_id)
-            .map(frame_motion_scripts_allowed)
+            .map(wow_ui_sim::widget::Frame::allows_motion_scripts)
             .unwrap_or(false)
     }
 }
@@ -821,7 +846,7 @@ pub(super) fn mouse_wheel_handler(
     while let Some(id) = current {
         let frame = widgets.get(id)?;
         if frame.mouse_wheel_enabled
-            && frame_motion_scripts_allowed(frame)
+            && frame.allows_motion_scripts()
             && env.has_script_handler(id, "OnMouseWheel")
         {
             return Some(id);
