@@ -68,7 +68,7 @@ fn a_description_conditional_reads_the_spells_of_the_active_class() {
 
 #[cfg(not(feature = "client-mists"))]
 mod class_table_book {
-    use super::{MAGE, env, run};
+    use super::{MAGE, WARRIOR, env, run};
 
     /// The legacy spell name of a book slot.
     const LEGACY_NAME: &str = if cfg!(feature = "client-wrath") {
