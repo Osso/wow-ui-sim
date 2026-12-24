@@ -601,8 +601,35 @@ pub fn get_quest_tag_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `C_QuestLog.GetRequiredMoney([questID])`: the money that the turn-in asks for.
 pub fn get_required_money(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let quest_id = match Option::<i32>::from_stack(state, 1)? {
+        Some(quest_id) => quest_id,
+        None => selected_quest_id(state)?,
+    };
+    push_required_money(state, quest_id)
+}
+
+/// `GetQuestLogRequiredMoney([logRow])`: the same value for a quest log row.
+pub fn get_quest_log_required_money(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = match Option::<i32>::from_stack(state, 1)? {
+        Some(row) => {
+            let sim = borrow_state(state)?;
+            let quest = quest_at_log_index(&sim.quest_log_entries, row);
+            quest.map_or(0, |quest| quest.quest_id)
+        }
+        None => selected_quest_id(state)?,
+    };
+    push_required_money(state, quest_id)
+}
+
+fn push_required_money(state: &mut LuaState, quest_id: i32) -> LuaResult<u32> {
+    let money = {
+        let sim = borrow_state(state)?;
+        let requirements = sim.quest_log_entries.progress_requirements.get(&quest_id);
+        requirements.map_or(0, |requirements| requirements.money)
+    };
+    state.push(Val::Num(f64::from(money)));
     Ok(1)
 }
 

@@ -95,7 +95,9 @@ Every client: `A_Admin.SetQuestProgressRequirements(questID, requirements)` supp
 
 Every client: `A_Admin.SetQuestRequiredMoney(questID, copper)` supplies only the required money of a
 quest, also of a quest that is only offered. `GetQuestMoneyToGet` returns it on the progress and reward
-panels of that quest. A later `SetQuestProgressRequirements` replaces it. Turn-in takes no money.
+panels of that quest. `GetQuestLogRequiredMoney([logRow])` and `C_QuestLog.GetRequiredMoney([questID])`
+return the same value; without an argument they read the selected quest. A later
+`SetQuestProgressRequirements` replaces it. Turn-in takes no money.
 
 ## SetQuestReadiness
 

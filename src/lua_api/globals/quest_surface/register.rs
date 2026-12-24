@@ -158,7 +158,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     #[cfg(classic_client_api)]
     ("GetQuestLogIsAutoComplete", get_quest_log_is_auto_complete),
     ("GetQuestLogPushable", get_quest_log_pushable),
-    ("GetQuestLogRequiredMoney", get_required_money),
+    ("GetQuestLogRequiredMoney", get_quest_log_required_money),
     ("GetQuestLogSelection", get_quest_log_selection),
     ("GetQuestLogSelectedID", get_quest_log_selected_id),
     ("GetQuestLogTitle", get_quest_log_title),

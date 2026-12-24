@@ -273,6 +273,28 @@ fn required_money_asks_before_the_turn_in_from_tbc() {
 }
 
 #[test]
+fn the_quest_log_shows_the_required_money() {
+    let env = classic_env();
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.SetQuestRequiredMoney({READY_QUEST}, 250)
+            local row = GetQuestLogIndexByID({READY_QUEST})
+            assert(GetQuestLogRequiredMoney(row) == 250)
+            assert(C_QuestLog.GetRequiredMoney({READY_QUEST}) == 250)
+            ShowUIPanel(QuestLogFrame)
+            QuestLog_SetSelection(row)
+            assert(GetQuestLogRequiredMoney() == 250)
+            assert(C_QuestLog.GetRequiredMoney() == 250)
+            local money = QuestLogRequiredMoneyFrame or QuestInfoRequiredMoneyFrame
+            assert(money:IsVisible(), 'the log hides the required money')
+            "#
+        ),
+    );
+}
+
+#[test]
 fn the_close_button_ends_the_quest_dialog_once() {
     let env = env_with_dialog();
     open_reward_panel(&env);

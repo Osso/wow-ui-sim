@@ -27,6 +27,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] The greeting title button of an active quest opens the progress panel, or the reward panel for a ready quest.
 - [ ] The progress panel shows the required rows. Its complete button opens the reward panel for a ready quest.
 - [ ] `A_Admin.SetQuestRequiredMoney(questID, copper)` supplies the required money of a quest on every client. `GetQuestMoneyToGet` returns it on the progress panel and on the reward panel, whose complete button asks `CONFIRM_COMPLETE_EXPENSIVE_QUEST` first (TBC and later).
+- [ ] `GetQuestLogRequiredMoney([logRow])` and `C_QuestLog.GetRequiredMoney([questID])` return the same value. Without an argument they read the selected quest. The stock quest log shows it.
 - [ ] The complete button of the reward panel claims the quest with the clicked choice. Without a choice, when the quest has two or more, it does nothing else than report the error.
 
 ### Quest window and log buttons (Mists, Era, Anniversary)
