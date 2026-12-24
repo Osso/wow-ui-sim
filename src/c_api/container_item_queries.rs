@@ -35,12 +35,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    let sellable = borrow_state(state)?
-        .bag_items
-        .get(&(bag, slot))
-        .filter(|item| item.stack_count > 0)
-        .and_then(|item| sim.item_info(item.item_id))
-        .is_some_and(|item| item.sell_price > 0);
+    let sellable = {
+        let sim = borrow_state(state)?;
+        sim.bag_items
+            .get(&(bag, slot))
+            .filter(|item| item.stack_count > 0)
+            .and_then(|item| sim.item_info(item.item_id))
+            .is_some_and(|item| item.sell_price > 0)
+    };
     if sellable {
         crate::lua_api::globals::real::cursor_presentation::display_vendor_hover(state)?;
     }
