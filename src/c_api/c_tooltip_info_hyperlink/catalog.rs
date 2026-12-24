@@ -38,21 +38,8 @@ fn achievement_by_id(
     };
     let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
     append_line(state, tooltip, 0.0, &record.name, None);
-    if by_id_rows_enabled() {
-        append_retail_rows_to(state, tooltip, link, &record.description)?;
-    }
+    append_retail_rows_to(state, tooltip, link, &record.description)?;
     Ok(Some(tooltip))
-}
-
-fn by_id_rows_enabled() -> bool {
-    // VERIFIED (tooltip-326): by-ID payload on Retail, PTR and Forever
-    // (see probes.rs); accessor-level only on Forever/PTR.
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    )
 }
 
 fn achievement_record(
