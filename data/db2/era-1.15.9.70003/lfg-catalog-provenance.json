@@ -1,20 +1,20 @@
 {
-  "build": "1.15.9.71313",
+  "build": "1.15.9.70003",
   "sources": {
     "GroupFinderActivity.csv": {
-      "url": "https://wago.tools/db2/GroupFinderActivity/csv?build=1.15.9.71313",
+      "url": "https://wago.tools/db2/GroupFinderActivity/csv?build=1.15.9.70003",
       "sha256": "607dd06fa29fc41a52d70c73172c22c8eb7d2fc24850894a48a872882bf1c9f4"
     },
     "GroupFinderCategory.csv": {
-      "url": "https://wago.tools/db2/GroupFinderCategory/csv?build=1.15.9.71313",
+      "url": "https://wago.tools/db2/GroupFinderCategory/csv?build=1.15.9.70003",
       "sha256": "4a5ae1970d67c2b7fd1de02d05039693eab62726cbaaa4a17b6265d602c8fc0b"
     },
     "GroupFinderActivityGrp.csv": {
-      "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=1.15.9.71313",
+      "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=1.15.9.70003",
       "sha256": "710abe464c0e5e006151c127100211e0391a52b0813076258c86ffcfb3700092"
     },
     "LFGDungeons.csv": {
-      "url": "https://wago.tools/db2/LFGDungeons/csv?build=1.15.9.71313",
+      "url": "https://wago.tools/db2/LFGDungeons/csv?build=1.15.9.70003",
       "sha256": "ae3dfb1ffef1359b1f2600a2ff2557ae848fae706d5c0f9315f052a27e3c5ff4"
     }
   },

@@ -4,7 +4,7 @@ The group finder of Era, Anniversary and Forever shows the dungeons, raids, zone
 
 ## What it must do
 
-- [ ] Era uses the 98 activities, five categories and five groups of the 1.15.9.71313 exports. Forever uses its 1.60.1.70707 exports.
+- [ ] Era uses the 98 activities, five categories and five groups of the 1.15.9.70003 exports. Forever uses its 1.60.1.70707 exports.
 - [ ] INFERRED: Anniversary uses the Era rows. No Anniversary export is in the repository.
 - [ ] The levels are those of the client table. Four Era activities have a suggested maximum above the level cap of 60: Eastern Plaguelands (870) and Winterspring (890) 63, Warsong Gulch (924) and Arathi Basin (930) 69. The level cap applies only to invented values, such as characters and example quests.
 - [ ] `GetLFGDungeonInfo` gives the names, IDs and types of the client table `LFGDungeons`: 67 rows on Era and Anniversary, 71 on Forever. There is no random queue, raid finder or follower dungeon.
@@ -16,7 +16,7 @@ The group finder of Era, Anniversary and Forever shows the dungeons, raids, zone
 
 ## Implementation inventory
 
-- `tools/gen_lfg_catalog.py` writes `src/lua_api/state/defaults/lfg/{era,forever}.rs` from `data/db2/era-1.15.9.71313` and `data/db2/wowforever-1.60.1.70707`.
+- `tools/gen_lfg_catalog.py` writes `src/lua_api/state/defaults/lfg/{era,forever}.rs` from `data/db2/era-1.15.9.70003` and `data/db2/wowforever-1.60.1.70707`.
 - `src/lua_api/state/defaults/lfg/catalog.rs` selects the catalog and builds the rows.
 - `src/lua_api/state_defaults.rs` has the example listings.
 
