@@ -126,7 +126,7 @@ fn duration_clock_rebinding_reads_live_boundaries_and_roots_clock_identity() {
         local b = C_DurationUtil.CreateManualClock(14)
         assert(select('#', d:GetClock()) == 1 and d:GetClock() == nil)
         assert(select('#', d:SetClock(a)) == 0 and d:GetClock() == a)
-        d:SetTimeFromStart(10, 8, 2) -- real span [10,14)
+        d:SetTimeFromStart(10, 4, 2) -- real span [10,14); the rate does not move it
         local function check(time, started, active, elapsed, remaining)
             assert(d:GetClockTime() == time)
             assert(select('#', d:HasStarted()) == 1 and d:HasStarted() == started)
@@ -202,7 +202,7 @@ fn duration_activity_predicates_authenticate_and_validate_modifier_without_chang
         local clock = C_DurationUtil.CreateManualClock(12.5)
         local d = C_DurationUtil.CreateDuration()
         d:SetClock(clock)
-        d:SetTimeFromStart(10, 20, 2)
+        d:SetTimeFromStart(10, 10, 2)
         local real, base, default = secretwrap(0, 1, nil)
         for _, name in ipairs({'HasStarted', 'IsActive'}) do
             assert(d[name](d, real) and d[name](d, base) and d[name](d, default))

@@ -128,18 +128,21 @@ fn p1200_mixed_spell_loss_of_control_duration() {
             should_replace_normal_cooldown: false,
         },
     );
-    env.exec(r#"
+    env.exec(
+        r#"
         local spell = C_Spell.GetSpellLossOfControlCooldownDuration('Flash of Light')
         local book = C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration(5, 0)
         for _, d in ipairs({spell, book}) do
             assert(d:GetStartTime() == 123, 'start: ' .. tostring(d:GetStartTime()))
-            assert(d:GetTotalDuration() == 27 / 1.25, 'duration: ' .. tostring(d:GetTotalDuration()))
+            assert(d:GetTotalDuration() == 27, 'duration: ' .. tostring(d:GetTotalDuration()))
             assert(d:GetModRate() == 1.25, 'rate: ' .. tostring(d:GetModRate()))
         end
         assert(spell ~= nil and book ~= nil, 'missing spell/book duration')
         assert(select('#', C_Spell.GetSpellLossOfControlCooldownDuration(999999)) == 0)
         assert(select('#', C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration(5, 1)) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.state()
         .borrow_mut()
         .spell_loss_of_control

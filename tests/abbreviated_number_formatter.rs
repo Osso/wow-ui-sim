@@ -41,7 +41,7 @@ fn documented_default_and_duration_format_methods() {
         assert(d:FormatElapsedDuration(formatter) == '12k')
         assert(duration(1234):FormatTotalDuration(formatter) == '1.2k')
         assert(duration(42):FormatTotalDuration(formatter) == '42')
-        d:SetTimeFromStart(0, 246912, 2)
+        d:SetTimeFromStart(0, 123456, 0.5)
         assert(d:FormatTotalDuration(formatter) == '123k')
         assert(d:FormatTotalDuration(formatter, 1) == '246k')
         assert(not pcall(d.FormatTotalDuration, d, {}))

@@ -19,7 +19,7 @@ const SECRET_INPUT_LIFECYCLE_LUA: &str = r#"
             assert(not pcall(rawget, other, -1), 'copy must not be raw-readable')
         end
         d:SetTimeFromStart(10, 20, 2)
-        assert(d:HasSecretValues() and d:GetEndTime() == 20)
+        assert(d:HasSecretValues() and d:GetEndTime() == 30)
         d:SetTimeSpan(secretwrap(12), 18)
         assert(d:GetTotalDuration() == 6 and d:HasSecretValues())
         d:Reset()
@@ -100,7 +100,7 @@ fn retail_native_aura_button_preserves_wrapped_duration_arguments() {
             auraData = { expirationTime = 50, duration = 30, timeMod = 2 } }
         mixin.UpdateAuraDuration(button)
         assert(duration:HasSecretValues())
-        assert(duration:GetEndTime() == 50 and duration:GetTotalDuration() == 15)
+        assert(duration:GetEndTime() == 50 and duration:GetTotalDuration() == 30)
         assert(duration:GetModRate() == 2)
         local initial = duration
         button.auraData = { expirationTime = 0, duration = 30 }
@@ -201,7 +201,7 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         for _, mutate in ipairs({
             function() d:SetTimeFromStart(invalid, 2) end,
             function() d:SetTimeFromEnd(secretwrap(40, -1, 1)) end,
-            function() d:SetTimeFromStart(secretwrap(10, 20, 0)) end,
+            function() d:SetTimeFromStart(secretwrap(10, 20, -1)) end,
             function() d:SetTimeFromStart(secretwrap(10, 20, math.huge)) end,
             function() d:SetTimeFromEnd(secretwrap(0/0, 2, 1)) end,
             function() d:SetTimeSpan(secretwrap(5,4)) end,
@@ -209,7 +209,7 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         }) do
             assert(not pcall(mutate))
             assert(d:HasSecretValues())
-            assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 15 and d:GetModRate() == 2)
+            assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 30 and d:GetModRate() == 2)
         end
         local plain = C_DurationUtil.CreateDuration()
         plain:SetTimeFromStart(1,2)
@@ -224,9 +224,15 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
 
 fn seed_zero_span_epoch_expectations(env: &WowLuaEnv) {
     let fully_elapsed = cfg!(feature = "retail-12-0-5");
+    // Answer 222 A2: a zero total has elapsed fraction 1 on Retail, PTR, Forever and Mists.
+    let elapsed_percent = !cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
     env.exec(&format!(
         "zeroFullyElapsed = {fully_elapsed}; zeroElapsedPercent = {}",
-        u8::from(fully_elapsed)
+        u8::from(elapsed_percent)
     ))
     .expect("configure epoch-specific zero-span assertions");
 }
@@ -243,34 +249,35 @@ fn duration_percent_tracks_clock_boundaries_and_rewind() {
         d:SetTimeFromStart(10, 20, 2)
         local real = Enum.DurationTimeModifier.RealTime
         local base = Enum.DurationTimeModifier.BaseTime
+        -- time, RealTime elapsed and remaining fraction, BaseTime elapsed and remaining fraction.
         for _, sample in ipairs({
-            {5, 0, 1}, {10, 0, 1}, {12.5, 0.25, 0.75},
-            {15, 0.5, 0.5}, {20, 1, 0}, {25, 1, 0}, {12.5, 0.25, 0.75},
+            {5, 0, 1, 0, 1}, {10, 0, 1, 0, 1}, {12.5, 0.125, 0.875, 0.25, 0.75},
+            {15, 0.25, 0.75, 0.5, 0.5}, {20, 0.5, 0.5, 1, 0}, {25, 0.75, 0.25, 1, 0},
+            {30, 1, 0, 1, 0}, {12.5, 0.125, 0.875, 0.25, 0.75},
         }) do
             clock:SetTime(sample[1])
-            local function fractions(modifier)
+            local function fractions(modifier, column)
                 local elapsed = d:GetElapsedPercent(modifier)
                 local remaining = d:GetRemainingPercent(modifier)
-                assert(type(elapsed) == 'number' and elapsed == sample[2], 'elapsed fraction')
-                assert(type(remaining) == 'number' and remaining == sample[3], 'remaining fraction')
+                assert(type(elapsed) == 'number' and elapsed == sample[column], 'elapsed fraction')
+                assert(type(remaining) == 'number' and remaining == sample[column + 1],
+                    'remaining fraction')
             end
-            fractions(nil)
-            fractions(real)
-            fractions(base)
-            assert(d:GetElapsedPercent() == sample[2])
-            assert(d:GetRemainingPercent() == sample[3])
-            assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)
+            fractions(nil, 2)
+            fractions(real, 2)
+            fractions(base, 4)
+            assert(d:GetStartTime() == 10 and d:GetEndTime() == 30 and d:GetEndTime(base) == 20)
             assert(d:GetModRate() == 2 and d:GetClock() == clock)
             assert(d:GetClockTime() == sample[1])
-            assert(d:GetTotalDuration() == 10 and d:GetTotalDuration(base) == 20)
-            assert(d:GetElapsedDuration() == sample[2] * 10)
-            assert(d:GetRemainingDuration() == sample[3] * 10)
-            assert(d:GetElapsedDuration(base) == sample[2] * 20)
-            assert(d:GetRemainingDuration(base) == sample[3] * 20)
+            assert(d:GetTotalDuration() == 20 and d:GetTotalDuration(base) == 10)
+            assert(d:GetElapsedDuration() == sample[2] * 20)
+            assert(d:GetRemainingDuration() == sample[3] * 20)
+            assert(d:GetElapsedDuration(base) == sample[4] * 10)
+            assert(d:GetRemainingDuration(base) == sample[5] * 10)
             assert(not d:IsZero())
             assert(d:HasStarted() == (sample[1] >= 10))
-            assert(d:HasExpired() == (sample[1] >= 20))
-            assert(d:IsActive() == (sample[1] >= 10 and sample[1] < 20))
+            assert(d:HasExpired() == (sample[1] >= 30))
+            assert(d:IsActive() == (sample[1] >= 10 and sample[1] < 30))
         end
     "#,
     )
@@ -320,9 +327,9 @@ fn duration_percent_rejects_unknown_modifier_without_mutation() {
         for _, method in ipairs({'GetElapsedPercent', 'GetRemainingPercent'}) do
             assert(not pcall(d[method], d, 2), method .. ' must reject unknown modifier')
             assert(d:GetClock() == clock and d:GetClockTime() == 15)
-            assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)
-            assert(d:GetModRate() == 2 and d:GetTotalDuration() == 10)
-            assert(d:GetElapsedDuration() == 5 and d:GetRemainingDuration() == 5)
+            assert(d:GetStartTime() == 10 and d:GetEndTime() == 30)
+            assert(d:GetModRate() == 2 and d:GetTotalDuration() == 20)
+            assert(d:GetElapsedDuration() == 5 and d:GetRemainingDuration() == 15)
         end
     "#,
     )
@@ -344,8 +351,8 @@ fn duration_percent_rejects_invalid_bound_clock_without_mutation() {
             for _, method in ipairs({'GetElapsedPercent', 'GetRemainingPercent'}) do
                 assert(not pcall(d[method], d), method .. ' must reject invalid clock')
                 assert(d:GetClock() == clock)
-                assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)
-                assert(d:GetModRate() == 2 and d:GetTotalDuration() == 10)
+                assert(d:GetStartTime() == 10 and d:GetEndTime() == 30)
+                assert(d:GetModRate() == 2 and d:GetTotalDuration() == 20)
                 if type(time) == 'number' and time ~= time then
                     assert(clock.time ~= clock.time)
                 else
@@ -353,7 +360,7 @@ fn duration_percent_rejects_invalid_bound_clock_without_mutation() {
                 end
             end
             clock:SetTime(15)
-            assert(d:GetElapsedDuration() == 5 and d:GetRemainingDuration() == 5)
+            assert(d:GetElapsedDuration() == 5 and d:GetRemainingDuration() == 15)
         end
         reject(nil)
         for _, time in ipairs({'15', false, {}, math.huge, -math.huge, 0/0}) do
@@ -374,21 +381,21 @@ fn duration_core_manual_progress_rate_and_rewind() {
         d:SetClock(clock)
         d:SetTimeFromStart(10, 20, 2)
         local base = Enum.DurationTimeModifier.BaseTime
-        assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)
-        assert(d:GetModRate() == 2)
-        assert(d:GetTotalDuration() == 10 and d:GetTotalDuration(base) == 20)
-        assert(d:GetElapsedDuration() == 0 and d:GetRemainingDuration() == 10)
+        assert(d:GetStartTime() == 10 and d:GetEndTime() == 30)
+        assert(d:GetEndTime(base) == 20 and d:GetModRate() == 2)
+        assert(d:GetTotalDuration() == 20 and d:GetTotalDuration(base) == 10)
+        assert(d:GetElapsedDuration() == 0 and d:GetRemainingDuration() == 20)
         assert(not d:IsZero() and not d:HasStarted())
         clock:SetTime(15)
         assert(d:GetClock() == clock and d:GetClockTime() == 15)
-        assert(d:GetElapsedDuration() == 5 and d:GetElapsedDuration(base) == 10)
-        assert(d:GetRemainingDuration() == 5 and d:GetRemainingDuration(base) == 10)
+        assert(d:GetElapsedDuration() == 5 and d:GetElapsedDuration(base) == 5)
+        assert(d:GetRemainingDuration() == 15 and d:GetRemainingDuration(base) == 5)
         assert(d:HasStarted() and d:IsActive() and not d:HasExpired())
-        clock:AdvanceTime(10)
-        assert(d:GetElapsedDuration() == 10 and d:GetRemainingDuration() == 0)
+        clock:AdvanceTime(15)
+        assert(d:GetElapsedDuration() == 20 and d:GetRemainingDuration() == 0)
         assert(d:HasExpired() and not d:IsActive() and not d:IsZero())
         clock:RewindTime(10)
-        assert(d:GetRemainingDuration() == 5 and d:IsActive())
+        assert(d:GetRemainingDuration() == 10 and d:IsActive())
     "#,
     )
     .unwrap();
@@ -404,14 +411,15 @@ fn duration_core_end_span_reset_and_validation() {
         local c = C_DurationUtil.CreateManualClock(12)
         d:SetClock(c)
         d:SetTimeFromEnd(20, 20, 2)
-        assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)
+        assert(d:GetStartTime() == 0 and d:GetEndTime() == 20)
+        assert(d:GetStartTime(Enum.DurationTimeModifier.BaseTime) == 10)
         assert(d:GetRemainingDuration() == 8)
         d:SetTimeSpan(10, 30)
         assert(d:GetModRate() == 1 and d:GetTotalDuration() == 20)
         assert(d:GetElapsedDuration() == 2)
         for _, mutate in ipairs({
             function() d:SetTimeFromStart(1, -1) end,
-            function() d:SetTimeFromEnd(1, 4, 0) end,
+            function() d:SetTimeFromEnd(1, 4, -1) end,
             function() d:SetTimeSpan(5, 4) end,
             function() d:SetTimeFromStart(0/0, 1) end,
             function() d:SetTimeFromStart(0, math.huge) end,
@@ -443,8 +451,8 @@ fn duration_core_set_to_defaults_clears_configured_timing_and_clock() {
         local d = C_DurationUtil.CreateDuration()
         d:SetClock(clock)
         d:SetTimeFromStart(10, 20, 2)
-        assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)
-        assert(d:GetTotalDuration() == 10 and d:GetModRate() == 2)
+        assert(d:GetStartTime() == 10 and d:GetEndTime() == 30)
+        assert(d:GetTotalDuration() == 20 and d:GetModRate() == 2)
         assert(d:GetClock() == clock)
 
         d:SetToDefaults()
@@ -498,17 +506,17 @@ fn duration_copy_preserves_timing_and_returns_one_independent_object() {
         end
         local copy = check_return(source:Copy())
         assert(type(copy) == 'userdata' and copy ~= source and not rawequal(copy, source))
-        assert(copy:GetStartTime() == 10 and copy:GetEndTime() == 20, 'Copy timing')
-        assert(copy:GetModRate() == 2 and copy:GetTotalDuration() == 10)
-        assert(copy:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)
+        assert(copy:GetStartTime() == 10 and copy:GetEndTime() == 30, 'Copy timing')
+        assert(copy:GetModRate() == 2 and copy:GetTotalDuration() == 20)
+        assert(copy:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 10)
         source:SetTimeFromStart(30, 12, 3)
-        assert(copy:GetStartTime() == 10 and copy:GetEndTime() == 20)
-        assert(copy:GetModRate() == 2 and copy:GetTotalDuration() == 10)
+        assert(copy:GetStartTime() == 10 and copy:GetEndTime() == 30)
+        assert(copy:GetModRate() == 2 and copy:GetTotalDuration() == 20)
         copy:SetTimeFromStart(50, 24, 4)
-        assert(source:GetStartTime() == 30 and source:GetEndTime() == 34)
-        assert(source:GetModRate() == 3 and source:GetTotalDuration() == 4)
-        assert(source:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 12)
-        assert(copy:GetStartTime() == 50 and copy:GetEndTime() == 56)
+        assert(source:GetStartTime() == 30 and source:GetEndTime() == 42)
+        assert(source:GetModRate() == 3 and source:GetTotalDuration() == 12)
+        assert(source:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 4)
+        assert(copy:GetStartTime() == 50 and copy:GetEndTime() == 74)
         "#,
     )
     .expect("Copy preserves configured timing without sharing mutable duration state");
@@ -529,17 +537,17 @@ fn duration_copy_assign_preserves_receiver_identity_and_independent_timing() {
         source.marker = 'source marker'
         assert(select('#', target:Assign(source)) == 0, 'Assign returns no values')
         assert(rawequal(target, identity) and target.marker == marker)
-        assert(target:GetStartTime() == 10 and target:GetEndTime() == 20, 'Assign timing')
-        assert(target:GetModRate() == 2 and target:GetTotalDuration() == 10)
-        assert(target:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)
+        assert(target:GetStartTime() == 10 and target:GetEndTime() == 30, 'Assign timing')
+        assert(target:GetModRate() == 2 and target:GetTotalDuration() == 20)
+        assert(target:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 10)
         source:SetTimeFromStart(30, 12, 3)
-        assert(target:GetStartTime() == 10 and target:GetEndTime() == 20)
-        assert(target:GetModRate() == 2 and target:GetTotalDuration() == 10)
+        assert(target:GetStartTime() == 10 and target:GetEndTime() == 30)
+        assert(target:GetModRate() == 2 and target:GetTotalDuration() == 20)
         target:SetTimeFromStart(50, 24, 4)
-        assert(source:GetStartTime() == 30 and source:GetEndTime() == 34)
-        assert(source:GetModRate() == 3 and source:GetTotalDuration() == 4)
-        assert(source:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 12)
-        assert(target:GetStartTime() == 50 and target:GetEndTime() == 56)
+        assert(source:GetStartTime() == 30 and source:GetEndTime() == 42)
+        assert(source:GetModRate() == 3 and source:GetTotalDuration() == 12)
+        assert(source:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 4)
+        assert(target:GetStartTime() == 50 and target:GetEndTime() == 74)
         assert(rawequal(target, identity) and target.marker == marker)
         "#,
     )
@@ -559,11 +567,11 @@ fn duration_copy_assign_self_keeps_state_and_returns_nothing() {
         local marker = {}
         duration.marker = marker
         assert(select('#', duration:Assign(duration)) == 0)
-        assert(duration:GetStartTime() == 10 and duration:GetEndTime() == 20)
-        assert(duration:GetModRate() == 2 and duration:GetTotalDuration() == 10)
-        assert(duration:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)
+        assert(duration:GetStartTime() == 10 and duration:GetEndTime() == 30)
+        assert(duration:GetModRate() == 2 and duration:GetTotalDuration() == 20)
+        assert(duration:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 10)
         assert(duration:GetClock() == clock and duration:GetClockTime() == 15)
-        assert(duration:GetElapsedDuration() == 5 and duration:GetRemainingDuration() == 5)
+        assert(duration:GetElapsedDuration() == 5 and duration:GetRemainingDuration() == 15)
         assert(duration.marker == marker)
         "#,
     )
@@ -585,7 +593,7 @@ fn duration_copy_shares_clock_reference_but_rebinds_independently() {
         assert(copy:GetElapsedDuration() == 2 and source:GetElapsedDuration() == 2)
         clock:AdvanceTime(3)
         assert(copy:GetClockTime() == 15 and source:GetClockTime() == 15)
-        assert(copy:GetRemainingDuration() == 5 and source:GetRemainingDuration() == 5)
+        assert(copy:GetRemainingDuration() == 15 and source:GetRemainingDuration() == 15)
         local replacement = C_DurationUtil.CreateManualClock(18)
         copy:SetClock(replacement)
         clock:AdvanceTime(1)
@@ -613,7 +621,7 @@ fn duration_copy_assign_shares_clock_reference_but_rebinds_independently() {
         assert(target:GetElapsedDuration() == 2 and source:GetElapsedDuration() == 2)
         clock:AdvanceTime(3)
         assert(target:GetClockTime() == 15 and source:GetClockTime() == 15)
-        assert(target:GetRemainingDuration() == 5 and source:GetRemainingDuration() == 5)
+        assert(target:GetRemainingDuration() == 15 and source:GetRemainingDuration() == 15)
         local replacement = C_DurationUtil.CreateManualClock(18)
         source:SetClock(replacement)
         clock:AdvanceTime(1)
@@ -637,9 +645,9 @@ fn duration_copy_assign_unbound_source_clears_target_clock() {
         assert(source:GetClock() == nil and target:GetClock() ~= nil)
         target:Assign(source)
         assert(target:GetClock() == nil, 'unbound source must clear target clock')
-        assert(target:GetStartTime() == 10 and target:GetEndTime() == 20)
-        assert(target:GetModRate() == 2 and target:GetTotalDuration() == 10)
-        assert(target:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)
+        assert(target:GetStartTime() == 10 and target:GetEndTime() == 30)
+        assert(target:GetModRate() == 2 and target:GetTotalDuration() == 20)
+        assert(target:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 10)
         "#,
     )
     .expect("Assign replaces a bound receiver with the source's unbound clock state");
@@ -671,11 +679,11 @@ fn duration_copy_assign_rejects_missing_or_wrong_source_without_mutation() {
             local ok = pcall(call)
             assert(not ok, 'Assign must reject invalid source case ' .. index)
             assert(rawequal(target, identity) and target.marker == marker)
-            assert(target:GetStartTime() == 10 and target:GetEndTime() == 20)
-            assert(target:GetModRate() == 2 and target:GetTotalDuration() == 10)
-            assert(target:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)
+            assert(target:GetStartTime() == 10 and target:GetEndTime() == 30)
+            assert(target:GetModRate() == 2 and target:GetTotalDuration() == 20)
+            assert(target:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 10)
             assert(target:GetClock() == clock and target:GetClockTime() == 15)
-            assert(target:GetElapsedDuration() == 5 and target:GetRemainingDuration() == 5)
+            assert(target:GetElapsedDuration() == 5 and target:GetRemainingDuration() == 15)
         end
         "#,
     )
@@ -690,7 +698,7 @@ fn duration_curve_env() -> WowLuaEnv {
         r#"
         clock = C_DurationUtil.CreateManualClock(15)
         duration = C_DurationUtil.CreateDuration()
-        duration:SetTimeFromStart(10, 20, 2)
+        duration:SetTimeFromStart(10, 10, 2)
         duration:SetClock(clock)
         secondsCurve = C_CurveUtil.CreateCurve()
         secondsCurve:AddPoint(0, 100)
@@ -753,7 +761,7 @@ fn duration_curve_elapsed_seconds_follow_clock_and_modifiers() {
             r#"
         AssertDurationCurveSamples('EvaluateElapsedDuration', secondsCurve,
             {100, 100, 125, 150, 200, 200, 125},
-            {100, 100, 150, 200, 300, 300, 150})
+            {100, 100, 125, 150, 150, 150, 125})
     "#,
         )
         .expect("elapsed seconds use 100 + 10 * seconds across clock boundaries and rewind");
@@ -766,7 +774,7 @@ fn duration_curve_remaining_seconds_follow_clock_and_modifiers() {
             r#"
         AssertDurationCurveSamples('EvaluateRemainingDuration', secondsCurve,
             {200, 200, 175, 150, 100, 100, 175},
-            {300, 300, 250, 200, 100, 100, 250})
+            {150, 150, 125, 100, 100, 100, 125})
     "#,
         )
         .expect("remaining seconds use 100 + 10 * seconds across clock boundaries and rewind");
@@ -779,34 +787,34 @@ fn duration_curve_total_seconds_ignore_clock_position() {
             r#"
         AssertDurationCurveSamples('EvaluateTotalDuration', secondsCurve,
             {200, 200, 200, 200, 200, 200, 200},
-            {300, 300, 300, 300, 300, 300, 300})
+            {150, 150, 150, 150, 150, 150, 150})
     "#,
         )
         .expect("total seconds evaluate the full span against the curve at every clock time");
 }
 
 #[test]
-fn duration_curve_elapsed_percent_is_modifier_invariant() {
+fn duration_curve_elapsed_percent_follows_modifier() {
     duration_curve_env()
         .exec(
             r#"
         AssertDurationCurveSamples('EvaluateElapsedPercent', percentCurve,
-            {2, 2, 3, 4, 6, 6, 3}, {2, 2, 3, 4, 6, 6, 3})
+            {2, 2, 3, 4, 6, 6, 3}, {2, 2, 4, 6, 6, 6, 4})
     "#,
         )
-        .expect("elapsed percentages use 2 + 4 * fraction for every supported modifier");
+        .expect("elapsed percentages use 2 + 4 * fraction of the span each modifier reads");
 }
 
 #[test]
-fn duration_curve_remaining_percent_is_modifier_invariant() {
+fn duration_curve_remaining_percent_follows_modifier() {
     duration_curve_env()
         .exec(
             r#"
         AssertDurationCurveSamples('EvaluateRemainingPercent', percentCurve,
-            {6, 6, 5, 4, 2, 2, 5}, {6, 6, 5, 4, 2, 2, 5})
+            {6, 6, 5, 4, 2, 2, 5}, {6, 6, 4, 2, 2, 2, 4})
     "#,
         )
-        .expect("remaining percentages use 2 + 4 * fraction for every supported modifier");
+        .expect("remaining percentages use 2 + 4 * fraction of the span each modifier reads");
 }
 
 #[test]
@@ -824,10 +832,13 @@ fn duration_curve_color_results_preserve_rgba_for_all_four_queries() {
             AssertDurationCurveColor(evaluate(duration, curve, Enum.DurationTimeModifier.RealTime),
                 0.5, 0.25, 0.5, 0.75)
             local base = evaluate(duration, curve, Enum.DurationTimeModifier.BaseTime)
-            if index <= 2 then
+            -- At time 15 the BaseTime span [10,15) is over: remaining 0, elapsed 5.
+            if index == 1 then
+                AssertDurationCurveColor(base, 0.5, 0.25, 0.5, 0.75)
+            elseif index == 3 then
                 AssertDurationCurveColor(base, 1, 0.5, 0, 1)
             else
-                AssertDurationCurveColor(base, 0.5, 0.25, 0.5, 0.75)
+                AssertDurationCurveColor(base, 0, 0, 1, 0.5)
             end
         end
         AssertDurationCurveState()
@@ -950,4 +961,98 @@ fn duration_curve_unsupported_color_interpolation_propagates_evaluator_error() {
         AssertDurationCurveColor(curve:Evaluate(0), 0, 0, 1, 0.5)
         AssertDurationCurveColor(curve:Evaluate(10), 1, 0.5, 0, 1)
     "#).expect("unsupported color interpolation errors are not replaced by zero fallback results");
+}
+
+// Native numbers of clean-room answer 222 A2: start = now, 20 s, rate 2, read at now + 5.
+#[test]
+fn duration_rate_divides_only_base_time_reads() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local now = 100
+        local clock = C_DurationUtil.CreateManualClock(now)
+        local d = C_DurationUtil.CreateDuration()
+        d:SetClock(clock)
+        d:SetTimeFromStart(now, 20, 2)
+        clock:SetTime(now + 5)
+        local real = Enum.DurationTimeModifier.RealTime
+        local base = Enum.DurationTimeModifier.BaseTime
+        for _, row in ipairs({
+            {'GetTotalDuration', 20, 10}, {'GetStartTime', now, now},
+            {'GetEndTime', now + 20, now + 10}, {'GetRemainingDuration', 15, 5},
+            {'GetElapsedDuration', 5, 5}, {'GetElapsedPercent', 0.25, 0.5},
+            {'GetRemainingPercent', 0.75, 0.5},
+        }) do
+            local name = row[1]
+            assert(d[name](d) == row[2], name .. ' default')
+            assert(d[name](d, real) == row[2], name .. ' RealTime')
+            assert(d[name](d, base) == row[3], name .. ' BaseTime')
+        end
+        assert(d:GetModRate() == 2)
+    "#,
+    )
+    .expect("RealTime ignores the rate and BaseTime divides the duration by it");
+}
+
+#[test]
+fn duration_end_set_object_derives_each_start_from_its_end() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local now = 100
+        local clock = C_DurationUtil.CreateManualClock(now + 5)
+        local d = C_DurationUtil.CreateDuration()
+        d:SetClock(clock)
+        d:SetTimeFromEnd(now + 20, 20, 2)
+        local base = Enum.DurationTimeModifier.BaseTime
+        assert(d:GetStartTime() == now and d:GetEndTime() == now + 20)
+        assert(d:GetStartTime(base) == now + 10 and d:GetEndTime(base) == now + 20)
+        assert(d:GetTotalDuration() == 20 and d:GetTotalDuration(base) == 10)
+        assert(d:GetRemainingDuration() == 15 and d:GetRemainingDuration(base) == 10)
+        assert(d:GetElapsedDuration() == 5 and d:GetElapsedDuration(base) == 0)
+    "#,
+    )
+    .expect("an end-set object keeps its end for both modifiers");
+}
+
+// Answer 222 A2: Retail, PTR and Forever stop the start of an end-set object at 0; Mists does
+// not. The other Classic clients following Mists is inferred.
+#[test]
+fn duration_end_set_start_stops_at_zero_by_client() {
+    let env = WowLuaEnv::new().unwrap();
+    let clamps = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let (start, end) = if clamps { (0, 40) } else { (-10, 30) };
+    env.exec(&format!(
+        r#"
+        local d = C_DurationUtil.CreateDuration()
+        d:SetTimeFromEnd(30, 40, 2)
+        assert(d:GetStartTime() == {start} and d:GetEndTime() == {end})
+        assert(d:GetTotalDuration() == 40)
+        assert(d:GetStartTime(Enum.DurationTimeModifier.BaseTime) == 10)
+    "#
+    ))
+    .expect("the client limit of an end-set start");
+}
+
+#[test]
+fn duration_rate_zero_is_stored_and_counts_as_one() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local d = C_DurationUtil.CreateDuration()
+        d:SetClock(C_DurationUtil.CreateManualClock(15))
+        d:SetTimeFromStart(10, 20, 0)
+        assert(d:GetModRate() == 0)
+        for _, modifier in ipairs({0, 1}) do
+            assert(d:GetTotalDuration(modifier) == 20 and d:GetEndTime(modifier) == 30)
+            assert(d:GetElapsedDuration(modifier) == 5 and d:GetRemainingDuration(modifier) == 15)
+            assert(d:GetElapsedPercent(modifier) == 0.25)
+        end
+    "#,
+    )
+    .expect("a stored rate of 0 does not scale any time");
 }

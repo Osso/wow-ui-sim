@@ -11,7 +11,7 @@ fn cooldown_consumes_real_duration_proxy_and_updates() {
         d:SetTimeFromStart(10, 20, 2)
         cd:SetCooldownFromDurationObject(d)
         local start, total = cd:GetCooldownTimes()
-        assert(start == 10000 and total == 10000)
+        assert(start == 10000 and total == 20000)
         CooldownDurationProbe = d
     "#,
     )
@@ -31,7 +31,7 @@ fn cooldown_consumes_real_duration_proxy_and_updates() {
         d:SetTimeFromStart(30, 12, 3)
         cd:SetCooldownFromDurationObject(d)
         start, total = cd:GetCooldownTimes()
-        assert(start == 30000 and total == 3999, "native rounds to 3999")
+        assert(start == 30000 and total == 12000)
     "#,
     )
     .unwrap();
@@ -86,7 +86,7 @@ fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
     "#).unwrap();
     assert_eq!(
         cooldown_timing(&env, "CooldownTransferProbe"),
-        (13.0, 4.667, 14000.0, 3.0)
+        (13.0, 14.0, 42000.0, 3.0)
     );
 }
 
@@ -307,7 +307,7 @@ fn cooldown_nonzero_duration_updates_regardless_of_clear_flag() {
         .unwrap();
         assert_eq!(
             cooldown_timing(&env, "UpdatedCooldown"),
-            (30.0, 1.333, 4000.0, 3.0)
+            (30.0, 4.0, 12000.0, 3.0)
         );
         assert_eq!(
             cooldown_timing(&env, "OtherCooldown"),
@@ -582,4 +582,26 @@ fn cooldown_widgets_accept_on_cooldown_done_scripts() {
         result,
         "Cooldown widgets should accept the Blizzard OnCooldownDone script handler"
     );
+}
+
+// Answer 222 A2/A3: start = now, 20 s, rate 2. The Cooldown ends at now + 20.
+#[test]
+fn cooldown_from_rated_duration_object_ends_at_start_plus_duration() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local d = C_DurationUtil.CreateDuration()
+        d:SetTimeFromStart(100, 20, 2)
+        local cd = CreateFrame('Cooldown', 'RatedDurationCooldown')
+        cd:SetCooldownFromDurationObject(d)
+        local start, total = cd:GetCooldownTimes()
+        assert(start == 100000 and total == 20000)
+        assert(cd:GetCooldownDisplayDuration() == 20000)
+    "#,
+    )
+    .unwrap();
+    let (start, stored, _, rate) = cooldown_timing(&env, "RatedDurationCooldown");
+    assert_eq!((start, stored, rate), (100.0, 10.0, 2.0));
+    // The widget stores duration / modRate and runs it at modRate.
+    assert_eq!(start + stored * rate, 120.0);
 }

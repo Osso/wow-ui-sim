@@ -9,7 +9,7 @@ const SETUP: &str = r#"
     clock = C_DurationUtil.CreateManualClock(300)
     d = C_DurationUtil.CreateDuration()
     d:SetClock(clock)
-    d:SetTimeFromStart(0, 2468, 2)
+    d:SetTimeFromStart(0, 1234, 0.5)
     abbreviated = C_StringUtil.CreateAbbreviatedNumberFormatter()
     numeric = C_StringUtil.CreateNumericRuleFormatter()
     numeric:SetBreakpoints({{threshold=0, format='%.0f ticks'}})
@@ -35,11 +35,11 @@ fn execute(code: &str) {
 const ALL_THREE_FORMATTERS_LUA: &str = r#"
         local real = {{'1.2k', '300', '934'}, {'1234 ticks', '300 ticks', '934 ticks'},
             {'20m 34s', '5m', '15m 34s'}}
-        local base = {{'2.4k', '600', '1.8k'}, {'2468 ticks', '600 ticks', '1868 ticks'},
-            {'41m 8s', '10m', '31m 8s'}}
+        local base = {{'2.4k', '300', '2.1k'}, {'2468 ticks', '300 ticks', '2168 ticks'},
+            {'41m 8s', '5m', '36m 8s'}}
         if not nativeSeconds then
             real[3] = {'1234', '300', '934'}
-            base[3] = {'2468', '600', '1868'}
+            base[3] = {'2468', '300', '2168'}
         end
         for index, formatter in ipairs(formatters) do
             for column, name in ipairs(methods) do
@@ -107,7 +107,7 @@ fn opaque_duration_modifier_and_formatter_inputs_preserve_secrecy_and_caller_gua
     execute(
         r#"
         local secretDuration = d:Copy()
-        secretDuration:SetTimeFromStart(secretwrap(0), 2468, 2)
+        secretDuration:SetTimeFromStart(secretwrap(0), 1234, 0.5)
         local secretModifier = secretwrap(1)
         local expected = {{'1.2k','300','934'}, {'1234 ticks','300 ticks','934 ticks'},
             {'20m 34s','5m','15m 34s'}}
@@ -185,7 +185,7 @@ fn seconds_curve_receives_opaque_time_and_retains_closure_taint() {
     execute(
         r#"
         local secretDuration = d:Copy()
-        secretDuration:SetTimeFromStart(secretwrap(0), 2468, 2)
+        secretDuration:SetTimeFromStart(secretwrap(0), 1234, 0.5)
         local seen = 0
         seconds:SetMaxIntervalCurve({Evaluate=function(_, input)
             seen = seen + 1

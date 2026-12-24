@@ -48,7 +48,7 @@ fn patch_12_0_1_cooldown_charge_formula_and_zero_span() {
                 assert(object ~= nil and object:IsZero() == {inactive})
                 assert(object:GetTotalDuration() == {span})
             end
-        "#, inactive = !active, span = if active {duration / 2.0} else {0.0})).unwrap();
+        "#, inactive = !active, span = if active {duration} else {0.0})).unwrap();
     }
 }
 
