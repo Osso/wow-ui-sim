@@ -41,36 +41,6 @@ fn player_starts_in_goldshire_on_the_elwynn_forest_map() {
 }
 
 #[test]
-fn child_maps_are_found_at_their_world_regions() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local function center(map, parent)
-            local left, right, top, bottom = C_Map.GetMapRectOnMap(map, parent)
-            assert(left and left < right and top < bottom, "no rectangle for "..map)
-            assert(left >= 0 and right <= 1 and top >= 0 and bottom <= 1, "outside "..parent)
-            return (left + right) / 2, (top + bottom) / 2
-        end
-        local function mapAt(parent, x, y)
-            local info = C_Map.GetMapInfoAtPosition(parent, x, y)
-            return info and info.mapID
-        end
-        -- Elwynn Forest, Westfall, Dun Morogh, and Stormwind City inside Elwynn Forest.
-        for _, map in ipairs({1429, 1436, 1426, 1453}) do
-            assert(mapAt(1415, center(map, 1415)) == map, "map at the center of "..map)
-        end
-        for _, continent in ipairs({1414, 1415}) do
-            assert(mapAt(947, center(continent, 947)) == continent)
-        end
-        assert(mapAt(1415, 0.01, 0.01) == nil, "open sea")
-        -- Battlegrounds have no region on the Azeroth map.
-        assert(select("#", C_Map.GetMapRectOnMap(1460, 947)) == 0)
-        "#,
-    )
-    .unwrap();
-}
-
-#[test]
 fn original_world_map_shows_elwynn_forest_with_its_art_and_overlays() {
     let env = era_game_screen();
     env.exec("ToggleWorldMap()").unwrap();

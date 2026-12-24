@@ -114,12 +114,42 @@ impl Assignment {
     }
 }
 
-/// INFERRED: a child map covers its world region on the parent map, cut at the
-/// edge of the region that the parent shows.
-pub(crate) fn rect_on_map(child_map: i32, parent_map: i32) -> Option<MapRect> {
-    let rows_of = |map| assignments().iter().filter(move |row| row.ui_map == map);
-    rows_of(parent_map)
-        .find_map(|parent| rows_of(child_map).find_map(|child| parent.child_rect(child)))
+/// INFERRED: a map covers its world region on every map above it, cut at the edge of
+/// the region that the upper map shows. The maps between the two have no effect.
+fn region_on_map(map: i32, top_map: i32) -> Option<MapRect> {
+    let rows_of = |id| assignments().iter().filter(move |row| row.ui_map == id);
+    rows_of(top_map).find_map(|top| rows_of(map).find_map(|row| top.child_rect(row)))
+}
+
+pub(super) fn map_rect_on_map(sim: &SimState, map: i32, top_map: i32) -> Option<MapRect> {
+    if map == top_map {
+        return Some(MapRect {
+            left: 0.0,
+            right: 1.0,
+            top: 0.0,
+            bottom: 1.0,
+        });
+    }
+    if !is_ancestor(sim, map, top_map) {
+        return None;
+    }
+    region_on_map(map, top_map)
+}
+
+/// INFERRED: where child regions overlap, the smallest one is chosen, so a city
+/// wins over the zone around it.
+pub(super) fn child_map_at(sim: &SimState, parent_map: i32, (x, y): Point) -> Option<i32> {
+    let area = |rect: &MapRect| (rect.right - rect.left) * (rect.bottom - rect.top);
+    sim.maps
+        .get(&parent_map)?
+        .child_map_ids
+        .iter()
+        .filter_map(|&child| Some((child, region_on_map(child, parent_map)?)))
+        .filter(|(_, rect)| {
+            (rect.left..=rect.right).contains(&x) && (rect.top..=rect.bottom).contains(&y)
+        })
+        .min_by(|(_, a), (_, b)| area(a).total_cmp(&area(b)))
+        .map(|(child, _)| child)
 }
 
 fn is_ancestor(sim: &SimState, mut child: i32, ancestor: i32) -> bool {

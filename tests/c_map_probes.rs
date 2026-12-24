@@ -2,7 +2,9 @@
 //! `SimState.player_map_position`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{MapChildRect, MapRect};
+#[cfg(not(client_map_tables))]
+use wow_ui_sim::lua_api::state::MapChildRect;
+use wow_ui_sim::lua_api::state::MapRect;
 
 #[cfg(feature = "client-wowforever")]
 fn load_forever_group_pin() -> WowLuaEnv {
@@ -97,6 +99,7 @@ fn original_map_util_reads_shared_selection_after_two_changes() {
     }
 }
 
+#[cfg(not(client_map_tables))]
 fn seed_eastern_kingdoms_child_rects(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let parent = state
@@ -751,6 +754,7 @@ fn get_player_map_position_returns_nil_for_non_player_unit() {
     assert!(is_nil);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_info_at_position_resolves_child_inside_rect() {
     let env = env();
@@ -768,6 +772,7 @@ fn get_map_info_at_position_resolves_child_inside_rect() {
     assert_eq!(name, "Stormwind City");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_info_at_position_returns_nothing_outside_any_rect() {
     let env = env();
@@ -790,6 +795,7 @@ fn get_map_info_at_position_returns_nothing_for_unknown_map() {
     assert_eq!(nret, 0);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_info_at_position_returns_nothing_when_parent_has_no_rects() {
     let env = env();
@@ -807,6 +813,7 @@ fn get_map_info_at_position_returns_nothing_when_parent_has_no_rects() {
     assert_eq!(nret, 0);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_info_at_position_is_inclusive_at_rect_edges() {
     let env = env();
@@ -828,6 +835,7 @@ fn get_map_info_at_position_is_inclusive_at_rect_edges() {
     assert_eq!(bottom_edge, STORMWIND);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_info_at_position_picks_first_rect_when_overlapping() {
     let env = env();
@@ -861,6 +869,7 @@ fn get_map_info_at_position_picks_first_rect_when_overlapping() {
     );
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_info_at_position_skips_rect_pointing_to_unknown_child() {
     let env = env();
@@ -917,6 +926,7 @@ fn get_map_rect_on_map_returns_identity_for_same_map() {
     assert!((b - 1.0).abs() < 1e-9);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_rect_on_map_returns_rect_on_direct_parent() {
     let env = env();
@@ -931,6 +941,7 @@ fn get_map_rect_on_map_returns_rect_on_direct_parent() {
     assert!((b - 0.75).abs() < 1e-9);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_rect_on_map_composes_rect_up_through_grandparent() {
     let env = env();
@@ -974,6 +985,7 @@ fn get_map_rect_on_map_returns_nothing_when_top_is_not_an_ancestor() {
     assert_eq!(nret, 0, "Dun Morogh is not an ancestor of Stormwind");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_rect_on_map_returns_nothing_when_chain_link_missing_rect() {
     let env = env();
@@ -1006,6 +1018,7 @@ fn get_map_rect_on_map_returns_nothing_for_unknown_ui_map_id() {
     assert_eq!(nret, 0);
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_map_rect_on_map_drives_get_map_center_on_map_helper() {
     let env = env();

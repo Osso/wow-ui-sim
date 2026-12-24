@@ -1,7 +1,6 @@
 //! Map list of a client that has its own `UiMap` and `UiMapAssignment` exports.
 
 use super::*;
-use crate::c_api::c_map::rect_on_map;
 use crate::client_map_tables as tables;
 
 pub(super) fn maps() -> HashMap<i32, MapData> {
@@ -19,9 +18,6 @@ pub(super) fn maps() -> HashMap<i32, MapData> {
             parent.child_map_ids.push(child);
         }
     }
-    for map in maps.values_mut() {
-        map.child_rects = child_rects(map);
-    }
     maps
 }
 
@@ -36,31 +32,9 @@ fn map_entry(row: &[&str]) -> MapData {
         flags: tables::number(row, 3),
         child_map_ids: Vec::new(),
         child_rects: Vec::new(),
-        rect_on_parent: rect_on_map(id, parent),
+        rect_on_parent: None,
         map_group_id: None,
         map_group_relative_height_index: 0,
         levels: None,
     }
-}
-
-/// INFERRED: where regions overlap, the smaller map is found first, so a city wins
-/// over the zone around it.
-fn child_rects(map: &MapData) -> Vec<MapChildRect> {
-    let area = |rect: &MapChildRect| (rect.right - rect.left) * (rect.bottom - rect.top);
-    let mut rects: Vec<MapChildRect> = map
-        .child_map_ids
-        .iter()
-        .filter_map(|&child| {
-            let rect = rect_on_map(child, map.ui_map_id)?;
-            Some(MapChildRect {
-                map_id: child,
-                left: rect.left,
-                right: rect.right,
-                top: rect.top,
-                bottom: rect.bottom,
-            })
-        })
-        .collect();
-    rects.sort_by(|a, b| area(a).total_cmp(&area(b)));
-    rects
 }
