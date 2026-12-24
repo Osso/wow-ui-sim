@@ -4,6 +4,7 @@
 use super::builders::install_fast_handler;
 use super::{FastHandlerRef, FastLiteralValue, FastScriptInstall};
 use crate::lua_api::WowLuaEnv;
+use rilua::LuaApiMut;
 
 const SETUP: &str = r#"
     GcRootCalls = {}

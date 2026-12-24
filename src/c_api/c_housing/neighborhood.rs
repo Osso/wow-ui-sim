@@ -276,6 +276,7 @@ fn encode_plot(state: &mut LuaState, plot: Plot) -> LuaResult<Val> {
 mod tests {
     use super::{Plot, borrow_state_mut};
     use crate::lua_api::WowLuaEnv;
+    use rilua::LuaApiMut;
 
     fn plot(id: i32) -> Plot {
         Plot {
