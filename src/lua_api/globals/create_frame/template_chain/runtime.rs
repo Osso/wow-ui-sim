@@ -168,7 +168,7 @@ fn finalize_runtime_template_child(
     };
     let slot_order = crate::widget::next_region_order();
     create_template_node_content(state, state_rc, node_frame, frame, None, deferred_on_loads)?;
-    ensure_runtime_button_texture_slots(state, child_id, frame, slot_order)?;
+    ensure_runtime_button_texture_slots(state, child_id, child_subst, frame, slot_order)?;
     finish_direct_child(state, child_id, &child_ref, child_subst, frame)?;
     deferred_on_loads.push(child_id);
     publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
@@ -481,10 +481,12 @@ pub(super) fn apply_runtime_template_loader_effects(
 }
 
 /// Create the button texture slots that `frame` declares. A new slot takes
-/// `slot_order` as its place among the regions of the button.
+/// `slot_order` as its place among the regions of the button, and its declared
+/// name: the ButtonText that follows can anchor to it.
 pub(super) fn ensure_runtime_button_texture_slots(
     state: &mut LuaState,
     frame_id: u64,
+    name_parent: &str,
     frame: &crate::xml::FrameXml,
     slot_order: u64,
 ) -> LuaResult<()> {
@@ -492,8 +494,10 @@ pub(super) fn ensure_runtime_button_texture_slots(
         return Ok(());
     }
 
-    let aliases = create_runtime_button_texture_slots(state, frame_id, frame, slot_order)?;
-    publish_runtime_button_texture_aliases(state, frame_id, aliases)
+    let slots = create_runtime_button_texture_slots(state, frame_id, frame, slot_order)?;
+    let frame_name = super::frame_lookup_name(state, frame_id);
+    let name = super::runtime_loader_effects::region_name_parent(&frame_name, name_parent);
+    publish_runtime_button_texture_slots(state, frame_id, name, slots)
 }
 
 fn is_runtime_button(state: &LuaState, frame_id: u64) -> LuaResult<bool> {
@@ -511,13 +515,20 @@ fn is_runtime_button(state: &LuaState, frame_id: u64) -> LuaResult<bool> {
     Ok(is_button)
 }
 
-fn create_runtime_button_texture_slots(
+/// A button texture slot with the parentKey and the name that its XML declares.
+struct CreatedSlot<'a> {
+    texture_id: u64,
+    alias: Option<&'a str>,
+    name: Option<&'a str>,
+}
+
+fn create_runtime_button_texture_slots<'a>(
     state: &mut LuaState,
     frame_id: u64,
-    frame: &crate::xml::FrameXml,
+    frame: &'a crate::xml::FrameXml,
     slot_order: u64,
-) -> LuaResult<Vec<(String, u64)>> {
-    let mut aliases = Vec::new();
+) -> LuaResult<Vec<CreatedSlot<'a>>> {
+    let mut slots = Vec::new();
     let mut sim = borrow_state_mut(state)?;
     for (key, texture) in runtime_button_texture_slots(frame) {
         if let Some(texture) = texture {
@@ -528,15 +539,18 @@ fn create_runtime_button_texture_slots(
             if let Some(region) = sim.widgets.get_mut_visual(texture_id) {
                 region.region_order = region.region_order.min(slot_order);
             }
-            if let Some(parent_key) = texture.parent_key.as_deref()
-                && parent_key != key
-            {
-                add_runtime_button_texture_alias(&mut sim, frame_id, parent_key, texture_id);
-                aliases.push((parent_key.to_string(), texture_id));
+            let alias = texture.parent_key.as_deref().filter(|alias| *alias != key);
+            if let Some(alias) = alias {
+                add_runtime_button_texture_alias(&mut sim, frame_id, alias, texture_id);
             }
+            slots.push(CreatedSlot {
+                texture_id,
+                alias,
+                name: texture.name.as_deref(),
+            });
         }
     }
-    Ok(aliases)
+    Ok(slots)
 }
 
 fn runtime_button_texture_slots(frame: &crate::xml::FrameXml) -> [RuntimeButtonTextureSlot<'_>; 6] {
@@ -563,18 +577,26 @@ fn add_runtime_button_texture_alias(
     }
 }
 
-fn publish_runtime_button_texture_aliases(
+fn publish_runtime_button_texture_slots(
     state: &mut LuaState,
     frame_id: u64,
-    aliases: Vec<(String, u64)>,
+    name_parent: &str,
+    slots: Vec<CreatedSlot<'_>>,
 ) -> LuaResult<()> {
-    for (parent_key, texture_id) in aliases {
-        crate::lua_api::globals::template::declare_parent_key(
-            state,
-            frame_id,
-            &parent_key,
-            texture_id,
-        )?;
+    use crate::lua_api::frame::methods::button_anchor_hierarchy::bind_named_region_global;
+    for slot in slots {
+        if let Some(alias) = slot.alias {
+            crate::lua_api::globals::template::declare_parent_key(
+                state,
+                frame_id,
+                alias,
+                slot.texture_id,
+            )?;
+        }
+        if let Some(name) = slot.name {
+            let name = name.replace("$parent", name_parent);
+            bind_named_region_global(state, &name, slot.texture_id)?;
+        }
     }
     Ok(())
 }

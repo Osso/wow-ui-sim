@@ -3,8 +3,8 @@
 use std::collections::VecDeque;
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
-use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 use wow_ui_sim::lua_api::state::AddonRuntimeMetrics;
+use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 
 const ROOT: &str = "Blizzard_AddOnList";
 const PROFILER_ADDON: &str = "AddonListProfilerMetricProbe";
