@@ -14,7 +14,7 @@ The lock test, the ignored slots and the missing items follow the native rule (V
 
 ## Supplied observations
 
-`A_Admin.SetEquipmentItemLock` replaces one observation; `A_Admin.ClearEquipmentItemLock` removes one. All copies of one item ID share it. These methods do not equip gear or send events. Their publication is limited to Retail, PTR, Forever and Mists using `client_profile::ACTIVE`.
+`A_Admin.SetEquipmentItemLock` replaces one observation; `A_Admin.ClearEquipmentItemLock` removes one. All copies of one item ID share it. These methods do not equip gear or send events. Every client has them, and the query. On Era and Anniversary the selected `Blizzard_FrameXML` TOC loads no `EquipmentManager.lua`, so only the API reads the state there.
 
 On R/P/F/M the temporary bootstrap returns without publishing its old default, so there is no fallback. Excluded W/E/A retain their existing workaround unchanged. Admin input reads require an actual Lua boolean: the general `bool::from_stack` helper accepts nil as false and other values as true, which is not an explicit observation.
 

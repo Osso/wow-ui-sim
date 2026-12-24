@@ -4,7 +4,6 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::item_spell::item_equip::{find_identity_slot, is_locked_at};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{CursorInfo, CursorItemOrigin};
@@ -12,22 +11,9 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(crate) fn supports_item_lock_observations() -> bool {
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-            | ClientProfile::Mists
-    )
-}
-
 // Pinned EquipmentManagerDocumentation.lua:56-69 on Retail/PTR/Forever,
 // :53-65 on Mists: required numeric saved-set ID -> non-nil bool.
 pub(crate) fn register_query(state: &mut LuaState) -> LuaResult<()> {
-    if !supports_item_lock_observations() {
-        return Ok(());
-    }
     let namespace = ensure_namespace(state, "C_EquipmentSet")?;
     table_set_rust_fn_static(
         state,
@@ -100,9 +86,6 @@ fn held_items(sim: &SimState) -> impl Iterator<Item = (u32, Option<u64>)> + '_ {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !supports_item_lock_observations() {
-        return Ok(builder);
-    }
     builder
         .set_function("SetEquipmentItemLock", set_item_lock)?
         .set_function("ClearEquipmentItemLock", clear_item_lock)
