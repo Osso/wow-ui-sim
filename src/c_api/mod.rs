@@ -430,8 +430,10 @@ pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
 pub(crate) mod chat_channel_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod chat_channel_settings;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod chat_lines;
 pub(crate) mod collection_name_search;
 #[cfg(any(
     feature = "retail-12-0-0",
@@ -740,6 +742,8 @@ pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
 pub(crate) mod cursor_return;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod default_zone_channels;
 pub(crate) mod duration_clock;
 pub(crate) mod duration_text_binding;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -972,6 +976,11 @@ fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     chat_channel_observations::register(state, namespace)?;
     reserved_chat_windows::register(state, namespace)?;
     retained_chat_lines::register(state, namespace)?;
+    #[cfg(not(feature = "client-wrath"))]
+    {
+        chat_lines::register(state, namespace)?;
+        chat_channel_settings::register(state, namespace)?;
+    }
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         addon_message_prefixes::register(state)?;
     }
