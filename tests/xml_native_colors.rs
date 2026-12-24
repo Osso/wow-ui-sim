@@ -41,7 +41,7 @@ const ADDON_XML: &str = r#"<Ui>
                     <Color color="NO_SUCH_COLOR" r="1" g="1" b="1"/>
                 </FontString>
                 <Texture parentKey="Half" file="Interface\Buttons\WHITE8X8">
-                    <Color color="NO_SUCH_COLOR" a="0.5"/>
+                    <Color color="NO_SUCH_COLOR" a="0.2"/>
                 </Texture>
                 <Texture parentKey="Known" file="Interface\Buttons\WHITE8X8">
                     <Color color="NORMAL_FONT_COLOR" r="0" g="0" b="1"/>
@@ -139,7 +139,7 @@ fn unknown_name_is_opaque_black() {
     );
     assert_rgba(
         rgba(&env, "XmlColorFrame.Half:GetVertexColor()"),
-        [0.0, 0.0, 0.0, 0.5],
+        [0.0, 0.0, 0.0, 0.2],
         "explicit a",
     );
 }
