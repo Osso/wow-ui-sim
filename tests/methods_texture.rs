@@ -706,21 +706,17 @@ fn test_set_atlas_unknown() {
     let env = env();
     let (_, tex) = setup_texture(&env, "AtlasUnk");
     env.exec(&format!(
-        r#"{tex}:SetAtlas("nonexistent-atlas-name-12345")"#
+        r#"
+        {tex}:SetAtlas("checkbox-minimal")
+        local file, l, r = {tex}:GetTexture(), {tex}:GetTexCoord()
+        assert({tex}:SetAtlas("nonexistent-atlas-name-12345") == false)
+        assert({tex}:GetAtlas() == "checkbox-minimal", "name changed")
+        assert({tex}:GetTexture() == file, "file changed")
+        local l2, r2 = {tex}:GetTexCoord()
+        assert(l2 == l and r2 == r, "coords changed")
+    "#
     ))
     .unwrap();
-
-    let state = env.state().borrow();
-    let id = state.widgets.get_id_by_name(&tex).unwrap();
-    let widget = state.widgets.get(id).unwrap();
-    assert_eq!(
-        widget.atlas.as_deref(),
-        Some("nonexistent-atlas-name-12345")
-    );
-    assert!(
-        widget.texture.is_none(),
-        "Unknown atlas should not set texture path"
-    );
 }
 
 #[test]

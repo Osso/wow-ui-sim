@@ -57,6 +57,12 @@ fn read_atlas_request(state: &LuaState, name: String, secret: bool) -> AtlasRequ
 }
 
 fn apply_atlas_name(state: &LuaState, id: u64, request: AtlasRequest) -> LuaResult<bool> {
+    let lookup = crate::atlas::get_render_atlas_info(&request.name);
+    let blank = request.name.trim().is_empty();
+    // An unresolved name changes nothing.
+    if lookup.is_none() && !blank {
+        return Ok(false);
+    }
     let mut sim = borrow_state_mut(state)?;
     let widgets = &mut sim.widgets;
     if let Some(frame) = widgets.get_mut_visual(id) {
@@ -69,12 +75,8 @@ fn apply_atlas_name(state: &LuaState, id: u64, request: AtlasRequest) -> LuaResu
     {
         widgets.mark_rect_dirty(id);
     }
-    if request.name.trim().is_empty() {
+    let Some(lookup) = lookup.filter(|_| !blank) else {
         clear_atlas_texture(widgets, id);
-        return Ok(false);
-    }
-    let Some(lookup) = crate::atlas::get_render_atlas_info(&request.name) else {
-        store_unknown_atlas(widgets, id, request.name);
         return Ok(false);
     };
     if let Some(frame) = widgets.get_mut(id) {
@@ -108,16 +110,6 @@ fn store_atlas_sampling(
         frame.nearest_filter = request.nearest_filter;
     }
     frame.wrap_modes = wrap_modes;
-}
-
-fn store_unknown_atlas(widgets: &mut crate::widget::WidgetRegistry, id: u64, atlas_name: String) {
-    if let Some(frame) = widgets.get_mut_visual(id) {
-        frame.atlas = Some(atlas_name);
-        frame.texture = None;
-        frame.texture_source_dimensions = None;
-        frame.tex_coords = None;
-        frame.atlas_tex_coords = None;
-    }
 }
 
 fn push_atlas_application_result(state: &mut LuaState, applied: bool) -> LuaResult<u32> {
