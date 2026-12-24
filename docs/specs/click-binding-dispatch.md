@@ -12,6 +12,7 @@ Clean-room answers 125 and 127 (Retail 70688, Mists 70631) VERIFY the edge, miss
 - [ ] A hidden button clicks. A disabled button does not click or toggle.
 - [ ] The release clicks the target of the press, also when the binding changed while the key was held.
 - [ ] A focused EditBox that accepts the key keeps it from the binding.
+- [ ] An operating-system repeat of a held key runs no binding, normal or `CLICK` (INFERRED, clean-room answer 127). Scripts, text input and cursor movement still repeat. The GUI reads the repeat flag of the key event.
 - [ ] A click binding that names no existing button, or has no `:`, is accepted and unhandled: the key goes on to `OnKeyDown`, and no lower binding is tried. A frame that is not a Button or CheckButton counts as no button (INFERRED).
 
 ## Tests asserting this spec

@@ -85,7 +85,10 @@ impl App {
     fn dispatch_simple_message(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::KeyPress(key, text, captured_at) => {
-                self.handle_simple_key_press(&key, text.as_deref(), captured_at)
+                self.handle_simple_key_press(&key, text.as_deref(), captured_at, false)
+            }
+            Message::KeyRepeat(key, text, captured_at) => {
+                self.handle_simple_key_press(&key, text.as_deref(), captured_at, true)
             }
             Message::KeyRelease(key) => {
                 self.env.borrow().send_key_up(&key);
@@ -137,6 +140,7 @@ impl App {
             Message::CloseRequested
             | Message::InitialWindowSized
             | Message::KeyPress(_, _, _)
+            | Message::KeyRepeat(_, _, _)
             | Message::KeyRelease(_)
             | Message::CanvasEvent(_)
             | Message::ProcessTimers(_) => {
@@ -181,6 +185,7 @@ impl App {
         key: &str,
         text: Option<&str>,
         captured_at: Instant,
+        repeat: bool,
     ) -> Task<Message> {
         let (phase, phase_elapsed) = wow_ui_sim::logging::blocking_phase_snapshot();
         let dropped_stale_ticks = self.dropped_stale_timer_ticks.take();
@@ -202,7 +207,7 @@ impl App {
             return Task::none();
         }
 
-        self.handle_key_press(key, text, captured_at)
+        self.handle_key_press(key, text, captured_at, repeat)
     }
 
     fn handle_modifiers_changed(&self, modifiers: iced::keyboard::Modifiers) {
@@ -263,10 +268,11 @@ impl App {
         key: &str,
         text: Option<&str>,
         captured_at: Instant,
+        repeat: bool,
     ) -> Task<Message> {
         let dispatch_started = Instant::now();
         let env = self.env.borrow();
-        if let Err(e) = env.send_key_down(key, text) {
+        if let Err(e) = env.dispatch_held_key(key, text, repeat) {
             self.log_messages
                 .push(format!("KeyPress({}) error: {}", key, e));
         }

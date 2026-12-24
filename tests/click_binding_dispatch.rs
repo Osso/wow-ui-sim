@@ -215,3 +215,43 @@ fn a_missing_override_target_does_not_try_the_binding_below() {
     assert_eq!(keys_seen(&env), "F9");
     assert_eq!(take_clicks(&env), "");
 }
+
+#[test]
+fn a_repeat_of_a_held_key_runs_no_binding() {
+    let env = env_with_button("Button");
+    env.exec(
+        r#"
+        BoundButton:RegisterForClicks('AnyDown')
+        SetBindingClick('F9', 'BoundButton')
+        SetBindingClick('ESCAPE', 'BoundButton')
+        "#,
+    )
+    .unwrap();
+    for key in ["F9", "ESCAPE", "F1"] {
+        env.send_key_down(key, None).unwrap();
+        env.exec("clicks = {}; ClearTarget()").unwrap();
+
+        env.send_key_repeat(key, None).unwrap();
+        env.send_key_up(key);
+
+        assert_eq!(take_clicks(&env), "", "{key}");
+        let targeted: bool = env.eval("return UnitExists('target')").unwrap();
+        assert!(!targeted, "the normal binding of {key} must not run again");
+    }
+}
+
+#[test]
+fn a_repeat_still_types_and_moves_the_cursor_in_an_edit_box() {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec("CreateFrame('EditBox', 'TypingBox', UIParent):SetFocus()")
+        .unwrap();
+
+    env.send_key_down("A", Some("a")).unwrap();
+    env.send_key_repeat("A", Some("a")).unwrap();
+    env.send_key_repeat("LEFT", None).unwrap();
+
+    let typed: (String, i32) = env
+        .eval("return TypingBox:GetText(), TypingBox:GetCursorPosition()")
+        .unwrap();
+    assert_eq!(typed, ("aa".to_string(), 1));
+}
