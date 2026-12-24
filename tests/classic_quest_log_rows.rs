@@ -79,3 +79,25 @@ fn selection_follows_the_quest_and_abandoning_removes_its_row() {
     )
     .expect("rows move and the selection stays with its quest");
 }
+
+/// The stock Mists map collapses a header that is not on the map at world entry
+/// (`Wrath/QuestMapFrame.lua:366`), and the stock log writes the ID before the title
+/// when `displayQuestID` is true (`Cata/QuestLogFrame.lua:250`).
+#[test]
+fn the_first_open_after_world_entry_shows_every_quest_by_its_title() {
+    let env = crate::classic_bags_bank::classic_env();
+    env.exec(
+        r#"
+        ShowUIPanel(QuestLogFrame)
+        local rows, quests = GetNumQuestLogEntries()
+        assert(rows == quests + 1 and quests == 2, rows)
+        local buttons = QuestLogListScrollFrame.buttons
+        for row = 2, rows do
+            local button = buttons and buttons[row] or _G['QuestLogTitle' .. row]
+            assert(button:IsVisible(), 'row ' .. row)
+            assert(button:GetText() == '  ' .. GetQuestLogTitle(row), button:GetText())
+        end
+    "#,
+    )
+    .expect("the log lists its quests");
+}

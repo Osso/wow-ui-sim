@@ -204,10 +204,15 @@ pub(super) fn set_array_value(
 /// The rows are those that `GetNumQuestLogEntries` counts.
 pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let Some(row) = legacy_log_row(&borrow_state(state)?.quest_log_entries, index) else {
-        return Ok(0);
+    let (row, shows_quest_id) = {
+        let sim = borrow_state(state)?;
+        (
+            legacy_log_row(&sim.quest_log_entries, index),
+            sim.cvars.get_bool("displayQuestID"),
+        )
     };
-    push_legacy_quest_log_title(state, row)
+    let Some(row) = row else { return Ok(0) };
+    push_legacy_quest_log_title(state, row, shows_quest_id)
 }
 
 fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle> {
@@ -218,6 +223,9 @@ fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle
             title,
             is_header: true,
             is_collapsed: zone_header && log.quests_collapsed,
+            // The stock map collapses a header that is not on the map
+            // (`Wrath/QuestMapFrame.lua:366`). INFERRED: a header is there with its quests.
+            is_on_map: zone_header && !log.entries.is_empty(),
             ..LegacyQuestLogTitle::default()
         });
     };
@@ -246,7 +254,11 @@ struct LegacyQuestLogTitle {
     is_story: bool,
 }
 
-fn push_legacy_quest_log_title(state: &mut LuaState, row: LegacyQuestLogTitle) -> LuaResult<u32> {
+fn push_legacy_quest_log_title(
+    state: &mut LuaState,
+    row: LegacyQuestLogTitle,
+    shows_quest_id: bool,
+) -> LuaResult<u32> {
     let title = create_string(state, &row.title);
     state.push(title);
     state.push(Val::Num(row.level as f64));
@@ -257,7 +269,7 @@ fn push_legacy_quest_log_title(state: &mut LuaState, row: LegacyQuestLogTitle) -
     state.push(Val::Num(0.0));
     push_optional_number(state, row.quest_id);
     state.push(Val::Bool(false));
-    push_optional_number(state, row.quest_id);
+    state.push(Val::Bool(shows_quest_id));
     state.push(Val::Bool(row.is_on_map));
     state.push(Val::Bool(row.has_local_poi));
     state.push(Val::Bool(row.is_task));

@@ -45,6 +45,8 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] `SelectQuestLogEntry` on the zone header keeps the selection; on an unknown row it clears it. The stock header click can thus collapse the header and, on the second click, expand it. INFERRED.
 - [ ] `CollapseQuestHeader(row)` and `ExpandQuestHeader(row)` take the row of the zone header, or 0 for all headers, and send `QUEST_LOG_UPDATE`. A collapsed header keeps its own row. `GetNumQuestLogEntries` then counts no quest rows, the quest count stays, and the header reports `isCollapsed`.
 - [ ] A quest under a collapsed header stays watched. It keeps an index after the row count, which the stock tracker reads (`Wrath/WatchFrame.lua:179`). `GetQuestSortIndex(row)` returns the header row of a quest.
+- [ ] The zone header reports `isOnMap` while the log has a quest, as the quest rows do. The stock Mists map collapses each other header at world entry (`Wrath/QuestMapFrame.lua:366`). INFERRED.
+- [ ] `displayQuestID` of `GetQuestLogTitle` is a boolean: the CVar `displayQuestID` that the stock map reads (`Wrath/QuestMapFrame.lua:907`). It is false when the CVar has no value. INFERRED.
 - [ ] `AddQuestWatch(row)` and `RemoveQuestWatch(row)`, and `C_QuestLog` with a quest ID, change the watch list and send `QUEST_WATCH_LIST_CHANGED(questID, added)`. Only a quest of the log can be watched. Abandon and turn-in remove the watch. Watches keep the order in which they were added.
 - [ ] At the start the character watches the quests of its log (simulator policy). A quest that enters the log later is not watched until an addition. The stock Mists log adds it on `QUEST_ACCEPTED` when `autoQuestWatch` is set.
 
