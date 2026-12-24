@@ -46,24 +46,22 @@ end
 local snapshot = chooseSnapshot()
 "#;
 
+/// One `key<TAB>command` line for each key of the snapshot.
+const KEYBINDINGS_BODY: &str = r#"
+local keybindings = type(snapshot) == "table" and snapshot.keybindings or nil
+local keys = type(keybindings) == "table" and keybindings.keys or nil
+local lines = {}
+for key, command in pairs(type(keys) == "table" and keys or {}) do
+    if type(key) == "string" and type(command) == "string" then
+        lines[#lines + 1] = key .. "\t" .. command
+    end
+end
+return table.concat(lines, "\n")
+"#;
+
 const APPLY_SNAPSHOT_BODY: &str = r#"
 if type(snapshot) ~= "table" then
     return 0
-end
-
-local keybindings = snapshot.keybindings
-if type(keybindings) == "table" then
-    local keys = keybindings.keys
-    if type(keys) == "table" then
-        for key, action in pairs(keys) do
-            if type(key) == "string" and type(action) == "string" then
-                -- A free key takes every command; `SetBinding` refuses an undeclared
-                -- command on a key with a customized binding.
-                SetBinding(key)
-                SetBinding(key, action)
-            end
-        end
-    end
 end
 
 local actionBars = snapshot.actionBars
@@ -124,12 +122,29 @@ fn snapshot_chunk(body: &str) -> String {
 /// Returns the spell-slot count for existing callers; bag import is independent.
 pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     let bags = bags::read(env)?;
+    apply_keybindings(env)?;
     let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);
         bags::notify(env, &changed)?;
     }
     Ok(imported)
+}
+
+/// Write the captured keys as the client reads its binding file: `SetBinding` would
+/// refuse an undeclared command on a customized key.
+fn apply_keybindings(env: &WowLuaEnv) -> crate::Result<()> {
+    let text: String = env.eval(&snapshot_chunk(KEYBINDINGS_BODY))?;
+    if text.is_empty() {
+        return Ok(());
+    }
+    for (key, command) in text.lines().filter_map(|line| line.split_once('\t')) {
+        let bindings = &mut env.state().borrow_mut().keybindings;
+        // Free the key first: a write of the command that it has clears its default flag.
+        bindings.set(key, "");
+        bindings.set(key, command);
+    }
+    env.fire_event("UPDATE_BINDINGS")
 }
 
 pub fn load_addon_enable_overrides(
