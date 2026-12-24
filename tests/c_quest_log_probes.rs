@@ -110,7 +110,7 @@ fn get_info_fields_match_entry() {
 #[test]
 fn the_classic_log_has_no_world_quest_and_no_level_above_the_cap() {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
-    let level = 80.min(wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL);
+    let level = 80_i32.min(wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL);
     env.exec(&format!("QUEST_LEVEL={level}")).unwrap();
     env.exec(
         r#"
