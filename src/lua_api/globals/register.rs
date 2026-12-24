@@ -67,8 +67,9 @@ fn register_bootstrap_globals(
     #[cfg(feature = "retail-12-0-5")]
     register_bootstrap_unit_aura_apis(lua)?;
     register_bootstrap_shared_apis(lua)?;
-    #[cfg(feature = "client-mists")]
-    super::real::mists_cinematic::register_all(lua)?;
+    if crate::client_profile::ACTIVE.has_classic_glue() {
+        super::real::classic_cinematic::register_all(lua)?;
+    }
     Ok(())
 }
 

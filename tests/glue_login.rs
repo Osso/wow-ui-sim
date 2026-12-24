@@ -504,8 +504,59 @@ fn classic_cached_login_consumer_hides_rows_and_query_is_glue_only() {
     }
 }
 
-#[cfg(feature = "client-mists")]
-fn assert_mists_glue_api_scopes(env: &WowLuaEnv) {
+// INFERRED: a supported start of a Classic client shows the login screen and no
+// Lua error; no user action is necessary to reach the failing calls.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_login_boot_has_no_lua_errors() {
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::Login);
+        let errors = env.state().borrow().lua_errors.clone();
+        assert!(errors.is_empty(), "Classic login Lua errors: {errors:#?}");
+        assert!(env.eval::<bool>("return AccountLogin:IsShown()")
+            .expect("login screen should be visible"));
+    }
+}
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_glue_character_members_follow_the_screen() {
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::Login);
+        env.state().borrow_mut().character_services.queued_upgrade_guid_type_nonzero = true;
+        env.exec(r#"
+            C_CharacterCreation.SetSelectedPreviewGearType(1)
+            C_CharacterCreation.UpdateCustomizationScene()
+            SetInCharacterCreate(true)
+            assert(C_CharacterServices.HasQueuedUpgrade() == true)
+            assert(GetNumVisibleCharacters() == GetNumCharacters())
+        "#).expect("Classic Glue character members should be callable");
+        assert!(env.state().borrow().in_character_create);
+        env.set_screen_mode(ScreenKind::Game);
+        let absent: bool = env.eval(r#"
+            return SetInCharacterCreate == nil
+                and C_CharacterCreation.SetSelectedPreviewGearType == nil
+                and C_CharacterCreation.UpdateCustomizationScene == nil
+                and C_CharacterServices.HasQueuedUpgrade == nil
+        "#).unwrap();
+        assert!(absent, "character members must be Glue-only");
+    }
+}
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+fn assert_classic_glue_api_scopes(env: &WowLuaEnv) {
     let cursor_globals: bool = env
         .eval("return type(HideCursor) == 'function' and type(ShowCursor) == 'function'")
         .unwrap();
@@ -529,8 +580,12 @@ fn assert_mists_glue_api_scopes(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(feature = "client-mists")]
-fn assert_mists_game_api_scopes(env: &WowLuaEnv) {
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+fn assert_classic_game_api_scopes(env: &WowLuaEnv) {
     let cursor_globals_absent: bool = env
         .eval("return HideCursor == nil and ShowCursor == nil")
         .unwrap();
@@ -547,23 +602,32 @@ fn assert_mists_game_api_scopes(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(feature = "client-mists")]
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 #[test]
-fn mists_cursor_and_cinematic_globals_follow_the_screen() {
+fn classic_cursor_and_cinematic_globals_follow_the_screen() {
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::Login);
-        assert_mists_glue_api_scopes(&env);
+        assert_classic_glue_api_scopes(&env);
         env.set_screen_mode(ScreenKind::Game);
-        assert_mists_game_api_scopes(&env);
+        assert_classic_game_api_scopes(&env);
     }
 }
 
 // VERIFIED (R88ao, Mists Classic 5.5.4.70631): StartMovie returns a Boolean and numeric code;
 // no accepted movie record returns code 2, "Missing Rec".
 // INFERRED (simulator mapping): no simulator Movie records take that native path.
-#[cfg(feature = "client-mists")]
+// INFERRED: Era and Anniversary load the same Glue MovieFrame.lua as Mists.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 #[test]
-fn mists_movie_missing_record_returns_false_and_code() {
+fn classic_movie_missing_record_returns_false_and_code() {
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::Login);
         let result: (bool, i32) = env

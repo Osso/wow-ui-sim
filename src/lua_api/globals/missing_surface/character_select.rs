@@ -59,6 +59,19 @@ fn register_character_select_frame_state(state: &mut LuaState) -> LuaResult<()> 
     Ok(())
 }
 
+/// INFERRED: no hidden character is modeled, so every character is visible.
+fn register_visible_character_count(state: &mut LuaState) -> LuaResult<()> {
+    if !crate::client_profile::ACTIVE.has_classic_glue() {
+        return Ok(());
+    }
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetNumVisibleCharacters",
+        get_num_characters,
+    )
+}
+
 fn register_character_select_character_queries(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -67,6 +80,7 @@ fn register_character_select_character_queries(state: &mut LuaState) -> LuaResul
         get_active_timerunning_season_id,
     )?;
     table_set_rust_fn_static(state, state.global, "GetNumCharacters", get_num_characters)?;
+    register_visible_character_count(state)?;
     table_set_rust_fn_static(
         state,
         state.global,

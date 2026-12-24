@@ -29,6 +29,7 @@ pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
+pub(crate) mod classic_cinematic;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
 #[cfg(any(
@@ -246,8 +247,6 @@ pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod merchant_repair;
 mod merchant_requirements;
-#[cfg(feature = "client-mists")]
-pub(crate) mod mists_cinematic;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_inspect_pvp;
 pub(crate) mod mixins;

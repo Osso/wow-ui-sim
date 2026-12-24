@@ -910,12 +910,41 @@ checks that Mists Glue has no `ChatFrame1` and that the two Game-only chat
 add-ons are not loaded. A Mists Game test checks that the default placeholder
 remains.
 
-## Mists Classic MovieFrame start result
+## Classic MovieFrame start result
 
 - **VERIFIED (R88ao, Mists Classic 5.5.4.70631):** `StartMovie` returns a Boolean and a numeric code. Code 0 is success; if no candidate movie record is accepted, the result code is 2 (`Missing Rec`). The error return does not itself dispatch `OnMovieFinished`; a later stop can find the handle installed by the start routine.
 - **VERIFIED (Mists cache 5.5.4.70268):** `MovieFrame_PlayMovie` branches on `playSuccess`; a false result closes the secondary screen. It does not require nil return values or inspect the error code for this branch.
 - **INFERRED (simulator mapping):** with no simulator Movie DB2 records, an absent host outcome maps to `(false, 2)`. Explicit host outcomes remain available for success and codes 1–4. This mapping is not a claim about playback when real records or files are present.
 - **UNKNOWN (native offline playback):** outcomes for available records and files still depend on the records, files, and playback state.
+- **INFERRED (Era and Anniversary):** `StartMovie` and `StopMovie` follow the Mists contract. **VERIFIED:** their cached `Blizzard_GlueXML/MovieFrame.lua` and `MovieFrame.xml` are byte-equal to the Mists files. `CinematicStarted` and `CinematicFinished` follow the same inference.
+
+## Classic Glue start globals
+
+Mists, Era and Anniversary load `Blizzard_GlueXML/Classic`. A supported start shows `AccountLogin` with no Lua error. The Wrath cache has no GlueXML, so nothing is registered for Wrath.
+
+**VERIFIED (cached files):** the start path, with no user action, calls each name in this table.
+
+| Name | Caller | Simulator value | Evidence |
+| --- | --- | --- | --- |
+| `GetMaximumExpansionLevel` | `CharacterSelect.lua:1881` | the client's own expansion (Mists 4, Era and Anniversary 0) | **INFERRED** |
+| `IsNavBarEnabled` | `CharacterSelect.lua:446` | `true` (`Blizzard_GlueXML_Vanilla.toc` depends on the nav bar add-on) | **INFERRED** |
+| `IsWowTokenLimitedModeEnabled` | `CharacterSelect.lua:281` | `false` (no subscription model) | **INFERRED** |
+| `ShowCursor`, `HideCursor` | `MovieFrame.lua:51,37` | cursor visibility state; Glue only | **INFERRED** |
+| `C_CharacterCreation.SetSelectedPreviewGearType` | `CharacterCreate_Shared.lua` | validates 0 or 1; no 3D effect; Glue only | **INFERRED** |
+
+The character screens of the same clients also call these:
+
+- **INFERRED:** `SetInCharacterCreate` writes the character-create flag; Glue only.
+- **INFERRED:** `C_CharacterCreation.UpdateCustomizationScene` does nothing (3D is a permanent gap); Glue only.
+- **INFERRED:** `C_CharacterServices.HasQueuedUpgrade` reads the queued-upgrade state; Glue only.
+- **INFERRED:** `GetNumVisibleCharacters` equals `GetNumCharacters`; no hidden character is modeled.
+
+- [ ] **INFERRED (simulator tests):** `tests/glue_login.rs::classic_login_boot_has_no_lua_errors`, `classic_glue_character_members_follow_the_screen`, `classic_cursor_and_cinematic_globals_follow_the_screen`, `classic_movie_missing_record_returns_false_and_code`, `login_boot_hides_non_login_frontend_frames`, `login_editboxes_gain_focus_when_clicking_their_visible_centers`.
+
+### Known errors after the login screen
+
+- [ ] Character create raises at `CharacterCreate_Shared.lua:773`: `GetAvailableRaces` returns the Retail-shaped catalogue.
+- [ ] Character select with a character list needs `CanCreateCharacter`, `GetCharacterInfo` and `IsNameReservationOnly`; no character-list model exists.
 
 ## Forever realm-mode selection and promo text
 

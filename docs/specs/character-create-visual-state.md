@@ -7,6 +7,7 @@
 ### Registration
 
 - [ ] Register `GetCurrentCameraZoom`, `SetCameraZoomLevel`, `SetModelDressState`, and `SetSelectedPreviewGearType` on Retail and Forever Glue screens only.
+- [ ] **INFERRED:** Mists, Era and Anniversary register `SetSelectedPreviewGearType` on Glue screens only, with the same argument checks. Their other preview APIs are not registered. See [Classic Glue start globals](glue-login-flow.md#classic-glue-start-globals).
 - [ ] Keep the current PTR surface unchanged. PTR registration is UNKNOWN for these APIs.
 
 ### Camera zoom
