@@ -86,18 +86,6 @@ fn get_bonus_bar_index_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 0)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
-fn is_on_bar_or_special_bar(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-#[cfg(all(not(feature = "retail-12-0-5"), not(feature = "client-wowforever")))]
-fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_empty_table(state)
-}
-
 fn get_current_action_bar_by_class(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 1)
 }
@@ -346,21 +334,6 @@ fn register_action_ui_button(state: &mut LuaState) -> LuaResult<u32> {
     sim.action_ui_buttons.retain(|(id, _)| *id != button_id);
     sim.action_ui_buttons.push((button_id, action));
     drop(sim);
-    push_no_results(state)
-}
-
-fn is_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn is_enabled_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn toggle_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
     push_no_results(state)
 }
 

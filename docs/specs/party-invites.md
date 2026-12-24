@@ -4,8 +4,8 @@
 
 ## What it must do
 
-- [x] Publish `C_PartyInfo.InviteUnit` on Retail and Forever with one required `cstring` argument and no return values.
-- [x] **INFERRED (simulator mapping):** do not change local group state, fire events, or show popups; group membership changes only after server acceptance.
+- [ ] All clients except Wrath: `C_PartyInfo.InviteUnit` has one required `cstring` argument and no return values (Mists, Era and Anniversary `PartyInfoDocumentation.lua:139`). **INFERRED:** no other player exists, so the invited one joins at once and `GROUP_ROSTER_UPDATE` follows. A member who does not lead, a full group (5, raid 40) and a present member change nothing. The rows of an inactive group are not members of the new party.
+- [x] Mists, Era and Anniversary show pending requests with `GetInviteConfirmationInvalidQueues` (`:90`) and the globals `GetNextPendingInviteConfirmation`, `GetInviteConfirmationInfo`, `GetInviteReferralInfo` and `RespondToInviteConfirmation` (`InviteConfirmationDialog.lua:8–49`). Result 4 of the info query is a table of role tokens (`GameDialogDefs.lua:439`), not a flag. **UNKNOWN:** results 7 to 11 on these clients.
 - [ ] Native confirmation, event, and taint behavior remain UNKNOWN pending R88bl.
 
 ## How it works
@@ -15,20 +15,22 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_party_info.rs` — profile-gated registration and server-mediated no-local-mutation mapping.
+- `src/c_api/c_party_info.rs` — profile-gated registration.
+- `src/lua_api/globals/group_verbs.rs` — the invited player joins the one party state.
 
 ## Tests asserting this spec
 
-- `tests/party_invite.rs` — required argument, zero return values, unchanged group state, no invite-related events or popups.
+- `tests/classic_party_commands.rs` — classic invitation, limits and the pending request dialog.
+- `tests/party_invite.rs` — Retail, PTR and Forever: required argument, zero return values, the new member, one `GROUP_ROSTER_UPDATE`, the party limit.
 - AllTheThings wrapper probe — confirms the original wrapper finds `C_PartyInfo.InviteUnit` on Retail.
 
 ## Known gaps (current cycle)
 
-- [ ] Replace the inferred no-local-mutation mapping when R88bl provides native evidence.
+- [ ] The invited player always accepts; replace this when R88bl provides native evidence. A name with a realm stays one name.
 
 ## Out of scope
 
-Party request transport, confirmation UI, event emission, and taint behavior; native behavior remains under investigation.
+Party request transport, confirmation UI, and taint behavior; native behavior remains under investigation.
 
 ## Outgoing confirmation requests
 

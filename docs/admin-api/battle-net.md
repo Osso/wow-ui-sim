@@ -9,7 +9,7 @@ Supplies the local account record and connection state used by legacy Battle.net
 - `battleTag`: string or nil. Nil models a null record string; an empty string remains an empty string.
 - `accountID`: numeric Battle.net account ID; defaults to `0`.
 - `broadcastText`: account broadcast text; defaults to an empty string.
-- `isAFK`, `isDND`, `isRealIDEnabled`, `isAppearOffline`: booleans; default to `false`.
+- `isAFK`, `isDND`, `isRealIDEnabled`, `isAppearOffline`: booleans; default to `false`. `isAFK` and `isDND` exclude each other; both true is an error.
 - `connected`: supplied connectivity gate; defaults to `false`.
 - `featuresEnabled`: supplied connection-mode gate; defaults to `true` (normal mode).
 

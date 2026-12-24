@@ -83,6 +83,42 @@ fn invite_to_group(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `C_PartyInfo.InviteUnit(targetName)` of all clients except Wrath. The simulator has no other
+/// player, so the invited one accepts at once, as with `InviteToGroup`.
+/// INFERRED: a member who is not the leader, a full group and a present member change nothing.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    if !name.is_empty() && invite_member(&mut *borrow_state_mut(state)?, name) {
+        push_event(state, "GROUP_ROSTER_UPDATE")?;
+    }
+    Ok(0)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> bool {
+    const PARTY_PEERS: usize = 4;
+    const RAID_PEERS: usize = 39;
+    if !sim.party_group_active {
+        // The rows of an inactive group are supplied data, not members.
+        sim.party_members.clear();
+    }
+    let peers = sim.party_members.len();
+    let leads = peers == 0 || sim.party_leader_index.is_none();
+    let raid = crate::lua_api::globals::unit_api::is_raid_group(sim);
+    let limit = if raid { RAID_PEERS } else { PARTY_PEERS };
+    let present = sim.party_members.iter().any(|member| member.name == name);
+    if !leads || peers >= limit || present || name == sim.player.name {
+        return false;
+    }
+    if peers == 0 {
+        sim.party_leader_index = None;
+    }
+    sim.party_members.push(synthesize_party_member(name));
+    sim.party_group_active = true;
+    true
+}
+
 /// `AcceptGroup()` — flag the group active. Keeps existing roster (if any).
 fn accept_group(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.party_group_active = true;

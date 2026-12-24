@@ -11,6 +11,8 @@ Both events declare `SecretInChatMessagingLockdown=true`. Generated declarations
 
 ## What it must do
 
+Mists, Era and Anniversary declare the same function (`PartyInfoDocumentation.lua:51`) and have the same timer window; they use this provider without the chat lockdown guard, which these clients do not have. Test: `tests/classic_party_commands.rs`.
+
 ### Surface and event contract
 
 - [ ] Gate this bounded contract by `retail-12-0-5`; discover fixtures in the existing grouped integration target, without a new Cargo target.

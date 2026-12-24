@@ -211,7 +211,7 @@ pub struct SimState {
     pub(crate) addon_message_prefixes: crate::c_api::addon_message_prefixes::AddonMessagePrefixes,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) social_queue: crate::c_api::c_social_queue::SocialQueueState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) party_invite_confirmations:
         crate::c_api::c_party_info::pending_invites::PendingInviteConfirmations,
     pub addon_saved_enable_state: Option<AddonEnableSnapshot>,
@@ -284,7 +284,7 @@ pub struct SimState {
     /// Local emote requests, not acknowledged animation state.
     pub emote_requests: Vec<super::EmoteRequest>,
     /// INFERRED host censorship observations keyed by the original chat line ID.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
     /// Supplied confirmation IDs: None = pending, Some(true) = confirm, Some(false) = drop.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -302,7 +302,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub party_ping_restriction: u8,
     /// Local countdown request; visual expiry does not mutate request state.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) party_countdown_request:
         Option<crate::c_api::c_party_info::countdown::CountdownRequest>,
     pub quest_portrait_state: Option<QuestPortraitState>,
@@ -1200,7 +1200,6 @@ pub struct SimState {
     pub pvp_timer_running: bool,
     /// R88ei: absolute deadline on the simulator's millisecond clock.
     pub pvp_timer_deadline_ms: u32,
-    pub pvp_request_transport: crate::c_api::c_pvp::PvpRequestTransport,
     /// Explicit aura-filter classification and raid dispel capabilities.
     pub aura_filter_facts: crate::lua_api::game_data::AuraFilterFacts,
     /// Session-scoped settings read by the Blizzard group-buff consumers.

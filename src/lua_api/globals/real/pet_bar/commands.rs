@@ -283,14 +283,14 @@ fn in_arena(world: &WorldState) -> bool {
 /// no test of the rename permission or the owner, and a refusal on one map type (INFERRED: arena).
 /// INFERRED: the events, those of each pet change.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
-    {
+    let is_new_book = {
         let mut sim = borrow_state_mut(state)?;
         if sim.pet.icon.is_none() || in_arena(&sim.world) {
             return Ok(0);
         }
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
-        super::change::replace_pet(&mut sim, PetState::default());
-    }
-    super::change::publish_pet_change(state)?;
+        super::change::replace_pet(&mut sim, PetState::default())
+    };
+    super::change::publish_pet_change(state, is_new_book)?;
     Ok(0)
 }

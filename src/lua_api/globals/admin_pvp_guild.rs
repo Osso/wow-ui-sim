@@ -15,29 +15,20 @@ use rilua::vm::state::LuaState;
 
 // ── PvP & guild ───────────────────────────────────────────────────────────────
 
+/// Supplies the choice and the flag. INFERRED (R88h264): this is no server acceptance.
 pub(super) fn set_pvp_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.pvp_enabled = enabled;
-    #[cfg(feature = "client-wowforever")]
-    supply_actual_pvp_flag(state, enabled)?;
-    Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn supply_actual_pvp_flag(state: &mut LuaState, enabled: bool) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
-        let previous = sim.player.pvp_actual;
-        sim.player.pvp_actual = enabled;
-        previous != enabled
+        sim.player.pvp_enabled = enabled;
+        std::mem::replace(&mut sim.player.pvp_actual, enabled) != enabled
     };
-    // INFERRED (R88h264): this host input supplies both observations, not server acceptance.
-    if changed {
+    if cfg!(feature = "client-wowforever") && changed {
         dispatch_event_now(state, "UPDATE_FACTION", &[])?;
         let unit = rilua::Val::Str(state.gc.intern_string(b"player"));
         dispatch_event_now(state, "UNIT_FACTION", &[unit])?;
     }
-    Ok(())
+    Ok(0)
 }
 
 pub(super) fn set_honor_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -138,18 +129,8 @@ pub(super) fn set_player_present(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_pvp_timer(state: &mut LuaState) -> LuaResult<u32> {
     let running = bool::from_stack(state, 1)?;
     let deadline_ms = u32::from_stack(state, 2)?;
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        let changed = sim.pvp_timer_running != running || sim.pvp_timer_deadline_ms != deadline_ms;
-        sim.pvp_timer_running = running;
-        sim.pvp_timer_deadline_ms = deadline_ms;
-        changed
-    };
     // INFERRED host notification; UnitDocumentation.lua:4024 documents unitTarget (R88h255).
-    if cfg!(feature = "client-wowforever") && changed {
-        let player = crate::lua_api::methods::create_string(state, "player");
-        dispatch_event_now(state, "PVP_TIMER_UPDATE", &[player])?;
-    }
+    crate::c_api::c_pvp::pvp_flag::supply_timer(state, running, deadline_ms)?;
     Ok(0)
 }
 

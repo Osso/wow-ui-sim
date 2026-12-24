@@ -312,7 +312,7 @@ macro_rules! build_empty_sim_state {
             click_binding_profile: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             social_queue: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             party_invite_confirmations: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             black_market: Default::default(),
@@ -368,7 +368,7 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             outgoing_addon_chat_restricted: false,
             emote_requests: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             cautionary_chat_messages: HashMap::new(),
@@ -380,7 +380,7 @@ macro_rules! build_empty_sim_state {
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_ping_restriction: 0,
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             party_countdown_request: None,
             quest_portrait_state: None,
             tooltips: $collections.tooltips,
@@ -961,7 +961,6 @@ macro_rules! build_empty_sim_state {
             pvp_match_winner: None,
             pvp_timer_running: false,
             pvp_timer_deadline_ms: 0,
-            pvp_request_transport: Default::default(),
             aura_filter_facts: Default::default(),
             #[cfg(feature = "aura-instance-enumeration")]
             group_buff_settings: Default::default(),

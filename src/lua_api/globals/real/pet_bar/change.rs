@@ -59,41 +59,46 @@ fn set_pet(state: &mut LuaState) -> LuaResult<u32> {
         return Err(runtime_error("SetPet: expected a table"));
     }
     let pet = read_pet(state, record)?;
-    {
+    let is_new_book = {
         let mut sim = borrow_state_mut(state)?;
-        replace_pet(&mut sim, pet);
+        let is_new_book = replace_pet(&mut sim, pet);
         fill_command_slots(&mut sim.pet_actions);
-    }
-    publish_pet_change(state)?;
+        is_new_book
+    };
+    publish_pet_change(state, is_new_book)?;
     Ok(0)
 }
 
 fn clear_pet(state: &mut LuaState) -> LuaResult<u32> {
-    {
+    let is_new_book = {
         let mut sim = borrow_state_mut(state)?;
         if !sim.pet.is_present() {
             return Ok(0);
         }
-        replace_pet(&mut sim, PetState::default());
-    }
-    publish_pet_change(state)?;
+        replace_pet(&mut sim, PetState::default())
+    };
+    publish_pet_change(state, is_new_book)?;
     Ok(0)
 }
 
-/// Empties the pet bar. The companion pet is a different unit and stays.
-pub(super) fn replace_pet(sim: &mut SimState, pet: PetState) {
+/// Empties the pet bar. The companion pet is a different unit and stays. The result: are the
+/// abilities in the pet spellbook different now?
+pub(super) fn replace_pet(sim: &mut SimState, pet: PetState) -> bool {
+    let is_new_book = sim.pet.spells != pet.spells;
     sim.usability_watch.mark_dirty();
     sim.pet_actions.fill(PetActionSlot::default());
     sim.pet = PetState {
         summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),
         ..pet
     };
+    is_new_book
 }
 
 /// VERIFIED on Mists (clean-room answer 161): `PET_UI_CLOSE` only for a new hunter pet, then
 /// `UNIT_PET` and `PET_BAR_UPDATE`. `PET_UI_UPDATE` comes from a separate update of a present pet,
 /// after `PET_BAR_UPDATE`. INFERRED: the same on the other clients, and one bar update for both.
-pub(super) fn publish_pet_change(state: &mut LuaState) -> LuaResult<()> {
+/// UNKNOWN: the position of `SPELLS_CHANGED`, which the spellbook needs to drop the old rows.
+pub(super) fn publish_pet_change(state: &mut LuaState, is_new_book: bool) -> LuaResult<()> {
     let (is_present, is_hunter_pet) = {
         let sim = borrow_state(state)?;
         (sim.pet.is_present(), sim.has_hunter_pet())
@@ -106,6 +111,9 @@ pub(super) fn publish_pet_change(state: &mut LuaState) -> LuaResult<()> {
     fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
     if is_present {
         fire_named_event_state(state, "PET_UI_UPDATE", &[]);
+    }
+    if is_new_book {
+        fire_named_event_state(state, "SPELLS_CHANGED", &[]);
     }
     Ok(())
 }

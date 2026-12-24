@@ -1,39 +1,41 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// No other player exists, so the invited one joins at once, as on the classics.
 #[test]
-fn c_party_info_invite_unit_keeps_invitation_server_mediated() {
+fn c_party_info_invite_unit_adds_the_player_to_the_party() {
     let env = WowLuaEnv::new().unwrap();
-    let initial_roster_size = {
+    {
         let mut sim = env.state().borrow_mut();
-        sim.party_group_active = true;
-        sim.party_is_raid = Some(false);
-        sim.party_members.len()
-    };
+        sim.party_members.clear();
+        sim.party_group_active = false;
+        sim.party_is_raid = None;
+        sim.party_leader_index = None;
+    }
     env.exec(
         r##"
-        local observedEvents = {}
+        A_Admin.SetManualClock(100)
+        observedEvents = {}
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("GROUP_ROSTER_UPDATE")
         listener:RegisterEvent("PARTY_INVITE_REQUEST")
         listener:SetScript("OnEvent", function(_, event)
             observedEvents[#observedEvents + 1] = event
         end)
-        local popupCalls = 0
-        StaticPopup_Show = function() popupCalls = popupCalls + 1 end
 
-        assert(type(C_PartyInfo.InviteUnit) == "function")
-        assert(select("#", C_PartyInfo.InviteUnit("Target-Realm")) == 0)
         assert(not pcall(C_PartyInfo.InviteUnit))
-        assert(#observedEvents == 0)
-        assert(popupCalls == 0)
+        assert(select("#", C_PartyInfo.InviteUnit("Target-Realm")) == 0)
+        A_Admin.AdvanceTime(.1)
+        assert(IsInGroup() and GetNumGroupMembers() == 2 and UnitIsGroupLeader("player"))
+        assert(table.concat(observedEvents, ",") == "GROUP_ROSTER_UPDATE")
+
+        C_PartyInfo.InviteUnit("Target-Realm")
+        A_Admin.AdvanceTime(.1)
+        assert(GetNumGroupMembers() == 2 and #observedEvents == 1, "a member is not invited again")
+        for _, name in ipairs({"Bea", "Cy", "Dee", "Eve"}) do C_PartyInfo.InviteUnit(name) end
+        assert(GetNumGroupMembers() == 5 and not IsInRaid(), "a party has five members")
         "##,
     )
-    .expect("documented invite call should not mutate local group state");
-
-    let sim = env.state().borrow();
-    assert!(sim.party_group_active);
-    assert_eq!(sim.party_members.len(), initial_roster_size);
-    assert_eq!(sim.party_is_raid, Some(false));
+    .expect("the documented invite call fills the party");
 }

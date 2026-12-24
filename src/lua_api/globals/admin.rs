@@ -227,6 +227,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
         .set_function("SetTutorialsEnabled", set_tutorials_enabled)?
         .set_function("SetPlayerNPERestricted", set_player_npe_restricted)?;
     let builder = register_player(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = crate::c_api::chat_lines::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_player_info_travelers_log::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -270,7 +272,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_censorship_admin(builder)?;
+    let builder = crate::c_api::c_chat_info::register_cautionary_admin(builder)?;
     let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
     let builder = crate::c_api::retained_chat_lines::register_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
@@ -645,8 +647,10 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_social_restrictions::register_admin(builder)?;
     let builder = crate::c_api::c_report_system::register_admin(builder)?;
     let builder = crate::c_api::c_club::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_party_info::pending_invites::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::c_party_info::outgoing_invites::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_party_info::register_admin(builder)?;
     let builder = crate::c_api::c_stable_info::pet_spec_infos::register_admin(builder)?;
@@ -1275,9 +1279,7 @@ fn register_battlefield_arena_admin<'lua>(b: TableBuilder<'lua>) -> LuaResult<Ta
             return b
                 .set_function("SetGuildPerks", set_guild_perks)?
                 .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
-                .set_function("SetBattlefieldQueue", set_battlefield_queue)?
-                .set_function("SetPlayerPresent", set_player_present)?
-                .set_function("SetPVPTimer", set_pvp_timer);
+                .set_function("SetBattlefieldQueue", set_battlefield_queue);
         }
         return Ok(b);
     }
@@ -1320,7 +1322,9 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("CollectCampsite", collect_campsite),
     ("UncollectCampsite", uncollect_campsite),
     ("EarnAchievement", earn_achievement),
+    ("SetPlayerPresent", set_player_present),
     ("SetPvPEnabled", set_pvp_enabled),
+    ("SetPVPTimer", set_pvp_timer),
     ("SetHonorLevel", set_honor_level),
     ("SetPVPLifetimeStats", set_pvp_lifetime_stats),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

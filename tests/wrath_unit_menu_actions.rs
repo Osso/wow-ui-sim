@@ -56,6 +56,22 @@ fn party_leader_changes_loot_and_leadership() {
     .unwrap();
 }
 
+/// `FriendsFrame.lua:1304` and `UnitPopup.lua:1172` pass two units.
+#[test]
+fn a_party_member_is_on_the_server_of_the_player() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(2)
+        assert(UnitIsSameServer("player", "party1") == true)
+        assert(UnitIsSameServer("party1", "player") == true)
+        assert(UnitIsSameServer("player", "party4") == false, "no such unit")
+        assert(not pcall(UnitIsSameServer, "player"), "the second unit is required")
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn raid_leader_assigns_assistant_and_main_tank() {
     let env = env();

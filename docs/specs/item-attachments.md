@@ -36,7 +36,7 @@ Gem fields of a link:
 
 ## Implementation inventory
 
-- `src/c_api/item_spell/item_attachments.rs`: the readers of the link and the Wrath gem write.
+- `src/c_api/item_spell/item_attachments.rs`: the readers of the link and the gem write.
 - `src/c_api/item_spell/gem_link_field.rs`, `tools/gen_wrath_gems.py`: the gem field of a link.
 - `src/c_api/container_inventory.rs`, `src/c_api/classic_bag_slots.rs`, `src/c_api/item_spell/c_equipment_set/retail_relocation.rs`: put on and take off.
 - `src/lua_api/state_types/collections.rs`: `MailAttachment.owned_item`.

@@ -416,9 +416,9 @@ pub struct PlayerState {
     pub stats: CharacterStats,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
+    /// The PvP choice of the player (`GetPVPDesired`).
     pub pvp_enabled: bool,
-    /// Supplied actual PvP flag, independent of desired intent (R88h264).
-    #[cfg(feature = "client-wowforever")]
+    /// The PvP flag (`UnitIsPVP`), independent of the choice (R88h264).
     pub pvp_actual: bool,
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,

@@ -698,6 +698,8 @@ impl Default for LootMethodState {
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
                 crate::client_profile::ClientProfile::WowForever => "group",
+                // INFERRED: the classic unit menus offer no personal loot.
+                client if client.is_classic() => "group",
                 _ => "personalloot",
             }
             .into(),
