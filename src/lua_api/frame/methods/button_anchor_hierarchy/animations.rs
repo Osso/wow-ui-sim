@@ -263,7 +263,7 @@ pub(super) fn animation_group_stop(state: &mut LuaState) -> LuaResult<u32> {
             None
         };
         refresh_active_animation_group(&mut sim, group_id);
-        apply_group_flipbook_state(&mut sim, group_id);
+        // VERIFIED (clean-room 136): the last sampled FlipBook cell stays.
         apply_group_motion_state(&mut sim, group_id);
         sync_action_bar_busy_for_group(&mut sim, group_id);
         notification

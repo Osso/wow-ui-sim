@@ -86,7 +86,6 @@ pub(crate) fn stop_animation_groups_for_hidden_subtree(
         if let Some(group) = sim.animation_groups.get_mut(&group_id) {
             stop_group(group);
         }
-        apply_group_flipbook_state(sim, group_id);
         super::apply_group_motion_state(sim, group_id);
         sync_action_bar_busy_for_group(sim, group_id);
         super::refresh_active_animation_group(sim, group_id);
@@ -667,8 +666,11 @@ fn apply_group_flipbook_updates(
         let Some(frame) = sim.widgets.get_mut_visual(target_id) else {
             continue;
         };
+        // VERIFIED (clean-room 136): without an atlas the cells are cut from the
+        // whole file, not from the `SetTexCoord` part.
+        let base = frame.atlas_tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
         if let Some(tex_coords) = flipbook_tex_coords(
-            frame.atlas_tex_coords.or(frame.tex_coords),
+            base,
             update.grid.rows,
             update.grid.columns,
             update.grid.frames,
@@ -705,13 +707,13 @@ fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Opt
 }
 
 fn flipbook_tex_coords(
-    atlas_tex_coords: Option<(f32, f32, f32, f32)>,
+    base: (f32, f32, f32, f32),
     rows: u32,
     columns: u32,
     frames: u32,
     frame_index: u32,
 ) -> Option<(f32, f32, f32, f32)> {
-    let (al, ar, at, ab) = atlas_tex_coords?;
+    let (al, ar, at, ab) = base;
     if rows == 0 || columns == 0 || frames == 0 {
         return None;
     }

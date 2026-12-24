@@ -649,3 +649,38 @@ fn repeat_sets_all_orders_back_and_keeps_drawing() {
     env.exec("group:Stop()").unwrap();
     assert_shift(&env, "A1Icon", icon, 0.0, 0.0);
 }
+
+/// VERIFIED (clean-room 136): without an atlas the cells come from the whole
+/// file, and the last sampled cell stays after a stop and after the end.
+#[test]
+fn flipbook_cells_come_from_the_whole_file_and_stay() {
+    let env = new_env();
+    env.exec(
+        r#"
+        owner.Icon:SetTexture('Interface/Icons/INV_Misc_QuestionMark')
+        owner.Icon:SetTexCoord(0.5, 0.75, 0.5, 0.75)
+        local flip = group:CreateAnimation('FlipBook')
+        flip:SetChildKey('Icon')
+        flip:SetFlipBookRows(2)
+        flip:SetFlipBookColumns(2)
+        flip:SetFlipBookFrames(4)
+        flip:SetDuration(1)
+        function cell(left, top)
+            local ulx, uly, _, _, _, _, lrx, lry = owner.Icon:GetTexCoord()
+            pair(ulx, uly, left, top)
+            pair(lrx, lry, left + 0.5, top + 0.5)
+        end
+        group:Play()
+        cell(0, 0)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.3).unwrap();
+    env.exec("cell(0.5, 0)").unwrap();
+    env.fire_on_update(0.3).unwrap();
+    env.exec("cell(0, 0.5); group:Stop(); cell(0, 0.5); group:Play(); cell(0, 0)")
+        .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(not group:IsPlaying()); cell(0.5, 0.5)")
+        .unwrap();
+}
