@@ -132,8 +132,8 @@ fn entry_line<'a>(generated: &'a str, key: &str) -> Option<&'a str> {
         .find(|line| line.trim_start().starts_with(&start))
 }
 
-/// The logical width of an entry; every fixture member is square.
-fn size_of(generated: &str, key: &str) -> Option<u32> {
+/// The logical width of an entry; fixture members are square.
+fn width_of(generated: &str, key: &str) -> Option<u32> {
     let line = entry_line(generated, key)?;
     let width = line.split("width: ").nth(1)?.split(',').next()?;
     width.parse().ok()
@@ -149,8 +149,8 @@ fn an_element_name_has_one_entry_and_member_names_have_none() {
         ],
         None,
     );
-    assert_eq!(size_of(&generated, "raid frame"), Some(42));
-    assert_eq!(size_of(&generated, "hires:raid frame"), Some(40));
+    assert_eq!(width_of(&generated, "raid frame"), Some(42));
+    assert_eq!(width_of(&generated, "hires:raid frame"), Some(40));
     assert_eq!(entry_line(&generated, "frame-c60"), None);
     assert_eq!(entry_line(&generated, "frame-c60-2x"), None);
 }
@@ -162,7 +162,7 @@ fn members_in_set_0_serve_a_client_that_wants_set_1() {
         &[member("a-other", 4, 30, 10, 1), member("a", 1, 40, 10, 1)],
         WITH_SET_1,
     );
-    assert_eq!(size_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(40));
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn a_member_in_the_wanted_set_wins_over_set_0() {
         &[member("a", 1, 40, 10, 1), member("a-c60", 2, 50, 10, 1)],
         WITH_SET_1,
     );
-    assert_eq!(size_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "a"), Some(50));
 }
 
 #[test]
@@ -186,14 +186,14 @@ fn members_in_set_1_only_give_nothing_when_the_wanted_set_is_0() {
 fn a_client_without_the_set_field_ignores_the_set_of_an_atlas() {
     let members = [member("a", 2, 50, 10, 1)];
     let generated = generate("Name,ID\nA,10\n", &members, None);
-    assert_eq!(size_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "a"), Some(50));
 }
 
 #[test]
 fn an_element_without_canvas_1_uses_its_member_at_logical_size() {
     let members = [member("a-2x", 1, 80, 10, 2)];
     let generated = generate("Name,ID\nA,10\n", &members, None);
-    assert_eq!(size_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(40));
     assert_eq!(entry_line(&generated, "hires:a"), None);
 }
 
@@ -210,8 +210,8 @@ fn the_first_of_members_with_equal_height_wins() {
         ],
         WITH_SET_1,
     );
-    assert_eq!(size_of(&generated, "a"), Some(40));
-    assert_eq!(size_of(&generated, "b"), Some(30));
+    assert_eq!(width_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "b"), Some(30));
 }
 
 #[test]
@@ -221,8 +221,8 @@ fn a_member_without_a_canvas_has_the_canvas_of_its_atlas_else_canvas_1() {
         &[member("a", 3, 80, 10, 0), member("b", 5, 80, 11, 0)],
         None,
     );
-    assert_eq!(size_of(&generated, "a"), Some(40));
-    assert_eq!(size_of(&generated, "b"), Some(80));
+    assert_eq!(width_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "b"), Some(80));
 }
 
 #[test]
@@ -237,8 +237,8 @@ fn a_member_without_name_or_rectangle_does_not_replace_a_real_one() {
         ],
         None,
     );
-    assert_eq!(size_of(&generated, "a"), Some(50));
-    assert_eq!(size_of(&generated, "b"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "b"), Some(40));
 }
 
 #[test]

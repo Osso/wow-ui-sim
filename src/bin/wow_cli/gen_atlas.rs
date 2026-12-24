@@ -146,17 +146,19 @@ fn load_canvases(path: &Path) -> Result<HashMap<u32, Canvas>, Box<dyn std::error
     let (id, width, height) = (column("ID")?, column("Width")?, column("Height")?);
     records[1..]
         .iter()
-        .map(|record| {
-            let fields = parse_csv_line(record);
-            let field = |index: usize| -> Result<u32, Box<dyn std::error::Error>> {
-                Ok(fields.get(index).ok_or("short UiCanvas CSV row")?.parse()?)
-            };
-            let canvas = Canvas {
-                width: field(width)?,
-                height: field(height)?,
-            };
-            Ok((field(id)?, canvas))
-        })
+        .map(
+            |record| -> Result<(u32, Canvas), Box<dyn std::error::Error>> {
+                let fields = parse_csv_line(record);
+                let field = |index: usize| -> Result<u32, Box<dyn std::error::Error>> {
+                    Ok(fields.get(index).ok_or("short UiCanvas CSV row")?.parse()?)
+                };
+                let canvas = Canvas {
+                    width: field(width)?,
+                    height: field(height)?,
+                };
+                Ok((field(id)?, canvas))
+            },
+        )
         .collect()
 }
 
@@ -361,7 +363,7 @@ fn write_atlas_entries(
 ) -> Result<(u32, u32), Box<dyn std::error::Error>> {
     let mut count = 0u32;
     let mut skipped = 0u32;
-    let mut entries = BTreeMap::new();
+    let mut entries: BTreeMap<(usize, bool), String> = BTreeMap::new();
 
     for (element_id, candidates) in candidates_by_element(data)? {
         let name = data.elements[&element_id].to_lowercase();
