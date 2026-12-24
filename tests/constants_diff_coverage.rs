@@ -62,6 +62,22 @@ fn targeted_constant_entries() -> Vec<(String, i32)> {
         .collect()
 }
 
+/// Mists has its own game error numbers (clean room request 111). `None`: Mists has no such error.
+#[cfg(feature = "client-mists")]
+fn expected_value(name: &str, shared: i32) -> Option<i32> {
+    use wow_ui_sim::lua_api::globals::strings::string_data::MISTS_GAME_ERRORS;
+    if name == "LE_GAME_ERR_VENDOR_REFUSE_SCRAPPABLE_AZERITE" {
+        return None;
+    }
+    let native = MISTS_GAME_ERRORS.iter().find(|(entry, _)| *entry == name);
+    Some(native.map_or(shared, |&(_, number)| number))
+}
+
+#[cfg(not(feature = "client-mists"))]
+fn expected_value(_name: &str, shared: i32) -> Option<i32> {
+    Some(shared)
+}
+
 #[cfg(feature = "optional-tests")]
 #[test]
 fn diff_constants_wrong_is_empty_after_constant_reconciliation() {
@@ -111,7 +127,11 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
 
     let checks = entries
         .iter()
-        .map(|(name, value)| format!("{{{:?}, {value}}}", name))
+        .map(|(name, shared)| {
+            let expected =
+                expected_value(name, *shared).map_or("nil".to_owned(), |number| number.to_string());
+            format!("{{{name:?}, {expected}}}")
+        })
         .collect::<Vec<_>>()
         .join(",\n                ");
     let env = env();
@@ -124,9 +144,6 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
 
             for _, check in ipairs(checks) do
                 local actual = _G[check[1]]
-                if actual == nil then
-                    return "missing:" .. check[1]
-                end
                 if actual ~= check[2] then
                     return "wrong:" .. check[1] .. ":" .. tostring(actual) .. ":" .. tostring(check[2])
                 end
