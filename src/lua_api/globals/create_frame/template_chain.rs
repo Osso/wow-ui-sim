@@ -485,13 +485,9 @@ fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
-/// Re-resolve `$parent.X` style anchors for a runtime template frame subtree
-/// once both child frames and layer regions exist.
-///
-/// `set_single_anchor` records the unresolved relative-key string when a sibling
-/// hasn't been created yet (template child frames are created before layer
-/// fontstrings/textures). Without this pass the anchors stay unresolved and
-/// children fall back to anchoring against their parent.
+/// Re-resolve `$parent` strings that Lua handlers of a runtime template
+/// subtree passed to `SetPoint`, and index the anchor dependents of the
+/// subtree. XML anchors have their final target already.
 pub(crate) fn resolve_runtime_template_named_anchors(
     state: &mut LuaState,
     frame_id: u64,

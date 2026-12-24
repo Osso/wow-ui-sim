@@ -4,8 +4,7 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{
-    escape_lua_string, generate_set_point_code, lua_frame_ref_by_id, lua_global_ref,
-    lua_table_field_ref, rand_id,
+    escape_lua_string, lua_frame_ref_by_id, lua_global_ref, lua_table_field_ref, rand_id,
 };
 use super::helpers_anim::generate_animation_group_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
@@ -104,7 +103,7 @@ pub(crate) fn apply_thumb_texture(
     let mut args = XmlLuaArgs::default();
     let name_arg = texture_name_argument(&resolved, &thumb_name);
     let mut code = build_thumb_texture_header(&parent_ref, &name_arg, &mut args);
-    append_texture_common_properties(&mut code, &resolved, name);
+    append_texture_common_properties(&mut code, &resolved, name, &mut args);
     append_thumb_texture_binding(&mut code, &resolved, &thumb_name, &mut args);
     code.push_str("        end\n");
     let declares = |frame: &crate::xml::FrameXml| frame.thumb_texture().is_some();
@@ -211,7 +210,7 @@ fn build_colorselect_texture_code(
         "local parent = {parent_ref}\nif parent then\n    local thumb = {get}(parent)\n    if not thumb then\n        thumb = {create}(parent, {}, \"ARTWORK\")\n    end\n",
         texture_name_argument(texture, texture_name)
     );
-    append_texture_common_properties(&mut code, texture, name);
+    append_texture_common_properties(&mut code, texture, name, args);
     code.push_str(&format!("    {set}(parent, thumb)\n"));
     append_thumb_publication(&mut code, texture, texture_name, args);
     if let Some(parent_key) = texture.parent_key.as_deref() {
@@ -307,10 +306,11 @@ fn append_texture_common_properties(
     code: &mut String,
     texture: &crate::xml::TextureXml,
     parent_name: &str,
+    args: &mut XmlLuaArgs,
 ) {
     append_texture_source_properties(code, "thumb", texture, texture.size.is_none());
     append_texture_size_property(code, "thumb", texture);
-    append_texture_anchor_property(code, "thumb", texture, parent_name);
+    append_texture_anchor_property(code, "thumb", texture, parent_name, args);
     append_texture_tex_coords_property(code, "thumb", texture);
     append_texture_color_property(code, "thumb", texture);
     if texture.hidden == Some(true) {
@@ -421,16 +421,11 @@ fn append_texture_anchor_property(
     var_name: &str,
     texture: &crate::xml::TextureXml,
     parent_name: &str,
+    args: &mut XmlLuaArgs,
 ) {
     if let Some(anchors) = &texture.anchors {
         code.push_str(&format!("            {var_name}:ClearAllPoints()\n"));
-        code.push_str(&generate_set_point_code(
-            anchors,
-            var_name,
-            "parent",
-            parent_name,
-            "parent",
-        ));
+        code.push_str(&args.anchor_code(anchors, var_name, parent_name));
     } else if texture.set_all_points == Some(true) {
         code.push_str(&format!("            {var_name}:SetAllPoints(true)\n"));
     }

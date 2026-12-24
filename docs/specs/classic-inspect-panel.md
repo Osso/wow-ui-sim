@@ -21,4 +21,4 @@
 
 ## Known gaps
 
-- [ ] `relativeKey` anchors whose target does not exist still fall back to the parent without a diagnostic.
+- None.

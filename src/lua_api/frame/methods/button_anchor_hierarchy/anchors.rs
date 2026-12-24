@@ -176,9 +176,8 @@ fn parse_set_point_values(
         return Ok((None, None, point, x_offset, y_offset));
     }
     let relative_to = resolve_anchor_target_id(state, frame_id, arg3);
-    // A $parent-style key that fails eager resolution is kept for lazy
-    // resolution: the XML loader creates <Layers> regions before child
-    // <Frames>, so the referenced sibling may not exist yet.
+    // Lua may pass a `$parent` string whose target does not exist yet. It stays
+    // on the anchor for a later lookup. XML anchors never come here with a string.
     let pending_key = if relative_to.is_none() {
         unresolved_anchor_key_expr(state, arg3)
     } else {
@@ -661,7 +660,7 @@ fn set_point_request(
     let (relative_to, pending_key, relative_point, x_offset, y_offset) =
         parse_set_point_values(state, id, point, arguments)?;
     // Pending keys keep relative_to_id unset: layout falls back to the parent
-    // until the finalize pass resolves the key against the parent table.
+    // until a later lookup resolves the key against the parent table.
     let resolved_relative_to = if pending_key.is_some() {
         None
     } else {
@@ -743,9 +742,6 @@ fn apply_set_point(
     id: u64,
     request: SetPointRequest,
 ) -> LuaResult<u32> {
-    if let Some(key) = request.pending_key.as_ref() {
-        *sim.deferred_anchor_keys.entry(key.clone()).or_default() += 1;
-    }
     let modern = crate::client_profile::ACTIVE.uses_wowless_pass_geometry();
     if !modern {
         reindex_legacy_point_dependency(sim, id, &request);

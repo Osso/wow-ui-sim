@@ -10,8 +10,11 @@ mod frame_level;
 
 pub use editbox::apply_xml_editbox_attributes;
 mod message_frame;
+mod xml_region_anchor;
 
 pub use message_frame::apply_xml_message_frame_attributes;
+
+pub(crate) use xml_region_anchor::{relative_frame_for_xml, relative_key_for_xml};
 
 pub use frame_level::{apply_xml_frame_level, apply_xml_frame_strata};
 
@@ -30,17 +33,13 @@ pub(super) fn set_single_anchor(
     let Some((point, relative_point)) = anchor_points(anchor) else {
         return;
     };
-    let (relative_to_id, unresolved_relative) =
-        match anchor_binding(state, frame_id, anchor, name_parent) {
-            Ok(binding) => binding,
-            Err(reason) => {
-                warn_anchor_binding_failure(state, frame_id, &reason);
-                return;
-            }
-        };
-    if let Some(key) = unresolved_relative.as_ref() {
-        *state.deferred_anchor_keys.entry(key.clone()).or_default() += 1;
-    }
+    let relative_to_id = match anchor_binding(state, frame_id, anchor, name_parent) {
+        Ok(target) => target,
+        Err(reason) => {
+            warn_anchor_binding_failure(state, frame_id, &reason);
+            return;
+        }
+    };
     if anchor_would_create_cycle(state, frame_id, relative_to_id) {
         return;
     }
@@ -49,7 +48,7 @@ pub(super) fn set_single_anchor(
         state,
         frame_id,
         (point, relative_point),
-        (relative_to_id, unresolved_relative),
+        relative_to_id,
         anchor_offset(anchor),
     );
 }
@@ -59,37 +58,38 @@ fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str
         .widgets
         .get(frame_id)
         .and_then(|frame| frame.name.as_deref())
+        .filter(|name| !name.starts_with("__"))
         .unwrap_or("Unknown");
     state.queue_operation_warning(format!("{name}: {reason}"));
 }
 
 fn anchor_binding(
-    state: &mut SimState,
+    state: &SimState,
     frame_id: u64,
     anchor: &AnchorXml,
     name_parent: &str,
-) -> Result<(Option<u64>, Option<String>), String> {
+) -> Result<Option<u64>, String> {
     let parent_id = state
         .widgets
         .get(frame_id)
         .and_then(|frame| frame.parent_id);
     if let Some(relative) = anchor.relative_to.as_deref() {
-        return bind_named_relative(state, frame_id, parent_id, relative, name_parent);
+        return bind_named_relative(state, frame_id, parent_id, relative, name_parent).map(Some);
     }
-    let Some(key) = anchor.relative_key.as_deref() else {
-        return Ok((parent_id, None));
-    };
+    match anchor.relative_key.as_deref() {
+        Some(key) => relative_key_target(state, frame_id, key).map(Some),
+        None => Ok(parent_id),
+    }
+}
+
+/// Target of an XML `relativeKey`, looked up once, when the anchor is
+/// processed (VERIFIED for Retail, clean-room 176).
+fn relative_key_target(state: &SimState, frame_id: u64, key: &str) -> Result<u64, String> {
     if !starts_with_parent_key(key) {
         return Err(format!("anchored to itself: {key}"));
     }
-    let target = navigate_relative_key(state, frame_id, key);
-    if target.is_none() {
-        *state
-            .anchor_parent_fallbacks
-            .entry(key.to_string())
-            .or_default() += 1;
-    }
-    Ok((target.or(parent_id), None))
+    last_resolved_key_object(state, frame_id, key)
+        .ok_or_else(|| format!("Couldn't find relative key: {key}"))
 }
 
 pub(crate) fn starts_with_parent_key(key: &str) -> bool {
@@ -104,19 +104,26 @@ pub(crate) fn starts_with_parent_key(key: &str) -> bool {
         && bytes[6].eq_ignore_ascii_case(&b't')
 }
 
-fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
-    let mut current = frame_id;
-    for segment in key.split('.').filter(|segment| !segment.is_empty()) {
-        if starts_with_parent_key(segment) {
-            current = state.widgets.get(current)?.parent_id?;
-        } else {
-            current = *state.widgets.get(current)?.children_keys.get(segment)?;
-        }
-        if current == frame_id {
-            return None;
+/// Walk a `$parent...` key and keep the last object that resolves: a missing
+/// part ends the walk. A part that returns to the frame itself also ends it.
+/// `None` when the frame has no parent.
+fn last_resolved_key_object(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
+    let mut resolved = state.widgets.get(frame_id)?.parent_id?;
+    // The first part is the parent, which `resolved` holds already.
+    for segment in key.split('.').filter(|part| !part.is_empty()).skip(1) {
+        let next = state.widgets.get(resolved).and_then(|object| {
+            if starts_with_parent_key(segment) {
+                object.parent_id
+            } else {
+                object.children_keys.get(segment).copied()
+            }
+        });
+        match next {
+            Some(id) if id != frame_id => resolved = id,
+            _ => break,
         }
     }
-    Some(current)
+    Some(resolved)
 }
 
 fn anchor_would_create_cycle(state: &SimState, frame_id: u64, relative_to_id: Option<u64>) -> bool {
@@ -131,28 +138,18 @@ fn set_frame_anchor(
     state: &mut SimState,
     frame_id: u64,
     (point, relative_point): (AnchorPoint, AnchorPoint),
-    (relative_to_id, unresolved_relative): (Option<u64>, Option<String>),
+    relative_to_id: Option<u64>,
     (offset_x, offset_y): (f32, f32),
 ) {
     update_anchor_dependents(state, frame_id, point, relative_to_id);
     if let Some(frame) = state.widgets.get_mut_visual(frame_id) {
-        if let Some(relative_expr) = unresolved_relative {
-            frame.set_point_with_name(
-                point,
-                Some(relative_expr),
-                relative_point,
-                offset_x,
-                offset_y,
-            );
-        } else {
-            frame.set_point(
-                point,
-                relative_to_id.map(|id| id as usize),
-                relative_point,
-                offset_x,
-                offset_y,
-            );
-        }
+        frame.set_point(
+            point,
+            relative_to_id.map(|id| id as usize),
+            relative_point,
+            offset_x,
+            offset_y,
+        );
     }
     state.widgets.mark_rect_dirty(frame_id);
 }
@@ -186,14 +183,17 @@ fn bind_named_relative(
     parent_id: Option<u64>,
     relative: &str,
     name_parent: &str,
-) -> Result<(Option<u64>, Option<String>), String> {
-    let (target, deferred) = resolve_named_relative(state, parent_id, relative, name_parent);
-    match target {
+) -> Result<u64, String> {
+    match resolve_named_relative(state, parent_id, relative, name_parent) {
         Some(id) if id == frame_id => Err(format!("anchored to itself: {relative}")),
-        Some(id) => Ok((Some(id), None)),
-        None if deferred.is_some() => Ok((None, deferred)),
-        None => Err(format!("Couldn't find relative frame: {relative}")),
+        Some(id) => Ok(id),
+        None => Err(missing_relative_frame(relative)),
     }
+}
+
+/// `relative` is the attribute as written, not the expanded name.
+fn missing_relative_frame(relative: &str) -> String {
+    format!("Couldn't find relative frame: {relative}")
 }
 
 fn resolve_named_relative(
@@ -201,40 +201,26 @@ fn resolve_named_relative(
     parent_id: Option<u64>,
     relative: &str,
     name_parent: &str,
-) -> (Option<u64>, Option<String>) {
+) -> Option<u64> {
     let private = crate::loader::helpers::private_xml_children();
     if relative.eq_ignore_ascii_case("$parent") {
-        let target = if private {
+        return if private {
             find_named_parent(state, parent_id)
         } else {
             parent_id
         };
-        return (target, None);
     }
     if !starts_with_parent_key(relative) {
-        return (state.widgets.get_id_by_name(relative), None);
+        return state.widgets.get_id_by_name(relative);
     }
     if private {
-        return resolve_private_named_relative(state, parent_id, relative);
+        let name =
+            crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
+        return state.widgets.get_id_by_name(&name);
     }
-    let target = state
+    state
         .widgets
-        .get_id_by_name(&format!("{name_parent}{}", &relative[7..]));
-    (target, None)
-}
-
-fn resolve_private_named_relative(
-    state: &SimState,
-    parent_id: Option<u64>,
-    relative: &str,
-) -> (Option<u64>, Option<String>) {
-    let name = crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
-    let target = state.widgets.get_id_by_name(&name);
-    let parent = parent_id.and_then(|id| state.widgets.get(id));
-    (
-        target,
-        (target.is_none() && parent.is_some_and(|frame| frame.name.is_none())).then_some(name),
-    )
+        .get_id_by_name(&format!("{name_parent}{}", &relative[7..]))
 }
 
 fn find_named_parent(state: &SimState, mut parent_id: Option<u64>) -> Option<u64> {

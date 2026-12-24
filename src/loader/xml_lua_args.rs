@@ -1,8 +1,10 @@
 //! Instance identities passed to generated XML Lua as data, never source text.
 
-use super::helpers::generate_set_point_code_with_refs;
+use super::helpers::{escape_lua_string, resolve_anchor_offset};
 use crate::lua_api::frame::methods::button_anchor_hierarchy as regions;
+use crate::lua_api::globals::template::direct;
 use crate::lua_api::loader_env::GeneratedChunkArg;
+use crate::xml::AnchorXml;
 use rilua::vm::closure::RustFn;
 
 #[derive(Default)]
@@ -97,19 +99,54 @@ impl XmlLuaArgs {
         format!("_G[{argument}]")
     }
 
+    /// `SetPoint` calls for the anchors of a region. The chunk must hold the
+    /// parent in a local `parent`. An anchor without a target is dropped.
     pub fn anchor_code(
         &mut self,
         anchors: &crate::xml::AnchorsXml,
         target: &str,
         parent_name: &str,
     ) -> String {
-        generate_set_point_code_with_refs(
-            anchors,
-            target,
-            "parent",
-            parent_name,
-            "parent",
-            |name| self.bind_frame_ref(name),
+        anchors
+            .anchors
+            .iter()
+            .map(|anchor| self.set_point_code(anchor, target, parent_name))
+            .collect()
+    }
+
+    fn set_point_code(&mut self, anchor: &AnchorXml, target: &str, parent_name: &str) -> String {
+        let relative = self.anchor_relative(anchor, target, parent_name);
+        let point = anchor.point.as_deref().unwrap_or("TOPLEFT");
+        let relative_point = anchor.relative_point.as_deref().unwrap_or(point);
+        let (x, y) = resolve_anchor_offset(anchor);
+        format!(
+            r#"
+        do
+            local __relative = {relative}
+            if __relative then {target}:SetPoint("{point}", __relative, "{relative_point}", {x}, {y}) end
+        end
+        "#
+        )
+    }
+
+    /// Lua expression for the anchor target: nil when the XML names none that exists.
+    fn anchor_relative(&mut self, anchor: &AnchorXml, target: &str, parent_name: &str) -> String {
+        if let Some(key) = anchor.relative_key.as_deref() {
+            let lookup = self.bind_native_function("__relativeKey", direct::relative_key_for_xml);
+            return format!("{lookup}({target}, \"{}\")", escape_lua_string(key));
+        }
+        let name = match anchor.relative_to.as_deref() {
+            None | Some("$parent") => return "parent".into(),
+            Some(name) => name,
+        };
+        let expanded = name
+            .replace("$parent", parent_name)
+            .replace("$Parent", parent_name);
+        let global = self.bind_frame_ref(&expanded);
+        let lookup = self.bind_native_function("__relativeFrame", direct::relative_frame_for_xml);
+        format!(
+            "{lookup}({target}, {global}, \"{}\")",
+            escape_lua_string(name)
         )
     }
 }
