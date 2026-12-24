@@ -126,6 +126,11 @@ fn a_game_account_is_found_by_its_id() {
         assert(C_BattleNet.GetGameAccountInfoByID(-1) == nil)
 
         assert(C_BattleNet.GetAccountInfoByID({UTHER}).accountName == 'Uther')
+        -- The link of a chat name carries the account ID as text.
+        assert(C_BattleNet.GetAccountInfoByID('{UTHER}').accountName == 'Uther')
+        assert(C_BattleNet.GetGameAccountInfoByID('{UTHER_GAME_ACCOUNT}').isOnline)
+        assert(C_BattleNet.GetFriendAccountInfo('1').accountName == 'Uther')
+        assert(not pcall(C_BattleNet.GetAccountInfoByID, 'Uther'))
         assert(C_BattleNet.GetFriendNumGameAccounts(1) == 2)
         local first = C_BattleNet.GetFriendGameAccountInfo(1, 1)
         assert(first.gameAccountID == {UTHER_GAME_ACCOUNT})

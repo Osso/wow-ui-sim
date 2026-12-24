@@ -153,6 +153,23 @@ fn get_account_info_by_guid_found() {
     assert_eq!(bnet_id, 100001);
 }
 
+/// The unit menus and the social queue pass the GUID of a character.
+#[test]
+fn a_character_guid_finds_the_friend_and_that_game_account() {
+    let env = env();
+    env.exec(
+        r#"
+        local second = C_BattleNet.GetGameAccountInfoByGUID("Player-1-00000002")
+        local info = C_BattleNet.GetAccountInfoByGUID("Player-1-00000002")
+        assert(info.bnetAccountID == 100001)
+        assert(info.gameAccountInfo.gameAccountID == second.gameAccountID)
+        assert(info.gameAccountInfo.characterName == second.characterName)
+        assert(C_BattleNet.GetAccountInfoByGUID("Player-1-UNKNOWN") == nil)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn get_account_info_by_guid_not_found_returns_nil() {
     let env = env();

@@ -9,6 +9,8 @@ Clients: all except Wrath. The functions change local state; no network service 
 - [ ] AFK and DND are one status value, so one command ends the other status. VERIFIED on Retail (clean-room answer 191): the request clears the other flag. Mists: native behaviour UNKNOWN; the simulated server uses the same exclusive result (INFERRED). Other clients: INFERRED.
 - [ ] `C_BattleNet.SetCustomMessage(text)` sets result 4 of `BNGetInfo`. `BN_CUSTOM_MESSAGE_CHANGED` follows without an account (VERIFIED consumer: `Classic/FriendsFrame.lua:342-348`).
 - [ ] `GetAccountInfoByID`, `GetGameAccountInfoByID`, `GetFriendGameAccountInfo` and `GetFriendNumGameAccounts` read the supplied friends.
+- [ ] The number arguments of `C_BattleNet` accept a numeric string: the link of a chat name carries the account ID as text (VERIFIED consumer: `UnitPopupSharedUtil.GetBNetAccountInfo`).
+- [ ] `GetAccountInfoByGUID` accepts the GUID of a character of the friend and returns the friend with that game account. VERIFIED consumers: `UnitPopupUtils.lua` and `SocialQueueUtil_GetRelationshipInfo` pass a player GUID. An account GUID gives the first game account (INFERRED).
 
 ## Limits
 
@@ -20,4 +22,4 @@ Clients: all except Wrath. The functions change local state; no network service 
 
 ## Tests asserting this spec
 
-- `tests/classic_battle_net.rs`, `tests/p1200_rest.rs`, `tests/patch_12_0_1_social.rs`.
+- `tests/classic_battle_net.rs`, `tests/c_battle_net_probes.rs`, `tests/p1200_rest.rs`, `tests/patch_12_0_1_social.rs`.

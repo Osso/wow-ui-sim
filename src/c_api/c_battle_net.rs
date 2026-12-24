@@ -9,9 +9,9 @@
 //!   or nil when out of range. The optional `wowAccountGUID` parameter
 //!   is accepted but ignored (retail uses it to pick among multiple game
 //!   accounts; we always return the first game-account entry).
-//! - `C_BattleNet.GetAccountInfoByGUID(bnetAccountGUID)` — returns a
-//!   `BNetAccountInfo` table for the friend matching the given bnet
-//!   account GUID, or nil when unknown.
+//! - `C_BattleNet.GetAccountInfoByGUID(guid)` — returns a `BNetAccountInfo`
+//!   table for the friend with the given character or bnet account GUID, or
+//!   nil when unknown.
 //! - `C_BattleNet.GetGameAccountInfoByGUID(wowAccountGUID)` — returns a
 //!   `BNetGameAccountInfo` table for the game account matching the given
 //!   WoW account GUID, or nil when unknown.
@@ -20,7 +20,7 @@
 //!   of range.
 
 use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{ensure_namespace, parse_numeric_string};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -29,7 +29,7 @@ use crate::lua_api::methods::{table_set_num, val_to_string};
 #[cfg(feature = "bnet-friend-social")]
 use crate::lua_api::state_types::BnetFriendInvite;
 use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static, val_to_i32};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -390,7 +390,7 @@ fn c_bnet_set_appear_offline(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "bnet-friend-social")]
 fn c_bnet_get_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
-    let friend_index = i32::from_stack(state, 1)?;
+    let friend_index = integer_argument(state, 1)?;
     let name = {
         let sim = borrow_state(state)?;
         bnet_friend_at(&sim, friend_index)
@@ -408,7 +408,7 @@ fn c_bnet_get_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "bnet-friend-social")]
 fn c_bnet_set_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
-    let friend_index = i32::from_stack(state, 1)?;
+    let friend_index = integer_argument(state, 1)?;
     let name = Option::<String>::from_stack(state, 2)?;
     if let Some(friend) = friend_mut_by_index(&mut *borrow_state_mut(state)?, friend_index) {
         friend.custom_title_friend_name = name.filter(|name| !name.trim().is_empty());
@@ -418,7 +418,7 @@ fn c_bnet_set_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "bnet-friend-social")]
 fn c_bnet_set_friend_tags(state: &mut LuaState) -> LuaResult<u32> {
-    let friend_index = i32::from_stack(state, 1)?;
+    let friend_index = integer_argument(state, 1)?;
     let tags = string_array_from_lua_table(state, crate::lua_bridge::stack_val(state, 2));
     if let Some(friend) = friend_mut_by_index(&mut *borrow_state_mut(state)?, friend_index) {
         friend.friend_tags = tags;
@@ -428,7 +428,7 @@ fn c_bnet_set_friend_tags(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "bnet-friend-social")]
 fn c_bnet_get_friend_invite_info(state: &mut LuaState) -> LuaResult<u32> {
-    let invite_index = i32::from_stack(state, 1)?;
+    let invite_index = integer_argument(state, 1)?;
     let invite = {
         let sim = borrow_state(state)?;
         sim.bnet_friend_invites
@@ -692,8 +692,22 @@ fn account_name_from_invite(name: &str) -> String {
     name.split('#').next().unwrap_or(name).to_string()
 }
 
+/// An integer argument. A numeric string counts: a chat link carries its account ID as text.
+fn integer_argument(state: &LuaState, index: i32) -> LuaResult<i32> {
+    let value = stack_val(state, index);
+    let number = match value {
+        Val::Str(text) => state
+            .gc
+            .string_arena
+            .get(text)
+            .and_then(|text| parse_numeric_string(text.data())),
+        _ => None,
+    };
+    val_to_i32(number.map_or(value, Val::Num), index)
+}
+
 fn c_bnet_get_friend_account_info(state: &mut LuaState) -> LuaResult<u32> {
-    let friend_index = i32::from_stack(state, 1)?;
+    let friend_index = integer_argument(state, 1)?;
     let entry = bnet_friend_at(&*borrow_state(state)?, friend_index).cloned();
     let Some(friend) = entry else {
         state.push(Val::Nil);
@@ -723,17 +737,30 @@ fn c_bnet_get_account_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         sim.bnet_friends
             .iter()
-            .find(|f| f.bnet_account_guid == guid)
-            .cloned()
+            .find_map(|friend| friend_with_guid(friend, &guid))
     };
-    let Some(friend) = entry else {
+    let Some((friend, game_account)) = entry else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let game_account = friend.game_accounts.first().cloned();
     let t = push_account_info_table(state, &friend, game_account.as_ref());
     state.push(t);
     Ok(1)
+}
+
+/// The friend and the game account that `guid` names. The GUID of a character names its
+/// game account; the GUID of the Battle.net account gives the first one.
+fn friend_with_guid(
+    friend: &BnetFriend,
+    guid: &str,
+) -> Option<(BnetFriend, Option<BnetGameAccount>)> {
+    let mut accounts = friend.game_accounts.iter();
+    let game_account = if friend.bnet_account_guid == guid {
+        accounts.next()
+    } else {
+        Some(accounts.find(|account| account.wow_account_guid == guid)?)
+    };
+    Some((friend.clone(), game_account.cloned()))
 }
 
 fn register_documented_friend_methods(
@@ -761,7 +788,7 @@ fn register_documented_friend_methods(
 }
 
 fn c_bnet_get_account_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let account_id = i32::from_stack(state, 1)?;
+    let account_id = integer_argument(state, 1)?;
     let friend = {
         let sim = borrow_state(state)?;
         sim.bnet_friends
@@ -780,8 +807,8 @@ fn c_bnet_get_account_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_bnet_get_friend_game_account_info(state: &mut LuaState) -> LuaResult<u32> {
-    let friend_index = i32::from_stack(state, 1)?;
-    let account_index = i32::from_stack(state, 2)?;
+    let friend_index = integer_argument(state, 1)?;
+    let account_index = integer_argument(state, 2)?;
     let game_account = {
         let sim = borrow_state(state)?;
         bnet_friend_at(&sim, friend_index)
@@ -804,7 +831,7 @@ fn one_based_index(index: i32) -> Option<usize> {
 }
 
 fn c_bnet_get_game_account_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
+    let id = integer_argument(state, 1)?;
     let account = borrow_state(state)?
         .bnet_friends
         .iter()
@@ -847,7 +874,7 @@ fn c_bnet_get_game_account_info_by_guid(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 fn c_bnet_get_friend_num_accounts(state: &mut LuaState) -> LuaResult<u32> {
-    let friend_index = i32::from_stack(state, 1)?;
+    let friend_index = integer_argument(state, 1)?;
     let count = {
         let sim = borrow_state(state)?;
         bnet_friend_at(&sim, friend_index)
