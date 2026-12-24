@@ -7,7 +7,7 @@ use crate::c_api::c_login::character_roster::{CharacterSlot, edit_roster, slots_
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
-use crate::lua_api::state_types::{BnetGameAccount, CharacterNameSeparator};
+use crate::lua_api::state_types::{BnetGameAccount, CharacterNameSeparator, DEFAULT_REALM_NAME};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -16,8 +16,6 @@ const NAME_MIN_CHARACTERS: usize = 2;
 const NAME_MAX_CHARACTERS: usize = 12;
 const DEATH_KNIGHT_CLASS_ID: u32 = 6;
 const DEATH_KNIGHT_START_LEVEL: i32 = 55;
-/// Realm of a character created on an empty roster.
-const DEFAULT_REALM_NAME: &str = "Stormwind";
 
 pub(super) const MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("GenerateRandomName", generate_random_name),
@@ -100,7 +98,7 @@ fn add_character(sim: &mut SimState, name: &str) -> Result<String, &'static str>
         return Err(code);
     }
     let guid = free_guid(&roster);
-    let account = new_account(sim, name, &roster, guid.clone());
+    let account = new_account(sim, name, guid.clone());
     let race_id = sim.classic_creation.race;
     if sim.classic_creation.female {
         sim.classic_creation.female_guids.insert(guid.clone());
@@ -129,16 +127,6 @@ fn faction_name(race: &RaceRow) -> &'static str {
         1 => "Horde",
         _ => "",
     }
-}
-
-/// Name of the realm the roster belongs to.
-pub(crate) fn realm_name(roster: &[CharacterSlot]) -> String {
-    roster
-        .iter()
-        .filter_map(CharacterSlot::resolved_record)
-        .map(|record| record.account.realm_name.clone())
-        .next()
-        .unwrap_or_else(|| DEFAULT_REALM_NAME.to_string())
 }
 
 /// An account row without identity and with no presence.
@@ -174,20 +162,14 @@ fn offline_account() -> BnetGameAccount {
     }
 }
 
-fn new_account(
-    sim: &SimState,
-    name: &str,
-    roster: &[CharacterSlot],
-    guid: String,
-) -> BnetGameAccount {
+fn new_account(sim: &SimState, name: &str, guid: String) -> BnetGameAccount {
     let creation = &sim.classic_creation;
     let (race, class) = (creation.race_row(), creation.class_row());
-    let realm = realm_name(roster);
     let mut account = BnetGameAccount {
         wow_account_guid: guid,
         character_name: name.to_string(),
-        realm_name: realm.clone(),
-        realm_display_name: realm,
+        realm_name: DEFAULT_REALM_NAME.to_string(),
+        realm_display_name: DEFAULT_REALM_NAME.to_string(),
         class_id: class.id as i32,
         class_name: class.name.to_string(),
         faction_name: faction_name(race).to_string(),
