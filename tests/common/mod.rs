@@ -479,10 +479,7 @@ pub fn load_game_startup_inventory_with(
     env: &WowLuaEnv,
     mut before_load: impl FnMut(&WowLuaEnv, &wow_ui_sim::loader::StartupAddon),
 ) {
-    use wow_ui_sim::loader::{
-        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen,
-        fires_addon_loaded_before_followers, load_startup_addon,
-    };
+    use wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen;
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     blizzard_addon_harness::register_load_with_followers(env, &ui);
@@ -495,17 +492,31 @@ pub fn load_game_startup_inventory_with(
         if blizzard_addon_harness::is_addon_loaded(env, &addon.name) {
             continue;
         }
-        load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
-            .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
-        // As production does (wow_sim/addon_loading.rs) where the loader does not.
-        if addon.kind == StartupAddonLoadKind::Full && !fires_addon_loaded_before_followers() {
-            fire_original_addon_loaded(env, &addon.name);
-        }
+        load_startup_addon_as_production(env, &addon.name, &addon.toc_path, addon.kind);
     }
     env.sync_string_metatable_to_global_string();
+}
+
+/// Load one startup addon and give it one `ADDON_LOADED`: the loader fires it on some
+/// clients, else the caller does (wow_sim/addon_loading.rs).
+pub fn load_startup_addon_as_production(
+    env: &WowLuaEnv,
+    name: &str,
+    toc_path: &Path,
+    kind: wow_ui_sim::loader::StartupAddonLoadKind,
+) -> wow_ui_sim::loader::LoadResult {
+    use wow_ui_sim::loader::{
+        StartupAddonLoadKind, fires_addon_loaded_before_followers, load_startup_addon,
+    };
+    let result = load_startup_addon(&env.loader_env(), toc_path, kind, None)
+        .unwrap_or_else(|error| panic!("load startup {name}: {error}"));
+    if name == "Blizzard_EnvironmentCleanup" {
+        env.restore_post_cleanup_globals();
+    }
+    if kind == StartupAddonLoadKind::Full && !fires_addon_loaded_before_followers() {
+        fire_original_addon_loaded(env, name);
+    }
+    result
 }
 
 /// Classic profiles and Forever load production's selected startup TOCs, not

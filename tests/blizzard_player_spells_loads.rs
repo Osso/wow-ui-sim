@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use wow_ui_sim::loader::{
     StartupAddonLoadKind, discover_all_blizzard_addons, discover_blizzard_addons_for_screen,
-    discover_blizzard_startup_addons_for_screen, find_toc_file, load_addon, load_startup_addon,
+    discover_blizzard_startup_addons_for_screen, find_toc_file, load_addon,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -241,27 +241,21 @@ pub(crate) fn load_runtime_game_ui() -> WowLuaEnv {
     wow_ui_sim::xml::register_intrinsic_templates();
 
     if let Some(framexml_toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
-        load_startup_addon(
-            &env.loader_env(),
+        crate::common::load_startup_addon_as_production(
+            &env,
+            "FrameXML",
             &framexml_toc,
             StartupAddonLoadKind::Full,
-            None,
-        )
-        .expect("profile FrameXML startup addon loads");
-        env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("FrameXML")])
-            .expect("FrameXML ADDON_LOADED dispatch succeeds");
+        );
     }
 
     for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
-        load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
-            .unwrap_or_else(|error| panic!("[load {}] FAILED: {error}", addon.name));
-        if addon.kind == StartupAddonLoadKind::Full {
-            env.fire_event_with_args("ADDON_LOADED", &[env.lua_string(&addon.name)])
-                .unwrap_or_else(|error| panic!("[ADDON_LOADED {}] FAILED: {error}", addon.name));
-        }
-        if addon.name == "Blizzard_EnvironmentCleanup" {
-            env.restore_post_cleanup_globals();
-        }
+        crate::common::load_startup_addon_as_production(
+            &env,
+            &addon.name,
+            &addon.toc_path,
+            addon.kind,
+        );
     }
 
     env.sync_string_metatable_to_global_string();
