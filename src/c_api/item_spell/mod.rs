@@ -89,7 +89,7 @@ pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_equip::equip_item_by_name;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) use item_name_lookup::owned_item_id_by_name;
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_use_by_name::use_item_by_name;
