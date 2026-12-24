@@ -596,18 +596,18 @@ mod tests {
             &Default::default(),
             measure,
         );
-        // 14 UI units at two pixels per unit; size 0 is the 29 px line of
+        // 14 UI units at two pixels per unit; size 0 is the 24 px line of
         // the 24 px font.
         assert_eq!(
             summary(&lines),
             vec![vec![
                 ("<icon>".into(), 0.0, 28.0),
                 (" 3 ".into(), 28.0, 15.0),
-                ("<icon>".into(), 43.0, 29.0),
-                (" 2".into(), 72.0, 10.0),
+                ("<icon>".into(), 43.0, 24.0),
+                (" 2".into(), 67.0, 10.0),
             ]]
         );
-        assert_eq!(lines[0].width, 82.0);
+        assert_eq!(lines[0].width, 77.0);
         let InlineItem::Icon(_) = &lines[0].items[0].item else {
             panic!("icon first");
         };
