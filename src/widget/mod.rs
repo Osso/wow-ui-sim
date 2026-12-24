@@ -27,6 +27,8 @@ pub use click_registration::{
 };
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
 pub use font_properties::FontProperties;
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) use frame::MINIMUM_FONTSTRING_EXTENT;
 pub use frame::{
     AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
     LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle, MinimapBlobRingStyle,

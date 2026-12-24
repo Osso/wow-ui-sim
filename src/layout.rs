@@ -303,9 +303,7 @@ fn intrinsic_layout_height(frame: &crate::widget::Frame) -> f32 {
 
 fn rounded_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
     // The stored size can still be the unanchored FontString's unit default.
-    let empty_text = frame.uses_fontstring_auto_size_floor()
-        && frame.text.as_deref().is_none_or(str::is_empty)
-        && frame.text_segments.is_empty();
+    let empty_text = frame.widget_type == WidgetType::FontString && frame.has_no_text();
     let width = if empty_text && frame.width_is_text_auto {
         0.0
     } else {
@@ -331,14 +329,7 @@ fn scaled_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame
 }
 
 fn scaled_intrinsic_dimension(frame: &crate::widget::Frame, size: f32, automatic: bool) -> f32 {
-    // Item 45: clamp the automatic extent in raw coordinates, not in local units.
-    const MINIMUM_FONTSTRING_EXTENT: f32 = f32::from_bits(0x3a4c_cccd);
-    let scaled = size * frame.effective_scale;
-    if automatic && frame.uses_fontstring_auto_size_floor() {
-        scaled.max(MINIMUM_FONTSTRING_EXTENT)
-    } else {
-        scaled
-    }
+    frame.minimum_extent(size, automatic) * frame.effective_scale
 }
 
 fn rect_from_axis_layouts(horizontal: AxisLayout, vertical: AxisLayout) -> LayoutRect {
@@ -719,12 +710,8 @@ fn target_rect_status(
 }
 
 fn has_single_anchor_without_size(frame: &crate::widget::Frame, anchor_count: usize) -> bool {
-    let has_automatic_extent = frame.uses_fontstring_auto_size_floor()
-        && (frame.width_is_text_auto || frame.height_is_text_auto);
-    // Preserve Retail's existing eligibility for explicitly zero-size FontStrings.
-    let retail_fontstring =
-        cfg!(feature = "retail-12-1-5") && frame.widget_type == WidgetType::FontString;
-    !(has_automatic_extent || retail_fontstring)
+    // A FontString has the minimum extent, so its sole anchor places it.
+    frame.widget_type != WidgetType::FontString
         && anchor_count == 1
         && frame.width == 0.0
         && frame.height == 0.0

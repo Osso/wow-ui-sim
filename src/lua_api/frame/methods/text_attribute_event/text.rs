@@ -68,6 +68,7 @@ struct AutoTextHeightState {
     is_fontstring: bool,
     multiline_editbox: bool,
     has_text: bool,
+    blank_fontstring: bool,
     height_is_text_auto: bool,
     height: f32,
 }
@@ -90,10 +91,20 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     if secret && crate::lua_api::frame::methods::misc::secret::uses_recorded_secret_state() {
         mark_secret_text_aspect(state, id)?;
     }
+    assign_text(state, id, text, secret)
+}
+
+/// Store `text` as `SetText` does.
+fn assign_text(
+    state: &mut LuaState,
+    id: u64,
+    text: Option<String>,
+    secret: bool,
+) -> LuaResult<u32> {
     if borrow_state(state)?
         .widgets
         .get(id)
-        .is_some_and(crate::widget::Frame::uses_fontstring_auto_size_floor)
+        .is_some_and(crate::widget::Frame::uses_item45_fontstring_measurement)
     {
         if store_fontstring_text(state, id, &text, secret)? {
             refresh_text_measurements(state, id);
@@ -306,6 +317,11 @@ fn update_auto_text_height(state: &mut LuaState, id: u64, mark_rect_dirty: bool)
         apply_auto_text_height(state, id, height, mark_rect_dirty);
         return;
     }
+    if current.blank_fontstring && current.height_is_text_auto {
+        // No text leaves no text height; `minimum_extent` gives the region's.
+        apply_auto_text_height(state, id, 0.0, mark_rect_dirty);
+        return;
+    }
     if !should_update_auto_text_height(&current) {
         return;
     }
@@ -354,7 +370,7 @@ fn apply_auto_text_height(state: &mut LuaState, id: u64, height: f32, mark_rect_
     let Some(frame) = sim.widgets.get(id) else {
         return;
     };
-    let tolerance = if frame.uses_fontstring_auto_size_floor() {
+    let tolerance = if frame.uses_item45_fontstring_measurement() {
         0.0
     } else {
         f32::EPSILON
@@ -379,6 +395,7 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
         is_fontstring: frame.widget_type == WidgetType::FontString,
         multiline_editbox: frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line,
         has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
+        blank_fontstring: frame.widget_type == WidgetType::FontString && frame.has_no_text(),
         height_is_text_auto: frame.height_is_text_auto,
         height: frame.height,
     })
@@ -496,7 +513,7 @@ fn store_auto_text_width(state: &LuaState, id: u64, width: f32) -> bool {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return false;
     };
-    let tolerance = if frame.uses_fontstring_auto_size_floor() {
+    let tolerance = if frame.uses_item45_fontstring_measurement() {
         0.0
     } else {
         0.5
@@ -714,13 +731,29 @@ fn push_text_result(
 
 pub(super) fn clear_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    clear_frame_text(&mut sim, id);
-    let text_child_id = sim.widgets.get(id).and_then(button_text_child_id);
+    let text_child_id = borrow_state(state)?
+        .widgets
+        .get(id)
+        .and_then(button_text_child_id);
+    clear_one_text(state, id)?;
     if let Some(child_id) = text_child_id {
-        clear_frame_text(&mut sim, child_id);
+        clear_one_text(state, child_id)?;
     }
     Ok(0)
+}
+
+/// A FontString clears by `SetText("")`, so its automatic size follows.
+fn clear_one_text(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let font_string = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == WidgetType::FontString);
+    if font_string {
+        assign_text(state, id, Some(String::new()), false)?;
+    } else {
+        clear_frame_text(&mut *borrow_state_mut(state)?, id);
+    }
+    Ok(())
 }
 
 fn button_text_child_id(frame: &crate::widget::Frame) -> Option<u64> {

@@ -680,6 +680,9 @@ impl Default for Frame {
     }
 }
 
+/// 1 UI unit, the least width and height of a FontString region (answer 217).
+pub(crate) const MINIMUM_FONTSTRING_EXTENT: f32 = 1.0;
+
 #[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
 impl Frame {
     pub fn cooldown_elapsed_since_start(&self, elapsed_secs: f64) -> f64 {
@@ -797,7 +800,23 @@ impl Frame {
         self.height_is_text_auto = true;
     }
 
-    pub(crate) fn uses_fontstring_auto_size_floor(&self) -> bool {
+    /// The extent of a dimension whose stored or measured size is `size`: a
+    /// FontString that no explicit size sets is at least 1 UI unit wide and
+    /// high, in its own units (answer 217).
+    pub(crate) fn minimum_extent(&self, size: f32, automatic: bool) -> f32 {
+        if self.widget_type == WidgetType::FontString && (automatic || size == 0.0) {
+            size.max(MINIMUM_FONTSTRING_EXTENT)
+        } else {
+            size
+        }
+    }
+
+    pub(crate) fn has_no_text(&self) -> bool {
+        self.text.as_deref().is_none_or(str::is_empty) && self.text_segments.is_empty()
+    }
+
+    /// The clients with the measured item 45 invalidation and exact extents.
+    pub(crate) fn uses_item45_fontstring_measurement(&self) -> bool {
         cfg!(any(
             feature = "retail-12-1-5",
             feature = "client-wowforever"

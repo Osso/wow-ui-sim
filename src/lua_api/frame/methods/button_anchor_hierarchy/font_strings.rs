@@ -828,7 +828,7 @@ fn font_object_measurement_change(
     if frame.widget_type != crate::widget::WidgetType::FontString {
         return Some(MeasurementInputChange::IntrinsicExtent);
     }
-    let floor = frame.uses_fontstring_auto_size_floor();
+    let floor = frame.uses_item45_fontstring_measurement();
     if font_object_changes_resource(frame, fields) {
         return Some(if floor {
             MeasurementInputChange::FontResource
