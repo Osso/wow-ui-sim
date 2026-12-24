@@ -9,7 +9,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] List trade skill recipes under item subclass headers, orange recipes first. Collapse, expand, subclass, slot, name (ignoring case), level and have-materials filters change the list. A selected recipe stays selected when the order or a filter changes.
 - [ ] On Wrath, send `TRADE_SKILL_FILTER_UPDATE` when the name filter changes. Before a window was opened, keep the answers of [the 12340 filter contract](wrath-legacy-lod-apis.md).
 - [ ] Mists: the character is in the first tier: no recipe with Pandaria reagents. Rows return `numSkillUps` 1, `indentLevel` 0 and no rank bar. A profession without modeled recipes opens an empty list under its name. Mists never opens the craft window for enchanting; its CraftFrame globals are a separate legacy module.
-- [ ] List craft recipes without headers. On Anniversary, filter them by enchanted slot and by have materials.
+- [ ] List craft recipes without headers. Era and Anniversary have the filters by enchanted slot and by have materials (VERIFIED: wowless API list of 1.15.9); their CraftFrame has no control for them.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
 - [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. Stop when reagents or bag space end.
 - [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
