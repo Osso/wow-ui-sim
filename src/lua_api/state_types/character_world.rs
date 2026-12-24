@@ -1153,8 +1153,9 @@ pub struct GuildRank {
 }
 
 /// Received guild-bank limits/rights for one rank (build 12340).
-/// No Default: nonleader/server values must be supplied, not invented.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Getters never invent a record. The first rank write of a rank without one starts from the
+/// default: no rights and zero limits, which the Classic getter reports for that rank.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct GuildBankRankPermissions {
     pub money_per_day: i64,
     pub tab_rights: [i32; 6],

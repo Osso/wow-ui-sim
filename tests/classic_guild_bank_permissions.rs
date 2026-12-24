@@ -55,3 +55,20 @@ fn guild_control_popup_shows_and_saves_the_selected_rank_tab_permissions() {
     .unwrap();
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
+
+#[test]
+fn rank_writes_make_the_permission_record_of_a_rank_without_one() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        GuildControlSetRank(2)
+        SetGuildBankTabPermissions(1, 2, true)
+        SetGuildBankTabItemWithdraw(1, 9)
+        local view, deposit, edit, withdrawals = GetGuildBankTabPermissions(1)
+        assert(view == false and deposit == true and edit == false and withdrawals == 9)
+        local otherView, otherDeposit, _, otherWithdrawals = GetGuildBankTabPermissions(2)
+        assert(otherView == false and otherDeposit == false and otherWithdrawals == 0)
+        "#,
+    )
+    .unwrap();
+}

@@ -182,20 +182,22 @@ fn edit_guild_tab_permission(
         .guild_selected_rank
         .checked_sub(1)
         .filter(|rank| *rank >= 0);
-    let Some(row) =
-        rank.and_then(|rank| world.guild_bank_rank_permissions.get_mut(&(rank as usize)))
-    else {
-        return Err(rilua::runtime_error(
-            "no selected guild bank rank permissions",
-        ));
+    let Some(rank) = rank else {
+        return Err(rilua::runtime_error("no selected guild bank rank"));
     };
+    let mut row = world
+        .guild_bank_rank_permissions
+        .get(&(rank as usize))
+        .cloned()
+        .unwrap_or_default();
     let Some(index) = tab
         .checked_sub(1)
         .filter(|index| (*index as usize) < row.tab_rights.len())
     else {
         return Err(rilua::runtime_error("invalid guild bank tab"));
     };
-    edit(row, index as usize);
+    edit(&mut row, index as usize);
+    world.guild_bank_rank_permissions.insert(rank as usize, row);
     drop(sim);
     crate::lua_api::script_helpers::fire_named_event_state(state, "GUILDBANK_UPDATE_TABS", &[]);
     Ok(0)
@@ -569,13 +571,12 @@ fn set_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
             .guild_selected_rank
             .checked_sub(1);
         if let Some(index) = selected.and_then(|rank| usize::try_from(rank).ok()) {
-            if let Some(permissions) = borrow_state_mut(state)?
+            borrow_state_mut(state)?
                 .world
                 .guild_bank_rank_permissions
-                .get_mut(&index)
-            {
-                permissions.money_per_day = gold.saturating_mul(10_000);
-            }
+                .entry(index)
+                .or_default()
+                .money_per_day = gold.saturating_mul(10_000);
         }
         Ok(0)
     }
