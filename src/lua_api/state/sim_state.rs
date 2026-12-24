@@ -211,7 +211,7 @@ pub struct SimState {
     pub(crate) addon_message_prefixes: crate::c_api::addon_message_prefixes::AddonMessagePrefixes,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) social_queue: crate::c_api::c_social_queue::SocialQueueState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) party_invite_confirmations:
         crate::c_api::c_party_info::pending_invites::PendingInviteConfirmations,
     pub addon_saved_enable_state: Option<AddonEnableSnapshot>,
@@ -302,7 +302,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub party_ping_restriction: u8,
     /// Local countdown request; visual expiry does not mutate request state.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) party_countdown_request:
         Option<crate::c_api::c_party_info::countdown::CountdownRequest>,
     pub quest_portrait_state: Option<QuestPortraitState>,

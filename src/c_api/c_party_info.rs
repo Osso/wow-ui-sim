@@ -29,11 +29,13 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod countdown;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod loot_method;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
+pub(crate) mod outgoing_invites;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pending_invites;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod ping_restrictions;
@@ -180,8 +182,17 @@ fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_PartyInfo")?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pending_invites::register(state)?;
+    #[cfg(modern_retail_api)]
+    outgoing_invites::register(state, table_ref)?;
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "InviteUnit",
+        crate::lua_api::globals::group_verbs::invite_unit,
+    )?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
@@ -199,7 +210,9 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     table_set_rust_fn_static(state, table_ref, "GetMinItemLevel", party_min_item_level)?;
     register_loot_method_probes(state, table_ref)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    register_party_timeline(state, table_ref)?;
+    ping_restrictions::register(state, table_ref)?;
+    #[cfg(not(feature = "client-wrath"))]
+    countdown::register(state, table_ref)?;
     Ok(())
 }
 
@@ -212,14 +225,6 @@ fn register_party_raid_list(state: &mut LuaState, table_ref: GcRef<Table>) -> Lu
     ) {
         raid_list::register(state, table_ref)?;
     }
-    Ok(())
-}
-
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-fn register_party_timeline(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    // Forever PartyInfoDocumentation.lua:156,579. INFERRED shared countdown and ping state.
-    ping_restrictions::register(state, table_ref)?;
-    countdown::register(state, table_ref)?;
     Ok(())
 }
 
@@ -619,20 +624,20 @@ fn register_loot_method_probes(state: &mut LuaState, table_ref: GcRef<Table>) ->
         "IsLootMethodAvailable",
         c_party_info_is_loot_method_available,
     )?;
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetLootMethod",
         c_party_info_get_loot_method,
     )?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     loot_method::register(state, table_ref)?;
     Ok(())
 }
 
 // Forever 70707 PartyInfoDocumentation.lua:297; LootConstantsDocumentation.lua:22.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
     const LOOT_METHOD_STYLE_RULE: &str = "LootMethodStyle";
     const DEFAULT_LOOT_METHOD_STYLE: i64 = 0;
@@ -922,7 +927,7 @@ fn c_party_info_is_loot_method_available(state: &mut LuaState) -> LuaResult<u32>
     Ok(1)
 }
 
-#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-wrath")]
 fn c_party_info_get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(3.0));
     state.push(Val::Nil);

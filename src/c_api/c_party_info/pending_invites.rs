@@ -14,15 +14,8 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct PendingInviteConfirmations {
     invites: Vec<PendingInviteConfirmation>,
-    outgoing: Option<OutgoingInvite>,
-}
-
-#[derive(Clone, Debug)]
-struct OutgoingInvite {
-    kind: &'static str,
-    name: String,
-    guid: Option<String>,
-    roles: [Option<bool>; 3],
+    #[cfg(modern_retail_api)]
+    pub(super) outgoing: Option<super::outgoing_invites::OutgoingInvite>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -35,8 +28,13 @@ struct PendingInviteConfirmation {
     name: String,
     #[serde(default)]
     guid: String,
+    #[cfg(modern_retail_api)]
     #[serde(default)]
     roles_invalid: bool,
+    /// Role tokens the applicant selected: TANK, HEALER, DAMAGER.
+    #[cfg(classic_client_api)]
+    #[serde(default)]
+    roles: Vec<String>,
     #[serde(default)]
     will_convert_to_raid: bool,
     level: Option<i32>,
@@ -79,14 +77,24 @@ struct InviteReferralInfo {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_PartyInfo")?;
-    register_outgoing(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
         "GetInviteConfirmationInvalidQueues",
         get_invalid_queues,
     )?;
-    table_set_rust_fn_static(state, namespace, "GetInviteReferralInfo", get_referral_info)?;
+    // The classic InviteConfirmationDialog.lua:16 calls the referral query as a global.
+    let referral_owner = if crate::client_profile::ACTIVE.is_classic() {
+        state.global
+    } else {
+        namespace
+    };
+    table_set_rust_fn_static(
+        state,
+        referral_owner,
+        "GetInviteReferralInfo",
+        get_referral_info,
+    )?;
     table_set_rust_fn_static(
         state,
         state.global,
@@ -108,9 +116,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function("SetPendingInviteConfirmations", set_pending_invites)?
-        .set_function("GetOutgoingPartyInvite", get_outgoing)
+    builder.set_function("SetPendingInviteConfirmations", set_pending_invites)
 }
 
 fn set_pending_invites(state: &mut LuaState) -> LuaResult<u32> {
@@ -170,7 +176,7 @@ fn push_confirmation_info(state: &mut LuaState, invite: &PendingInviteConfirmati
     state.push(Val::Num(f64::from(invite.confirmation_type)));
     push_string(state, &invite.name);
     push_string(state, &invite.guid);
-    state.push(Val::Bool(invite.roles_invalid));
+    push_roles(state, invite);
     state.push(Val::Bool(invite.will_convert_to_raid));
     push_optional_i32(state, invite.level);
     push_optional_i32(state, invite.spec);
@@ -178,6 +184,21 @@ fn push_confirmation_info(state: &mut LuaState, invite: &PendingInviteConfirmati
     state.push(Val::Bool(invite.is_cross_faction));
     push_optional_string(state, invite.player_faction_group.as_deref());
     push_optional_string(state, invite.localized_faction.as_deref());
+}
+
+#[cfg(modern_retail_api)]
+fn push_roles(state: &mut LuaState, invite: &PendingInviteConfirmation) {
+    state.push(Val::Bool(invite.roles_invalid));
+}
+
+/// The classic GameDialogDefs.lua:439 indexes a table by role token.
+#[cfg(classic_client_api)]
+fn push_roles(state: &mut LuaState, invite: &PendingInviteConfirmation) {
+    let roles = create_table(state);
+    for role in &invite.roles {
+        table_set(state, roles, role, Val::Bool(true));
+    }
+    state.push(roles);
 }
 
 fn get_invalid_queues(state: &mut LuaState) -> LuaResult<u32> {
@@ -277,12 +298,12 @@ fn find_invite(state: &LuaState, invite_id: &str) -> LuaResult<Option<PendingInv
         .cloned())
 }
 
-fn push_string(state: &mut LuaState, value: &str) {
+pub(super) fn push_string(state: &mut LuaState, value: &str) {
     let value = create_string(state, value);
     state.push(value);
 }
 
-fn push_optional_string(state: &mut LuaState, value: Option<&str>) {
+pub(super) fn push_optional_string(state: &mut LuaState, value: Option<&str>) {
     if let Some(value) = value {
         push_string(state, value);
     } else {
@@ -325,80 +346,4 @@ fn set_optional_bool_field(state: &mut LuaState, table: Val, name: &str, value: 
     if let Some(value) = value {
         table_set(state, table, name, Val::Bool(value));
     }
-}
-
-// Retail/Forever PartyInfoDocumentation.lua:69,80,114,519.
-// INFERRED: record the server-bound request without inventing membership or settlement.
-fn register_outgoing(
-    state: &mut LuaState,
-    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    for (name, func) in [
-        ("ConfirmInviteTravelPass", confirm_travel as rilua::RustFn),
-        ("ConfirmInviteUnit", confirm_unit),
-        ("ConfirmRequestInviteFromUnit", confirm_request),
-        ("RequestInviteFromUnit", request_invite),
-    ] {
-        table_set_rust_fn_static(state, ns, name, func)?;
-    }
-    Ok(())
-}
-
-fn confirm_travel(state: &mut LuaState) -> LuaResult<u32> {
-    let guid = String::from_stack(state, 2)?;
-    record_outgoing(state, "travel", Some(guid), [None; 3])
-}
-
-fn confirm_unit(state: &mut LuaState) -> LuaResult<u32> {
-    record_outgoing(state, "invite", None, [None; 3])
-}
-
-fn confirm_request(state: &mut LuaState) -> LuaResult<u32> {
-    record_role_request(state, "confirmRequest")
-}
-
-fn request_invite(state: &mut LuaState) -> LuaResult<u32> {
-    record_role_request(state, "request")
-}
-
-fn record_role_request(state: &mut LuaState, kind: &'static str) -> LuaResult<u32> {
-    let roles = [
-        Option::<bool>::from_stack(state, 2)?,
-        Option::<bool>::from_stack(state, 3)?,
-        Option::<bool>::from_stack(state, 4)?,
-    ];
-    record_outgoing(state, kind, None, roles)
-}
-
-fn record_outgoing(
-    state: &mut LuaState,
-    kind: &'static str,
-    guid: Option<String>,
-    roles: [Option<bool>; 3],
-) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    borrow_state_mut(state)?.party_invite_confirmations.outgoing = Some(OutgoingInvite {
-        kind,
-        name,
-        guid,
-        roles,
-    });
-    Ok(0)
-}
-
-fn get_outgoing(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(request) = borrow_state(state)?
-        .party_invite_confirmations
-        .outgoing
-        .clone()
-    else {
-        return Ok(0);
-    };
-    push_string(state, request.kind);
-    push_string(state, &request.name);
-    push_optional_string(state, request.guid.as_deref());
-    for role in request.roles {
-        state.push(role.map_or(Val::Nil, Val::Bool));
-    }
-    Ok(6)
 }

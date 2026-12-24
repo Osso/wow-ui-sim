@@ -6,6 +6,8 @@
 
 - [x] Publish `C_PartyInfo.InviteUnit` on Retail and Forever with one required `cstring` argument and no return values.
 - [x] **INFERRED (simulator mapping):** do not change local group state, fire events, or show popups; group membership changes only after server acceptance.
+- [x] Mists, Era and Anniversary: `C_PartyInfo.InviteUnit` (`PartyInfoDocumentation.lua:139`). **INFERRED:** no other player exists, so the invited one joins at once and `GROUP_ROSTER_UPDATE` follows. A member who does not lead, a full group (5, raid 40) and a present member change nothing. The rows of an inactive group are not members of the new party.
+- [x] The same clients show pending requests with `GetInviteConfirmationInvalidQueues` (`:90`) and the globals `GetNextPendingInviteConfirmation`, `GetInviteConfirmationInfo`, `GetInviteReferralInfo` and `RespondToInviteConfirmation` (`InviteConfirmationDialog.lua:8–49`). Result 4 of the info query is a table of role tokens (`GameDialogDefs.lua:439`), not a flag. **UNKNOWN:** results 7 to 11 on these clients.
 - [ ] Native confirmation, event, and taint behavior remain UNKNOWN pending R88bl.
 
 ## How it works
@@ -19,6 +21,7 @@
 
 ## Tests asserting this spec
 
+- `tests/classic_party_commands.rs` — classic invitation, limits and the pending request dialog.
 - `tests/party_invite.rs` — required argument, zero return values, unchanged group state, no invite-related events or popups.
 - AllTheThings wrapper probe — confirms the original wrapper finds `C_PartyInfo.InviteUnit` on Retail.
 
