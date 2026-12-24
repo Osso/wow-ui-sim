@@ -3,6 +3,7 @@
 #![cfg(classic_client_api)]
 
 use crate::classic_bags_bank::classic_env;
+use crate::common::event_log;
 use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-mists")]
@@ -313,4 +314,16 @@ fn the_cooldown_of_a_book_slot_is_the_one_of_its_spell() {
         ))
         .unwrap();
     assert_eq!(durations, (30.0, 30.0, 0.0));
+}
+
+#[test]
+fn the_book_changes_when_the_pet_goes_away() {
+    let env = pet_env();
+    event_log::install(&env);
+    env.exec("PetAbandon()").unwrap();
+    let events = event_log::take(&env);
+    let position = |name: &str| events.iter().position(|event| event.starts_with(name));
+    assert!(position("UNIT_PET").is_some());
+    assert!(position("SPELLS_CHANGED") > position("PET_BAR_UPDATE"));
+    assert!(env.eval::<bool>("return HasPetSpells() == nil").unwrap());
 }

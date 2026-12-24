@@ -47,8 +47,8 @@ The producer reuses the existing public `SpellIdentifier` boundary: public UTF-8
 
 ## Implementation inventory
 
-- `src/lua_api/globals/action_bar_api/registration.rs`: old membership entry gated identically; modern namespace receives only the owned modeled registration.
-- `src/c_api/c_action_bar_spell_slots.rs`: modern membership provider; named shared public read/query helper with per-API error context for membership and `HasSpellActionButtons`, reusing the positive effective-slot predicate excluding macro/outfit overrides. Existing `HasSpellActionButtons` results/errors and `FindSpellActionButtons` remain unchanged.
+- `src/lua_api/globals/action_bar_api/registration.rs`: calls the one registration of the provider.
+- `src/c_api/c_action_bar_spell_slots.rs`: the membership provider of all clients; named shared public read/query helper with per-API error context for membership and `HasSpellActionButtons`, reusing the positive effective-slot predicate excluding macro/outfit overrides. Existing `HasSpellActionButtons` results/errors and `FindSpellActionButtons` remain unchanged.
 - `src/c_api/c_spell.rs`: untouched existing shared public validator and explicit alias registry resolution; no C_Spell companion changes.
 - `src/lua_api/state/sim_state.rs`: existing typed assignments and alias registry; tests mutate these actual fields, not new production records.
 - `src/lua_api/globals/inventory_verbs.rs`: existing `GetActionInfo` effective-kind priority used for fixture preconditions.

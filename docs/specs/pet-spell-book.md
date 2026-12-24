@@ -5,6 +5,7 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 ## What it must do
 
 - [x] The rows are part of the one pet state (`SimState.pet`) and go away with the pet. `A_Admin.SetPetSpells(json)` supplies them: an array of `spellId`, `name`, `icon` (file data ID), optional `subtext` and `passive`. It is an error without a summoned pet. `SPELLS_CHANGED` follows.
+- [x] `SPELLS_CHANGED` also follows when a pet with abilities arrives or goes away (`PetAbandon`, `SetPet`, `ClearPet`), after the pet events. INFERRED: the spellbook has no other event for its pet tab. UNKNOWN: the native order.
 - [x] VERIFIED (`SpellBookDocumentation.lua:53` of Mists and Era, 482 of Retail): `HasPetSpells()` returns the count and a name token, and nothing without pet spells. VERIFIED on Mists (clean-room answer 162): two nils without entries. INFERRED: the token is `DEMON` for a warlock and `PET` for all other classes; the strings `PET_TYPE_DEMON` and `PET_TYPE_PET` are the only ones.
 - [x] Mists, Era and Anniversary: the spellbook globals read the pet rows for the book `"pet"`. VERIFIED on Mists: the kind is `"PETACTION"`, passive spells count, the order is the supplied order, and a slot outside the book gives no values.
 - [x] VERIFIED on Mists: the action ID is the packed action, tag in bits 24-29 and ID in the low 24 bits. INFERRED: the tag of an ordinary ability is 1. UNKNOWN on Era and Anniversary: the simulator gives the spell ID.
