@@ -11,7 +11,10 @@ fn a_pet_bar_button_and_a_totem_button_show_their_tooltips() {
             level = 12, health = 300, healthMax = 400 })
         GameTooltip:Hide()
         PetActionButton1:GetScript('OnEnter')(PetActionButton1)
-        assert(GameTooltipTextLeft1:GetText() == PET_ACTION_ATTACK)
+        -- PetActionBarFrame.lua:329 adds the key.
+        local key = GetBindingText(GetBindingKey('BONUSACTIONBUTTON1'), 'KEY_')
+        assert(GameTooltipTextLeft1:GetText()
+            == PET_ACTION_ATTACK .. NORMAL_FONT_COLOR_CODE .. ' (' .. key .. ')' .. FONT_COLOR_CODE_CLOSE)
         assert(GameTooltip:SetPetAction(5) == false)
 
         A_Admin.SetManualClock(100)
