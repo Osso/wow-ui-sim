@@ -213,6 +213,11 @@ fn register_cleanup_and_search_methods(
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
+    if ACTIVE.ships_api_documentation() {
+        // ContainerDocumentation.lua:140 (Retail and Forever), :107 (Mists).
+        let durability = c_container_get_item_durability;
+        table_set_rust_fn_static(state, table_ref, "GetContainerItemDurability", durability)?;
+    }
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
@@ -222,11 +227,6 @@ fn register_cleanup_and_search_methods(
         table_ref,
         &[
             ("IsContainerFiltered", c_container_is_container_filtered),
-            // ContainerDocumentation.lua:140 (Retail and Forever).
-            (
-                "GetContainerItemDurability",
-                c_container_get_item_durability,
-            ),
             (
                 "SetBackpackAutosortDisabled",
                 c_container_set_backpack_autosort_disabled,
