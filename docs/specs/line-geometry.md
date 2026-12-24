@@ -9,11 +9,23 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
   offsets of `SetStartPoint` and `SetEndPoint` use the effective scale that the
   line inherits from its parent. The scale of `relativeTo` and the line's own
   scale do not apply to them. A later `SetScale` of an ancestor moves the ends.
+- [ ] VERIFIED (clean-room 152, Retail 70688 and Forever 70707), INFERRED for
+  other clients: with `SetIgnoreParentScale(true)` the offsets have no scale, and
+  the thickness uses the line's own scale. The anchor point does not move.
 - [ ] VERIFIED (clean-room 126): the drawn thickness is the set thickness times
   the effective scale of the line, with no minimum of one pixel.
 - [ ] The anchor point uses the screen rect of the anchor target, which already
   holds the target's scale.
 - [ ] `GetStartPoint` and `GetEndPoint` return the offsets as set.
+- [ ] VERIFIED (clean-room 152, Retail and Forever), INFERRED for other clients:
+  with both ends set and no `SetPoint`, the rect is the bounds of the two ends
+  without the thickness. `GetRect`, `GetLeft`, `GetRight`, `GetBottom`, `GetTop`,
+  `GetCenter`, `GetWidth` and `GetHeight` divide it by the line's effective
+  scale. A horizontal line has zero height, a vertical line zero width.
+- [ ] VERIFIED (clean-room 152, Retail and Forever), INFERRED for other clients:
+  with one end set and no explicit size or texture size, the position getters,
+  `GetRect` and `GetCenter` return no values, `GetWidth` and `GetHeight` return
+  0, and nothing is drawn.
 - [ ] VERIFIED (clean-room 126): `SetClipsChildren` clips line regions.
 - [ ] INFERRED: a diagonal stroke is cut at the same rectangle, and its texture
   coordinates with it. A stroke that reaches into the clip shows even when both
@@ -58,6 +70,17 @@ found.
 
 - [Rendering pipeline](../rendering-pipeline.md)
 
+The layout rect of a line is the bounds of its ends. Consumers of that rect:
+
+- Rect getters, `IsRectValid`, `IsMouseOver`, `GetBoundsRect`, and regions
+  anchored to the line.
+- Hit tests and ping targets, only for a line with mouse input. A horizontal or
+  vertical line has a hit area of zero size.
+- `dump-tree` prints this rect. Its warning dump reports `ZERO_HEIGHT` or
+  `ZERO_WIDTH` for a horizontal or vertical line.
+- Not the drawing: the renderer takes the stroke, its culling bounds and its
+  clip from the ends and the thickness.
+
 ## Implementation inventory
 
 - `src/layout_line.rs`: endpoint position and layout rect of a line.
@@ -74,7 +97,15 @@ found.
 
 ## Known gaps (current cycle)
 
-The renderer applies only the first mask of a region, line or texture.
+- The renderer applies only the first mask of a region, line or texture.
+- One end and an explicit size or texture size: native can resolve a rect. The
+  rule is UNKNOWN; the simulator has no rect, and `GetWidth` and `GetHeight`
+  return the explicit size.
+- `SetPoint` and both ends: UNKNOWN. In the simulator the bounds of the ends
+  replace the anchored rect, and the `SetPoint` anchors decide whether the
+  getters return values.
+- UNKNOWN: native layout rounding, and native `IsRectValid`, `IsMouseOver`,
+  `GetBoundsRect` and hit tests of a line.
 
 ## Out of scope
 
