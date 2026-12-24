@@ -55,7 +55,7 @@ Supply the battle-pay classification of an occupied bag slot (Retail and Forever
 
 Supplies the durability pair of an existing bag item on every profile. `maximum` must be positive and `current` must be between 0 and `maximum`. Nil `maximum` clears the pair. An empty bag slot raises an error.
 
-- **Affects:** `C_Container.GetContainerItemDurability(bagID, slotIndex)` (Retail, Forever) and the Wrath `GetContainerItemDurability` global.
+- **Affects:** `C_Container.GetContainerItemDurability(bagID, slotIndex)` (every client except Wrath) and the Wrath `GetContainerItemDurability` global.
 
 ### A_Admin.SetItemTooltipSellPriceQuantities(itemID, currentQuantity, preparedMaxQuantity)
 

@@ -3,7 +3,8 @@
 use crate::lua_api::animation::AnimationTarget;
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_slot_zero_id, frame_id_from_stack, frame_ref,
+    borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
+    frame_id_from_stack, frame_ref,
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
@@ -101,6 +102,61 @@ fn last_region_on_path(sim: &crate::lua_api::SimState, start: u64, key: &str) ->
     is_animation_target(sim, current).then_some(current)
 }
 
+/// Read the key paths of a group again from the Lua fields. A second assignment to a field does
+/// not call `__newindex`, so `children_keys` can still hold the first object.
+fn refresh_target_paths(state: &mut LuaState, animation_or_group_id: u64) -> LuaResult<()> {
+    let paths = group_target_paths(&*borrow_state(state)?, animation_or_group_id);
+    for (start, key) in paths {
+        refresh_path_fields(state, start, &key)?;
+    }
+    Ok(())
+}
+
+fn group_target_paths(sim: &crate::lua_api::SimState, id: u64) -> Vec<(u64, String)> {
+    let group = resolve_animation_group_id(sim, id).and_then(|id| sim.animation_groups.get(&id));
+    let Some(group) = group else {
+        return Vec::new();
+    };
+    let path = |target: &AnimationTarget| match target {
+        AnimationTarget::ChildKey(key) => Some((group.owner_frame_id, key.clone())),
+        AnimationTarget::TargetKey { animation_id, key } => Some((*animation_id, key.clone())),
+        AnimationTarget::Owner | AnimationTarget::Object(_) => None,
+    };
+    group
+        .animations
+        .iter()
+        .filter_map(|a| path(&a.target))
+        .collect()
+}
+
+fn refresh_path_fields(state: &mut LuaState, start: u64, key: &str) -> LuaResult<()> {
+    let mut current = start;
+    for segment in key.split('.') {
+        let next = if starts_with_parent_key(segment) {
+            let sim = borrow_state(state)?;
+            sim.widgets.get(current).and_then(|object| object.parent_id)
+        } else {
+            refresh_child_key(state, current, segment)?
+        };
+        let Some(next) = next else { break };
+        current = next;
+    }
+    Ok(())
+}
+
+fn refresh_child_key(state: &mut LuaState, parent_id: u64, key: &str) -> LuaResult<Option<u64>> {
+    let parent = frame_ref(state, parent_id)?;
+    let field_name = Val::Str(state.gc.intern_string(key.as_bytes()));
+    let field = state.gettable(parent, field_name)?;
+    let child_id = extract_frame_id(state, field);
+    if let Some(child_id) = child_id
+        && let Some(parent) = borrow_state_mut(state)?.widgets.get_mut(parent_id)
+    {
+        parent.children_keys.insert(key.to_string(), child_id);
+    }
+    Ok(child_id)
+}
+
 // ── Animation group queries ───────────────────────────────────────────────────
 
 pub(super) fn get_animation_groups(state: &mut LuaState) -> LuaResult<u32> {
@@ -151,6 +207,7 @@ pub(super) fn get_animations(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_animation_target(state: &mut LuaState) -> LuaResult<u32> {
     let animation_frame_id = frame_id_from_stack(state, 1)?;
+    refresh_target_paths(state, animation_frame_id)?;
     let target_id = animation_target_for_frame(&*borrow_state(state)?, animation_frame_id);
     match target_id {
         Some(id) => {
@@ -335,6 +392,7 @@ pub(super) fn animation_group_set_playing(state: &mut LuaState) -> LuaResult<u32
 
 pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
+    refresh_target_paths(state, frame_id)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(group_id) = resolve_animation_group_id(&sim, frame_id) {
         if let Some(group) = sim.animation_groups.get_mut(&group_id) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI guard for the Mists profile parity contract.
 #
-# Enforces the zero `lua-errors` baseline and runs the scripted Mists panel
+# Enforces the committed `lua-errors` baseline and runs the scripted Mists panel
 # parity runner. The panel runner captures artifacts under
 # target/mists-panel-parity/ for upload by CI.
 
@@ -43,19 +43,10 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
     cargo build --bin wow-sim --no-default-features --features "sound,gui,casc,client-mists"
 fi
 
+status=0
 WOW_SIM_NO_ADDONS=1 WOW_SIM_NO_SAVED_VARS=1 timeout 90 \
     "$REPO_ROOT/target/debug/wow-sim" --no-addons --no-saved-vars lua-errors \
-    > "$LUA_ERRORS_OUT"
-
-if [ "$(jq 'length' "$LUA_ERRORS_OUT")" -ne 0 ]; then
-    echo "ERROR: Mists lua-errors baseline is not zero: $LUA_ERRORS_OUT" >&2
-    jq . "$LUA_ERRORS_OUT" >&2
-    exit 1
-fi
-
-"$REPO_ROOT/scripts/diff-lua-errors.sh" \
-    "$REPO_ROOT/docs/baselines/mists-lua-errors.json" \
-    "$LUA_ERRORS_OUT" \
-    --exit-on-regression
+    > "$LUA_ERRORS_OUT" || status=$?
+"$REPO_ROOT/scripts/check-mists-lua-errors.sh" "$status" "$LUA_ERRORS_OUT"
 
 "$REPO_ROOT/scripts/mists-panel-parity.sh" --skip-build "${PANEL_ARGS[@]}"

@@ -302,8 +302,19 @@ mod active_macro {
             .unwrap();
     }
 
+    /// The recursion ends at the call depth limit of the Lua VM. That depth needs more than
+    /// 10 MB, so the test uses the stack size of the program.
     #[test]
     fn a_macro_that_stops_and_restarts_itself_ends_at_the_time_limit() {
+        std::thread::Builder::new()
+            .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
+            .spawn(check_macro_that_stops_and_restarts_itself)
+            .unwrap()
+            .join()
+            .expect("the recursion ends without an error of the test");
+    }
+
+    fn check_macro_that_stops_and_restarts_itself() {
         let env = macro_env(&[("Loop", "/target one"), ("Later", "/focus later")]);
         env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
         env.exec(

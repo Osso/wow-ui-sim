@@ -80,6 +80,25 @@ fn get_mouse_focus_returns_hovered_frame_userdata() {
 
 // ── IsMouseButtonDown ────────────────────────────────────────────────────────
 
+/// The original `/click` command (`SlashCommands.lua`) finds its target with this query.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn get_click_frame_finds_only_named_buttons() {
+    env()
+        .exec(
+            r#"
+            local button = CreateFrame("Button", "ClickFrameButton", UIParent)
+            local check = CreateFrame("CheckButton", "ClickFrameCheck", UIParent)
+            CreateFrame("Frame", "ClickFramePlain", UIParent)
+            assert(GetClickFrame("ClickFrameButton") == button)
+            assert(GetClickFrame("ClickFrameCheck") == check)
+            assert(GetClickFrame("ClickFramePlain") == nil)
+            assert(GetClickFrame("ClickFrameAbsent") == nil)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn is_mouse_button_down_defaults_false() {
     let env = env();

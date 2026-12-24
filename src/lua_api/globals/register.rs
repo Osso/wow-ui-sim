@@ -97,6 +97,8 @@ fn register_bootstrap_client_globals(
     super::real::build_info::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
+    #[cfg(collections_api)]
+    super::real::arena_season::register(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::expansion_display::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -107,11 +109,7 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
-    #[cfg(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
+    #[cfg(classic_client_api)]
     super::real::classic_difficulty::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;

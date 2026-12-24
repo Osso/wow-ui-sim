@@ -39,6 +39,30 @@ fn stable_info_is_at_pet_stable_reflects_sim_state() {
     );
 }
 
+/// PTR StableInfoDocumentation.lua:11,37,64; callers GameDialogDefs.lua:2709,2712.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn stable_slot_purchase_charges_the_next_slot_cost() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pet_stables_open = true;
+        sim.player.money = 700;
+        sim.stable_reads.owned_slots = 1;
+        sim.stable_reads.slot_costs.insert(2, 500);
+    }
+    let bought: (i32, i32, i64) = env
+        .eval(
+            r#"
+            local cost = C_StableInfo.GetNextStableSlotCost()
+            C_StableInfo.BuyStableSlot()
+            return cost, C_StableInfo.GetNumStableSlots(), GetMoney()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(bought, (500, 2, 200));
+}
+
 // ── C_GarrisonInfo ───────────────────────────────────────────────────────────
 
 #[test]

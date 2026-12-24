@@ -216,17 +216,22 @@ fn toc_raw_bytes_pin_directives() {
 
 post_wrath_ui_fixture! {
 #[test]
-fn directory_holds_four_entries_with_bootstrap() {
-    let entries: Vec<String> = std::fs::read_dir(wow_survey_dir())
+fn directory_holds_only_the_listed_files() {
+    let mut entries: Vec<String> = std::fs::read_dir(wow_survey_dir())
         .expect("Blizzard_WowSurveyUI directory should exist")
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
-    assert_eq!(
-        entries.len(),
-        4,
-        "Retail 12.1.0.69497 directory holds the TOC, bootstrap Lua, main Lua, and XML. \
-         Got: {entries:?}"
-    );
+    entries.sort();
+    let mut expected = vec![
+        "Blizzard_WowSurveyUI.lua",
+        "Blizzard_WowSurveyUI.toc",
+        "Blizzard_WowSurveyUI.xml",
+    ];
+    // Mists, Era and Anniversary have no bootstrap file.
+    if cfg!(modern_retail_api) {
+        expected.push("Blizzard_WowSurveyUI_Bootstrap.lua");
+    }
+    assert_eq!(entries, expected);
 }
 }
 

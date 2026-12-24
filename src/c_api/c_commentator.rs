@@ -1,6 +1,6 @@
 //! Shared commentator state used by the original UI consumers.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -22,11 +22,8 @@ fn publish(state: &mut LuaState, row: &serde_json::Value) -> LuaResult<u32> {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Forever 70707 CommentatorFrameDocumentation.lua:1426 declares SetMouseDisabled.
-    let mouse_disabled_profile = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
+    // CommentatorFrameDocumentation.lua: Forever 70707 :1426, Mists :1261.
+    let mouse_disabled_profile = ACTIVE.ships_api_documentation();
     let spectating_profile = ACTIVE.shares_retail_12_api();
     if !mouse_disabled_profile && !spectating_profile {
         return Ok(());

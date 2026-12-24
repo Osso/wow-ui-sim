@@ -47,6 +47,21 @@ pub fn assert_no_lua_errors(context: &str, output: &Output) {
     );
 }
 
+/// Remove the stock entry of a start from the entries of a fixture run. On Mists,
+/// [`MISTS_STANCE_WARNING`] must be there exactly once; other clients have no stock entry.
+pub fn without_stock_entry(mut entries: Vec<Value>) -> Vec<Value> {
+    if cfg!(feature = "client-mists") {
+        let total = entries.len();
+        entries.retain(|entry| *entry != stance_warning());
+        assert_eq!(total - entries.len(), 1, "stock entry: {entries:?}");
+    }
+    entries
+}
+
+fn stance_warning() -> Value {
+    json!({ "message": MISTS_STANCE_WARNING, "count": 1, "warning": true })
+}
+
 fn reports_nothing(code: Option<i32>, stdout: &str, stderr: &str) -> bool {
     let unique = summary_field(stderr, "Lua errors: ")
         .and_then(|value| value.split_whitespace().next())
@@ -59,8 +74,7 @@ fn reports_nothing(code: Option<i32>, stdout: &str, stderr: &str) -> bool {
 }
 
 fn reports_stance_warning_only(code: Option<i32>, stdout: &str) -> bool {
-    let expected = json!([{ "message": MISTS_STANCE_WARNING, "count": 1, "warning": true }]);
-    code == Some(1) && printed_entries(stdout) == Some(expected)
+    code == Some(1) && printed_entries(stdout) == Some(json!([stance_warning()]))
 }
 
 /// The JSON array that `lua-errors` prints last; `--exec-lua` output can precede it.

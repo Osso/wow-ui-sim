@@ -2,12 +2,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Record every event delivered from now on.
+/// Record every event delivered from now on. A second call only empties the log.
 pub fn install(env: &WowLuaEnv) {
     env.exec(
         r#"
         EventLog = {}
-        local frame = CreateFrame('Frame')
+        if EventLogFrame then return end
+        EventLogFrame = CreateFrame('Frame')
+        local frame = EventLogFrame
         frame:RegisterAllEvents()
         frame:SetScript('OnEvent', function(_, event, ...)
             local parts = { event }

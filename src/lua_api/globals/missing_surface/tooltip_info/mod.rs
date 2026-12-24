@@ -760,15 +760,13 @@ mod tests {
     use crate::lua_api::env::WowLuaEnv;
     use crate::lua_api::methods::{table_get, val_to_string};
     use rilua::vm::state::LuaState;
-    use rilua::{Lua, LuaApiMut, Val};
+    use rilua::{LuaApiMut, Val};
 
     #[test]
     fn tooltip_for_item_id_populates_name_and_level_lines() {
-        let mut lua = Lua::new().expect("should create rilua state");
-        let tooltip = {
-            let state = lua.state_mut();
-            tooltip_for_item_id(state, 6948)
-        };
+        let env = WowLuaEnv::new().expect("should create WowLuaEnv");
+        let mut lua = env.rilua_mut();
+        let tooltip = tooltip_for_item_id(lua.state_mut(), 6948);
         let mut state = lua.state_mut();
         let lines = table_get(&mut state, tooltip, "lines");
 

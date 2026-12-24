@@ -109,8 +109,9 @@ fn combat_text_shows_the_combo_points() {
             let env = env_with_full_ui();
             install_test_error_handler(&env);
             env.exec(r#"
-                C_CVar.SetCVar('enableFloatingCombatText', '1')
+                -- The second CVar loads the addon, which reads the message CVars once.
                 C_CVar.SetCVar('floatingCombatTextComboPoints_v2', '1')
+                C_CVar.SetCVar('enableFloatingCombatText', '1')
                 assert(C_AddOns.LoadAddOn('Blizzard_CombatText'))
                 assert(CombatText:IsVisible() and CombatText:IsEventRegistered('UNIT_POWER_UPDATE'))
                 TargetUnit('enemy1')

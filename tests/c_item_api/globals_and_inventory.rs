@@ -32,8 +32,12 @@ fn test_legacy_get_item_info() {
     } else {
         "C_Item.GetItemInfo"
     };
-    let name: String = env.eval(&format!("return {function}(1)")).unwrap();
-    assert_eq!(name, "Unknown");
+    let name: String = env.eval(&format!("return {function}(6948)")).unwrap();
+    assert_eq!(name, "Hearthstone");
+    let values: i32 = env
+        .eval(&format!("return select('#', {function}(99999999))"))
+        .unwrap();
+    assert_eq!(values, 0, "an ID without a row gives nothing");
 }
 
 #[test]

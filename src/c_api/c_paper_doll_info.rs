@@ -107,7 +107,7 @@ fn register_cursor_queries(
             crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
         )?;
         // Retail 12.1.5 PaperDollInfoDocumentation.lua:20; PTR/Forever :41.
-        let name = if ACTIVE.uses_retail_model() {
+        let name = if ACTIVE == crate::client_profile::ClientProfile::Retail {
             "CanCursorCanGoInSlot"
         } else {
             "CursorCanGoInSlot"

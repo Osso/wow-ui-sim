@@ -685,11 +685,11 @@ fn harmful_spell_succeeds_on_hostile_target() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("create env");
         env.exec("TargetUnit('enemy1')").expect("target enemy1");
-        // Judgment (harmful, instant) on a hostile target should succeed
-        env.exec("CastSpellByID(275779)").expect("CastSpellByID");
+        // Hammer of Justice (harmful, instant) has a cooldown in the table of each client.
+        env.exec("CastSpellByID(853)").expect("CastSpellByID");
         // Instant spell — no cast bar, but cooldown should start
         let on_cd: bool = env
-            .eval("local info = C_Spell.GetSpellCooldown(275779); return info.duration > 0")
+            .eval("local info = C_Spell.GetSpellCooldown(853); return info.duration > 0")
             .unwrap();
         assert!(on_cd, "harmful spell on hostile target should cast and trigger GCD");
     }

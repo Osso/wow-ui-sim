@@ -529,6 +529,7 @@ pub fn get_quest_index_for_watch(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 pub fn quest_poi_get_quest_id_by_visible_index(state: &mut LuaState) -> LuaResult<u32> {
     let visible_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     let (quest_id, log_index) = visible_quest_at_index(visible_index).unwrap_or((0, 0));
@@ -537,6 +538,7 @@ pub fn quest_poi_get_quest_id_by_visible_index(state: &mut LuaState) -> LuaResul
     Ok(2)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn visible_quest_at_index(visible_index: i32) -> Option<(i32, i32)> {
     if visible_index <= 0 {
         return None;

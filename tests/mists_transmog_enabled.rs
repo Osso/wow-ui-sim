@@ -27,7 +27,11 @@ fn load_original_display_settings() -> WowLuaEnv {
             .any(|file| file.ends_with("Classic/InterfaceOverrides.lua"))
     );
     let env = new_blizzard_addon_env(&ui);
-    assert_eq!(env.state().borrow().transmog_availability.enabled, None);
+    assert_eq!(
+        env.state().borrow().transmog_availability.enabled,
+        Some(true),
+        "the stock value"
+    );
     load_blizzard_addon_closure_into_env(
         &env,
         &ui,

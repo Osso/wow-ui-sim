@@ -69,8 +69,7 @@ pub(super) fn seed_c_tooltip_info_test_state(env: &WowLuaEnv) {
 pub(super) fn assert_item_tooltip_has_name_level_and_slot(
     env: &WowLuaEnv,
     tooltip_expr: &str,
-    expected_name: &str,
-    expected_slot: &str,
+    (item_id, expected_name, expected_slot): (u32, &str, &str),
     message: &str,
 ) {
     let has_real_tooltip: bool = env
@@ -90,7 +89,7 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
                 and nameLine.leftText == "{expected_name}"
                 and itemLevelLine
                 and itemLevelLine.type == Enum.TooltipDataLineType.ItemLevel
-                and itemLevelLine.leftText == "Item Level 571"
+                and itemLevelLine.leftText == "Item Level " .. select(4, C_Item.GetItemInfo({item_id}))
                 and equipSlotLine
                 and equipSlotLine.type == Enum.TooltipDataLineType.EquipSlot
                 and equipSlotLine.leftText == "{expected_slot}"

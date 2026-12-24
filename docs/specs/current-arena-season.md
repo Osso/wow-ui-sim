@@ -4,9 +4,9 @@
 
 ## What it must do
 
-- [ ] INFERRED: Retail and Forever accept `currentArenaSeason` (nonnegative integer) in `A_Admin.SetGlobalObservations`. Zero means no current season, preserving the original offline scenario.
-- [ ] VERIFIED source selection: Retail `Blizzard_PVPUI_Mainline.toc:8–10` selects `Mainline/Blizzard_PVPUI.lua:1241–1256`, which distinguishes offseason and active season. PTR has the same call at line 1242, but its Admin setter does not yet accept this input.
-- [ ] VERIFIED source selection: Mists `Cata/PVPFrame.lua:422` shows the conquest page only in a season. Mists accepts the same input; its default is zero, no season.
+- [ ] INFERRED: Retail, PTR, Forever and Mists accept a nonnegative integer in `A_Admin.SetCurrentArenaSeason(season)`. Zero means no current season, preserving the original offline scenario.
+- [ ] VERIFIED source selection: Retail `Blizzard_PVPUI_Mainline.toc:8–10` selects `Mainline/Blizzard_PVPUI.lua:1241–1256`, which distinguishes offseason and active season. PTR has the same call at line 1242.
+- [ ] VERIFIED source selection: Mists `Cata/PVPFrame.lua:422` shows the conquest page only in a season.
 - [ ] VERIFIED source selection: Forever `Blizzard_UIPanels_Game.toc:213–214` selects `Camelot/PVPRankFrame.lua:95–104`, which displays the observed season and hides its label at zero.
 
 The pinned generated declarations do not list this legacy name; the numeric return contract follows from the consumer comparisons and formatting.
@@ -17,7 +17,7 @@ The pinned generated declarations do not list this legacy name; the numeric retu
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/global_observations.rs`: observed season number.
+- `src/lua_api/globals/real/arena_season.rs`: supplied season number.
 
 ## Tests asserting this spec
 

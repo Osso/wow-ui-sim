@@ -26,7 +26,7 @@ VERIFIED: audit 14 observed a hole after deletion and a nil arithmetic error aft
 ## Named button lookup
 
 - VERIFIED: Retail `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:725–742` resolves the click target before checking its type, access constraints and forbidden scripted-input aspects.
-- INFERRED: `GetClickFrame(name)` resolves one named simulator Button or CheckButton, otherwise returns nil. It does not dispatch input or alter the existing access checks.
+- INFERRED (every client except Wrath, which has no evidence for the name): `GetClickFrame(name)` resolves one named simulator Button or CheckButton, otherwise returns nil. It does not dispatch input or alter the existing access checks.
 - UNKNOWN: native naming and missing-result semantics, and additional lookup restrictions.
 
 ## Action slot refresh
