@@ -142,11 +142,32 @@ fn spell_event_listener_callback_runs_from_request_load() {
 }
 }
 
+/// `Classic/Spell.lua:47` reads the description through the global function.
+#[cfg(classic_client_api)]
+#[test]
+fn a_loaded_spell_gives_its_description() {
+    let env = env_with_object_api();
+    let description: String = env
+        .eval(
+            r#"
+            local description
+            local spell = Spell:CreateFromSpellID(8690)
+            spell:ContinueOnSpellLoad(function() description = spell:GetSpellDescription() end)
+            assert(description == C_Spell.GetSpellDescription(8690))
+            return description
+            "#,
+        )
+        .unwrap();
+    assert!(!description.is_empty());
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_spell_load_callbacks_distinguish_catalog_membership() {
     let env = env_with_object_api();
-    let fired: String = env.eval(r#"
+    let fired: String = env
+        .eval(
+            r#"
         local fired = {}
         for _, spellID in ipairs({35395, 116}) do
             Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function(id, success)
@@ -156,14 +177,17 @@ fn original_spell_load_callbacks_distinguish_catalog_membership() {
         assert(Spell:CreateFromSpellID(2147483647):IsSpellEmpty())
         SpellEventListener:AddCallback(2147483647, function() fired[#fired + 1] = 'unknown' end)
         return table.concat(fired, ',')
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     let expected = if cfg!(feature = "client-wowforever") {
         "35395:35395:true,116:116:true"
     } else {
         "35395:nil:nil,116:nil:nil"
     };
     assert_eq!(fired, expected);
-    let rejected = env.exec("Spell:CreateFromSpellID(2147483647):ContinueOnSpellLoad(function() end)");
+    let rejected =
+        env.exec("Spell:CreateFromSpellID(2147483647):ContinueOnSpellLoad(function() end)");
     assert!(rejected.unwrap_err().to_string().contains("NonEmptySpell"));
 }
 

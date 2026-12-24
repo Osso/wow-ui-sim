@@ -195,6 +195,13 @@ fn register_legacy_spell_queries(state: &mut LuaState) -> LuaResult<()> {
             "GetSpellCharges",
             legacy_get_spell_charges,
         )?;
+        // Blizzard_ObjectAPI/Classic/Spell.lua:47 of the three clients calls the global.
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "GetSpellDescription",
+            get_spell_description,
+        )?;
     }
     if ACTIVE == ClientProfile::Wrath {
         crate::lua_api::globals::real::wrath_spell_slots::register_queries(state)?;
