@@ -871,15 +871,9 @@ impl WowFontSystem {
         let mut line_ys = self.shaped_line_ys(text, font_path, metrics, wrap);
         let num_lines = line_ys.len();
         line_ys.truncate(drawn_line_count(num_lines, wrap.max_lines));
-        // Smooth measurement uses the same baseline span as glyph layout.
-        // Keep the legacy false-mode first-baseline contribution unchanged.
-        let first_y = if smooth_scaling {
-            line_ys.first().copied().unwrap_or(0.0)
-        } else {
-            0.0
-        };
-        let base_height = match line_ys.last() {
-            Some(last_y) if line_ys.len() > 1 => last_y - first_y + line_height,
+        // The same baseline span as glyph layout.
+        let base_height = match (line_ys.first(), line_ys.last()) {
+            (Some(first_y), Some(last_y)) => last_y - first_y + line_height,
             _ => line_height,
         };
         (
