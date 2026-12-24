@@ -72,7 +72,10 @@ fn the_possess_bar_shows_the_supplied_spell_and_its_tooltip() {
         A_Admin.SetPossessActionSlot(2, 'Interface/Icons/Spell_Shadow_SacrificialShield', 133, true)
         A_Admin.SetPossessBarVisible(true)
         assert(PossessActionBar:IsShown() and PossessButton1:IsShown())
-        assert(tostring(PossessButton1.icon:GetTexture()):find('FlameBolt'))
+        -- GetTexture returns the file ID, so compare with a texture of the same path.
+        local expected = UIParent:CreateTexture()
+        expected:SetTexture('Interface/Icons/Spell_Fire_FlameBolt')
+        assert(expected:GetTexture() and PossessButton1.icon:GetTexture() == expected:GetTexture())
         assert(select(2, GetPossessInfo(1)) == 133)
 
         hover(PossessButton1)
