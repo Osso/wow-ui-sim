@@ -5,7 +5,7 @@ The Mists reputation list of the game scenario, and the `C_Reputation` members o
 ## What it must do
 
 - [ ] VERIFIED (Faction table of client build 5.5.4.70268): the IDs, headers, names, descriptions and reputation indices of the list. Source: `data/factions/mists.tsv`; the table has sha256 `6d9b0bf59bac4579848d2e1800f691b1bbffb5fa39ef3d204bbb24901a98dc6f`.
-- [ ] Simulator choice, not native evidence: which factions the list has. The scenario shows "Mists of Pandaria", "Cataclysm" and the cities of the side of the player. Factions below a second header (The Tillers, The Anglers) are not in the list.
+- [ ] Simulator choice, not native evidence: which factions the list has. The scenario shows "Mists of Pandaria", "Cataclysm" and the cities of the side of the player. The sample list leaves out the factions below a second header, for example The Tillers and The Anglers.
 - [ ] Sample data of the simulator, not native evidence: every standing, and Golden Lotus as the watched faction.
 - [ ] INFERRED: headers are in descending order of `Expansion`. Factions of a header are in order of their names.
 - [ ] INFERRED: a faction can be at war unless bit 16 of `ReputationFlags_0` is set.
