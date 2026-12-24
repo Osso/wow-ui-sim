@@ -2,9 +2,12 @@
 //! read from the same roster as the Retail Glue globals.
 
 use crate::c_api::c_character_creation::classic_glue::{self, EventArg};
-use crate::c_api::c_login::character_roster::{CharacterRecord, edit_roster, slots_for_sim};
+use crate::c_api::c_login::character_roster::{
+    CharacterRecord, character_count, edit_roster, slots_for_sim,
+};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set_static};
+use crate::lua_api::state_types::DEFAULT_REALM_NAME;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -240,10 +243,9 @@ fn is_connected_to_server(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// INFERRED: the server is the roster's realm, with neither PvP nor RP rules.
+/// The simulator's one realm, with neither PvP nor RP rules.
 fn get_server_name(state: &mut LuaState) -> LuaResult<u32> {
-    let realm = classic_glue::realm_name(&slots_for_sim(&*borrow_state(state)?));
-    push_string(state, &realm);
+    push_string(state, DEFAULT_REALM_NAME);
     push_repeated(state, Val::Bool(false), 2);
     Ok(3)
 }
@@ -256,10 +258,7 @@ fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn can_create_character(state: &mut LuaState) -> LuaResult<u32> {
-    let count = slots_for_sim(&*borrow_state(state)?)
-        .iter()
-        .filter(|slot| !slot.character_id.is_empty())
-        .count();
+    let count = character_count(&*borrow_state(state)?);
     state.push(Val::Bool(count < classic_glue::character_limit()));
     Ok(1)
 }

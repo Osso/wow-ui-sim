@@ -210,3 +210,65 @@ fn classic_character_select_back_disconnects_to_login() {
       })
     }
 }
+
+/// Open the vendor realm list with the character-select button.
+fn change_realm(env: &WowLuaEnv) {
+    check(
+        env,
+        "CharSelectChangeRealmButton:IsVisible() and CharSelectChangeRealmButton:IsEnabled()",
+    );
+    click(env, "CharSelectChangeRealmButton");
+    check(
+        env,
+        "GlueParent_GetCurrentScreen() == 'realmlist' and RealmListUI:IsShown()",
+    );
+}
+
+fn check_back_on_character_select(env: &WowLuaEnv) {
+    check(
+        env,
+        "GlueParent_GetCurrentScreen() == 'charselect' and CharacterSelect:IsShown()",
+    );
+    check(
+        env,
+        "not RealmListUI:IsShown() and not select(4, C_Login.GetState())",
+    );
+    check(
+        env,
+        "GetServerName() == 'SimRealm' and GetNumCharacters() == 2",
+    );
+}
+
+#[test]
+fn classic_change_realm_lists_the_realm_and_selecting_it_returns() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        change_realm(&env);
+        check(&env, "RealmListScrollFrameButton1:IsShown()");
+        check(&env, "RealmListScrollFrameButton1:GetText() == 'SimRealm'");
+        check(&env, "RealmListScrollFrameButton1.PlayerCount:GetText() == '(2)'");
+        check(&env, "not RealmListScrollFrameButton2:IsShown()");
+        check(&env, "RealmList.selectedRealm == 1 and RealmListOkButton:IsEnabled()");
+        click(&env, "RealmListScrollFrameButton1");
+        click(&env, "RealmListOkButton");
+        check_back_on_character_select(&env);
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_change_realm_cancel_and_close_buttons_close_the_list() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        for button in ["RealmListCancelButton", "RealmListCloseButton"] {
+            change_realm(&env);
+            click(&env, button);
+            check_back_on_character_select(&env);
+        }
+        assert_no_lua_errors(&env);
+      })
+    }
+}

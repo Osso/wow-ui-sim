@@ -950,7 +950,7 @@ Both screens work on the simulator roster (two default characters). 3D models an
 - **INFERRED:** `CreateCharacter` appends to the roster and sends `CHARACTER_CREATION_RESULT` on the next timer pass. It rejects an empty, too short, too long, taken or reserved name, and a full roster.
 - **INFERRED:** `DeleteCharacter` removes the row and sends `CHARACTER_LIST_UPDATE` and `CHARACTER_DELETION_RESULT` on the next timer pass.
 - **INFERRED:** the character limit is 11 on Mists and 9 on Era and Anniversary.
-- **INFERRED:** the server is the roster's realm, with no PvP or RP rules. No server population is modeled.
+- The simulator has one realm, `SimRealm` (user decision). `GetServerName` returns it with no PvP or RP rules, and new characters belong to it. No server population is modeled.
 - **INFERRED:** no character lock, boost, rename or other paid service is active. Name reservation mode is off.
 - **INFERRED:** `ToggleSelfFoundMode` stores the choice for the next create request, and `IsCharacterSelfFound` reads it back (Era and Anniversary checkbox).
 - **UNKNOWN:** native rejection order and native event timing.
@@ -958,9 +958,19 @@ Both screens work on the simulator roster (two default characters). 3D models an
 
 - [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, empty roster, create, self-found, create Back, enter-world request, disconnect).
 
+### Realm list
+
+"Change Realm" on character select opens the vendor realm list with `SimRealm` and its character count. Okay on the realm returns to character select; Cancel and the close button close the list.
+
+- **VERIFIED (vendor files):** Era and Anniversary load `Vanilla/RealmList.{lua,xml}`; Mists loads `TBC/RealmList.lua` and `Cata/RealmList.xml`. `GlueParent` shows the list while `C_Login.GetState` reports a realm list.
+- The Classic `C_RealmList` members exist on Glue only. They change the same realm-list availability that `C_Login.GetState` reports; the connection stays as it was.
+- **INFERRED:** `RequestChangeRealmList` sends `LOGIN_STATE_CHANGED` and then `REALM_LIST_UPDATED`; `ClearRealmList` and `ConnectToRealm` send `LOGIN_STATE_CHANGED`. All arrive on the next timer pass. **UNKNOWN:** native order and timing.
+- **INFERRED:** realm info has population `MEDIUM` (the list needs a value other than `OFFLINE` to enable Okay), no season and no version. The one category is never shown as a tab.
+- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (open, select, Cancel, close button).
+- [ ] Keyboard on the realm list (Escape, Enter, Print Screen) has no effect: Glue key input is not modeled for it.
+
 ### Known errors on the character screens
 
-- [ ] Character select, "Change Realm": `C_RealmList.RequestChangeRealmList` is not registered, and no Classic realm list is modeled.
 - [ ] Any Glue screen, Print Screen key: `Screenshot` is not registered.
 
 ## Forever realm-mode selection and promo text
