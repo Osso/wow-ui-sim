@@ -11,6 +11,7 @@ use super::helpers_anim::generate_animation_group_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
 use super::xml_color::lua_channels;
 use super::xml_lua_args::XmlLuaArgs;
+use super::xml_texture::texture_color_method;
 
 /// Apply animation groups from the frame and its inherited templates.
 pub(crate) fn apply_animation_groups(
@@ -379,10 +380,9 @@ fn append_texture_color_property(
     texture: &crate::xml::TextureXml,
 ) {
     if let Some(color) = &texture.color {
+        let method = texture_color_method(texture);
         let channels = lua_channels(color, 1.0).join(", ");
-        code.push_str(&format!(
-            "            {var_name}:SetColorTexture({channels})\n"
-        ));
+        code.push_str(&format!("            {var_name}:{method}({channels})\n"));
     }
 }
 

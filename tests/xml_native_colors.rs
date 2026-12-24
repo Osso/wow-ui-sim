@@ -29,6 +29,11 @@ const ADDON_XML: &str = r#"<Ui>
     <FontString name="XmlColorStringTemplate" virtual="true" inherits="XmlColorKnownFont">
         <Color color="NORMAL_FONT_COLOR"/>
     </FontString>
+    <StatusBar name="XmlColorBar">
+        <BarTexture file="Interface\Buttons\WHITE8X8">
+            <Color color="NORMAL_FONT_COLOR"/>
+        </BarTexture>
+    </StatusBar>
     <Frame name="XmlColorFrame">
         <Layers>
             <Layer level="ARTWORK">
@@ -104,6 +109,17 @@ fn known_name_reads_the_client_row_and_not_the_lua_global() {
         ),
         1.0,
         "font string template",
+    );
+}
+
+#[test]
+fn bar_texture_with_a_file_keeps_it_and_takes_the_vertex_color() {
+    let (_root, env) = load_fixture();
+
+    assert_gold(
+        rgba(&env, "XmlColorBar:GetStatusBarTexture():GetVertexColor()"),
+        1.0,
+        "bar texture",
     );
 }
 

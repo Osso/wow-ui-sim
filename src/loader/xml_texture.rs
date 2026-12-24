@@ -119,7 +119,7 @@ fn intrinsic_texture_axes(anchors: &crate::xml::AnchorsXml) -> (bool, bool) {
     })
 }
 
-fn texture_color_method(texture: &crate::xml::TextureXml) -> &'static str {
+pub(super) fn texture_color_method(texture: &crate::xml::TextureXml) -> &'static str {
     if texture.file.is_some() || texture.atlas.is_some() {
         "SetVertexColor"
     } else {
