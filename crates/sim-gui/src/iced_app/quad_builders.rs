@@ -189,7 +189,7 @@ fn fontstring_alpha_gradient(
 /// axes by the frame's effective scale; passing the raw pair drew the shadow
 /// one unscaled pixel ABOVE the glyphs, so the bottom edge of every text lost
 /// its shadow at any UI scale.
-fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) {
+pub(super) fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) {
     (
         f.shadow_offset.0 * f.effective_scale,
         -f.shadow_offset.1 * f.effective_scale,

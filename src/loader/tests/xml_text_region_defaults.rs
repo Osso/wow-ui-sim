@@ -234,3 +234,89 @@ fn message_frame_font_string_element_gives_the_frame_its_text_properties() {
         "LEFT|RIGHT|true|true",
     );
 }
+
+#[test]
+fn message_frame_takes_justification_from_its_font_until_a_setter() {
+    let ctx = load_test_xml(
+        "message-frame-font-justification",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="OwnTextRightBottomFont" font="Fonts\FRIZQT__.TTF" justifyH="RIGHT" justifyV="BOTTOM" virtual="true">
+                <FontHeight val="12"/>
+            </Font>
+            <Font name="OwnTextLeftFont" font="Fonts\FRIZQT__.TTF" justifyH="LEFT" virtual="true">
+                <FontHeight val="12"/>
+            </Font>
+            <MessageFrame name="OwnTextJustified" parent="UIParent">
+                <FontString inherits="OwnTextRightBottomFont"/>
+            </MessageFrame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local f = OwnTextJustified
+            local out = { f:GetJustifyH(), f:GetJustifyV() }
+            f:SetFontObject(OwnTextLeftFont)
+            table.insert(out, f:GetJustifyH())
+            -- The same value: the setter still ends inheritance, for both.
+            f:SetJustifyH("LEFT")
+            local v = f:GetJustifyV()
+            f:SetFontObject(OwnTextRightBottomFont)
+            table.insert(out, f:GetJustifyH())
+            table.insert(out, tostring(f:GetJustifyV() == v))
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "RIGHT|BOTTOM|LEFT|LEFT|true",
+    );
+}
+
+#[test]
+fn message_frame_font_string_element_configures_the_line_font() {
+    let ctx = load_test_xml(
+        "message-frame-font-string-style",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <ScrollingMessageFrame name="OwnTextStyled" parent="UIParent">
+                <FontString inherits="GameFontNormal" spacing="3" indented="true">
+                    <FontHeight val="17"/>
+                    <Color r="0" g="1" b="0"/>
+                    <Shadow>
+                        <Offset x="2" y="-3"/>
+                        <Color r="1" g="0" b="0"/>
+                    </Shadow>
+                </FontString>
+            </ScrollingMessageFrame>
+            <MessageFrame name="OwnTextFontFile" parent="UIParent">
+                <FontString font="Fonts\ARIALN.TTF">
+                    <FontHeight val="19"/>
+                </FontString>
+            </MessageFrame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local styled, file = OwnTextStyled, OwnTextFontFile
+            local _, height = styled:GetFont()
+            local x, y = styled:GetShadowOffset()
+            local r, g = styled:GetShadowColor()
+            local path, size = file:GetFont()
+            return table.concat({
+                tostring(height),
+                tostring(styled:GetSpacing()),
+                tostring(styled:GetIndentedWordWrap()),
+                x .. "," .. y .. "," .. r .. "," .. g,
+                tostring(path:upper():find("ARIALN") ~= nil),
+                tostring(size),
+            }, "|")
+        end)()
+        "#,
+        "17|3|true|2,-3,1,0|true|19",
+    );
+}

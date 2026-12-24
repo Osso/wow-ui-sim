@@ -2,6 +2,7 @@
 
 use iced::Rectangle;
 
+use super::quad_builders::{color_with_alpha, screen_shadow_offset};
 use wow_ui_sim::lua_api::message_frame::MessageFrameData;
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::WowFontSystem;
@@ -266,11 +267,12 @@ fn scaled_text(f: &Frame) -> (f32, f32) {
     )
 }
 
+/// The line takes its color from the message and its shadow from the frame.
 fn render_message_style(f: &Frame, line: &MessageLine<'_>) -> TextStyle {
     TextStyle {
         color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
-        shadow: Some([0.0, 0.0, 0.0, line.alpha]),
-        shadow_offset: (f.effective_scale, f.effective_scale),
+        shadow: (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, line.alpha)),
+        shadow_offset: screen_shadow_offset(f),
         outline: f.font_outline,
         justify_h: f.justify_h,
         justify_v: TextJustify::Left,

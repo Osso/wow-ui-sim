@@ -1,4 +1,4 @@
-//! Font property groups that a FontString can own instead of inheriting.
+//! Font property groups that a frame with text can own instead of inheriting.
 
 use super::{Frame, WidgetType};
 
@@ -33,9 +33,20 @@ impl FontProperties {
 
 impl Frame {
     /// Record a direct setter call: the linked Font no longer supplies `group`.
+    /// A message frame has one style group for both justifications, which
+    /// `SetJustifyH` ends (VERIFIED for Retail and Mists MessageFrame).
+    /// INFERRED: `SetJustifyV` ends it too.
     pub fn own_font_property(&mut self, group: FontProperties) {
-        if self.widget_type == WidgetType::FontString {
-            self.explicit_font_properties.insert(group);
+        let justify = group == FontProperties::JUSTIFY_H || group == FontProperties::JUSTIFY_V;
+        match self.widget_type {
+            WidgetType::FontString => self.explicit_font_properties.insert(group),
+            WidgetType::MessageFrame if justify => {
+                self.explicit_font_properties
+                    .insert(FontProperties::JUSTIFY_H);
+                self.explicit_font_properties
+                    .insert(FontProperties::JUSTIFY_V);
+            }
+            _ => {}
         }
     }
 }

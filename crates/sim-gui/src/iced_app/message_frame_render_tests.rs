@@ -154,6 +154,23 @@ fn a_message_follows_set_justify_h() {
 }
 
 #[test]
+fn a_message_line_draws_the_shadow_of_its_frame() {
+    let red = |batch: &QuadBatch| {
+        batch
+            .vertices
+            .iter()
+            .filter(|vertex| vertex.color == [1.0, 0.0, 0.0, 1.0])
+            .count()
+    };
+    let plain = draw("Chat:AddMessage('ab')", 300.0, 0.0).0;
+    let script =
+        "Chat:SetShadowColor(1, 0, 0, 1) Chat:SetShadowOffset(2, -2) Chat:AddMessage('ab')";
+    let shadowed = draw(script, 300.0, 0.0).0;
+    assert_eq!(shadowed.vertices.len(), 2 * plain.vertices.len());
+    assert_eq!(red(&shadowed), plain.vertices.len());
+}
+
+#[test]
 fn a_scaled_frame_draws_messages_and_icons_scaled() {
     let height = |script: &str| {
         let (top, bottom) = glyph_extent(&draw(script, 300.0, 0.0).0, 1);
