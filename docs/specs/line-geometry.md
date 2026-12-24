@@ -71,14 +71,15 @@ the ends are separate from it.
 
 Parent bounds.
 
-- [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
-  `GetBoundsRect` of the parent holds the layout rect of a shown line, without
-  the thickness, also with zero height or width. It holds the other valid shown
-  regions too. UNKNOWN: child frames and hidden regions; neither counts here.
+- [ ] VERIFIED (clean-room 154 and 164, Retail; 154 also Forever), INFERRED for
+  other clients: `GetBoundsRect` of the parent holds the layout rect of a shown
+  line, without the thickness, also with zero height or width. The whole contract
+  is in [rectangle geometry queries](rectangle-geometry-queries.md).
 
 Mouse.
 
-- [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
+- [ ] VERIFIED (clean-room 154, Retail and Forever; 164; 165 also Mists),
+  INFERRED for other clients:
   `IsMouseOver` compares strictly with the layout rect and its offsets, so a
   horizontal or vertical line is not under the pointer with default offsets.
 - [ ] VERIFIED (clean-room 154): mouse input does not use that rect. It needs
