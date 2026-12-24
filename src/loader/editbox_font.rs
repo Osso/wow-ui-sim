@@ -11,6 +11,7 @@ use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
 use super::helpers::{escape_lua_string, lua_global_ref};
+use super::xml_color::lua_channels;
 
 /// The EditBox's own `<FontString>` element, else the nearest one in its
 /// template chain.
@@ -61,13 +62,8 @@ fn generate_editbox_font_code(box_ref: &str, font_string: &crate::xml::FontStrin
         "box:SetJustifyH({justify_h})\nbox:SetJustifyV({justify_v})\n"
     ));
     if let Some(color) = font_string.color.as_ref() {
-        body.push_str(&format!(
-            "box:SetTextColor({}, {}, {}, {})\n",
-            color.r.unwrap_or(1.0),
-            color.g.unwrap_or(1.0),
-            color.b.unwrap_or(1.0),
-            color.a.unwrap_or(1.0)
-        ));
+        let channels = lua_channels(color, 1.0).join(", ");
+        body.push_str(&format!("box:SetTextColor({channels})\n"));
     }
     format!(
         "do local box = {box} if box and box.GetObjectType and box:GetObjectType() == \"EditBox\" then\n{body}end end\n",

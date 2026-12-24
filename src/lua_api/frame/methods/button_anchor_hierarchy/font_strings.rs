@@ -1,5 +1,6 @@
 //! FontString methods: GetFontString, SetFontString, CreateFontString.
 
+use crate::loader::xml_color::{lua_color_name, widget_color};
 use crate::lua_api::globals::create_frame::has_named_font_global;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack,
@@ -532,15 +533,10 @@ fn template_color(
     color: Option<&crate::xml::ColorXml>,
 ) -> Option<crate::widget::Color> {
     let color = color?;
-    if let Some(name) = color.color.as_deref() {
+    if let Some(name) = lua_color_name(color) {
         return named_color(state, name);
     }
-    Some(crate::widget::Color::new(
-        color.r.unwrap_or(1.0),
-        color.g.unwrap_or(1.0),
-        color.b.unwrap_or(1.0),
-        color.a.unwrap_or(1.0),
-    ))
+    Some(widget_color(color, 1.0))
 }
 
 fn named_color(state: &mut LuaState, name: &str) -> Option<crate::widget::Color> {
