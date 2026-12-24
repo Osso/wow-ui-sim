@@ -280,7 +280,7 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         // Chat: Classic preset :878-892 gives 430x120 at (35,110).
         // UIParentPanelManagerOverrides.lua:73-78,141-156 adds
-        // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10): y=1200-125-120.
+        // Clamp(bottomLeftYOffset - 30, 0, 28) = 10 (stance bar 30 + 10, no status bar at the level cap): y=1200-120-120.
         (ClientProfile::Era | ClientProfile::Anniversary, "chat_frame") => {
             (name, frame, 35.0, 960.0, 430.0, 120.0, 1.0)
         }
