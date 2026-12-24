@@ -18,6 +18,7 @@ const GLOBALS: &[(&str, rilua::RustFn)] = &[
     ("IsCharacterVASLocked", is_character_vas_locked),
     ("IsCharacterSelfFound", is_character_self_found),
     ("CanCreateCharacter", can_create_character),
+    ("GetSoMNotificationEnabled", get_som_notification_enabled),
     ("IsNameReservationOnly", is_name_reservation_only),
     ("ClearOutage", clear_outage),
     ("GetCharacterSelectFacing", get_character_select_facing),
@@ -201,24 +202,32 @@ fn remove_character(sim: &mut SimState, index: usize) -> bool {
     true
 }
 
+/// The result comes first, then the deletion's own list retrieval (VERIFIED
+/// Mists). No roster state refuses a deletion, so no error result is sent.
 fn delete_character(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = roster_index(state) else {
         return Ok(0);
     };
     let removed = remove_character(&mut *borrow_state_mut(state)?, index);
     if removed {
-        request_character_list(state)?;
         let result = vec![EventArg::Bool(true), EventArg::Nil];
         classic_glue::defer(state, "CHARACTER_DELETION_RESULT", result)?;
+        request_character_list(state)?;
     }
     Ok(0)
 }
 
-/// The roster is local, so the list arrives on the next timer pass.
+/// The roster is local, so the whole retrieval arrives on the next timer pass,
+/// in the native order (VERIFIED Mists, INFERRED Era and Anniversary).
 fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
     let count = slots_for_sim(&*borrow_state(state)?).len();
+    classic_glue::defer(state, "CHARACTER_LIST_RETRIEVING", Vec::new())?;
+    let selected = vec![EventArg::SelectedCharacter];
+    classic_glue::defer(state, "UPDATE_SELECTED_CHARACTER", selected)?;
     let count = vec![EventArg::Number(count as f64)];
-    classic_glue::defer(state, LIST_EVENT, count)
+    classic_glue::defer(state, LIST_EVENT, count)?;
+    let succeeded = vec![EventArg::Bool(true)];
+    classic_glue::defer(state, "CHARACTER_LIST_RETRIEVAL_RESULT", succeeded)
 }
 
 fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
@@ -257,9 +266,12 @@ fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+/// The server sends the limit, so nothing can be created without a connection.
 fn can_create_character(state: &mut LuaState) -> LuaResult<u32> {
+    let connected = crate::c_api::c_login::is_connected_to_wow(state)?;
     let count = character_count(&*borrow_state(state)?);
-    state.push(Val::Bool(count < classic_glue::character_limit()));
+    let allowed = connected && count < classic_glue::server_character_limit();
+    state.push(Val::Bool(allowed));
     Ok(1)
 }
 
@@ -287,6 +299,13 @@ fn is_character_vas_locked(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The simulator has no name-reservation realm.
 fn is_name_reservation_only(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
+/// The server enables the Season of Mastery notice; the simulator's realm has
+/// no season. A successful list retrieval asks for it.
+fn get_som_notification_enabled(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }

@@ -24,9 +24,10 @@ pub(super) const MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("ToggleSelfFoundMode", toggle_self_found_mode),
 ];
 
-/// Characters one account can hold on a realm
-/// (`CHARACTER_SELECT_MAX_CHARACTERS` of the client's own screen).
-pub(crate) fn character_limit() -> usize {
+/// Characters the simulated server allows on its realm. A native client gets
+/// this number from the server (VERIFIED Mists). INFERRED values:
+/// `CHARACTER_SELECT_MAX_CHARACTERS` of the client's own screen.
+pub(crate) fn server_character_limit() -> usize {
     if ACTIVE == ClientProfile::Mists {
         11
     } else {
@@ -48,6 +49,8 @@ fn request_random_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Stores the argument for the next create request; it does not invert the
+/// stored value (VERIFIED Mists, INFERRED Era). When native resets it: UNKNOWN.
 fn toggle_self_found_mode(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = !matches!(stack_val(state, 1), Val::Nil | Val::Bool(false));
     borrow_state_mut(state)?.classic_creation.self_found = enabled;
@@ -84,7 +87,7 @@ fn rejection(sim: &SimState, name: &str, roster: &[CharacterSlot]) -> Option<&'s
         Some("CHAR_NAME_TOO_LONG")
     } else if taken {
         Some("CHAR_CREATE_NAME_IN_USE")
-    } else if roster.len() >= character_limit() {
+    } else if roster.len() >= server_character_limit() {
         Some("CHAR_CREATE_ACCOUNT_LIMIT")
     } else {
         name_rejection(sim, name)

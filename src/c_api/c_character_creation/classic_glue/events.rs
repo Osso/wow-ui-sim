@@ -1,7 +1,7 @@
 //! Events the Classic character screens receive after their request returns.
 
 use super::state::ClassicCreation;
-use crate::lua_api::methods::{borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::timer_layout::defer_rust_event;
 use rilua::vm::state::LuaState;
@@ -14,6 +14,9 @@ pub(crate) enum EventArg {
     Bool(bool),
     Number(f64),
     Text(String),
+    /// The ID of the character selected when the event fires, 0 for none. A
+    /// handler of an earlier event can change the selection.
+    SelectedCharacter,
 }
 
 #[derive(Debug)]
@@ -48,17 +51,22 @@ fn dispatch_next(state: &mut LuaState) -> LuaResult<u32> {
         .pending_events
         .pop_front();
     if let Some(event) = event {
-        let args: Vec<Val> = event.args.iter().map(|arg| to_val(state, arg)).collect();
+        let args = event.args.iter().map(|arg| to_val(state, arg));
+        let args = args.collect::<LuaResult<Vec<Val>>>()?;
         fire_named_event_state(state, event.name, &args);
     }
     Ok(0)
 }
 
-fn to_val(state: &mut LuaState, arg: &EventArg) -> Val {
-    match arg {
+fn to_val(state: &mut LuaState, arg: &EventArg) -> LuaResult<Val> {
+    Ok(match arg {
         EventArg::Nil => Val::Nil,
         EventArg::Bool(value) => Val::Bool(*value),
         EventArg::Number(value) => Val::Num(*value),
         EventArg::Text(value) => create_string(state, value),
-    }
+        EventArg::SelectedCharacter => {
+            let index = borrow_state(state)?.glue_login.selected_character_index;
+            Val::Num((index + 1) as f64)
+        }
+    })
 }
