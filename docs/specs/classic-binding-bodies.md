@@ -18,7 +18,8 @@ A key runs the body that the client's own binding file declares for its action.
 - [ ] An unbound key holds `NONE`, so it takes no undeclared command until `LoadBindings(0)` (answer 185).
 - [ ] `UPDATE_BINDINGS` follows each `true` result, also when the key had the command, and no `false` result (answer 182).
 - [ ] `SetBinding(key)`, `SetBinding(key, "")` and `SetBinding(key, "NONE")` (any case) unbind each key: they remove the normal command, store `NONE` as the value of the key, return `true` and fire `UPDATE_BINDINGS`. `GetBindingKey("NONE")` gives nothing and `GetBindingAction(key)` gives `""`. Overrides stay (VERIFIED on Retail and Mists, answer 185; INFERRED on PTR, Forever, Era and Anniversary; Wrath is UNKNOWN and follows the same rule by choice).
-- [ ] `<Binding default="KEY">` puts the key in the default table only if the table does not have it. The active bindings get the key only if the action has no key, also when another action has it. Loading a binding file fires no `UPDATE_BINDINGS` (INFERRED).
+- [ ] `<Binding default="KEY">` puts the key in the default table only if the table does not have it. Then, only if the action has no active key, the normal setter assigns the key, which can replace a customized binding; the saved record of that key is applied after that (answer 185). Loading a binding file fires no `UPDATE_BINDINGS` (INFERRED).
+- [ ] The GUI applies the saved `bindings-cache.wtf` set after the startup addons, so a saved second key keeps the default key of the action.
 - [ ] L on Forever runs the body of `Blizzard_GroupFinder_VanillaStyle`, which loads at `PLAYER_ENTERING_WORLD`.
 - [ ] Exception until the owner decides: Forever keeps a simulator body for TOGGLEACHIEVEMENT. Bindings_Camelot.xml does not declare it, but the client loads `Blizzard_AchievementUI`.
 - [ ] The default keys, S and A among them, are defaults of the simulator, not of a client.

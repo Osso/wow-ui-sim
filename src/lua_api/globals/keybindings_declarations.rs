@@ -55,26 +55,37 @@ impl Keybindings {
         declared.chain(builtin).collect()
     }
 
-    /// Apply a `default` key of a binding file. The default table gets it only where it has no
-    /// such key. The active bindings get it only if `command` has no key, also when another
-    /// command has the key. A file that loads again after a reload does not change a key of
-    /// `decided_keys`. Wrath is UNKNOWN and ignores it.
+    /// Apply a `default` key of a binding file (VERIFIED, request 185). The default table gets
+    /// it only where it has no such key. Then, only if `command` has no active key, the normal
+    /// setter assigns the key, which can replace a customized binding, and the saved record of the
+    /// key is applied after that. Wrath is UNKNOWN and ignores it.
     pub(crate) fn declare_default(&mut self, key: &str, command: &str) {
         if ACTIVE == ClientProfile::Wrath {
             return;
         }
         let unassigned = self.keys_held_by(command).is_empty();
         let added = self.default_keys().all(|(default, _)| default != key);
+        // The setter runs before the default table has the key: it compares the active record.
+        if unassigned {
+            self.set(key, command);
+        }
         if added {
-            self.declared_defaults
-                .push((key.to_string(), command.to_string()));
+            self.add_declared_default(key, command, unassigned);
         }
         if unassigned {
-            if !self.decided_keys.contains(key) {
-                self.set(key, command);
-            }
-        } else if added && !self.shadows_default_key(key) {
-            // The default table has the key now; the active bindings must not.
+            self.apply_saved_record(key);
+        }
+    }
+
+    /// The active key of a new default is at its default. Without one, the default table has the
+    /// key and the active bindings must not.
+    fn add_declared_default(&mut self, key: &str, command: &str, assigned: bool) {
+        let shadowed = self.shadows_default_key(key);
+        self.declared_defaults
+            .push((key.to_string(), command.to_string()));
+        if assigned {
+            self.table.modified.remove(key);
+        } else if !shadowed {
             self.table.unbound.insert(key.to_string());
         }
     }
@@ -143,8 +154,6 @@ impl Keybindings {
 
     /// Drop what the files of a discarded Lua environment declared. Set bindings stay.
     pub(crate) fn discard_declarations(&mut self) {
-        let bound = self.table.base.iter().map(|(key, _)| key);
-        self.decided_keys = bound.chain(&self.table.unbound).cloned().collect();
         self.commands.clear();
         self.bodies.clear();
         self.declared_rows.clear();

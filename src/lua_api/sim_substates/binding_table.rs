@@ -71,13 +71,17 @@ impl Keybindings {
 
     /// The value of the record of `key`: its command or `NONE`. `None` for a key without one.
     fn stored_command(&self, key: &str) -> Option<&str> {
-        let set = self.table.base.iter().find(|(bound, _)| bound == key);
+        self.stored_command_in(&self.table, key)
+    }
+
+    fn stored_command_in<'a>(&'a self, table: &'a BindingTable, key: &str) -> Option<&'a str> {
+        let set = table.base.iter().find(|(bound, _)| bound == key);
         if let Some((_, command)) = set {
             return Some(command);
         }
-        if self.table.unbound.contains(key) {
+        if table.unbound.contains(key) {
             // Without the flag change, the entry is only the shadow of a default.
-            return self.table.modified.contains(key).then_some(NONE);
+            return table.modified.contains(key).then_some(NONE);
         }
         self.default_command(key)
     }
@@ -103,12 +107,32 @@ impl Keybindings {
         self.table.clone_from(&self.committed);
     }
 
-    /// Load the saved set that is current: of the character, if it has one, else of the account.
+    /// Load the saved set that is current.
     pub(crate) fn restore_saved_set(&mut self) {
+        let saved = self.saved_table().clone();
+        self.table = saved;
+    }
+
+    /// Give `key` the record of the current saved set, if that set has one.
+    pub(crate) fn apply_saved_record(&mut self, key: &str) {
+        let saved = self.saved_table();
+        let has_record =
+            saved.modified.contains(key) || saved.base.iter().any(|(bound, _)| bound == key);
+        let is_default = !saved.modified.contains(key);
+        let command = self.stored_command_in(saved, key).map(str::to_string);
+        if let Some(command) = command.filter(|_| has_record) {
+            self.set(key, &command);
+            self.table.set_default_flag(key, is_default);
+        }
+    }
+
+    /// The saved set that is current: of the character, if it has one, else of the account.
+    fn saved_table(&self) -> &BindingTable {
         #[cfg(feature = "client-wrath")]
-        self.restore_character();
-        #[cfg(not(feature = "client-wrath"))]
-        self.restore_committed();
+        if let Some(character) = &self.character {
+            return character;
+        }
+        &self.committed
     }
 }
 
@@ -124,13 +148,5 @@ impl Keybindings {
 
     pub(crate) fn delete_character(&mut self) {
         self.character = None;
-    }
-
-    /// Without character bindings, the account bindings are the start point.
-    pub(crate) fn restore_character(&mut self) {
-        match &self.character {
-            Some(character) => self.table.clone_from(character),
-            None => self.restore_committed(),
-        }
     }
 }

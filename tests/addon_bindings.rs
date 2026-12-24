@@ -313,3 +313,64 @@ fn a_reload_keeps_the_saved_keys_against_the_xml_defaults() {
     )
     .expect("saved bindings survive the reload");
 }
+
+/// VERIFIED (request 185): a later `default` assigns its key through the normal setter when its
+/// action has no key, and the saved record of that key is applied after that.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_later_default_replaces_an_unsaved_binding_but_not_a_saved_one() {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec("SetBinding('ALT-F9', 'SPELL Fireball')")
+        .expect("bind without saving");
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="MYACTION" default="ALT-F9">return</Binding>"#,
+    );
+    env.exec("assert(GetBindingAction('ALT-F9') == 'MYACTION')")
+        .expect("the default replaces the unsaved binding");
+
+    env.exec("SetBinding('ALT-F11', 'SPELL Fireball'); SaveBindings(1)")
+        .expect("bind and save");
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="OTHERACTION" default="ALT-F11">return</Binding>"#,
+    );
+    env.exec(
+        r#"
+        assert(GetBindingAction('ALT-F11') == 'SPELL Fireball')
+        assert(GetBindingKey('OTHERACTION') == nil)
+        "#,
+    )
+    .expect("the saved record comes after the default");
+}
+
+/// A saved `NONE` and the saved keys of the user, over a reload (request 185).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_reload_keeps_a_saved_none_and_the_saved_keys() {
+    const FILE: &str = r#"<Binding name="TARGETSELF">TargetUnit('player')</Binding>
+        <Binding name="MYACTION" default="ALT-F9">MyRuns = (MyRuns or 0) + 1</Binding>"#;
+    let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
+    crate::common::declare_bindings(&env, FILE);
+    env.exec("SetBinding('F1', 'NONE'); SetBinding('F10', 'MYACTION'); SaveBindings(1)")
+        .expect("unbind F1, add a second key and save");
+
+    env.exec("ReloadUI()").expect("request the reload");
+    assert!(env.service_reload(&mut None).expect("reload"));
+    crate::common::declare_bindings(&env, FILE);
+
+    env.send_key_press("F1", None).expect("press F1");
+    env.send_key_press("F10", None).expect("press F10");
+    env.send_key_press("ALT-F9", None).expect("press ALT-F9");
+    env.exec(
+        r#"
+        assert(not UnitExists('target'), 'F1 stays unbound')
+        assert(MyRuns == 2, tostring(MyRuns))
+        assert(GetBindingAction('F1') == '' and GetBindingKey('NONE') == nil)
+        assert(not SetBinding('F1', 'ABSENT'), 'the saved NONE keeps its flag')
+        local first, second = GetBindingKey('MYACTION')
+        assert(first == 'ALT-F9' and second == 'F10', tostring(first) .. tostring(second))
+        "#,
+    )
+    .expect("the saved set survives the reload");
+}

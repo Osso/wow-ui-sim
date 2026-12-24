@@ -968,9 +968,6 @@ pub struct Keybindings {
     pub declared_rows: Vec<BindingRow>,
     /// `(key, command)` of the XML `default` attributes that the default table has.
     pub declared_defaults: Vec<(String, String)>,
-    /// Keys that were bound or unbound when the binding files were discarded. A `default` of a
-    /// file that loads again does not change them.
-    pub(crate) decided_keys: std::collections::HashSet<String>,
     pub pending_releases: std::collections::HashMap<String, PendingRelease>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,

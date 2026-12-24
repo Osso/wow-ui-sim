@@ -88,7 +88,7 @@ fn load_binding_set(state: &mut LuaState) -> LuaResult<u32> {
     if stack_val(state, 1) != Val::Num(CHARACTER) {
         return load_bindings(state);
     }
-    borrow_state_mut(state)?.keybindings.restore_character();
+    borrow_state_mut(state)?.keybindings.restore_saved_set();
     fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
     Ok(0)
 }
