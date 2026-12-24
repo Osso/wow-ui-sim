@@ -5,6 +5,11 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
 
 ## What it must do
 
+Clean-room 154 has evidence for Retail and Forever only. Every rule of it here
+applies to every other client (Wrath, Mists, Era, Anniversary, PTR) as INFERRED:
+the simulator has no rule per client for them. Outside Retail 12, `IsMouseOver`
+also answers only for a region with mouse input, as for other regions.
+
 - [ ] VERIFIED (clean-room 126, Retail 70688 and Mists 70631): the x and y
   offsets of `SetStartPoint` and `SetEndPoint` use the effective scale that the
   line inherits from its parent. The scale of `relativeTo` and the line's own
