@@ -154,13 +154,19 @@ fn test_profession_info_mining() {
     assert_eq!(skill, 90);
 }
 
-/// Retail and PTR give the name of an expansion line, and
-/// `GetAllProfessionTradeSkillLines` lists only the professions here.
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+/// The addon finds the line of the last value of `GetProfessionInfo`. On Forever a profession and its
+/// expansion line have the same name, and the later record stays in the table of the addon.
 #[test]
 fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
     let env = env();
-    let result: String = env
+    let expected = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (2907, 2916)
+    } else if cfg!(feature = "client-wowforever") {
+        (2938, 2946)
+    } else {
+        (164, 186)
+    };
+    let actual: (i32, i32) = env
         .eval(
             r#"
             local skillLinesLUT = {}
@@ -169,23 +175,48 @@ fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
             end
 
             local professions = { GetProfessions() }
-            local skills = {}
-            for i = 1, 2 do
-                local profidx = professions[i]
-                if profidx then
-                    local profname = select(11, GetProfessionInfo(profidx))
-                    skills[skillLinesLUT[profname]] = true
-                end
+            local function lineOf(profession)
+                return skillLinesLUT[select(11, GetProfessionInfo(profession))]
             end
-
-            if skills[164] ~= true then return "missing_blacksmithing" end
-            if skills[186] ~= true then return "missing_mining" end
-            return "ok"
+            return lineOf(professions[1]), lineOf(professions[2])
             "#,
         )
         .unwrap();
 
-    assert_eq!(result, "ok");
+    assert_eq!(actual, expected);
+}
+
+/// Clean-room answer 165: all `SkillLine` records of category 11, learned or not. The base table of
+/// Retail has 157 of them and no line 2938.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn all_trade_skill_lines_are_professions_and_their_expansion_lines() {
+    let env = env();
+    let is_forever = cfg!(feature = "client-wowforever");
+    let expected_count = if is_forever { 20 } else { 157 };
+    let (count, has_classic, has_midnight, has_forever): (i32, bool, bool, bool) = env
+        .eval(
+            r#"
+            local trade, listed, last = C_TradeSkillUI, {}, 0
+            local lines = trade.GetAllProfessionTradeSkillLines()
+            for _, line in ipairs(lines) do
+                assert(line > last and trade.GetTradeSkillDisplayName(line) ~= "", line)
+                listed[line], last = true, line
+            end
+            assert(listed[164] and listed[186] and listed[165], "a profession")
+            assert(not listed[185] and not listed[356], "Cooking and Fishing have another category")
+            assert(#trade.GetProfessions() == 2, "the learned professions")
+            return #lines, listed[2477] == true, listed[2907] == true, listed[2938] == true
+            "#,
+        )
+        .unwrap();
+    assert_eq!(count, expected_count);
+    assert_eq!((has_classic, has_midnight), (!is_forever, !is_forever));
+    assert_eq!(has_forever, is_forever);
 }
 
 /// Clean-room answer 159, A.1: the rank and the last name are of one line, the seventh value is the
@@ -703,11 +734,9 @@ fn test_trade_skill_lists_and_counts_are_seeded() {
     let result: String = env
         .eval(
             r#"
-            local skillLines = C_TradeSkillUI.GetAllProfessionTradeSkillLines()
             local professions = C_TradeSkillUI.GetProfessions()
-            if #skillLines ~= 2 then return "skillLines=" .. #skillLines end
-            if skillLines[1] ~= 164 or skillLines[2] ~= 186 then
-                return "skillLineIDs=" .. tostring(skillLines[1]) .. "," .. tostring(skillLines[2])
+            if professions[1] ~= 164 or professions[2] ~= 186 then
+                return "professionIDs=" .. tostring(professions[1]) .. "," .. tostring(professions[2])
             end
             if #professions ~= 2 then return "professions=" .. #professions end
             if C_TradeSkillUI.GetCraftingOrderCount() ~= 0 then
