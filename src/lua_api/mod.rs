@@ -51,6 +51,7 @@ mod placed_frames;
 pub(crate) mod rect_geometry;
 #[cfg(test)]
 mod reload_factory_tests;
+pub(crate) mod script_balance;
 pub(crate) mod script_helpers;
 #[cfg(feature = "forbidden-aspects")]
 pub(crate) mod script_object_transfer;

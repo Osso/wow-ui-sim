@@ -1,6 +1,7 @@
 //! Shared timer callback dispatch for host ticks and nested admin clock steps.
 use super::env::WowLuaAppData;
 use super::methods::{borrow_state_mut, call_function_state, table_get};
+use super::script_balance::run_script;
 use super::script_helpers::call_error_handler_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -39,16 +40,22 @@ pub(crate) fn fire(
 
 fn invoke_timer_callback(state: &mut LuaState, callback: Val, args: &[Val]) -> LuaResult<Val> {
     let (function, container) = resolve_timer_callback(state, callback);
+    let mut script = function;
     if let Some(container) = container {
-        let Some((_, backing, _)) = super::timer_layout::function_container_data(state, container)
+        let Some((_, backing, contained)) =
+            super::timer_layout::function_container_data(state, container)
         else {
             return Err(runtime_error("timer callback container is unavailable"));
         };
         if table_get(state, backing, "_cancelled") == Val::Bool(true) {
             return Ok(Val::Nil);
         }
+        script = contained;
     }
-    call_function_state(state, function, args)
+    run_script(state, script, |state| {
+        call_function_state(state, function, args)
+    })
+    .unwrap_or(Ok(Val::Nil))
 }
 
 fn resolve_timer_callback(state: &mut LuaState, callback: Val) -> (Val, Option<Val>) {

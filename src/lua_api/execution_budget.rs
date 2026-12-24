@@ -14,12 +14,17 @@ const RUNTIME_WATCHDOG_TIMEOUT_MS: u64 = 200;
 /// The limit in force: long in the startup phase and while an addon loads.
 pub(crate) fn watchdog_timeout(state: &LuaState) -> LuaResult<Duration> {
     let sim = borrow_state(state)?;
+    Ok(limit(&sim, long_limit_in_force(&sim)))
+}
+
+/// The one selector of the time limit and of the script balance.
+pub(crate) fn long_limit_in_force(sim: &SimState) -> bool {
     // VERIFIED (answers 183 and 190, Retail and Mists; INFERRED on the other clients): a
     // positive load depth forces the long limit, and the depth of a load ends before its
     // `ADDON_LOADED`. The depth is the loading stack less its finished entries: a nested load
     // adds to it, and each load guard removes its own entry, also after a Lua error in a file.
     let loading = sim.loading_addon_stack.len() > sim.finished_addon_loads;
-    Ok(limit(&sim, sim.startup_script_watchdog_phase || loading))
+    sim.startup_script_watchdog_phase || loading
 }
 
 fn limit(sim: &SimState, long: bool) -> Duration {
@@ -45,14 +50,16 @@ pub(crate) fn with_load_watchdog<T>(
     })
 }
 
+/// Run an addon's code under a time limit in its owner scope.
 pub(crate) fn with_addon_watchdog<T>(
     state: &mut LuaState,
     owner: &str,
     timeout: Duration,
-    restricted: bool,
     operation: impl FnOnce(&mut LuaState) -> LuaResult<T>,
 ) -> LuaResult<T> {
-    with_addon_execution_limits(state, owner, timeout, restricted, operation)
+    state.with_instruction_owner(owner, |state| {
+        state.with_execution_watchdog(timeout, DEFAULT_WATCHDOG_DISPATCH_INTERVAL, operation)
+    })
 }
 
 /// Run the lines of a macro under a time limit. The VM polls a watchdog only in an owner scope,
@@ -65,57 +72,6 @@ pub(crate) fn with_macro_watchdog<T>(
     state.with_instruction_owner("macro", |state| {
         state.with_execution_watchdog(timeout, DEFAULT_WATCHDOG_DISPATCH_INTERVAL, operation)
     })
-}
-
-fn with_addon_execution_limits<T>(
-    state: &mut LuaState,
-    owner: &str,
-    timeout: Duration,
-    restricted: bool,
-    operation: impl FnOnce(&mut LuaState) -> LuaResult<T>,
-) -> LuaResult<T> {
-    let throttle = restricted_bucket_limits(state, restricted)?;
-    state.with_instruction_owner(owner, |state| {
-        let execute = |state: &mut LuaState| {
-            state.with_execution_watchdog(timeout, DEFAULT_WATCHDOG_DISPATCH_INTERVAL, operation)
-        };
-        match throttle {
-            Some((rate, burst)) => state.with_script_bucket_throttle(
-                owner,
-                rate,
-                burst,
-                DEFAULT_WATCHDOG_DISPATCH_INTERVAL,
-                execute,
-            ),
-            None => execute(state),
-        }
-    })
-}
-
-fn restricted_bucket_limits(state: &LuaState, restricted: bool) -> LuaResult<Option<(u64, u64)>> {
-    if !restricted {
-        return Ok(None);
-    }
-    let sim = borrow_state(state)?;
-    if sim.startup_script_watchdog_phase {
-        return Ok(None);
-    }
-    if !sim.cvars.get_bool("luaScriptBucketThrottleEnabled") {
-        return Ok(None);
-    }
-    let rate = parse_bucket_limit(
-        &sim.cvars,
-        "luaScriptBucketThrottleMaxMsPerSecondRestricted",
-    )?;
-    let burst = parse_bucket_limit(&sim.cvars, "luaScriptBucketThrottleMaxMsBurstRestricted")?;
-    Ok(Some((rate, burst)))
-}
-
-fn parse_bucket_limit(cvars: &crate::cvars::CVarStorage, name: &str) -> LuaResult<u64> {
-    cvars
-        .get(name)
-        .and_then(|value| value.parse().ok())
-        .ok_or_else(|| rilua::runtime_error(format!("{name}: invalid script bucket limit")))
 }
 
 pub(crate) fn call_frame_handler(
@@ -131,7 +87,7 @@ pub(crate) fn call_frame_handler(
     };
     let timeout = watchdog_timeout(state).map_err(|error| error.to_string())?;
     let started = Instant::now();
-    let result = with_addon_execution_limits(state, &owner, timeout, true, |state| {
+    let result = with_addon_watchdog(state, &owner, timeout, |state| {
         call_handler(state, handler, args)
     });
     if result.is_err() && super::handler_timing::is_enabled() {

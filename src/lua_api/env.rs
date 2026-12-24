@@ -31,6 +31,8 @@ pub(crate) struct WowLuaAppData {
     pub(crate) lua: Option<Rc<RefCell<rilua::Lua>>>,
     pub(crate) font_system: Option<Rc<RefCell<WowFontSystem>>>,
     pub(crate) host_input_depth: Cell<usize>,
+    /// Set when the first `PLAYER_ENTERING_WORLD` dispatch of this VM's UI returned.
+    pub(crate) script_debit_started: Cell<bool>,
     /// Sticky dirty bit for rebuilding `SimState::on_update_frames` from
     /// registry handler caches when incremental sync could not borrow state.
     pub(crate) on_update_cache_dirty: bool,
@@ -52,6 +54,7 @@ impl WowLuaAppData {
             lua: None,
             font_system: None,
             host_input_depth: Cell::new(0),
+            script_debit_started: Cell::new(false),
             on_update_cache_dirty: true,
             hot_literals: None,
             global_slots: None,

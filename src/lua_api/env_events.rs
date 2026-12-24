@@ -320,7 +320,7 @@ impl WowLuaEnv {
     fn fire_rooted_event(&self, event: &str, args: &[Val]) -> Result<()> {
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
-        self.finish_rooted_event(event);
+        self.finish_rooted_event(event)?;
         #[cfg(feature = "client-wrath")]
         for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
             self.fire_rooted_event(follower, &[])?;
@@ -399,11 +399,13 @@ impl WowLuaEnv {
         Ok(())
     }
 
-    fn finish_rooted_event(&self, event: &str) {
+    fn finish_rooted_event(&self, event: &str) -> Result<()> {
         if event == "PLAYER_ENTERING_WORLD" {
             self.state.borrow_mut().startup_script_watchdog_phase = false;
+            super::script_balance::start_debit(self.lua.borrow_mut().state_mut())?;
             self.apply_post_event_workarounds();
         }
+        Ok(())
     }
 
     fn handler_owner_addon(&self, widget_id: u64) -> Option<u16> {

@@ -559,6 +559,7 @@ mod tests {
             lua: None,
             font_system: None,
             host_input_depth: Cell::new(0),
+            script_debit_started: Cell::new(false),
             on_update_cache_dirty: true,
             hot_literals: None,
             global_slots: None,

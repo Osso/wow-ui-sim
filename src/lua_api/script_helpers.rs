@@ -12,6 +12,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 use crate::lua_api::methods::{call_function_state, table_get, table_get_static, val_to_string};
+use crate::lua_api::script_balance::NoReturn;
 
 mod event_dispatch;
 mod on_update_cache;
@@ -159,11 +160,11 @@ impl ScriptDispatchHandler {
 /// the stored source, NULL included, for every frame and script it serves.
 /// Closure taint of the handler does not outlive it: INFERRED on Retail and
 /// Mists, UNKNOWN on PTR and Forever (request 81).
-pub(crate) fn run_script_entry<R>(
+pub(crate) fn run_script_entry<T: NoReturn, E>(
     state: &mut LuaState,
     entry: &ScriptDispatchHandler,
-    call: impl FnOnce(&mut LuaState, Val) -> R,
-) -> R {
+    call: impl FnOnce(&mut LuaState, Val) -> Result<T, E>,
+) -> Result<T, E> {
     use crate::lua_api::taint;
     let caller =
         taint::is_active_stack_tainted(state).then(|| taint::clear_active_stack_taint(state));
@@ -171,7 +172,7 @@ pub(crate) fn run_script_entry<R>(
     if entry.source.is_some() {
         state.call_stack[depth].taint.clone_from(&entry.source);
     }
-    let result = call(state, entry.handler);
+    let result = measured_entry_call(state, entry.handler, call);
     if entry.source.is_some() {
         state.call_stack[depth].taint = None;
     }
@@ -179,6 +180,16 @@ pub(crate) fn run_script_entry<R>(
         taint::restore_active_stack_taint(state, caller);
     }
     result
+}
+
+/// The call of a script entry against the shared balances.
+fn measured_entry_call<T: NoReturn, E>(
+    state: &mut LuaState,
+    handler: Val,
+    call: impl FnOnce(&mut LuaState, Val) -> Result<T, E>,
+) -> Result<T, E> {
+    super::script_balance::run_script(state, handler, |state| call(state, handler))
+        .unwrap_or_else(|| Ok(T::no_return()))
 }
 
 /// Which source an untagged script runs under.
@@ -202,17 +213,17 @@ fn installer_wins_over_caller(entry: &ScriptDispatchHandler) -> bool {
 }
 
 /// Run a script entry under the source that `source` selects.
-pub(crate) fn run_script_entry_from<R>(
+pub(crate) fn run_script_entry_from<T: NoReturn, E>(
     state: &mut LuaState,
     source: ScriptSource,
     entry: &ScriptDispatchHandler,
-    call: impl FnOnce(&mut LuaState, Val) -> R,
-) -> R {
+    call: impl FnOnce(&mut LuaState, Val) -> Result<T, E>,
+) -> Result<T, E> {
     if source == ScriptSource::CallerOrStored
         && !installer_wins_over_caller(entry)
         && crate::lua_api::taint::is_active_stack_tainted(state)
     {
-        return call(state, entry.handler);
+        return measured_entry_call(state, entry.handler, call);
     }
     run_script_entry(state, entry, call)
 }

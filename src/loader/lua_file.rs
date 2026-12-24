@@ -283,18 +283,13 @@ fn execute_watchdog_addon_file(
     let timeout = crate::lua_api::execution_budget::watchdog_timeout(state)
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     let started = Instant::now();
-    let result = crate::lua_api::execution_budget::with_addon_watchdog(
-        state,
-        ctx.name,
-        timeout,
-        ctx.taint,
-        |state| {
-            exec_addon_func(state, func, ctx).map_err(|error| match error {
+    let result =
+        crate::lua_api::execution_budget::with_addon_watchdog(state, ctx.name, timeout, |state| {
+            exec_measured_addon_func(state, func, ctx).map_err(|error| match error {
                 LoadError::Lua(message) => rilua::runtime_error(message),
                 other => rilua::runtime_error(other.to_string()),
             })
-        },
-    );
+        });
     log_file_watchdog_result(ctx.name, chunk_name, timeout, started, result.is_ok());
     result.map_err(|error| LoadError::Lua(error.to_string()))
 }
@@ -328,6 +323,19 @@ fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadErr
     };
     call_error_handler_raw_state(state, &msg);
     LoadError::Lua(msg)
+}
+
+/// A refused file does not run; the load continues with the next one.
+fn exec_measured_addon_func(
+    state: &mut LuaState,
+    func: rilua::Function,
+    ctx: &AddonContext,
+) -> Result<rilua::Val, LoadError> {
+    let function = rilua::Val::Function(func.gc_ref());
+    crate::lua_api::script_balance::run_script(state, function, |state| {
+        exec_addon_func(state, func, ctx)
+    })
+    .unwrap_or(Ok(rilua::Val::Nil))
 }
 
 fn exec_addon_func(

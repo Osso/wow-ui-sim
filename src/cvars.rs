@@ -650,24 +650,28 @@ fn insert_script_bucket_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    // PTR shares the retail-12-1-5 epoch and publishes the throttle
-    // getter, so it needs the same registered defaults as Retail.
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    // VERIFIED (answer 192) on Retail and Mists; INFERRED on the other clients
+    // that have this mechanism. Wrath 3.3.5a does not have it.
+    if ACTIVE == ClientProfile::Wrath {
         return;
     }
+    let hardcore = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
+    .then_some(("hardcoreScriptThrottlingEnabled", "1"));
     for (name, value) in [
         ("luaScriptBucketThrottleEnabled", "1"),
         ("luaScriptBucketThrottleMaxMsPerSecondNormal", "800"),
         ("luaScriptBucketThrottleMaxMsPerSecondRestricted", "500"),
         ("luaScriptBucketThrottleMaxMsBurstNormal", "20000"),
         ("luaScriptBucketThrottleMaxMsBurstRestricted", "1000"),
-        ("hardcoreScriptThrottlingEnabled", "1"),
-    ] {
+    ]
+    .into_iter()
+    .chain(hardcore)
+    {
         let key = name.to_lowercase();
         defaults.insert(key.clone(), value.to_owned());
         original_names.insert(key, name.to_owned());
@@ -1151,9 +1155,16 @@ mod tests {
         use crate::client_profile::{ACTIVE, ClientProfile};
 
         let storage = CVarStorage::new();
-        let expected = matches!(
+        let expected = ACTIVE != ClientProfile::Wrath;
+        let hardcore = matches!(
             ACTIVE,
             ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+        );
+        assert_eq!(
+            storage
+                .get_default("hardcoreScriptThrottlingEnabled")
+                .as_deref(),
+            hardcore.then_some("1")
         );
         for (name, value) in [
             ("luaScriptBucketThrottleEnabled", "1"),
@@ -1161,7 +1172,6 @@ mod tests {
             ("luaScriptBucketThrottleMaxMsPerSecondRestricted", "500"),
             ("luaScriptBucketThrottleMaxMsBurstNormal", "20000"),
             ("luaScriptBucketThrottleMaxMsBurstRestricted", "1000"),
-            ("hardcoreScriptThrottlingEnabled", "1"),
         ] {
             assert_eq!(
                 storage.get_default(name).as_deref(),

@@ -16,6 +16,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
     frame_ref, pcall_function, table_get, table_set_static,
 };
+use crate::lua_api::script_balance::run_script;
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, run_script_entry,
 };
@@ -435,9 +436,10 @@ pub(crate) fn execute_binding_body(
     let environment = Val::Table(closure.env);
     let value = create_string(state, key_state);
     table_set_static(state, environment, "keystate", value);
-    let result =
-        crate::lua_api::script_helpers::call_void_function_state(state, body.function, &[]);
-    if let Err(error) = result {
+    let result = run_script(state, body.function, |state| {
+        crate::lua_api::script_helpers::call_void_function_state(state, body.function, &[])
+    });
+    if let Some(Err(error)) = result {
         call_error_handler_state(state, &error);
     }
 }

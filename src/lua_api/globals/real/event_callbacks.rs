@@ -16,8 +16,10 @@ use crate::lua_api::methods::{
     borrow_state, create_table, registry_get, registry_table_or_create, table_get, table_set,
     val_to_string,
 };
+use crate::lua_api::script_balance::run_script;
 use crate::lua_api::script_helpers::protected_call_state;
 use crate::lua_api::taint::runtime_error_with_taint;
+use crate::lua_api::timer_layout::function_container_data;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -363,6 +365,24 @@ pub fn dispatch_event_callbacks(
     result
 }
 
+/// One registered callback against the shared balances. A refused one is lost.
+fn call_callback(state: &mut LuaState, callback: Val, args: &[Val]) -> Result<(), Val> {
+    let Some(invoke) = container_invoker(state, callback) else {
+        return run_script(state, callback, |state| {
+            protected_call_state(state, callback, args).map(drop)
+        })
+        .unwrap_or(Ok(()));
+    };
+    let contained = function_container_data(state, callback).map_or(invoke, |data| data.2);
+    let mut container_args = Vec::with_capacity(args.len() + 1);
+    container_args.push(callback);
+    container_args.extend_from_slice(args);
+    run_script(state, contained, |state| {
+        protected_call_state(state, invoke, &container_args).map(drop)
+    })
+    .unwrap_or(Ok(()))
+}
+
 fn dispatch_snapshot(
     state: &mut LuaState,
     event: &str,
@@ -375,14 +395,7 @@ fn dispatch_snapshot(
         if matches!(callback, Val::Nil) {
             return Ok(());
         }
-        let result = if let Some(invoke) = container_invoker(state, callback) {
-            let mut container_args = Vec::with_capacity(args.len() + 1);
-            container_args.push(callback);
-            container_args.extend_from_slice(args);
-            protected_call_state(state, invoke, &container_args)
-        } else {
-            protected_call_state(state, callback, args)
-        };
+        let result = call_callback(state, callback, args);
         // Simulator policy: stop this dispatch at the first callback error.
         result.map_err(|error| {
             runtime_error(format!(
