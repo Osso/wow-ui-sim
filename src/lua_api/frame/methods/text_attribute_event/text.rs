@@ -855,11 +855,14 @@ pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaRe
 }
 
 fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {
+    measure_wrapped_height(state, id, wrap_before_text_scale(state, id, wrap_width))
+}
+
+fn measure_wrapped_height(state: &LuaState, id: u64, wrap: Wrap) -> f64 {
     let measured = MeasuredText::of(state, id);
     if measured.text.is_empty() && measured.markup.is_none() {
         return 0.0;
     }
-    let wrap = wrap_before_text_scale(state, id, wrap_width);
     let app = state.app_data::<crate::lua_api::env::WowLuaAppData>();
     let height = match app.as_ref().and_then(|app| app.font_system.as_ref()) {
         Some(fonts) => measured.shaped_height(&mut fonts.borrow_mut(), wrap),
@@ -986,7 +989,11 @@ pub(super) fn get_string_width(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_string_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let wrap_width = text_measurement_wrap_width(state, id)?;
-    state.push(Val::Num(measure_text_height(state, id, wrap_width)));
+    let wrap = Wrap {
+        max_lines: truncation::string_height_lines(state, id)?,
+        ..wrap_before_text_scale(state, id, wrap_width)
+    };
+    state.push(Val::Num(measure_wrapped_height(state, id, wrap)));
     Ok(1)
 }
 
@@ -1091,6 +1098,9 @@ pub(super) fn get_line_height(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetNumLines` reports no more (answer 203 (c)).
+const MAX_REPORTED_LINES: usize = 1024;
+
 pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Some(props) = read_line_count_props(state, id)? else {
@@ -1098,7 +1108,7 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let line_count = if props.has_text {
-        count_lines(state, id, &props)
+        count_lines(state, id, &props).min(MAX_REPORTED_LINES)
     } else {
         0
     };
@@ -1155,9 +1165,14 @@ fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCoun
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(None);
     };
+    // Word wrap off does not stop the line counter of a FontString.
+    let wrap_width = match frame.widget_type {
+        WidgetType::FontString => constrained_text_width(&sim, frame).filter(|&width| width > 0.0),
+        _ => resolve_text_wrap_width(&sim, frame),
+    };
     Ok(Some(LineCountProps {
         has_text: frame_text_value(&sim, frame, true).is_some_and(|text| !text.is_empty()),
-        wrap_width: resolve_text_wrap_width(&sim, frame),
+        wrap_width,
         smooth_scaling: frame.font_string_smooth_scaling,
     }))
 }

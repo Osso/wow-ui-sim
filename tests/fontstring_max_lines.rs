@@ -246,6 +246,55 @@ fn automatic_height_counts_only_the_permitted_lines() {
     .unwrap();
 }
 
+// Answer 203 (c).
+#[test]
+fn line_count_and_string_height_count_their_own_lines() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetSize(200, 200)
+        fs:SetText(string.rep("Quests ", 12))
+        local line, all = fs:GetLineHeight(), fs:GetNumLines()
+        assert(all > 2, "lines " .. all)
+        local function height(lines, case)
+            local actual = fs:GetStringHeight()
+            assert(math.abs(actual - lines * line) < 0.5, case .. ": " .. actual)
+            assert(fs:GetNumLines() == all, case .. ": lines " .. fs:GetNumLines())
+        end
+        height(all, "a height for all lines")
+        fs:SetMaxLines(1)
+        height(1, "a line limit")
+        fs:SetMaxLines(0)
+        fs:SetHeight(2 * line + 1)
+        height(2, "an explicit height")
+
+        fs:SetMaxLines(1)
+        fs:SetWordWrap(false)
+        local actual = fs:GetStringHeight()
+        assert(math.abs(actual - line) < 0.5, "word wrap off: " .. actual)
+        assert(fs:GetNumLines() > 1, "word wrap off stopped the line counter")
+
+        local anchored = UIParent:CreateFontString(nil, "ARTWORK")
+        anchored:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        anchored:SetPoint("LEFT", UIParent, "CENTER", -100, 0)
+        anchored:SetPoint("RIGHT", UIParent, "CENTER", 100, 0)
+        anchored:SetMaxLines(1)
+        anchored:SetText(string.rep("Quests ", 12))
+        local count = anchored:GetNumLines()
+        local full = anchored:GetStringHeight()
+        assert(count > 2 and math.abs(full - count * line) < 0.5, "anchored: " .. full)
+
+        anchored:SetText(string.rep("a\n", 1100))
+        assert(anchored:GetNumLines() == 1024, anchored:GetNumLines())
+        "#,
+    )
+    .unwrap();
+}
+
 /// The header scales its text down while `IsTruncated()` is true.
 #[cfg(any(
     feature = "client-retail",

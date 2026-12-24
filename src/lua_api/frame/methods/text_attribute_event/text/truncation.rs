@@ -1,5 +1,5 @@
-//! `IsTruncated()`: the current text is laid out again and compared with the
-//! lines the FontString permits (clean-room answer 203).
+//! The lines a FontString permits, for `IsTruncated()` and `GetStringHeight()`
+//! (clean-room answer 203). `IsTruncated()` lays out the current text again.
 
 use super::metrics::approximate_text_width;
 use super::style::read_wrap_attribute;
@@ -11,7 +11,7 @@ use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::SimState;
 use crate::render::indented_wrap::Wrap;
-use crate::widget::Frame;
+use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -65,8 +65,29 @@ fn bounding_height(sim: &SimState, frame: &Frame) -> Option<f32> {
     (!from_text).then_some(height)
 }
 
+/// The lines `GetStringHeight()` counts, 0 for all. It reads the explicit size
+/// only, never a size from anchors.
+pub(super) fn string_height_lines(state: &LuaState, id: u64) -> LuaResult<u32> {
+    let sim = borrow_state(state)?;
+    let Some(own) = sim.widgets.get(id) else {
+        return Ok(0);
+    };
+    let frame = text_measurement_frame(&sim, own);
+    if frame.widget_type != WidgetType::FontString {
+        return Ok(frame.max_lines);
+    }
+    if !frame.word_wrap {
+        return Ok(1);
+    }
+    if frame.width_is_text_auto {
+        return Ok(0);
+    }
+    let height = (!frame.height_is_text_auto).then_some(frame.height);
+    Ok(permitted_lines(frame, height))
+}
+
 /// The line limit: `maxLines`, else the lines that fit in `height`. 0 is none.
-pub(super) fn permitted_lines(frame: &Frame, height: Option<f32>) -> u32 {
+fn permitted_lines(frame: &Frame, height: Option<f32>) -> u32 {
     match frame.max_lines {
         0 => height
             .filter(|height| *height > 0.0)
