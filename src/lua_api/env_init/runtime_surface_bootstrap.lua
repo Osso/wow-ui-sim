@@ -4,7 +4,7 @@
 local classicCombat, forever, vanilla, modeledStoreGlue, modeledStoreCatalog,
   modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
   retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces,
-  callWithoutTaint = ...
+  clientColorRows, callWithoutTaint = ...
 local strictNamespaces = {}
 if classicCombat then
   strictNamespaces.C_CombatText = true
@@ -1499,14 +1499,8 @@ end
 -- read must not give it the reader's taint.
 local function __wow_publish_default_global(t, key)
   local value = nil
-  if key == "HIGHLIGHT_FONT_COLOR" then
+  if not clientColorRows and __wow_is_color_constant_key(key) then
     value = callWithoutTaint(CreateColor, 1, 1, 1, 1)
-  elseif __wow_is_color_constant_key(key) then
-    value = callWithoutTaint(CreateColor, 1, 1, 1, 1)
-  elseif key == "PLAYER_FACTION_COLOR_HORDE" then
-    value = callWithoutTaint(CreateColor, 1, 0.1, 0.1, 1)
-  elseif key == "PLAYER_FACTION_COLOR_ALLIANCE" then
-    value = callWithoutTaint(CreateColor, 0.2, 0.4, 1, 1)
   elseif type(key) == "string" and key:match("^ERR_") then
     value = key
   end

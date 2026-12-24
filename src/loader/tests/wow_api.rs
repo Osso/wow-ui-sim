@@ -164,7 +164,14 @@ fn test_color_globals_expose_expected_rgb_values() {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
     let env = WowLuaEnv::new().unwrap();
-    env.exec(COLOR_GLOBAL_CHANNELS).unwrap();
+    // Mists and Era GlobalColor rows: ffe60b10 and ff0081ff.
+    let expected = if ACTIVE.publishes_global_color_rows() {
+        "local HORDE, MAGIC = {230 / 255, 11 / 255, 16 / 255}, {0, 129 / 255, 1}"
+    } else {
+        "local HORDE, MAGIC = {0.90196, 0.05098, 0.07059}, {0.2, 0.6, 1}"
+    };
+    env.exec(&format!("{expected}\n{COLOR_GLOBAL_CHANNELS}"))
+        .unwrap();
     let warrior: (f64, f64, f64) = env
         .eval("return RAID_CLASS_COLORS.WARRIOR:GetRGB()")
         .unwrap();
@@ -182,9 +189,9 @@ fn test_color_globals_expose_expected_rgb_values() {
 
 const COLOR_GLOBAL_CHANNELS: &str = r#"
     local r, g, b = PLAYER_FACTION_COLOR_HORDE:GetRGB()
-    assert(math.abs(r - 0.90196) < 0.0001
-        and math.abs(g - 0.05098) < 0.0001
-        and math.abs(b - 0.07059) < 0.0001)
+    assert(math.abs(r - HORDE[1]) < 0.0001
+        and math.abs(g - HORDE[2]) < 0.0001
+        and math.abs(b - HORDE[3]) < 0.0001)
     local magic = DebuffTypeColor.Magic
     assert(type(DebuffTypeColor) == "table" and type(magic) == "table"
         and type(magic.r) == "number" and type(magic.g) == "number"
@@ -192,8 +199,8 @@ const COLOR_GLOBAL_CHANNELS: &str = r#"
     local texture = UIParent:CreateTexture()
     texture:SetVertexColor(DEBUFF_TYPE_MAGIC_COLOR:GetRGBA())
     local r, g, b, a = texture:GetVertexColor()
-    assert(math.abs(r - 0.2) < 0.0001 and math.abs(g - 0.6) < 0.0001
-        and math.abs(b - 1.0) < 0.0001 and math.abs(a - 1.0) < 0.0001)
+    assert(math.abs(r - MAGIC[1]) < 0.0001 and math.abs(g - MAGIC[2]) < 0.0001
+        and math.abs(b - MAGIC[3]) < 0.0001 and math.abs(a - 1.0) < 0.0001)
 "#;
 
 // ---------------------------------------------------------------------------

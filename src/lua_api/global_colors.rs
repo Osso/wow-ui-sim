@@ -2,11 +2,12 @@
 //!
 //! Color constants such as `NORMAL_FONT_COLOR`, `ERROR_COLOR` or
 //! `ITEM_ARTIFACT_COLOR` are not all present in the raw global table.
-//! `runtime_surface_bootstrap.lua` synthesizes the unmodelled `*_COLOR`
-//! constants through the `_G` metatable `__index`, so a raw table read misses
-//! them while Lua code sees them. Rust producers resolve colors through the
-//! same `_G` index chain, which keeps global indexing the single source of
-//! truth for named color constants.
+//! Mists, Era and Anniversary publish their GlobalColor rows at startup, and a
+//! name without a row is nil. On the other clients `runtime_surface_bootstrap.lua`
+//! synthesizes the unmodelled `*_COLOR` constants through the `_G` metatable
+//! `__index`, so a raw table read misses them while Lua code sees them. Rust
+//! producers resolve colors through the same `_G` index chain, which keeps global
+//! indexing the single source of truth for named color constants.
 
 use crate::lua_api::methods::table_get;
 use crate::lua_api::script_helpers::collect_lua_error;

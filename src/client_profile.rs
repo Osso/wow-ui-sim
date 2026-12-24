@@ -320,6 +320,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
+    /// The simulator has the GlobalColor rows of these clients and publishes no
+    /// other color constant for them.
+    pub const fn publishes_global_color_rows(self) -> bool {
+        matches!(self, Self::Mists | Self::Era | Self::Anniversary)
+    }
+
     /// Mists, Era and Anniversary run the `Blizzard_GlueXML/Classic` screens.
     /// Wrath has no glue UI.
     pub(crate) const fn has_classic_glue(self) -> bool {

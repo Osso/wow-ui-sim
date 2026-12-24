@@ -1241,7 +1241,16 @@ fn test_old_stack_startup_globals_exist_on_rilua_path() {
         .unwrap();
 
     assert_eq!(actionbar_color_method_ty, "function");
-    assert_eq!((actionbar_r, actionbar_g, actionbar_b), (0.6, 0.6, 0.6));
+    // Mists and Era GlobalColor row 29 is ffcccccc; 204 times the f32 reciprocal of 255.
+    let hotkey = if crate::client_profile::ACTIVE.publishes_global_color_rows() {
+        f64::from(204.0_f32 * (1.0_f32 / 255.0_f32))
+    } else {
+        0.6
+    };
+    assert_eq!(
+        (actionbar_r, actionbar_g, actionbar_b),
+        (hotkey, hotkey, hotkey)
+    );
     assert_eq!(red_rgba_ty, "function");
     assert_eq!(raid_class_rgb_ty, "function");
     assert_eq!(class_color_ty, "function");

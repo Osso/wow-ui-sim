@@ -1,16 +1,12 @@
+//! `C_Item.GetItemQualityColor` reads the named colour globals. Wrath has no `ITEM_*_COLOR`
+//! constant: no file of its FrameXML and AddOns names one (`classic_item_quality_color.rs`).
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn item_quality_color_reads_current_globals() {
     let env = WowLuaEnv::new().unwrap();
-    let getter =
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            "GetItemQualityColor"
-        } else {
-            "C_Item.GetItemQualityColor"
-        };
-    env.exec(&format!("__test_quality_getter = {getter}"))
-        .unwrap();
     install_quality_channels(&env);
     env.exec(QUALITY_GLOBALS_PROBE).unwrap();
 }
@@ -47,7 +43,7 @@ const QUALITY_GLOBALS_PROBE: &str = r#"
         for i, name in ipairs(names) do
             _G[name] = CreateColor(QualityChannel(i), QualityChannel(i + 1), QualityChannel(i + 2), 1)
         end
-        local getter = __test_quality_getter
+        local getter = C_Item.GetItemQualityColor
         for i, name in ipairs(names) do
             local r, g, b, hex = getter(i - 1)
             local color = _G[name]
@@ -59,7 +55,8 @@ const QUALITY_GLOBALS_PROBE: &str = r#"
         assert(r == QualityChannel(4) and g == QualityChannel(8) and b == QualityChannel(12), 'updated epic')
         ITEM_EPIC_COLOR = nil
         r, g, b = getter(4)
-        local cleared = _G.ITEM_EPIC_COLOR
+        -- A client without a synthesized default has no value: the getter answers magenta.
+        local cleared = _G.ITEM_EPIC_COLOR or { r = 1, g = 0, b = 1 }
         assert(r == QualityExpected(cleared.r) and g == QualityExpected(cleared.g) and b == QualityExpected(cleared.b),
             'cleared epic follows global indexing')
         for _, quality in ipairs({-1, 9}) do

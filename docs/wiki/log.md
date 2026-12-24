@@ -1,3 +1,7 @@
+## [2026-12-23] implementation | Classic GlobalColor rows
+
+Mists, Era and Anniversary have their own `C_UIColor.GetColors` rows, and a color constant without a row is nil ([catalog](systems/global-color-catalog.md)).
+
 ## [2026-12-23] implementation | Mists wardrobe
 
 The Mists Appearances tab loads its vendor files and uses 5.5.4 rows ([investigation](investigations/appearances-wardrobe-api.md#mists)).

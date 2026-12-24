@@ -2,11 +2,11 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::global_colors::global_color_rgb;
+use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_data_profile::global_colors_retail::RETAIL_GLOBAL_COLORS;
 
 const COLOR_NAMES: [&str; 9] = [
     "ITEM_POOR_COLOR",
@@ -40,37 +40,25 @@ fn get_color(state: &mut LuaState) -> LuaResult<u32> {
     if ACTIVE.shares_retail_12_api() {
         return publish_packed_quality(state, quality);
     }
-    if ACTIVE != ClientProfile::Ptr {
-        return publish_classic_quality(state, quality);
+    if ACTIVE == ClientProfile::Wrath {
+        return publish_wrath_quality(state, quality);
     }
     let (r, g, b) = named_quality_color(state, quality).unwrap_or(FALLBACK_RGB);
-    // Wrath `UIParent.lua` stores this return and concatenates it before item names, so it
-    // is a complete colour escape.
-    let escape = if ACTIVE == ClientProfile::Wrath {
-        "|c"
-    } else {
-        ""
-    };
-    let hex = create_string(state, &format!("{escape}{}", rgb_hex(r, g, b)));
+    let hex = create_string(state, &format!("{:08x}", packed_rgb(r, g, b)));
     (r, g, b, hex).into_stack(state)
 }
 
-/// Classic clients colour qualities natively, but the simulator synthesizes
-/// their named colour globals as white, so read the GlobalColor rows of those
-/// names. INFERRED: the classic values equal the Retail rows.
-fn publish_classic_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
-    let packed = global_color_row(quality).unwrap_or(FALLBACK_PACKED);
-    let [r, g, b, _] = super::c_ui_color::channels_from_packed_color(packed);
-    let hex = create_string(state, &format!("{packed:08x}"));
-    (r, g, b, hex).into_stack(state)
-}
-
-fn global_color_row(quality: i32) -> Option<u32> {
-    let name = COLOR_NAMES.get(usize::try_from(quality).ok()?)?;
-    let row = RETAIL_GLOBAL_COLORS
+/// Wrath has no named colour constant for a quality. `UIParent.lua:102` stores this text and
+/// `:583` puts it directly before an item name, so it is a complete colour escape.
+fn publish_wrath_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
+    let text = ITEM_QUALITY_COLORS_DATA
         .iter()
-        .find(|row| row.base_tag == *name)?;
-    Some(row.packed_color)
+        .find(|row| row.0 == quality)
+        .map_or("ffff00ff", |row| row.4);
+    let packed = u32::from_str_radix(text, 16).expect("quality colours are hexadecimal");
+    let [r, g, b, _] = super::c_ui_color::channels_from_packed_color(packed);
+    let escape = create_string(state, &format!("|c{text}"));
+    (r, g, b, escape).into_stack(state)
 }
 
 fn publish_packed_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
@@ -87,22 +75,17 @@ fn named_quality_record(state: &mut LuaState, quality: i32) -> (u32, Val) {
     let Some((r, g, b)) = named_quality_color(state, quality) else {
         return (FALLBACK_PACKED, create_string(state, "ffff00ff"));
     };
-    let [r, g, b] = [r, g, b].map(|channel| (channel * 255.0).round() as u8);
-    let packed = u32::from_be_bytes([255, r, g, b]);
+    let packed = packed_rgb(r, g, b);
     (packed, create_string(state, &format!("{packed:08x}")))
 }
 
-fn rgb_hex(r: f64, g: f64, b: f64) -> String {
-    format!(
-        "ff{:02x}{:02x}{:02x}",
-        (r * 255.0) as u8,
-        (g * 255.0) as u8,
-        (b * 255.0) as u8
-    )
+fn packed_rgb(r: f64, g: f64, b: f64) -> u32 {
+    let [r, g, b] = [r, g, b].map(|channel| (channel * 255.0).round() as u8);
+    u32::from_be_bytes([255, r, g, b])
 }
 
-/// The named global is read through the Lua global index, so the simulator's
-/// synthesized colour constants are visible to the consumer.
+/// The named global is read through the Lua global index, so the colour constants that
+/// the simulator synthesizes for Retail, PTR and Forever are visible to the consumer.
 fn named_quality_color(state: &mut LuaState, quality: i32) -> Option<(f64, f64, f64)> {
     let name = COLOR_NAMES.get(quality as usize)?;
     global_color_rgb(state, name)

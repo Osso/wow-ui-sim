@@ -1,4 +1,4 @@
-# Retail GlobalColor catalog
+# GlobalColor catalog
 
 **VERIFIED (native Retail 12.1.5.70688 and active UI cache):** Retail `C_UIColor.GetColors` publishes color rows that `Blizzard_SharedXMLBase/Color.lua` converts into named globals and `_CODE` strings. **VERIFIED (simulator source):** the simulator uses a generated static snapshot of Retail `GlobalColor` DB2 data.
 
@@ -28,9 +28,9 @@
 
 ### Profile boundary and preservation
 
-**VERIFIED (simulator source):** Retail selects the generated 361-row catalog with `client_profile::ACTIVE`. **VERIFIED (simulator source and profile data inventory):** non-Retail profiles keep the existing temporary five-row fallback because their own GlobalColor datasets are not wired. **VERIFIED (PTR unit test):** the fallback still returns its five established tags after startup.
+**VERIFIED (simulator source):** Retail selects the generated 361-row catalog with `client_profile::ACTIVE`. **VERIFIED (simulator source):** Mists, Era and Anniversary select their own generated rows; their startup globals come from the same rows, and a color constant without a row is nil ([contract](../../specs/c-ui-color-get-colors.md#mists-era-and-anniversary)). Wrath has no `C_UIColor`.
 
-**PRESERVATION:** `colors.rs` keeps its 43 hand-set names that also occur in the Retail catalog, plus `TOOLTIP_DEFAULT_COLOR` and `TOOLTIP_DEFAULT_BACKGROUND_COLOR`. **UNKNOWN:** no load-order proof shows that `Color.lua` runs before every consumer of every name. **VERIFIED (simulator source):** `classic_castbar_colors()` does not write the four classic cast-bar names on Retail.
+**PRESERVATION:** `colors.rs` keeps its 43 hand-set names that also occur in the Retail catalog, plus `TOOLTIP_DEFAULT_COLOR` and `TOOLTIP_DEFAULT_BACKGROUND_COLOR`. **UNKNOWN:** no load-order proof shows that `Color.lua` runs before every consumer of every name.
 
 ## Sources
 
