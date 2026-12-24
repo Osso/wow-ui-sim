@@ -1,4 +1,7 @@
-/// Ensure the main thread has a 32 MB stack.
+/// Stack size of the main thread of the program. The Windows linker flag has the same value.
+pub const PROGRAM_STACK_BYTES: usize = 32 * 1024 * 1024;
+
+/// Ensure the main thread has a stack of [`PROGRAM_STACK_BYTES`].
 ///
 /// Deep addon call chains can overflow the default 8 MB stack.
 /// winit (via iced) requires the event loop on the main thread, so we can't
@@ -10,7 +13,7 @@
 #[cfg(unix)]
 pub fn ensure_large_stack() {
     use std::os::unix::process::CommandExt;
-    const DESIRED: libc::rlim_t = 32 * 1024 * 1024;
+    const DESIRED: libc::rlim_t = PROGRAM_STACK_BYTES as libc::rlim_t;
     const MARKER: &str = "__WOW_SIM_STACK_SET";
     if std::env::var_os(MARKER).is_some() {
         return;

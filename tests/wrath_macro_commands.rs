@@ -335,9 +335,19 @@ fn a_run_line_cannot_start_a_macro_while_a_macro_runs() {
     );
 }
 
-/// `StopMacro` lifts the guard, so only the time limit ends these macros.
+/// `StopMacro` lifts the guard, so only the time limit ends these macros. The recursion goes to
+/// the call depth limit of the Lua VM, so the test uses the stack size of the program.
 #[test]
 fn a_macro_that_restarts_itself_after_stopmacro_ends_at_the_time_limit() {
+    std::thread::Builder::new()
+        .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
+        .spawn(check_macro_that_restarts_itself_after_stopmacro)
+        .unwrap()
+        .join()
+        .expect("the recursion ends without an error of the test");
+}
+
+fn check_macro_that_restarts_itself_after_stopmacro() {
     let env = macro_env();
     env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
     run(&env, STORED_MACRO);
