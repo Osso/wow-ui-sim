@@ -134,7 +134,7 @@ fn the_battlemaster_window_shows_the_arena_reward_of_the_group() {
         PVPFrameTab2:Click()
         assert(PVPFrame.lowLevelFrame:IsShown(), 'no arena season')
         assert(not PVPConquestFrame:IsVisible())
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":15}')
+        A_Admin.SetCurrentArenaSeason(15)
         PVPFrameTab1:Click()
         PVPFrameTab2:Click()
         assert(PVPConquestFrame:IsVisible() and PVPConquestFrame.mode == 'Arena')

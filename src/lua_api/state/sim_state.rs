@@ -1897,6 +1897,8 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
+    #[cfg(collections_api)]
+    pub(crate) current_arena_season: u32,
     /// Host-supplied trade-money pickup restriction result.
     pub pickup_trade_money_restricted: bool,
     /// INFERRED secure transfer housing quote, supplied only when a quote exists.

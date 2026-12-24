@@ -10,6 +10,8 @@ pub mod action_bar_state;
 pub mod action_highlights;
 pub(crate) mod admin_fields;
 pub(crate) mod ambiguate;
+#[cfg(collections_api)]
+pub(crate) mod arena_season;
 pub(crate) mod bank_reagents;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod battle_net_account;
