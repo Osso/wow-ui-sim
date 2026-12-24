@@ -326,6 +326,22 @@ fn get_currency_container_info_returns_nothing_for_unknown_id() {
     assert_eq!(nret, 0);
 }
 
+/// The `CurrencyContainer` table of the Classic clients is empty.
+#[cfg(classic_client_api)]
+#[test]
+fn no_currency_is_a_container_on_the_classic_clients() {
+    env()
+        .exec(
+            r#"
+            local query = C_CurrencyInfo.IsCurrencyContainer
+            -- 2003 with 25 is a container on Retail.
+            assert(query(2003, 25) == false and query(FirstWatchedID, "250") == false)
+            assert(not pcall(query, 2003) and not pcall(query, "gold", 1))
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn currency_description_reads_distinct_catalog_rows() {
