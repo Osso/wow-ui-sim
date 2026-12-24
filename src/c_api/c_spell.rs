@@ -1182,11 +1182,23 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED: Retail SpellDocumentation.lua:22 and Forever :46 declare SpellIdentifier.
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
-    let exists = read_spell_existence_id(state)?
-        .and_then(spells::get_spell_name)
-        .is_some();
+    let id = read_spell_existence_id(state)?;
+    let exists = match id {
+        Some(id) => {
+            spells::get_spell_name(id).is_some()
+                || is_supplied_pet_spell(&*borrow_state(state)?, id)
+        }
+        None => false,
+    };
     state.push(Val::Bool(exists));
     Ok(1)
+}
+
+/// The vendor pet bar loads the data of each spell on it, so a spell that the
+/// host put on the bar or in the pet book exists without a catalog row.
+fn is_supplied_pet_spell(sim: &crate::lua_api::SimState, id: u32) -> bool {
+    sim.pet.spells.iter().any(|spell| spell.spell_id == id)
+        || sim.pet_actions.iter().any(|slot| slot.spell_id == Some(id))
 }
 
 fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
