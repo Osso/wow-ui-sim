@@ -70,7 +70,7 @@ fn the_getters_return_the_tables_of_the_client() {
     assert_eq!(counts, (ICONS.0 as f64, ICONS.1 as f64));
     if cfg!(classic_client_api) {
         let count: f64 = env.eval("return C_Macro.GetNumIcons()").expect("count");
-        assert_eq!(count, (ICONS.0 + ICONS.1) as f64);
+        assert_eq!(count, ICONS.0 as f64, "the spell icon table only");
     }
 }
 

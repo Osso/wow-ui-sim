@@ -1,5 +1,6 @@
 //! The icons of the macro window: icon file IDs from the tables of each client
-//! (`tools/gen_macro_icons.py`). See `docs/specs/macro-getters.md`.
+//! (`tools/gen_macro_icons.py`). The two source tables are VERIFIED on Retail, Mists and
+//! Forever (clean room answer 160), INFERRED on PTR, Era and Anniversary. See `docs/specs/macro-getters.md`.
 
 pub(crate) struct Catalog {
     pub(crate) spells: &'static [i32],

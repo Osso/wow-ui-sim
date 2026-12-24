@@ -12,15 +12,11 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "GetNumIcons", get_num_icons)
 }
 
-/// The entries of the four icon getters that fill the macro window. The question
-/// mark that `IconDataProvider.lua` adds is not one of them (INFERRED).
+/// The record count of `ManifestInterfaceActionIcon`: no item icons, no loose files and no
+/// question mark. VERIFIED source on Mists (clean room answer 160), INFERRED on Era and
+/// Anniversary.
 fn get_num_icons(state: &mut LuaState) -> LuaResult<u32> {
-    let count = {
-        let sim = borrow_state(state)?;
-        let icons = &sim.macro_icons;
-        let loose = icons.loose_spells.iter().chain(&icons.loose_items);
-        loose.flatten().count() + icons.spells.len() + icons.items.len()
-    };
+    let count = borrow_state(state)?.macro_icons.spells.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }

@@ -3,7 +3,7 @@
 `ManifestInterfaceActionIcon` gives the spell icons and
 `ManifestInterfaceItemIcon` the item icons. Both tables have only an ID column.
 The Rust file is one `Catalog` with two slices in the order of the export
-(ascending ID). Anniversary reads the Era file. Wrath 3.3.5a has no known table.
+(ascending ID; INFERRED: the client reads its rows in this order). Anniversary reads the Era file. Wrath 3.3.5a has no known table.
 
 Usage: python3 tools/gen_macro_icons.py CACHE_DIR
 """
