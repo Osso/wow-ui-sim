@@ -226,19 +226,17 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetTradePlayerItemInfo / GetTradeTargetItemInfo are SimState-backed
     // in trade_verbs.rs, not stubs.
     // GetXPExhaustion is SimState-backed in real/xp_honor_rest.rs, not a stub.
-    // UnitArmor / UnitAttackPower / UnitCriticalStrike / UnitDamage /
+    // UnitArmor / UnitAttackBothHands / UnitAttackPower / UnitAttackSpeed /
+    // UnitRangedAttack / UnitCriticalStrike / UnitDamage /
     // UnitDefense / UnitDodge / UnitParry / UnitSpellHaste / UnitStat /
     // UnitResistance / UnitRangedAttackPower / UnitRangedCriticalStrike /
     // UnitRangedDamage / UnitReaction / UnitHealthMax / UnitPowerMax /
     // UnitXP / UnitXPMax are SimState-backed in unit_stats.rs, not stubs.
-    "UnitAttackBothHands",
-    "UnitAttackSpeed",
     "UnitBattlePetLevel",
     "UnitBattlePetType",
     "UnitIsAFK",
     "UnitIsDND",
     "UnitIsUnit",
-    "UnitRangedAttack",
 ];
 
 static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
