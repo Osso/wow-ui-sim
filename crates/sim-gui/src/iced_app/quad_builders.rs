@@ -11,7 +11,7 @@ use wow_ui_sim::render::glyph::{
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{
-    DrawnLine, Line, bounding_height, draws_one_line, permitted_lines,
+    DrawnLine, Line, bounding_height, constrained_width, draws_one_line, permitted_lines,
 };
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
@@ -795,8 +795,7 @@ fn one_line(
     if !draws_one_line(f) {
         return None;
     }
-    let scale = f.effective_scale.max(1e-6);
-    let width = f.text_width_is_constrained().then(|| bounds.width / scale);
+    let width = constrained_width(f, || bounds.width);
     let line = Line {
         text,
         font: f.font.as_deref(),

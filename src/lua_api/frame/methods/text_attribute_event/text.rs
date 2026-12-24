@@ -1017,21 +1017,10 @@ fn resolve_text_wrap_width(sim: &SimState, frame: &crate::widget::Frame) -> Opti
 
 /// The width the text of `frame` is laid out in; none when the text sets it.
 fn constrained_text_width(sim: &SimState, frame: &crate::widget::Frame) -> Option<f32> {
-    if !frame.text_width_is_constrained() {
-        return None;
-    }
-    let width = if frame.has_pinned_horizontal_span() {
-        let rect = crate::layout::compute_frame_rect(
-            &sim.widgets,
-            frame.id,
-            sim.screen_width,
-            sim.screen_height,
-        );
-        rect.width / frame.effective_scale.max(1e-6)
-    } else {
-        frame.width
-    };
-    Some(width)
+    crate::render::single_line::constrained_width(frame, || {
+        let size = (sim.screen_width, sim.screen_height);
+        crate::layout::compute_frame_rect(&sim.widgets, frame.id, size.0, size.1).width
+    })
 }
 
 pub(super) fn get_text_width(state: &mut LuaState) -> LuaResult<u32> {

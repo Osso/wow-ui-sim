@@ -3,7 +3,7 @@
 
 use crate::font::{WowFontSystem, line_height_for_font_size};
 use crate::render::inline_markup::has_inline_icons;
-use crate::render::wow_markup::read_color_escape;
+use crate::render::wow_markup::{ColorToken, read_color_escape};
 use crate::widget::{AttributeValue, Frame, WidgetType};
 
 const DOTS: &str = "...";
@@ -15,6 +15,19 @@ pub fn draws_one_line(frame: &Frame) -> bool {
             frame.attributes.get("__non_space_wrap"),
             Some(AttributeValue::Boolean(true))
         )
+}
+
+/// The width the text of `frame` is laid out in, in FontString units before
+/// its text scale; none when the text sets it. `rect_width` is on screen.
+pub fn constrained_width(frame: &Frame, rect_width: impl FnOnce() -> f32) -> Option<f32> {
+    if !frame.text_width_is_constrained() {
+        return None;
+    }
+    Some(if frame.has_pinned_horizontal_span() {
+        rect_width() / frame.effective_scale.max(1e-6)
+    } else {
+        frame.width
+    })
 }
 
 /// The explicit or anchored height of `frame`, whose rectangle is `rect_height`
@@ -90,14 +103,19 @@ pub struct DrawnLine {
 
 pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
     let first = first_line(line.text);
-    let more_lines =
-        line.font.is_some() && line.lines > 0 && hard_line_count(line.text) > line.lines as usize;
-    let text = if more_lines {
-        with_dots(first)
-    } else {
-        first.to_string()
+    // The two tests of `IsTruncated()`: the lines, then the width of each.
+    let cut = line.font.is_some()
+        && line.width.is_none_or(|width| width > 0.0)
+        && (line.lines > 0 && hard_line_count(line.text) > line.lines as usize
+            || line
+                .width
+                .is_some_and(|width| overflows(fonts, line, line.text, width)));
+    let text = match line.width {
+        _ if !cut => first.to_string(),
+        Some(width) => longest_fit(fonts, line, first, width),
+        None => with_dots(first),
     };
-    let kept = more_lines.then(|| visible_length(&text) - DOTS.len());
+    let kept = cut.then(|| visible_length(&text) - DOTS.len());
     let width = text_width(fonts, line, &text);
     DrawnLine { text, width, kept }
 }
@@ -111,17 +129,39 @@ fn text_width(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str) -> f32 {
     fonts.measure_text_width(&visible, line.font, line.font_size)
 }
 
+/// Whether a line of `text` leaves `width`, as `IsTruncated()` measures it.
+fn overflows(fonts: &mut WowFontSystem, line: &Line<'_>, text: &str, width: f32) -> bool {
+    let visible = crate::render::strip_wow_markup(text);
+    let pair = (visible.as_str(), has_inline_icons(text).then_some(text));
+    widest_line_width(fonts, pair, (line.font, line.font_size), None) > width + 0.01
+}
+
+/// The longest start of `first` that fits `width` with "..." after it. Where
+/// not even "..." fits, it is "..." alone, which the FontString clips.
+fn longest_fit(fonts: &mut WowFontSystem, line: &Line<'_>, first: &str, width: f32) -> String {
+    let visible = units(first).filter(|(.., unit)| matches!(unit, Unit::Visible));
+    let ends: Vec<usize> = std::iter::once(0)
+        .chain(visible.map(|(_, end, _)| end))
+        .collect();
+    let fitting =
+        ends.partition_point(|&end| !overflows(fonts, line, &with_dots(&first[..end]), width));
+    with_dots(&first[..ends[fitting.saturating_sub(1)]])
+}
+
 enum Unit {
     Visible,
-    Hidden,
+    Color,
+    ColorEnd,
     Link,
     Newline,
 }
 
 /// The character or escape at the start of `rest`, and its length in bytes.
 fn read_unit(rest: &str) -> (usize, Unit) {
-    if let Some((length, _)) = read_color_escape(rest) {
-        return (length, Unit::Hidden);
+    match read_color_escape(rest) {
+        Some((length, ColorToken::Reset)) => return (length, Unit::ColorEnd),
+        Some((length, _)) => return (length, Unit::Color),
+        None => {}
     }
     let mut chars = rest.chars();
     let first = chars.next().unwrap_or_default();
@@ -186,8 +226,18 @@ fn visible_length(text: &str) -> usize {
     crate::render::strip_wow_markup(text).chars().count()
 }
 
-/// `prefix`, its open link closed, then "...".
+/// The colors `text` opens and does not close.
+fn open_colors(text: &str) -> usize {
+    units(text).fold(0, |open: usize, (.., unit)| match unit {
+        Unit::Color => open + 1,
+        Unit::ColorEnd => open.saturating_sub(1),
+        _ => open,
+    })
+}
+
+/// `prefix`, its open link and colors closed, then "...".
 fn with_dots(prefix: &str) -> String {
-    let close = if link_is_open(prefix) { "|h" } else { "" };
-    format!("{prefix}{close}{DOTS}")
+    let link = if link_is_open(prefix) { "|h" } else { "" };
+    let colors = "|r".repeat(open_colors(prefix));
+    format!("{prefix}{link}{colors}{DOTS}")
 }

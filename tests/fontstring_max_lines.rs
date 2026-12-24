@@ -10,6 +10,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::WowFontSystem;
 use wow_ui_sim::render::glyph::GlyphAtlas;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use wow_ui_sim::render::single_line::{Line, drawn_line};
 
 const XML: &str = r#"
     <Ui xmlns="http://www.blizzard.com/wow/ui/">
@@ -382,9 +383,7 @@ fn assert_draws(env: &WowLuaEnv, case: &str, (text, drawn): (&str, &str), setup:
         "region('Case{case}', '{text}', {setup}); region('Control{case}', '{drawn}', {setup})"
     ))
     .unwrap();
-    let control = glyphs(env, &format!("Control{case}"));
-    assert!(!control.is_empty(), "{case}: nothing drawn");
-    assert_eq!(glyphs(env, &format!("Case{case}")), control, "{case}");
+    assert_as_control(env, case);
 }
 
 // Answer 205 (1).
@@ -434,4 +433,106 @@ fn word_wrap_off_measures_one_line_and_counts_two() {
         "#,
         )
         .unwrap();
+}
+
+/// `width_of(text, scale)` is `GetStringWidth()` of `text` at a text scale.
+/// `pair` draws `text` in the width of `fits`, and in `Control{case}` the text
+/// `fits` by the path that never cuts (non-space wrap). Returns `IsTruncated()`.
+const PAIR: &str = r#"
+    long = "Questing in Northrend"
+    local probe = UIParent:CreateFontString(nil, "ARTWORK")
+    probe:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+    function width_of(text, scale)
+        probe:SetTextScale(scale)
+        probe:SetText(text)
+        return probe:GetStringWidth()
+    end
+    function pair(case, text, fits, ui_scale, text_scale, justify)
+        local function setup(fs)
+            fs:GetParent():SetScale(ui_scale)
+            fs:SetTextScale(text_scale)
+            fs:SetJustifyH(justify)
+            fs:SetWidth(width_of(fits, text_scale))
+        end
+        local cut = region("Case" .. case, text, setup)
+        region("Control" .. case, fits, function(fs) setup(fs); fs:SetNonSpaceWrap(true) end)
+        return cut:IsTruncated()
+    end
+"#;
+
+/// The frames `Case{case}` and `Control{case}` draw the same glyph quads.
+fn assert_as_control(env: &WowLuaEnv, case: &str) {
+    let control = glyphs(env, &format!("Control{case}"));
+    assert!(!control.is_empty(), "{case}: nothing drawn");
+    assert_eq!(glyphs(env, &format!("Case{case}")), control, "{case}");
+}
+
+// Answer 205 (1) and (4): "..." is drawn exactly when the text is truncated.
+#[test]
+fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
+    let env = one_line_env();
+    env.exec(PAIR).unwrap();
+    // UI scale, text scale and justification.
+    for (scale, args) in [
+        ("Plain", "1, 1, 'LEFT'"),
+        ("UiScale", "0.64, 1, 'CENTER'"),
+        ("TextScale", "1, 1.5, 'RIGHT'"),
+    ] {
+        for (part, fits, truncated) in [("Exact", "long", false), ("Cut", "'Quest...'", true)] {
+            let case = format!("{scale}{part}");
+            let call = format!("return pair('{case}', long, {fits}, {args})");
+            assert_eq!(env.eval::<bool>(&call).unwrap(), truncated, "{case}");
+            assert_as_control(&env, &case);
+        }
+    }
+    env.exec(
+        r#"
+        local auto_width = region("CaseAutomatic", long, auto)
+        region("ControlAutomatic", long, function(fs) fs:SetNonSpaceWrap(true) end)
+        assert(not auto_width:IsTruncated(), "automatic width")
+        "#,
+    )
+    .unwrap();
+    assert_as_control(&env, "Automatic");
+}
+
+/// What `text` draws in the width of the visible text of `fits` plus `more`,
+/// and the characters it keeps before "...".
+fn cut(text: &str, fits: &str, more: f32) -> (String, Option<usize>) {
+    let mut fonts = WowFontSystem::new_without_casc();
+    let font = Some("Fonts\\FRIZQT__.TTF");
+    let width = fonts.measure_text_width(fits, font, 14.0) + more;
+    let line = Line {
+        text,
+        font,
+        font_size: 14.0,
+        width: Some(width),
+        lines: 1,
+    };
+    let drawn = drawn_line(&mut fonts, &line);
+    (drawn.text, drawn.kept)
+}
+
+#[test]
+fn the_cut_falls_between_whole_characters_and_escapes() {
+    let dots = |text: &str, kept| (text.to_string(), Some(kept));
+    assert_eq!(
+        cut("|cffff0000Questing|r in Northrend", "Quest...", 0.0),
+        dots("|cffff0000Quest|r...", 5)
+    );
+    assert_eq!(
+        cut("|cffff0000|Hquest:1|h[Questing]|h|r", "[Que...", 0.0),
+        dots("|cffff0000|Hquest:1|h[Que|h|r...", 4)
+    );
+    assert_eq!(cut("éééééééééé", "ééé...", 0.0), dots("ééé...", 3));
+    // The icon is 14 units wide: two units do not hold the "Q" after it.
+    let icon = r"|TInterface\Icons\Temp:14|t";
+    assert_eq!(
+        cut(&format!("{icon}Questing in Northrend"), "...", 16.0),
+        dots(&format!("{icon}..."), 0)
+    );
+    // Narrower than "...": the dots alone, which the FontString clips.
+    assert_eq!(cut("Questing", "", 1.0), dots("...", 0));
+    // A lost newline line removes characters until "..." fits.
+    assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
 }
