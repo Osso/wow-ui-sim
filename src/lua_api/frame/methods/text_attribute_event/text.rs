@@ -376,6 +376,14 @@ fn refresh_dependent_wrap_heights(state: &mut LuaState, id: u64, edges: WrapDepe
     }
 }
 
+/// Whether an auto text height can change without a change of the frame's own
+/// text or size: an anchored span sets the wrap width, and an indent in screen
+/// pixels changes with the scale at any width.
+fn auto_height_follows_layout(frame: &crate::widget::Frame) -> bool {
+    let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
+    auto_height && (frame.has_pinned_horizontal_span() || frame.indented_word_wrap)
+}
+
 // A label can wrap against an anchor target's width in its own effective scale.
 fn constrained_text_dependents(state: &LuaState, id: u64, edges: WrapDependencies) -> Vec<u64> {
     let Ok(sim) = borrow_state(state) else {
@@ -392,11 +400,11 @@ fn constrained_text_dependents(state: &LuaState, id: u64, edges: WrapDependencie
         if !visited.insert(next) {
             continue;
         }
-        if sim.widgets.get(next).is_some_and(|frame| {
-            let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
-            // An indent in screen pixels changes with the scale at any width.
-            auto_height && (frame.has_pinned_horizontal_span() || frame.indented_word_wrap)
-        }) {
+        if sim
+            .widgets
+            .get(next)
+            .is_some_and(auto_height_follows_layout)
+        {
             text.push(next);
         }
         append_wrap_dependencies(&sim, next, edges, &mut pending);
@@ -911,22 +919,19 @@ fn local_indent(state: &LuaState, id: u64) -> f32 {
     indent_in_units(indented, pixels_per_unit)
 }
 
-/// Remeasure every indented auto height after the screen pixels per unit changed.
-pub(crate) fn refresh_indented_wrap_heights(state: &mut LuaState) {
-    for id in indented_auto_heights(state) {
+/// Remeasure the auto text heights after a change of the UI scale or the screen
+/// size. Both change anchored wrap widths and the indent in local units.
+pub(crate) fn refresh_wrap_heights_after_display_change(state: &mut LuaState) {
+    for id in display_dependent_text(state) {
         refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
     }
 }
 
-fn indented_auto_heights(state: &LuaState) -> Vec<u64> {
+fn display_dependent_text(state: &LuaState) -> Vec<u64> {
     let sim = borrow_state(state).expect("sim state should exist");
     sim.widgets
         .iter_ids()
-        .filter(|&id| {
-            sim.widgets
-                .get(id)
-                .is_some_and(|frame| frame.indented_word_wrap && frame.height_is_text_auto)
-        })
+        .filter(|&id| sim.widgets.get(id).is_some_and(auto_height_follows_layout))
         .collect()
 }
 
