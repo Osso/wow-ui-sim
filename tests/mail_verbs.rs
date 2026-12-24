@@ -44,6 +44,53 @@ fn send_mail_with_empty_recipient_is_noop() {
     assert_eq!(env.state().borrow().player.inbox.len(), before);
 }
 
+/// The `MAIL_` events since the last read.
+fn take_mail_events(env: &WowLuaEnv) -> Vec<String> {
+    event_log::take(env)
+        .into_iter()
+        .filter(|event| event.starts_with("MAIL_"))
+        .collect()
+}
+
+#[test]
+fn unpaid_send_mail_reports_failure_without_an_item() {
+    let env = env();
+    event_log::install(&env);
+    env.exec(r#"A_Admin.SetMoney(0); SendMail("Recipient", "Hello", "Body")"#)
+        .unwrap();
+    let expected = if cfg!(feature = "client-wrath") {
+        "MAIL_FAILED"
+    } else {
+        "MAIL_FAILED|nil"
+    };
+    assert_eq!(take_mail_events(&env), [expected]);
+}
+
+#[test]
+fn full_bags_report_the_refused_mail_item() {
+    let env = env();
+    env.exec(
+        r#"A_Admin.ClearBags()
+           A_Admin.ClearInbox()
+           for bag = 0, 5 do
+               for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                   A_Admin.AddBagItem(bag, slot, 6948, 1)
+               end
+           end
+           A_Admin.AddMail("Thrall", "Copper", "Take it", 0, {{ item_id = 2840, count = 1 }})"#,
+    )
+    .unwrap();
+    event_log::install(&env);
+    env.exec("TakeInboxItem(1, 1)").unwrap();
+    assert_eq!(env.state().borrow().player.inbox[0].items.len(), 1);
+    let expected: &[&str] = if cfg!(feature = "client-wrath") {
+        &[]
+    } else {
+        &["MAIL_FAILED|2840"]
+    };
+    assert_eq!(take_mail_events(&env), expected);
+}
+
 #[test]
 fn send_mail_clears_pending_attachments_and_money() {
     let env = env();

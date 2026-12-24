@@ -15,6 +15,14 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 - **VERIFIED:** Retail `Blizzard_MailFrame.toc:5–8` selects `MailFrame.xml:252–258` and the non-COD click in `MailFrame.lua:913–924`. `SystemDocumentation.lua:189–197` declares `UI_ERROR_MESSAGE`. R88h243 verifies the click and existing error metadata, not the error produced by the server or the native retry outcome.
 - `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Open All, COD and outgoing mail retain their existing behavior.
 
+## Failure event
+
+- [ ] A refused `SendMail` sends `MAIL_FAILED(nil)`. VERIFIED: `MailInfoDocumentation.lua` declares one optional `itemID` on the six documented clients. INFERRED: a refused send has no item.
+- [ ] A claim that the full bags refuse sends `MAIL_FAILED(itemID)` with the attachment item, except on Wrath. VERIFIED: the Open All handlers (Retail `MailFrame.lua:1339-1343`, Mists `Classic/MailFrame.lua:1203`) skip the item with that ID. INFERRED: a refused claim is that failure, and on Retail the event follows `UI_ERROR_MESSAGE`.
+- [ ] Wrath sends `MAIL_FAILED` without an argument for a refused send. VERIFIED: `FrameXML/MailFrame.lua:72` reads no argument.
+- UNKNOWN: the event for a refused `AutoLootMailItem`; the simulator sends none.
+- Tests: `tests/mail_verbs.rs`.
+
 ## Forever inbox reads
 
 - [x] VERIFIED (R88h203): a valid unread `GetInboxText(index)` read can set the header's `wasRead` bit before returning. INFERRED: the simulator applies that transition to the selected record on a body read and refreshes its unread-sender projection. Reading headers does not mark mail read. The simulator uses the original click handler's inbox refresh; native `MAIL_INBOX_UPDATE` timing is UNKNOWN.

@@ -32,14 +32,12 @@ pub struct AuditTarget {
     pub flavor: AuditFlavor,
     pub build: String,
     pub cache_manifest: String,
-    pub cache_hash: String,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PatchListSource {
     pub path: String,
-    pub hash: String,
     pub added_count: usize,
     #[serde(default)]
     pub changed_count: usize,
@@ -213,6 +211,7 @@ pub struct AuditEvidence {
     pub kind: EvidenceKind,
     pub reference: String,
     pub summary: String,
+    /// SHA-256 of the committed bytes; only `git:` references carry it.
     pub source_hash: Option<String>,
 }
 
@@ -401,19 +400,39 @@ pub fn parse_observations(json: &str) -> Result<ObservationSet, String> {
 }
 
 pub fn validate_manifest(manifest: &PatchAuditManifest) -> Result<(), String> {
-    validate_manifest_metadata(manifest)?;
-    let actual_counts = validate_manifest_rows(&manifest.rows, manifest.target.flavor)?;
-    validate_direction_count("added", manifest.source.added_count, actual_counts["added"])?;
-    validate_direction_count(
-        "changed",
-        manifest.source.changed_count,
-        actual_counts["changed"],
-    )?;
-    validate_direction_count(
-        "removed",
-        manifest.source.removed_count,
-        actual_counts["removed"],
-    )
+    faults_to_result(manifest_faults(manifest))
+}
+
+fn faults_to_result(faults: Vec<String>) -> Result<(), String> {
+    if faults.is_empty() {
+        Ok(())
+    } else {
+        Err(faults.join("\n"))
+    }
+}
+
+fn manifest_faults(manifest: &PatchAuditManifest) -> Vec<String> {
+    let mut faults: Vec<String> = validate_manifest_metadata(manifest)
+        .err()
+        .into_iter()
+        .collect();
+    let mut row_ids = HashSet::new();
+    for row in &manifest.rows {
+        faults.extend(validate_manifest_row(row, manifest.target.flavor).err());
+        if !row_ids.insert(row.id.as_str()) {
+            faults.push(format!("duplicate row id: {}", row.id));
+        }
+    }
+    for (direction, expected) in [
+        (ChangeDirection::Added, manifest.source.added_count),
+        (ChangeDirection::Changed, manifest.source.changed_count),
+        (ChangeDirection::Removed, manifest.source.removed_count),
+    ] {
+        let rows = manifest.rows.iter();
+        let actual = rows.filter(|row| row.change == direction).count();
+        faults.extend(validate_direction_count(direction.as_str(), expected, actual).err());
+    }
+    faults
 }
 
 fn validate_manifest_metadata(manifest: &PatchAuditManifest) -> Result<(), String> {
@@ -423,36 +442,20 @@ fn validate_manifest_metadata(manifest: &PatchAuditManifest) -> Result<(), Strin
     require_text("patch", &manifest.patch)?;
     require_text("target.build", &manifest.target.build)?;
     require_text("target.cache_manifest", &manifest.target.cache_manifest)?;
-    require_sha256("target.cache_hash", &manifest.target.cache_hash)?;
     require_text("source.path", &manifest.source.path)?;
-    require_sha256("source.hash", &manifest.source.hash)?;
     require_text("output.checklist", &manifest.output.checklist)?;
     require_text("output.inventory", &manifest.output.inventory)
 }
 
-fn validate_manifest_rows(
-    rows: &[PatchAuditRow],
-    target_flavor: AuditFlavor,
-) -> Result<BTreeMap<&'static str, usize>, String> {
-    let mut row_ids = HashSet::new();
-    let mut counts = BTreeMap::from([("added", 0usize), ("changed", 0usize), ("removed", 0usize)]);
-    for row in rows {
-        require_text("row.symbol", &row.symbol)?;
-        validate_symbol_path(&row.symbol)?;
-        let expected_id = format!("{}:{}", row.change.as_str(), row.symbol);
-        if row.id != expected_id {
-            return Err(format!("row {} must use id {expected_id}", row.id));
-        }
-        if !row_ids.insert(row.id.as_str()) {
-            return Err(format!("duplicate row id: {}", row.id));
-        }
-        *counts
-            .get_mut(row.change.as_str())
-            .expect("known direction") += 1;
-        require_text(&format!("{}.owner", row.id), &row.owner)?;
-        validate_row(row, target_flavor)?;
+fn validate_manifest_row(row: &PatchAuditRow, target_flavor: AuditFlavor) -> Result<(), String> {
+    require_text("row.symbol", &row.symbol)?;
+    validate_symbol_path(&row.symbol)?;
+    let expected_id = format!("{}:{}", row.change.as_str(), row.symbol);
+    if row.id != expected_id {
+        return Err(format!("row {} must use id {expected_id}", row.id));
     }
-    Ok(counts)
+    require_text(&format!("{}.owner", row.id), &row.owner)?;
+    validate_row(row, target_flavor)
 }
 
 fn validate_symbol_path(symbol: &str) -> Result<(), String> {
@@ -557,8 +560,25 @@ fn validate_evidence(row: &PatchAuditRow) -> Result<(), String> {
             &evidence.reference,
         )?;
         require_text(&format!("{}.evidence.summary", row.id), &evidence.summary)?;
-        let hash = evidence.source_hash.as_deref().unwrap_or_default();
-        require_sha256(&format!("{}.evidence.source_hash", row.id), hash)?;
+        validate_evidence_hash_field(row, evidence)?;
+    }
+    Ok(())
+}
+
+/// Committed bytes cannot change, so only a `git:` reference records their hash.
+fn validate_evidence_hash_field(
+    row: &PatchAuditRow,
+    evidence: &AuditEvidence,
+) -> Result<(), String> {
+    let field = format!("{}.evidence.source_hash", row.id);
+    if git_reference(&evidence.reference).is_some() {
+        return require_sha256(&field, evidence.source_hash.as_deref().unwrap_or_default());
+    }
+    if evidence.source_hash.is_some() {
+        return Err(format!(
+            "{field} is only valid for a git: reference, not for {}",
+            evidence.reference
+        ));
     }
     Ok(())
 }
@@ -883,48 +903,42 @@ fn require_sha256(field: &str, value: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Check the manifest against the repository and report every fault, one per line.
 pub fn validate_repository(manifest: &PatchAuditManifest, root: &Path) -> Result<(), String> {
-    validate_manifest(manifest)?;
-    validate_file_hash(
-        root,
-        &manifest.target.cache_manifest,
-        &manifest.target.cache_hash,
-    )?;
-    validate_file_hash(root, &manifest.source.path, &manifest.source.hash)?;
-    validate_source_rows(manifest, root)?;
-    validate_resolved_row_artifacts(manifest, root)?;
-    validate_checklist(manifest, root)?;
-    validate_inventory(manifest, root)
+    let mut faults = manifest_faults(manifest);
+    faults.extend(read_reference(root, &manifest.target.cache_manifest).err());
+    faults.extend(validate_source_rows(manifest, root).err());
+    for row in &manifest.rows {
+        if row.resolution != ResolutionKind::Untriaged {
+            let row_faults = row_artifact_faults(row, root);
+            faults.extend(row_faults.map(|fault| format!("row {}: {fault}", row.id)));
+        }
+    }
+    faults.extend(validate_checklist(manifest, root).err());
+    faults.extend(validate_inventory(manifest, root).err());
+    faults_to_result(faults)
 }
 
-fn validate_resolved_row_artifacts(
-    manifest: &PatchAuditManifest,
-    root: &Path,
-) -> Result<(), String> {
-    for row in manifest
-        .rows
-        .iter()
-        .filter(|row| row.resolution != ResolutionKind::Untriaged)
-    {
-        for evidence in &row.evidence {
-            validate_file_hash(
-                root,
-                &evidence.reference,
-                evidence.source_hash.as_deref().unwrap_or_default(),
-            )?;
-            if evidence.kind == EvidenceKind::Test {
-                validate_test_reference(root, &evidence.reference)?;
-            }
-        }
-        for test in &row.tests {
-            validate_test_reference(root, test)?;
-        }
-        if let Some(commit) = &row.commit {
-            validate_commit(root, commit)?;
-        }
-        if let Some(scope_exception) = &row.scope_exception {
-            validate_scope_exception_reference(root, scope_exception)?;
-        }
+fn row_artifact_faults(row: &PatchAuditRow, root: &Path) -> impl Iterator<Item = String> {
+    let evidence = row.evidence.iter();
+    let tests = row.tests.iter();
+    let commit = row.commit.iter();
+    let scope_exception = row.scope_exception.iter();
+    evidence
+        .map(move |evidence| validate_evidence_reference(root, evidence))
+        .chain(tests.map(move |test| validate_test_reference(root, test)))
+        .chain(commit.map(move |commit| validate_commit(root, commit)))
+        .chain(scope_exception.map(move |scope| validate_scope_exception_reference(root, scope)))
+        .filter_map(Result::err)
+}
+
+fn validate_evidence_reference(root: &Path, evidence: &AuditEvidence) -> Result<(), String> {
+    let bytes = read_reference(root, &evidence.reference)?;
+    if let Some(expected) = &evidence.source_hash {
+        validate_hash(&evidence.reference, &bytes, expected)?;
+    }
+    if evidence.kind == EvidenceKind::Test {
+        validate_test_reference(root, &evidence.reference)?;
     }
     Ok(())
 }
@@ -1138,8 +1152,7 @@ fn read_reference(root: &Path, reference: &str) -> Result<Vec<u8>, String> {
         .map_err(|error| format!("failed to read {}: {error}", root.join(path).display()))
 }
 
-fn validate_file_hash(root: &Path, reference: &str, expected: &str) -> Result<(), String> {
-    let bytes = read_reference(root, reference)?;
+fn validate_hash(reference: &str, bytes: &[u8], expected: &str) -> Result<(), String> {
     let actual = format!("{:x}", Sha256::digest(bytes));
     if actual != expected {
         return Err(format!(
@@ -1420,7 +1433,7 @@ pub fn render_summary(manifest: &PatchAuditManifest) -> String {
         *counts.get_mut(status).expect("known status") += 1;
     }
     format!(
-        "Patch {} for {} {}: {} rows ({} implemented, {} best-effort, {} evidence-required, {} exception-requested, {} untriaged)\nSource: {}\nCache: {} ({})",
+        "Patch {} for {} {}: {} rows ({} implemented, {} best-effort, {} evidence-required, {} exception-requested, {} untriaged)\nSource: {}\nCache: {}",
         manifest.patch,
         manifest.target.flavor.as_str(),
         manifest.target.build,
@@ -1432,7 +1445,6 @@ pub fn render_summary(manifest: &PatchAuditManifest) -> String {
         counts["untriaged"],
         manifest.source.path,
         manifest.target.cache_manifest,
-        manifest.target.cache_hash,
     )
 }
 
@@ -1471,13 +1483,11 @@ mod tests {
             r#"{{
               "schema":"framexml-patch-audit/v2",
               "patch":"12.1.0",
-              "target":{{"flavor":"ptr","build":"12.1.0","cache_manifest":"cache","cache_hash":"{}"}},
-              "source":{{"path":"source","hash":"{}","added_count":1,"removed_count":0}},
+              "target":{{"flavor":"ptr","build":"12.1.0","cache_manifest":"cache"}},
+              "source":{{"path":"source","added_count":1,"removed_count":0}},
               "output":{{"checklist":"checklist","inventory":"inventory"}},
               "rows":[{row}]
-            }}"#,
-            "a".repeat(64),
-            "b".repeat(64)
+            }}"#
         ))
     }
 
@@ -1493,12 +1503,11 @@ mod tests {
             r#"{{
               "id":"added:Fixture","symbol":"Fixture","change":"added",
               "status":"exception-requested","resolution":"{resolution}","owner":"project-scope",
-              "evidence":[{{"kind":"source","reference":"fixture.lua","summary":"evidence","source_hash":"{}"}}],
+              "evidence":[{{"kind":"source","reference":"fixture.lua","summary":"evidence"}}],
               "tests":[],"assertions":[],"commit":null,"approval_id":{approval_id},
               "scope_exception":{{"rule":"{rule}","reference":"{reference}","summary":"{summary}"}},
               "notes":"scope exception"
-            }}"#,
-            "c".repeat(64)
+            }}"#
         )
     }
 
@@ -1507,11 +1516,10 @@ mod tests {
             r#"{{
               "id":"added:Fixture","symbol":"Fixture","change":"added",
               "status":"{status}","resolution":"{resolution}","owner":"Blizzard_Test",
-              "evidence":[{{"kind":"source","reference":"fixture.lua","summary":"evidence","source_hash":"{}"}}],
+              "evidence":[{{"kind":"source","reference":"fixture.lua","summary":"evidence"}}],
               "tests":["tests/fixture.rs::fixture_test"],"assertions":[{assertion}],
               "commit":"1234567890","approval_id":null,"notes":null
-            }}"#,
-            "c".repeat(64)
+            }}"#
         )
     }
 
@@ -1527,11 +1535,10 @@ mod tests {
             r#"{{
               "id":"added:Fixture","symbol":"Fixture","change":"added",
               "status":"{status}","resolution":"behavioral","owner":"simulator-model",
-              "evidence":[{{"kind":"{evidence_kind}","reference":"tests/fixture.rs::fixture_test","summary":"behavior evidence","source_hash":"{}"}}],
+              "evidence":[{{"kind":"{evidence_kind}","reference":"tests/fixture.rs::fixture_test","summary":"behavior evidence"}}],
               "tests":["tests/fixture.rs::fixture_test"],"assertions":[{assertions}],
               "commit":"1234567890","approval_id":null,"notes":"behavioral contract"
-            }}"#,
-            "c".repeat(64)
+            }}"#
         )
     }
 
@@ -1540,10 +1547,9 @@ mod tests {
             r#"{{
               "id":"added:Fixture","symbol":"Fixture","change":"added",
               "status":"evidence-required","resolution":"{resolution}","owner":"evidence-collector",
-              "evidence":[{{"kind":"{evidence_kind}","reference":"tests/fixture.rs::fixture_test","summary":"evidence pending implementation","source_hash":"{}"}}],
+              "evidence":[{{"kind":"{evidence_kind}","reference":"tests/fixture.rs::fixture_test","summary":"evidence pending implementation"}}],
               "tests":[],"assertions":[],"commit":null,"approval_id":null,"notes":"awaiting evidence"
-            }}"#,
-            "c".repeat(64)
+            }}"#
         )
     }
 
@@ -1561,11 +1567,10 @@ mod tests {
             r#"{{
               "id":"added:Fixture","symbol":"Fixture","change":"added",
               "status":"{status}","resolution":"{resolution}","owner":"source-register",
-              "evidence":[{{"kind":"{evidence_kind}","reference":"data/patch-api/sources/fixture.json","summary":"typedef source metadata","source_hash":"{}"}}],
+              "evidence":[{{"kind":"{evidence_kind}","reference":"data/patch-api/sources/fixture.json","summary":"typedef source metadata"}}],
               "tests":{tests},"assertions":[],"commit":null,"approval_id":null,"scope_exception":null,
               "notes":"Provenance-only: no runtime behavior claimed."{provenance_only}
-            }}"#,
-            "c".repeat(64)
+            }}"#
         )
     }
 
@@ -2013,7 +2018,7 @@ mod tests {
         let working = std::fs::read(root.join("Cargo.toml")).expect("working file should read");
         assert_eq!(committed, working);
         let hash = format!("{:x}", Sha256::digest(&committed));
-        validate_file_hash(root, reference, &hash).expect("git reference hash should match");
+        validate_hash(reference, &committed, &hash).expect("git reference hash should match");
         assert!(read_reference(root, "git:HEAD:does/not/exist").is_err());
     }
 
@@ -2079,12 +2084,25 @@ mod tests {
     #[test]
     fn every_checked_in_patch_manifest_matches_repository_artifacts() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut faults = Vec::new();
         for path in checked_in_patch_manifest_paths(root) {
             let json = std::fs::read_to_string(&path).expect("manifest should read");
-            let manifest = parse_manifest(&json).expect("manifest should parse");
-            validate_repository(&manifest, root)
-                .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+            let result =
+                parse_manifest(&json).and_then(|manifest| validate_repository(&manifest, root));
+            if let Err(error) = result {
+                faults.extend(
+                    error
+                        .lines()
+                        .map(|fault| format!("{}: {fault}", path.display())),
+                );
+            }
         }
+        assert!(
+            faults.is_empty(),
+            "{} manifest faults:\n{}",
+            faults.len(),
+            faults.join("\n")
+        );
     }
 
     #[test]
@@ -2102,17 +2120,15 @@ mod tests {
             r#"{{
               "schema":"framexml-patch-audit/v2",
               "patch":"12.0.7",
-              "target":{{"flavor":"retail","build":"12.0.7","cache_manifest":"cache","cache_hash":"{}"}},
-              "source":{{"path":"source","hash":"{}","added_count":0,"removed_count":0,"changed_count":{changed_count}}},
+              "target":{{"flavor":"retail","build":"12.0.7","cache_manifest":"cache"}},
+              "source":{{"path":"source","added_count":0,"removed_count":0,"changed_count":{changed_count}}},
               "output":{{"checklist":"checklist","inventory":"inventory"}},
               "rows":[{{
                 "id":"{row_id}","symbol":"Fixture","change":"changed",
                 "status":null,"resolution":"untriaged","owner":"unknown",
                 "evidence":[],"tests":[],"assertions":[],"commit":null,"approval_id":null,"notes":"pending"
               }}]
-            }}"#,
-            "a".repeat(64),
-            "b".repeat(64)
+            }}"#
         ))
         .expect("changed manifest should parse")
     }
@@ -2569,19 +2585,61 @@ mod tests {
         std::fs::remove_dir_all(root).expect("temporary directory should remove");
     }
 
+    fn behavioral_row_with_evidence(reference: &str, source_hash: Option<&str>) -> PatchAuditRow {
+        let mut manifest = fixture_manifest(&behavioral_row("best-effort", "test", ""));
+        let mut row = manifest.rows.remove(0);
+        row.evidence[0].reference = reference.to_string();
+        row.evidence[0].source_hash = source_hash.map(str::to_string);
+        row
+    }
+
     #[test]
-    fn mismatched_evidence_hash_is_rejected() {
-        let root =
-            std::env::temp_dir().join(format!("wow-ui-sim-patch-hash-{}", std::process::id()));
-        std::fs::create_dir_all(&root).expect("temporary directory should create");
-        std::fs::write(root.join("evidence"), "real contents")
-            .expect("temporary evidence should write");
-        assert!(
-            validate_file_hash(&root, "evidence", &"0".repeat(64))
-                .unwrap_err()
-                .contains("hash mismatch")
-        );
-        std::fs::remove_dir_all(root).expect("temporary directory should remove");
+    fn only_git_references_carry_a_hash() {
+        let hash = "c".repeat(64);
+        let working_file = "tests/fixture.rs::fixture_test";
+        let committed = "git:HEAD:tests/fixture.rs::fixture_test";
+        let check =
+            |reference, hash| validate_evidence(&behavioral_row_with_evidence(reference, hash));
+
+        check(working_file, None).expect("working-tree evidence needs no hash");
+        check(committed, Some(&hash)).expect("git evidence should accept its hash");
+        let error = check(working_file, Some(&hash)).expect_err("working-tree hash must fail");
+        assert!(error.contains("only valid for a git: reference"), "{error}");
+        let error = check(committed, None).expect_err("git evidence without a hash must fail");
+        assert!(error.contains("evidence.source_hash"), "{error}");
+    }
+
+    #[test]
+    fn mismatched_git_evidence_hash_is_rejected() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut row = behavioral_row_with_evidence("git:HEAD:Cargo.toml", Some(&"0".repeat(64)));
+        row.evidence[0].kind = EvidenceKind::Source;
+
+        let error = validate_evidence_reference(root, &row.evidence[0])
+            .expect_err("wrong git evidence hash must fail");
+        assert!(error.contains("hash mismatch"), "{error}");
+    }
+
+    #[test]
+    fn repository_validation_reports_every_fault() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut manifest = fixture_manifest(&behavioral_row("best-effort", "test", ""));
+        manifest.source.added_count = 2;
+        manifest.rows[0].tests = vec!["tests/not-real.rs::not_real".to_string()];
+        manifest.rows[0].commit = Some("0".repeat(40));
+
+        let error = validate_repository(&manifest, root).expect_err("fixture has several faults");
+        for expected in [
+            "added count mismatch",
+            "failed to read patch source",
+            "tests/fixture.rs",
+            "tests/not-real.rs",
+            "does not resolve",
+            "checklist",
+            "inventory",
+        ] {
+            assert!(error.contains(expected), "missing {expected}: {error}");
+        }
     }
 
     #[test]
@@ -2708,11 +2766,7 @@ fn unmarked(env: &WowLuaEnv) {}
 
     #[test]
     fn unknown_schema_fields_are_rejected() {
-        let json = format!(
-            r#"{{"schema":"framexml-patch-audit/v2","patch":"x","target":{{"flavor":"ptr","build":"x","cache_manifest":"x","cache_hash":"{}","typo":true}},"source":{{"path":"x","hash":"{}","added_count":0,"removed_count":0}},"output":{{"checklist":"x","inventory":"x"}},"rows":[]}}"#,
-            "a".repeat(64),
-            "b".repeat(64)
-        );
-        assert!(parse_manifest(&json).is_err());
+        let json = r#"{"schema":"framexml-patch-audit/v2","patch":"x","target":{"flavor":"ptr","build":"x","cache_manifest":"x","typo":true},"source":{"path":"x","added_count":0,"removed_count":0},"output":{"checklist":"x","inventory":"x"},"rows":[]}"#;
+        assert!(parse_manifest(json).is_err());
     }
 }

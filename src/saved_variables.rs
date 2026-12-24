@@ -182,7 +182,7 @@ impl SavedVariablesManager {
         Self {
             storage_dir,
             character_name: "SimPlayer".to_string(),
-            realm_name: "SimRealm".to_string(),
+            realm_name: crate::lua_api::state_types::DEFAULT_REALM_NAME.to_string(),
             registered: HashMap::new(),
             registered_per_char: HashMap::new(),
             wtf_config: None,
