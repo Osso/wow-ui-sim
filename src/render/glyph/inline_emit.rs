@@ -94,13 +94,12 @@ pub fn emit_inline_markup_quads(
     let Some(block) = lay_out_block(font_system, &overrides, request) else {
         return;
     };
-    let total_height = block.total_height(request.spacing);
-    let mut y = request.bounds.y
-        + match request.justify_v {
-            TextJustify::Left => 0.0,
-            TextJustify::Center => (request.bounds.height - total_height) / 2.0,
-            TextJustify::Right => request.bounds.height - total_height,
-        };
+    let mut y = block_top(request, block.total_height(request.spacing));
+    let mut target = InlineTarget {
+        batch,
+        font_system,
+        glyph_atlas,
+    };
     for (line, &height) in block.lines.iter().zip(&block.heights) {
         let line_box = LineBox {
             x: line_start_x(request.bounds, request.justify_h, line.width),
@@ -108,29 +107,71 @@ pub fn emit_inline_markup_quads(
             height,
             text_height: block.line_height,
         };
-        let mut cursor = line_box.x;
-        for placed in &line.items {
-            let item_x = if snap_icon_edge {
-                cursor
-            } else {
-                line_box.x + placed.x
-            };
-            match &placed.item {
-                InlineItem::Text(text) => {
-                    let bounds = line_box.text_bounds(item_x, placed.width);
-                    emit_text_piece(batch, font_system, glyph_atlas, request, text, bounds);
-                    cursor = item_x + placed.width;
-                }
-                InlineItem::Icon(icon) => {
-                    let bounds = line_box.icon_bounds(item_x, placed, icon, request.icon_scale);
-                    push_inline_icon(batch, icon, bounds, request.alpha);
-                    cursor =
-                        crate::render::inline_markup::snap_icon_right_edge(item_x, placed.width);
-                }
-            }
-        }
+        emit_inline_line(&mut target, request, line, &line_box, snap_icon_edge);
         y += height + request.spacing;
     }
+}
+
+/// What the items of a line are painted into.
+struct InlineTarget<'a> {
+    batch: &'a mut QuadBatch,
+    font_system: &'a mut WowFontSystem,
+    glyph_atlas: &'a mut GlyphAtlas,
+}
+
+fn emit_inline_line(
+    target: &mut InlineTarget<'_>,
+    request: &InlineTextRequest<'_>,
+    line: &InlineLine,
+    line_box: &LineBox,
+    snap_icon_edge: bool,
+) {
+    let mut cursor = line_box.x;
+    for placed in &line.items {
+        let item_x = if snap_icon_edge {
+            cursor
+        } else {
+            line_box.x + placed.x
+        };
+        cursor = emit_inline_item(target, request, line_box, placed, item_x);
+    }
+}
+
+/// Paint one item at `item_x` and return where the next one starts.
+fn emit_inline_item(
+    target: &mut InlineTarget<'_>,
+    request: &InlineTextRequest<'_>,
+    line_box: &LineBox,
+    placed: &PlacedItem,
+    item_x: f32,
+) -> f32 {
+    match &placed.item {
+        InlineItem::Text(text) => {
+            emit_text_piece(
+                target.batch,
+                target.font_system,
+                target.glyph_atlas,
+                request,
+                text,
+                line_box.text_bounds(item_x, placed.width),
+            );
+            item_x + placed.width
+        }
+        InlineItem::Icon(icon) => {
+            let bounds = line_box.icon_bounds(item_x, placed, icon, request.icon_scale);
+            push_inline_icon(target.batch, icon, bounds, request.alpha);
+            crate::render::inline_markup::snap_icon_right_edge(item_x, placed.width)
+        }
+    }
+}
+
+fn block_top(request: &InlineTextRequest<'_>, total_height: f32) -> f32 {
+    request.bounds.y
+        + match request.justify_v {
+            TextJustify::Left => 0.0,
+            TextJustify::Center => (request.bounds.height - total_height) / 2.0,
+            TextJustify::Right => request.bounds.height - total_height,
+        }
 }
 
 /// Height the lines of `request` take, as [`emit_inline_markup_quads`] draws

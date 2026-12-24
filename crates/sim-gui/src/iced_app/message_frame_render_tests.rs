@@ -18,29 +18,34 @@ fn draw(script: &str, width: f32, age: f64) -> (QuadBatch, f32) {
     let frame = state.widgets.get(id).unwrap();
     let messages = &state.message_frames[&id].messages;
     let now = messages.last().unwrap().timestamp + age;
+    let bounds = Rectangle {
+        x: 0.0,
+        y: 0.0,
+        width,
+        height: BOTTOM,
+    };
+    let batch = paint(frame, id, bounds, &state.message_frames, now);
+    let line_height = line_height_for_font_size(frame.font_size, false).unwrap();
+    (batch, line_height)
+}
+
+fn paint(
+    frame: &wow_ui_sim::widget::Frame,
+    id: u64,
+    bounds: Rectangle,
+    frames: &std::collections::HashMap<u64, MessageFrameData>,
+    now: f64,
+) -> QuadBatch {
     let mut batch = QuadBatch::new();
     let mut fonts = WowFontSystem::new_without_casc();
     let mut atlas = GlyphAtlas::new();
-    emit_message_frame_text(
-        &mut MessageFrameTextRenderer {
-            batch: &mut batch,
-            font_sys: &mut fonts,
-            glyph_atlas: &mut atlas,
-        },
-        frame,
-        id,
-        Rectangle {
-            x: 0.0,
-            y: 0.0,
-            width,
-            height: BOTTOM,
-        },
-        &state.message_frames,
-        1.0,
-        now,
-    );
-    let line_height = line_height_for_font_size(frame.font_size, false).unwrap();
-    (batch, line_height)
+    let mut renderer = MessageFrameTextRenderer {
+        batch: &mut batch,
+        font_sys: &mut fonts,
+        glyph_atlas: &mut atlas,
+    };
+    emit_message_frame_text(&mut renderer, frame, id, bounds, frames, 1.0, now);
+    batch
 }
 
 /// Top, bottom and alpha of the one quad that draws a texture named `name`.

@@ -154,6 +154,15 @@ fn message_height(
             false,
         );
     }
+    icon_message_height(render, f, msg, width)
+}
+
+fn icon_message_height(
+    render: &mut MessageFrameTextRenderer<'_>,
+    f: &wow_ui_sim::widget::Frame,
+    msg: &wow_ui_sim::lua_api::message_frame::Message,
+    width: f32,
+) -> f32 {
     let line = MessageLine {
         bounds: Rectangle {
             x: 0.0,
