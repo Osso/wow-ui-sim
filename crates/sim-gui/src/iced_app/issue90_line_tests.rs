@@ -1,4 +1,4 @@
-//! Line regions follow the scale of their frame (issue #90).
+//! Line regions follow their frame's scale and `SetClipsChildren` (issue #90).
 #![cfg(feature = "gui")]
 
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
@@ -174,4 +174,49 @@ fn issue90_line_follows_a_later_scale_of_its_parent() {
     env.exec("Issue90Holder:SetScale(2)").unwrap();
     let after = bounds(&drawn(&build_batch(&env), 0.25));
     assert_close(&after, &[150.0, 146.0, 350.0, 154.0]);
+}
+
+/// Each line of the report's example is cut where its edges cross the clip
+/// bottom at y = 484, and its texture coordinates are cut with it.
+#[test]
+fn issue90_diagonal_lines_are_cut_at_the_clip_edge() {
+    let env = env_with(THREE_SCALES);
+    env.exec("Issue90Clip:SetClipsChildren(true)").unwrap();
+    let batch = build_batch(&env);
+    for (index, red) in [0.25, 0.5, 0.75].into_iter().enumerate() {
+        let start = 212.0 + 160.0 * (index + 1) as f32;
+        let vertices = drawn(&batch, red);
+        let edges = [start + PERP.0, 324.0 - PERP.1, start + 89.551, 484.0];
+        assert_close(&bounds(&vertices), &edges);
+        let max_u = vertices.iter().map(|v| v.tex_coords[0]).fold(0.0, f32::max);
+        assert_close(&[max_u], &[0.7316]);
+    }
+}
+
+/// The clip frame is 600x200 with its TOPLEFT at (212, 284).
+#[test]
+fn issue90_clip_cuts_by_the_stroke_not_by_the_endpoints() {
+    let env = env_with(
+        r#"
+        local root = CreateFrame("Frame", "Issue90Root", UIParent)
+        root:SetAllPoints(UIParent)
+        local clip = CreateFrame("Frame", nil, root)
+        clip:SetSize(600, 200)
+        clip:SetPoint("CENTER")
+        clip:SetClipsChildren(true)
+        local function draw(red, thickness, x1, y1, x2, y2)
+            local line = clip:CreateLine(nil, "ARTWORK")
+            line:SetColorTexture(red, 0.6, 1, 1)
+            line:SetThickness(thickness)
+            line:SetStartPoint("TOPLEFT", clip, x1, y1)
+            line:SetEndPoint("TOPLEFT", clip, x2, y2)
+        end
+        draw(0.25, 4, 20, -260, 300, -300)
+        draw(0.5, 40, 40, -210, 200, -210)
+        "#,
+    );
+    let batch = build_batch(&env);
+    assert!(drawn(&batch, 0.25).is_empty(), "line below the clip");
+    // Both ends are below the clip; the upper half of the stroke reaches in.
+    assert_close(&bounds(&drawn(&batch, 0.5)), &[252.0, 474.0, 412.0, 484.0]);
 }

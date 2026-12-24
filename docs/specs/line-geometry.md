@@ -11,6 +11,9 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
 - [ ] The anchor point uses the screen rect of the anchor target, which already
   holds the target's scale.
 - [ ] `GetStartPoint` and `GetEndPoint` return the offsets as set.
+- [ ] A clipping ancestor cuts the drawn stroke and its texture coordinates at
+  its edges. A stroke that reaches into the clip shows even when both ends are
+  outside it.
 
 ## How it works
 
@@ -21,6 +24,8 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
 - `src/layout_line.rs`: endpoint position and layout rect of a line.
 - `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
+- `crates/sim-gui/src/iced_app/quad_builders.rs`,
+  `quad_builders_clipping.rs`: the triangle clip.
 
 ## Tests asserting this spec
 

@@ -18,11 +18,12 @@ pub(in crate::iced_app) fn clip_deformed_texture_to_cells(
     start: usize,
     cells: &[Rectangle],
 ) {
-    let index_start = batch.indices.iter().position(|&i| i as usize >= start);
-    let Some(index_start) = index_start else {
-        return;
-    };
-    let indices = batch.indices.split_off(index_start);
+    // The new indices are at the end. Search from there: a map draws thousands
+    // of clipped lines, and a forward search per line is quadratic.
+    let index_start = batch.indices.iter().rposition(|&i| (i as usize) < start);
+    let indices = batch
+        .indices
+        .split_off(index_start.map_or(0, |last| last + 1));
     for triangle in indices.chunks_exact(3) {
         for cell in cells {
             let edges = [

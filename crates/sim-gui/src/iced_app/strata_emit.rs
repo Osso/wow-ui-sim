@@ -189,14 +189,14 @@ pub(super) fn build_render_list(
     list
 }
 
-/// Rotated and offset textures can reach a clip that their rect misses.
+/// Lines and deformed textures can reach a clip that their rect misses.
 fn clip_hides_frame(
     frame: &wow_ui_sim::widget::Frame,
     rect: wow_ui_sim::LayoutRect,
     clip_rect: Option<wow_ui_sim::LayoutRect>,
 ) -> bool {
     let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
-    outside && !super::quad_builders::texture_is_deformed(frame)
+    outside && !super::quad_builders::needs_triangle_clip(frame)
 }
 
 fn render_rect_for_frame(
