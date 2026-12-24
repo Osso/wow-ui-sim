@@ -337,8 +337,9 @@ fn a_native_hyperlink_runs_enter_click_and_leave() {
             r#"
             local out = {}
             for _, c in ipairs(linkCalls) do
+                local fifth = type(c[5]) == "table" and c[5]:GetObjectType() or tostring(c[5])
                 out[#out + 1] = table.concat(
-                    {c[1], c[2], tostring(c[3]), tostring(c[4]), tostring(c[5])}, " ")
+                    {c[1], c[2], tostring(c[3]), tostring(c[4]), fifth}, " ")
             end
             return table.concat(out, ";")
         "#,
@@ -346,20 +347,132 @@ fn a_native_hyperlink_runs_enter_click_and_leave() {
         .unwrap();
     assert_eq!(
         calls,
-        "OnHyperlinkEnter 7 type:data |Htype:data|h[text]|h nil;\
+        "OnHyperlinkEnter 7 type:data |Htype:data|h[text]|h FontString;\
          OnHyperlinkClick 8 type:data |Htype:data|h[text]|h LeftButton;\
          OnHyperlinkLeave 0 nil nil nil"
     );
-    let corner: bool = app
+    // The link starts at the TOPLEFT of its block's FontString.
+    let at_corner: bool = app
         .env
         .borrow()
         .eval(
-            "return math.abs(linkCalls[1][6] - NativeLink:GetLeft()) < 0.5 \
-             and math.abs(linkCalls[1][7] - NativeLink:GetTop()) < 0.5",
+            "local call = linkCalls[1] \
+             return call[6] == 0 and call[7] == 0 \
+             and math.abs(call[5]:GetLeft() - NativeLink:GetLeft()) < 0.5 \
+             and math.abs(call[5]:GetTop() - NativeLink:GetTop()) < 0.5",
         )
         .unwrap();
-    assert!(
-        corner,
-        "the rectangle starts at the frame's top left corner"
+    assert!(at_corner, "left and top are offsets from the region");
+}
+
+/// The stock `OnHyperlinkEnter` handler puts the BOTTOMLEFT of its tooltip at
+/// the right end and the top edge of the link, in the units of the frame.
+#[cfg(feature = "client-retail")]
+#[test]
+fn stock_inline_hyperlink_enter_anchors_the_tooltip_at_the_link() {
+    let mut app = build_test_app(ScreenKind::Login);
+    app.font_system = std::rc::Rc::new(std::cell::RefCell::new(WowFontSystem::new_without_casc()));
+    app.env
+        .borrow()
+        .set_font_system(std::rc::Rc::clone(&app.font_system));
+    load_stock_hyperlink_handler(&app);
+    create_tooltip_html(&app);
+    rebuild_hittable_cache(&app);
+    let (points, layout_links) = wrapped_link_points(&app);
+    for (index, point) in points.into_iter().enumerate() {
+        app.handle_mouse_move(point);
+        let (x, y) = layout_links[index];
+        let anchored: bool = app
+            .env
+            .borrow()
+            .eval(&format!(
+                "return math.abs(H196.tooltipFrame:GetLeft() - (H196:GetLeft() + {x})) < 0.5 \
+                 and math.abs(H196.tooltipFrame:GetBottom() - (H196:GetTop() - {y})) < 0.5"
+            ))
+            .unwrap();
+        assert!(anchored, "link {index}: tooltip BOTTOMLEFT at {x}, -{y}");
+    }
+    let shared: bool = app
+        .env
+        .borrow()
+        .eval(
+            "return H196Regions[1] == H196Regions[2] and H196:GetNumRegions() == 1 \
+             and H196Regions[1]:GetObjectType() == 'FontString' and H196Link == 'type:two'",
+        )
+        .unwrap();
+    assert!(shared, "one FontString for the two links of the block");
+}
+
+/// The unchanged stock function, without the rest of its file.
+#[cfg(feature = "client-retail")]
+fn load_stock_hyperlink_handler(app: &App) {
+    let source = cached_source(
+        "retail",
+        "AddOns/Blizzard_UIPanelTemplates/Shared/UIPanelTemplatesShared.lua",
     );
+    let start = source
+        .find("function InlineHyperlinkFrame_OnEnter")
+        .expect("stock handler");
+    let end = start + source[start..].find("\nend").expect("end of handler") + "\nend".len();
+    app.env.borrow().exec(&source[start..end]).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn create_tooltip_html(app: &App) {
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            H196 = CreateFrame("SimpleHTML", nil, UIParent)
+            H196:SetScale(2)
+            H196:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+            H196:SetSize(200, 120)
+            H196:EnableMouse(true)
+            H196:SetText("<html><body><p>Head</p><p>Alpha beta gamma delta epsilon zeta "
+                .. "eta theta |Htype:one|h[one]|h |Htype:two|h[two]|h</p></body></html>")
+            H196.tooltipFrame = CreateFrame("GameTooltip", nil, H196)
+            H196.tooltipFrame:SetSize(50, 20)
+            H196.tooltipFrame.SetHyperlink = function(_, link) H196Link = link end
+            H196Regions = {}
+            H196:SetScript("OnHyperlinkEnter", function(self, link, text, region, ...)
+                H196Regions[#H196Regions + 1] = region
+                InlineHyperlinkFrame_OnEnter(self, link, text, region, ...)
+            end)
+        "#,
+        )
+        .unwrap();
+}
+
+/// A pointer position on each link, and the right end and top of the link in
+/// the document. Both links are below the first line of the second block.
+#[cfg(feature = "client-retail")]
+fn wrapped_link_points(app: &App) -> (Vec<Point>, Vec<(f32, f32)>) {
+    let env = app.env.borrow();
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let widget = state.widgets.get(simple_html_id(&state.widgets)).unwrap();
+    let rect = widget.layout_rect.unwrap();
+    let scale = widget.effective_scale;
+    let layout = wow_ui_sim::lua_api::simple_html::layout::layout_document(
+        widget,
+        rect.width / scale,
+        &mut app.font_system.borrow_mut(),
+    );
+    assert_eq!(layout.links.len(), 2);
+    assert!(
+        layout.links[0].y > layout.blocks[1].y,
+        "link must be below the top of its block"
+    );
+    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    layout
+        .links
+        .iter()
+        .map(|link| {
+            let point = Point::new(
+                (rect.x + (link.x + link.width / 2.0) * scale) * ui_scale,
+                (rect.y + (link.y + link.height / 2.0) * scale) * ui_scale,
+            );
+            (point, (link.x + link.width, link.y))
+        })
+        .unzip()
 }

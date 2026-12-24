@@ -3,7 +3,8 @@
 use iced::Point;
 use rilua::Val;
 use wow_ui_sim::LayoutRect;
-use wow_ui_sim::lua_api::simple_html::layout::layout_document;
+use wow_ui_sim::lua_api::simple_html::layout::{LaidOutBlock, layout_document};
+use wow_ui_sim::lua_api::simple_html::region::{BlockPlace, block_region};
 use wow_ui_sim::lua_api::{SimState, WowLuaEnv};
 use wow_ui_sim::render::WowFontSystem;
 use wow_ui_sim::widget::{Frame, WidgetType};
@@ -14,20 +15,26 @@ pub(crate) struct PointedLink {
     frame: u64,
     target: String,
     text: String,
+    block: BlockPlace,
     /// Left, top, width and height of the hit rectangle in the frame's UI
-    /// coordinates. INFERRED: the origin is the bottom left of the screen, as
-    /// for `GetLeft` and `GetTop`.
+    /// units. Left and top are offsets from the TOPLEFT of the block's
+    /// FontString: right is positive, below the top is negative.
     rect: [f64; 4],
 }
 
 impl PointedLink {
     /// Run `script` with the native arguments: link, text, `button` for a
-    /// click, region and rectangle. The simulator has no FontString for a
-    /// SimpleHTML block, so the region is nil.
+    /// click, region and rectangle.
     pub(super) fn fire(&self, env: &WowLuaEnv, script: &str, button: Option<&str>) {
         let mut args = vec![env.lua_string(&self.target), env.lua_string(&self.text)];
         args.extend(button.map(|button| env.lua_string(button)));
-        args.push(Val::Nil);
+        match block_region(env, self.frame, self.block) {
+            Ok(region) => args.push(region),
+            Err(error) => {
+                eprintln!("SimpleHTML {} {script} has no region: {error}", self.frame);
+                return;
+            }
+        }
         args.extend(self.rect.map(Val::Num));
         fire(env, self.frame, script, args);
     }
@@ -66,22 +73,30 @@ pub(super) fn find_link(
 ) -> Option<PointedLink> {
     let (frame, rect) = hyperlink_frame(state, id)?;
     let scale = frame.effective_scale.max(f32::EPSILON);
-    let link = layout_document(frame, rect.width / scale, fonts)
-        .links
-        .into_iter()
-        .find(|link| {
-            points.iter().all(|point| {
-                let local = local_point(*point, rect, scale);
-                link.contains(local.x, local.y)
-            })
-        })?;
-    let left = rect.x / scale + link.x;
-    let top = (state.screen_height - rect.y) / scale - link.y;
+    let layout = layout_document(frame, rect.width / scale, fonts);
+    let link = layout.links.into_iter().find(|link| {
+        points.iter().all(|point| {
+            let local = local_point(*point, rect, scale);
+            link.contains(local.x, local.y)
+        })
+    })?;
+    let block = block_place(&layout.blocks, link.y)?;
     Some(PointedLink {
         frame: id,
         target: link.target,
         text: link.text,
-        rect: [left, top, link.width, link.height].map(f64::from),
+        block,
+        rect: [link.x, block.top - link.y, link.width, link.height].map(f64::from),
+    })
+}
+
+/// The block that holds the document height `y`.
+fn block_place(blocks: &[LaidOutBlock], y: f32) -> Option<BlockPlace> {
+    let index = blocks.iter().rposition(|block| block.y <= y)?;
+    Some(BlockPlace {
+        index,
+        top: blocks[index].y,
+        height: blocks[index].height,
     })
 }
 

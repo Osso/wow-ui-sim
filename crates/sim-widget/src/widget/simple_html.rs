@@ -41,6 +41,9 @@ pub struct SimpleHtmlData {
     pub hyperlinks_enabled: bool,
     pub resize_to_fit_contents: bool,
     pub text_styles: HashMap<String, TextStyle>,
+    /// FontString of each text block that a hyperlink script has named, by
+    /// block index.
+    pub block_regions: HashMap<usize, u64>,
 }
 
 impl Default for SimpleHtmlData {
@@ -50,6 +53,7 @@ impl Default for SimpleHtmlData {
             hyperlinks_enabled: true,
             resize_to_fit_contents: false,
             text_styles: HashMap::new(),
+            block_regions: HashMap::new(),
         }
     }
 }
