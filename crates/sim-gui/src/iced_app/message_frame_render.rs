@@ -6,9 +6,12 @@ use wow_ui_sim::lua_api::message_frame::MessageFrameData;
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::WowFontSystem;
 use wow_ui_sim::render::glyph::{
-    GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_styled_text_quads,
+    GlyphAtlas, InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest,
+    TextStyle, emit_inline_markup_quads, emit_styled_text_quads, inline_markup_height,
     measure_text_height,
 };
+use wow_ui_sim::render::inline_markup::has_inline_icons;
+use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::TextJustify;
 
 /// Render stored messages for a MessageFrame, bottom-aligned within bounds.
@@ -39,14 +42,7 @@ pub fn emit_message_frame_text(
 
     // Pre-measure wrapped heights from newest to oldest, stopping when
     // we've filled the available vertical space.
-    let measured = measure_visible_messages(
-        render.font_sys,
-        render.glyph_atlas,
-        f,
-        &data.messages[..end],
-        bounds.width,
-        bounds.height,
-    );
+    let measured = measure_visible_messages(render, f, &data.messages[..end], bounds);
 
     // Render bottom-aligned: walk measured messages from oldest to newest
     let mut y = bounds.y + bounds.height;
@@ -115,32 +111,20 @@ fn message_fade_alpha(
 /// Measure messages from newest to oldest, returning (index, height) pairs
 /// in newest-first order, until available height is filled.
 fn measure_visible_messages(
-    font_sys: &mut WowFontSystem,
-    glyph_atlas: &mut GlyphAtlas,
+    render: &mut MessageFrameTextRenderer<'_>,
     f: &wow_ui_sim::widget::Frame,
     messages: &[wow_ui_sim::lua_api::message_frame::Message],
-    width: f32,
-    available_height: f32,
+    bounds: Rectangle,
 ) -> Vec<(usize, f32)> {
     let mut result = Vec::new();
     let mut used_height = 0.0;
 
     for i in (0..messages.len()).rev() {
-        let h = measure_text_height(
-            font_sys,
-            glyph_atlas,
-            &messages[i].text,
-            f.font.as_deref(),
-            f.font_size,
-            width,
-            true,
-            0.0,
-            false,
-        );
+        let h = message_height(render, f, &messages[i], bounds.width);
         if h <= 0.0 {
             continue;
         }
-        if used_height + h > available_height {
+        if used_height + h > bounds.height {
             break;
         }
         used_height += h;
@@ -149,21 +133,83 @@ fn measure_visible_messages(
     result
 }
 
-/// Render a single message at the given y position with word wrapping.
+/// Height of one wrapped message. A message with inline icons is measured by
+/// the layout that draws it.
+fn message_height(
+    render: &mut MessageFrameTextRenderer<'_>,
+    f: &wow_ui_sim::widget::Frame,
+    msg: &wow_ui_sim::lua_api::message_frame::Message,
+    width: f32,
+) -> f32 {
+    if !has_inline_icons(&msg.text) {
+        return measure_text_height(
+            render.font_sys,
+            render.glyph_atlas,
+            &msg.text,
+            f.font.as_deref(),
+            f.font_size,
+            width,
+            true,
+            0.0,
+            false,
+        );
+    }
+    icon_message_height(render, f, msg, width)
+}
+
+fn icon_message_height(
+    render: &mut MessageFrameTextRenderer<'_>,
+    f: &wow_ui_sim::widget::Frame,
+    msg: &wow_ui_sim::lua_api::message_frame::Message,
+    width: f32,
+) -> f32 {
+    let line = MessageLine {
+        bounds: Rectangle {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: 0.0,
+        },
+        msg,
+        y: 0.0,
+        height: 0.0,
+        alpha: 1.0,
+    };
+    let runs = [message_run(f, &line)];
+    let request = message_inline_request(f, &line, &runs);
+    inline_markup_height(render.font_sys, render.glyph_atlas, &request)
+}
+
+/// Render a single message at the given y position with word wrapping. Inline
+/// icons are drawn by the function FontStrings use, and fade with the line.
 fn render_message(
     render: &mut MessageFrameTextRenderer<'_>,
     f: &wow_ui_sim::widget::Frame,
     line: MessageLine<'_>,
 ) {
-    let line_bounds = Rectangle {
-        x: line.bounds.x,
-        y: line.y,
-        width: line.bounds.width,
-        height: line.height,
-    };
+    if has_inline_icons(&line.msg.text) {
+        let runs = [message_run(f, &line)];
+        let request = message_inline_request(f, &line, &runs);
+        emit_inline_markup_quads(
+            render.batch,
+            render.font_sys,
+            render.glyph_atlas,
+            &request,
+            true,
+        );
+    } else {
+        render_plain_message(render, f, &line);
+    }
+}
+
+fn render_plain_message(
+    render: &mut MessageFrameTextRenderer<'_>,
+    f: &wow_ui_sim::widget::Frame,
+    line: &MessageLine<'_>,
+) {
     let shape = TextLayoutCacheRequest {
         text: &line.msg.text,
-        bounds: line_bounds,
+        bounds: line.text_bounds(),
         font_path: f.font.as_deref(),
         font_size: f.font_size,
         word_wrap: true,
@@ -171,13 +217,47 @@ fn render_message(
         spacing: 0.0,
         smooth_scaling: false,
     };
-    let style = render_message_style(f, &line);
+    let style = render_message_style(f, line);
     let request = StyledTextRequest {
         shape,
         style,
         pre_stripped: None,
     };
     emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
+}
+
+fn message_run<'a>(f: &wow_ui_sim::widget::Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
+    InlineTextRun {
+        text: &line.msg.text,
+        color: render_message_style(f, line).color,
+    }
+}
+
+fn message_inline_request<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    line: &MessageLine<'_>,
+    runs: &'a [InlineTextRun<'a>],
+) -> InlineTextRequest<'a> {
+    let style = render_message_style(f, line);
+    InlineTextRequest {
+        runs,
+        bounds: line.text_bounds(),
+        font_path: f.font.as_deref(),
+        font_size: f.font_size,
+        // Message text is not scaled by the frame, so its icons are not either.
+        icon_scale: 1.0,
+        justify_h: style.justify_h,
+        justify_v: style.justify_v,
+        word_wrap: true,
+        max_lines: 0,
+        spacing: 0.0,
+        smooth_scaling: false,
+        glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
+        shadow_color: style.shadow,
+        shadow_offset: style.shadow_offset,
+        outline: style.outline,
+        alpha: line.alpha,
+    }
 }
 
 fn render_message_style(f: &wow_ui_sim::widget::Frame, line: &MessageLine<'_>) -> TextStyle {
@@ -199,3 +279,18 @@ struct MessageLine<'a> {
     height: f32,
     alpha: f32,
 }
+
+impl MessageLine<'_> {
+    fn text_bounds(&self) -> Rectangle {
+        Rectangle {
+            x: self.bounds.x,
+            y: self.y,
+            width: self.bounds.width,
+            height: self.height,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "message_frame_render_tests.rs"]
+mod tests;

@@ -32,7 +32,7 @@ pub enum NamedColor<'a> {
     Quality(u8),
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InlineColorChange {
     pub scalar_position: usize,
     pub rgba: Option<[u8; 4]>,
@@ -213,7 +213,7 @@ fn read_paint_step(
 pub(crate) struct InlinePaint {
     position: usize,
     colors: Vec<Option<[u8; 4]>>,
-    changes: Vec<InlineColorChange>,
+    pub(crate) changes: Vec<InlineColorChange>,
 }
 
 impl InlinePaint {
