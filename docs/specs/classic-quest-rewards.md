@@ -8,7 +8,9 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 - [ ] `A_Admin.SetQuestLogRewardItems(questID, items [, currencies [, spell]])` supplies the fixed rewards of a quest on every client. A currency row is `{currencyID, name, texture, amount}`. It refuses an unknown currency and an amount below 1, and changes nothing. Without `currencies` the currency rows stay.
 - [ ] `GetNumQuestLogRewards` and `GetQuestLogRewardInfo(index [, questID])` read the supplied item rows of the quest, or of the selected quest; the sixth return is the item ID.
-- [ ] `A_Admin.SetQuestRewardChoices(questID, items)` supplies the choices (not Wrath).
+- [ ] `A_Admin.SetQuestRewardChoices(questID, items)` supplies the choices on every client.
+- [ ] `A_Admin.SetQuestRewardMoney`, `SetQuestRewardXP`, `SetQuestRewardTitle` and `SetQuestRewardText` supply money, XP, title and completion text by quest ID on every client, also for a quest that is only offered. See [quest admin API](../admin-api/quests.md). Without input the money and XP are 0, the title is nil and the text is empty.
+- [ ] The third argument of `A_Admin.OpenQuestNpc` and `OpenMultiQuestNpc` supplies the greeting that `GetGreetingText` returns.
 - [ ] `A_Admin.SetQuestProgressRequirements` supplies the progress dialog rows on every client; a row takes an optional `itemID`.
 
 ### One row model
@@ -25,6 +27,12 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] The greeting title button of an active quest opens the progress panel, or the reward panel for a ready quest.
 - [ ] The progress panel shows the required rows. Its complete button opens the reward panel for a ready quest.
 - [ ] The complete button of the reward panel claims the quest with the clicked choice. Without a choice, when the quest has two or more, it does nothing else than report the error.
+
+### Quest window and log buttons (Mists, Era, Anniversary)
+
+- [ ] Accept adds the offered quest to the log. On Mists, a quest with record flag 8192 first asks `CONFIRM_ACCEPT_PVP_QUEST` (INFERRED from the Retail predicate). Era and Anniversary stock code does not ask.
+- [ ] Decline drops the offer.
+- [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest. `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED).
 
 ### Currency rewards
 
@@ -53,15 +61,16 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ## Tests asserting this spec
 
 - `tests/classic_quest_rewards.rs` (Mists, Era, Anniversary)
+- `tests/classic_quest_buttons.rs` (Mists, Era, Anniversary)
 - `tests/classic_gossip_window.rs` `a_quest_giver_without_gossip_opens_the_quest_window` (Mists, Era, Anniversary)
 - `tests/wrath_world_trade/quest_tooltips.rs` (Wrath)
 
 ## Known gaps (current cycle)
 
 - [ ] `CloseQuest` on the greeting panel, with no offer and no dialog, sends no event and keeps the NPC interaction. Native behaviour of these clients is unknown.
-- [ ] No input supplies money, experience, honor, title or skill point rewards: the getters give 0 or nil.
-- [ ] `GetRewardText` and `GetGreetingText` give fixed text.
-- [ ] `QuestFlagsPVP` is registered only on Retail and Wrath, so the stock Accept button of the classic offer panel raises a Lua error.
+- [ ] No input supplies honor or skill point rewards: the getters give 0 or nil.
+- [ ] The Mists and Era quest log rows come from static sample data, so a supplied quest has no row. `GetNumQuestLogEntries` counts the supplied quests.
+- [ ] `GetAbandonQuestItems` is nil, so the popup never lists quest items.
+- [ ] The auto-accept path of the Accept button is not reachable: no input makes a quest auto-accept. `PlayAutoAcceptQuestSound` is absent.
 - [ ] `GetQuestMoneyToGet` is 0 on the reward panel, so a required amount of money asks for no confirmation.
-- [ ] Wrath has no `A_Admin` input for reward choices.
 - [ ] Era and Anniversary stock frames make no currency reward button (`Vanilla/QuestInfo.lua:786` is commented out).

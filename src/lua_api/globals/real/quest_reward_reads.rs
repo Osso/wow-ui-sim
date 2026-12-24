@@ -7,13 +7,9 @@
 use crate::c_api::quest_readiness::{active_dialog_quest_id, dialog_row_quest_id};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::quest_surface::push_reward_row;
-#[cfg(modern_retail_api)]
-use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::QuestLogEntry;
 use crate::lua_bridge::FromStack;
-#[cfg(modern_retail_api)]
-use crate::lua_bridge::TableBuilder;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
@@ -209,7 +205,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 #[cfg(modern_retail_api)]
 fn register_modern_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetQuestLogRewardXP", get_quest_log_reward_xp)?;
     #[cfg(feature = "client-wowforever")]
     LuaApiMut::register_function(
         lua,
@@ -222,37 +217,4 @@ fn register_modern_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
         get_quest_log_choice_loot_type,
     )?;
     crate::c_api::c_quest_offer::choices::register_legacy_reads(lua)
-}
-
-// Both pinned QuestUtils.lua consumers read total and base XP. INFERRED:
-// nil uses the sibling reward query's selection, and a miss gives (0, 0).
-#[cfg(modern_retail_api)]
-fn get_quest_log_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
-    let quest = query_quest(state, 1)?;
-    let (total, base) = {
-        let sim = borrow_state(state)?;
-        quest
-            .and_then(|id| sim.quest_log_entries.reward_xp.get(&id).copied())
-            .unwrap_or_default()
-    };
-    state.push(Val::Num(f64::from(total)));
-    state.push(Val::Num(f64::from(base)));
-    Ok(2)
-}
-
-#[cfg(modern_retail_api)]
-pub(crate) fn register_xp_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetQuestRewardXP", supply_quest_reward_xp)
-}
-
-#[cfg(modern_retail_api)]
-fn supply_quest_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
-    let quest = i32::from_stack(state, 1)?;
-    let total = u32::from_stack(state, 2)?;
-    let base = u32::from_stack(state, 3)?;
-    borrow_state_mut(state)?
-        .quest_log_entries
-        .reward_xp
-        .insert(quest, (total, base));
-    Ok(0)
 }

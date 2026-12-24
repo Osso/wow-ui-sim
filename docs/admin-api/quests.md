@@ -26,9 +26,30 @@ Forever only: `A_Admin.SetQuestShareFlags(questID, flags)` supplies the quest fl
 
 `A_Admin.SetQuestLogEntry(questID, title, isComplete)` adds a clean ordinary quest row or updates the title and completion flag of an existing row. It does not add a watch or fire an event. Use `C_QuestLog.AddQuestWatch` and the relevant client event to drive the original tracker.
 
-Retail and Forever: `A_Admin.SetQuestRewardFavor(questID, amount, cycleCappedAmount)` supplies separate finite, nonnegative amounts for the [quest favor query](../specs/quest-reward-favor.md). It does not grant a reward or calculate the cap. `A_Admin.SetQuestRewardXP(questID, totalXP, baseXP)` supplies the two values read by the original reward tooltip; it does not grant experience.
+Retail and Forever: `A_Admin.SetQuestRewardFavor(questID, amount, cycleCappedAmount)` supplies separate finite, nonnegative amounts for the [quest favor query](../specs/quest-reward-favor.md). It does not grant a reward or calculate the cap.
 
 Retail and Forever: `A_Admin.SetQuestMapSnapshot(json)` replaces the supplied map snapshot and clears its quest-line request cache. Omitted collections are empty. `offers` holds map/start position, quest and line IDs, and presentation flags; `lines` is keyed by line ID and holds `questIDs`, optional `name`, and optional `complete`. `races` maps each map ID to ordered records with `id`, `name`, `x`, `y`, and `atlas`. `threatMaps` is an ordered array of map IDs, `invasions` maps map IDs to active invasion IDs, and `bountyCriteria` maps each bounty ID to its matching quest IDs. See [quest map provider inputs](../specs/quest-map-provider-inputs.md).
+
+## Reward money, XP, title and text
+
+Every client. Each setter takes the quest ID first, then the value. The values belong to the quest ID: the quest does not have to be in the log. A setter does not add a quest, grant a reward or fire an event. A quest ID that is not positive raises an error.
+
+| Setter | Read by | Without input |
+|---|---|---|
+| `A_Admin.SetQuestRewardMoney(questID, copper)` | `GetQuestLogRewardMoney`, `GetRewardMoney` | `0` |
+| `A_Admin.SetQuestRewardXP(questID, totalXP, baseXP)` | `GetQuestLogRewardXP` (both values), `GetRewardXP` (total) | `0, 0` |
+| `A_Admin.SetQuestRewardTitle(questID, title)`; `nil` removes the title | `GetQuestLogRewardTitle`, `GetRewardTitle` | `nil` |
+| `A_Admin.SetQuestRewardText(questID, text)` | `GetRewardText` | `""` |
+
+The `GetQuestLog*` readers use their optional quest ID, else the selected quest. The other readers use the quest of the NPC window: the pending offer, else the open reward or progress dialog, else the selected quest. Wrath seeds 1500 copper for quest 80001.
+
+## NPC greeting text
+
+`A_Admin.OpenQuestNpc(questID, title, greeting)` and `A_Admin.OpenMultiQuestNpc(questID, title, greeting)` take an optional greeting. `GetGreetingText` and `C_GossipInfo.GetText` read it. Without it, the text is "How can I help you, adventurer?".
+
+## SetQuestRecordFlags
+
+Every client: `A_Admin.SetQuestRecordFlags(questID, flags)` supplies the flags of a quest record. Mask 8192 makes `QuestFlagsPVP` true for an offer of that quest when the player PvP gate is clear (VERIFIED for Retail, INFERRED for Wrath and Classic).
 
 ## SetQuestLogRewardItems
 
@@ -92,9 +113,9 @@ Proof status: producer committed as `b5dd5947a`; GREEN has not been run. Tests w
 
 ### A_Admin.SetQuestRewardChoices(questID, items)
 
-Same rows and validation as `SetQuestLogRewardItems`, stored as the reward choices of an existing quest. When a quest has choices, `GetQuestReward` needs a choice from 1 to the number of choices; any other value changes nothing (INFERRED, R-ag10-8).
+Every client, Wrath included. Same rows and validation as `SetQuestLogRewardItems`, stored as the reward choices of an existing quest. When a quest has choices, `GetQuestReward` needs a choice from 1 to the number of choices; any other value changes nothing (INFERRED, R-ag10-8).
 
-### Legacy reward reads (every client but Wrath)
+### Legacy reward reads
 
 `A_Admin.SetQuestRewardChoices(questID, rows)` also supplies the legacy
 `GetQuestLogChoiceInfo(index, questID)` row and the `GetNumQuestLogChoices` count.

@@ -26,7 +26,7 @@ pub use quest_log::WrathQuestRow;
 pub(crate) use quest_log::WrathRow;
 pub use quest_log::{
     QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
-    QuestRewardSpell,
+    QuestRewardSpell, QuestRewardValues,
 };
 pub use viewed_artifact::{
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,

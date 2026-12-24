@@ -14,7 +14,6 @@ pub struct WrathQuestRow {
     pub tag: Option<String>,
     pub is_daily: bool,
     pub is_shareable: bool,
-    pub reward_money: u32,
     /// `WorldMapArea` ID and dungeon floor of the quest objectives.
     pub map_area: Option<(i32, i32)>,
 }

@@ -20,6 +20,7 @@ Wrath legacy selection/confirmation and reward presentation use the existing ric
 ### Cross-profile preservation
 
 - [x] Retail, PTR and Forever retain their existing destructive `SetAbandonQuest` and shared reward-read contracts.
+- [ ] Mists, Era and Anniversary use the same mark-then-confirm selection. Their events are in [classic quest rewards](classic-quest-rewards.md).
 
 ## Consumer grounding and source limits
 

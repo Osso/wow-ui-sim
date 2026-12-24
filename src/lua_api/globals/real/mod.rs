@@ -322,6 +322,7 @@ pub(crate) mod quest_objective_info;
     classic_client_api
 ))]
 pub(crate) mod quest_reward_reads;
+pub(crate) mod quest_reward_values;
 pub(crate) mod quest_spell_target;
 #[cfg(feature = "raid-target-removal")]
 pub(crate) mod raid_targets;

@@ -42,6 +42,8 @@ fn mists_quest_log_selects_entries_and_refreshes_tracker() {
                 error("SelectQuestLogEntry did not update the selected log index")
             end
 
+            -- The stock log marks before it reads the name (Cata/QuestLogFrame.lua:366).
+            SetAbandonQuest()
             if GetAbandonQuestName() ~= questTitle then
                 error("GetAbandonQuestName did not return the selected quest title")
             end

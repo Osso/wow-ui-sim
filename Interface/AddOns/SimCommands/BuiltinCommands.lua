@@ -29,6 +29,9 @@ end, "UI Panels", { WOW_PROJECT_CLASSIC = QUEST_GOSSIP_APIS, WOW_PROJECT_MISTS_C
 
 SimCommands:Register("Talk to Multi-Quest NPC", "Open quest gossip with completed, incomplete, and reward quests", function()
     if A_Admin and A_Admin.OpenMultiQuestNpc then
+        for _, questID in ipairs({ 80001, 80002 }) do
+            A_Admin.SetQuestRewardText(questID, "You will receive:")
+        end
         A_Admin.OpenMultiQuestNpc()
     else
         print("[SimCommands] Multi-quest NPC admin API unavailable.")

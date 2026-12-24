@@ -69,11 +69,10 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = crate::c_api::quest_map_observations::register_admin(b)?;
     let b = crate::c_api::c_quest_info_system::register_favor_admin(b)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let b = super::real::quest_reward_reads::register_xp_admin(b)?;
+    let b = super::real::quest_reward_values::register_admin(b)?;
+    let b = b.set_function("SetQuestRecordFlags", set_quest_record_flags)?;
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
-    #[cfg(feature = "quest-giver-requests")]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
     #[cfg(feature = "retail-12-1-5")]
     let b = b.set_function(
@@ -201,7 +200,6 @@ fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Same rows as `SetQuestLogRewardItems`, stored as the choices `GetQuestReward` claims.
-#[cfg(feature = "quest-giver-requests")]
 fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;
@@ -214,6 +212,22 @@ fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
     };
     entry.reward_choices = items;
+    Ok(0)
+}
+
+/// The flags of a quest record. Mask 8192 makes `QuestFlagsPVP` true for its offer.
+fn set_quest_record_flags(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    let flags = u32::from_stack(state, 2)?;
+    if quest_id <= 0 {
+        return Err(runtime_error(
+            "SetQuestRecordFlags: expected a positive quest ID",
+        ));
+    }
+    borrow_state_mut(state)?
+        .quest_log_entries
+        .abandon_record_flags
+        .insert(quest_id, flags);
     Ok(0)
 }
 
@@ -375,10 +389,11 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let title = Option::<String>::from_stack(state, 2)?
         .filter(|title| !title.is_empty())
         .unwrap_or_else(|| quest_title(quest_id));
+    let greeting = read_greeting(state)?;
 
     {
         let mut sim = borrow_state_mut(state)?;
-        open_npc_gossip(&mut sim.gossip);
+        open_npc_gossip(&mut sim.gossip, greeting);
         sim.gossip.active_quests.clear();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.available_quests = vec![GossipQuestRow {
@@ -396,6 +411,12 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The optional third argument of the NPC openers.
+fn read_greeting(state: &LuaState) -> LuaResult<String> {
+    let greeting = Option::<String>::from_stack(state, 3)?;
+    Ok(greeting.unwrap_or_else(|| QUEST_GREETING_TEXT.to_string()))
+}
+
 fn read_multi_quest_offer(state: &LuaState) -> LuaResult<GossipQuestRow> {
     let quest_id = Option::<u32>::from_stack(state, 1)?.unwrap_or(AVAILABLE_MULTI_QUEST_ID);
     let mut row = quest_row(quest_id, false);
@@ -407,9 +428,10 @@ fn read_multi_quest_offer(state: &LuaState) -> LuaResult<GossipQuestRow> {
 
 pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let available = read_multi_quest_offer(state)?;
+    let greeting = read_greeting(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        open_npc_gossip(&mut sim.gossip);
+        open_npc_gossip(&mut sim.gossip, greeting);
         #[cfg(feature = "client-wowforever")]
         supply_multi_quest_npc_rows(&mut sim);
         sim.gossip.active_quests = vec![
@@ -555,11 +577,11 @@ fn quest_row(quest_id: u32, is_complete: bool) -> GossipQuestRow {
     }
 }
 
-fn open_npc_gossip(gossip: &mut GossipState) {
+fn open_npc_gossip(gossip: &mut GossipState, greeting: String) {
     gossip.active = true;
     gossip.presentation = Default::default();
     gossip.option_actions.reset_dialog();
-    gossip.text = QUEST_GREETING_TEXT.to_string();
+    gossip.text = greeting;
     gossip.options.clear();
 }
 

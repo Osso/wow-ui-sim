@@ -1,0 +1,124 @@
+//! The Accept, Decline, Complete and Abandon buttons of the original quest windows
+//! of Mists, Era and Anniversary.
+#![cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+use crate::classic_bags_bank::classic_env;
+use crate::common::panel_fixtures::recorded_lua_errors;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const OFFERED_QUEST: u32 = 80_002;
+const LOG_QUEST: u32 = 81_250;
+
+fn run(env: &WowLuaEnv, script: &str) {
+    env.exec(script).unwrap();
+    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+}
+
+/// The offer panel of the available quest of the multi-quest NPC.
+fn open_offer_panel(env: &WowLuaEnv) {
+    run(
+        env,
+        "A_Admin.OpenMultiQuestNpc() QuestTitleButton3:Click() \
+         assert(QuestFrameDetailPanel:IsShown())",
+    );
+}
+
+#[test]
+fn the_accept_button_adds_the_offered_quest() {
+    let env = classic_env();
+    open_offer_panel(&env);
+    run(
+        &env,
+        r#"
+        assert(not QuestFlagsPVP())
+        QuestFrameAcceptButton:Click()
+        assert(not QuestFrame:IsShown())
+        "#,
+    );
+    assert!(env.state().borrow().quest_log.contains(&OFFERED_QUEST));
+}
+
+#[test]
+fn a_pvp_quest_is_confirmed_before_it_is_added() {
+    let env = classic_env();
+    run(
+        &env,
+        &format!("A_Admin.SetQuestRecordFlags({OFFERED_QUEST}, 8192)"),
+    );
+    open_offer_panel(&env);
+    run(
+        &env,
+        r#"
+        assert(QuestFlagsPVP())
+        QuestFrameAcceptButton:Click()
+        "#,
+    );
+    // The stock button asks only from Wrath of the Lich King on.
+    let asks = cfg!(feature = "client-mists");
+    assert_eq!(
+        env.state().borrow().quest_log.contains(&OFFERED_QUEST),
+        !asks
+    );
+    if asks {
+        run(
+            &env,
+            "local popup = StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST') \
+             popup:GetButton1():Click()",
+        );
+    }
+    assert!(env.state().borrow().quest_log.contains(&OFFERED_QUEST));
+}
+
+#[test]
+fn the_decline_button_drops_the_offer() {
+    let env = classic_env();
+    open_offer_panel(&env);
+    run(
+        &env,
+        "QuestFrameDeclineButton:Click() assert(not QuestFrame:IsShown())",
+    );
+    let sim = env.state().borrow();
+    assert!(sim.pending_quest_offer.is_none());
+    assert!(!sim.quest_log.contains(&OFFERED_QUEST));
+}
+
+/// The log abandon button, then the given button of its confirmation popup.
+fn click_abandon(env: &WowLuaEnv, popup_button: u8) {
+    run(
+        env,
+        &format!(
+            r#"
+            QuestLogFrameAbandonButton:Enable()
+            QuestLogFrameAbandonButton:Click()
+            local popup = StaticPopup_FindVisible('ABANDON_QUEST')
+            assert(popup, 'no abandon popup')
+            popup:GetButton{popup_button}():Click()
+            "#
+        ),
+    );
+}
+
+#[test]
+fn the_abandon_button_removes_the_quest_only_after_the_confirmation() {
+    let env = classic_env();
+    run(
+        &env,
+        &format!("A_Admin.SetQuestLogEntry({LOG_QUEST}, 'Supplied task', false)"),
+    );
+    env.state().borrow_mut().selected_quest_log_id = Some(LOG_QUEST);
+    let listed = || {
+        let sim = env.state().borrow();
+        let mut rows = sim.quest_log_entries.entries.iter();
+        rows.any(|row| row.quest_id == LOG_QUEST as i32)
+    };
+
+    click_abandon(&env, 2);
+    assert!(listed(), "No keeps the quest");
+
+    click_abandon(&env, 1);
+    assert!(!listed(), "Yes removes the quest");
+}

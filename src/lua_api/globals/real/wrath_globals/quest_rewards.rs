@@ -84,13 +84,3 @@ pub(super) fn get_quest_log_choice_info(state: &mut LuaState) -> LuaResult<u32> 
     state.push(flag(item.is_usable));
     Ok(5)
 }
-
-pub(super) fn get_quest_log_reward_money(state: &mut LuaState) -> LuaResult<u32> {
-    let money = read_selected(state, |entry| Some(entry.wrath.reward_money))?;
-    push_number(state, f64::from(money.unwrap_or(0)))
-}
-
-pub(super) fn get_reward_money(state: &mut LuaState) -> LuaResult<u32> {
-    let money = read_dialog(state, |entry| Some(entry.wrath.reward_money))?;
-    push_number(state, f64::from(money.unwrap_or(0)))
-}

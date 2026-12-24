@@ -462,6 +462,7 @@ fn register_quest_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
         classic_client_api
     ))]
     super::real::quest_reward_reads::register_all(lua)?;
+    super::real::quest_reward_values::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",

@@ -177,15 +177,12 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetNumQuestWatches", get_num_quest_watches),
     ("GetNumQuestLogRewards", get_num_quest_log_rewards),
     ("GetQuestLogRewardInfo", get_quest_log_reward_info),
-    ("GetQuestLogRewardMoney", return_zero),
     (
         "GetQuestLogRewardSkillPoints",
         get_reward_skill_points_nil_triplet,
     ),
-    ("GetQuestLogRewardXP", return_zero),
     ("GetQuestLogRewardArtifactXP", return_zero),
     ("GetQuestLogRewardHonor", return_zero),
-    ("GetQuestLogRewardTitle", return_nil),
     // Mainline/QuestInfo.lua: Retail 634, PTR and Forever 640; Vanilla/QuestInfo.lua:476.
     #[cfg(any(
         modern_retail_api,
@@ -214,13 +211,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetTitleText", get_title_text),
     ("GetQuestText", get_quest_text),
     ("GetObjectiveText", get_objective_text),
-    ("GetRewardText", get_reward_text),
-    ("GetRewardMoney", return_zero),
     ("GetRewardSkillPoints", get_reward_skill_points_nil_triplet),
-    ("GetRewardXP", return_zero),
     ("GetRewardArtifactXP", return_zero),
     ("GetRewardHonor", return_zero),
-    ("GetRewardTitle", return_nil),
     ("GetSuggestedGroupSize", get_suggested_group_size),
     ("GetQuestPOIBlobCount", get_quest_poi_blob_count),
     ("HaveQuestData", have_quest_data),
@@ -325,13 +318,7 @@ pub fn register_quest_classification_handler(state: &mut LuaState) -> LuaResult<
 
 fn register_legacy_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     for (name, func) in GLOBAL_QUEST_FUNCTIONS {
-        let func = *func;
-        #[cfg(feature = "client-wrath")]
-        let func: SurfaceFn = match *name {
-            "GetAbandonQuestName" => super::wrath_quest_log::get_abandon_quest_name,
-            _ => func,
-        };
-        LuaApiMut::register_function(lua, name, func)?;
+        LuaApiMut::register_function(lua, name, *func)?;
     }
     Ok(())
 }

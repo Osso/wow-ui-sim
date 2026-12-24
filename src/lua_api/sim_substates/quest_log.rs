@@ -109,6 +109,17 @@ pub struct QuestRewardCurrency {
     pub base_reward_amount: Option<i32>,
 }
 
+/// Reward values of one quest besides its item and currency rows.
+#[derive(Debug, Clone, Default)]
+pub struct QuestRewardValues {
+    pub money: u32,
+    /// Total and base XP.
+    pub xp: (u32, u32),
+    pub title: Option<String>,
+    /// Completion text of the reward panel.
+    pub text: String,
+}
+
 /// Supplied bounty presentation for one bounty-set member.
 #[derive(Debug, Clone)]
 pub struct QuestBounty {
@@ -134,9 +145,8 @@ pub struct QuestLogState {
     pub required_currencies: HashMap<(i32, u32), QuestRewardCurrency>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
-    /// Supplied quest reward XP as (total, before bonuses).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub(crate) reward_xp: HashMap<i32, (u32, u32)>,
+    /// Supplied reward money, XP, title and completion text by quest ID.
+    pub(crate) reward_values: HashMap<i32, QuestRewardValues>,
     pub(crate) campaign_headers: crate::c_api::c_quest_log::campaign_headers::CampaignHeaders,
     /// Supplied quest-to-campaign associations, including completed quests.
     pub campaign_ids: HashMap<i32, i32>,
@@ -193,7 +203,7 @@ pub struct QuestLogState {
     pub bounty_category_matches: HashSet<i32>,
     /// Supplied ready records outside the current quest log.
     pub abandon_ready_ids: HashSet<i32>,
-    /// Supplied quest-record flags for abandonability and the Retail PvP offer projection.
+    /// Supplied quest-record flags for abandonability and the PvP offer predicate.
     pub abandon_record_flags: HashMap<i32, u32>,
     /// Supplied classification flags for ready quest records.
     pub abandon_classification_flags: HashMap<i32, u32>,
@@ -331,6 +341,8 @@ impl QuestLogState {
         let entries = wrath_seed::with_wrath_attributes(entries);
         Self {
             entries,
+            #[cfg(feature = "client-wrath")]
+            reward_values: wrath_seed::reward_values(),
             objective_progress: crate::c_api::quest_objectives::seeded_progress(),
             objective_narratives: seeded_objective_narratives(),
             completed_quest_ids: seeded_completed_quest_ids(),

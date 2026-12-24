@@ -249,7 +249,7 @@ fn commit_pending_claim(sim: &mut SimState) -> bool {
 pub(crate) fn accept_response(state: &mut LuaState) -> LuaResult<u32> {
     let accepted = commit_pending_claim(&mut *borrow_state_mut(state)?);
     if accepted {
-        crate::lua_api::globals::quest_verbs::notify_wrath_log_changed(state)?;
+        crate::lua_api::globals::quest_verbs::notify_quest_log_changed(state)?;
         finish_completed_dialog(state)?;
     }
     state.push(Val::Bool(accepted));

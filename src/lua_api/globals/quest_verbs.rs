@@ -16,9 +16,9 @@
 //!                                            `tracked_achievements`.
 //! - `UntrackAchievement(id)`             — remove id (no-op when absent).
 //!
-//! Wrath marks with `SetAbandonQuest`, then commits through `AbandonQuest`
-//! and queues `QUEST_LOG_UPDATE`. Other profiles retain the immediate
-//! `SetAbandonQuest` transition and its `QUEST_REMOVED` notification.
+//! Wrath and Classic mark with `SetAbandonQuest`, then commit through `AbandonQuest`.
+//! Retail, PTR and Forever retain the immediate `SetAbandonQuest` transition and its
+//! `QUEST_REMOVED` notification.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
@@ -26,7 +26,7 @@ use crate::c_api::c_quest_log::quest_log_row;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
-use crate::lua_api::methods::{borrow_state_mut, extract_frame_id};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, extract_frame_id};
 use crate::lua_api::sim_substates::QuestLogState;
 use crate::lua_api::state::QuestPortraitState;
 use crate::lua_bridge::stack_val;
@@ -169,17 +169,38 @@ fn publish_accept_response(state: &mut LuaState, index: Option<usize>) -> LuaRes
         "QUEST_ACCEPTED",
         &[Val::Num(index as f64)],
     )?;
-    notify_wrath_log_changed(state)
+    notify_quest_log_changed(state)
 }
 
-#[cfg(feature = "client-wrath")]
-pub(super) fn notify_wrath_log_changed(state: &mut LuaState) -> LuaResult<()> {
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(super) fn notify_quest_log_changed(state: &mut LuaState) -> LuaResult<()> {
     let player = crate::lua_api::methods::create_string_static(state, "player");
     super::state_backed_queries::dispatch_event_now(state, "UNIT_QUEST_LOG_CHANGED", &[player])?;
     borrow_state_mut(state)?
         .events
         .push_unique("QUEST_LOG_UPDATE");
     Ok(())
+}
+
+/// `QuestFlagsPVP()` for the offered quest.
+// VERIFIED (R88h223, Retail): one Boolean, with a local player and a clear player gate.
+// INFERRED: Wrath and Classic use the same predicate.
+pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED (R88h223): bit 13 of the current quest-flags word.
+    const QUEST_FLAG_PVP: u32 = 8192;
+    let value = {
+        let sim = borrow_state(state)?;
+        // INFERRED: project the current offer from the supplied quest-record flags.
+        let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
+            sim.quest_log_entries
+                .abandon_record_flags
+                .get(&offer.quest_id)
+        });
+        let gate_open = sim.player.present && !sim.player.quest_pvp_gate_blocked;
+        gate_open && flags.is_some_and(|flags| flags & QUEST_FLAG_PVP != 0)
+    };
+    state.push(Val::Bool(value));
+    Ok(1)
 }
 
 /// `CloseQuestFrame()` — clear the pending offer and dialog. `QUEST_FINISHED`
@@ -227,7 +248,7 @@ fn quest_map_log_title_button_on_click(state: &mut LuaState) -> LuaResult<u32> {
 /// abandon target and fire `QUEST_REMOVED` to signal intent. The sim does
 /// not run a two-step confirm (`AbandonQuest` in retail); the mark is the
 /// full commitment.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
     let (removed, id) = {
         let mut st = borrow_state_mut(state)?;
@@ -268,20 +289,17 @@ fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `QUEST_REMOVED` payload. The retail line adds `wasReplayQuest`; the model
 /// has no replay quests.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 fn quest_removed_args(quest_id: u32) -> Vec<EventArg> {
-    let mut args = vec![EventArg::Number(f64::from(quest_id))];
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        args.push(EventArg::Boolean(false));
-    }
-    args
+    vec![
+        EventArg::Number(f64::from(quest_id)),
+        EventArg::Boolean(false),
+    ]
 }
 
-/// Wrath selection marks an active identity; it does not commit abandonment.
-#[cfg(feature = "client-wrath")]
+/// Wrath and Classic selection marks an active identity; it does not commit abandonment.
+/// Their quest logs call this before the confirmation popup.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
 fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.abandon_quest_id = sim.selected_quest_log_id.filter(|id| {
@@ -294,25 +312,37 @@ fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Model the server removal response, retaining the client's marked identity.
-#[cfg(feature = "client-wrath")]
+#[cfg(any(feature = "client-wrath", classic_client_api))]
 fn abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
     let removed = abandon_marked_quest(&mut *borrow_state_mut(state)?);
-    if !removed {
-        return Ok(0);
+    if let Some(quest_id) = removed {
+        publish_abandonment(state, quest_id)?;
     }
-    notify_wrath_log_changed(state)?;
     Ok(0)
 }
 
 #[cfg(feature = "client-wrath")]
-fn abandon_marked_quest(sim: &mut crate::lua_api::SimState) -> bool {
-    let Some(id) = sim.abandon_quest_id else {
-        return false;
-    };
+fn publish_abandonment(state: &mut LuaState, _quest_id: u32) -> LuaResult<()> {
+    notify_quest_log_changed(state)
+}
+
+/// INFERRED: Classic reports the removed quest, then the changed log.
+#[cfg(classic_client_api)]
+fn publish_abandonment(state: &mut LuaState, quest_id: u32) -> LuaResult<()> {
+    let id = Val::Num(f64::from(quest_id));
+    super::state_backed_queries::dispatch_event_now(state, "QUEST_REMOVED", &[id])?;
+    notify_quest_log_changed(state)
+}
+
+/// The ID of the removed quest.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+fn abandon_marked_quest(sim: &mut crate::lua_api::SimState) -> Option<u32> {
+    let id = sim.abandon_quest_id?;
     if !sim.quest_log_entries.abandon(id as i32) {
-        return false;
+        return None;
     }
     sim.quest_log.retain(|quest| *quest != id);
+    sim.quest_watch_types.remove(&(id as i32));
     if sim.selected_quest_log_id == Some(id) {
         sim.selected_quest_log_id = None;
     }
@@ -324,7 +354,7 @@ fn abandon_marked_quest(sim: &mut crate::lua_api::SimState) -> bool {
     {
         sim.pending_quest_offer = None;
     }
-    true
+    Some(id)
 }
 
 /// `SetTrackedAchievement(id, tracked)` — add or remove by id.
@@ -448,6 +478,9 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
     LuaApiMut::register_function(lua, "ConfirmAcceptQuest", confirm_accept_quest)?;
     register_close_quest(lua)?;
+    // Retail registers it with its other offer dialog reads.
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    LuaApiMut::register_function(lua, "QuestFlagsPVP", pvp_offer)?;
     LuaApiMut::register_function(
         lua,
         "AcknowledgeAutoQuestPopUp",
@@ -464,7 +497,7 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
         quest_map_log_title_button_on_click,
     )?;
     LuaApiMut::register_function(lua, "SetAbandonQuest", set_abandon_quest)?;
-    #[cfg(feature = "client-wrath")]
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     LuaApiMut::register_function(lua, "AbandonQuest", abandon_quest)?;
     LuaApiMut::register_function(lua, "SetTrackedAchievement", set_tracked_achievement)?;
     LuaApiMut::register_function(lua, "UntrackAchievement", untrack_achievement)?;

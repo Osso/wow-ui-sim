@@ -20,11 +20,10 @@ use super::handlers::{
     selected_static_quest,
 };
 
-const QUEST_GREETING_TEXT: &str = "How can I help you, adventurer?";
-const QUEST_REWARD_TEXT: &str = "You will receive:";
-
+/// The text of the open NPC window, which `C_GossipInfo.GetText` also reads.
 pub fn get_greeting_text(state: &mut LuaState) -> LuaResult<u32> {
-    let text = create_string_static(state, QUEST_GREETING_TEXT);
+    let text = borrow_state(state)?.gossip.text.clone();
+    let text = create_string(state, &text);
     state.push(text);
     Ok(1)
 }
@@ -248,12 +247,6 @@ pub fn get_quest_background_material(state: &mut LuaState) -> LuaResult<u32> {
         .map(|material| create_string(state, &material))
         .unwrap_or(Val::Nil);
     state.push(value);
-    Ok(1)
-}
-
-pub fn get_reward_text(state: &mut LuaState) -> LuaResult<u32> {
-    let reward_text = create_string_static(state, QUEST_REWARD_TEXT);
-    state.push(reward_text);
     Ok(1)
 }
 

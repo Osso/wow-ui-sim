@@ -405,11 +405,34 @@ pub fn get_quest_log_selected_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Retail, PTR and Forever name the selected quest.
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 pub fn get_abandon_quest_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest) = selected_static_quest(state)? else {
         return Ok(0);
     };
     let title = create_string(state, quest.title);
+    state.push(title);
+    Ok(1)
+}
+
+/// Wrath and Classic name the quest that `SetAbandonQuest` marked.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub fn get_abandon_quest_name(state: &mut LuaState) -> LuaResult<u32> {
+    let title = {
+        let sim = borrow_state(state)?;
+        sim.abandon_quest_id.and_then(|id| {
+            sim.quest_log_entries
+                .entries
+                .iter()
+                .find(|row| row.quest_id as u32 == id)
+                .map(|row| row.title.clone())
+        })
+    };
+    let Some(title) = title else {
+        return Ok(0);
+    };
+    let title = create_string(state, &title);
     state.push(title);
     Ok(1)
 }

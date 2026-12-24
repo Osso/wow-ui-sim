@@ -1,6 +1,7 @@
 //! INFERRED (R88h122): quest classifications supplied by the host, independent
 //! of log membership. The original map offers and quest tooltip use these fields.
 
+use crate::lua_api::globals::quest_verbs::pvp_offer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -122,25 +123,6 @@ fn auto_accept(state: &mut LuaState) -> LuaResult<u32> {
 
 fn from_area_trigger(state: &mut LuaState) -> LuaResult<u32> {
     active_offer_flag(state, |row| row.from_area_trigger)
-}
-
-// VERIFIED (R88h223): one Boolean, with a local player and a clear player gate.
-fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED (R88h223): bit 13 of the current quest-flags word.
-    const QUEST_FLAG_PVP: u32 = 8192;
-    let value = {
-        let sim = borrow_state(state)?;
-        // INFERRED: project the current offer from the supplied quest-record flags.
-        let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
-            sim.quest_log_entries
-                .abandon_record_flags
-                .get(&offer.quest_id)
-        });
-        let gate_open = sim.player.present && !sim.player.quest_pvp_gate_blocked;
-        gate_open && flags.is_some_and(|flags| flags & QUEST_FLAG_PVP != 0)
-    };
-    state.push(Val::Bool(value));
-    Ok(1)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
