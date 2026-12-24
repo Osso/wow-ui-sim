@@ -1126,7 +1126,7 @@ fn another_spelling_of_the_font_path_keeps_the_rect_valid() {
         assert(Text:IsRectValid())
         Text:SetFont('fonts/frizqt__.ttf', 12, '')
         assert(Text:IsRectValid(), 'another spelling invalidated the rectangle')
-        assert(Text:GetFont() == 'Fonts\\FRIZQT__.TTF', (Text:GetFont()))
+        assert(Text:GetFont() == 'fonts/frizqt__.ttf', (Text:GetFont()))
     "#,
         )
         .unwrap();

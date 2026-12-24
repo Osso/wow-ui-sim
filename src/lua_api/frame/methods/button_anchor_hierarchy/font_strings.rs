@@ -835,6 +835,10 @@ fn font_object_snapshot_changes_frame(
     fields: &FontObjectFields,
 ) -> bool {
     font_object_changes_resource(frame, fields)
+        || fields
+            .font
+            .as_ref()
+            .is_some_and(|font| frame.font.as_ref() != Some(font))
         || font_object_changes_spacing(frame, fields)
         || fields
             .indented_word_wrap

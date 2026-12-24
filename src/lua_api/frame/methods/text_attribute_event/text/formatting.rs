@@ -452,14 +452,15 @@ fn apply_font_args(
     size: Option<f32>,
     flags: Option<String>,
 ) -> bool {
-    let font = font.filter(|new| {
+    // Another spelling of the same file is stored, but is no change.
+    let file_changed = font.as_deref().is_some_and(|new| {
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, new))
     });
     let size = size.filter(|&s| frame.font_size != s);
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);
-    let changed = font.is_some() || size.is_some() || flags_changed.is_some();
+    let changed = file_changed || size.is_some() || flags_changed.is_some();
     if let Some(f) = font {
         frame.font = Some(f);
     }
