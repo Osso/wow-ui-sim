@@ -1390,8 +1390,10 @@ fn test_character_slot_hover_shows_inventory_tooltip() {
         .tooltips
         .get(&gt_id)
         .expect("tooltip data should exist after character slot hover");
-    assert_eq!(td.lines[0].left_text, "Lionheart Helm");
-    let level = wow_ui_sim::items::get_item(12640).unwrap().item_level;
+    let worn = state.player.equipped_items[&1].item_id;
+    let item = wow_ui_sim::items::get_item(worn).unwrap();
+    assert_eq!(td.lines[0].left_text, item.name);
+    let level = item.item_level;
     assert_eq!(td.lines[1].left_text, format!("Item Level {level}"));
     assert_eq!(td.lines[2].left_text, "Head");
 }
