@@ -38,7 +38,6 @@ impl Default for TextStyle {
 #[derive(Debug)]
 pub struct SimpleHtmlData {
     pub hyperlink_format: String,
-    pub hyperlinks_enabled: bool,
     pub resize_to_fit_contents: bool,
     pub text_styles: HashMap<String, TextStyle>,
     /// FontString of each text block that a hyperlink script has named, by
@@ -50,7 +49,6 @@ impl Default for SimpleHtmlData {
     fn default() -> Self {
         Self {
             hyperlink_format: "|H%s|h%s|h".to_string(),
-            hyperlinks_enabled: true,
             resize_to_fit_contents: false,
             text_styles: HashMap::new(),
             block_regions: HashMap::new(),

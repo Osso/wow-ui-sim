@@ -154,6 +154,8 @@ pub struct FrameCold {
     pub propagate_mouse_motion: bool,
     /// Whether hyperlinks propagate to parent frames.
     pub propagate_hyperlinks_to_parent: bool,
+    /// Whether the links in this frame's text run hyperlink scripts.
+    pub hyperlinks_enabled: bool,
     /// Mouse buttons that should click through this frame to underlying targets.
     pub pass_through_buttons: HashSet<String>,
     /// Hit rect insets (left, right, top, bottom) — shrinks the clickable area.
@@ -765,6 +767,7 @@ impl Frame {
         };
         frame.mouse_enabled = mouse_enabled;
         frame.mouse_motion_enabled = mouse_enabled;
+        frame.hyperlinks_enabled = widget_type == WidgetType::SimpleHTML;
         frame.clips_children = false;
         if widget_type == WidgetType::GameTooltip {
             frame.frame_strata = FrameStrata::Tooltip;

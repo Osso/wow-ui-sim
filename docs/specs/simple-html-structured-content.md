@@ -15,6 +15,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 - [ ] `<a href>` becomes hyperlink markup by the hyperlink format, default `|H%s|h%s|h`: the target, then the label. **VERIFIED** (answer 194, Retail and Mists): the default and that the format converts anchors only; other clients **INFERRED**.
 - [ ] A link has one hit rectangle for each line it is on, not the whole paragraph rectangle. It covers the glyphs where the block draws them, with its justification and inline icons; in a block with icons it is as high as the line.
 - [ ] Hyperlinks are enabled by default. `SetHyperlinksEnabled(false)` stops all three scripts (**VERIFIED** Retail; **INFERRED** other clients).
+- [ ] The XML attribute `hyperlinksEnabled` of any frame and `SetHyperlinksEnabled` set one frame flag, which `GetHyperlinksEnabled` reads. Frames other than SimpleHTML start with it off (**UNKNOWN** natively).
 - [ ] Script arguments: `OnHyperlinkEnter(self, link, text, region, left, top, width, height)`, `OnHyperlinkClick(self, link, text, button, region, left, top, width, height)`, `OnHyperlinkLeave(self)`. `link` is the link data and `text` the full marked-up link. **VERIFIED** (answer 194, Retail and Mists); other clients **INFERRED**. **INFERRED:** `text` includes a color and `|r` that enclose the link directly.
 - [ ] A left-button press and release within a link clicks it; the pointer enters and leaves it (**INFERRED** order: enter, click, leave). Blank and header clicks, disabled links and replaced content do not click stale targets.
 - [ ] `region` is the FontString of the text block (P, H1, H2, H3) that holds the link, a child of the SimpleHTML frame and in its `GetRegions()`. The links of one block share it. **VERIFIED** (answer 196, Retail and Mists); other clients **INFERRED**.
@@ -37,6 +38,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - `src/iced_app/simple_html_tests.rs`: original cached consumer regions/functions; emitted geometry and pointer-to-callback assertions; script arguments of a raw `|H` link on enter, click and leave; the tooltip anchor of the unchanged stock `InlineHyperlinkFrame_OnEnter`, and one region for the two links of a block.
 - `crates/sim-gui/src/iced_app/simple_html_render_tests.rs`: `|c` colors of the emitted glyphs; inline icons and the link after one.
+- `src/lua_api/globals/template/direct_tests.rs`: XML `hyperlinksEnabled`.
 - `tests/simple_html.rs`: hyperlink markup from raw text and from `<a href>`; existing public text/style/width contracts remain preservation tests.
 - `tests/blizzard_ui/blizzard_accountsaveui/behavior_update_sizing.rs`: original glue widget text height and the locked/unlocked panel height.
 

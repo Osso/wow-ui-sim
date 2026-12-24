@@ -171,6 +171,8 @@ pub struct FrameXml {
     pub propagate_keyboard_input: Option<bool>,
     #[serde(rename = "@propagateHyperlinksToParent")]
     pub propagate_hyperlinks_to_parent: Option<bool>,
+    #[serde(rename = "@hyperlinksEnabled")]
+    pub hyperlinks_enabled: Option<bool>,
     #[serde(rename = "@setAllPoints")]
     pub set_all_points: Option<bool>,
     #[serde(rename = "@clipChildren")]

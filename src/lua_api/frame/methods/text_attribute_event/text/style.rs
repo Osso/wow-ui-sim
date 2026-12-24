@@ -31,28 +31,18 @@ pub(crate) fn set_hyperlinks_enabled(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetHyperlinksEnabled");
         return Ok(0);
     }
-    if with_simple_html_data_mut(state, id, |data| {
-        data.hyperlinks_enabled = enabled;
-    })
-    .is_some()
-    {
-        return Ok(0);
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
+        frame.hyperlinks_enabled = enabled;
     }
-    store_simple_attribute(state, id, "__hyperlinks_enabled", Val::Bool(enabled))?;
     Ok(0)
 }
 
 pub(crate) fn get_hyperlinks_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if let Some(enabled) = with_simple_html_data_mut(state, id, |data| data.hyperlinks_enabled) {
-        state.push(Val::Bool(enabled));
-        return Ok(1);
-    }
     let enabled = borrow_state(state)?
         .widgets
         .get(id)
-        .and_then(|frame| frame.attributes.get("__hyperlinks_enabled"))
-        .is_some_and(|value| matches!(value, crate::widget::AttributeValue::Boolean(true)));
+        .is_some_and(|frame| frame.hyperlinks_enabled);
     state.push(Val::Bool(enabled));
     Ok(1)
 }

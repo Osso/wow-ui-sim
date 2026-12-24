@@ -54,11 +54,7 @@ fn fire(env: &WowLuaEnv, id: u64, script: &str, args: Vec<Val>) {
 /// Frame `id` with its screen rectangle, if it takes hyperlink input.
 fn hyperlink_frame(state: &SimState, id: u64) -> Option<(&Frame, LayoutRect)> {
     let frame = state.widgets.get(id)?;
-    let disabled = frame
-        .simple_html
-        .as_ref()
-        .is_some_and(|data| !data.hyperlinks_enabled);
-    if frame.widget_type != WidgetType::SimpleHTML || disabled {
+    if frame.widget_type != WidgetType::SimpleHTML || !frame.hyperlinks_enabled {
         return None;
     }
     let rect = wow_ui_sim::layout::apply_scroll_offsets(&state.widgets, id, frame.layout_rect?);

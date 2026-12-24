@@ -157,16 +157,15 @@ fn capture_simple_html_text_data(
     state: &mut LuaState,
     id: u64,
 ) -> Option<SimpleHtmlTextDataSnapshot> {
-    let default_alignment = borrow_state(state)
-        .ok()?
-        .widgets
-        .get(id)?
-        .justify_h
-        .as_h_str()
-        .to_string();
+    let (default_alignment, hyperlinks_enabled) = {
+        let sim = borrow_state(state).ok()?;
+        let frame = sim.widgets.get(id)?;
+        let alignment = frame.justify_h.as_h_str().to_string();
+        (alignment, frame.hyperlinks_enabled)
+    };
     with_simple_html_data_mut(state, id, |data| SimpleHtmlTextDataSnapshot {
         hyperlink_format: data.hyperlink_format.clone(),
-        hyperlinks_enabled: data.hyperlinks_enabled,
+        hyperlinks_enabled,
         text_styles: data.text_styles.clone(),
         default_alignment,
     })
