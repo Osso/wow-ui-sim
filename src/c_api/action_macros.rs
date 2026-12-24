@@ -1,4 +1,5 @@
 //! Macro action associations; directive recognition is a simulator assumption.
+use crate::lua_api::globals::security::resolve_cmd_option;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::MacroInfo;
