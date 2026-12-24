@@ -390,9 +390,9 @@ fn ptr_map_art_help_text_position_keeps_existing_temporary_default() {
     assert_eq!(positions, (2, 2));
 }
 
-// Retail answers child queries from the client UiMap catalog as well as the
+// Retail and PTR answer child queries from the client UiMap catalog as well as the
 // seeded maps (efb1212843); the other profiles see only the seeded tree.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     eastern_kingdoms: 58,
     azeroth_descendants: 1280,
@@ -406,7 +406,7 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     azeroth_zones: 50,
     stormwind: 0,
 };
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     eastern_kingdoms: 1,
     azeroth_descendants: 2,
