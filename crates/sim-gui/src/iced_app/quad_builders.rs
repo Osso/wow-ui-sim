@@ -622,10 +622,11 @@ fn apply_region_masks(
     if !maskable || !drawn || frame.widget.mask_textures.is_empty() {
         return false;
     }
-    // INFERRED: every shown mask of the region cuts it, and their coverages
-    // multiply. A mask that is hidden, itself or by an ancestor, takes no slot.
+    // Every shown mask of the region cuts it (clean-room 188), and their
+    // coverages multiply (INFERRED). Only the own shown flag of a mask counts:
+    // a hidden parent and alpha do not. A hidden mask takes no slot.
     let masks = frame.widget.mask_textures.iter().take(MASK_TEXTURE_LIMIT);
-    let shown = |id: &u64| frame.registry.is_ancestor_visible(*id);
+    let shown = |id: &u64| frame.registry.get(*id).is_some_and(|mask| mask.visible);
     let mut triangles = false;
     for mask in masks.copied().filter(shown).enumerate() {
         let animated = mask_transform(frame.registry, mask.1);
