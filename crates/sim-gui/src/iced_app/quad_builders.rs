@@ -11,7 +11,7 @@ use wow_ui_sim::render::glyph::{
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{
-    DrawnLine, Line, bounding_height, constrained_width, draws_one_line, permitted_lines,
+    Cut, DrawnLine, Line, bounding_height, constrained_width, non_space_wraps, permitted_lines,
 };
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
@@ -205,13 +205,23 @@ pub(super) fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) 
 pub(super) fn emit_widget_text_quads(
     text_renderer: &mut WidgetTextRenderer<'_>,
     f: &wow_ui_sim::widget::Frame,
+    layout: WidgetTextLayout<'_>,
+) {
+    let clip_bounds = layout.bounds;
+    let vert_before = text_renderer.batch.vertices.len();
+    emit_unclipped_widget_text_quads(text_renderer, f, layout);
+    clip_recent_quads(text_renderer.batch, vert_before, clip_bounds);
+}
+
+/// The text of a region that its rectangle does not cut.
+pub(super) fn emit_unclipped_widget_text_quads(
+    text_renderer: &mut WidgetTextRenderer<'_>,
+    f: &wow_ui_sim::widget::Frame,
     mut layout: WidgetTextLayout<'_>,
 ) {
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
     let shadow = (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, layout.alpha));
-    let clip_bounds = layout.bounds;
-    let vert_before = text_renderer.batch.vertices.len();
     if widget_text_has_inline_icons(f, layout.text) {
         emit_widget_inline_text_quads(text_renderer, f, &layout, color, shadow);
     } else if !f.text_segments.is_empty() {
@@ -219,7 +229,6 @@ pub(super) fn emit_widget_text_quads(
     } else {
         emit_plain_widget_text(text_renderer, f, &layout, color, shadow);
     }
-    clip_recent_quads(text_renderer.batch, vert_before, clip_bounds);
 }
 
 fn emit_plain_widget_text(
@@ -784,24 +793,30 @@ fn emit_fontstring_quads(
     }
 }
 
-/// What FontString `f` with the rectangle `bounds` draws when it draws one
-/// line (answer 205). The limits are those of `IsTruncated()`.
+/// What FontString `f` with the rectangle `bounds` draws, cut with "..." where
+/// it does not fit (answers 205 and 206). The limits are those of
+/// `IsTruncated()`.
 fn one_line(
     (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
     f: &wow_ui_sim::widget::Frame,
     text: &str,
     bounds: Rectangle,
 ) -> Option<std::sync::Arc<DrawnLine>> {
-    if !draws_one_line(f) {
+    if f.widget_type != WidgetType::FontString {
         return None;
     }
     let width = constrained_width(f, || bounds.width);
+    let text_scale = (f.text_scale as f32).max(f32::MIN_POSITIVE);
+    let pixels_per_unit = atlas.raster_scale() * f.effective_scale;
     let line = Line {
         text,
         font: f.font.as_deref(),
         font_size: f.font_size,
-        width: width.map(|width| width / (f.text_scale as f32).max(f32::MIN_POSITIVE)),
+        width: width.map(|width| width / text_scale),
         lines: permitted_lines(f, bounding_height(f, bounds.height)),
+        word_wrap: f.word_wrap,
+        non_space_wrap: non_space_wraps(f),
+        indent: indent_in_units(f.indented_word_wrap, pixels_per_unit) / text_scale,
     };
     Some(atlas.drawn_line(fonts, &line))
 }
@@ -815,7 +830,7 @@ fn show_one_line<'a>(
 ) {
     layout.text = &line.text;
     let extra = line.width * text_pixel_scale(f) - layout.bounds.width;
-    if line.kept.is_none() || f.text_width_is_constrained() || extra <= 0.0 {
+    if line.cut.is_none() || f.text_width_is_constrained() || extra <= 0.0 {
         return;
     }
     layout.bounds.x -= match layout.justify_h {
@@ -838,35 +853,37 @@ fn fontstring_text_layout<'a>(
         bounds: fontstring_line_bounds(f, bounds),
         justify_h: f.justify_h,
         justify_v: f.justify_v,
-        word_wrap: f.word_wrap,
+        word_wrap: f.word_wrap || non_space_wraps(f),
         max_lines: f.max_lines,
         alpha,
     }
 }
 
 /// Where the FontString `f` with the rectangle `bounds` draws each of `spans`
-/// of its visible text. Color segments without icons are drawn chunk by chunk
-/// and have no rectangles.
+/// of its visible text, and the span that the dots cut, if one. Color segments
+/// without icons are drawn chunk by chunk and have no rectangles.
 pub(super) fn fontstring_span_rects(
     (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
     f: &wow_ui_sim::widget::Frame,
     bounds: Rectangle,
     spans: &[std::ops::Range<usize>],
-) -> Vec<SpanRect> {
+) -> (Vec<SpanRect>, Option<usize>) {
     let Some(text) = f.text.as_deref() else {
-        return Vec::new();
+        return (Vec::new(), None);
     };
     let line = one_line((&mut *fonts, &mut *atlas), f, text, bounds);
     let mut layout = fontstring_text_layout(f, text, bounds, 1.0);
     if let Some(line) = &line {
         show_one_line(&mut layout, f, line);
     }
-    let spans = &clamp_spans(spans, line.as_ref().and_then(|line| line.kept));
+    let cut = line.as_ref().and_then(|line| line.cut);
+    let cut_span = cut.and_then(|cut| spans.iter().position(|span| cut_runs_through(span, cut)));
+    let spans = &clamp_spans(spans, cut);
     let text = layout.text;
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
     let raster_scale = atlas.raster_scale();
-    if widget_text_has_inline_icons(f, text) {
+    let rects = if widget_text_has_inline_icons(f, text) {
         let runs = inline_text_runs(f, &layout, color);
         let request = inline_text_request(f, &layout, &runs, (raster_scale, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
@@ -875,17 +892,27 @@ pub(super) fn fontstring_span_rects(
         styled_text_span_rects(fonts, atlas, request, spans)
     } else {
         Vec::new()
-    }
+    };
+    (rects, cut_span)
 }
 
-/// Keep the spans of hidden text off the "..." that follows `kept` characters.
-fn clamp_spans(
-    spans: &[std::ops::Range<usize>],
-    kept: Option<usize>,
-) -> Vec<std::ops::Range<usize>> {
-    let kept = kept.unwrap_or(usize::MAX);
-    // A link that the cut runs through keeps its visible part.
-    let clamp = |span: &std::ops::Range<usize>| span.start.min(kept)..span.end.min(kept);
+fn cut_runs_through(span: &std::ops::Range<usize>, cut: Cut) -> bool {
+    span.start <= cut.kept && cut.kept < span.end
+}
+
+/// Keep the spans of hidden text off the dots. A link that the cut runs through
+/// keeps its visible part and the dots.
+fn clamp_spans(spans: &[std::ops::Range<usize>], cut: Option<Cut>) -> Vec<std::ops::Range<usize>> {
+    let Some(cut) = cut else {
+        return spans.to_vec();
+    };
+    let clamp = |span: &std::ops::Range<usize>| {
+        if cut_runs_through(span, cut) {
+            span.start..cut.kept + cut.dots
+        } else {
+            span.start.min(cut.kept)..span.end.min(cut.kept)
+        }
+    };
     spans.iter().map(clamp).collect()
 }
 

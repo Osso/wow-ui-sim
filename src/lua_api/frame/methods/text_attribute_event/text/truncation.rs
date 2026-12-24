@@ -10,7 +10,9 @@ use super::{
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::SimState;
-use crate::render::single_line::{bounding_height, permitted_lines, widest_line_width};
+use crate::render::single_line::{
+    bounding_height, leaves_limits, permitted_lines, widest_line_width,
+};
 use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -80,25 +82,17 @@ pub(super) fn string_height_lines(state: &LuaState, id: u64) -> LuaResult<u32> {
 
 fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap: bool) -> bool {
     let wraps = limits.word_wrap || non_space_wrap;
-    if limits.lines > 0 {
+    let line_count = || {
         let lines = wrapped_line_count(state, id, limits.width.filter(|_| wraps));
         // A newline at the end adds no line that could be cut.
         let empty_end = usize::from(frame_text_measurement(state, id).0.ends_with('\n'));
-        if lines.saturating_sub(empty_end) > limits.lines as usize {
-            return true;
-        }
-    }
-    // Without non-space wrap a word, or an unwrapped line, can leave the width.
-    !non_space_wrap
-        && limits
-            .width
-            .is_some_and(|width| a_line_overflows(state, id, width, limits.word_wrap))
-}
-
-fn a_line_overflows(state: &LuaState, id: u64, width: f32, word_wrap: bool) -> bool {
+        lines.saturating_sub(empty_end)
+    };
     let text_scale = (frame_text_scale_value(state, id) as f32).max(f32::MIN_POSITIVE);
-    let width = width / text_scale;
-    widest_line(state, id, word_wrap.then_some(width)) > width + 0.01
+    let width = limits.width.map(|width| width / text_scale);
+    // Without non-space wrap a word, or an unwrapped line, can leave the width.
+    let widest = || widest_line(state, id, width.filter(|_| limits.word_wrap));
+    leaves_limits((width, limits.lines, non_space_wrap), line_count, widest)
 }
 
 /// The widest line when the text breaks between words at `wrap_width`, or only

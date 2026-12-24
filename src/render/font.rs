@@ -735,13 +735,27 @@ impl WowFontSystem {
         font_size: f32,
         wrap_width: Option<f32>,
     ) -> f32 {
+        self.line_extent(text, font_path, font_size, (wrap_width, false))
+            .0
+    }
+
+    /// The widest line and the line count of `text` wrapped at `wrap_width`.
+    /// With `glyph_wrap` a word wider than a line continues on the next one.
+    pub(crate) fn line_extent(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        (wrap_width, glyph_wrap): (Option<f32>, bool),
+    ) -> (f32, usize) {
         let Some(line_height) = line_height_for_font_size(font_size, false) else {
-            return 0.0;
+            return (0.0, 0);
         };
         let attrs = self.attrs_owned(font_path);
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
         let wrap = match wrap_width {
+            Some(_) if glyph_wrap => cosmic_text::Wrap::WordOrGlyph,
             Some(_) => cosmic_text::Wrap::Word,
             None => cosmic_text::Wrap::None,
         };
@@ -755,10 +769,9 @@ impl WowFontSystem {
             None,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
-        buffer
-            .layout_runs()
-            .map(|run| run.line_w)
-            .fold(0.0, f32::max)
+        buffer.layout_runs().fold((0.0, 0), |(widest, count), run| {
+            (run.line_w.max(widest), count + 1)
+        })
     }
 
     /// Width of the widest shaped run at the supplied wrapping width.

@@ -307,10 +307,15 @@ fn font_string_link(
     let links = hyperlinks(marked);
     let spans = character_spans(&strip_wow_markup(marked), &links);
     let systems = (&mut *text.fonts, &mut *text.atlas);
-    let rects = fontstring_span_rects(systems, child, screen, &spans);
+    let (rects, cut_span) = fontstring_span_rects(systems, child, screen, &spans);
     let region = LinkRegion::FontString(child.id);
     let origin = (screen.position(), unit_scale(child));
-    region_link(region, &links, span_at(rects, pos)?, origin)
+    let mut link = region_link(region, &links, span_at(rects, pos)?, origin)?;
+    // A cut link has no closing "|h": the click carries no text (answer 206).
+    if cut_span == Some(link.index) {
+        link.text.clear();
+    }
+    Some(link)
 }
 
 fn span_at(rects: Vec<SpanRect>, pos: Point) -> Option<SpanRect> {

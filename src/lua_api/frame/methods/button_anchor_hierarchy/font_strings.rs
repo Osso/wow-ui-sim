@@ -15,6 +15,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+use super::super::text_attribute_event::refresh_text_measurements;
 use super::shared::{bind_named_region_global, opt_string};
 use crate::lua_api::globals::create_frame::helpers_shared::register_region;
 
@@ -32,7 +33,7 @@ pub(super) fn get_font_string(state: &mut LuaState) -> LuaResult<u32> {
     create_synthetic_text_child(state, id)
 }
 
-fn find_existing_text_child(state: &mut LuaState, id: u64) -> Option<u64> {
+pub(super) fn find_existing_text_child(state: &mut LuaState, id: u64) -> Option<u64> {
     let sim = borrow_state(state).ok()?;
     if let Some(frame) = sim.widgets.get(id) {
         for key in BUTTON_TEXT_CHILD_KEYS {
@@ -130,6 +131,8 @@ pub(crate) fn ensure_button_text_child(state: &mut LuaState, id: u64) -> LuaResu
 
     let child_id = register_font_string_child(state, id, child_name, text_value)?;
     let _ = sync_child_to_rilua(state, id, "Text", child_id);
+    // The text gives the region its size.
+    refresh_text_measurements(state, child_id);
     Ok(Some(child_id))
 }
 
@@ -146,7 +149,7 @@ fn register_font_string_child(
         font_string.text_stripped = Some(crate::render::strip_wow_markup(&text_value));
         font_string.text = Some(text_value);
     }
-    super::super::methods_helpers::set_all_points_anchors_pub(&mut font_string, id);
+    anchor_button_text(&mut font_string, id);
     let child_id = font_string.id;
     let child_global_name = font_string.name.clone();
 
@@ -162,6 +165,39 @@ fn register_font_string_child(
         bind_named_region_global(state, &child_global_name, child_id)?;
     }
     Ok(child_id)
+}
+
+/// The one anchor a Button gives its own FontString: LEFT, CENTER or RIGHT from
+/// justifyH, and no size, so the Button edges do not cut the text (clean-room
+/// answer 206, 7a).
+fn anchor_button_text(font_string: &mut crate::widget::Frame, button_id: u64) {
+    use crate::widget::{Anchor, AnchorPoint, TextJustify};
+    let point = match font_string.justify_h {
+        TextJustify::Left => AnchorPoint::Left,
+        TextJustify::Center => AnchorPoint::Center,
+        TextJustify::Right => AnchorPoint::Right,
+    };
+    font_string.anchors = vec![Anchor {
+        point,
+        relative_to_id: Some(button_id as usize),
+        relative_point: point,
+        x_offset: 0.0,
+        y_offset: 0.0,
+    }];
+}
+
+/// Anchor a new Button FontString again, after its font object set justifyH.
+pub(super) fn anchor_new_button_text(
+    state: &mut LuaState,
+    button_id: u64,
+    child_id: u64,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(font_string) = sim.widgets.get_mut_visual(child_id) {
+        anchor_button_text(font_string, button_id);
+        sim.widgets.mark_rect_dirty(child_id);
+    }
+    Ok(())
 }
 
 /// SetFontString(fontstring)
