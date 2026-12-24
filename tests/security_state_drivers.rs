@@ -13,6 +13,13 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// The restricted name that has `ChildUpdate`. Wrath frame handles do not; its
+/// snippets call it on `control` (wrath/FrameXML/SecureHandlers.lua:869).
+#[cfg(feature = "client-wrath")]
+const CHILD_UPDATE_CALLER: &str = "control";
+#[cfg(not(feature = "client-wrath"))]
+const CHILD_UPDATE_CALLER: &str = "self";
+
 /// The driver globals exist only through the client's SecureStateDriver.lua.
 #[cfg(not(feature = "client-wrath"))]
 fn driver_env() -> WowLuaEnv {
@@ -225,7 +232,7 @@ fn test_child_update_runs_matching_protected_child_snippet() {
 fn test_state_driver_snippet_can_call_child_update() {
     let env = driver_env();
     let action: i32 = env
-        .eval(
+        .eval(&format!(
             r#"
             local parent = CreateFrame(
                 "Frame", "StateDriverChildUpdateParent", nil, "SecureHandlerStateTemplate")
@@ -235,7 +242,7 @@ fn test_state_driver_snippet_can_call_child_update() {
             parent:SetAttributeNoHandler("_onstate-page", [[
                 local page = tonumber(newstate) or 1
                 self:SetAttribute("actionpage", page)
-                self:ChildUpdate("page", page)
+                {CHILD_UPDATE_CALLER}:ChildUpdate("page", page)
             ]])
             child:SetAttributeNoHandler(
                 "_childupdate-page",
@@ -245,8 +252,8 @@ fn test_state_driver_snippet_can_call_child_update() {
             RegisterStateDriver(parent, "page", "3")
 
             return child:GetAttribute("action")
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert_eq!(action, 36);
