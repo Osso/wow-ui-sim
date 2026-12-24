@@ -89,7 +89,7 @@ pub(super) fn map_at(
     }
     // Wrath has no zone position data here.
     #[cfg(feature = "client-wrath")]
-    let _ = ignore_zone_data;
+    let _ = (queried, ignore_zone_data);
     child_map_at(sim, queried_map, point)
 }
 
