@@ -260,13 +260,15 @@ fn execute_swallows_compile_and_runtime_errors() {
     assert!(still_true);
 }
 
+// The wrapped button is explicitly protected: the vendor `GetFrameHandle(frame, true)`
+// gives no handle for another frame, and then no body runs (RestrictedInfrastructure.lua).
 #[test]
 fn wrap_script_installs_pre_and_post_around_existing_handler() {
     let env = restricted_addon_env();
     let order: String = env
         .eval(
             r#"
-            local frame = CreateFrame("Button", "WrapScriptBtn", UIParent)
+            local frame = CreateFrame("Button", "WrapScriptBtn", UIParent, "SecureHandlerBaseTemplate")
             local header = CreateFrame("Frame", "WrapScriptHeader", UIParent, "SecureHandlerBaseTemplate")
             local function record(tag)
                 header:SetAttribute('log', (header:GetAttribute('log') or '') .. tag .. '|')
@@ -295,7 +297,7 @@ fn wrap_script_runs_even_without_existing_handler() {
     let fired: bool = env
         .eval(
             r#"
-            local frame = CreateFrame("Button", nil, UIParent)
+            local frame = CreateFrame("Button", nil, UIParent, "SecureHandlerBaseTemplate")
             local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerWrapScript(frame, "OnClick", header,
                 "owner:SetAttribute('fired', true)",
@@ -315,7 +317,7 @@ fn wrap_script_post_body_is_optional() {
     let pre_only: bool = env
         .eval(
             r#"
-            local frame = CreateFrame("Button", nil, UIParent)
+            local frame = CreateFrame("Button", nil, UIParent, "SecureHandlerBaseTemplate")
             local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             SecureHandlerWrapScript(frame, "OnClick", header,
                 "owner:SetAttribute('preCalled', true)"
@@ -337,7 +339,7 @@ fn wrap_script_bad_pre_body_stops_the_click_but_bad_post_body_does_not() {
             r#"
             local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
             local function click(pre, post)
-                local frame = CreateFrame("Button", nil, UIParent)
+                local frame = CreateFrame("Button", nil, UIParent, "SecureHandlerBaseTemplate")
                 local ran = false
                 frame:SetScript("OnClick", function() ran = true end)
                 SecureHandlerWrapScript(frame, "OnClick", header, pre, post)
