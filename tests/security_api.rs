@@ -686,8 +686,8 @@ fn test_can_change_protected_state_matches_lockdown_rules() {
     assert!(!protected, "protected frame should be blocked");
     assert!(!parent, "ancestor of protected frame should be blocked");
     assert!(
-        !anchored,
-        "frame anchored to protected relation should be blocked"
+        anchored,
+        "a frame anchored TO a protected frame is not protected"
     );
 }
 

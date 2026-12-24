@@ -16,7 +16,7 @@ Full retail taint simulation remains out of scope. What the simulator does imple
 
 ## Protected Frame Gating (`src/lua_api/frame/methods/methods_helpers.rs`)
 
-`can_change_protected_state_for(state, id)` returns true when the caller is secure or the player is out of combat. In combat, it blocks if `frame_blocks_protected_state()` says the target frame is protected, has a protected descendant, or anchors to protected state.
+`can_change_protected_state_for(state, id)` returns true when the caller is secure or the player is out of combat. In combat, it blocks if the target is [broadly protected](../../specs/protected-frame-state.md) (`frame_blocks_protected_state()`).
 
 The frame methods that use this gate live under `src/lua_api/frame/methods/`, primarily:
 
