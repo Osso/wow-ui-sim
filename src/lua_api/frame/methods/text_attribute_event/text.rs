@@ -356,7 +356,7 @@ fn editbox_auto_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f3
         .map(|width| content_width(width, insets, scale))
         .filter(|&width| width > 0.0);
     let wrap = wrap_before_text_scale(state, id, drawn_width);
-    let string = measured.height(state, id, wrap) as f32;
+    let string = measured.height(state, wrap) as f32;
     let body = if string > 0.0 { string } else { line };
     let trailing = if ends_with_newline { line } else { 0.0 };
     let (_, _, top, bottom) = insets;
@@ -928,7 +928,7 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
 }
 
 fn measure_wrapped_height(state: &LuaState, id: u64, wrap: Wrap) -> f64 {
-    MeasuredText::of(state, id).height(state, id, wrap)
+    MeasuredText::of(state, id).height(state, wrap)
 }
 
 /// The spacing and line rule that the height of the text of `frame` is measured
@@ -992,8 +992,8 @@ impl MeasuredText {
         ends_with_newline
     }
 
-    /// The height of the text of `id` as `wrap` lays it out, at its text scale.
-    fn height(&self, state: &LuaState, id: u64, wrap: Wrap) -> f64 {
+    /// The height of the text as `wrap` lays it out, at its text scale.
+    fn height(&self, state: &LuaState, wrap: Wrap) -> f64 {
         if self.text.is_empty() && self.markup.is_none() {
             return 0.0;
         }
