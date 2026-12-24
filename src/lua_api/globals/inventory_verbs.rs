@@ -109,7 +109,8 @@ fn action_outfit_id(state: &mut LuaState, slot: u32) -> Option<i64> {
 }
 
 fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item) = take_cursor_item(state) else {
+    let held = crate::c_api::container_inventory::read_cursor_bag_item(&*borrow_state(state)?);
+    let Some(item) = held else {
         return Ok(0);
     };
     let Some(slot) = find_first_free_backpack_slot(state) else {
@@ -124,31 +125,6 @@ fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-fn take_cursor_item(state: &mut LuaState) -> Option<sim_inventory::BagItem> {
-    let Ok(st) = borrow_state(state) else {
-        return None;
-    };
-    let cursor = st.cursor_item.clone()?;
-    let CursorInfo::Item {
-        item_id,
-        stack_count,
-        applied_transmog,
-        owned_identity,
-        ..
-    } = cursor
-    else {
-        return None;
-    };
-    Some(sim_inventory::BagItem {
-        item_id,
-        stack_count,
-        hyperlink: None,
-        durability: None,
-        applied_transmog,
-        owned_identity,
-    })
 }
 
 fn find_first_free_backpack_slot(state: &mut LuaState) -> Option<i32> {

@@ -425,7 +425,10 @@ fn clear_and_validate_cursor_keystone(
     if ACTIVE == ClientProfile::WowForever {
         return validate_forever_cursor_key(state, item_id, location);
     }
-    crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock(state)?;
+    // INFERRED: the keystone goes back to its bag slot; the selection only locks it there.
+    if !return_held_item(state)? {
+        return Ok(false);
+    }
     let sim = borrow_state(state)?;
     if !keystone_context_available(&sim) || sim.item_info(item_id).is_none() {
         return Ok(false);
@@ -441,6 +444,14 @@ fn clear_and_validate_cursor_keystone(
     // SIMULATOR GAP (R88o.2 q2): code 1013 is verified, but its native
     // publication route and exact text are unknown; do not emit guessed text.
     Ok(false)
+}
+
+/// Clear the cursor without a loss. `false`: another item has the source slot.
+fn return_held_item(state: &mut LuaState) -> LuaResult<bool> {
+    super::cursor_return::return_then(
+        state,
+        crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock,
+    )
 }
 
 /// Forever's legacy bag pickup removes the held item. A successful slot request
@@ -647,7 +658,9 @@ fn stage_removed_keystone_cursor(
         return Ok(());
     }
 
-    crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock(state)?;
+    if !return_held_item(state)? {
+        return Ok(());
+    }
     if !inferred::inferred_guid_category_is_nonzero(guid) {
         return Ok(());
     }
@@ -657,6 +670,10 @@ fn stage_removed_keystone_cursor(
     ) else {
         return Ok(());
     };
+    if let Some((bag, item)) = take_selected_bag_item(state, selected_location, item_id)? {
+        crate::lua_api::globals::real::cursor_model::place_owned_item(state, item, origin)?;
+        return super::new_items::publish_bag_receipt(state, bag);
+    }
 
     crate::lua_api::globals::real::cursor_model::place(
         state,
@@ -668,6 +685,24 @@ fn stage_removed_keystone_cursor(
             applied_transmog: None,
         },
     )
+}
+
+/// A pickup of this model takes the item out of its slot, so the keystone is not doubled.
+fn take_selected_bag_item(
+    state: &mut LuaState,
+    location: Option<KeystoneLocation>,
+    item_id: u32,
+) -> LuaResult<Option<(i32, sim_inventory::BagItem)>> {
+    let Some(KeystoneLocation::Bag(bag, slot)) = location else {
+        return Ok(None);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let selected = sim.bag_items.get(&(bag, slot));
+    if selected.is_none_or(|item| item.item_id != item_id) {
+        return Ok(None);
+    }
+    let item = sim.inventory_mut().remove_bag_item((bag, slot));
+    Ok(item.map(|item| (bag, item)))
 }
 
 fn item_slot(location: KeystoneLocation) -> ItemSlot {

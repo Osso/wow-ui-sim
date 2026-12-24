@@ -207,3 +207,23 @@ fn a_canceled_guild_bank_split_returns_to_its_slot() {
     assert_eq!(sim.guild_bank_items[&(1, 1)].stack_count, 9);
     assert_eq!(sim.guild_bank_tabs[0].remaining_withdrawals, supplied);
 }
+
+#[test]
+fn an_item_put_in_the_backpack_keeps_its_link_and_durability() {
+    let env = supplied_env();
+    let supplied = {
+        let mut sim = env.state().borrow_mut();
+        let item = sim.bag_items.get_mut(&(0, 2)).unwrap();
+        item.hyperlink = Some("|cffffffff|Hitem:25:911|h[Worn Shortsword]|h|r".into());
+        item.durability = Some((7, 20));
+        (item.hyperlink.clone(), item.durability)
+    };
+    env.exec("container.PickupContainerItem(0, 2)").unwrap();
+    assert!(holds_something(&env));
+    env.exec("PutItemInBackpack()").unwrap();
+    assert!(!holds_something(&env));
+    let sim = env.state().borrow();
+    let mut stacks = sim.bag_items.values();
+    let sword = stacks.find(|item| item.item_id == 25).unwrap();
+    assert_eq!((sword.hyperlink.clone(), sword.durability), supplied);
+}

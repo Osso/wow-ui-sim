@@ -278,7 +278,13 @@ fn pending_item_accepts_distinct_backed_items_and_updates_tooltip() {
     select_from_original_cursor(&env, 1);
     assert_accept_order(&env);
     assert_selected_tooltip(&env, 1);
+    env.exec(
+        "assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 1).itemID == 128910)",
+    )
+    .expect("INFERRED: the accepted item is in its bag slot again");
+    assert_item_locked(&env, 1, true);
     select_from_original_flyout(&env, 2);
+    assert_item_locked(&env, 1, false);
     assert_item_locked(&env, 2, true);
     assert_selected_tooltip(&env, 2);
     clear_from_original_slot(&env);
@@ -286,6 +292,28 @@ fn pending_item_accepts_distinct_backed_items_and_updates_tooltip() {
     assert_no_selected_tooltip(&env);
     env.exec("assert(PendingSelectionEvents[1] == 128910 and PendingSelectionEvents[2] == 158923 and PendingSelectionEvents[3] == false)")
         .unwrap();
+}
+
+/// INFERRED: the selection clears the cursor without a loss of the held item.
+#[test]
+fn pending_item_selection_returns_another_held_item_or_refuses() {
+    let env = pending_env(&[ITEM_A]);
+    stage_cursor_item(&env);
+    select_from_original_flyout(&env, 1);
+    env.exec(
+        "assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 3).itemID == 6948)",
+    )
+    .unwrap();
+    assert_item_locked(&env, 1, true);
+
+    let env = pending_env(&[ITEM_A]);
+    stage_cursor_item(&env);
+    env.exec(&format!("A_Admin.AddBagItem(0, 3, {ITEM_B}, 1)"))
+        .unwrap();
+    select_from_original_flyout(&env, 1);
+    env.exec("assert(select(2, GetCursorInfo()) == 6948)")
+        .unwrap();
+    assert_item_locked(&env, 1, false);
 }
 
 #[test]

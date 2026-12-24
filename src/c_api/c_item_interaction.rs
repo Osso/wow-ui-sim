@@ -393,15 +393,17 @@ fn update_pending_selection(
         return Ok(false);
     };
     let kind = current_interaction_kind(state)?;
-    if !host_observes_item_acceptance(state, kind, candidate.item_id)? {
+    // INFERRED: a held item without a free source stays on the cursor, so nothing is selected.
+    let accepted = super::cursor_return::can_return(&*borrow_state(state)?)
+        && host_observes_item_acceptance(state, kind, candidate.item_id)?;
+    if !accepted {
         fire_selection_updated(state, Val::Nil)?;
         return Ok(false);
     }
     store_selected_object(state, kind, &candidate)?;
     set_selection_lock(state, &candidate, true)?;
     fire_selection_updated(state, event_location)?;
-    crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
-    Ok(true)
+    crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)
 }
 
 fn is_selected_item(state: &LuaState, item: &PendingItem) -> LuaResult<bool> {

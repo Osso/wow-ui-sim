@@ -139,8 +139,9 @@ fn slot_keystone_from_bag(env: &WowLuaEnv, slot: u32, item_id: u32) -> String {
         local count = select("#", C_ChallengeMode.SlotKeystone())
         assert(count == 0, "SlotKeystone returns no Lua values")
         assert(not CursorHasItem(), "SlotKeystone clears the cursor")
-        assert(C_Item.GetItemGUID({{bagID = 0, slotIndex = {slot}}}) == nil,
-            "cursor clear does not restore the source item")
+        assert(C_Item.GetItemGUID({{bagID = 0, slotIndex = {slot}}}) == "{guid}",
+            "the keystone is in its bag slot again")
+        assert(C_Item.IsLocked(ItemLocation:CreateFromBagAndSlot(0, {slot})))
         "##
     ))
     .unwrap();
@@ -328,7 +329,9 @@ fn set_keystone_context_without_item_identity(
 ) {
     let mut sim = env.state().borrow_mut();
     let location = KeystoneLocation::Bag(0, slot as i32);
-    sim.keystone.item_modifiers.insert(location, (item_id, modifiers));
+    sim.keystone
+        .item_modifiers
+        .insert(location, (item_id, modifiers));
     sim.keystone.slotted_tooltip_input = Some(input);
 }
 
@@ -1041,13 +1044,7 @@ fn assert_plain_keystone_consumer_rows() {
     let (env, guid) = keystone_hover_fixture(4, 158_923);
     let mut input = slotted_tooltip_input(158_923, &guid);
     input.map_names.insert(961, Some("Beta".to_string()));
-    set_keystone_context_without_item_identity(
-        &env,
-        4,
-        158_923,
-        input,
-        vec![(17, 961), (18, 8)],
-    );
+    set_keystone_context_without_item_identity(&env, 4, 158_923, input, vec![(17, 961), (18, 8)]);
     capture_keystone_hover_rows(&env, 158_923, &guid);
     assert_exact_keystone_row_sequence(&env, "Map: Beta\nKeystone Power 8");
 }
@@ -1655,6 +1652,7 @@ fn assert_slot_keystone_rejection_not_published(env: &WowLuaEnv) {
         r##"
         assert(select("#", C_ChallengeMode.SlotKeystone()) == 0)
         assert(not CursorHasItem())
+        assert(C_Container.GetContainerItemInfo(0, 3), "a refused item is in its bag slot again")
         assert(not C_ChallengeMode.HasSlottedKeystone())
         assert(select("#", C_TooltipInfo.GetSlottedKeystone()) == 0)
         assert(#R7KeystoneSlottedState == 0)
@@ -1706,6 +1704,49 @@ fn remove_keystone_stages_item_for_nonzero_guid_category() {
         assert(not C_ChallengeMode.HasSlottedKeystone())
         local kind, cursorItemID = GetCursorInfo()
         assert(kind == "item" and cursorItemID == 158923)
+        assert(not C_Container.GetContainerItemInfo(0, 3), "the keystone is not doubled")
+        ClearCursor()
+        assert(C_Container.GetContainerItemInfo(0, 3).itemID == 158923)
+        "##,
+    )
+    .unwrap();
+}
+
+/// INFERRED: a removal first returns the item that the cursor holds.
+#[test]
+fn remove_keystone_returns_the_held_item_to_its_slot() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    setup_keystone_removal_case(&env, "Item-0-3-158923");
+    env.exec(
+        r##"
+        assert(C_ChallengeMode.RemoveKeystone())
+        assert(C_Container.GetContainerItemInfo(0, 4).itemID == 6948)
+        assert(select(2, GetCursorInfo()) == 158923)
+        "##,
+    )
+    .unwrap();
+}
+
+/// INFERRED: a keystone whose place is taken stays on the cursor and is not slotted.
+#[test]
+fn slot_keystone_without_a_free_source_keeps_the_cursor() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    add_bag_item(&env, 0, 3, 158_923);
+    env.exec("C_Container.PickupContainerItem(0, 3); A_Admin.AddBagItem(0, 3, 6948, 1)")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let modifiers = (158_923, vec![(17, 2)]);
+        let location = KeystoneLocation::Bag(0, 3);
+        sim.keystone.item_modifiers.insert(location, modifiers);
+        sim.keystone.current_map_selector = Some(960);
+    }
+    env.exec(
+        r##"
+        C_ChallengeMode.SlotKeystone()
+        assert(not C_ChallengeMode.HasSlottedKeystone())
+        assert(select(2, GetCursorInfo()) == 158923)
+        assert(C_Container.GetContainerItemInfo(0, 3).itemID == 6948)
         "##,
     )
     .unwrap();
