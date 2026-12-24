@@ -255,11 +255,13 @@ fn force_load_coverage_selects_only_game_eligible_addons() {
         .filter(|name| !selected.contains(name.as_str()))
         .collect();
     println!("Excluded from Game coverage: {excluded:?}");
-    assert!(
-        addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_ClickBindingUI")
-    );
+    // The classic UIs do not ship Blizzard_ClickBindingUI.
+    let expected = if wow_ui_sim::client_profile::ACTIVE.is_classic() {
+        "Blizzard_MacroUI"
+    } else {
+        "Blizzard_ClickBindingUI"
+    };
+    assert!(addons.iter().any(|(name, _)| name == expected));
     for (name, path) in addons {
         let toc = TocFile::from_file(&path).expect("parse addon TOC");
         assert!(
@@ -469,7 +471,7 @@ fn garrison_mission_frames_use_db2_currency_types() {
     panic!("GarrisonUI missing from Game coverage");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-retail")]
 #[test]
 fn garrison_consumers_clear_and_read_empty_mission_lists() {
     let _full_ui = lock_full_ui();
@@ -524,7 +526,7 @@ fn garrison_consumers_clear_and_read_empty_mission_lists() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 fn load_garrison_original_consumers() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
@@ -540,7 +542,7 @@ fn load_garrison_original_consumers() -> WowLuaEnv {
     panic!("GarrisonUI missing from Game coverage");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-retail")]
 #[test]
 fn shipyard_consumer_reads_empty_in_progress_missions() {
     let _full_ui = lock_full_ui();
@@ -561,7 +563,7 @@ fn shipyard_consumer_reads_empty_in_progress_missions() {
     assert!(ok);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-retail")]
 #[test]
 fn landing_page_consumer_reads_empty_available_missions() {
     let _full_ui = lock_full_ui();
