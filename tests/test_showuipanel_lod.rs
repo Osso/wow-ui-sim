@@ -839,7 +839,8 @@ fn professions_frame_loads_and_populates_specialization_tab() {
     }
 }
 
-post_wrath_ui_fixture! {
+// No Classic cache has Blizzard_Professions or Blizzard_ProfessionsTemplates.
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 const PROFESSIONS_FRAME_PAGES_LUA: &str = r#"
     if not ProfessionsFrame then return "professions_frame_missing" end
@@ -900,6 +901,7 @@ fn professions_frame_xml_pages_are_parent_keyed() {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
     test_timeout! {
@@ -947,6 +949,7 @@ fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
             "LossOfControlFrame should show the seeded loss-of-control overlay: {result}"
         );
     }
+}
 }
 }
 

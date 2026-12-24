@@ -469,6 +469,7 @@ fn hidden_talent_dialogs_do_not_emit_quads_after_opening_talents() {
 
 // Forever Bindings_Camelot.xml has no TOGGLEACHIEVEMENT binding;
 // the Retail binding under test is in Bindings_Standard.xml:1251.
+vanilla_absent_panel_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn keybind_a_opens_achievements() {
@@ -480,6 +481,7 @@ fn keybind_a_opens_achievements() {
             "AchievementFrame should be shown after pressing A"
         );
     }
+}
 }
 
 // ── L → PVEFrame_ToggleFrame() ──────────────────────────────────────────
@@ -538,6 +540,7 @@ fn keybind_l_opens_group_finder() {
 
 post_wrath_ui_fixture! {
 group_finder_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
     test_timeout! {
@@ -550,6 +553,7 @@ fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
             "#
         ).expect("Raid Finder group button path should not raise Lua errors");
     }
+}
 }
 }
 

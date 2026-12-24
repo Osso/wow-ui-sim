@@ -205,6 +205,7 @@ fn achievement_microbutton_uses_earned_achievement_state() {
     .expect("achievement microbutton should follow earned achievement state");
 }
 
+vanilla_absent_panel_fixture! {
 #[test]
 fn achievement_addon_reports_runtime_load_reason() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
@@ -241,6 +242,7 @@ fn achievement_addon_reports_runtime_load_reason() {
         frame_exists,
         "Blizzard_AchievementUI should create AchievementFrame when loaded"
     );
+}
 }
 
 #[test]
@@ -452,6 +454,7 @@ fn collections_addon_load_creates_collections_journal() {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn encounter_journal_addon_load_creates_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -473,6 +476,7 @@ fn encounter_journal_addon_load_creates_frame() {
         frame_exists,
         "Blizzard_EncounterJournal should create EncounterJournal when loaded"
     );
+}
 }
 }
 
@@ -572,6 +576,7 @@ fn group_members_pin_acquire_keeps_data_provider_on_pin() {
 }
 }
 
+vanilla_absent_panel_fixture! {
 #[test]
 fn achievement_toggle_loads_and_shows_frame() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
@@ -732,6 +737,7 @@ fn achievement_toggle_loads_and_shows_frame() {
         "achievement toggle should show the frame ({summary})"
     );
 }
+}
 
 poi_button_panel_fixture! {
 post_wrath_ui_fixture! {
@@ -766,6 +772,7 @@ fn collections_toggle_loads_and_shows_frame() {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn encounter_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -790,8 +797,10 @@ fn encounter_toggle_loads_and_shows_frame() {
     assert!(shown, "encounter journal toggle should show the frame");
 }
 }
+}
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
@@ -819,8 +828,10 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     assert_eq!(dungeon_type, dungeon_id, "linked dungeon should become LFD type");
 }
 }
+}
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn encounter_journal_display_dungeon_instance_does_not_recurse() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -851,6 +862,7 @@ fn encounter_journal_display_dungeon_instance_does_not_recurse() {
         encounter_shown,
         "dungeon display should show the encounter panel"
     );
+}
 }
 }
 
