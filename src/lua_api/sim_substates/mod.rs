@@ -17,7 +17,7 @@ mod wow_labs;
 
 pub use archaeology::{ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, SelectedArtifact};
 pub use arrow_callouts::{ArrowCalloutInfo, ArrowCalloutState};
-pub(crate) use binding_table::BindingTable;
+pub(crate) use binding_table::{BindingTable, SavedSet};
 pub use chords::BindingChord;
 pub use gardenweald::GardenwealdState;
 #[cfg(feature = "client-wrath")]
@@ -973,11 +973,11 @@ pub struct Keybindings {
     pub active_contexts: std::collections::HashSet<i32>,
     /// The active normal bindings.
     pub(crate) table: BindingTable,
-    /// The saved bindings of the account.
-    committed: BindingTable,
-    /// Saved bindings of the character. While they exist, they are the current set.
+    /// The saved set of the account.
+    committed: SavedSet,
+    /// Saved set of the character. While it exists, it is the current set.
     #[cfg(feature = "client-wrath")]
-    character: Option<BindingTable>,
+    character: Option<SavedSet>,
     /// Override bindings, oldest first; each owner has at most one per key.
     pub overrides: Vec<OverrideBinding>,
 }

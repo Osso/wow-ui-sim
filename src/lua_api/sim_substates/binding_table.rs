@@ -1,4 +1,9 @@
 //! The key records of the normal bindings, their one setter and the saved sets.
+//!
+//! A saved set is the lines of its `bindings-cache.wtf` file. The client requests
+//! the sets after the loader has read the binding files: each set is a copy of
+//! the default table with its lines applied, and the current set is then copied
+//! into the active table (answer 189).
 
 use super::Keybindings;
 use std::collections::HashSet;
@@ -15,6 +20,14 @@ pub(crate) struct BindingTable {
     pub unbound: HashSet<String>,
     /// Keys whose native default flag is clear. Only the setter changes it (request 185).
     pub modified: HashSet<String>,
+}
+
+/// One saved set: the lines of its file and the table that they give.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct SavedSet {
+    /// `(key, command)` of each `bind` line, in file order.
+    lines: Vec<(String, String)>,
+    table: BindingTable,
 }
 
 impl BindingTable {
@@ -99,35 +112,124 @@ impl Keybindings {
         !self.table.modified.contains(key) || self.stored_command(key) == Some(command)
     }
 
+    /// Save the active bindings as the account set.
     pub(crate) fn commit_working(&mut self) {
-        self.committed.clone_from(&self.table);
+        self.committed = self.active_as_saved_set();
     }
 
     pub(crate) fn restore_committed(&mut self) {
-        self.table.clone_from(&self.committed);
+        self.table.clone_from(&self.committed.table);
     }
 
     /// Load the saved set that is current.
     pub(crate) fn restore_saved_set(&mut self) {
-        let saved = self.saved_table().clone();
+        let saved = self.saved_set().table.clone();
         self.table = saved;
     }
 
-    /// Give `key` the record of the current saved set, if that set has one.
+    /// Take the lines of the account file and load the saved sets.
+    pub(crate) fn import_account_lines(&mut self, lines: Vec<(String, String)>) {
+        self.committed.lines = lines;
+        self.load_saved_sets();
+    }
+
+    /// Build each saved set from a copy of the default table and its lines, then
+    /// copy the current set into the active table. A set without lines is not
+    /// copied, so the keys of the binding files stay. The simulator does not read
+    /// `WTF\DefaultBindings.wtf`.
+    pub(crate) fn load_saved_sets(&mut self) {
+        let lines = self.committed.lines.clone();
+        self.committed.table = self.table_of(&lines);
+        #[cfg(feature = "client-wrath")]
+        if let Some(lines) = self.character.as_ref().map(|set| set.lines.clone()) {
+            let table = self.table_of(&lines);
+            self.character = Some(SavedSet { lines, table });
+        }
+        if !self.saved_set().lines.is_empty() {
+            self.restore_saved_set();
+        }
+    }
+
+    /// The client clears its binding tables with the UI. The lines are in the
+    /// files and stay.
+    pub(crate) fn reset_tables(&mut self) {
+        self.table = Default::default();
+        self.committed.table = Default::default();
+        #[cfg(feature = "client-wrath")]
+        if let Some(character) = &mut self.character {
+            character.table = Default::default();
+        }
+    }
+
+    /// A copy of the default table with `lines` applied. The active table is not
+    /// changed.
+    fn table_of(&mut self, lines: &[(String, String)]) -> BindingTable {
+        let active = std::mem::take(&mut self.table);
+        for (key, command) in lines {
+            self.set(key, command);
+        }
+        self.order_by_records();
+        std::mem::replace(&mut self.table, active)
+    }
+
+    /// A copied table holds every record: those of the default table in its
+    /// order, then the new keys. `GetBindingKey` follows that order (answer 189).
+    fn order_by_records(&mut self) {
+        let mut records: Vec<(String, String)> = self
+            .bindings()
+            .map(|(key, command)| (key.to_string(), command.to_string()))
+            .collect();
+        records.sort_by_key(|(key, _)| {
+            self.default_keys()
+                .position(|(default, _)| default == key)
+                .unwrap_or(usize::MAX)
+        });
+        self.table.base = records;
+    }
+
+    fn active_as_saved_set(&self) -> SavedSet {
+        SavedSet {
+            lines: self.changed_lines(),
+            table: self.table.clone(),
+        }
+    }
+
+    /// The lines that a save writes: the keys whose default flag is clear.
+    /// INFERRED. The unbinds come first, so that no line evicts a key that a
+    /// later line frees.
+    fn changed_lines(&self) -> Vec<(String, String)> {
+        let table = &self.table;
+        let mut lines: Vec<(String, String)> = table
+            .modified
+            .iter()
+            .filter(|key| !table.base.iter().any(|(bound, _)| bound == *key))
+            .filter_map(|key| Some((key.clone(), self.stored_command(key)?.to_string())))
+            .collect();
+        lines.sort();
+        let bound = table.base.iter();
+        lines.extend(
+            bound
+                .filter(|(key, _)| table.modified.contains(key))
+                .cloned(),
+        );
+        lines
+    }
+
+    /// Give `key` the line of the current saved set, if that set has one.
     pub(crate) fn apply_saved_record(&mut self, key: &str) {
-        let saved = self.saved_table();
-        let has_record =
-            saved.modified.contains(key) || saved.base.iter().any(|(bound, _)| bound == key);
-        let is_default = !saved.modified.contains(key);
+        let saved = &self.saved_set().table;
+        if !saved.modified.contains(key) {
+            return;
+        }
         let command = self.stored_command_in(saved, key).map(str::to_string);
-        if let Some(command) = command.filter(|_| has_record) {
+        if let Some(command) = command {
             self.set(key, &command);
-            self.table.set_default_flag(key, is_default);
+            self.table.set_default_flag(key, false);
         }
     }
 
     /// The saved set that is current: of the character, if it has one, else of the account.
-    fn saved_table(&self) -> &BindingTable {
+    fn saved_set(&self) -> &SavedSet {
         #[cfg(feature = "client-wrath")]
         if let Some(character) = &self.character {
             return character;
@@ -143,7 +245,7 @@ impl Keybindings {
     }
 
     pub(crate) fn save_character(&mut self) {
-        self.character = Some(self.table.clone());
+        self.character = Some(self.active_as_saved_set());
     }
 
     pub(crate) fn delete_character(&mut self) {

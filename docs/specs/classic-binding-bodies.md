@@ -19,7 +19,9 @@ A key runs the body that the client's own binding file declares for its action.
 - [ ] `UPDATE_BINDINGS` follows each `true` result, also when the key had the command, and no `false` result (answer 182).
 - [ ] `SetBinding(key)`, `SetBinding(key, "")` and `SetBinding(key, "NONE")` (any case) unbind each key: they remove the normal command, store `NONE` as the value of the key, return `true` and fire `UPDATE_BINDINGS`. `GetBindingKey("NONE")` gives nothing and `GetBindingAction(key)` gives `""`. Overrides stay (VERIFIED on Retail and Mists, answer 185; INFERRED on PTR, Forever, Era and Anniversary; Wrath is UNKNOWN and follows the same rule by choice).
 - [ ] `<Binding default="KEY">` puts the key in the default table only if the table does not have it. Then, only if the action has no active key, the normal setter assigns the key, which can replace a customized binding; the saved record of that key is applied after that (answer 185). Loading a binding file fires no `UPDATE_BINDINGS` (INFERRED).
-- [ ] The GUI applies the saved `bindings-cache.wtf` set after the startup addons, so a saved second key keeps the default key of the action.
+- [ ] The saved binding sets load after the UI files: the GUI takes the lines of `bindings-cache.wtf` after the startup addons, and world entry and `ReloadUI()` load the sets again after the loader. Until then the tables hold no saved set.
+- [ ] Each saved set is a copy of the default table with its lines applied. The current set is then copied into the active table, without a second copy of the default table; a set without lines is not copied. A key that the set omits keeps its default, so a saved second key keeps the default key of the action; `bind KEY NONE` unbinds it.
+- [ ] `GetBindingKey` follows the record order of a copied set: the default keys in their order, then the other keys in line order.
 - [ ] L on Forever runs the body of `Blizzard_GroupFinder_VanillaStyle`, which loads at `PLAYER_ENTERING_WORLD`.
 - [ ] Exception until the owner decides: Forever keeps a simulator body for TOGGLEACHIEVEMENT. Bindings_Camelot.xml does not declare it, but the client loads `Blizzard_AchievementUI`.
 - [ ] The default keys, S and A among them, are defaults of the simulator, not of a client.
@@ -28,18 +30,22 @@ A key runs the body that the client's own binding file declares for its action.
 
 The first-declaration, row, default-key and `default` rules and the `SetBinding` rules of answer 182 have evidence for Retail and Mists. They are INFERRED for PTR, Forever, Era and Anniversary. Wrath 3.3.5a is UNKNOWN: it keeps the later body without a warning, binds a default key only for a declared action, reports each bound command, refuses no command and ignores `default`.
 
+The load order of the saved sets (default table, each nonempty set as a copy of it, then the current set, at world entry and after `ReloadUI()`) is VERIFIED for Retail and Mists (answer 189). The keys that result, `ALT-F9` then `F10` for a set with `F10` only, are INFERRED. All of it is INFERRED for the other clients. The time of the load relative to the world entry events is UNKNOWN; the simulator loads right after the loader.
+
 ## Known gaps
 
 - The simulator's default keys are one table for all clients. S opens the spellbook and A the achievements where the client declares these actions; no movement key is bound by default, so movement bodies run only for a key that the user binds.
 - The binding list has no `PREFACE_` row for the `preface` attribute.
 - An addon directory loads `Bindings.xml` only, not a variant `Bindings_<name>.xml`. No supported client or known addon has one outside `Blizzard_FrameXML`.
-- Saved WTF bindings are not applied at startup. A ReloadUI binds an XML default again also after the user unbound that key.
+- The client also applies `WTF\DefaultBindings.wtf` to the default table, after the XML declarations. The simulator does not read it and has none of its keys; their content is UNKNOWN.
+- `SaveBindings` keeps the set in memory. The simulator writes no `bindings-cache.wtf`, and a later start reads the file again.
 - Other actions of these files that have no default key here still call functions that the simulator does not have on Mists, for example `ToggleSheath`, `ToggleAutoRun` and `NextView` (VERIFIED by probe on Mists).
 
 ## Tests
 
 - `tests/addon_bindings.rs`
 - `tests/keybindings.rs`
+- `src/lua_api/env_world_entry_tests.rs`
 - `tests/ptr_world_bindings.rs`
 - `tests/chat_enter_binding.rs`
 - `tests/test_keybindings_spellbook_talents.rs::default_keys_run_the_bodies_of_the_classic_binding_file`

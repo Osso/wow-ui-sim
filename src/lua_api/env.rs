@@ -281,6 +281,7 @@ impl WowLuaEnv {
             self.state.borrow_mut().session_lifecycle =
                 super::env_lifecycle::SessionLifecycle::Active;
             loader(self, saved_vars)?;
+            self.load_saved_binding_sets();
             self.ensure_ui_environment_usable()
         })();
         if let Err(error) = &result {
@@ -459,6 +460,11 @@ impl WowLuaEnv {
         Ok(())
     }
 
+    /// The saved binding sets come after the UI files (answer 189).
+    fn load_saved_binding_sets(&self) {
+        self.state.borrow_mut().keybindings.load_saved_sets();
+    }
+
     fn run_reload_loader(
         &mut self,
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
@@ -466,6 +472,7 @@ impl WowLuaEnv {
         if let Some(loader) = self.reload_loader.clone() {
             loader(self, saved_vars)?;
         }
+        self.load_saved_binding_sets();
         // VERIFIED (answer 183): Retail keeps the long script limit until the
         // PLAYER_ENTERING_WORLD handlers return; Mists selects its runtime limit before that
         // event. The Mists value there is UNKNOWN, so the clients without the Retail 12 API

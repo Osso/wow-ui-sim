@@ -355,9 +355,13 @@ fn a_reload_keeps_a_saved_none_and_the_saved_keys() {
     env.exec("SetBinding('F1', 'NONE'); SetBinding('F10', 'MYACTION'); SaveBindings(1)")
         .expect("unbind F1, add a second key and save");
 
+    // The reloaded UI reads its files before the saved sets are loaded (answer 189).
+    env.set_reload_loader(|env, _| {
+        crate::common::declare_bindings(env, FILE);
+        Ok(())
+    });
     env.exec("ReloadUI()").expect("request the reload");
     assert!(env.service_reload(&mut None).expect("reload"));
-    crate::common::declare_bindings(&env, FILE);
 
     env.send_key_press("F1", None).expect("press F1");
     env.send_key_press("F10", None).expect("press F10");
