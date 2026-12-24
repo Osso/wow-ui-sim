@@ -1435,7 +1435,7 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         publish_class_bar_updates(state)?;
     }
     publish_slot_changes(state, &slots)?;
-    notify_wrath_spells_changed(state)?;
+    notify_classic_spells_changed(state)?;
     Ok(0)
 }
 
@@ -1471,9 +1471,9 @@ pub(super) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaRe
     Ok(())
 }
 
-/// INFERRED: a host change of class, race or level refreshes an open Wrath spellbook.
-fn notify_wrath_spells_changed(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+/// INFERRED: a host change of class, race or level refreshes an open Classic spellbook.
+fn notify_classic_spells_changed(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::LEARNS_FROM_CLASS_DATA {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     }
     Ok(())
@@ -1493,7 +1493,7 @@ fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
         sim.refresh_class_kit();
     })?;
     publish_slot_changes(state, &slots)?;
-    notify_wrath_spells_changed(state)?;
+    notify_classic_spells_changed(state)?;
     Ok(0)
 }
 
@@ -1536,7 +1536,7 @@ fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
         previous
     })?;
     publish_slot_changes(state, &slots)?;
-    notify_wrath_spells_changed(state)?;
+    notify_classic_spells_changed(state)?;
     if ACTIVE == ClientProfile::WowForever {
         publish_forever_level_refresh(state, previous, level)?;
     }
