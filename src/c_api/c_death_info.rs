@@ -1,5 +1,5 @@
 //! Mists corpse coordinates from explicit observations and existing death state;
-//! Retail, PTR and Forever self-resurrect options from host inputs.
+//! self-resurrect options from host inputs on every client but Wrath.
 //!
 //! `C_DeathInfo.GetSelfResurrectOptions` (DeathInfoDocumentation.lua:55 on
 //! Retail and Forever, `MayReturnNothing`) returns the `SelfResurrectOption`
@@ -38,14 +38,7 @@ pub struct SelfResurrectOption {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        let namespace = ensure_namespace(state, "C_DeathInfo")?;
-        table_set_rust_fn_static(state, namespace, "GetSelfResurrectOptions", query_options)?;
-    }
-    register_self_resurrection_actions(state)?;
+    register_self_resurrection(state)?;
     register_corpse_query(state)
 }
 
@@ -77,11 +70,14 @@ fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-fn register_self_resurrection_actions(state: &mut LuaState) -> LuaResult<()> {
-    if !ACTIVE.shares_retail_12_api() {
+/// DeathInfoDocumentation.lua:53,63 on Mists, Era and Anniversary. No documentation
+/// declares `CannotBeResurrected`, but the death dialogs of all these clients call it.
+fn register_self_resurrection(state: &mut LuaState) -> LuaResult<()> {
+    if !ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
+    table_set_rust_fn_static(state, namespace, "GetSelfResurrectOptions", query_options)?;
     table_set_rust_fn_static(state, namespace, "UseSelfResurrectOption", use_option)?;
     table_set_rust_fn_static(state, state.global, "CannotBeResurrected", cannot_resurrect)
 }

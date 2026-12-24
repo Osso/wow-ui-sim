@@ -6,6 +6,8 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 
 - [ ] INFERRED: A usable supplied option revives a dead, unblocked player, ends the release timer, and emits `PLAYER_ALIVE`. A limited supplied option becomes unavailable after one use. A blocked player stays dead and the dialog remains open.
 
+- [ ] INFERRED: Mists, Era and Anniversary have the same contract (`DeathInfoDocumentation.lua:53,63`). Their death dialog also reads the release timer, the cannot-release effect (`PlayerScriptDocumentation.lua:378,455`) and the encounter policy (`InstanceEncounterDocumentation.lua:11,20,29,38`).
+
 ## How it works
 
 - [Event dispatch](../event-system.md)
@@ -17,6 +19,7 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 ## Tests asserting this spec
 
 - `tests/visible_ui_self_resurrect.rs::original_reincarnation_button_revives_only_with_a_usable_option`
+- `tests/classic_player_dialogs.rs`: the Mists, Era and Anniversary death dialog (not run yet)
 
 ## Known gaps (current cycle)
 

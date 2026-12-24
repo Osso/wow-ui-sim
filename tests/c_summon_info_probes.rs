@@ -68,7 +68,7 @@ fn get_summon_reason_returns_seeded_reason() {
         sim.summon_request = SummonRequestState {
             active: true,
             reason: 3,
-            time_left_ms: 60000,
+            time_left_seconds: 60,
             skips_start_experience: false,
             target_name: "Thrall".into(),
             ..SummonRequestState::default()
@@ -84,12 +84,12 @@ fn get_summon_confirm_time_left_reflects_mutation() {
     {
         let mut sim = env.state().borrow_mut();
         sim.summon_request.active = true;
-        sim.summon_request.time_left_ms = 45000;
+        sim.summon_request.time_left_seconds = 45;
     }
-    let ms: i32 = env
+    let seconds: i32 = env
         .eval("return C_SummonInfo.GetSummonConfirmTimeLeft()")
         .unwrap();
-    assert_eq!(ms, 45000);
+    assert_eq!(seconds, 45);
 }
 
 #[test]

@@ -47,7 +47,7 @@ fn check_summon(env: &WowLuaEnv, name: &str, area: &str, accept: bool) {
         sim.summon_request.active = true;
         sim.summon_request.target_name = name.into();
         sim.summon_request.area_name = area.into();
-        sim.summon_request.time_left_ms = 30;
+        sim.summon_request.time_left_seconds = 30;
         sim.summon_request.response = None;
     }
     let callback = if accept { "OnAccept" } else { "OnCancel" };
