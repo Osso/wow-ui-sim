@@ -155,9 +155,17 @@ fn a_gossip_quest_opens_its_offer() {
         r#"
         gossipButton('Kobold Candles'):Click()
         assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == 60)
+        assert(QuestFrame_GetMaterial() == 'Parchment')
         "#,
     )
     .unwrap();
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .background_materials
+        .insert(60, "Stone".into());
+    env.exec("assert(QuestFrame_GetMaterial() == 'Stone')")
+        .unwrap();
     assert_no_lua_errors(&env);
 }
 

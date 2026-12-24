@@ -1,6 +1,6 @@
 # Supplied quest background material
 
-Retail/Forever legacy `GetQuestBackgroundMaterial()` projects explicitly supplied
+Retail, Forever, Mists, Era and Anniversary legacy `GetQuestBackgroundMaterial()` projects explicitly supplied
 materials from existing quest state. Source: `quest_surface/legacy_globals.rs` and
 `sim_substates/quest_log.rs`. [Quest architecture](../wiki/systems/lua-api.md#quest-dialog-material)
 owns implementation details.
@@ -28,7 +28,7 @@ quest-membership store. No admin mutation endpoint is added.
 
 - `src/lua_api/sim_substates/quest_log.rs`: passive supplied map and turn-in cleanup.
 - `src/lua_api/globals/quest_surface/legacy_globals.rs`: selected material getter.
-- `src/lua_api/globals/quest_surface/register.rs`: Retail/Forever-only publication.
+- `src/lua_api/globals/quest_surface/register.rs`: publication on these clients.
 - `src/lua_api/globals/quest_verbs.rs`: abandonment cleanup.
 
 ## Tests asserting this spec

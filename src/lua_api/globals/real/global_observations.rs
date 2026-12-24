@@ -57,7 +57,8 @@ pub(crate) struct GlobalObservations {
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-mists"
     ))]
     current_arena_season: u32,
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -198,11 +199,13 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Undeclared: Retail/PTR Blizzard_GroupFinder/Shared/LFGFrame.lua:179/178.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
-    // Undeclared: Retail/PTR Mainline/Blizzard_PVPUI.lua:1242; Forever Camelot/PVPRankFrame.lua:101.
+    // Undeclared: Retail/PTR Mainline/Blizzard_PVPUI.lua:1242; Forever Camelot/PVPRankFrame.lua:101;
+    // Mists Cata/PVPFrame.lua:422.
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-mists"
     ))]
     ("GetCurrentArenaSeason", current_arena_season),
     // Retail and Forever ClientDocumentation.lua:53.
@@ -594,7 +597,8 @@ fn party_lfg_backfill_allowed(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "client-mists"
 ))]
 fn current_arena_season(state: &mut LuaState) -> LuaResult<u32> {
     let season = borrow_state(state)?

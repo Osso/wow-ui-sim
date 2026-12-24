@@ -687,13 +687,14 @@ fn flipbook_cell_of_a_later_order_stays_until_its_next_sample() {
 }
 
 /// VERIFIED (clean-room 157): on one target the order that reverse play is in
-/// samples alone, also while its delay keeps it from writing.
+/// samples alone, also while its delay keeps it from writing. A texture holds alpha
+/// as a byte; each expected value is a whole number of 255ths.
 #[test]
 fn reverse_alpha_on_one_target_takes_only_the_current_order() {
     let env = new_env();
     env.exec(
         r#"
-        for order, range in ipairs({ { 0, 0.4 }, { 0.6, 0.8 } }) do
+        for order, range in ipairs({ { 0, 0.4 }, { 0, 0.8 } }) do
             local fade = group:CreateAnimation('Alpha')
             fade:SetChildKey('Icon')
             fade:SetOrder(order)
@@ -709,9 +710,9 @@ fn reverse_alpha_on_one_target_takes_only_the_current_order() {
     env.fire_on_update(0.25).unwrap();
     env.exec("near(owner.Icon:GetAlpha(), 1)").unwrap();
     env.fire_on_update(0.5).unwrap();
-    env.exec("near(owner.Icon:GetAlpha(), 0.75)").unwrap();
-    env.fire_on_update(1.0).unwrap();
-    env.exec("near(owner.Icon:GetAlpha(), 0.3)").unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.6)").unwrap();
+    env.fire_on_update(1.25).unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.2)").unwrap();
 }
 
 fn line_length_factor(env: &WowLuaEnv) -> f32 {

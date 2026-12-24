@@ -646,6 +646,31 @@ fn get_action_cooldown_duration_reads_active_slot_and_runtime_clock() {
     assert_close(rate, 1.0);
 }
 
+/// `ActionBarFrameDocumentation.lua` of Mists, Era and Anniversary declares `ignoreGCD`.
+#[cfg(classic_client_api)]
+#[test]
+fn get_action_cooldown_duration_ignores_the_global_cooldown_on_request() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        let now = state.start_time.elapsed().as_secs_f64();
+        state.action_bars.insert(1, 12345);
+        state.spell_cooldowns.clear();
+        state.gcd = Some((now, 30.0));
+    }
+    let totals: (f64, f64, f64) = env
+        .eval(
+            r#"
+            local function total(...)
+                return C_ActionBar.GetActionCooldownDuration(1, ...):GetTotalDuration()
+            end
+            return total(), total(false), total(true)
+            "#,
+        )
+        .unwrap();
+    assert_eq!(totals, (30.0, 30.0, 0.0));
+}
+
 #[test]
 fn get_action_cooldown_duration_snapshots_slot_and_spell_state() {
     let env = env();
