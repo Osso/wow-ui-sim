@@ -8,8 +8,18 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn publish_bag_receipt(state: &mut LuaState, bag: i32) -> LuaResult<()> {
+    publish_bag_receipts(state, [bag])
+}
+
+/// One BAG_UPDATE for each changed bag, then one BAG_UPDATE_DELAYED.
+pub(crate) fn publish_bag_receipts(
+    state: &mut LuaState,
+    bags: impl IntoIterator<Item = i32>,
+) -> LuaResult<()> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-    dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+    for bag in bags {
+        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+    }
     super::c_trade_skill_filter::schedule_after_bag_update(state, "BAG_UPDATE_DELAYED")?;
     dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])
 }

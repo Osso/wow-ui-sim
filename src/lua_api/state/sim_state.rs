@@ -2047,7 +2047,6 @@ pub struct SimState {
     pub owned_item_context:
         HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,
     pub item_overlay_flags: HashSet<(u32, crate::c_api::item_overlay::ItemOverlayFlag)>,
-    pub equippable_items: ::std::collections::HashSet<u32>,
     pub consumable_items: ::std::collections::HashSet<u32>,
     /// Host-supplied resolved item IDs in the current-item list.
     pub current_item_ids: ::std::collections::HashSet<u32>,

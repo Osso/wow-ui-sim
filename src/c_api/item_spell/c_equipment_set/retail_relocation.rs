@@ -13,9 +13,9 @@ use sim_inventory::BagItem;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
-pub(super) struct ChangedSlots {
-    pub(super) bags: BTreeSet<i32>,
-    pub(super) equipment: BTreeSet<i32>,
+pub(in crate::c_api::item_spell) struct ChangedSlots {
+    pub(in crate::c_api::item_spell) bags: BTreeSet<i32>,
+    pub(in crate::c_api::item_spell) equipment: BTreeSet<i32>,
 }
 
 pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaResult<bool> {
@@ -31,7 +31,10 @@ pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaRe
     Ok(true)
 }
 
-pub(super) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> LuaResult<()> {
+pub(in crate::c_api::item_spell) fn publish_changes(
+    state: &mut LuaState,
+    changes: ChangedSlots,
+) -> LuaResult<()> {
     for slot in changes.equipment {
         let equipped = crate::lua_api::methods::borrow_state(state)?
             .player
@@ -43,10 +46,10 @@ pub(super) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> Lu
             &[Val::Num(f64::from(slot)), Val::Bool(equipped)],
         )?;
     }
-    for bag in changes.bags {
-        new_items::publish_bag_receipt(state, bag)?;
+    if changes.bags.is_empty() {
+        return Ok(());
     }
-    Ok(())
+    new_items::publish_bag_receipts(state, changes.bags)
 }
 
 // VERIFIED (R88h237): saved equipment slots refer to instances. INFERRED:
@@ -73,7 +76,7 @@ fn relocate_saved_items(sim: &mut SimState, set: &EquipmentSet) -> Option<Change
     Some(changes)
 }
 
-pub(super) fn equip_from_source(
+pub(in crate::c_api::item_spell) fn equip_from_source(
     sim: &mut SimState,
     source: ItemSlot,
     slot: i32,

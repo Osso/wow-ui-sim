@@ -266,7 +266,11 @@ fn apply_moves(sim: &mut SimState, moves: &[Move]) -> ChangedSlots {
     changes
 }
 
-fn stow_equipped_item(sim: &mut SimState, slot: i32, destination: BagSlot) {
+pub(in crate::c_api::item_spell) fn stow_equipped_item(
+    sim: &mut SimState,
+    slot: i32,
+    destination: (i32, i32),
+) {
     let item = sim
         .player
         .equipped_items

@@ -1,0 +1,89 @@
+//! A right click on a weapon in the vendor bag window wears it, and the vendor
+//! character window shows it. Each client runs its own frames.
+
+use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+/// Gives `openBackpack` and `bagButton` over the Mainline container frames.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn vendor_env() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    env.exec(
+        r#"
+        function openBackpack()
+            OpenBackpack()
+            A_Admin.AdvanceTime(.6)
+        end
+        function bagButton(bag, slot)
+            local frame = assert(ContainerFrameUtil_GetShownFrameForID(bag), "bag is not shown")
+            for _, button in frame:EnumerateValidItems() do
+                if button:GetBagID() == bag and button:GetID() == slot then return button end
+            end
+            error("no button for bag "..bag.." slot "..slot)
+        end
+        "#,
+    )
+    .expect("bag helpers");
+    env
+}
+
+/// Gives `openBackpack` and `bagButton` over the classic container frames.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+fn vendor_env() -> WowLuaEnv {
+    let env = crate::classic_bags_bank::classic_env();
+    env.exec("openBackpack, bagButton = showBackpack, slotButton")
+        .expect("bag helpers");
+    env
+}
+
+/// Compact Hammer (1009) replaces the Worn Shortsword (25). The shield keeps the
+/// off hand, so a character that can dual wield also gets the main hand.
+const RIGHT_CLICK_WEAPON: &str = r#"
+    local function icon(button)
+        return (button.icon or _G[button:GetName().."IconTexture"]):GetTexture()
+    end
+    A_Admin.ClearBags()
+    A_Admin.EquipItem(16, 25)
+    A_Admin.EquipItem(17, 876)
+    A_Admin.AddBagItem(0, 1, 1009)
+    openBackpack()
+    ToggleCharacter("PaperDollFrame")
+    local carried, hand = bagButton(0, 1), CharacterMainHandSlot
+    assert(carried:IsVisible() and hand:IsVisible(), "both windows are open")
+    local newIcon, oldIcon = icon(carried), icon(hand)
+    assert(newIcon ~= oldIcon, "the two weapons have their own icons")
+
+    carried:Click("RightButton")
+
+    assert(GetInventoryItemID("player", 16) == 1009, "main hand")
+    assert(GetInventoryItemID("player", 17) == 876, "off hand")
+    assert(C_Container.GetContainerItemID(0, 1) == 25, "the old weapon takes the bag slot")
+    assert(icon(hand) == newIcon, "character window")
+    assert(icon(bagButton(0, 1)) == oldIcon, "bag window")
+"#;
+
+#[test]
+fn right_click_on_a_bag_weapon_shows_it_in_the_character_window() {
+    let env = vendor_env();
+    clear_recorded_lua_errors(&env);
+    env.exec(RIGHT_CLICK_WEAPON)
+        .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}

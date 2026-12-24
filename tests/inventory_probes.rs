@@ -63,9 +63,8 @@ fn get_inventory_item_durability_returns_nil_for_empty_slots() {
 // ── IsEquippableItem / IsConsumableItem ───────────────────────────────────────
 
 #[test]
-fn is_equippable_item_reads_state_set() {
+fn is_equippable_item_follows_the_inventory_type() {
     let env = env();
-    env.state().borrow_mut().equippable_items.insert(19019);
     let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
         "IsEquippableItem"
     } else {

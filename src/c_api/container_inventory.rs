@@ -94,7 +94,7 @@ fn read_use_argument(state: &LuaState, index: i32) -> Option<i32> {
     (in_range && number.fract() == 0.0).then_some(number as i32)
 }
 
-// An ordinary use records a request; a merchant or bank can instead settle a transfer.
+// A merchant or bank transfers the item and an equippable item is equipped; else a use request.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (read_use_argument(state, 1), read_use_argument(state, 2)) else {
         return Ok(0);
@@ -117,6 +117,9 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     if crate::lua_api::globals::real::legacy_auction::use_bag_item(state, (bag, slot))? {
+        return Ok(0);
+    }
+    if crate::c_api::item_spell::item_equip::equip_used_bag_item(state, (bag, slot))? {
         return Ok(0);
     }
     submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);

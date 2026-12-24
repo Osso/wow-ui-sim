@@ -14,7 +14,6 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaError, LuaResult, RuntimeError, Val, runtime_error};
-use std::collections::HashSet;
 
 type CItemMethod = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
@@ -696,25 +695,28 @@ fn c_item_is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// An item with an inventory type in the client's item table can be equipped.
 pub(crate) fn c_item_is_equippable_item(state: &mut LuaState) -> LuaResult<u32> {
-    push_item_classification(state, |sim| &sim.equippable_items)
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let item_id = parse_item_id_key(state, value);
+    let equippable = {
+        let sim = borrow_state(state)?;
+        item_id
+            .and_then(|id| sim.item_kind(id))
+            .is_some_and(|kind| kind.inventory_type != 0)
+    };
+    state.push(Val::Bool(equippable));
+    Ok(1)
 }
 
 pub(crate) fn c_item_is_consumable_item(state: &mut LuaState) -> LuaResult<u32> {
-    push_item_classification(state, |sim| &sim.consumable_items)
-}
-
-fn push_item_classification(
-    state: &mut LuaState,
-    item_ids: fn(&SimState) -> &HashSet<u32>,
-) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let item_id = parse_item_id_key(state, value);
-    let classified = {
+    let consumable = {
         let sim = borrow_state(state)?;
-        item_id.is_some_and(|id| item_ids(&sim).contains(&id))
+        item_id.is_some_and(|id| sim.consumable_items.contains(&id))
     };
-    state.push(Val::Bool(classified));
+    state.push(Val::Bool(consumable));
     Ok(1)
 }
 
