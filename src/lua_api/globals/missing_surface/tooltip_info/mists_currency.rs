@@ -90,18 +90,24 @@ fn total_lines(info: &CurrencyInfo, weekly_maximum: i32) -> Vec<AmountLine> {
     lines
 }
 
+fn amount_color(text: &str, at_cap: bool) -> &'static str {
+    match (at_cap, text) {
+        (false, _) => "HIGHLIGHT_FONT_COLOR",
+        // VERIFIED (answer 177, Mists 70631): the weekly cap uses ERROR_COLOR.
+        (true, "CURRENCY_WEEKLY_CAP") => "ERROR_COLOR",
+        // UNKNOWN: no native use of RED_FONT_COLOR on Mists (answer 177).
+        (true, _) => "RED_FONT_COLOR",
+    }
+}
+
 fn append_amount_line(
     state: &mut LuaState,
     tooltip: Val,
     (text, amount, maximum): AmountLine,
     color: (f64, f64, f64),
 ) -> LuaResult<()> {
-    let amount_color = if maximum.is_some_and(|maximum| amount >= maximum) {
-        "RED_FONT_COLOR"
-    } else {
-        "HIGHLIGHT_FONT_COLOR"
-    };
-    let prefix = currency_color_prefix(state, amount_color)?;
+    let at_cap = maximum.is_some_and(|maximum| amount >= maximum);
+    let prefix = currency_color_prefix(state, amount_color(text, at_cap));
     let mut values = vec![prefix, amount.to_string()];
     values.extend(maximum.map(|maximum| maximum.to_string()));
     append_formatted_currency_row(state, tooltip, text, &values, color)

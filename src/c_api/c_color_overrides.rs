@@ -22,7 +22,7 @@ const OVERRIDE_TYPE_COUNT: u8 = 8;
 const MAX_OVERRIDE_TYPE: u8 = OVERRIDE_TYPE_COUNT - 1;
 const MAX_ITEM_QUALITY: u8 = 8;
 const ENUM_VALUE_MODULUS: i32 = 256;
-const QUALITY_COLOR_TAGS: [&str; 9] = [
+pub(super) const QUALITY_COLOR_TAGS: [&str; 9] = [
     "ITEM_POOR_COLOR",
     "ITEM_STANDARD_COLOR",
     "ITEM_GOOD_COLOR",

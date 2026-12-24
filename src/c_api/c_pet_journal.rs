@@ -599,12 +599,9 @@ fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
 fn normal_font_argb(state: &mut LuaState) -> [u8; 4] {
     // INFERRED on Retail and Mists: the companion caption uses the normal text color.
     // VERIFIED R88h239 (Forever): a missing named color is opaque magenta.
-    let Some((r, g, b, a)) =
-        crate::lua_api::global_colors::client_color_rgba(state, "NORMAL_FONT_COLOR")
-    else {
-        return 0xffff00ff_u32.to_be_bytes();
-    };
-    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
+    crate::lua_api::global_colors::client_color_argb(state, "NORMAL_FONT_COLOR")
+        .unwrap_or(0xffff00ff)
+        .to_be_bytes()
 }
 
 // INFERRED: preserve Forever's own companion hyperlink projection.

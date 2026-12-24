@@ -1,9 +1,9 @@
 //! Named color constants for Rust producers.
 //!
 //! Text that native code makes uses [`client_color_rgba`]: the GlobalColor row
-//! of the client, so a changed Lua global has no effect. A producer whose native
-//! lookup is evidenced or not yet known to read the Lua global uses
-//! [`global_color_rgb`]. A name that the client does not define is nil in both.
+//! of the client, so a changed Lua global has no effect. `|cnNAME:` markup still
+//! uses [`global_color_rgb`]: its native lookup is UNKNOWN. A name that the
+//! client does not define is nil in both.
 
 use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::table_get;
@@ -32,6 +32,14 @@ pub(crate) fn client_color_rgba(state: &mut LuaState, name: &str) -> Option<(f64
     }
     let [r, g, b, a] = crate::c_api::c_ui_color::client_row(state, name)?;
     Some((r, g, b, a))
+}
+
+/// [`client_color_rgba`] as one ARGB word.
+pub(crate) fn client_color_argb(state: &mut LuaState, name: &str) -> Option<u32> {
+    let (r, g, b, a) = client_color_rgba(state, name)?;
+    Some(u32::from_be_bytes(
+        [a, r, g, b].map(|channel| (channel * 255.0).round() as u8),
+    ))
 }
 
 /// RGB channels of [`client_color_rgba`].

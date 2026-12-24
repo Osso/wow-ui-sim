@@ -7,6 +7,8 @@ The Retail `GetItemLevelColor` global supplies RGB values to the original Paper 
 - [x] VERIFIED (R88l.1, Retail 12.1.5.70688): `GetItemLevelColor` ignores its arguments and returns three numeric channels in red, green, blue order. It normalizes each selected channel through single-precision arithmetic before publication.
 - [x] VERIFIED (R88l.1, Retail 12.1.5.70688): select `ITEM_EPIC_COLOR` when condition set 24 passes; otherwise select `ITEM_SUPERIOR_COLOR` when condition set 23 passes; otherwise select `ITEM_STANDARD_COLOR`. Condition 24 has priority over condition 23.
 - [x] VERIFIED (R88l.1, Retail 12.1.5.70688): resolve an active color-provider entry before the selected named color. Return magenta when neither yields RGB channels.
+- [ ] VERIFIED (clean-room answer 177, Retail 70688): the named color is the GlobalColor row; a changed Lua global has no effect.
+- [ ] UNKNOWN: what the two native conditions (`0x18`, `0x17`) mean. The simulator keeps its own two condition inputs and the priority above.
 - [x] VERIFIED (simulator behavior): absent condition-result host inputs select no override. This neutral input does not prove the native default condition result.
 
 ### PTR 12.1.7.70493

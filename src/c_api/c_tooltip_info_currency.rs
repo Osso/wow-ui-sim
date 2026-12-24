@@ -3,11 +3,12 @@
 use std::collections::HashMap;
 
 use crate::c_api::tooltip_getter_args::one_based_index;
+use crate::lua_api::global_colors::client_color_argb;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, global_text, item_quality_color, named_color,
 };
 use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_string, table_get, table_set, val_to_string,
+    borrow_state, call_function_state, create_string, table_set, val_to_string,
 };
 use crate::lua_api::state::LootSlot;
 use crate::lua_bridge::FromStack;
@@ -524,7 +525,7 @@ fn append_weekly_cap_row(
     } else {
         "HIGHLIGHT_FONT_COLOR"
     };
-    let prefix = currency_color_prefix(state, color_name)?;
+    let prefix = currency_color_prefix(state, color_name);
     let current_text = formatted_number(inputs, current, "weekly current quantity")?;
     let maximum_text = formatted_number(inputs, maximum, "weekly maximum")?;
     append_formatted_currency_row(
@@ -766,19 +767,12 @@ fn format_global_strings(state: &mut LuaState, key: &str, values: &[String]) -> 
     result
 }
 
-pub(crate) fn currency_color_prefix(state: &mut LuaState, key: &str) -> LuaResult<String> {
-    // UNKNOWN whether this native prefix follows the Lua global or the client row.
-    let color = crate::lua_api::global_colors::global_value(state, key);
-    let Val::Table(_) = color else {
-        return Ok(MISSING_CURRENCY_COLOR_PREFIX.to_owned());
-    };
-    let formatter = table_get(state, color, "GenerateHexColorMarkup");
-    if !matches!(formatter, Val::Function(_)) {
-        return Ok(MISSING_CURRENCY_COLOR_PREFIX.to_owned());
-    }
-    let prefix = call_function_state(state, formatter, &[color])?;
-    val_to_string(state, prefix)
-        .ok_or_else(|| runtime_error(format!("{key}.GenerateHexColorMarkup did not return text")))
+/// `|c` and the hex string of the client row of `key`.
+pub(crate) fn currency_color_prefix(state: &mut LuaState, key: &str) -> String {
+    client_color_argb(state, key).map_or_else(
+        || MISSING_CURRENCY_COLOR_PREFIX.to_owned(),
+        |argb| format!("|c{argb:08x}"),
+    )
 }
 
 fn required_global_text(state: &mut LuaState, key: &str) -> LuaResult<String> {

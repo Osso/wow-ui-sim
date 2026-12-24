@@ -4,7 +4,7 @@
 //! implementation belongs to `c_api::item_spell`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::global_colors::global_color_rgb;
+use crate::lua_api::global_colors::client_color_rgb;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{IntoStack, table_set_rust_fn_static};
 use rilua::LuaResult;
@@ -51,10 +51,11 @@ fn publish_item_level_color(state: &mut LuaState) -> LuaResult<u32> {
         )
     };
     let (quality, color_name) = select_item_level_color(condition_23, condition_24);
-    // UNKNOWN whether the native named color is the Lua global or the client row.
+    // VERIFIED (answer 177): the named color is the GlobalColor row, not a Lua global.
+    // UNKNOWN what the two native conditions (0x18, 0x17) mean; the selection is ours.
     let (red, green, blue) =
         crate::c_api::c_color_overrides::resolve_color_override_rgb_for_quality(state, quality)
-            .or_else(|| global_color_rgb(state, color_name))
+            .or_else(|| client_color_rgb(state, color_name))
             .unwrap_or(ITEM_LEVEL_COLOR_FALLBACK);
     (
         f64::from(red as f32),

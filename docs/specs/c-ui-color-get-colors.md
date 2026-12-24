@@ -44,9 +44,10 @@
 
 ## Colours of native text
 
-- [ ] Text that native code makes reads the colour from the rows of the client (Forever: the supplied catalog), not from a Lua global. **INFERRED** for all these producers: tooltip lines and their default colour, PvP talent link, companion link.
+- [ ] Text that native code makes reads the colour from the rows of the client (Forever: the supplied catalog), not from a Lua global: tooltip lines and their default colour, item quality and item level colour getters, currency weekly-cap prefix, PvP talent link, companion link. **VERIFIED** (answer 177, Retail 70688, Mists 70631) that native named-colour lookups read GlobalColor records; **INFERRED** for the producers that the answer does not trace and for the other clients.
 - [ ] A changed Lua colour global has no effect on that text.
-- **UNKNOWN**, so these still follow the Lua global: the item quality and item level colour getters (the 70688 evidence for `GetItemQualityColor` says that it reads mutable globals), the currency weekly-cap prefix, and `|cnNAME:` escapes.
+- [ ] VERIFIED (answer 177, Retail and Mists): the currency weekly cap uses `HIGHLIGHT_FONT_COLOR` below the cap and `ERROR_COLOR` at or above it; the line uses `NORMAL_FONT_COLOR`.
+- **UNKNOWN**: the colour source of `|cnNAME:` escapes, so they still follow the Lua global. The Mists currency total-cap line still uses `RED_FONT_COLOR`, which has no native use on Mists.
 - Wrath has no rows. Its producers read the FrameXML constants.
 
 ## Implementation Inventory
