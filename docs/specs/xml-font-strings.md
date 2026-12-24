@@ -12,6 +12,7 @@
 
 - [ ] XML `outline="NORMAL"` gives the flag `OUTLINE`, `outline="THICK"` gives `THICKOUTLINE`, `NONE` gives none, and `monochrome="true"` gives `MONOCHROME`. This applies to `<Font>`, the roman member of a `<FontFamily>`, `<FontString>` and virtual FontString templates.
 - [ ] `GetFont` of the Font object and of a FontString returns these flags, and the FontString draws the outline that they name.
+- [ ] `OUTLINE` draws black copies of the text 1 pixel away in eight directions. `THICKOUTLINE` draws these and the copies 2 pixels away, so no gap shows beside a thin stroke.
 - [ ] An element without `outline` and `monochrome` keeps the inherited flags. An element with one of them replaces all inherited flags: an absent one is off. **UNKNOWN** natively; no stock font sets only one of them over an inherited other.
 - [ ] Monochrome text is not drawn: the renderer has no rasterizer without antialiasing. The flag is only in `GetFont`.
 

@@ -238,9 +238,13 @@ fn rgba_at(pixels: &[u8], x: u32, y: u32) -> [u8; 4] {
 
 const BOUNDS_WIDTH: f32 = 90.0;
 
-/// Left and right edge of each line `emit_text_quads` draws, top line first.
-/// `text` holds only `M`, so the quads of one line share their top edge.
-fn line_edges(text: &str, justify_h: TextJustify, indent: f32) -> Vec<(f32, f32)> {
+/// The quads `emit_text_quads` draws for `text`.
+fn emitted_text(
+    text: &str,
+    justify_h: TextJustify,
+    indent: f32,
+    outline: TextOutline,
+) -> QuadBatch {
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();
     let mut batch = QuadBatch::new();
@@ -266,13 +270,20 @@ fn line_edges(text: &str, justify_h: TextJustify, indent: f32) -> Vec<(f32, f32)
                 justify_v: TextJustify::Left,
                 shadow: None,
                 shadow_offset: (0.0, 0.0),
-                outline: TextOutline::None,
+                outline,
                 alpha_gradient: None,
             },
             pre_stripped: None,
         },
         0,
     );
+    batch
+}
+
+/// Left and right edge of each line `emit_text_quads` draws, top line first.
+/// `text` holds only `M`, so the quads of one line share their top edge.
+fn line_edges(text: &str, justify_h: TextJustify, indent: f32) -> Vec<(f32, f32)> {
+    let batch = emitted_text(text, justify_h, indent, TextOutline::None);
     let mut lines: Vec<(f32, f32, f32)> = Vec::new();
     for quad in batch.vertices.chunks(4) {
         let [left, top] = quad[0].position;
@@ -314,4 +325,41 @@ fn indented_wrap_moves_the_wrapped_line_by_justification() {
         assert_second_line_shift(text, TextJustify::Right, -15.0);
         assert_second_line_shift(text, TextJustify::Center, 0.0);
     }
+}
+
+/// How far each black copy of one glyph lies from the glyph, as (x, y), sorted.
+fn outline_copies(outline: TextOutline) -> Vec<(i32, i32)> {
+    let batch = emitted_text("M", TextJustify::Left, 0.0, outline);
+    let quads: Vec<_> = batch.vertices.chunks(4).map(|quad| quad[0]).collect();
+    let (glyph, copies) = quads.split_last().expect("the glyph");
+    assert_ne!(glyph.color[..3], [0.0; 3], "the glyph itself is drawn last");
+    let mut copies: Vec<(i32, i32)> = copies
+        .iter()
+        .map(|copy| {
+            assert_eq!(copy.color[..3], [0.0; 3]);
+            let [x, y] = [0, 1].map(|axis| copy.position[axis] - glyph.position[axis]);
+            (x.round() as i32, y.round() as i32)
+        })
+        .collect();
+    copies.sort_unstable();
+    copies
+}
+
+/// The eight points at `distance` in the straight and diagonal directions.
+fn ring(distance: i32) -> Vec<(i32, i32)> {
+    let steps = [-distance, 0, distance];
+    steps
+        .iter()
+        .flat_map(|x| steps.iter().map(move |y| (*x, *y)))
+        .filter(|point| *point != (0, 0))
+        .collect()
+}
+
+#[test]
+fn a_thick_outline_has_no_gap_beside_the_glyph() {
+    assert!(outline_copies(TextOutline::None).is_empty());
+    assert_eq!(outline_copies(TextOutline::Outline), ring(1));
+    let mut both = [ring(1), ring(2)].concat();
+    both.sort_unstable();
+    assert_eq!(outline_copies(TextOutline::ThickOutline), both);
 }

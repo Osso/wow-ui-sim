@@ -414,11 +414,8 @@ fn emit_outline_text_pass(
     outline: crate::widget::TextOutline,
     alpha: f32,
 ) {
-    let Some(offsets) = outline_offsets(outline) else {
-        return;
-    };
     let outline_color = [0.0_f32, 0.0, 0.0, alpha];
-    for offset in offsets {
+    for offset in outline_rings(outline).iter().flat_map(|ring| ring.iter()) {
         emit_text_pass(
             batch,
             glyph_atlas,
@@ -430,13 +427,17 @@ fn emit_outline_text_pass(
     }
 }
 
-fn outline_offsets(outline: crate::widget::TextOutline) -> Option<&'static [(f32, f32); 8]> {
+/// The rings of black copies around the text. The thick outline has the inner
+/// ring too: without it a thin stroke shows a gap before its outline.
+fn outline_rings(outline: crate::widget::TextOutline) -> &'static [[(f32, f32); 8]] {
     match outline {
-        crate::widget::TextOutline::None => None,
-        crate::widget::TextOutline::Outline => Some(&OUTLINE_OFFSETS),
-        crate::widget::TextOutline::ThickOutline => Some(&THICK_OUTLINE_OFFSETS),
+        crate::widget::TextOutline::None => &[],
+        crate::widget::TextOutline::Outline => &OUTLINE_RINGS[..1],
+        crate::widget::TextOutline::ThickOutline => &OUTLINE_RINGS,
     }
 }
+
+static OUTLINE_RINGS: [[(f32, f32); 8]; 2] = [OUTLINE_OFFSETS, THICK_OUTLINE_OFFSETS];
 
 const OUTLINE_OFFSETS: [(f32, f32); 8] = [
     (-1.0, 0.0),
