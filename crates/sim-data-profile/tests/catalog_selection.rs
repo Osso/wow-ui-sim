@@ -53,6 +53,12 @@ fn forever_atlas_rows_without_a_community_path_use_the_file_id() {
 }
 
 #[test]
+fn every_client_atlas_has_the_kiosk_button() {
+    let geometry = get_atlas_info("kiosk-button").map(|row| (row.info.width, row.info.height));
+    assert_eq!(geometry, Some((468, 128)));
+}
+
+#[test]
 fn map_and_stat_labels_distinguish_the_selected_language_table() {
     let labels = (
         get_global_string("WORLD_MAP"),

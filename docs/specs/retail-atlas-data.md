@@ -16,7 +16,9 @@ Source exports, listfile subset, URLs and hashes are in `data/db2/retail-12.1.5.
 wow-cli generate atlas --csv-dir data/db2/retail-12.1.5.70448 --listfile data/db2/retail-12.1.5.70448/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/atlas.rs --elements-output crates/sim-data-profile/data/atlas_elements.rs
 ```
 
-The generator reports 17,652 atlas entries, 261 skipped rows, and 19,680 element mappings. Six skipped rows lack file mappings for four distinct FDIDs; the remaining 255 are duplicate names. Compared with the previous output, 1,641 names were added and 27 removed (counts based on parsed atlas keys); the generation includes other output changes as well.
+The generator reports 17,654 atlas entries, 259 skipped rows, and 19,680 element mappings. Four skipped rows lack file mappings for three distinct FDIDs; the remaining 255 are duplicate names. The first generation from this export added 1,641 names and removed 27 (counts based on parsed atlas keys).
+
+`kiosk-bg` and `kiosk-button` use `interface/glues/charactercreate/kioskassets.blp` (FDID 5426612), a community-listfile path that the subset lacked.
 
 ## 70688 verification
 
