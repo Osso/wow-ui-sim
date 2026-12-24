@@ -86,7 +86,6 @@ pub(crate) fn stop_animation_groups_for_hidden_subtree(
         if let Some(group) = sim.animation_groups.get_mut(&group_id) {
             stop_group(group);
         }
-        apply_group_flipbook_state(sim, group_id);
         super::apply_group_motion_state(sim, group_id);
         sync_action_bar_busy_for_group(sim, group_id);
         super::refresh_active_animation_group(sim, group_id);
@@ -513,36 +512,54 @@ fn unique_alpha_targets(alpha_targets_by_animation: &[Option<u64>]) -> Vec<u64> 
     unique
 }
 
+/// Animation indices of each order and how long that order lasts, lowest order
+/// first.
+fn animations_by_order(
+    group: &crate::lua_api::animation::AnimGroupState,
+) -> Vec<(f64, Vec<usize>)> {
+    let mut orders = std::collections::BTreeMap::<u32, (f64, Vec<usize>)>::new();
+    for (index, animation) in group.animations.iter().enumerate() {
+        let (duration, indices) = orders.entry(animation.order).or_default();
+        *duration = duration.max(animation.total_time());
+        indices.push(index);
+    }
+    orders.into_values().collect()
+}
+
+/// The orders as playback passes them and the time that it has spent on them.
+fn orders_in_playback_direction(
+    group: &crate::lua_api::animation::AnimGroupState,
+    elapsed: f64,
+) -> (Vec<(f64, Vec<usize>)>, f64) {
+    let mut orders = animations_by_order(group);
+    if !group.reverse {
+        return (orders, elapsed);
+    }
+    orders.reverse();
+    (orders, group.total_duration() - elapsed)
+}
+
 fn group_current_alpha_for_target(
     group: &crate::lua_api::animation::AnimGroupState,
     elapsed: f64,
     target_id: u64,
     alpha_targets_by_animation: &[Option<u64>],
 ) -> Option<f64> {
-    use std::collections::BTreeMap;
-
-    let mut groups: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
-    for (index, animation) in group.animations.iter().enumerate() {
-        groups.entry(animation.order).or_default().push(index);
-    }
-    let mut remaining = elapsed;
-    // VERIFIED (clean-room 132): finished orders keep their final values.
+    // VERIFIED (clean-room 132, 136): orders that the playback has passed keep
+    // the value it left them at; orders ahead of it write nothing.
+    let (orders, mut remaining) = orders_in_playback_direction(group, elapsed);
     let mut current = None;
-    for (_order, animation_indices) in groups {
-        let order_duration = animation_indices
-            .iter()
-            .map(|&index| group.animations[index].total_time())
-            .fold(0.0, f64::max);
+    for (order_duration, animation_indices) in orders {
         let finished = remaining > order_duration;
-        let within_order = if finished { f64::INFINITY } else { remaining };
-        for &index in &animation_indices {
-            if alpha_targets_by_animation.get(index).copied().flatten() != Some(target_id) {
-                continue;
-            }
-            if let Some(alpha) = current_animation_alpha(&group.animations[index], within_order) {
-                current = Some(alpha);
-            }
-        }
+        let played = if finished { f64::INFINITY } else { remaining };
+        let within_order = match group.reverse {
+            true => (order_duration - played).max(0.0),
+            false => played,
+        };
+        let on_target = animation_indices.into_iter().filter(|&index| {
+            alpha_targets_by_animation.get(index).copied().flatten() == Some(target_id)
+        });
+        current = last_written_alpha(group, on_target, within_order).or(current);
         if !finished {
             break;
         }
@@ -551,9 +568,22 @@ fn group_current_alpha_for_target(
     current
 }
 
+fn last_written_alpha(
+    group: &crate::lua_api::animation::AnimGroupState,
+    indices: impl Iterator<Item = usize>,
+    within_order: f64,
+) -> Option<f64> {
+    indices
+        .filter_map(|index| {
+            current_animation_alpha(&group.animations[index], within_order, group.reverse)
+        })
+        .last()
+}
+
 fn current_animation_alpha(
     animation: &crate::lua_api::animation::AnimState,
     within_order: f64,
+    reverse: bool,
 ) -> Option<f64> {
     if !matches!(
         animation.anim_type,
@@ -564,6 +594,11 @@ fn current_animation_alpha(
 
     let start = animation.start_delay.max(0.0);
     let end = start + animation.duration.max(0.0);
+    // VERIFIED (clean-room 157): a reverse delay can keep an order from writing.
+    // INFERRED: that delay is what reverse play passes before the active interval.
+    if reverse && within_order > end {
+        return None;
+    }
     let alpha = if within_order <= start {
         animation.from_alpha
     } else if within_order >= end || animation.duration <= 0.0 {
@@ -653,8 +688,11 @@ fn apply_group_flipbook_updates(
         let Some(frame) = sim.widgets.get_mut_visual(target_id) else {
             continue;
         };
+        // VERIFIED (clean-room 136): without an atlas the cells are cut from the
+        // whole file, not from the `SetTexCoord` part.
+        let base = frame.atlas_tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
         if let Some(tex_coords) = flipbook_tex_coords(
-            frame.atlas_tex_coords.or(frame.tex_coords),
+            base,
             update.grid.rows,
             update.grid.columns,
             update.grid.frames,
@@ -691,13 +729,13 @@ fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Opt
 }
 
 fn flipbook_tex_coords(
-    atlas_tex_coords: Option<(f32, f32, f32, f32)>,
+    base: (f32, f32, f32, f32),
     rows: u32,
     columns: u32,
     frames: u32,
     frame_index: u32,
 ) -> Option<(f32, f32, f32, f32)> {
-    let (al, ar, at, ab) = atlas_tex_coords?;
+    let (al, ar, at, ab) = base;
     if rows == 0 || columns == 0 || frames == 0 {
         return None;
     }
@@ -716,21 +754,13 @@ fn flipbook_tex_coords(
     Some((left, right, top, bottom))
 }
 
-fn sync_animation_elapsed(group: &mut crate::lua_api::animation::AnimGroupState) {
-    use std::collections::BTreeMap;
-
-    let mut groups: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
-    for (index, animation) in group.animations.iter().enumerate() {
-        groups.entry(animation.order).or_default().push(index);
-    }
-
-    let mut remaining = group.elapsed;
-    for (_order, indices) in groups {
-        let order_duration = indices
-            .iter()
-            .map(|&index| group.animations[index].total_time())
-            .fold(0.0, f64::max);
-        let within_order = remaining.min(order_duration);
+/// VERIFIED (clean-room 136): every order takes its timer from the group time,
+/// so a new `REPEAT` cycle sets all of them back.
+pub(super) fn sync_animation_elapsed(group: &mut crate::lua_api::animation::AnimGroupState) {
+    let mut order_begin = 0.0;
+    for (order_duration, indices) in animations_by_order(group) {
+        let within_order = (group.elapsed - order_begin).clamp(0.0, order_duration);
+        order_begin += order_duration;
         for index in indices {
             let animation = &mut group.animations[index];
             let start = animation.start_delay.max(0.0);
@@ -743,9 +773,5 @@ fn sync_animation_elapsed(group: &mut crate::lua_api::animation::AnimGroupState)
                 (within_order - start).clamp(0.0, animation.duration.max(0.0))
             };
         }
-        if remaining <= order_duration {
-            break;
-        }
-        remaining -= order_duration;
     }
 }

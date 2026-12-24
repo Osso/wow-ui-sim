@@ -1,7 +1,7 @@
 use iced::Rectangle;
 
 use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
-use wow_ui_sim::widget::WrapMode;
+use wow_ui_sim::widget::{MASK_TEXTURE_LIMIT, WrapMode};
 
 /// Clip deformed texture triangles without changing their interpolation or diagonal.
 pub(in crate::iced_app) fn clip_deformed_texture(
@@ -104,6 +104,10 @@ fn interpolate_vertex(mut from: QuadVertex, to: QuadVertex, fraction: f32) -> Qu
     from.color = mix(from.color, to.color, fraction);
     from.local_uv = mix(from.local_uv, to.local_uv, fraction);
     from.mask_tex_coords = mix(from.mask_tex_coords, to.mask_tex_coords, fraction);
+    from.extra_mask_tex_coords = std::array::from_fn(|slot| {
+        let (a, b) = (from.extra_mask_tex_coords, to.extra_mask_tex_coords);
+        mix(a[slot], b[slot], fraction)
+    });
     from
 }
 
@@ -118,12 +122,16 @@ fn append_clipped_triangle(batch: &mut QuadBatch, source: u32, vertices: [QuadVe
     extend_texture_request(&mut batch.mask_texture_requests, source, start);
 }
 
+/// Cover the four vertices at `start` as `source` is covered, once per mask slot.
 fn extend_texture_request(requests: &mut Vec<TextureRequest>, source: u32, start: u32) {
-    if let Some(request) = requests
-        .iter()
-        .find(|r| source >= r.vertex_start && source - r.vertex_start < r.vertex_count)
-    {
-        let mut copy = request.with_vertex_start(start);
+    for slot in 0..MASK_TEXTURE_LIMIT {
+        let covering = requests.iter().find(|r| {
+            let offset = source.checked_sub(r.vertex_start);
+            r.mask_slot == slot && offset.is_some_and(|offset| offset < r.vertex_count)
+        });
+        let Some(mut copy) = covering.map(|request| request.with_vertex_start(start)) else {
+            continue;
+        };
         copy.vertex_count = 4;
         requests.push(copy);
     }

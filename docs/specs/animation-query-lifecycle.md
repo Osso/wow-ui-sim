@@ -5,14 +5,14 @@ Ordinary simulator query behavior for `SimpleAnim` and `SimpleAnimGroup`, exerci
 ## What it must do
 
 - [x] Animation `IsPlaying`, `IsPaused`, and `IsDone` follow their owning group through playback, pause/resume, restart, stop, and completion; an independent idle group stays unchanged.
-- [x] Pausing freezes elapsed time. Restart and Stop reset elapsed/progress. Explicit Stop of a playing group dispatches its `OnStop` scripts after modeled state, flipbook, and action-bar state settle; callback cleanup and reentrant Play remain effective. Stop does not dispatch `OnFinished`. The modeled animation `IsStopped` is true whenever its owner is not playing, including pause.
+- [x] Pausing freezes elapsed time. Restart and Stop reset elapsed/progress. VERIFIED (clean-room 136): without an atlas, `FlipBook` cuts its cells from the whole file, not from the `SetTexCoord` part; `GetTexCoord` returns the current cell; the last sampled cell stays after a stop, a hide and the end, and the first crop does not come back. VERIFIED (clean-room 157, grid `FlipBook` on a Texture with no other tex coord writer): the cell of a later order stays after `Stop` during or after that order, and while an earlier order of the next forward `Play` or `REPEAT` cycle plays; neither restores the first cell or the pre-`Play` coords. UNKNOWN: the frame at a cycle boundary. INFERRED: the same stays for an atlas. Simulator limit: explicit `FlipBook` frame sizes are not used. Explicit Stop of a playing group dispatches its `OnStop` scripts after modeled state, flipbook, and action-bar state settle; callback cleanup and reentrant Play remain effective. Stop does not dispatch `OnFinished`. The modeled animation `IsStopped` is true whenever its owner is not playing, including pause.
 - [x] `Finish` remains pending until a tick; completion callbacks observe settled state and fire once. Natural completion after restart also settles owner/child queries.
 - [x] `Play(reverse, offset)` starts the group timeline at `offset`; looping groups wrap it by duration, while non-looping groups clamp it. Reverse playback mirrors the offset within the timeline. The signature is documented in pinned Retail and Forever `SimpleAnimGroupAPIDocumentation.lua`; wrapping is used by `SyncedAnimGroupMixin:PlaySynced`, and reverse mirroring is INFERRED (R88g7), not confirmed by native execution.
 - [x] Reverse playback and repeating loops update elapsed/progress while `IsReverse` and `GetLoopState` identify direction and configured loop mode. Paused `Play(true/false)` changes direction without resetting elapsed; omitted direction preserves paused direction. Bounce callbacks observe direction changes at actual reached boundaries. The [current six-case checkpoint](#current-bounded-saved-execution--2026-10-13) covers these asserted simulator behaviors, not native geometry.
 - [x] Delayed animations expose local active elapsed/progress independently of the group's total timeline; animation progress clamps during end delay. `GetSmoothProgress` currently equals unsmoothed progress even with `IN` smoothing.
 - [x] `IsDelaying` identifies the animation's start-delay interval on its ordered timeline: inclusive at the order's start, exclusive at active playback's start. Earlier orders contribute their longest total duration, including end delay; parallel animations are not summed. Waiting for an earlier order and the queried animation's own end delay return false. Reverse playback queries the same timeline interval; no extra phase state is introduced. Frozen `ccd526c6c` fails paused explicit-reverse traversal; the corrected exact ordered-delay test passes at `c81f10375`.
 
-These are simulator-model requirements, not native lifecycle or smoothing claims.
+Requirements without a VERIFIED label are simulator-model requirements, not native lifecycle or smoothing claims.
 
 ## How it works
 
@@ -27,7 +27,7 @@ These are simulator-model requirements, not native lifecycle or smoothing claims
 
 ## Tests asserting this spec
 
-`tests/animation_query_lifecycle.rs` and `tests/animation_on_play.rs`, reached through the existing `integration` Cargo target:
+`tests/animation_query_lifecycle.rs` and `tests/animation_on_play.rs` (`FlipBook` cells: `tests/animation_transforms.rs`), reached through the existing `integration` Cargo target:
 
 | Test | Queries/boundary |
 |---|---|

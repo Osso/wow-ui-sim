@@ -5,9 +5,9 @@ use super::{
     remap_bc_entry_uv, remap_entry_uv, resolve_and_scale_quads,
 };
 use crate::render::BlendMode;
-use crate::render::shader::QuadBatch;
 use crate::render::shader::atlas::{BcFormat, BcTextureEntry};
 use crate::render::shader::quad::QuadVertex;
+use crate::render::shader::{QuadBatch, TextureRequest};
 use bytemuck::Zeroable;
 use iced::widget::shader::{Pipeline, Primitive as ShaderPrimitive, Viewport};
 use iced::{Point, Rectangle, Size};
@@ -536,7 +536,8 @@ fn resolved_bc_entries_remap_mask_uvs_into_bc_slot() {
         },
     ];
 
-    apply_resolved_mask_entry(&mut vertices, ResolvedTextureEntry::Bc(bc_entry), true);
+    let request = TextureRequest::new("Interface/Mask", 0, 2);
+    apply_resolved_mask_entry(&mut vertices, ResolvedTextureEntry::Bc(bc_entry), &request);
 
     assert_eq!(vertices[0].mask_tex_index, bc_entry.tex_index());
     assert_eq!(vertices[1].mask_tex_index, bc_entry.tex_index());
@@ -548,6 +549,36 @@ fn resolved_bc_entries_remap_mask_uvs_into_bc_slot() {
         (vertices[1].mask_tex_coords[0] - remap_bc_entry_uv(1.0, 0.25, 0.125, 128)).abs() < 1e-6
     );
     assert!((vertices[1].mask_tex_coords[1] - remap_bc_entry_uv(1.0, 0.5, 0.25, 64)).abs() < 1e-6);
+}
+
+#[test]
+fn a_mask_request_resolves_only_its_slot() {
+    let entry = BcTextureEntry {
+        format: BcFormat::Bc3,
+        grid_x: 0,
+        grid_y: 0,
+        original_width: 128,
+        original_height: 64,
+        uv_x: 0.25,
+        uv_y: 0.5,
+        uv_width: 0.125,
+        uv_height: 0.25,
+    };
+    let mut vertices = [QuadVertex {
+        mask_tex_index: -2,
+        extra_mask_tex_index: [-2, -2],
+        extra_mask_tex_coords: [[0.0, 0.0], [1.0, 1.0]],
+        ..QuadVertex::zeroed()
+    }];
+    let mut request = TextureRequest::new("Interface/Mask", 0, 1);
+    request.mask_slot = 2;
+
+    apply_resolved_mask_entry(&mut vertices, ResolvedTextureEntry::Bc(entry), &request);
+
+    assert_eq!(vertices[0].mask_tex_index, -2);
+    assert_eq!(vertices[0].extra_mask_tex_index, [-2, entry.tex_index()]);
+    let u = vertices[0].extra_mask_tex_coords[1][0];
+    assert!((u - remap_bc_entry_uv(1.0, 0.25, 0.125, 128)).abs() < 1e-6);
 }
 
 #[test]

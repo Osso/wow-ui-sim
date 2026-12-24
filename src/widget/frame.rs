@@ -81,10 +81,6 @@ pub struct Frame {
     pub width_is_text_auto: bool,
     /// Whether height was set by text auto-sizing (vs explicit SetHeight/anchors).
     pub height_is_text_auto: bool,
-    /// Additive animation translation offset (from Animation Translation, not anchors).
-    pub anim_offset_x: f32,
-    /// Additive animation translation offset (from Animation Translation, not anchors).
-    pub anim_offset_y: f32,
     /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
     pub clamp_rect_insets: (f32, f32, f32, f32),
     pub clamped_to_screen: bool,

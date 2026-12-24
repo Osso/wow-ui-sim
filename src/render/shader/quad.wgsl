@@ -58,6 +58,9 @@ struct VertexInput {
     @location(5) local_uv: vec2<f32>,
     @location(6) mask_tex_index: i32,
     @location(7) mask_tex_coords: vec2<f32>,
+    // Second and third mask of the region: indices, and UVs in xy and zw.
+    @location(8) extra_mask_tex_index: vec2<i32>,
+    @location(9) extra_mask_tex_coords: vec4<f32>,
 }
 
 // Vertex output / Fragment input
@@ -71,6 +74,8 @@ struct VertexOutput {
     @location(4) @interpolate(linear) local_uv: vec2<f32>,
     @location(5) @interpolate(flat) mask_tex_index: i32,
     @location(6) @interpolate(linear) mask_tex_coords: vec2<f32>,
+    @location(7) @interpolate(flat) extra_mask_tex_index: vec2<i32>,
+    @location(8) @interpolate(linear) extra_mask_tex_coords: vec4<f32>,
 }
 
 @vertex
@@ -88,6 +93,8 @@ fn vs_main(in: VertexInput) -> VertexOutput {
     out.local_uv = in.local_uv;
     out.mask_tex_index = in.mask_tex_index;
     out.mask_tex_coords = in.mask_tex_coords;
+    out.extra_mask_tex_index = in.extra_mask_tex_index;
+    out.extra_mask_tex_coords = in.extra_mask_tex_coords;
 
     return out;
 }
@@ -239,6 +246,14 @@ fn sample_tiered_texture(
     return textureSampleLevel(glyph_atlas, glyph_sampler, uv, 0.0);
 }
 
+// Alpha of one more mask; a free slot covers nothing away.
+fn extra_mask_coverage(tex_index: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>) -> f32 {
+    if tex_index < 0 {
+        return 1.0;
+    }
+    return sample_tiered_texture(tex_index, uv, ddx, ddy).a;
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Compute derivatives before any control-flow branch (WGSL uniformity requirement).
@@ -246,6 +261,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let tex_ddy = dpdy(in.tex_coords);
     let mask_ddx = dpdx(in.mask_tex_coords);
     let mask_ddy = dpdy(in.mask_tex_coords);
+    let extra_ddx = dpdx(in.extra_mask_tex_coords);
+    let extra_ddy = dpdy(in.extra_mask_tex_coords);
 
     var color: vec4<f32>;
     const FLAG_COOLDOWN_SWIPE: u32 = 0x200u;
@@ -328,6 +345,11 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             mask_coverage = min(mask_coverage, dot(mask_color.rgb, vec3f(0.2126, 0.7152, 0.0722)));
         }
     }
+    // INFERRED: the coverages of several masks multiply.
+    let extra_index = in.extra_mask_tex_index;
+    let extra_uv = in.extra_mask_tex_coords;
+    mask_coverage *= extra_mask_coverage(extra_index.x, extra_uv.xy, extra_ddx.xy, extra_ddy.xy);
+    mask_coverage *= extra_mask_coverage(extra_index.y, extra_uv.zw, extra_ddx.zw, extra_ddy.zw);
     if blend_mode == BLEND_MODULATE {
         // A fully masked fragment has a neutral multiplicative color.
         return vec4f(mix(vec3f(1.0), color.rgb, mask_coverage), 1.0);

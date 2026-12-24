@@ -41,6 +41,32 @@ fn test_add_mask_texture_no_duplicates() {
     assert_eq!(count, 1);
 }
 
+/// VERIFIED (clean-room 136): the count is checked before a duplicate.
+#[test]
+fn test_fourth_mask_texture_is_a_lua_error() {
+    let env = env();
+    env.exec(
+        r#"
+        local f = CreateFrame("Frame", nil, UIParent)
+        local tex = f:CreateTexture(nil, "BACKGROUND")
+        local masks = {}
+        for index = 1, 4 do
+            masks[index] = f:CreateMaskTexture(nil, "BACKGROUND")
+        end
+        for index = 1, 3 do
+            tex:AddMaskTexture(masks[index])
+        end
+        for _, mask in ipairs({ masks[4], masks[1] }) do
+            local ok, message = pcall(tex.AddMaskTexture, tex, mask)
+            assert(not ok)
+            assert(message:find("maximum number of mask textures (3)", 1, true), message)
+        end
+        assert(tex:GetNumMaskTextures() == 3)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_named_mask_texture_publishes_global() {
     let env = env();

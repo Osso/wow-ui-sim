@@ -34,7 +34,7 @@ const THREE_SCALES: &str = r#"
     end
 "#;
 
-fn env_with(lua: &str) -> WowLuaEnv {
+pub(super) fn env_with(lua: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(SCREEN.0, SCREEN.1);
     env.exec(lua).unwrap();
@@ -42,6 +42,10 @@ fn env_with(lua: &str) -> WowLuaEnv {
 }
 
 fn build_batch(env: &WowLuaEnv) -> QuadBatch {
+    build_batch_of(env, "Issue90Root")
+}
+
+pub(super) fn build_batch_of(env: &WowLuaEnv, root: &str) -> QuadBatch {
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
@@ -50,13 +54,12 @@ fn build_batch(env: &WowLuaEnv) -> QuadBatch {
     };
     let state = env.state().borrow();
     build_quad_batch_for_registry(
-        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets)
-            .root_name(Some("Issue90Root")),
+        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets).root_name(Some(root)),
     )
 }
 
 /// The indexed vertices of the test line with this red value.
-fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
+pub(super) fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
     batch
         .indices
         .iter()
@@ -66,7 +69,7 @@ fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
 }
 
 /// `[min x, min y, max x, max y]` of the drawn vertices.
-fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
+pub(super) fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
     let empty = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     vertices.iter().fold(empty, |edges, vertex| {
         let [x, y] = vertex.position;
@@ -79,7 +82,7 @@ fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
     })
 }
 
-fn assert_close(actual: &[f32], expected: &[f32]) {
+pub(super) fn assert_close(actual: &[f32], expected: &[f32]) {
     let close = actual.len() == expected.len()
         && actual
             .iter()
@@ -88,7 +91,7 @@ fn assert_close(actual: &[f32], expected: &[f32]) {
     assert!(close, "{actual:?} != {expected:?}");
 }
 
-fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
+pub(super) fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name(name).unwrap();
     wow_ui_sim::layout::compute_frame_rect(&state.widgets, id, SCREEN.0, SCREEN.1)
@@ -484,12 +487,35 @@ fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
         &half_scaled_bounds(reversed, (0.0, 1.0), r#""LEFT", 0, 0"#),
         &[220.0, 145.0, 320.0, 155.0],
     );
-    // 40 along the line is 40 to the left on the screen; 10 toward its top edge
-    // is 10 down.
+    // Raw units: 1/32 is 40 along the line, so 40 to the left on the screen;
+    // 1/128 is 10 toward its top edge, so 10 down.
     assert_close(
-        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 40, 10"#),
+        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 0.03125, 0.0078125"#),
         &[200.0, 130.0, 300.0, 150.0],
     );
+}
+
+/// VERIFIED (clean-room 136): the top edge is on the left looking from start to
+/// end, so `TOPLEFT` keeps the left edge of a line that goes up and the right
+/// edge of a line that goes down.
+#[test]
+fn issue90_line_scale_top_side_of_vertical_lines() {
+    for (ends, expected) in [
+        ([-90, -50], [115.0, 150.0, 135.0, 190.0]),
+        ([-50, -90], [105.0, 150.0, 125.0, 190.0]),
+    ] {
+        let [from, to] = ends;
+        let vertical = format!(
+            r#"
+            Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, {from})
+            Owner.Fill:SetEndPoint("TOPLEFT", Owner, 20, {to})
+            "#
+        );
+        assert_close(
+            &half_scaled_bounds(&vertical, (1.0, 3.0), r#""TOPLEFT", 0, 0"#),
+            &expected,
+        );
+    }
 }
 
 /// Ends of the drawn stroke: the midpoints of its two short sides.
@@ -575,13 +601,16 @@ fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
         r#"
         Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
         Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
-        for index = 1, 4 do
+        for index = 1, 3 do
             local mask = Owner:CreateMaskTexture()
             mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
             mask:SetSize(100, 100)
             mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
             Owner.Fill:AddMaskTexture(mask)
         end
+        local extra = Owner:CreateMaskTexture()
+        local ok, message = pcall(Owner.Fill.AddMaskTexture, Owner.Fill, extra)
+        assert(not ok and message:find("maximum number of mask textures (3)", 1, true), message)
         assert(Owner.Fill:GetNumMaskTextures() == 3)
         "#,
     )

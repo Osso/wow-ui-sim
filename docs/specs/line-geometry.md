@@ -35,17 +35,21 @@ Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
 found.
 
+- [ ] VERIFIED (clean-room 140): `LineScale` has the storage, modes, XML
+  attributes and factors of `Scale` ([animation transforms](animation-transforms.md)).
 - [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): `LineScale`
   rotates the stroke to the axes of the line, scales it and rotates it back.
   INFERRED from that: x scales the length, y the thickness.
 - [ ] VERIFIED (clean-room 132): a `LEFT` origin is the start point, also for a
   line from right to left, `RIGHT` the end point, `CENTER` (default) the
   midpoint. `TOPLEFT` and `BOTTOMLEFT` are opposite corners at the start; they
-  differ from `LEFT` only when the thickness scales. INFERRED: the top edge is on
-  the left of the direction from start to end.
-- [ ] VERIFIED (clean-room 132): origin offsets act along the axes of the line,
-  without the offset unit conversion of `SetOffset` and without a scale.
-  INFERRED: they are screen layout units.
+  differ from `LEFT` only when the thickness scales.
+- [ ] VERIFIED (clean-room 136): the top edge is on the left looking from start
+  to end, for every direction: a line that goes right has it up, left down, up
+  left, down right.
+- [ ] VERIFIED (clean-room 132, 136): origin offsets act along the axes of the
+  line, without the offset unit conversion of `SetOffset` and without a scale.
+  One unit is 1280 unscaled UI units.
 - [ ] VERIFIED (clean-room 132): `LineTranslation` uses the effective scale of
   the line, its own scale included, and positive y moves a horizontal line
   down.
@@ -53,18 +57,24 @@ found.
   drawn movement is `(x + s*y, s*x - y) / sqrt(1 + s*s)`. A vertical line does
   not move.
 - [ ] VERIFIED (clean-room 132): plain `Translation` moves the whole line in
-  screen axes, y up. Plain `Scale` scales its quad in screen x and y. INFERRED:
-  the `Scale` origin is a point of the set line's rect.
+  screen axes, y up. Plain `Scale` scales its quad in screen x and y.
+- [ ] VERIFIED (clean-room 136): the `Scale` origin is a point of the drawn
+  stroke quad, thickness included ([animation transforms](animation-transforms.md)).
 - [ ] VERIFIED (clean-room 132): an animation of a later order does not change
   the line before its turn, and finished orders keep their final values. After
   the finish the line has its set geometry, also with `setToFinalAlpha`.
 - [ ] VERIFIED (clean-room 132): during and after a line animation,
   `GetStartPoint`, `GetThickness` and `GetRect` keep the set values. INFERRED:
-  the same for plain `Translation` and `Scale` on a line.
+  the same for plain `Translation` and `Scale` on a line. A region anchored to
+  a translated region, a line end included, stays at its layout place.
 - [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
   screen space, as on a texture, and is not stretched along the line.
-- [ ] VERIFIED (clean-room 132): a region takes at most three masks. INFERRED:
-  an add beyond three changes nothing.
+- [ ] VERIFIED (clean-room 132, 136): a region takes at most three masks. A
+  fourth `AddMaskTexture` is the Lua error `Texture already has the maximum
+  number of mask textures (3)`. The count is checked before a duplicate.
+- [ ] UNKNOWN: a fourth mask from XML `MaskedTextures`; the simulator stores it.
+- [ ] INFERRED: the renderer applies each of the three masks of a line or texture,
+  and their coverages multiply. A fourth stored mask does not cut.
 
 ## How it works
 
@@ -90,6 +100,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
   `quad_builders_clipping.rs`: the triangle clip.
+- `crates/sim-gui/src/iced_app/masking.rs`, `src/render/shader/quad.wgsl`: masks.
 
 ## Tests asserting this spec
 
@@ -97,7 +108,6 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 
 ## Known gaps (current cycle)
 
-- The renderer applies only the first mask of a region, line or texture.
 - One end and an explicit size or texture size: native can resolve a rect. The
   rule is UNKNOWN; the simulator has no rect, and `GetWidth` and `GetHeight`
   return the explicit size.
@@ -106,10 +116,3 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
   getters return values.
 - UNKNOWN: native layout rounding, and native `IsRectValid`, `IsMouseOver`,
   `GetBoundsRect` and hit tests of a line.
-
-## Out of scope
-
-- `LineScale`, `LineTranslation`, `Scale` and `Translation` in looping groups.
-- `SetScale` on a `LineScale` (only from and to apply).
-- `SetScale` on a plain `Scale` (only from and to apply, as for the model of
-  [animation transforms](animation-transforms.md)).

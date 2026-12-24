@@ -10,9 +10,10 @@ Path/ControlPoint configuration, XML loading and actual computed layout must agr
 - [ ] **Simulator policy:** curve token NONE is a round-tripping string. With smoothing/looping NONE and duration2, playback immediately starts at first point, interpolates each adjacent ordered pair over equal time regardless of distance/order gaps, and has no implicit origin point.
 - [x] Accept and round-trip SMOOTH without aborting XML point configuration. Reject unknown curve tokens explicitly.
 - [ ] **Simulator policy, not native parity:** SMOOTH uses uniform Catmull–Rom interpolation through ordered supplied points, duplicating endpoints for missing neighbors. Adjacent segments receive equal time; no implicit origin. Existing smoothing/looping NONE requirements remain.
-- [ ] INFERRED: Path offsets share the `Translation` model: UI units, y up, times the effective scale of the region ([animation transforms](animation-transforms.md)).
-- [ ] **Simulator policy:** displacement adds to the saved pre-play presentation offset. Child-key target alone moves; owner/sibling positions and target dimensions remain unchanged. XML case targets group owner.
-- [ ] **Simulator policy:** Stop/natural finish restore pre-play offsets; replay snapshots a changed baseline. Duration-expiry post-tick state is restored, not retained terminal point. No callback ordering specified.
+- [ ] VERIFIED (clean-room 136): Path offsets act as `Translation` offsets: UI units, y up, times the effective scale of each region that is drawn, drawing only ([animation transforms](animation-transforms.md)).
+- [ ] Simulator limit: a Path with a `smoothing` other than NONE does not move.
+- [ ] **Simulator policy:** only the target and what it passes the offset to move in the drawing; owner and sibling positions, layout and target dimensions stay. XML case targets group owner.
+- [ ] **Simulator policy:** after Stop or natural finish the region is drawn at its layout; the last point is not retained. No callback ordering specified.
 
 Cached `SimpleAnimPathAPIDocumentation.lua` declares optional order and stride return; `SimpleControlPointAPIDocumentation.lua` declares order/offset methods. Cached `Blizzard_SharedXML/UI.xsd` explicitly permits optional ControlPoint `name` and offsetX/Y, and Path curve NONE/SMOOTH. Native interpolation, ordering and restoration semantics are not captured here.
 
@@ -26,8 +27,8 @@ Cached `SimpleAnimPathAPIDocumentation.lua` declares optional order and stride r
 
 | Path | Current role / pending gap |
 |---|---|
-| `src/lua_api/animation.rs` | Path curve/ordered point state and saved per-target offsets. |
-| `src/lua_api/frame/methods/button_anchor_hierarchy/animations/{creation,path,path_runtime}.rs` | Path-only/control-point methods, named point creation, NONE/SMOOTH interpolation and restoration. |
+| `src/lua_api/animation.rs` | Path curve and ordered point state. |
+| `src/lua_api/frame/methods/button_anchor_hierarchy/animations/{creation,path,path_runtime}.rs` | Path-only/control-point methods, named point creation, NONE/SMOOTH interpolation. |
 | `src/xml/types_animation.rs` | Parses curve, point names and offsets. |
 | `src/loader/helpers_anim.rs` | Emits Path curve and declaration-ordered point configuration through the same API. |
 | `src/layout.rs` | Existing animation offsets project into computed rectangles. |

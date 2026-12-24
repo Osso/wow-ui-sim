@@ -2,9 +2,10 @@
 
 use iced::Rectangle;
 
-use super::quad_builders::{clip_deformed_texture_to_cells, slice_source_size};
+use super::quad_builders::{clip_deformed_texture_to_cells, region_transform, slice_source_size};
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{QuadBatch, TextureRequest};
+use wow_ui_sim::widget::Affine2;
 
 /// Apply mask texture to recently emitted quads by setting mask_tex_index/mask_tex_coords
 /// for GPU alpha sampling (resolved to atlas coords during prepare).
@@ -26,7 +27,7 @@ pub fn apply_mask_texture(
         return;
     }
     let Some(mask_info) =
-        resolve_mask_info(mask_textures, registry, icon_bounds, batch, vert_before)
+        resolve_mask_info(mask_textures[0], registry, icon_bounds, batch, vert_before)
     else {
         return;
     };
@@ -120,17 +121,15 @@ fn mask_slice(mask_frame: &wow_ui_sim::widget::Frame, mask_screen: Rectangle) ->
 }
 
 fn resolve_mask_info(
-    mask_textures: &[u64],
+    mask_id: u64,
     registry: &wow_ui_sim::widget::WidgetRegistry,
     icon_bounds: Rectangle,
     batch: &mut QuadBatch,
     vert_before: usize,
 ) -> Option<MaskInfo> {
-    let mask_frame = registry.get(mask_textures[0])?;
+    let mask_frame = registry.get(mask_id)?;
     let path = mask_frame.texture.clone()?;
-    let mask_rect =
-        wow_ui_sim::layout::apply_scroll_offsets(registry, mask_frame.id, mask_frame.layout_rect?);
-    let mask_screen = mask_to_screen_rect(mask_rect);
+    let mask_screen = layout_mask_bounds(registry, mask_frame)?;
     if !rects_overlap(icon_bounds, mask_screen) {
         truncate_masked_vertices(batch, vert_before);
         return None;
@@ -143,6 +142,30 @@ fn resolve_mask_info(
     })
 }
 
+/// Screen rect of a mask as laid out.
+fn layout_mask_bounds(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    mask: &wow_ui_sim::widget::Frame,
+) -> Option<Rectangle> {
+    let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, mask.id, mask.layout_rect?);
+    Some(mask_to_screen_rect(rect))
+}
+
+/// What animations apply to the mask that cuts a region.
+pub(super) fn mask_transform(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    mask_id: u64,
+) -> Option<Affine2> {
+    let mask = registry.get(mask_id)?;
+    let bounds = layout_mask_bounds(registry, mask)?;
+    region_transform(registry, mask.id, bounds)
+}
+
+/// Draw nothing of the region that was emitted since `vert_before`.
+pub(super) fn hide_region_quads(batch: &mut QuadBatch, vert_before: usize) {
+    truncate_masked_vertices(batch, vert_before);
+}
+
 fn truncate_masked_vertices(batch: &mut QuadBatch, vert_before: usize) {
     truncate_quads(batch, vert_before);
     // Remove texture requests that reference the truncated vertices.
@@ -151,6 +174,7 @@ fn truncate_masked_vertices(batch: &mut QuadBatch, vert_before: usize) {
     // the correct one).
     let vb = vert_before as u32;
     batch.texture_requests.retain(|r| r.vertex_start < vb);
+    batch.mask_texture_requests.retain(|r| r.vertex_start < vb);
 }
 
 /// Clipped deformed textures leave unindexed vertices, so the index count does
@@ -166,18 +190,19 @@ fn truncate_quads(batch: &mut QuadBatch, vert_before: usize) {
     }
 }
 
-/// Apply a mask to rotated or offset texture quads. Triangles are cut at the
-/// mask cells, and each vertex takes the mask UV of its screen position.
+/// Apply the mask of a slot to rotated or offset texture quads, or to quads that
+/// an earlier mask has cut. Triangles are cut at the mask cells, and each vertex
+/// takes the mask UV of its screen position.
 pub fn apply_mask_to_deformed_texture(
     batch: &mut QuadBatch,
     vert_before: usize,
-    mask_textures: &[u64],
+    (slot, mask_id): (usize, u64),
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) {
     let Some(bounds) = vertex_bounds(&batch.vertices[vert_before..]) else {
         return;
     };
-    let Some(mask) = resolve_mask_info(mask_textures, registry, bounds, batch, vert_before) else {
+    let Some(mask) = resolve_mask_info(mask_id, registry, bounds, batch, vert_before) else {
         return;
     };
     let cells = match mask.slice {
@@ -186,15 +211,14 @@ pub fn apply_mask_to_deformed_texture(
     };
     clip_deformed_texture_to_cells(batch, vert_before, &cells);
     for vertex in &mut batch.vertices[vert_before..] {
-        vertex.mask_tex_index = -2;
-        vertex.mask_tex_coords = mask_uv_at(&mask, vertex.position);
+        let uv = mask_uv_at(&mask, vertex.position);
+        let (tex_index, tex_coords) = vertex.mask_mut(slot);
+        (*tex_index, *tex_coords) = (-2, uv);
     }
     let count = batch.vertices.len() - vert_before;
-    batch.mask_texture_requests.push(TextureRequest::new(
-        mask.path,
-        vert_before as u32,
-        count as u32,
-    ));
+    let mut request = TextureRequest::new(mask.path, vert_before as u32, count as u32);
+    request.mask_slot = slot;
+    batch.mask_texture_requests.push(request);
 }
 
 fn mask_uv_at(mask: &MaskInfo, [x, y]: [f32; 2]) -> [f32; 2] {
@@ -548,7 +572,7 @@ fn compute_mask_uvs_from_rects(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wow_ui_sim::render::shader::QuadVertex;
+    use wow_ui_sim::render::shader::{EXTRA_MASKS, QuadVertex};
     use wow_ui_sim::widget::{Frame, WidgetRegistry};
 
     fn quad(bounds: Rectangle) -> [QuadVertex; 4] {
@@ -568,6 +592,8 @@ mod tests {
             local_uv: tex[0],
             mask_tex_index: -1,
             mask_tex_coords: [0.0, 0.0],
+            extra_mask_tex_index: [-1; EXTRA_MASKS],
+            extra_mask_tex_coords: [[0.0; 2]; EXTRA_MASKS],
         })
     }
 
@@ -648,6 +674,52 @@ mod tests {
                 .iter()
                 .all(|vertex| vertex.mask_tex_index == -2)
         );
+    }
+
+    fn plain_mask(id: u64, rect: Rectangle) -> Frame {
+        Frame {
+            id,
+            texture: Some("Interface/Mask".to_string()),
+            layout_rect: Some(wow_ui_sim::LayoutRect {
+                x: rect.x / UI_SCALE,
+                y: rect.y / UI_SCALE,
+                width: rect.width / UI_SCALE,
+                height: rect.height / UI_SCALE,
+            }),
+            ..Default::default()
+        }
+    }
+
+    /// INFERRED: a later mask cuts what the earlier one left, in its own slot.
+    #[test]
+    fn second_mask_cuts_further_and_fills_its_own_slot() {
+        let bounds = Rectangle::new(iced::Point::new(0.0, 0.0), iced::Size::new(20.0, 20.0));
+        let right_half = Rectangle::new(iced::Point::new(10.0, 0.0), iced::Size::new(20.0, 20.0));
+        let mut batch = QuadBatch::new();
+        batch.vertices.extend(quad(bounds));
+        batch.indices.extend([0, 1, 2, 0, 2, 3]);
+        let mut registry = WidgetRegistry::new();
+        registry.register(plain_mask(1, bounds));
+        registry.register(plain_mask(2, right_half));
+
+        apply_mask_texture(&mut batch, 0, bounds, &[1], &registry);
+        apply_mask_to_deformed_texture(&mut batch, 0, (1, 2), &registry);
+
+        let drawn = batch.indices.iter().map(|&i| batch.vertices[i as usize]);
+        for vertex in drawn {
+            assert!(vertex.position[0] > 9.999);
+            assert_eq!(vertex.mask_tex_index, -2);
+            assert_eq!(vertex.extra_mask_tex_index, [-2, -1]);
+            let [u, _] = vertex.extra_mask_tex_coords[0];
+            assert!((u - (vertex.position[0] - 10.0) / 20.0).abs() < 1e-5);
+        }
+        let covers = |slot: usize, index: u32| {
+            batch.mask_texture_requests.iter().any(|request| {
+                let range = request.vertex_start..request.vertex_start + request.vertex_count;
+                request.mask_slot == slot && range.contains(&index)
+            })
+        };
+        assert!(batch.indices.iter().all(|&i| covers(0, i) && covers(1, i)));
     }
 
     fn sliced_mask(id: u64, rect: Rectangle) -> Frame {

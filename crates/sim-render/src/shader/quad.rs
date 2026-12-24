@@ -1,6 +1,7 @@
 //! Quad vertex format and batching for GPU rendering.
 
 use iced::Rectangle;
+use sim_widget::widget::MASK_TEXTURE_LIMIT;
 use std::sync::{Arc, Mutex};
 
 const FLOAT2: wgpu::VertexFormat = wgpu::VertexFormat::Float32x2;
@@ -44,14 +45,33 @@ pub struct QuadVertex {
     pub mask_tex_index: i32,
     /// Mask texture UV coordinates (remapped to atlas during prepare).
     pub mask_tex_coords: [f32; 2],
+    /// `mask_tex_index` of the second and third mask of the region.
+    pub extra_mask_tex_index: [i32; EXTRA_MASKS],
+    /// `mask_tex_coords` of the second and third mask of the region.
+    pub extra_mask_tex_coords: [[f32; 2]; EXTRA_MASKS],
 }
 
+/// Masks beyond the first one.
+pub const EXTRA_MASKS: usize = MASK_TEXTURE_LIMIT - 1;
+
 impl QuadVertex {
+    /// Texture index and UV of the mask in `slot`, 0 being the first mask.
+    pub fn mask_mut(&mut self, slot: usize) -> (&mut i32, &mut [f32; 2]) {
+        match slot.checked_sub(1) {
+            None => (&mut self.mask_tex_index, &mut self.mask_tex_coords),
+            Some(extra) => (
+                &mut self.extra_mask_tex_index[extra],
+                &mut self.extra_mask_tex_coords[extra],
+            ),
+        }
+    }
+
     /// Vertex buffer layout for wgpu.
     pub fn desc() -> wgpu::VertexBufferLayout<'static> {
         // Field offsets in bytes (all f32=4 bytes, i32=4, u32=4):
         // position(8) tex_coords(8) color(16) tex_index(4) flags(4)
         // local_uv(8) mask_tex_index(4) mask_tex_coords(8)
+        // extra_mask_tex_index(8) extra_mask_tex_coords(16)
         const ATTRIBUTES: &[wgpu::VertexAttribute] = &[
             vertex_attribute(0, 0, FLOAT2),                         // position
             vertex_attribute(8, 1, FLOAT2),                         // tex_coords
@@ -61,6 +81,8 @@ impl QuadVertex {
             vertex_attribute(40, 5, FLOAT2),                        // local_uv
             vertex_attribute(48, 6, wgpu::VertexFormat::Sint32),    // mask_tex_index
             vertex_attribute(52, 7, FLOAT2),                        // mask_tex_coords
+            vertex_attribute(60, 8, wgpu::VertexFormat::Sint32x2),  // extra_mask_tex_index
+            vertex_attribute(68, 9, wgpu::VertexFormat::Float32x4), // extra_mask_tex_coords
         ];
 
         wgpu::VertexBufferLayout {
@@ -94,6 +116,8 @@ pub struct TextureRequest {
     pub vertex_count: u32,
     /// Whether atlas UV remapping should inset by half a texel for bleed protection.
     pub use_uv_inset: bool,
+    /// Which mask of the vertices a mask request resolves; 0 for the others.
+    pub mask_slot: usize,
     /// Request-local load state shared across cloned batches.
     pub handle: TextureRequestHandle,
 }
@@ -116,6 +140,7 @@ impl TextureRequest {
             vertex_start,
             vertex_count,
             use_uv_inset,
+            mask_slot: 0,
             handle: TextureRequestHandle::default(),
         }
     }
@@ -127,6 +152,7 @@ impl TextureRequest {
             vertex_start,
             vertex_count: self.vertex_count,
             use_uv_inset: self.use_uv_inset,
+            mask_slot: self.mask_slot,
             handle: self.handle.clone(),
         }
     }
@@ -337,6 +363,8 @@ impl QuadBatch {
                 local_uv: uvs[i],
                 mask_tex_index: -1,
                 mask_tex_coords: [0.0, 0.0],
+                extra_mask_tex_index: [-1; EXTRA_MASKS],
+                extra_mask_tex_coords: [[0.0; 2]; EXTRA_MASKS],
             });
         }
         self.indices
@@ -391,6 +419,8 @@ impl QuadBatch {
                 local_uv: vertices.local_uvs[i],
                 mask_tex_index: -1,
                 mask_tex_coords: vertices.mask_tex_coords[i],
+                extra_mask_tex_index: [-1; EXTRA_MASKS],
+                extra_mask_tex_coords: [[0.0; 2]; EXTRA_MASKS],
             });
         }
     }
@@ -458,6 +488,8 @@ impl QuadBatch {
                 local_uv: uv,
                 mask_tex_index: -1,
                 mask_tex_coords: [0.0, 0.0],
+                extra_mask_tex_index: [-1; EXTRA_MASKS],
+                extra_mask_tex_coords: [[0.0; 2]; EXTRA_MASKS],
             });
         }
         self.indices.extend_from_slice(&[
