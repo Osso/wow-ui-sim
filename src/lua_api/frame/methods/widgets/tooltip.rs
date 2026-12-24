@@ -19,6 +19,7 @@ mod pet_totem;
 mod profession;
 mod quest;
 mod rows;
+mod shown_item;
 mod sizing;
 pub(crate) mod text_markup;
 #[cfg(not(modern_retail_api))]
@@ -74,7 +75,7 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Content — spell/unit/item getters + setters
     ("GetSpell", get_spell),
     ("GetUnit", get_unit),
-    ("GetItem", get_item),
+    ("GetItem", shown_item::get_item),
     ("SetSpellByID", set_spell_by_id),
     ("SetSpellBookItem", set_spell_book_item),
     ("SetShapeshift", set_shapeshift),

@@ -221,6 +221,7 @@ fn record_tooltip_owner(
     td.lines.clear();
     td.anchored_left_lines = 0;
     td.spell_id = None;
+    td.item_link = None;
     super::attachments::release_tooltip_attachments(sim, tooltip_id);
     if super::rows::rows_show_with_text() {
         super::rows::clear_rows_after(sim, tooltip_id, 0);

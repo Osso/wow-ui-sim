@@ -447,7 +447,7 @@ fn push_aura_description_line(state: &mut LuaState, lines: Val, index: i64, spel
 }
 
 // R88h183 (Retail 70688, Forever 70707); TooltipInfoSharedDocumentation.lua:58–61.
-const TOOLTIP_TYPE_TOY: f64 = 19.0;
+pub(super) const TOOLTIP_TYPE_TOY: f64 = 19.0;
 const LINE_TYPE_TOY_NAME: f64 = 24.0;
 const LINE_TYPE_TOY_EFFECT: f64 = 26.0;
 const LINE_TYPE_TOY_DURATION: f64 = 27.0;

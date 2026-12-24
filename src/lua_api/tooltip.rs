@@ -215,6 +215,8 @@ pub struct TooltipData {
     pub anchored_left_lines: usize,
     /// Spell ID set by `SetSpellByID`, returned by `GetSpell`.
     pub spell_id: Option<u32>,
+    /// Link of the shown item, returned by `GetItem`. Retail, PTR and Forever never set it.
+    pub item_link: Option<String>,
     /// Unit token set by `SetUnit`, returned by `GetUnit`.
     pub unit_token: Option<String>,
     /// Unit display name set by `SetUnit`, returned by `GetUnit`.
@@ -388,6 +390,7 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     padding: [0.0; 4],
     anchored_left_lines: 0,
     spell_id: None,
+    item_link: None,
     unit_token: None,
     unit_name: None,
     unit_guid: None,

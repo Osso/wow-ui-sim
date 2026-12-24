@@ -285,6 +285,18 @@ pub(crate) fn tooltip_for_item_hyperlink(
     sources::tooltip_for_item_link(state, parsed, hide_vendor_price)
 }
 
+/// The item ID of an item or toy payload.
+pub(crate) fn shown_item_id(state: &mut LuaState, tooltip: Val) -> Option<u32> {
+    let Val::Num(kind) = table_get(state, tooltip, "type") else {
+        return None;
+    };
+    let is_item = kind == super::TOOLTIP_TYPE_ITEM || kind == spell::TOOLTIP_TYPE_TOY;
+    match table_get(state, tooltip, "id") {
+        Val::Num(id) if is_item && id > 0.0 => Some(id as u32),
+        _ => None,
+    }
+}
+
 /// R82 link flags are kept separate from ordinary spell-ID queries.
 pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
     spell::tooltip_for_spell_options(state, id, true, true)

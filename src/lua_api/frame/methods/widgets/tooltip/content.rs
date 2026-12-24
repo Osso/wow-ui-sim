@@ -26,7 +26,9 @@ fn c_tooltip_info_method(state: &mut LuaState, method: &str, args: &[Val]) -> Lu
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_TooltipInfo");
     let func = table_get(state, namespace, method);
-    call_function_state(state, func, args)
+    let tooltip = call_function_state(state, func, args)?;
+    super::shown_item::stamp_link(state, tooltip, method, args)?;
+    Ok(tooltip)
 }
 
 fn apply_tooltip_table(
@@ -50,6 +52,7 @@ fn apply_tooltip_table(
         spell_id,
         has_lines || allow_show_with_no_lines,
     )?;
+    super::shown_item::record(state, tooltip_id, tooltip)?;
     Ok(has_lines)
 }
 
@@ -134,6 +137,7 @@ fn replace_tooltip_rows(
         td.custom_word_wrap_min_width = Some(word_wrap_min_width);
     }
     td.spell_id = spell_id;
+    td.item_link = None;
     td.unit_token = None;
     td.unit_name = None;
     td.unit_guid = None;

@@ -240,14 +240,9 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
 fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let slot = location_number(state, stack_val(state, 2)).map(|slot| slot as i32);
-    let item_id = slot.and_then(|slot| player_equipped_item_id(state, &unit, slot));
-    let (Some(slot), Some(item_id)) = (slot, item_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let link = {
-        let sim = borrow_state(state)?;
-        captured_inventory_link(&sim, slot, item_id).or_else(|| item_link_for_id(&sim, item_id))
+    let link = match slot {
+        Some(slot) => inventory_item_link(state, &unit, slot)?,
+        None => None,
     };
     match link {
         Some(link) => {
@@ -257,6 +252,19 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
         None => state.push(Val::Nil),
     }
     Ok(1)
+}
+
+/// The link of the item that `unit` wears in `slot`.
+pub(crate) fn inventory_item_link(
+    state: &mut LuaState,
+    unit: &str,
+    slot: i32,
+) -> LuaResult<Option<String>> {
+    let Some(item_id) = player_equipped_item_id(state, unit, slot) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    Ok(captured_inventory_link(&sim, slot, item_id).or_else(|| item_link_for_id(&sim, item_id)))
 }
 
 /// The link that a bank item, key, equipped bag, enchanted or gemmed item carries.

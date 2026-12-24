@@ -698,12 +698,6 @@ pub(super) fn get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-pub(super) fn get_item(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(2)
-}
-
 pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let right = val_to_f64(stack_val(state, 2)) as f32;

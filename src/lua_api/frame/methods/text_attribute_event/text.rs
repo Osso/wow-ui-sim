@@ -617,6 +617,7 @@ fn replace_tooltip_lines(
     td.lines.clear();
     td.anchored_left_lines = 0;
     td.spell_id = None;
+    td.item_link = None;
     let Some(text) = text else { return Ok(false) };
     let show = !text.is_empty() && td.owner_id.is_some();
     // WM84 section 3: SetText passes explicit row inset zero.
