@@ -28,7 +28,7 @@ macro_rules! difficulty_csv {
     };
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const DIFFICULTY_CSV: &str = difficulty_csv!("retail-12.1.5.70961");
 #[cfg(feature = "client-mists")]
 const DIFFICULTY_CSV: &str = difficulty_csv!("mists-5.5.4.71089");
@@ -36,12 +36,12 @@ const DIFFICULTY_CSV: &str = difficulty_csv!("mists-5.5.4.71089");
 const DIFFICULTY_CSV: &str = difficulty_csv!("era-1.15.9.70576");
 
 const HEROIC_STYLE_LOCKOUTS: u32 = 0x01;
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const DEFAULT: u32 = 0x02;
 const CAN_SELECT: u32 = 0x04;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const CHALLENGE_MODE: u32 = 0x08;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 const LFG_ONLY: u32 = 0x10;
 const LEGACY: u32 = 0x20;
 const DISPLAY_HEROIC: u32 = 0x40;
@@ -60,28 +60,28 @@ pub(crate) struct Difficulty {
 }
 
 impl Difficulty {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     fn is_challenge_mode(&self) -> bool {
         self.flags & CHALLENGE_MODE != 0
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     fn is_lfr(&self) -> bool {
         self.flags & LFG_ONLY != 0
     }
 
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     fn is_challenge_mode(&self) -> bool {
         self.id == 8
     }
 
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     fn is_lfr(&self) -> bool {
         matches!(self.id, 7 | 17)
     }
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 impl Difficulty {
     pub(crate) fn is_user_selectable(&self) -> bool {
         self.flags & CAN_SELECT != 0
@@ -94,7 +94,7 @@ impl Difficulty {
 
 /// The last raid row that is marked as default, or 0. INFERRED for Mists (clean room answer
 /// 112): rows 3 and 4 are both marked, and the client reads the rows in ascending order.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 pub(crate) fn default_raid_difficulty_id() -> i32 {
     difficulties()
         .iter()
@@ -127,7 +127,7 @@ fn difficulties() -> &'static [Difficulty] {
     ROWS.get_or_init(|| DIFFICULTY_CSV.lines().skip(1).map(parse_row).collect())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn saved_difficulty_name(id: i32) -> &'static str {
     difficulties()
         .iter()
