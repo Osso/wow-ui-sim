@@ -45,12 +45,12 @@ fn chat_frame_layout_stays_locked() {
 fn classic_chat_frame_layout_stays_locked() {
     // Classic/EditModePresetLayouts.lua (Mists :398, Era and Anniversary :404) gives
     // (35,110). Classic/UIParentPanelManagerOverrides.lua:77 adds Clamp(stack - 30, 0, 28).
-    // The stack is StanceBar 30 + 10 (:50-55) and one status bar: 15 on Mists, which
-    // shows the secondary bar (:141), and 5 on Era and Anniversary (:144).
+    // The stack is StanceBar 30 + 10 (:50-55) and on Mists 15 for the secondary status bar
+    // (:141). The seeded Era and Anniversary player is at the level cap: no status bar.
     let chat_y = if cfg!(feature = "client-mists") {
         135
     } else {
-        125
+        120
     };
     // The managed place depends on the bars of the real game start.
     let env = WowLuaEnv::new().expect("create classic Lua environment");

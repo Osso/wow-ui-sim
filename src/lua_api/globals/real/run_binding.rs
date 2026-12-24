@@ -1,6 +1,7 @@
 //! `RunBinding(command [, keyState])` runs the body a Bindings.xml file
 //! declared for a binding command (retail-12-1-5-70688.csv `_G,RunBinding`;
-//! Forever consumers: CoinPickupFrame.lua:183, StackSplitFrame.lua:259).
+//! Forever consumers: CoinPickupFrame.lua:183, StackSplitFrame.lua:259). Every client calls
+//! it, for example Blizzard_BindingUI.lua with SCREENSHOT.
 //!
 //! INFERRED: R88g9 (native evidence pending): the second argument selects the
 //! `keystate` global the body sees ("up" when it is "up", otherwise "down"),

@@ -3,9 +3,22 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// A dungeon for level 60: Stratholme on the clients with Vanilla content.
 const SPECIFIC_ID: i32 = if cfg!(client_map_tables) { 39 } else { 1203 };
 
+/// TypeID and Subtype of that row in the LFGDungeons export of the client.
+const INSTANCE_TYPE: (i32, i32) = if cfg!(feature = "client-wowforever") {
+    (0, 0)
+} else if cfg!(client_map_tables) {
+    (1, 0)
+} else {
+    (2, 2)
+};
+
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(&format!("SPECIFIC_ID = {SPECIFIC_ID}")).unwrap();
+    let (instance_type, subtype) = INSTANCE_TYPE;
+    env.exec(&format!(
+        "SPECIFIC_ID, INSTANCE_TYPE, INSTANCE_SUBTYPE = {SPECIFIC_ID}, {instance_type}, {subtype}"
+    ))
+    .unwrap();
     env
 }
 
@@ -642,8 +655,8 @@ fn lfg_queue_stats_and_queued_list_track_selected_dungeons() {
             if totalTanks ~= 1 then return "totalTanks=" .. tostring(totalTanks) end
             if totalHealers ~= 1 then return "totalHealers=" .. tostring(totalHealers) end
             if totalDPS ~= 3 then return "totalDPS=" .. tostring(totalDPS) end
-            if instanceType ~= 2 then return "instanceType=" .. tostring(instanceType) end
-            if instanceSubType ~= 2 then return "instanceSubType=" .. tostring(instanceSubType) end
+            if instanceType ~= INSTANCE_TYPE then return "instanceType=" .. tostring(instanceType) end
+            if instanceSubType ~= INSTANCE_SUBTYPE then return "instanceSubType=" .. tostring(instanceSubType) end
             if type(instanceName) ~= "string" or instanceName == "" then return "instanceName=" .. tostring(instanceName) end
             if averageWait ~= 0 or tankWait ~= 0 or healerWait ~= 0 or damageWait ~= 0 or myWait ~= 0 or queuedTime ~= 0 then
                 return "waits"

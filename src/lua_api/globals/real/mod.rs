@@ -352,7 +352,6 @@ pub(crate) mod release_timer;
 pub(crate) mod reputation_placeholder_rows;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod reward_packs;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod run_binding;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod runes;

@@ -1349,8 +1349,8 @@ fn mists_game_errors_have_the_native_numbers() {
 }
 
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
-    -- Listing 7 belongs to rated battlegrounds on Retail and battlegrounds on Forever.
-    C_LFGList.Search(C_LFGList.GetPremadeGroupFinderStyle() == 2 and 118 or 9)
+    -- Listing 7 belongs to rated battlegrounds, or to battlegrounds with Vanilla content.
+    C_LFGList.Search(LISTING_7_CATEGORY)
     local groups = C_SocialQueue.GetAllGroups()
     local config = C_SocialQueue.GetConfig()
     return type(IsTutorialFlagged), IsTutorialFlagged(42),
@@ -1363,6 +1363,9 @@ const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
 fn test_startup_social_and_lfg_globals_exist() {
     type Surface = (String, bool, String, bool, i64, String, String, i64, String);
     let env = WowLuaEnv::new().unwrap();
+    let category = if cfg!(client_map_tables) { 118 } else { 9 };
+    env.exec(&format!("LISTING_7_CATEGORY = {category}"))
+        .unwrap();
     let values: Surface = env.eval(STARTUP_SOCIAL_LFG_QUERY).unwrap();
     assert_eq!(values.0, "function");
     assert!(!values.1);
