@@ -8,7 +8,6 @@
 //! - `GetMouseFocus()`     → FrameRef for `SimState.hovered_frame`,
 //!   or `nil` when the cursor isn't over any widget.
 
-#[cfg(feature = "client-mists")]
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::methods::{create_table, table_set_num};
@@ -182,8 +181,11 @@ fn hide_cursor(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-mists")]
+/// Classic Glue screens publish the cursor globals; the game screen does not.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) -> crate::Result<()> {
+    if !crate::client_profile::ACTIVE.has_classic_glue() {
+        return Ok(());
+    }
     let mut lua = env.lua.borrow_mut();
     let registration = if is_glue {
         LuaApiMut::register_function(&mut *lua, "ShowCursor", show_cursor)?;

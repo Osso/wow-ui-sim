@@ -1,4 +1,5 @@
-//! Mists cinematic start and completion state from R88aq.
+//! Classic cinematic start and completion state: Mists from R88aq; Era and
+//! Anniversary INFERRED, they load the same Glue `MovieFrame.lua`.
 
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::{CinematicFinishRecord, CinematicRecord, MoviePlaybackState};

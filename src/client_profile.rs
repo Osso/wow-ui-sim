@@ -314,6 +314,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
+    /// Mists, Era and Anniversary run the `Blizzard_GlueXML/Classic` screens.
+    /// Wrath has no glue UI.
+    pub(crate) const fn has_classic_glue(self) -> bool {
+        matches!(self, Self::Mists | Self::Era | Self::Anniversary)
+    }
+
     /// Expansion that the client runs: wowless `LE_EXPANSION_LEVEL_CURRENT`.
     /// Wrath has no wowless product; 2 is the 3.3.5a expansion. Anniversary
     /// follows the loaded 1.15.9 data, not the live 2.5 client.

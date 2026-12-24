@@ -112,7 +112,32 @@ if GetActiveTimerunningSeasonID == nil then
 end
 "#;
 
+/// Client queries that `Blizzard_GlueXML/Classic` makes at login. INFERRED: no
+/// server or subscription model, so the maximum expansion is the client's own.
+const CLASSIC_GLUE_DEFAULTS_LUA: &str = r#"
+if IsNavBarEnabled == nil then
+  function IsNavBarEnabled() return true end
+end
+if IsWowTokenLimitedModeEnabled == nil then
+  function IsWowTokenLimitedModeEnabled() return false end
+end
+if GetMaximumExpansionLevel == nil then
+  function GetMaximumExpansionLevel() return __WOW_EXPANSION_LEVEL__ end
+end
+"#;
+
+fn apply_classic_glue_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let profile = crate::client_profile::ACTIVE;
+    if !profile.has_classic_glue() {
+        return Ok(());
+    }
+    let level = profile.current_expansion_level().to_string();
+    lua.exec(&CLASSIC_GLUE_DEFAULTS_LUA.replace("__WOW_EXPANSION_LEVEL__", &level))?;
+    Ok(())
+}
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    apply_classic_glue_defaults(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(SPECIALIZATION_INFO_DEFAULT_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]

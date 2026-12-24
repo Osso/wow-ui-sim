@@ -75,8 +75,7 @@ pub struct WrathUnitTapState {
     pub by_all_threat_list: bool,
 }
 
-/// One Mists cinematic record, keyed by cinematic type.
-#[cfg(feature = "client-mists")]
+/// One Classic cinematic record, keyed by cinematic type.
 #[derive(Clone, Debug)]
 pub struct CinematicRecord {
     pub movie_type: i32,
@@ -87,7 +86,6 @@ pub struct CinematicRecord {
 }
 
 /// One recorded CinematicFinished result.
-#[cfg(feature = "client-mists")]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CinematicFinishRecord {
     pub movie_type: i32,
@@ -96,8 +94,7 @@ pub struct CinematicFinishRecord {
     pub did_error: bool,
 }
 
-/// Empty-default Mists movie inputs and cinematic state.
-#[cfg(feature = "client-mists")]
+/// Empty-default Classic movie inputs and cinematic state.
 #[derive(Debug, Default)]
 pub struct MoviePlaybackState {
     /// UNKNOWN native playback outcome; absent movie IDs have no supplied result.
@@ -204,7 +201,6 @@ macro_rules! build_empty_sim_state {
             addon_initialization_failures: HashMap::new(),
             save_failed_addons: false,
             cinematic_active: false,
-            #[cfg(feature = "client-mists")]
             movie_playback: Default::default(),
             in_world: false,
             reload_allows_protected_actions: false,

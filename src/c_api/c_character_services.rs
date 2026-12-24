@@ -252,10 +252,11 @@ pub(crate) fn update_queued_upgrade_registration(
 ) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CharacterServices")?;
     let should_register_queued_upgrade = screen_kind.is_glue()
-        && matches!(
-            ACTIVE,
-            ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-        );
+        && (ACTIVE.has_classic_glue()
+            || matches!(
+                ACTIVE,
+                ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+            ));
     if should_register_queued_upgrade {
         table_set_rust_fn_static(state, namespace, "HasQueuedUpgrade", has_queued_upgrade)?;
     } else {
