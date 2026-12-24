@@ -24,9 +24,10 @@ fn quest_readiness_is_not_published_outside_retail_and_forever() {
         sim.gossip.active_quests = vec![row];
         id
     };
+    let has_objective_input = cfg!(classic_client_api);
     env.exec(&format!(
         r#"
-        assert(rawget(A_Admin, 'SetQuestObjectives') == nil)
+        assert((rawget(A_Admin, 'SetQuestObjectives') ~= nil) == {has_objective_input})
         assert(rawget(A_Admin, 'SetQuestReadiness') == nil)
         assert(C_QuestLog.ReadyForTurnIn({id}) == false, 'retain existing unmodeled readiness')
         assert(C_GossipInfo.GetActiveQuests()[1].isComplete == false, 'retain cached row flag')
