@@ -74,7 +74,7 @@ fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Only the classic clients have this global. Mists replaces it with
 /// `c_api::mists_reputation_list`, over its own state.
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 mod faction_info_by_id {
     use crate::lua_api::methods::{borrow_state, create_string};
     use crate::lua_bridge::stack_val;
@@ -257,7 +257,7 @@ fn install_static_methods(
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     faction_info_by_id::register(lua)?;
     if crate::client_profile::ACTIVE.is_classic() {
         LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;

@@ -86,7 +86,7 @@ fn wyrmrest_accord_entry() -> FactionEntry {
 
 // ── GetFactionInfoByID ────────────────────────────────────────────────────────
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     let env = env();
@@ -94,7 +94,7 @@ fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     assert_eq!(v, None);
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     let env = env();
@@ -105,7 +105,7 @@ fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     assert_eq!(arity, 16);
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_faction_info_by_id_fields_match_state() {
     let env = env();

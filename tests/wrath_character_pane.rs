@@ -105,6 +105,26 @@ fn reputation_rows_open_close_and_move_to_inactive() {
     }
 }
 
+/// The original FrameXML/QuestInfo.lua:148 reads each reward faction with `GetFactionInfoByID`.
+#[test]
+fn quest_reward_reputations_show_the_faction_of_the_list() {
+    let env = scenario_env();
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .processed_reward_factions = vec![(72, 500)];
+    env.exec(
+        r#"
+        local anchor = CreateFrame("Frame", nil, UIParent)
+        assert(QuestInfo_DoReputations(anchor) == QuestInfoReputationsFrame)
+        assert(QuestInfoReputation1Faction:GetText() == format(REWARD_REPUTATION, "Stormwind"))
+        assert(QuestInfoReputation1Amount:GetText() == "5")
+        assert(not QuestInfoReputation2:IsShown())
+        "#,
+    )
+    .expect("quest reward reputations");
+}
+
 /// INFERRED from Mists (clean room answer 175).
 #[test]
 fn the_watch_and_its_event_change_after_the_setter_returned() {
