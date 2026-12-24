@@ -17,7 +17,12 @@ Source exports and a relevant community-listfile subset live in `data/db2/wowfor
 wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
 ```
 
-Generation emits 19,907 atlas entries and 20,816 element mappings; 1,911 entries are skipped. Twenty-three distinct atlas FDIDs lack mappings. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+Generation emits 20,922 atlas entries and 20,816 element mappings; 896 entries are skipped. Three atlas FDIDs lack mappings. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+
+- 5193786 and 7929539: delivery is UNKNOWN; the installed `1.60.1.71139` local CASC does not deliver them and the CDN was not tested.
+- 8532526: the local CASC delivers it, but it stays unmapped. Its member with an empty committed name and a zero rectangle (element 37860) would replace `bags-item-slot-blank` with empty art. Map it after the generator skips such members.
+
+VERIFIED: 20 more FDIDs without a community path use `filedataid/<FDID>.blp`; the `1.60.1.71139` local `wowf` CASC delivers each as BLP2 with the atlas dimensions. Delivery from a `1.60.1.70707` install is not tested. SHA-256 values are in `atlas-provenance.json`.
 
 VERIFIED: Atlas 4199 (FDID 8268365) supplies the Xbox glyphs used by the Camelot Spellbook footer. The community release `202611291806` has no path for this FDID. The generator input uses the simulator's numeric `filedataid/8268365.blp` address, not a claimed Blizzard path. The decoded 1024×1024 BLP from the archived build and local `wowf` CASC has the same content key and SHA-256; see `atlas-provenance.json`.
 

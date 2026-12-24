@@ -35,6 +35,24 @@ fn ptr_atlas_rows_come_from_the_ptr_export() {
 }
 
 #[test]
+fn forever_atlas_rows_without_a_community_path_use_the_file_id() {
+    let file = |name| get_atlas_info(name).map(|row| row.info.file);
+    if cfg!(feature = "client-wowforever") {
+        assert_eq!(
+            file("character-create-icon-mask"),
+            Some(r"filedataid\8203433")
+        );
+        // FDID 8532526 stays unmapped: its zero rectangle would take this name.
+        assert_eq!(
+            file("bags-item-slot-blank"),
+            Some(r"Interface\gamepad\gamepadbagcomponents")
+        );
+    } else {
+        assert_eq!(file("character-create-icon-mask"), None);
+    }
+}
+
+#[test]
 fn map_and_stat_labels_distinguish_the_selected_language_table() {
     let labels = (
         get_global_string("WORLD_MAP"),

@@ -113,8 +113,13 @@ class CommittedLimitedListfileTests(unittest.TestCase):
             path for path in generator.collect_atlas_paths()
             if generator.resolve_path(by_path, path) is None
         }
-        # No listfile name exists for this file; its path carries the FileDataID.
-        self.assertEqual({"filedataid/8268365"}, missing)
+        # No listfile name exists for these files; their paths carry the FileDataID.
+        unnamed = (
+            8182961, 8183023, 8203427, 8203429, 8203431, 8203433, 8216674,
+            8216846, 8268365, 8268367, 8268369, 8281847, 8282018, 8352924,
+            8355492, 8396513, 8396515, 8396517, 8396519, 8449703, 8472668,
+        )
+        self.assertEqual({f"filedataid/{fdid}" for fdid in unnamed}, missing)
 
     def test_full_generation_matches_the_committed_artifact(self):
         source = Path(os.environ.get("WOW_UI_SIM_LISTFILE_SOURCE", str(generator.DEFAULT_SOURCE)))
