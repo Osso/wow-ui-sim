@@ -1518,7 +1518,6 @@ macro_rules! build_empty_sim_state {
             pvp_match_observations: Default::default(),
             max_battlefield_id: 3,
             battlefield_queue: BattlefieldQueue::default(),
-            battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
             #[cfg(local_channel_api)]
@@ -1637,7 +1636,6 @@ macro_rules! build_empty_sim_state {
             known_spells: ::std::collections::HashSet::new(),
             harmful_spells: ::std::collections::HashSet::new(),
             helpful_spells: ::std::collections::HashSet::new(),
-            pvp_last_honor_gain: 0,
             item_dressability: HashMap::new(),
             item_families: HashMap::new(),
             item_children: crate::c_api::item_spell::item_child::default_child_equipment(),

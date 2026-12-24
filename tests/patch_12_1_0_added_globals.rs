@@ -430,7 +430,7 @@ fn random_training_ground_joins_queue_battlefield() {
         local listener=CreateFrame('Frame')
         listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
         listener:SetScript('OnEvent',function() QueueUpdates=QueueUpdates+1 end)
-        C_PvP.JoinRandomTrainingGroundBattleground()
+        C_PvP.JoinRandomTrainingGroundBG()
         local status, name = GetBattlefieldStatus(1)
         if status ~= "queued" or name ~= "Random Training Ground" then return "bg:" .. tostring(name) end
         C_PvP.JoinRandomTrainingGroundArena()

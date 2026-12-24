@@ -41,7 +41,7 @@ Every newly retired member has **zero cached qualified/bare consumers and zero i
 
 The existing retail-only tombstone mechanism prevents ordinary lookup from fabricating these members. No global, vendor, classic-registration or default-shim deletion. Mists lookup preserves all twelve.
 
-Retain CanReportPlayer: qualified scan is empty, but two current bare-name consumers under C_ReportSystem trigger the conservative prohibition. Retain all CVar globals, HasInspectHonorData and RequestInspectHonorData with cached matches; GetAtlasInfo remains an accepted deprecation fallback. InActiveBattlefield has a Mists caller and cross-profile inert registration. gcinfo is a native rilua Lua 5.1 primitive and needs a separate retail-global publication decision.
+Retain CanReportPlayer: qualified scan is empty, but two current bare-name consumers under C_ReportSystem trigger the conservative prohibition. Retain all CVar globals, HasInspectHonorData and RequestInspectHonorData with cached matches; GetAtlasInfo remains an accepted deprecation fallback. InActiveBattlefield has classic callers only and is registered on the classic clients only. gcinfo is a native rilua Lua 5.1 primitive and needs a separate retail-global publication decision.
 
 **SetCommunityID is not retired.** Its only initial test match is the 10.2.7 known-gap fixture, not a runtime caller, but 10.2.7 explicitly re-adds it. A trial retirement incorrectly treated the fixture as a removable absence gap; all-sweep RED demonstrated both expectations remained published. The trial was reverted in the next coherent commit. Original 10.2.7 ledger and gap fixture are byte-identical to the base; no other-page closure remains.
 
@@ -51,7 +51,7 @@ Retain CanReportPlayer: qualified scan is empty, but two current bare-name consu
 
 Missing producers require Battle.net account GUID/display identity, journal encounter completion, merchant refund eligibility/expiry, remote unit realm relationships, available brawl schedule DTOs, community selection, double-state icon-row visualization data, and unit PvP classification/selection/widget-set state. Fixed local realm names, generic widget defaults or boolean shims cannot model those contracts.
 
-Legacy reporting InitiateReportPlayer/SendReportPlayer remains used by modeled report-token flows and help/report/XML tests despite later 9.2.5 removals; migrate successors explicitly before retirement. CVar globals, CanReportPlayer, InActiveBattlefield and gcinfo retain consumer/profile/VM publication blockers. Successful publication rows—including existing compatibility defaults—receive no populated-output or native-behavior credit.
+Legacy reporting InitiateReportPlayer/SendReportPlayer remains used by modeled report-token flows and help/report/XML tests despite later 9.2.5 removals; migrate successors explicitly before retirement. CVar globals, CanReportPlayer and gcinfo retain consumer/profile/VM publication blockers. Successful publication rows—including existing compatibility defaults—receive no populated-output or native-behavior credit.
 
 ## Proof and integration
 

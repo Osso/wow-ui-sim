@@ -51,31 +51,62 @@ fn get_pvp_desired_reads_player_pvp_enabled() {
     assert!(b);
 }
 
-// ── GetPVPLastHonorGain ───────────────────────────────────────────────────────
+// ── Names that no client has ──────────────────────────────────────────────────
 
+/// VERIFIED (wowless API dumps) for Retail, PTR, Forever, Mists and Era. INFERRED for Wrath
+/// and Anniversary from their vendor files, which do not call one.
 #[test]
-fn get_pvp_last_honor_gain_default_zero() {
-    let env = env();
-    let honor: i64 = env.eval("return GetPVPLastHonorGain()").unwrap();
-    assert_eq!(honor, 0);
+fn invented_pvp_names_do_not_exist() {
+    assert_names_are_nil(&[
+        "GetPVPLastHonorGain",
+        "IsSubZonePVP",
+        "GetHolidayBGInfo",
+        "GetWorldPVPAreaInfo",
+        "GetLocklistMap",
+        "GetLocklistMapName",
+        "SetLocklistMap",
+        "ClearLocklistMap",
+        "ToggleBattlefieldMinimap",
+        "DoBattlefieldMaintenance",
+        "GetNumBattlegroundEntries",
+        "UnitIsPVPSanctioned",
+        "DeclineDuel",
+        "C_PvP.GetPVPLastHonorGain",
+        "C_PvP.IsSubZonePVP",
+        "C_PvP.GetPVPDesired",
+        "C_PvP.IsInActiveWorldPVP",
+    ]);
 }
 
+/// VERIFIED (wowless API dumps): Retail, PTR and Forever do not register these names.
+/// `Blizzard_LFGUtil` defines `IsInLFDBattlefield` in Lua, so it is nil before the UI loads.
+#[cfg(not(classic_client_api))]
 #[test]
-fn get_pvp_last_honor_gain_reads_state_field() {
-    let env = env();
-    env.state().borrow_mut().pvp_last_honor_gain = 375;
-    let honor: i64 = env.eval("return GetPVPLastHonorGain()").unwrap();
-    assert_eq!(honor, 375);
+fn classic_pvp_names_do_not_exist() {
+    assert_names_are_nil(&[
+        "InActiveBattlefield",
+        "IsBattlefieldArena",
+        "IsInLFDBattlefield",
+        "C_PvP.GetHolidayBGInfo",
+        "C_PvP.GetWorldPVPAreaInfo",
+        "C_PvP.GetLocklistMap",
+        "C_PvP.GetLocklistMapName",
+        "C_PvP.SetLocklistMap",
+        "C_PvP.ClearLocklistMap",
+    ]);
 }
 
-// ── IsSubZonePVP ──────────────────────────────────────────────────────────────
-
+/// Only Wrath has these two globals. `C_PvP.JoinBattlefield` replaces the first one.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn is_sub_zone_pvp_reads_world_flag() {
+fn wrath_battlefield_globals_do_not_exist() {
+    assert_names_are_nil(&["JoinBattlefield", "RequestBattlefieldPositions"]);
+}
+
+fn assert_names_are_nil(names: &[&str]) {
     let env = env();
-    let b: bool = env.eval("return IsSubZonePVP()").unwrap();
-    assert!(!b);
-    env.state().borrow_mut().world.is_sub_zone_pvp = true;
-    let b: bool = env.eval("return IsSubZonePVP()").unwrap();
-    assert!(b);
+    for name in names {
+        let kind: String = env.eval(&format!("return type({name})")).unwrap();
+        assert_eq!(kind, "nil", "{name}");
+    }
 }

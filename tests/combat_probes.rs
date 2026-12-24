@@ -11,18 +11,17 @@ fn env() -> WowLuaEnv {
 #[test]
 fn all_probes_false_by_default() {
     let env = env();
-    let probes: (bool, bool, bool, bool, bool) = env
+    let probes: (bool, bool, bool, bool) = env
         .eval(
             r#"
             return InCombatLockdown(),
                    IsEncounterInProgress(),
                    IsResting(),
-                   IsFlyableArea(),
-                   IsBattlefieldArena()
+                   IsFlyableArea()
             "#,
         )
         .unwrap();
-    assert_eq!(probes, (false, false, false, false, false));
+    assert_eq!(probes, (false, false, false, false));
 }
 
 #[test]
@@ -83,9 +82,11 @@ fn is_flyable_area_reads_world_flag() {
     assert!(b);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn is_battlefield_arena_reads_world_flag() {
     let env = env();
+    assert!(!env.eval::<bool>("return IsBattlefieldArena()").unwrap());
     env.state().borrow_mut().world.battlefield_arena = true;
     let b: bool = env.eval("return IsBattlefieldArena()").unwrap();
     assert!(b);

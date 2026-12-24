@@ -23,7 +23,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "CollapseSkillHeader",
     "ConfirmBossEmote",
     "DismissSummon",
-    "DoBattlefieldMaintenance",
     "DoEmote",
     "ExpandSkillHeader",
     "ForceTaint",
@@ -64,7 +63,7 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "SetLootThreshold",
     "SetPartyLeader",
     "SetRaidSubgroup",
-    // SetSelectedFaction is SimState-backed in faction_probes.rs, not a stub.
+    // SetSelectedFaction (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     "SetUnitCritterKillCount",
     "SetView",
     // SetWatchedFaction exists on Wrath only, SimState-backed in faction_probes.rs.
@@ -102,6 +101,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // GetLFGDungeonEncounterInfo is SimState-backed in
     // battlefield_lfg_probes.rs, not a stub.
     "HasLFGRestrictions",
+    #[cfg(classic_client_api)]
     "InActiveBattlefield",
     #[cfg(not(any(
         feature = "client-retail",
@@ -133,7 +133,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "UnitIsOtherPlayersBattlePet",
     "UnitIsWildBattlePet",
     "UnitIsBossMob",
-    "UnitIsPVPSanctioned",
     "UnitIsQuestBoss",
     "UnitIsTapDenied",
     "UnitLeadsAnyGroup",
@@ -171,7 +170,7 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     "GetGuildBankTabCost",
     "GetGuildBankTabInfo",
     "GetGuildBankText",
-    // GetGuildFactionInfo is SimState-backed in faction_probes.rs, not a stub.
+    // GetGuildFactionInfo (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     // GetGuildRosterInfo / GetGuildRosterMOTD / GetGuildRosterSize are
     // SimState-backed in guild_probes.rs, not stubs.
     "GetGuildTabardInfo",
@@ -186,8 +185,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetMouseFocus is SimState-backed in mouse_probes.rs, not a stub.
     "GetNextInteractUnit",
     // GetNumAuctionItems is SimState-backed in inventory_counts.rs, not a stub.
-    // GetNumBattlegroundEntries is SimState-backed in
-    // battlefield_lfg_probes.rs, not a stub.
     // GetNumClasses is SimState-backed in social_probes.rs, not a stub.
     // GetNumGroupMembers / GetNumPartyMembers / GetNumRaidMembers /
     // GetNumSubgroupMembers are SimState-backed in group_queries.rs,

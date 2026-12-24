@@ -19,7 +19,7 @@ Historical parser provenance: the original audit copied the summary parser byte-
 
 Two consumer-free ID spellings, `C_PetJournal.GetSummonedPetID` and `SummonPetByID`, were fabricated by namespace autostub lookup despite being raw-absent. Marking them in the existing retail C API retirement registry prevents synthesis; GUID successors remain published. Full-prefork RED reproduces the real loaded lookup boundary.
 
-Four removed globals/events and two Animation/AnimationGroup OnEvent handlers are already absent, requiring no runtime change. Bare OnEvent hits are retained, not treated as permission to retire unrelated frame scripts. Preserve `C_LossOfControl.GetEventInfo`: cached consumers remain. Preserve `InActiveBattlefield`: source/test caller remains. `GetNumEvents` is an existing later-page gap, not a retirement in this source.
+Four removed globals/events and two Animation/AnimationGroup OnEvent handlers are already absent, requiring no runtime change. Bare OnEvent hits are retained, not treated as permission to retire unrelated frame scripts. Preserve `C_LossOfControl.GetEventInfo`: cached consumers remain. `InActiveBattlefield` is registered on the classic clients only: Retail, PTR and Forever do not have it (wowless API dumps), and its callers are classic files. `GetNumEvents` is an existing later-page gap, not a retirement in this source.
 
 Whole-word `/usr/bin/grep` scans retain qualified/bare retail results (excluding Documentation) and untruncated src/tests results, including conditional/function-value calls. Pinned master and all four queued retail branch register trees were checked for re-additions. No new Classic retirement or supersession.
 

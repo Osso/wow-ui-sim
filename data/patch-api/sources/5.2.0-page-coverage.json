@@ -91,11 +91,9 @@
     },
     {
       "source_id": "diff-wt-global-api-GetHolidayBGInfo-23",
-      "status": "bounded-coverage",
-      "capabilities": [
-        "publication-absence"
-      ],
-      "note": "Current retail publication/absence after explicit later-retail supersession only; no 2013 output, signature, security or domain parity."
+      "status": "audit-pending",
+      "capabilities": [],
+      "note": "The wowless API dumps of Retail 12.1.7 and PTR do not have this global or a C_PvP member of this name. The registers name no later removal, so the row stays a gap."
     },
     {
       "source_id": "diff-wt-global-api-GetLFGBonusFactionID-24",
