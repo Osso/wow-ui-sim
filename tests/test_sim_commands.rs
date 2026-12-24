@@ -408,9 +408,18 @@ fn builtin_talk_to_multi_quest_npc_selects_available_quest_detail() {
     );
 }
 
+/// The bare environment has no Blizzard UI, and SimCommands takes a missing
+/// `WOW_PROJECT_ID` for the Wrath client. Give it an ID that matches no Classic
+/// constant (mainline is 1, Blizzard_ProjectConstants/ProjectConstants.lua:1).
+fn mainline_env() -> WowLuaEnv {
+    let env = env();
+    env.exec("WOW_PROJECT_ID = 1").unwrap();
+    env
+}
+
 #[test]
 fn builtin_open_bank_fires_event() {
-    let env = env();
+    let env = mainline_env();
     let result: String = env
         .eval(
             r#"
@@ -466,7 +475,7 @@ fn builtin_open_merchant_fires_event() {
 
 #[test]
 fn builtin_open_guild_bank_fires_event() {
-    let env = env();
+    let env = mainline_env();
     let result: String = env
         .eval(
             r#"
