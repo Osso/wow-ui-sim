@@ -8,6 +8,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - [ ] Lay out p/h1/h2/h3 as separate ordered blocks, honoring their configured font sizes/colors and line spacing; retain plain-text GetText behavior separately from document presentation.
 - [ ] Render and measure the same wrapping/block geometry; GetContentHeight includes all blocks and changes with resolved width.
+- [ ] A block paints its `|c` colors with the function FontStrings use. A span continues across `<a>` and `<br/>` in its block and ends at `|r`. **UNKNOWN:** a span that crosses a block boundary; the next block starts with its own color.
 - [ ] For original AccountSave XML with `resizeToFitContents="true"`, the SimpleHTML height follows the measured text and its resolved width. Changing only the panel height must not change that content height.
 - [ ] Retain HTML anchor targets and labels; glyph hit regions include wrapped continuation lines, not the whole paragraph rectangle.
 - [ ] A left-button press/release within a link dispatches OnHyperlinkClick(self, target, label, "LeftButton"); blank/header clicks, disabled links and replaced content do not dispatch stale targets.
@@ -27,6 +28,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 ## Tests asserting this spec
 
 - `src/iced_app/simple_html_tests.rs`: original cached consumer regions/functions; emitted geometry and pointer-to-callback assertions.
+- `crates/sim-gui/src/iced_app/simple_html_render_tests.rs`: `|c` colors of the emitted glyphs.
 - `tests/simple_html.rs`: existing public text/style/width contracts remain preservation tests.
 - `tests/blizzard_ui/blizzard_accountsaveui/behavior_update_sizing.rs`: original glue widget text height and the locked/unlocked panel height.
 
@@ -37,4 +39,4 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 ## Out of scope
 
-General HTML/CSS, tables/images, external resources, browser behavior, URL launching, full glue boot, other profiles and native equivalence. Unknown tags supply no layout semantics; malformed HTML behavior is not a compatibility promise.
+General HTML/CSS, tables/images, inline `|T`/`|A` icons, external resources, browser behavior, URL launching, full glue boot, other profiles and native equivalence. Unknown tags supply no layout semantics; malformed HTML behavior is not a compatibility promise.
