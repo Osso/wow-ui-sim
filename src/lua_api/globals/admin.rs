@@ -1460,6 +1460,11 @@ pub(super) fn change_and_compare_bar<T>(
         .collect();
     slots.sort_unstable();
     slots.dedup();
+    #[cfg(not(modern_retail_api))]
+    {
+        drop(sim);
+        crate::c_api::classic_tracking::forget_unknown(state)?;
+    }
     Ok((result, slots))
 }
 
@@ -1719,6 +1724,11 @@ fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     if crate::client_profile::ACTIVE.uses_retail_model() {
         // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
         crate::c_api::c_spell::clear_ranged_auto_attack_spell(&mut sim, id);
+    }
+    #[cfg(not(modern_retail_api))]
+    {
+        drop(sim);
+        crate::c_api::classic_tracking::forget_unknown(state)?;
     }
     Ok(0)
 }

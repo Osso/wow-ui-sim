@@ -41,11 +41,32 @@ pub(crate) fn active(sim: &SimState) -> Option<u32> {
         .filter(|&id| rows(sim).any(|row| row == id))
 }
 
-/// Stores the choice and returns whether the active spell changed.
+/// Stores the choice and returns whether the active spell changed. A spell without a
+/// row is no choice, so the stored spell was active when it was chosen.
 pub(crate) fn choose(sim: &mut SimState, spell: Option<u32>) -> bool {
+    if spell.is_some_and(|id| !rows(sim).any(|row| row == id)) {
+        return false;
+    }
     let before = active(sim);
     sim.tracking_spell = spell;
     active(sim) != before
+}
+
+/// Turns off a tracking spell that the player no longer knows and tells the UI. Every
+/// change of the known spells calls it. INFERRED.
+pub(crate) fn forget_unknown(state: &mut LuaState) -> LuaResult<()> {
+    let lost = {
+        let mut sim = borrow_state_mut(state)?;
+        let lost = sim.tracking_spell.is_some() && active(&sim).is_none();
+        if lost {
+            sim.tracking_spell = None;
+        }
+        lost
+    };
+    if lost {
+        fire_named_event_state(state, UPDATE_EVENT, &[]);
+    }
+    Ok(())
 }
 
 fn set(state: &mut LuaState, spell: Option<u32>) -> LuaResult<()> {

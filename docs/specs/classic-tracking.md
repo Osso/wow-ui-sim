@@ -9,8 +9,9 @@ Minimap tracking on Wrath, Mists, Era and Anniversary. Source: `src/c_api/classi
 - [ ] A row is a tracking spell that the client has and that the player knows. There are no placeholder rows.
 - [ ] The list of tracking spells is authored in one place, from the spell tables `data/spellbook/{era,wrath,mists}.tsv`: they have no aura type column.
 - [ ] At most one spell is active. A spell that the player no longer knows is not active.
-- [ ] A cast of a tracking spell makes it active.
+- [ ] A cast of a tracking spell that the player knows makes it active.
 - [ ] A change of the active spell sends `MINIMAP_UPDATE_TRACKING`.
+- [ ] `UnlearnSpell`, or a class or level change that removes the active spell, turns tracking off and sends the event one time. The tracking stays off when the player learns the spell again (INFERRED).
 
 ### API
 

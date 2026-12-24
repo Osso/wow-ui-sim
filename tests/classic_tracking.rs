@@ -67,3 +67,50 @@ fn a_menu_row_turns_a_known_tracking_spell_on_and_off() {
         "#,
     );
 }
+
+/// The class that the test tracks with and its tracking spell.
+const TRACKER: (u32, u32) = if cfg!(feature = "client-mists") {
+    (11, 5225)
+} else {
+    (2, 5502)
+};
+
+/// Only the Era and Anniversary minimap button hides without a tracking spell.
+#[test]
+fn a_lost_tracking_spell_sends_one_change_notice() {
+    let env = classic_env();
+    let (class, spell) = TRACKER;
+    let button = !cfg!(feature = "client-mists");
+    run(
+        &env,
+        &format!(
+            r#"
+            local class, spell, button = {class}, {spell}, {button}
+            local notices = 0
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('MINIMAP_UPDATE_TRACKING')
+            listener:SetScript('OnEvent', function() notices = notices + 1 end)
+            local function lose(change)
+                C_Minimap.SetTracking(1, true)
+                assert(GetTrackingTexture())
+                notices = 0
+                change()
+                assert(notices == 1, notices)
+                assert(GetTrackingTexture() == nil)
+                assert(not button or not MiniMapTracking:IsShown())
+            end
+
+            A_Admin.SetPlayerClass(class)
+            lose(function() A_Admin.UnlearnSpell(spell) end)
+            A_Admin.LearnSpell(spell)
+            assert(GetTrackingTexture() == nil, 'a relearned spell stays off')
+            lose(function() A_Admin.SetPlayerClass(8) end)
+
+            notices = 0
+            A_Admin.SetPlayerClass(8)
+            A_Admin.UnlearnSpell(spell)
+            assert(notices == 0, notices)
+            "#
+        ),
+    );
+}
