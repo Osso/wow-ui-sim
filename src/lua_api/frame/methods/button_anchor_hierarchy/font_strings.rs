@@ -373,6 +373,7 @@ fn apply_font_string_template(
         inherited_font_object = inherited_font_object.or(font_object);
     }
     apply_font_string_template_fields(state, fontstring, template);
+    apply_font_string_template_wrapping(fontstring, template);
     inherited_font_object
 }
 
@@ -514,6 +515,19 @@ fn apply_font_string_template_fields(
     }
     if let Some(shadow) = &template.shadow {
         apply_font_string_template_shadow(state, fontstring, shadow);
+    }
+}
+
+/// The state that `SetWordWrap` and `SetMaxLines` write for an XML instance.
+fn apply_font_string_template_wrapping(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
+    if let Some(word_wrap) = template.word_wrap {
+        fontstring.word_wrap = word_wrap;
+    }
+    if let Some(max_lines) = template.max_lines {
+        fontstring.max_lines = max_lines;
     }
 }
 

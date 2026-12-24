@@ -285,3 +285,38 @@ fn xml_font_height_element_gives_font_objects_their_height() {
         "9|16|9|20|14|9",
     );
 }
+
+#[test]
+fn virtual_font_string_templates_give_word_wrap_and_max_lines() {
+    let ctx = load_test_xml(
+        "virtual-fontstring-wrapping",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <FontString name="OneLineTemplate" wordwrap="false" maxLines="1" virtual="true"/>
+            <FontString name="OneLineChildTemplate" inherits="OneLineTemplate" virtual="true"/>
+            <Frame name="WrapOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="WrapInherited" inherits="OneLineChildTemplate"/>
+                        <FontString name="WrapOverridden" inherits="OneLineTemplate" wordwrap="true" maxLines="3"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local runtime = WrapOwner:CreateFontString(nil, "ARTWORK", "OneLineTemplate")
+            local out = {}
+            for _, text in ipairs({ WrapInherited, WrapOverridden, runtime }) do
+                table.insert(out, tostring(text:CanWordWrap()) .. ":" .. text:GetMaxLines())
+            end
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "false:1|true:3|false:1",
+    );
+}

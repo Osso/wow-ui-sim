@@ -115,16 +115,12 @@ fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) 
             "\n        fs:SetSmoothScaling({enabled})\n        "
         ));
     }
-    if fs.word_wrap == Some(false) {
-        code.push_str("\n        fs:SetWordWrap(false)\n        ");
+    // Both values also override what a virtual template set.
+    if let Some(word_wrap) = fs.word_wrap {
+        code.push_str(&format!("\n        fs:SetWordWrap({word_wrap})\n        "));
     }
-    if let Some(max_lines) = fs.max_lines
-        && max_lines > 0
-    {
-        code.push_str(&format!(
-            "\n        fs:SetMaxLines({})\n        ",
-            max_lines
-        ));
+    if let Some(max_lines) = fs.max_lines {
+        code.push_str(&format!("\n        fs:SetMaxLines({max_lines})\n        "));
     }
 }
 
