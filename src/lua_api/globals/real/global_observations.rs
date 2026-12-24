@@ -102,7 +102,11 @@ fn default_release_type() -> u32 {
 const CLIENT_EXPANSION_DISPLAY: Option<&str> = Some(include_str!(
     "../../../../data/db2/wowforever-1.60.1.70707/expansion-display-records.json"
 ));
-#[cfg(all(feature = "retail-12-1-5", not(feature = "client-wowforever")))]
+#[cfg(feature = "client-retail")]
+const CLIENT_EXPANSION_DISPLAY: Option<&str> = Some(include_str!(
+    "../../../../data/db2/retail-12.1.5.70783/expansion-display-records.json"
+));
+#[cfg(feature = "client-ptr")]
 const CLIENT_EXPANSION_DISPLAY: Option<&str> = None;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

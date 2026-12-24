@@ -160,13 +160,17 @@ fn retail_cinematics_pauses_only_the_clicked_movie() {
 }
 
 #[test]
-fn retail_unsupplied_expansion_display_stays_empty() {
+fn retail_unsupplied_expansion_display_comes_from_client_records() {
     WowLuaEnv::new()
         .unwrap()
         .exec(
             r#"
-            local info = GetExpansionDisplayInfo(11)
-            assert(info.logo == 0 and info.textureKit == "" and #info.features == 0)
+            assert(GetClientDisplayExpansionLevel() == 11)
+            local current = GetExpansionDisplayInfo(11)
+            assert(current.logo == 7242277 and current.textureKit == "midnight")
+            assert(#current.features == 3 and current.features ~= GetExpansionDisplayInfo(11).features)
+            assert(GetExpansionDisplayInfo(0).logo == 538639)
+            assert(GetExpansionDisplayInfo(12) == nil and GetExpansionDisplayInfo(11, 2) == nil)
         "#,
         )
         .unwrap();
