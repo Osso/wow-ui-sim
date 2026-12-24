@@ -156,18 +156,16 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 #[cfg(feature = "retail-12-1-5")]
 mod retail;
 
-#[cfg(feature = "client-wowforever")]
-mod forever;
-
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-anniversary",
+    feature = "client-wowforever"
 ))]
 mod class_book;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
     ..PALADIN_GENERAL_LINE
@@ -238,29 +236,23 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
         return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
             .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
     }
-    #[cfg(feature = "client-wowforever")]
-    if sim.player.class_index != 2 {
-        return forever::class_catalogue(sim.player.class_index).unwrap_or(&[
-            NEUTRAL_GENERAL_LINE,
-            BLACKSMITHING_LINE,
-            MINING_LINE,
-        ]);
-    }
     #[cfg(any(
         feature = "client-wrath",
         feature = "client-mists",
         feature = "client-era",
-        feature = "client-anniversary"
+        feature = "client-anniversary",
+        feature = "client-wowforever"
     ))]
     {
         class_book::player_book(sim)
     }
-    // Retail, PTR and the Forever paladin.
+    // Retail and PTR.
     #[cfg(not(any(
         feature = "client-wrath",
         feature = "client-mists",
         feature = "client-era",
-        feature = "client-anniversary"
+        feature = "client-anniversary",
+        feature = "client-wowforever"
     )))]
     {
         let _ = sim;
@@ -269,13 +261,10 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
 }
 
 /// Active spells of the class tab that the player knows.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn starter_class_actions(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> + '_ {
-    #[cfg(feature = "client-wowforever")]
-    let lines = forever::class_catalogue(sim.player.class_index);
-    #[cfg(feature = "retail-12-1-5")]
     let lines = retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index);
     let class_line = lines.and_then(|lines| lines.get(1));
     class_line
@@ -346,7 +335,7 @@ pub(crate) fn player_knows_catalogue_spell(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,
 ) -> bool {
-    // Vanilla and Wrath know what they learned from their class data.
+    // Classic and Forever know what they learned from their class data.
     if crate::client_profile::LEARNS_FROM_CLASS_DATA
         || !is_known_in_catalogue(player_catalogue(sim), spell_id)
     {
@@ -396,10 +385,6 @@ pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static st
     if let Some((name, icon)) = retail::metadata(spell_id) {
         let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
         return Some((name, subtext, icon));
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some((name, icon)) = forever::metadata(spell_id) {
-        return Some((name, "", icon));
     }
     crate::spells::get_spell(spell_id)
         .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))

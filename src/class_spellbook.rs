@@ -1,4 +1,5 @@
-//! Class spells and abilities of the Classic clients, from `data/spellbook/<client>.tsv`.
+//! Class spells and abilities of the Classic clients and Forever, from
+//! `data/spellbook/<client>.tsv`.
 //! `tools/gen_classic_spellbook.py` describes the rows. Anniversary reads the Era table.
 
 use std::collections::{HashMap, HashSet};
@@ -14,6 +15,8 @@ const ROWS: &str = include_str!("../data/spellbook/wrath.tsv");
 const ROWS: &str = include_str!("../data/spellbook/era.tsv");
 #[cfg(feature = "client-mists")]
 const ROWS: &str = include_str!("../data/spellbook/mists.tsv");
+#[cfg(feature = "client-wowforever")]
+const ROWS: &str = include_str!("../data/spellbook/wowforever.tsv");
 
 pub(crate) struct Tab {
     class_id: i32,

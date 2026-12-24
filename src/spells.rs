@@ -32,5 +32,10 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
             return Some(spell);
         }
     }
+    // After the supplied Forever cache, before the Retail data.
+    #[cfg(feature = "client-wowforever")]
+    if let Some(spell) = crate::class_spellbook::spell(id) {
+        return Some(&spell.info);
+    }
     sim_data::spells::get_spell(id)
 }

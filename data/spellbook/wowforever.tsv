@@ -1062,6 +1062,7 @@ S	702	Curse of Weakness	Rank 1	136138	4	0	256	0	32	6	Physical damage caused by t
 S	704	Curse of Recklessness	Rank 1	136225	14	0	256	0	32	6	Curses the target with recklessness, reducing the target's armor by 175 for 2 min. Cursed enemies will not flee and will ignore Fear and Horror effects. Only one Curse per Warlock can be active on any one target.
 S	709	Drain Life	Rank 3	136169	30	0	256	0	32	6	Transfers 22 health every 1 second from the target to the caster. Lasts 5 sec.
 S	980	Bane of Agony	Rank 1	136139	8	0	256	0	32	6	Afflicts the target with agony, causing 72 Shadow damage over 24 sec. This damage is dealt slowly at first, and builds up as the Bane reaches its full duration. Only one Bane per Warlock can be active on any one target.
+S	1010	Curse of Idiocy	Rank 1	136174	38	0	256	0	32	6	Curse the target with idiocy, reducing Intellect and Spirit by 6 every 3 seconds until each is reduced by a total of 90.  Only one Curse per Warlock can be active on any one target.
 S	1108	Curse of Weakness	Rank 2	136138	12	0	256	0	32	6	Physical damage caused by the target is reduced by 7 for 2 min. Only one Curse per Warlock can be active on any one target.
 S	1120	Drain Soul	Rank 1	136163	10	0	256	0	32	6	Drains the soul of the target, causing 85 Shadow damage over 15 sec. Non-trivial targets damaged by Drain Soul have a chance to grant you a Soul Shard. Non-trivial targets killed by Drain Soul will always grant you a Soul shard. Soul Shards are required for other spells.
 S	1454	Life Tap	Rank 1	136126	6	0	256	0	32	1	
@@ -1327,6 +1328,7 @@ S	22842	Frenzied Regeneration		132091	36	0	1024	0	1	1	Converts up to 10 Rage per
 S	31018	Ferocious Bite	Rank 5	132127	60	0	1024	0	1	6	Finishing move that causes damage per combo point and converts each extra point of energy into 2.7 additional damage.  Damage is increased by your Attack Power.\n   1 point  : 199-259 damage\n   2 points: 346-406 damage\n   3 points: 493-553 damage\n   4 points: 640-700 damage\n   5 points: 787-847 damage
 S	1235826	Lacerate	Rank 2	132131	50	0	1024	0	1	6	Lacerates the enemy target, making them bleed for 60 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target.
 S	1235827	Lacerate	Rank 3	132131	58	0	1024	0	1	6	Lacerates the enemy target, making them bleed for 75 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target.
+S	5217	Tiger's Fury		132242	24	0	1024	0	1	1	|CFFFF2020Requires Cat Form|R\nIncreases Physical damage done by 15% for 6 sec.
 S	20719	Feline Grace	Passive	132914	40	0	1024	1	1	1	Reduces damage from falling.
 L	11	Restoration	136041
 S	740	Tranquility	Rank 1	136107	30	0	1024	0	8	1	Regenerates all nearby party members within 20 yards for 87 every 2 sec for 10 sec.  Druid must channel to maintain the spell.

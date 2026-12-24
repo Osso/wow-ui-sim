@@ -31,7 +31,8 @@ talents of the same class.
 Forever: the talents are the spells of `TraitDefinition`, not of `Talent`. INFERRED:
 Season of Discovery content is an ID from 100000 that the Era tables also have; a
 trainer teaches the rows with AcquireMethod 0 and the player starts with those with 2;
-the rows with 3 are triggered spells. The data has no second specialization of a class.
+the rows with 3 are triggered spells, except a spell that the Era tables give from a
+trainer and that no other spell gives. The data has no second specialization of a class.
 Mists: the class tab holds the spells of the class line that are learned automatically
 (AcquireMethod 2); a specialization tab holds its SpecializationSpells.
 """
@@ -53,7 +54,8 @@ CLASSES = {
 # Clients whose `L` rows have the icon file ID.
 ICON_ID_CLIENTS = ("mists", "wowforever")
 MISTS_CLASS_LINES = {1: 840, 2: 800, 3: 795, 4: 921, 5: 804, 6: 796, 7: 924, 8: 904, 9: 849, 10: 829, 11: 798}
-LEARNED_FROM_TRAINER, LEARNED_AUTOMATICALLY = "0", "2"
+LEARNED_FROM_TRAINER, LEARNED_AUTOMATICALLY, TRIGGERED = "0", "2", "3"
+DUMMY_AURA = "4"
 INITIAL_SPECIALIZATION = 4
 UNLISTED_MARKS = ("(DND)", "<DND>", "(Do not display)")
 CLASS_LINE, RACIAL_LINE, COMBAT_LINE = "7", "9", "6"
@@ -99,9 +101,12 @@ class Catalog:
         self.talent_names = {self.names.get(spell) for spell in self.talent_spells()} - {None}
         self.internal = INTERNAL | INTERNAL_OF_CLIENT.get(client, set())
         self.internal_ids = INTERNAL_IDS_OF_CLIENT.get(client, INTERNAL_IDS)
-        self.era_spells = set()
+        self.era_spells, self.era_trained, self.granted = set(), set(), set()
         if client == "wowforever":
-            self.era_spells = {int(row["Spell"]) for row in Tables("era", cache).rows("SkillLineAbility")}
+            era = Tables("era", cache).rows("SkillLineAbility")
+            self.era_spells = {int(row["Spell"]) for row in era}
+            self.era_trained = {int(row["Spell"]) for row in era if row["AcquireMethod"] == LEARNED_FROM_TRAINER}
+            self.granted = granted_spells(self.tables.rows("SpellEffect"))
         self.costly = set()
         if client in ("era", "wowforever"):
             self.costly = {int(row["SpellID"]) for row in self.tables.rows("SpellPower")}
@@ -201,6 +206,18 @@ class Catalog:
         return ["\t".join(tab)] + rows
 
 
+def granted_spells(effects):
+    """Spells that an effect of another spell gives: a triggered spell, or the value of
+    a dummy aura, as a Seal names its Judgement."""
+    granted = set()
+    for effect in effects:
+        value = effect["EffectBasePointsF"] if effect["EffectAura"] == DUMMY_AURA else 0
+        for spell in (int(effect["EffectTriggerSpell"] or 0), int(float(value or 0))):
+            if spell != int(effect["SpellID"]):
+                granted.add(spell)
+    return granted
+
+
 def read_icons():
     """File ID to icon name, from the repository listfile."""
     icons = {}
@@ -241,7 +258,10 @@ def is_book_ability(catalog, row, line_name):
     if line_name in RECIPE_LINES or line_name.startswith(PET_LINE_PREFIX):
         return False
     season_of_discovery = spell in catalog.era_spells and is_seasonal(spell, line_name)
-    taught = row["AcquireMethod"] in (LEARNED_FROM_TRAINER, LEARNED_AUTOMATICALLY)
+    method = row["AcquireMethod"]
+    taught = method in (LEARNED_FROM_TRAINER, LEARNED_AUTOMATICALLY) or (
+        method == TRIGGERED and spell in catalog.era_trained - catalog.granted
+    )
     return taught and not season_of_discovery and line_name not in SEASONAL_LINES
 
 
