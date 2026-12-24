@@ -15,7 +15,10 @@ Client profile bundles select the runtime cache and API epoch exposed by wow-ui-
 - [x] PTR 12.1.7 skips `##` metadata directives containing `[Family]`, `[Game]`, `[TextLocale]`, or `[RegionalTextLocale]`, preserving earlier values and dependency lists. Game-type headers are exempt and retain their values verbatim; other profiles retain existing metadata handling.
 - [x] PTR and Forever support `[RegionalTextLocale]` in TOC file paths; all other profiles leave it unexpanded. Existing `[Family]`, `[Game]`, and `[TextLocale]` file expansion is preserved. See the [regional locale contract](toc-regional-text-locale.md) for configurable inputs and their proof status.
 - [x] PTR asset lookup uses the `wowxptr` CASC product. The [pinned UI source](ptr-blizzard-ui-source.md) separately uses `wowt` 12.1.7.70493.
-- [x] PTR `GetBuildInfo()` reports `12.1.7`, build `70493` and TOC interface `120107`; Retail builds publish version `12.1.5` and interface `120105` with `retail-12-1-5`, `12.1.0`/`120100` with `retail-12-1-0`, otherwise `12.0.7`/`120007`. Retail build/date/trailing fields remain temporary defaults, not installed-build identity.
+- [x] PTR `GetBuildInfo()` reports `12.1.7`, build `70493` and TOC interface `120107`; Retail builds publish version `12.1.5` and interface `120105` with `retail-12-1-5`, `12.1.0`/`120100` with `retail-12-1-0`, otherwise `12.0.7`/`120007`. Retail build and date remain temporary defaults, not installed-build identity.
+- [ ] `GetBuildInfo()` return 5 is `VERSION`; return 6 is `RELEASE_BUILD`, one space and `X64_BUILD`, without parentheses (VERIFIED Retail, Mists, Forever: clean-room request 147; INFERRED PTR, Era, Anniversary).
+- [ ] INFERRED: each string is empty where its `GlobalStrings.Flags` lack the screen bit (1 Game, 2 Glue). The world answers `""`, `" "` (wowless `GetBuildInfo_10_1`); Glue screens answer `Version`, `Release x64`. The three tags have flags 2 in the Retail 12.1.5.70448, PTR 12.1.7.70493, Forever 1.60.1.70707 and Mists 5.5.4.70268 exports (VERIFIED). The Era 1.15.9.70003 export gives `RELEASE_BUILD` 3 (`data/db2/era-1.15.9.70003/GlobalStrings-build-info-subset.csv`, three rows of the Wago export, SHA256 `56b036f0c0d476e34e6f21f19e9d31c2b9720f846f916f69b5e77e856f352631`), so the Era world answers `""`, `"Release "` (wowless `GetBuildInfo_1_15_0`). Anniversary follows the Era pin; wowless expects `" "` for its own 2.5.6 product. Outside Retail the simulator still publishes every global string on every screen.
+- UNKNOWN: the native resolved strings and the China build keys.
 - [x] PTR 12.1.5 publishes `Enum.CurioRarity.EpicTier2 = 5` and metadata through 5; earlier retail epochs retain the four-value contract.
 - [x] Same-epoch profiles may have source-proven post-startup removals: retail 12.1 keeps `C_RecruitAFriend.IsEnabled`, while PTR hides it after startup.
 - [x] Default Retail 12.1.5 uses its separately generated shipped base GlobalStrings table (26,069 authenticated rows from 70448); 65 unreadable encrypted-section rows are omitted, not fabricated. PTR, Mists and Forever select their own string tables. Earlier Retail epochs and Wrath use the shared table. The original pulse-health command consumes Retail's shipped slash-command strings.
@@ -85,6 +88,7 @@ The [historical failing Wrath startup inventory](../baselines/README.md#wrath-lu
 ## Tests asserting this spec
 
 - `src/client_profile.rs` — current retail, historical retail, PTR, and interface-version contracts.
+- `src/lua_api/globals/real/build_info.rs` — `get_build_info_returns_this_clients_identity` (world), `login_screen_returns_the_glue_build_strings`.
 - `tests/wowforever_profile.rs` — Forever identity, manifest/cache isolation, game-type and PTR-only filters, source TOC substitution, and Carbonite-shaped provider/dependent loading through the interface gate.
 - `tests/blizzard_ptr_feedback_loads.rs` and `tests/blizzard_ptr_feedback_glue_loads.rs` — PTR/normal build filtering for the original Reporter TOCs.
 - `src/loader/tests/toc_discovery.rs` — separator/case priority, foreign/unknown exclusion, folder identity, retained family aliases, and named Mists compatibility variants.
@@ -144,11 +148,11 @@ Counts assume exactly one named public `client-*` profile feature. The gates nam
 ## Known gaps (current cycle)
 
 - [ ] Full Forever UI/data compatibility is not established by profile selection. Profile tests and separate startup checks pass, but optional panels, game data and third-party dependencies retain explicit coverage limits; see the [Forever report](../wowforever-1.60.1.md). Event acceptance remains a finite, source-backed surface rather than accepting arbitrary names.
-- [ ] Forever `GetBuildInfo()` date and trailing fields retain existing temporary defaults, not a native build-date claim.
+- [ ] Forever `GetBuildInfo()` date retains the existing temporary default, not a native build-date claim.
 
 - [x] The [PTR startup baseline](../baselines/ptr-lua-errors.meta.json) records clean 70493 stock startup. This does not establish panel or native compatibility.
 - [ ] Representative PTR panel interactions remain unproven.
-- [ ] PTR `GetBuildInfo()` date and trailing return slots remain temporary defaults until the live PTR capture establishes their contract.
+- [ ] PTR `GetBuildInfo()` date remains a temporary default until the live PTR capture establishes it.
 
 ## Out of scope
 

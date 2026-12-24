@@ -3,7 +3,8 @@
 use crate::client_profile::{
     ACTIVE, CLIENT_BUILD_DATE, CLIENT_INTERFACE, ClientProfile, client_identity,
 };
-use crate::lua_api::methods::create_string;
+use crate::lua_api::globals::strings::build_info_string;
+use crate::lua_api::methods::{borrow_state, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -14,6 +15,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 /// Returns by client: Wrath 3.3.5a 4 (INFERRED from 3.x addon use), Classic 7
 /// and Retail family 6 (wowless `GetBuildInfo` outputs).
+/// Returns 5 and 6: see `push_extra_returns`.
 fn get_build_info(state: &mut LuaState) -> LuaResult<u32> {
     let (version, build) =
         client_identity().map_err(|error| rilua::runtime_error(error.to_string()))?;
@@ -27,27 +29,33 @@ fn get_build_info(state: &mut LuaState) -> LuaResult<u32> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(4);
     }
-    Ok(4 + push_extra_returns(state))
+    Ok(4 + push_extra_returns(state)?)
 }
 
 /// Localized version and build type, then the interface again on Classic.
-fn push_extra_returns(state: &mut LuaState) -> u32 {
-    let locale = create_string(state, "");
-    let build_type = create_string(state, " ");
-    state.push(locale);
+/// VERIFIED (clean-room request 147): `VERSION`, then `RELEASE_BUILD`, one space
+/// and `X64_BUILD`. INFERRED: a string outside the screen's flags is empty.
+fn push_extra_returns(state: &mut LuaState) -> LuaResult<u32> {
+    let screen_kind = borrow_state(state)?.screen_kind;
+    let text = |name| build_info_string(name, screen_kind);
+    let build_type = format!("{} {}", text("RELEASE_BUILD"), text("X64_BUILD"));
+    let version = create_string(state, text("VERSION"));
+    let build_type = create_string(state, &build_type);
+    state.push(version);
     state.push(build_type);
     if ACTIVE.shares_retail_12_api() {
-        return 2;
+        return Ok(2);
     }
     state.push(Val::Num(f64::from(CLIENT_INTERFACE)));
-    3
+    Ok(3)
 }
 
 #[cfg(test)]
 mod tests {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
-    /// Exact returns of each client.
+    /// Exact returns of each client in the world. Era `RELEASE_BUILD` has the
+    /// Game flag (wowless `GetBuildInfo_1_15_0`).
     fn expected() -> &'static str {
         match ACTIVE {
             ClientProfile::Retail => "12.1.5|70783|Jun 17 2026|120105|| ",
@@ -56,7 +64,7 @@ mod tests {
             ClientProfile::Wrath => "3.3.5|12340|Jun 24 2010|30300",
             ClientProfile::Mists => "5.5.4|70268|Jun 17 2026|50504|| |50504",
             ClientProfile::Era | ClientProfile::Anniversary => {
-                "1.15.9|70003|Jun 17 2026|11509|| |11509"
+                "1.15.9|70003|Jun 17 2026|11509||Release |11509"
             }
         }
     }
@@ -74,6 +82,17 @@ mod tests {
             )
             .unwrap();
         assert_eq!(returns, expected());
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn login_screen_returns_the_glue_build_strings() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.set_screen_mode(crate::screen::ScreenKind::Login);
+        let strings: String = env
+            .eval("return string.format('%s|%s', select(5, GetBuildInfo()))")
+            .unwrap();
+        assert_eq!(strings, "Version|Release x64");
     }
 
     /// `LE_EXPANSION_LEVEL_CURRENT`, `GetExpansionLevel`,
