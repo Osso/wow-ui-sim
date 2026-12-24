@@ -48,7 +48,7 @@ fn get_talent_info_returns_nil() {
     assert_eq!(v, None);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn load_original_specialization_addon(env: &WowLuaEnv) {
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "WOW_UI_SIM_TEST_SOURCE_ROOT"
@@ -68,7 +68,7 @@ fn load_original_specialization_addon(env: &WowLuaEnv) {
 #[test]
 fn specialization_talent_info_uses_distinct_queries() {
     let env = env();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     load_original_specialization_addon(&env);
 
     let results: (Option<String>, Option<String>) = env

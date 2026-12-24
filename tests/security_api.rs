@@ -997,14 +997,6 @@ fn test_secure_map_rejects_secret_keys_and_values() {
     env.exec(SECURE_MAP_SECURITY_PROBE).unwrap();
 }
 
-// R88ae.3 verifies that Retail loadstring functions are not secret.
-fn tainted_loadstring_is_secret() -> bool {
-    let profile = wow_ui_sim::client_profile::ACTIVE;
-    profile.uses_secret_values()
-        && profile != wow_ui_sim::client_profile::ClientProfile::Retail
-        && profile != wow_ui_sim::client_profile::ClientProfile::WowForever
-}
-
 // ============================================================================
 // issecretvalue / canaccessvalue / canaccessallvalues / canaccesstable
 // ============================================================================
@@ -1028,11 +1020,8 @@ fn test_issecretvalue_tainted() {
             "#,
         )
         .unwrap();
-    assert_eq!(
-        result,
-        tainted_loadstring_is_secret(),
-        "profile-specific loadstring secrecy"
-    );
+    // R88ae.3 verifies it on Retail; PTR uses the same model. Classic has no secrets.
+    assert!(!result, "a tainted loadstring closure is not secret");
 }
 
 #[test]
@@ -1054,9 +1043,8 @@ fn test_canaccessvalue_tainted() {
             "#,
         )
         .unwrap();
-    assert_eq!(
+    assert!(
         result,
-        !tainted_loadstring_is_secret(),
         "WM91: a nonsecret loadstring closure remains accessible"
     );
 }
@@ -1082,9 +1070,8 @@ fn test_canaccessallvalues_one_tainted() {
             "#,
         )
         .unwrap();
-    assert_eq!(
+    assert!(
         result,
-        !tainted_loadstring_is_secret(),
         "WM91: nonsecret loadstring closures do not deny bulk access"
     );
 }
