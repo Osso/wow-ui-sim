@@ -890,7 +890,6 @@ ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
-ResistancePercent # not-yet
 RespondMailLockSendItem # not-yet
 RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet

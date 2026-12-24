@@ -7,6 +7,8 @@
 //!   `UnitDefense`, `UnitDodge`, `UnitParry`, `UnitSpellHaste`, `UnitStat`,
 //!   `UnitResistance`, `UnitRangedAttackPower`, `UnitRangedCriticalStrike`,
 //!   `UnitRangedDamage`, `UnitReaction`, `UnitXP`, `UnitXPMax`.
+//! - `ResistancePercent` (all clients except Wrath).
+//!
 //! Health/power maxima are registered with the shared unit-vitals queries.
 //!
 //! Stats come from one of three sources depending on the unit token:
@@ -34,6 +36,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
+#[cfg(any(modern_retail_api, classic_client_api))]
+mod resistance_percent;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod weapon_skill;
 
@@ -747,6 +751,8 @@ const UNIT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("UnitXPMax", unit_xp_max),
     ("UnitStat", unit_stat),
     ("UnitResistance", unit_resistance),
+    #[cfg(any(modern_retail_api, classic_client_api))]
+    ("ResistancePercent", resistance_percent::resistance_percent),
 ];
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
