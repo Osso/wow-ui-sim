@@ -24,14 +24,14 @@ function hover(frame)
 end
 "#;
 
-fn run(env: &WowLuaEnv, script: &str) {
+fn run_script(env: &WowLuaEnv, script: &str) {
     env.exec(SETUP).expect("party and player unit frames");
     env.exec(script).expect("mouseover unit");
 }
 
 prefork_full_ui_case! {
 fn pointer_over_the_player_and_a_party_frame_names_their_units(env: &WowLuaEnv) {
-    run(env, r#"
+    run_script(env, r#"
         assert(not UnitExists('mouseover') and UnitGUID('mouseover') == nil)
 
         hover(PlayerFrame)
@@ -55,7 +55,7 @@ fn pointer_over_the_player_and_a_party_frame_names_their_units(env: &WowLuaEnv) 
 
 prefork_full_ui_case! {
 fn the_event_is_sent_when_the_unit_under_the_pointer_changes(env: &WowLuaEnv) {
-    run(env, r#"
+    run_script(env, r#"
         local plain = CreateFrame('Button', 'MouseoverPlainProbe', UIParent)
         plain:SetSize(10, 10)
         plain:SetPoint('CENTER')
@@ -74,7 +74,7 @@ fn the_event_is_sent_when_the_unit_under_the_pointer_changes(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn a_unit_frame_that_hides_under_the_pointer_has_no_mouseover_unit(env: &WowLuaEnv) {
-    run(env, r#"
+    run_script(env, r#"
         hover(PartyHealthBar)
         PartyFrame.MemberFrame1:Hide()
         assert(not UnitExists('mouseover') and UnitGUID('mouseover') == nil)
@@ -90,7 +90,7 @@ fn a_unit_frame_that_hides_under_the_pointer_has_no_mouseover_unit(env: &WowLuaE
 
 prefork_full_ui_case! {
 fn a_frame_with_a_derived_unit_resolves_through_that_unit(env: &WowLuaEnv) {
-    run(env, r#"
+    run_script(env, r#"
         local frame = CreateFrame('Button', 'MouseoverDerivedProbe', UIParent, 'SecureUnitButtonTemplate')
         frame:SetSize(50, 50)
         frame:SetPoint('CENTER')
@@ -116,7 +116,7 @@ fn a_frame_with_a_derived_unit_resolves_through_that_unit(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn a_mouseover_macro_casts_on_the_unit_under_the_pointer(env: &WowLuaEnv) {
-    run(env, r#"
+    run_script(env, r#"
         local sent = {}
         local watcher = CreateFrame('Frame')
         watcher:RegisterEvent('UNIT_SPELLCAST_SENT')
