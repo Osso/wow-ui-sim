@@ -132,7 +132,7 @@ pub mod recipe_rank_tooltip;
 pub(crate) mod reincarnation;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod scripted_animations;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", vanilla_client_api))]
 pub(crate) mod specialization_system;
 pub(crate) mod task_quest;
 pub(crate) mod tooltip_data;

@@ -822,7 +822,7 @@ macro_rules! build_empty_sim_state {
             unit_effectively_tank_auras: HashMap::new(),
             #[cfg(feature = "charged-power-points")]
             unit_charged_power_points: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
             specialization_system: 0,
             unit_guid_overrides: HashMap::new(),
             player_owned_or_controlled_unit_guids: HashSet::new(),

@@ -434,7 +434,7 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::specialization_system::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::pvp_talent_info::register(lua)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
     crate::c_api::specialization_system::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::glue_state::register(lua.state_mut())?;
