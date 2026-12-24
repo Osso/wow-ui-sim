@@ -482,9 +482,13 @@ fn assert_action_cooldown_active(env: &WowLuaEnv, active: bool) {
     use wow_ui_sim::client_profile::{ACTIVE, ACTIVE_INTERFACE_VERSION, ClientProfile};
 
     let has_active_field = match ACTIVE {
-        ClientProfile::WowForever => true,
+        // `ActionBarFrameDocumentation.lua` of these clients returns `SpellCooldownInfo`.
+        ClientProfile::WowForever
+        | ClientProfile::Mists
+        | ClientProfile::Era
+        | ClientProfile::Anniversary => true,
         ClientProfile::Retail | ClientProfile::Ptr => ACTIVE_INTERFACE_VERSION >= 120100,
-        _ => false,
+        ClientProfile::Wrath => false,
     };
     let expected = if has_active_field {
         active.to_string()
