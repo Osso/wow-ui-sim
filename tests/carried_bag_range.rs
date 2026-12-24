@@ -127,3 +127,21 @@ fn only_a_carried_stack_is_counted_and_pays_an_offer() {
     let left = if HAS_REAGENT_BAG { 3 } else { 5 };
     assert_eq!(env.state().borrow().bag_items[&(5, 2)].stack_count, left);
 }
+
+/// Vendor Lua is the only source of these constants. The mainline `Constants.lua`
+/// defines both; the classic files define only `NUM_BAG_SLOTS`.
+#[test]
+fn only_the_client_ui_defines_the_bag_slot_constants() {
+    crate::common::with_timeout(120, || {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec("assert(NUM_BAG_SLOTS == nil and NUM_TOTAL_EQUIPPED_BAG_SLOTS == nil)")
+            .unwrap();
+        crate::common::load_game_startup_inventory(&env);
+        let total = if HAS_REAGENT_BAG { "5" } else { "nil" };
+        env.exec(&format!(
+            "assert(NUM_BAG_SLOTS == 4, NUM_BAG_SLOTS)
+            assert(NUM_TOTAL_EQUIPPED_BAG_SLOTS == {total}, NUM_TOTAL_EQUIPPED_BAG_SLOTS)"
+        ))
+        .unwrap();
+    });
+}
