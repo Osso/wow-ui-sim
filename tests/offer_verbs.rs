@@ -30,7 +30,7 @@ fn accept_duel_without_offer_is_silent() {
 }
 
 /// The Decline button of the duel popup calls `CancelDuel`.
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn decline_duel_consumes_offer_and_fires_duel_finished() {
     let env = env();

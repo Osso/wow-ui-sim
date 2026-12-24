@@ -161,7 +161,7 @@ fn the_removed_faction_globals_do_not_exist() {
 
 // ── GetGuildFactionInfo ───────────────────────────────────────────────────────
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_guild_faction_info_reads_world_guild_name() {
     let env = env();
@@ -181,7 +181,7 @@ fn get_guild_faction_info_reads_world_guild_name() {
     assert_eq!(earned, 1_000);
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_guild_faction_info_returns_nothing_when_guildless() {
     let env = env();
@@ -192,7 +192,7 @@ fn get_guild_faction_info_returns_nothing_when_guildless() {
 
 // ── GetSelectedFaction / SetSelectedFaction ───────────────────────────────────
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_selected_faction_defaults_zero() {
     let env = env();
@@ -200,7 +200,7 @@ fn get_selected_faction_defaults_zero() {
     assert_eq!(idx, 0);
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn set_selected_faction_stores_the_row_without_an_event() {
     let env = env();
@@ -212,7 +212,7 @@ fn set_selected_faction_stores_the_row_without_an_event() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 0);
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn set_selected_faction_outside_the_list_clears_the_selection() {
     let env = env();

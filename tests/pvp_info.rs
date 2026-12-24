@@ -24,7 +24,7 @@ const SEEDED_BATTLEGROUNDS_SCRIPT: &str = r#"
     return "ok"
 "#;
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 const LOCKLIST_SCRIPT: &str = r#"
     if C_PvP.GetLocklistMap(1) ~= 0 or C_PvP.GetLocklistMapName(1) ~= nil then
         return "locklist_not_empty"
@@ -226,7 +226,7 @@ fn mists_battleground_tuple_marks_random_and_outdoor_rows() {
     );
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn locklist_keeps_the_order_of_its_maps() {
     assert_script_ok(LOCKLIST_SCRIPT);

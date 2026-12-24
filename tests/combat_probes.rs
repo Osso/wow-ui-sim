@@ -82,7 +82,7 @@ fn is_flyable_area_reads_world_flag() {
     assert!(b);
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn is_battlefield_arena_reads_world_flag() {
     let env = env();
