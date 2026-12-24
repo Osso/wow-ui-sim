@@ -13,7 +13,7 @@ fn chat_window_default_remains_white_and_opaque() {
     assert_eq!((window.alpha, window.r, window.g, window.b), (1.0, 1.0, 1.0, 1.0));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn chat_window_info_preserves_legacy_presentation_defaults() {
     let env = env();
