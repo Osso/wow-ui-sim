@@ -1,4 +1,4 @@
-//! Which masks cut a region, read from the output quads.
+//! Which masks cut a region and what a clip keeps, read from the output quads.
 #![cfg(feature = "gui")]
 
 use super::issue90_line_tests::{assert_close, bounds, build_batch_of, drawn, env_with};
@@ -98,4 +98,68 @@ fn a_mask_of_a_hidden_frame_does_not_cut() {
     assert_close(&bounds(&square(&env, 0.25)), &[215.0, 215.0, 230.0, 230.0]);
     env.exec("Holder:Hide()").unwrap();
     assert_close(&bounds(&square(&env, 0.25)), &[210.0, 215.0, 230.0, 230.0]);
+}
+
+/// A square at (190, 210) to (210, 230) under `Child`, which its parent at
+/// x = 200 clips.
+const CLIPPED: &str = r#"
+    Owner:SetClipsChildren(true)
+    Child = CreateFrame("Frame", nil, Owner)
+    Child:SetAllPoints(Owner)
+    Texture = Square(Child, 0.25, -10, -10)
+"#;
+
+/// The summed area of the drawn triangles: more than the covered area when
+/// triangles lie on each other.
+fn drawn_area(vertices: &[QuadVertex]) -> f32 {
+    let area = |triangle: &[QuadVertex]| {
+        let [a, b, c] = [0, 1, 2].map(|corner| triangle[corner].position);
+        ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() / 2.0
+    };
+    vertices.chunks_exact(3).map(area).sum()
+}
+
+#[test]
+fn a_clip_after_two_masks_draws_the_cut_area_once() {
+    let env = scene(&format!(
+        r#"{CLIPPED}
+        Texture:AddMaskTexture(Mask(Child, 40, -20, 0))
+        Texture:AddMaskTexture(Mask(Child, 16, -10, -12))
+        "#
+    ));
+    let vertices = square(&env, 0.25);
+    assert_close(&bounds(&vertices), &[200.0, 212.0, 206.0, 228.0]);
+    assert_close(&[drawn_area(&vertices)], &[96.0]);
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        let first = [(x - 180.0) / 40.0, (y - 200.0) / 40.0];
+        let second = [(x - 190.0) / 16.0, (y - 212.0) / 16.0];
+        assert_close(&vertex.mask_tex_coords, &first);
+        assert_close(&vertex.extra_mask_tex_coords[0], &second);
+    }
+}
+
+#[test]
+fn a_clip_after_an_animated_mask_draws_the_cut_area_once() {
+    let env = scene(&format!(
+        r#"{CLIPPED}
+        local holder = CreateFrame("Frame", nil, Child)
+        holder:SetAllPoints(Child)
+        Texture:AddMaskTexture(Mask(holder, 16, -10, -12))
+        local group = holder:CreateAnimationGroup()
+        local move = group:CreateAnimation("Translation")
+        move:SetOffset(8, 0)
+        move:SetDuration(2)
+        group:Play()
+        "#
+    ));
+    env.fire_on_update(1.0).unwrap();
+    let vertices = square(&env, 0.25);
+    assert_close(&bounds(&vertices), &[200.0, 212.0, 210.0, 228.0]);
+    assert_close(&[drawn_area(&vertices)], &[160.0]);
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        let mask = [(x - 194.0) / 16.0, (y - 212.0) / 16.0];
+        assert_close(&vertex.mask_tex_coords, &mask);
+    }
 }

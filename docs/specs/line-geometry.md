@@ -144,6 +144,9 @@ found.
 - [ ] INFERRED: a hidden mask has no effect, at any position in the list. A mask
   is hidden after its own `Hide()` or when an ancestor of it is hidden. A change
   of a mask redraws the regions that it cuts.
+- [ ] INFERRED: a parent that clips keeps the part of a masked region that is
+  inside its rect. That part is drawn once, with the mask coordinates of each
+  screen position, after any number of masks and after an animated mask.
 - [ ] UNKNOWN: native behavior of a hidden mask, of a shown mask of a hidden
   frame and of a mask with alpha 0. The simulator does not read the mask alpha.
 
@@ -186,7 +189,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
-- `crates/sim-gui/src/iced_app/mask_draw_tests.rs`: which masks cut.
+- `crates/sim-gui/src/iced_app/mask_draw_tests.rs`: which masks cut, and clips.
 - `crates/sim-gui/src/iced_app/render_tests.rs`: redraw after a mask change.
 - `crates/sim-gui/src/iced_app/mouse_line_tests.rs`: the pointer area.
 - `crates/sim-gui/src/iced_app/line_scale_clip_tests.rs` (from PR #91): clip of a
