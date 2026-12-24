@@ -179,30 +179,22 @@ fn original_objective_tracker_header_keeps_its_scale_with_a_short_title() {
     .unwrap();
 }
 
-// A Font object with its own line limit copies it; one without keeps it.
+// The limit belongs to the FontString: no font object holds or replaces it.
 #[test]
-fn a_font_object_copies_its_own_line_limit_only() {
+fn a_font_object_keeps_the_line_limit_of_the_font_string() {
     env()
         .exec(
             r#"
-        local text = UIParent:CreateFontString(nil, "ARTWORK")
-        text:SetMaxLines(3)
-        local plain = CreateFont("PlainLimitFont")
-        plain:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
-        text:SetFontObject(plain)
-        assert(text:GetMaxLines() == 3, "a font without a limit replaced it")
-
-        local limited = CreateFont("OneLineLimitFont")
-        limited:CopyFontObject(plain)
-        if limited.SetMaxLines then
-            limited:SetMaxLines(1)
-            text:SetFontObject(limited)
-            assert(text:GetMaxLines() == 1, "the link did not copy the limit")
-            text:SetMaxLines(3)
-            limited:SetTextColor(1, 0, 0)
-            assert(text:GetMaxLines() == 1, "a later update did not copy the limit")
-            limited:SetMaxLines(2)
-            assert(text:GetMaxLines() == 2, "the new limit did not arrive")
+        local font = CreateFont("LimitlessFont")
+        assert(font.SetMaxLines == nil and font.GetMaxLines == nil, "a Font has a line limit")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        for _, limit in ipairs({ 3, 1 }) do
+            local text = UIParent:CreateFontString(nil, "ARTWORK")
+            text:SetMaxLines(limit)
+            text:SetFontObject(font)
+            assert(text:GetMaxLines() == limit, "SetFontObject replaced the limit")
+            font:SetTextColor(1, 0, 0)
+            assert(text:GetMaxLines() == limit, "a font update replaced the limit")
         end
         "#,
         )
