@@ -472,10 +472,13 @@ fn strict_slot_domain_rejects_invalid_public_inputs_in_both_caller_frames() {
             for _,api in ipairs({'GetActionDisplayCount','GetActionUseCount'}) do
                 ACReject(api,1,false)
                 ACReject(api,1,false,nil)
-                for _,v in ipairs({false,'17',{},ACFrame,0,-1,17.5,0/0,math.huge,-math.huge,4294967296}) do
+                for _,v in ipairs({false,'17',{},ACFrame,-1,17.5,0/0,math.huge,-math.huge,4294967296}) do
                     ACReject(api,1,false,v)
                 end
             end
+            -- The stock Forever buttons without an action ask for slot 0.
+            assert(C_ActionBar.GetActionUseCount(0) == 0)
+            assert(C_ActionBar.GetActionDisplayCount(0) == '')
         end
         probe()
         ACTainted(probe)
