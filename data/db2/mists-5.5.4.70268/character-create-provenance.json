@@ -1,0 +1,39 @@
+{
+  "build": "5.5.4.70268",
+  "fetched": "2026-12-23",
+  "locale": "enUS",
+  "files": {
+    "ChrRaces.csv": {
+      "url": "https://wago.tools/db2/ChrRaces/csv?build=5.5.4.70268",
+      "sha256": "aa198c2338519f9b0d130e9d3309c1ed1560149d0c5910e97b74eb42aafb5d30"
+    },
+    "ChrClasses.csv": {
+      "url": "https://wago.tools/db2/ChrClasses/csv?build=5.5.4.70268",
+      "sha256": "e2307e1e1709c5f1c6b29242b8ee63ab7b9b77ee28835104f911092f46efbc43"
+    },
+    "CharBaseInfo.csv": {
+      "url": "https://wago.tools/db2/CharBaseInfo/csv?build=5.5.4.70268",
+      "sha256": "84baec7fa803bb60fbb40b693a1892e448f3c36e13d0d3df2218c29a862ede5a"
+    },
+    "ChrRaceXChrModel.csv": {
+      "url": "https://wago.tools/db2/ChrRaceXChrModel/csv?build=5.5.4.70268",
+      "sha256": "69bf94bed85f1abd4ec9c520f4d02295e1e36c3d8557a05601683ec53a889f5e"
+    },
+    "ChrCustomizationOption.csv": {
+      "url": "https://wago.tools/db2/ChrCustomizationOption/csv?build=5.5.4.70268",
+      "sha256": "f05a87cae4bd83fac2e70d021e03a94f436eddb1b304b19c1b29dd2a1d04364a"
+    },
+    "ChrCustomizationChoice.csv": {
+      "url": "https://wago.tools/db2/ChrCustomizationChoice/csv?build=5.5.4.70268",
+      "sha256": "7f3c0553602ef4f8690643d9844a7b1626910ea1128137ba7847d170538ae8a2"
+    },
+    "ChrCustomizationReq.csv": {
+      "url": "https://wago.tools/db2/ChrCustomizationReq/csv?build=5.5.4.70268",
+      "sha256": "ca4024487d05b71466b30b5327b2a371d4f95c1d66f45c7aa512412843b76535"
+    },
+    "NameGen.csv": {
+      "url": "https://wago.tools/db2/NameGen/csv?build=5.5.4.70268",
+      "sha256": "c7e60d7837073fbf7c64e0836b7b0232ce29e9a6f50612f535f9f2d7f1f844d8"
+    }
+  }
+}

@@ -2,6 +2,7 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string_static, table_set_static};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -43,6 +44,19 @@ const NAME_VALIDATION_REASONS: [Option<&str>; 18] = [
     Some("CHAR_NAME_SPACES_DISALLOWED"),
 ];
 
+/// Global string key of the host's rejection status for `name`, if any.
+pub(super) fn name_rejection(sim: &SimState, name: &str) -> Option<&'static str> {
+    let status = sim
+        .character_create_name_validation
+        .get(name)
+        .copied()
+        .unwrap_or_default();
+    NAME_VALIDATION_REASONS
+        .get(status as usize)
+        .copied()
+        .unwrap_or(Some("CHAR_NAME_FAILURE"))
+}
+
 pub(super) fn update_validation_registration(
     state: &mut LuaState,
     namespace: GcRef<Table>,
@@ -68,15 +82,7 @@ fn validate_character_name(state: &mut LuaState) -> LuaResult<u32> {
             "Usage: local valid, reason = C_CharacterCreation.IsCharacterNameValid(name)",
         )
     })?;
-    let status = borrow_state(state)?
-        .character_create_name_validation
-        .get(&name)
-        .copied()
-        .unwrap_or_default();
-    let reason = NAME_VALIDATION_REASONS
-        .get(status as usize)
-        .copied()
-        .unwrap_or(Some("CHAR_NAME_FAILURE"));
+    let reason = name_rejection(&*borrow_state(state)?, &name);
     state.push(Val::Bool(reason.is_none()));
     let reason = reason.map_or(Val::Nil, |key| create_string_static(state, key));
     state.push(reason);
