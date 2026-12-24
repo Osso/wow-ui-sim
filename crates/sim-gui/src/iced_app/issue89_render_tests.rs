@@ -445,3 +445,30 @@ fn issue89_wrap_modes_apply_per_axis() {
     assert_pixel(&image, 90, 10, BLUE, 0);
     assert_pixel(&image, 50, 110, YELLOW, 0);
 }
+
+/// A border wrap with both axes reversed mirrors the file inside its border.
+#[test]
+fn reversed_tex_coords_with_a_border_mirror_the_file() {
+    let mut fixture = Fixture::new();
+    let mut batch = QuadBatch::new();
+    let script = "Issue89Texture:SetTexture('Interface/AddOns/Issue89/quadrants.png', \
+                  'CLAMPTOWHITE', 'CLAMPTOWHITE'); \
+                  Issue89Texture:SetTexCoord(1.5, -0.5, 1.5, -0.5)";
+    fixture.append(&mut batch, script, bounds(0.0, 0.0, 128.0, 128.0));
+
+    let image = fixture.image(&batch, 128, 128);
+
+    // The file covers 32..96 px on each axis, its right and bottom half first.
+    for (x, y, colour) in [
+        (48, 48, CYAN),
+        (80, 48, YELLOW),
+        (48, 80, BLUE),
+        (80, 80, RED),
+        (16, 64, [255; 4]),
+        (112, 64, [255; 4]),
+        (64, 16, [255; 4]),
+        (64, 112, [255; 4]),
+    ] {
+        assert_pixel(&image, x, y, colour, 2);
+    }
+}
