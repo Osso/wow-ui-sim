@@ -1,12 +1,13 @@
-//! The text elements of an EditBox: `<FontString>` gives the font,
-//! justification and color of its text, `<HighlightColor>` the color of the
-//! selection highlight.
+//! The elements of a frame that draws its own text: `<FontString>` gives the
+//! font, justification and color of an EditBox or a message frame, and
+//! `<HighlightColor>` the color of an EditBox selection highlight.
 //!
 //! `<EditBox><FontString inherits="ChatFontNormal" justifyH="LEFT"/></EditBox>`
-//! describes the box's own text, not a child region. Blizzard's input box
+//! describes the frame's own text, not a child region. Blizzard's input box
 //! templates set their text font this way (InputBoxVisualTemplate:
 //! `<FontString inherits="ChatFontNormal"/>`), so a SearchBoxTemplate box
-//! shows white ChatFontNormal text in the client.
+//! shows white ChatFontNormal text in the client. UIErrorsFrame and the Wrath
+//! chat frames do the same for their messages.
 
 use crate::lua_api::LoaderEnv;
 
@@ -14,9 +15,14 @@ use super::error::LoadError;
 use super::helpers::{escape_lua_string, lua_global_ref};
 use super::xml_color::lua_channels;
 
-/// The EditBox's own `<FontString>` element, else the nearest one in its
+/// Frames whose `<FontString>` element is the font of their own text.
+const TEXT_FRAMES: &str =
+    r#"kind == "EditBox" or kind == "MessageFrame" or kind == "ScrollingMessageFrame""#;
+const EDIT_BOXES: &str = r#"kind == "EditBox""#;
+
+/// The frame's own `<FontString>` element, else the nearest one in its
 /// template chain.
-fn resolve_editbox_font_string(
+fn resolve_font_string(
     frame_xml: &crate::xml::FrameXml,
     inherits: &str,
 ) -> Option<crate::xml::FontStringXml> {
@@ -44,19 +50,21 @@ fn resolve_editbox_highlight_color(
         .find_map(|entry| entry.frame.highlight_color().cloned())
 }
 
-/// Lua that runs `body` with `box` as the EditBox `box_ref`.
-fn editbox_block(box_ref: &str, body: &str) -> String {
+/// Lua that runs `body` with `box` as the frame `box_ref`, if its object type
+/// `kind` meets the condition `kinds`.
+fn typed_block(box_ref: &str, kinds: &str, body: &str) -> String {
     format!(
-        "do local box = {box} if box and box.GetObjectType and box:GetObjectType() == \"EditBox\" then\n{body}end end\n",
+        "do local box = {box} local kind = box and box.GetObjectType and box:GetObjectType()\n\
+         if {kinds} then\n{body}end end\n",
         box = lua_global_ref(box_ref),
     )
 }
 
-/// Lua that applies `font_string` to the EditBox `box_ref`: the font object it
+/// Lua that applies `font_string` to the frame `box_ref`: the font object it
 /// inherits, then the justification and color it names. The font object
 /// brings no justification of its own here: a SearchBoxTemplate box, whose
 /// element names only ChatFontNormal, stays "LEFT" in the client.
-fn generate_editbox_font_code(box_ref: &str, font_string: &crate::xml::FontStringXml) -> String {
+fn generate_font_code(box_ref: &str, font_string: &crate::xml::FontStringXml) -> String {
     let mut body = String::from("local h, v = box:GetJustifyH(), box:GetJustifyV()\n");
     if let Some(inherits) = font_string.inherits.as_deref() {
         for name in inherits
@@ -89,33 +97,32 @@ fn generate_editbox_font_code(box_ref: &str, font_string: &crate::xml::FontStrin
         let channels = lua_channels(color, 1.0).join(", ");
         body.push_str(&format!("box:SetTextColor({channels})\n"));
     }
-    editbox_block(box_ref, &body)
+    typed_block(box_ref, TEXT_FRAMES, &body)
 }
 
-/// Apply the EditBox `<FontString>` and `<HighlightColor>` elements of
-/// `frame_xml` (or of its template chain `inherits`) to the frame
-/// `box_ref_name`.
-pub fn apply_editbox_font_with_ref(
+/// Apply the `<FontString>` and `<HighlightColor>` elements of `frame_xml`
+/// (or of its template chain `inherits`) to the frame `box_ref_name`.
+pub fn apply_own_text_with_ref(
     env: &LoaderEnv<'_>,
     frame_xml: &crate::xml::FrameXml,
     box_name: &str,
     box_ref_name: &str,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    let mut code = resolve_editbox_font_string(frame_xml, inherits)
-        .map(|font_string| generate_editbox_font_code(box_ref_name, &font_string))
+    let mut code = resolve_font_string(frame_xml, inherits)
+        .map(|font_string| generate_font_code(box_ref_name, &font_string))
         .unwrap_or_default();
     if let Some(color) = resolve_editbox_highlight_color(frame_xml, inherits) {
         let channels = lua_channels(&color, 1.0).join(", ");
         let body = format!("box:SetHighlightColor({channels})\n");
-        code.push_str(&editbox_block(box_ref_name, &body));
+        code.push_str(&typed_block(box_ref_name, EDIT_BOXES, &body));
     }
     if code.is_empty() {
         return Ok(());
     }
     env.exec(&code).map_err(|e| {
         LoadError::Lua(format!(
-            "Failed to apply the text elements of EditBox {box_name}: {e}"
+            "Failed to apply the text elements of {box_name}: {e}"
         ))
     })
 }

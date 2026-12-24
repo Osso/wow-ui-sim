@@ -1,6 +1,6 @@
 # EditBox XML text properties
 
-`src/loader/editbox_font.rs` applies an EditBox's own or nearest inherited `<FontString>` text properties. This is a simulator model; the contributor's Forever client observations are not independent native verification. See [EditBox investigation](../wiki/investigations/editbox-text-font.md).
+`src/loader/own_text.rs` applies an EditBox's own or nearest inherited `<FontString>` text properties. This is a simulator model; the contributor's Forever client observations are not independent native verification. See [EditBox investigation](../wiki/investigations/editbox-text-font.md).
 
 ## What it must do
 
@@ -15,7 +15,7 @@
 
 ## Implementation inventory
 
-- `src/loader/editbox_font.rs`: selection and application of text properties.
+- `src/loader/own_text.rs`: selection and application of text properties, also for [message frames](message-frame-inline-colors.md).
 - `src/loader/xml_frame/finalize.rs`: ordinary XML application.
 - `src/lua_api/globals/create_frame/template_chain/runtime_loader_effects.rs`: runtime font application.
 - `src/lua_api/globals/template/direct.rs`: text-inset record selection.
