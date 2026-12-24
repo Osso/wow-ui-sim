@@ -46,21 +46,25 @@ fn identity_survives_bag_cursor_equipment_and_backpack_transfers() {
 fn equipped_bag_alias_does_not_duplicate_identity_on_the_cursor() {
     use wow_ui_sim::lua_api::state::EquippedItem;
     let env = WowLuaEnv::new().unwrap();
+    // Slot 21 belongs to the second bag on Wrath, Era and Anniversary.
+    let slot: i32 = env
+        .eval("return (C_Container.ContainerIDToInventoryID or ContainerIDToInventoryID)(1)")
+        .unwrap();
     {
         let mut sim = env.state().borrow_mut();
         let bag = sim.bag_info.get_mut(&1).unwrap();
         bag.item_id = Some(21841);
-        bag.inventory_slot = Some(21);
+        bag.inventory_slot = Some(slot);
         bag.owned_identity = Some(71);
         sim.player.equipped_items.insert(
-            21,
+            slot,
             EquippedItem {
                 owned_identity: Some(71),
                 ..EquippedItem::new(21841)
             },
         );
     }
-    env.exec("PickupInventoryItem(21)").unwrap();
+    env.exec(&format!("PickupInventoryItem({slot})")).unwrap();
     {
         let sim = env.state().borrow();
         assert_eq!(sim.bag_info[&1].owned_identity, None);
@@ -72,8 +76,8 @@ fn equipped_bag_alias_does_not_duplicate_identity_on_the_cursor() {
             })
         ));
     }
-    env.exec("EquipCursorItem(21)").unwrap();
+    env.exec(&format!("EquipCursorItem({slot})")).unwrap();
     let sim = env.state().borrow();
-    assert_eq!(sim.player.equipped_items[&21].owned_identity, Some(71));
+    assert_eq!(sim.player.equipped_items[&slot].owned_identity, Some(71));
     assert_eq!(sim.bag_info[&1].owned_identity, Some(71));
 }
