@@ -106,14 +106,14 @@ fn shown_quests(sim: &SimState) -> Vec<(i32, usize)> {
 
 /// `QuestMapUpdateAllQuests()`: the number of quests of the shown map.
 pub(crate) fn quest_map_update_all_quests(state: &mut LuaState) -> LuaResult<u32> {
-    let count = shown_quests(&borrow_state(state)?).len();
+    let count = shown_quests(&*borrow_state(state)?).len();
     Ok(push_numbers(state, &[count as f64]))
 }
 
 /// `questID, questLogIndex` of one quest of the shown map; nothing outside the list.
 pub(crate) fn quest_poi_get_quest_id_by_visible_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = usize::try_from(i32::from_stack(state, 1)?).unwrap_or(0);
-    let quests = shown_quests(&borrow_state(state)?);
+    let quests = shown_quests(&*borrow_state(state)?);
     let Some(&(quest_id, row)) = index.checked_sub(1).and_then(|index| quests.get(index)) else {
         return Ok(0);
     };
