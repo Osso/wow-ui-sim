@@ -1,6 +1,6 @@
 use crate::iced_app::app::App;
 use crate::iced_app::hit_area::{line_contains, passes_line_test};
-use crate::iced_app::hyperlink_input::{PointedLink, TextLayouts, link_in_frame};
+use crate::iced_app::hyperlink_input::{LinkSystems, PointedLink, TextLayouts, link_in_frame};
 use crate::iced_app::mouse::mouse_wheel_handler;
 use rustc_hash::FxHashSet;
 use wow_ui_sim::layout::ScrollOffsetCache;
@@ -63,13 +63,17 @@ impl App {
         let state = env.state().borrow();
         let mut fonts = self.font_system.borrow_mut();
         let mut atlas = self.glyph_atlas.borrow_mut();
-        let mut text = TextLayouts {
-            fonts: &mut fonts,
-            atlas: &mut atlas,
+        let mut html = self.html_layout.borrow_mut();
+        let mut systems = LinkSystems {
+            text: TextLayouts {
+                fonts: &mut fonts,
+                atlas: &mut atlas,
+            },
+            html: &mut html,
         };
         grid.topmost_target_at(pos, |id| {
             deepest_target_through_visible_children(&state.widgets, id, pos, |frame, id| {
-                let link = link_in_frame(&state, id, &mut text, pos);
+                let link = link_in_frame(&state, id, &mut systems, pos);
                 link.map(Some).or_else(|| covers(frame).then_some(None))
             })
         })

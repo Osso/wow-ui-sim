@@ -33,6 +33,11 @@ pub fn block_style(frame: &Frame, role: &str) -> TextStyle {
     {
         return style.clone();
     }
+    frame_style(frame)
+}
+
+/// The style of a block whose role has none of its own.
+pub fn frame_style(frame: &Frame) -> TextStyle {
     TextStyle {
         font: frame.font.clone(),
         font_size: frame.font_size,

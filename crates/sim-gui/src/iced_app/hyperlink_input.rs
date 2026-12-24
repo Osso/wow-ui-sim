@@ -1,11 +1,14 @@
 //! Which hyperlink is under the pointer, on the layouts that draw the text, and
 //! the hyperlink scripts.
 
+use std::collections::HashMap;
+
 use iced::{Point, Rectangle, Size};
 use rilua::Val;
 use wow_ui_sim::layout::{ScrollOffsetCache, apply_scroll_offsets};
+use wow_ui_sim::lua_api::simple_html::TextStyle;
 use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
-use wow_ui_sim::lua_api::simple_html::layout::layout_document;
+use wow_ui_sim::lua_api::simple_html::layout::{DocumentLayout, frame_style, layout_document};
 use wow_ui_sim::lua_api::simple_html::region::{
     BlockPlace, LineOwner, font_string_region, line_region,
 };
@@ -16,7 +19,7 @@ use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, strip_wow_markup};
 use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType, hyperlink_receiver};
 
 use super::message_frame_render::link_line_at;
-use super::quad_builders::fontstring_span_rects;
+use super::quad_builders::{fontstring_line_bounds, fontstring_span_rects};
 use super::simple_html_render::{block_bounds, block_link_rects};
 use super::view::hit_testing::ancestor_clips_contain;
 
@@ -24,6 +27,56 @@ use super::view::hit_testing::ancestor_clips_contain;
 pub(super) struct TextLayouts<'a> {
     pub(super) fonts: &'a mut WowFontSystem,
     pub(super) atlas: &'a mut GlyphAtlas,
+}
+
+/// The systems that a hit test lays text out with.
+pub(super) struct LinkSystems<'a> {
+    pub(super) text: TextLayouts<'a>,
+    pub(super) html: &'a mut LastHtmlLayout,
+}
+
+/// Everything that a SimpleHTML layout is made from.
+#[derive(PartialEq)]
+struct LayoutInputs {
+    text: Option<String>,
+    styles: Option<(String, HashMap<String, TextStyle>)>,
+    frame_style: TextStyle,
+    width: f32,
+    scale: f32,
+}
+
+impl LayoutInputs {
+    fn of(frame: &Frame, width: f32, scale: f32) -> Self {
+        let data = frame.simple_html.as_ref();
+        Self {
+            text: frame.text.clone(),
+            styles: data.map(|data| (data.hyperlink_format.clone(), data.text_styles.clone())),
+            frame_style: frame_style(frame),
+            width,
+            scale,
+        }
+    }
+}
+
+/// The last SimpleHTML layout of the hit test: one only, so that pointer moves
+/// over one frame do not shape its document again.
+#[derive(Default)]
+pub(crate) struct LastHtmlLayout(Option<(LayoutInputs, DocumentLayout)>);
+
+impl LastHtmlLayout {
+    fn of(
+        &mut self,
+        frame: &Frame,
+        (width, scale): (f32, f32),
+        fonts: &mut WowFontSystem,
+    ) -> &DocumentLayout {
+        let inputs = LayoutInputs::of(frame, width, scale);
+        let kept = self.0.take().filter(|(last, _)| *last == inputs);
+        let (_, layout) = self
+            .0
+            .insert(kept.unwrap_or_else(|| (inputs, layout_document(frame, width, fonts))));
+        layout
+    }
 }
 
 /// The FontString that holds a link.
@@ -131,15 +184,15 @@ fn fire(env: &WowLuaEnv, id: u64, script: &str, args: Vec<Val>) {
 pub(super) fn link_in_frame(
     state: &SimState,
     id: u64,
-    text: &mut TextLayouts<'_>,
+    systems: &mut LinkSystems<'_>,
     pos: Point,
 ) -> Option<PointedLink> {
     let receiver = hyperlink_receiver(&state.widgets, id)?;
     let frame = state.widgets.get(id)?;
     let screen = screen_rect(&state.widgets, id)?;
-    let link = html_link(frame, screen, text, pos)
-        .or_else(|| message_link(state, frame, screen, text, pos))
-        .or_else(|| child_link(&state.widgets, frame, text, pos))?;
+    let link = html_link(frame, screen, systems, pos)
+        .or_else(|| message_link(state, frame, screen, &mut systems.text, pos))
+        .or_else(|| child_link(&state.widgets, frame, &mut systems.text, pos))?;
     Some(PointedLink {
         owner: id,
         receiver,
@@ -164,33 +217,31 @@ fn unit_scale(frame: &Frame) -> f32 {
 fn html_link(
     frame: &Frame,
     screen: Rectangle,
-    text: &mut TextLayouts<'_>,
+    systems: &mut LinkSystems<'_>,
     pos: Point,
 ) -> Option<RegionLink> {
-    if frame.widget_type != WidgetType::SimpleHTML {
+    if frame.widget_type != WidgetType::SimpleHTML || !screen.contains(pos) {
         return None;
     }
     let scale = unit_scale(frame);
-    let layout = layout_document(frame, screen.width / scale, text.fonts);
-    let mut blocks = layout.blocks.iter().enumerate();
-    blocks.find_map(|(index, block)| {
-        let bounds = block_bounds(screen, block, scale);
-        if !bounds.contains(pos) {
-            return None;
-        }
-        let rects = block_link_rects(text.fonts, text.atlas, block, bounds, scale);
-        let region = LinkRegion::Line {
-            frame: frame.id,
-            owner: LineOwner::HtmlBlock,
-            place: BlockPlace {
-                index,
-                top: block.y,
-                height: block.height,
-            },
-        };
-        let hit = span_at(rects, pos)?;
-        region_link(region, &block.block.links, hit, (bounds.position(), scale))
-    })
+    let text = &mut systems.text;
+    let size = (screen.width / scale, scale);
+    let layout = systems.html.of(frame, size, text.fonts);
+    let (index, block, bounds) = (layout.blocks.iter().enumerate())
+        .map(|(index, block)| (index, block, block_bounds(screen, block, scale)))
+        .find(|(_, _, bounds)| bounds.contains(pos))?;
+    let rects = block_link_rects(text.fonts, text.atlas, block, bounds, scale);
+    let region = LinkRegion::Line {
+        frame: frame.id,
+        owner: LineOwner::HtmlBlock,
+        place: BlockPlace {
+            index,
+            top: block.y,
+            height: block.height,
+        },
+    };
+    let origin = (bounds.position(), scale);
+    region_link(region, &block.block.links, span_at(rects, pos)?, origin)
 }
 
 /// A link in the lines a MessageFrame draws.
@@ -248,15 +299,15 @@ fn font_string_link(
     text: &mut TextLayouts<'_>,
     pos: Point,
 ) -> Option<RegionLink> {
-    let marked = child.text.as_deref().filter(|text| text.contains("|H"))?;
     let screen = screen_rect(widgets, child.id)?;
+    if !fontstring_line_bounds(child, screen).contains(pos) {
+        return None;
+    }
+    let marked = child.text.as_deref().filter(|text| text.contains("|H"))?;
     let links = hyperlinks(marked);
     let spans = character_spans(&strip_wow_markup(marked), &links);
     let systems = (&mut *text.fonts, &mut *text.atlas);
-    let (drawn, rects) = fontstring_span_rects(systems, child, screen, &spans);
-    if !drawn.contains(pos) {
-        return None;
-    }
+    let rects = fontstring_span_rects(systems, child, screen, &spans);
     let region = LinkRegion::FontString(child.id);
     let origin = (screen.position(), unit_scale(child));
     region_link(region, &links, span_at(rects, pos)?, origin)

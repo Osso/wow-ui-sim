@@ -124,6 +124,7 @@ pub struct App {
     pub(crate) hovered_link: Option<super::hyperlink_input::PointedLink>,
     /// The link each button went down on: left, right.
     pub(crate) pressed_links: [Option<super::hyperlink_input::ClickKey>; 2],
+    pub(crate) html_layout: std::cell::RefCell<super::hyperlink_input::LastHtmlLayout>,
     /// Something drawn changed since the last test of the link under the pointer.
     pub(crate) links_stale: std::cell::Cell<bool>,
     pub(crate) pressed_frame: Option<u64>,
@@ -310,6 +311,7 @@ macro_rules! app_from_initial_state {
             hovered_frame: None,
             hovered_link: None,
             pressed_links: [None; 2],
+            html_layout: Default::default(),
             links_stale: std::cell::Cell::new(false),
             pressed_frame: None,
             mouse_down_frame: None,

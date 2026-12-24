@@ -782,22 +782,22 @@ fn fontstring_text_layout<'a>(
 }
 
 /// Where the FontString `f` with the rectangle `bounds` draws each of `spans`
-/// of its visible text, and the rectangle that clips the text. Color segments
-/// without icons are drawn chunk by chunk and have no rectangles.
+/// of its visible text. Color segments without icons are drawn chunk by chunk
+/// and have no rectangles.
 pub(super) fn fontstring_span_rects(
     (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
     f: &wow_ui_sim::widget::Frame,
     bounds: Rectangle,
     spans: &[std::ops::Range<usize>],
-) -> (Rectangle, Vec<SpanRect>) {
+) -> Vec<SpanRect> {
     let Some(text) = f.text.as_deref() else {
-        return (bounds, Vec::new());
+        return Vec::new();
     };
     let mut layout = fontstring_text_layout(f, text, bounds, 1.0);
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
     let raster_scale = atlas.raster_scale();
-    let rects = if widget_text_has_inline_icons(f, text) {
+    if widget_text_has_inline_icons(f, text) {
         let runs = inline_text_runs(f, &layout, color);
         let request = inline_text_request(f, &layout, &runs, (raster_scale, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
@@ -806,13 +806,15 @@ pub(super) fn fontstring_span_rects(
         styled_text_span_rects(fonts, atlas, request, spans)
     } else {
         Vec::new()
-    };
-    (layout.bounds, rects)
+    }
 }
 
 // A FontString with an explicit sub-line height still paints one full line,
 // aligned to its declared rectangle. Keep the layout/API rectangle unchanged.
-fn fontstring_line_bounds(f: &wow_ui_sim::widget::Frame, mut bounds: Rectangle) -> Rectangle {
+pub(super) fn fontstring_line_bounds(
+    f: &wow_ui_sim::widget::Frame,
+    mut bounds: Rectangle,
+) -> Rectangle {
     let font_size = f.font_size * text_pixel_scale(f);
     let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
         font_size,

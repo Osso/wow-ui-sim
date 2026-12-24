@@ -196,6 +196,28 @@ fn a_higher_frame_covers_a_link_only_in_its_own_channel() {
     }
 }
 
+#[test]
+fn new_text_of_a_simple_html_frame_replaces_the_kept_layout() {
+    let mut app = app_with(
+        r#"
+        Owner = make("SimpleHTML")
+        Owner:SetFont("p", "Fonts\\FRIZQT__.TTF", 12, "")
+        Owner:SetText("<html><body><p>|Hitem:1|h[Item]|h</p></body></html>")
+        record(Owner)
+    "#,
+    );
+    app.handle_mouse_move(ON_LINK);
+    app.env
+        .borrow()
+        .exec(r#"Owner:SetText("<html><body><p>|Hitem:2|h[Item]|h</p></body></html>")"#)
+        .unwrap();
+    app.handle_mouse_move(Point::new(ON_LINK.x + 1.0, ON_LINK.y));
+    assert_eq!(
+        log(&app),
+        "OnHyperlinkEnter item:1;OnHyperlinkLeave;OnHyperlinkEnter item:2"
+    );
+}
+
 // The Wrath MessageFrame shows a message only after an update tick.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
