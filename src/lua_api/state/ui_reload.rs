@@ -23,6 +23,8 @@ impl SimState {
         self.ui_reload_requested = false;
         self.ui_reloaded = true;
         self.is_logged_in = false;
+        // The new addon files load under the long script limit (answer 183).
+        self.startup_script_watchdog_phase = true;
         // INFERRED: reconstructed addons load before the next world-entry dispatch.
         if crate::client_profile::ACTIVE.publishes_edit_mode_layouts() {
             self.in_world = false;

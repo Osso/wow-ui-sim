@@ -14,6 +14,19 @@
 - [x] Preserve modeled server/session/player/world/party state and process IPC/texture/font resources. Clear GUI frame-ID, input and render caches before drawing the new UI.
 - [x] Service reloads requested by Lua IPC, GUI shortcut, slash commands, events and timers only after the active Lua call unwinds; subsequent IPC commands use the new environment and retain print-output isolation.
 
+### State over a reload
+
+Sources: clean-room answer 183 (Retail 12.1.5.70688, Mists 5.5.4.70631). `tests/reload_state.rs` asserts these rules through `ReloadUI()`.
+
+- [ ] Script time limit: a reload returns to the load phase. Addon files load under the long limit (19000 ms). The short limit (200 ms) does not change.
+
+| Client | Addon files | `PLAYER_ENTERING_WORLD` handlers |
+| --- | --- | --- |
+| Retail | Long, VERIFIED | Long, VERIFIED. The short limit is possible only after the event returns. |
+| PTR, Forever | Long, INFERRED | Long, INFERRED |
+| Mists | Long, VERIFIED | The client selects its runtime limit before the event, VERIFIED. The value is UNKNOWN; the simulator keeps 200 ms. |
+| Era, Anniversary, Wrath | Long, INFERRED | UNKNOWN; the simulator keeps 200 ms. |
+
 ### Dispatch factory isolation
 
 - [x] Reuse constant simulator factories only for identical source and chunk names within the active VM. Each use must receive a fresh closure, current-global environment binding and independent top-level upvalues; no old-VM prototype or object may survive reload through this cache.
