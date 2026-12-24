@@ -10,6 +10,7 @@ const ORDINARY_DUNGEON: i32 = 31002;
 
 fn fixture() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("isolated party AI draft environment");
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         A_Admin.SetPartySize(0)

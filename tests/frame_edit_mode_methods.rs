@@ -10,6 +10,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn unit_level_non_attackable_color_is_available() {
     let env = env();
+    crate::common::load_color_globals(&env);
     let result: (f64, f64, f64) = env
         .eval("return UNIT_LEVEL_NON_ATTACKABLE.r, UNIT_LEVEL_NON_ATTACKABLE.g, UNIT_LEVEL_NON_ATTACKABLE.b")
         .expect("read unit-level color");

@@ -39,6 +39,7 @@ assert(select(4, get(99)) == escape .. "ffff00ff")
 #[test]
 fn each_quality_has_its_own_colour() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     let wrath = cfg!(feature = "client-wrath");
     env.exec(&format!("local WRATH_CLIENT = {wrath}\n{PROBE}"))
         .unwrap();

@@ -23,11 +23,35 @@ fn a_color_constant_that_the_client_does_not_define_is_nil() {
     .unwrap();
 }
 
+/// `|cnNAME:` markup reads the Lua global (its native lookup is UNKNOWN). Before
+/// `Color.lua` the name does not resolve: no error, and the text has the line colour.
+/// Retail and PTR are the clients where a plain `AddLine` colours the markup.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn color_markup_before_color_lua_has_the_line_color() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("GameTooltip:AddLine('|cnGREEN_FONT_COLOR:Season 1|r', 0.5, 0.25, 0.125)")
+        .unwrap();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
+    let line = &state.tooltips.get(&id).unwrap().lines[0];
+    let segments: Vec<_> = line
+        .left_segments
+        .iter()
+        .map(|segment| (segment.text.as_str(), segment.color))
+        .collect();
+    assert_eq!(
+        segments,
+        [("|cnGREEN_FONT_COLOR:Season 1", (0.5, 0.25, 0.125))]
+    );
+}
+
 /// Rows that only the 12.1.7 table has; the PTR gamepad and profession files read them.
 #[cfg(feature = "client-ptr")]
 #[test]
 fn ptr_has_the_colors_of_its_own_rows() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         assert(SCRIBE_POINTS_COLOR:GenerateHexColor() == "ff69ebdd")
@@ -40,6 +64,7 @@ fn ptr_has_the_colors_of_its_own_rows() {
 #[test]
 fn color_globals_register_format_and_equality_methods() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
 
     let methods_ok: bool = env
         .eval(&format!(
@@ -81,17 +106,15 @@ fn rust_created_color_tables_expose_byte_channel_methods() {
     let channels: (i64, i64, i64, i64, String) = env
         .eval(
             r#"
-            local r, g, b = NORMAL_FONT_COLOR:GetRGBAsBytes()
-            local _, _, _, a = NORMAL_FONT_COLOR:GetRGBAAsBytes()
-            return r, g, b, a, NORMAL_FONT_COLOR:GenerateHexColorNoAlpha()
+            local color = ITEM_QUALITY_COLORS[Enum.ItemQuality.Legendary].color
+            local r, g, b = color:GetRGBAsBytes()
+            local _, _, _, a = color:GetRGBAAsBytes()
+            return r, g, b, a, color:GenerateHexColorNoAlpha()
             "#,
         )
         .unwrap();
 
-    assert_eq!(
-        channels,
-        (255, NORMAL_GREEN, 0, 255, format!("FF{NORMAL_GREEN:02X}00"))
-    );
+    assert_eq!(channels, (255, 128, 0, 255, "FF8000".to_string()));
 }
 
 #[test]

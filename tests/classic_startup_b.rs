@@ -24,6 +24,7 @@ fn original(file: &str) -> String {
 }
 fn env(files: &[&str]) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("ClassicBErrors = {}; seterrorhandler(function(e) ClassicBErrors[#ClassicBErrors+1] = tostring(e) end)").unwrap();
     for file in files {
         env.loader_env().exec(&original(file)).unwrap();

@@ -84,6 +84,7 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
 #[test]
 fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
 
     env.exec(
         r#"
@@ -117,6 +118,7 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
 #[test]
 fn test_add_line_preserves_processing_info_inline_colors() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(&format!("D56 = {}", d56_tooltip_data())).unwrap();
 
     env.exec(
@@ -176,6 +178,7 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 #[test]
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
     let description: String = env
         .eval("return C_Spell.GetSpellDescription(5143)")
@@ -216,6 +219,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
 #[test]
 fn test_set_spell_by_id_applies_named_inline_color_markup() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(448287)").unwrap();
     let description: String = env
         .eval("return C_Spell.GetSpellDescription(448287)")

@@ -7,6 +7,7 @@ use super::helpers::{
 };
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_color::{lua_channels, lua_color_name};
+use super::xml_file::shadow_override_lines;
 use super::xml_lua_args::XmlLuaArgs;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::LoaderEnv;
@@ -73,6 +74,9 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
             let channels = lua_channels(color, 1.0).join(", ");
             code.push_str(&format!("\n        fs:SetTextColor({channels})\n        "));
         }
+    }
+    if let Some(shadow) = &fs.shadow {
+        code.push_str(&shadow_override_lines("fs", shadow));
     }
 }
 

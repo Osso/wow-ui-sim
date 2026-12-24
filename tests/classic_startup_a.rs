@@ -23,6 +23,7 @@ fn load_constants(env: &WowLuaEnv) {
 #[test]
 fn classic_a_r1_original_castbar_fill_and_full_transitions() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(&env, "Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua");
     env.exec(
         r#"
@@ -51,6 +52,7 @@ fn classic_a_r1_original_castbar_fill_and_full_transitions() {
 #[test]
 fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_constants(&env);
     load_cached(&env, "Blizzard_UIParent/Vanilla/UIParent.lua");
     load_cached(&env, "Blizzard_UnitPopup/Vanilla/UnitPopup.lua");
@@ -92,6 +94,7 @@ fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
 #[test]
 fn classic_a_r4_original_clubfinder_uses_vanilla_catalog_and_colors() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(&env, "Blizzard_SharedXML/Vanilla/ClassColors.lua");
     load_cached(&env, "Blizzard_SharedXML/ColorUtil.lua");
     load_cached(&env, "Blizzard_Communities/ClubFinder.lua");
@@ -137,6 +140,7 @@ fn classic_a_r4_original_clubfinder_uses_vanilla_catalog_and_colors() {
 #[test]
 fn classic_a_r6_original_honor_load_and_event_project_state() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     {
         let mut state = env.state().borrow_mut();
         let honor = &mut state.pvp_honor;
@@ -199,6 +203,7 @@ fn classic_a_r6_original_honor_load_and_event_project_state() {
 #[test]
 fn classic_a_r12_original_marker_menu_uses_enabled_capability() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(
         &env,
         "Blizzard_CompactRaidFrames/Classic/Blizzard_CompactRaidFrameManager.lua",
@@ -244,6 +249,7 @@ fn classic_a_r12_original_marker_menu_uses_enabled_capability() {
 #[test]
 fn classic_a_r13_original_watch_login_and_sixth_watch_boundary() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(&env, "Blizzard_FrameXMLBase/Vanilla/Constants.lua");
     load_cached(&env, "Blizzard_UIPanels_Game/Vanilla/QuestLogFrame.lua");
     env.exec(

@@ -1196,8 +1196,9 @@ fn build_font_inheritance_code(
     copy_code
 }
 
-/// Lua statements applying a `<Shadow>` element to font object `name`.
-fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
+/// Lua statements applying a `<Shadow>` element to the font object or font
+/// string `name`.
+pub(super) fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
     let mut code = String::new();
     if let Some(offset) = &shadow.offset {
         code.push_str(&format!(
@@ -1323,6 +1324,9 @@ fn build_roman_font_overrides(name: &str, font_family: &crate::xml::FontFamilyXm
     }
     if let Some(shadow) = &font.shadow {
         code.push_str(&shadow_override_lines(name, shadow));
+    }
+    if let Some(color) = &font.color {
+        code.push_str(&text_color_override_lines(name, color));
     }
     code
 }

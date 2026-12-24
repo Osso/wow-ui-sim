@@ -465,7 +465,7 @@ mod tests {
 
     const PRELOAD_HSL_PROBE: &str = r#"
                 local color = CreateColor(1, 0, 0)
-                local named = NORMAL_FONT_COLOR
+                local named = ITEM_QUALITY_COLORS[4].color
                 if rawget(color, "GetHSL") == nil then
                   if rawget(named, "GetHSL") ~= nil then return "named_present" end
                   return "absent"
@@ -477,7 +477,7 @@ mod tests {
                 "#;
 
     const RUST_GETTER_FALSE_PROBE: &str = r#"
-                local color = NORMAL_FONT_COLOR
+                local color = ITEM_QUALITY_COLORS[4].color
                 color.a = false
                 local _, _, _, a = color:GetRGBA()
                 if a == false then return "ok" end
@@ -485,7 +485,7 @@ mod tests {
                 "#;
 
     const RUST_SETTER_FALSE_PROBE: &str = r#"
-                local color = NORMAL_FONT_COLOR
+                local color = ITEM_QUALITY_COLORS[4].color
                 color.r, color.g, color.b, color.a = 0.2, 0.4, 0.6, 0.8
                 color:SetRGBA(0.8, 0.6, 0.4, false)
                 local r, g, b, a = color:GetRGBA()
