@@ -36,7 +36,7 @@ fn token_ui_reads_the_supplied_currencies() {
     env.exec(TOKEN_UI).expect("token UI");
 }
 
-const TOKEN_UI: &str = r#"
+const TOKEN_UI: &str = r##"
     TokenFrame_Update()
     local rows = TokenFrameContainer.buttons
     assert(GetCurrencyListSize() == 3 and rows[1]:GetText() == "Player vs. Player")
@@ -64,4 +64,4 @@ const TOKEN_UI: &str = r#"
     TokenButton_OnClick(rows[1])
     assert(GetCurrencyListSize() == 1 and not rows[2]:IsShown(), "the category closes")
     assert(GetBackpackCurrencyInfo(1) == "Warsong Gulch Mark", "a closed category keeps its watches")
-"#;
+"##;

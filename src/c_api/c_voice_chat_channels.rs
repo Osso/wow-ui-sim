@@ -2,6 +2,7 @@
 //! Channel selectors preserve opaque community identifiers.
 //! No voice transport, membership mutation or chat-lockdown secrecy model.
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod members;
 
 use crate::lua_api::methods::{
@@ -46,7 +47,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsTranscribing", query_transcribing)?;
     table_set_rust_fn_static(state, namespace, "GetChannelForChannelType", by_type)?;
     table_set_rust_fn_static(state, namespace, "GetChannelForCommunityStream", by_stream)?;
-    members::register(state)
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    members::register(state)?;
+    Ok(())
 }
 
 fn query_transcribing(state: &mut LuaState) -> LuaResult<u32> {

@@ -111,7 +111,7 @@ fn faction_info_without_a_record_has_thirteen_values() {
         ..FactionEntry::default()
     }];
     env.exec(
-        r#"
+        r##"
         function check(index, expected)
             local values = {GetFactionInfo(index)}
             assert(select("#", GetFactionInfo(index)) == 13, index)
@@ -125,7 +125,7 @@ fn faction_info_without_a_record_has_thirteen_values() {
         check(1, {"Inactive", "", 1, 0, 0, 0, nil, nil, true, false, nil, nil, nil})
         CollapseFactionHeader(1)
         check(1, {"Inactive", "", 1, 0, 0, 0, nil, nil, true, true, nil, nil, nil})
-        "#,
+        "##,
     )
     .expect("inactive header and missing rows");
     env.state().borrow_mut().factions.push(FactionEntry {
