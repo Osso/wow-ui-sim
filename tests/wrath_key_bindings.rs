@@ -80,6 +80,8 @@ fn movement_commands_of_the_client_run() {
         r#"
         SetBinding("F7", "TOGGLEAUTORUN")
         SetBinding("F8", "SITORSTAND")
+        -- The open panel has the keyboard and takes every key.
+        HideUIPanel(KeyBindingFrame)
         "#,
     )
     .expect("bind");
