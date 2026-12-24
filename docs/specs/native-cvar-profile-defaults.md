@@ -29,18 +29,18 @@ Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capt
 
 ## Classic clients
 
-Source: the wowless captures `wow_classic` 5.5.4.71317 (Mists), `wow_classic_era` 1.15.9.71313 (Era) and `wow_anniversary` 2.5.6.71321 (Anniversary), commit `74352f0`. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era,anniversary}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
+Source: the wowless captures `wow_classic` 5.5.4.71317 (Mists) and `wow_classic_era` 1.15.9.71313 (Era and Anniversary), commit `74352f0`. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
 
 - [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
 - [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` of all clients (captured: `"1"`). `lastCharacterGuid` keeps its YAML value: the captured `(null)` is a login value (INFERRED).
 - [ ] `C_CVar.GetCVarInfo` returns the captured account, character, locked, secure and readonly flags. It returns nothing for a CVar that is only in the simulator, and the console list omits such a CVar.
 - CVars that only the simulator has stay readable, as on Retail.
 - The captures have lowercase names. A CVar that the YAML lacks appears in lowercase in the console list.
-- The Anniversary profile runs the 1.15.9 UI, but its capture is from the 2.5.6 client. The values can differ from a 1.15.9 client.
+- The Anniversary profile runs the 1.15.9 UI, so it uses the Era capture. The capture `wow_anniversary` is from the 2.5.6 client and is not used.
 
 ## Classic world map
 
-- [ ] `worldMapOpacity` is `"0"`, so the windowed map opens opaque. VERIFIED for Mists, Era and Anniversary: `default: '0'` in the wowless captures `wow_classic`, `wow_classic_era` and `wow_anniversary` (`data/products/*/cvars.yaml`, `74352f0`). INFERRED for Wrath: its `WorldMapFrame_SetOpacity` uses the same scale. Test: `tests/mists_world_map_opacity.rs`.
+- [ ] `worldMapOpacity` is `"0"`, so the windowed map opens opaque. VERIFIED for Mists and Era: `default: '0'` in the wowless captures `wow_classic` and `wow_classic_era` (`data/products/*/cvars.yaml`, `74352f0`). INFERRED for Wrath: its `WorldMapFrame_SetOpacity` uses the same scale. Test: `tests/mists_world_map_opacity.rs`.
 
 ## Implementation and tests
 
