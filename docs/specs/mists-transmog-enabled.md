@@ -1,6 +1,6 @@
 # Mists supplied transmog availability
 
-Mists `C_TransmogOutfitInfo.IsTransmogEnabled()` reads an environment-local boolean whose stock value is true (INFERRED: the client ships Blizzard_Transmog). [Implementation and evidence](../wiki/systems/mists-transmog-enabled.md) describe the boundary.
+Mists `C_TransmogOutfitInfo.IsTransmogEnabled()` reads an environment-local boolean whose stock value is true. VERIFIED for Mists 5.5.4.70631 (cleanroom answer 165): the client returns game rule 109 (`TransmogEnabled`) AND the setting `transmogEnableSystem` (default true); without the rule the result is false. The value that the live server sends is UNKNOWN. The stock value means that the simulated server sends rule 109 as enabled (INFERRED). The rule and the setting are not modeled yet. [Implementation and evidence](../wiki/systems/mists-transmog-enabled.md) describe the boundary.
 
 ## What it must do
 

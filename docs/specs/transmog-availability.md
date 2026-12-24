@@ -1,11 +1,11 @@
 # Supplied transmog availability
 
-Retail/PTR, Mists and Forever use one explicitly supplied environment-local availability observation in `src/c_api/transmog_availability.rs`. The native policy is unknown. Mists initializes the stock observation to enabled (INFERRED: the client ships Blizzard_Transmog, and its settings code reads the value at start). Forever 70707 initializes the simulator stock observation to enabled (INFERRED from the selected Camelot spellbook and unrestricted Blizzard_Transmog game TOC; R88h87). [Model and proof boundary](../wiki/systems/transmog-availability.md).
+Retail/PTR, Mists and Forever use one explicitly supplied environment-local availability observation in `src/c_api/transmog_availability.rs`. The native policy is unknown on Retail, PTR and Forever. Mists reads game rule 109 and a setting ([contract](mists-transmog-enabled.md)); its stock observation is enabled, as if the simulated server sends that rule as enabled (INFERRED). Forever 70707 initializes the simulator stock observation to enabled (INFERRED from the selected Camelot spellbook and unrestricted Blizzard_Transmog game TOC; R88h87). [Model and proof boundary](../wiki/systems/transmog-availability.md).
 
 ## What it must do
 
 - [x] Publish `C_TransmogOutfitInfo.IsTransmogEnabled` for Retail, PTR and Mists through `client_profile::ACTIVE`.
-- [x] Extend that same observation to Forever for the [selected Camelot spellbook](forever-camelot-spellbook.md), without enabling the modern catalog. Wrath, Era and Anniversary remain excluded by the ACTIVE guard; this is not a runtime absence claim.
+- [x] Extend that same observation to Forever for the [selected Camelot spellbook](forever-camelot-spellbook.md), without enabling the modern catalog. Wrath, Era and Anniversary remain excluded by the ACTIVE guard. Era 1.15.9.70576 has no such method (INFERRED: the program does not contain the name); Wrath and Anniversary are not checked.
 - [x] Initialize availability to Some(true) on Mists and Forever and to None on Retail and PTR; Some(true)/Some(false) return exactly one corresponding boolean; None raises `C_TransmogOutfitInfo.IsTransmogEnabled: transmog availability has not been supplied`.
 - [x] Modern pending staging, set/custom-set imports and application consume this same observation; collected pending records reflect supplied availability, while commit checks current availability, not only the staged record.
 - [x] Original selected set/custom-set mouse callbacks and popup apply callbacks discriminate both boolean values, independent environments, unset rejection and recovery; failed application preserves money/pending/saved state.
