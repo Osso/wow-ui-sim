@@ -157,7 +157,8 @@ fn fishing_cursor_transfer_swaps_and_drops_bag_stacks() {
                 Some(CursorInfo::Item {
                     item_id: 2589,
                     stack_count: 7,
-                    origin: CursorItemOrigin::Bag { bag: 0, slot: 6 },
+                    // The freed slot takes the stack back when the cursor is cleared.
+                    origin: CursorItemOrigin::Bag { bag: 0, slot: 5 },
                     applied_transmog: None,
                     ..
                 })
