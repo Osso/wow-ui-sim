@@ -110,7 +110,7 @@ fn pivot_transform(animation: &AnimState, change: PivotChange) -> PivotTransform
     }
 }
 
-// Model policy: use the existing eased time and layout axes, not native geometry.
+// VERIFIED (clean-room 136): `Translation` and Path offsets are UI units, y up.
 fn interpolate_translation(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
     if animation.duration <= 0.0 {
         return None;
