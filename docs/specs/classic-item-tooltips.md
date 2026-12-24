@@ -30,7 +30,7 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 - [ ] `GameTooltip:GetItem()` returns the name and the link of the shown item, else two nils. VERIFIED consumer: `local name, link = self:GetItem()` in the Mists `Blizzard_PTRFeedback_Tooltips.lua:54`; Wrath is INFERRED. No stock or wowless source shows a third value.
 - [ ] A bag or worn item gives the link of that item, with its enchants and gems. A bare `item:` link gets the catalog color and name (INFERRED). Every other item row gives the catalog link.
-- [ ] `OnTooltipSetItem` already sees the new item. A spell, a unit, `SetText`, `ClearLines`, `SetOwner` and `Hide` leave no item.
+- [ ] `OnTooltipSetItem` already sees the new item. A spell, a unit, `SetText`, `ClearLines`, `SetOwner` and `Hide` leave no item. On every client, not only these, `Hide` of a tooltip clears its item link (`release_tooltip_owner`).
 - [ ] Retail, PTR and Forever always return two nils.
 
 ### Quest rewards
