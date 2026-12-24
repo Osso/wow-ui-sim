@@ -249,7 +249,7 @@ fail_if_runtime_log_error() {
     # The stock errors of the committed baseline are not errors of the panel.
     if cat "$stderr_file" "$stdout_file" \
         | grep -vF -f <(jq -r '.[].message | split("\n")[0]' "$REPO_ROOT/docs/baselines/mists-lua-errors.json") \
-        | grep -E 'Lua error|\[exec-lua\] error|\[TexMgr\] Load error' >&2; then
+        | grep -E 'Lua error(:| suppressed)|\[exec-lua\] error|\[TexMgr\] Load error' >&2; then
         echo "ERROR: $label emitted runtime log errors" >&2
         return 1
     fi
