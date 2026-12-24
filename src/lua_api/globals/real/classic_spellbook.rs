@@ -111,6 +111,7 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
+    // UNKNOWN: what makes an item `FUTURESPELL` natively.
     let kind = create_string(state, "SPELL");
     state.push(kind);
     state.push(Val::Num(f64::from(entry.spell)));

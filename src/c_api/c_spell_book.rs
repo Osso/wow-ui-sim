@@ -1584,6 +1584,7 @@ fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let info = create_table_with_capacity(state, SPELLBOOK_ITEM_INFO_HASH_FIELDS);
     table_set_static(state, info, "actionID", Val::Num(entry.spell_id as f64));
     table_set_static(state, info, "spellID", Val::Num(entry.spell_id as f64));
+    // Always `Spell`. UNKNOWN: what makes an item `FutureSpell` natively.
     table_set_static(state, info, "itemType", Val::Num(1.0));
     table_set_static(state, info, "name", name_val);
     table_set_static(state, info, "subName", sub_name_val);

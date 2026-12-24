@@ -80,6 +80,7 @@ fn get_spell_book_item_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
+    // UNKNOWN: what makes an item `FUTURESPELL` natively.
     let slot_type = create_string(state, "SPELL");
     state.push(slot_type);
     state.push(Val::Num(entry.spell_id as f64));
