@@ -37,26 +37,24 @@ pub fn is_object_loaded(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn is_mouse_over(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let left = opt_f32(state, 2);
-    let right = opt_f32(state, 3);
-    let top = opt_f32(state, 4);
-    let bottom = opt_f32(state, 5);
+    // Vendor order: offsetTop, offsetBottom, offsetLeft, offsetRight.
+    let offsets = [2, 3, 4, 5].map(|index| opt_f32(state, index));
     let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
     let sim = borrow_state(state)?;
-    let result = is_mouse_over_bounds(&sim, id, fresh, left, right, top, bottom);
+    let result = is_mouse_over_bounds(&sim, id, fresh, offsets);
     drop(sim);
     state.push(Val::Bool(result));
     Ok(1)
 }
 
+/// INFERRED from vendor calls (clean-room 164 is open): the offsets move the
+/// edges with WoW's upward y, so a positive top or right and a negative bottom
+/// or left make the area larger.
 fn is_mouse_over_bounds(
     state: &crate::lua_api::SimState,
     id: u64,
     fresh: Option<crate::LayoutRect>,
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
+    [top, bottom, left, right]: [f32; 4],
 ) -> bool {
     let Some((mouse_x, mouse_y)) = state.mouse_position else {
         return false;
@@ -71,8 +69,8 @@ fn is_mouse_over_bounds(
         return false;
     };
     let rect = crate::layout::apply_scroll_offsets(&state.widgets, id, rect);
-    let min = (rect.x - left, rect.y - top);
-    let max = (rect.x + rect.width + right, rect.y + rect.height + bottom);
+    let min = (rect.x + left, rect.y - top);
+    let max = (rect.x + rect.width + right, rect.y + rect.height - bottom);
     let strict = frame.widget_type == crate::widget::WidgetType::Line;
     holds_point(min, max, (mouse_x, mouse_y), strict)
 }

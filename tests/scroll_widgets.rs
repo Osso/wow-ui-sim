@@ -239,7 +239,7 @@ fn region_is_mouse_over_tracks_scrolled_descendants_not_viewport_chrome() {
         .borrow_mut()
         .set_mouse_position(Some((52.0, 40.0)));
     let (outside, inside_margin): (bool, bool) = env
-        .eval("return MouseQueryContent:IsMouseOver(), MouseQueryContent:IsMouseOver(0, 3, 0, 0)")
+        .eval("return MouseQueryContent:IsMouseOver(), MouseQueryContent:IsMouseOver(0, 0, 0, 3)")
         .unwrap();
     assert_eq!((outside, inside_margin), (false, true));
     assert_eq!(
