@@ -84,12 +84,16 @@ fn set_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn global_text(state: &mut LuaState, name: &str) -> Option<String> {
+pub(super) fn global_text(state: &mut LuaState, name: &str) -> Option<String> {
     let value = global_val(state, name);
     val_to_string(state, value)
 }
 
-fn colored_line(state: &mut LuaState, text: String, color: &str) -> LuaResult<TooltipLine> {
+pub(super) fn colored_line(
+    state: &mut LuaState,
+    text: String,
+    color: &str,
+) -> LuaResult<TooltipLine> {
     let (r, g, b) = global_color_rgb(state, color)
         .ok_or_else(|| rilua::runtime_error(format!("tooltip setter requires {color}")))?;
     Ok(TooltipLine {

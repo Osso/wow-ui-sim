@@ -530,6 +530,8 @@ macro_rules! build_empty_sim_state {
             outdoor_pvp_world_state: Default::default(),
             should_use_hybrid_minimap: None,
             minimap_tracking_mask: None,
+            #[cfg(not(modern_retail_api))]
+            tracking_spell: None,
             // Preserve the prior simulator scenario radius; native zoom defaults are unknown.
             minimap_view_radius: 200.0,
             minimap_inset: None,

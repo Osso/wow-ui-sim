@@ -150,6 +150,8 @@ pub struct SpellCooldownState {
 pub enum SpellEffectResult {
     UnitHealthChanged(String),
     PlayerAurasChanged,
+    #[cfg(not(modern_retail_api))]
+    TrackingChanged,
 }
 
 /// Spell target type: determines which units a spell can be cast on.
@@ -224,6 +226,12 @@ pub fn apply_spell_to_state(
 ) -> Option<SpellEffectResult> {
     if apply_player_aura_spell(state, spell_id) {
         return Some(SpellEffectResult::PlayerAurasChanged);
+    }
+    #[cfg(not(modern_retail_api))]
+    if crate::c_api::classic_tracking::is_tracking_spell(spell_id) {
+        let mut sim = state.borrow_mut();
+        let changed = crate::c_api::classic_tracking::choose(&mut sim, Some(spell_id));
+        return changed.then_some(SpellEffectResult::TrackingChanged);
     }
 
     let amount = spell_effect_amount(spell_id);

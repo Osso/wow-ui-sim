@@ -19,6 +19,8 @@ mod quest;
 mod rows;
 mod sizing;
 pub(crate) mod text_markup;
+#[cfg(not(modern_retail_api))]
+mod tracking;
 pub(crate) use attachments::release_tooltip_attachments;
 pub(crate) use line_data::sync_tooltip_title;
 pub(crate) use owner::clear_tooltip_for_hide;
@@ -168,6 +170,8 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
         merchant_loot::register(state, metatable)?;
         quest::register(state, metatable)?;
         pet_totem::register(state, metatable)?;
+        #[cfg(not(modern_retail_api))]
+        tracking::register(state, metatable)?;
         panel_rows::register(state, metatable)?;
     }
     Ok(())

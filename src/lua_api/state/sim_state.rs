@@ -613,6 +613,9 @@ pub struct SimState {
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.
     pub should_use_hybrid_minimap: Option<bool>,
     pub minimap_tracking_mask: Option<u32>,
+    /// The tracking spell that the player chose on Wrath, Mists, Era or Anniversary.
+    #[cfg(not(modern_retail_api))]
+    pub tracking_spell: Option<u32>,
     /// INFERRED host observation in world yards, independent of tracking settings.
     pub minimap_view_radius: f64,
     /// Angular inset supplied by the landing-page overlay (min, max, scalar).

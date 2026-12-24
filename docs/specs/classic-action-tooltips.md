@@ -39,9 +39,4 @@ The rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, static anal
 - `tests/classic_action_tooltips.rs` (Mists, Era, Anniversary)
 - `tests/wrath_world_trade/action_tooltips.rs` (Wrath)
 
-## Known gaps (current cycle)
-
-Not registered, because the simulator has no state for them. A hover on the stock button raises a Lua error where the button is visible.
-
-- [ ] `SetTracking` (Wrath): no tracking types are supplied; `GetTrackingTexture` gives nil.
-- [ ] `SetTrackingSpell` (Era, Anniversary): the same.
+Minimap tracking tooltips are in [classic-tracking](classic-tracking.md).

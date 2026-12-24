@@ -1440,6 +1440,8 @@ const TRACKING_ROWS_PROBE: &str = r#"
 "#;
 
 fn assert_untracked_minimap_defaults(env: &WowLuaEnv) {
+    // A mage has no tracking spell; the default paladin knows Sense Undead.
+    env.exec("A_Admin.SetPlayerClass(8)").unwrap();
     let (count, info_is_nil, filter_id, spell_id): (i32, bool, i32, i32) = env
         .eval(
             r#"

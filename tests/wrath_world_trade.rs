@@ -25,6 +25,8 @@ mod quest_tooltips;
 mod stable;
 #[path = "wrath_world_trade/taxi.rs"]
 mod taxi;
+#[path = "wrath_world_trade/tracking.rs"]
+mod tracking;
 #[path = "wrath_world_trade/trade.rs"]
 mod trade;
 
