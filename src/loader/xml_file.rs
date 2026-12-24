@@ -1204,8 +1204,11 @@ fn build_font_lua_code(name: &str, font: &crate::xml::FontXml, font_path: &str) 
     FONT_LUA_TEMPLATE
         .replace("{name}", name)
         .replace("{font_path}", font_path)
-        .replace("{font_height}", &font.height.unwrap_or(12.0).to_string())
-        .replace("{font_outline}", font.outline.as_deref().unwrap_or(""))
+        .replace(
+            "{font_height}",
+            &font.xml_height().unwrap_or(12.0).to_string(),
+        )
+        .replace("{font_outline}", &font.xml_font_flags().unwrap_or_default())
         .replace("{justify_h}", font.justify_h.as_deref().unwrap_or("CENTER"))
         .replace("{justify_v}", font.justify_v.as_deref().unwrap_or("MIDDLE"))
 }
@@ -1271,13 +1274,13 @@ fn append_font_override_lines(
         copy_code.push_str(&format!("{name}.__font = \"{font_path}\"\n"));
         copy_code.push_str(&format!("{name}.__fontPath = \"{font_path}\"\n"));
     }
-    if let Some(h) = font.height {
+    if let Some(h) = font.xml_height() {
         copy_code.push_str(&format!("{name}.__height = {h}\n"));
         copy_code.push_str(&format!("{name}.__fontHeight = {h}\n"));
     }
-    if let Some(o) = &font.outline {
-        copy_code.push_str(&format!("{name}.__outline = \"{o}\"\n"));
-        copy_code.push_str(&format!("{name}.__fontFlags = \"{o}\"\n"));
+    if let Some(flags) = font.xml_font_flags() {
+        copy_code.push_str(&format!("{name}.__outline = \"{flags}\"\n"));
+        copy_code.push_str(&format!("{name}.__fontFlags = \"{flags}\"\n"));
     }
     if let Some(jh) = &font.justify_h {
         copy_code.push_str(&format!("{name}:SetJustifyH(\"{jh}\")\n"));
@@ -1350,13 +1353,13 @@ fn build_roman_font_overrides(name: &str, font_family: &crate::xml::FontFamilyXm
         code.push_str(&format!("{name}.__font = \"{p}\"\n"));
         code.push_str(&format!("{name}.__fontPath = \"{p}\"\n"));
     }
-    if let Some(h) = font.height {
+    if let Some(h) = font.xml_height() {
         code.push_str(&format!("{name}.__height = {h}\n"));
         code.push_str(&format!("{name}.__fontHeight = {h}\n"));
     }
-    if let Some(o) = &font.outline {
-        code.push_str(&format!("{name}.__outline = \"{o}\"\n"));
-        code.push_str(&format!("{name}.__fontFlags = \"{o}\"\n"));
+    if let Some(flags) = font.xml_font_flags() {
+        code.push_str(&format!("{name}.__outline = \"{flags}\"\n"));
+        code.push_str(&format!("{name}.__fontFlags = \"{flags}\"\n"));
     }
     code.push_str(&font_style_override_lines(name, font));
     code

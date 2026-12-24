@@ -330,9 +330,18 @@ pub struct FontStringXml {
     pub scale_animation_mode: Option<String>,
     #[serde(rename = "FontHeight")]
     pub font_height: Option<FontHeightXml>,
+    #[serde(rename = "@outline")]
+    pub outline: Option<String>,
+    #[serde(rename = "@monochrome")]
+    pub monochrome: Option<bool>,
 }
 
 impl FontStringXml {
+    /// `SetFont` flags that this element names.
+    pub fn xml_font_flags(&self) -> Option<String> {
+        crate::types_fonts::xml_font_flags(self.outline.as_deref(), self.monochrome)
+    }
+
     pub fn xml_scale_animation_mode(&self) -> Option<u8> {
         let mode = self.scale_animation_mode.as_deref()?;
         // FontSize = 0 (also the default); Vertex = 1.

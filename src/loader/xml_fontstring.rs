@@ -48,6 +48,7 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
     let mut code = String::new();
     generate_fontstring_justify_color(&mut code, fs);
     generate_fontstring_size(&mut code, fs);
+    generate_fontstring_font(&mut code, fs);
     generate_fontstring_flags(&mut code, fs);
     generate_fontstring_line_style(&mut code, fs);
     code
@@ -95,11 +96,21 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
             _ => {}
         }
     }
-    if let Some(h) = fs.font_height.as_ref().and_then(|fh| fh.value()) {
-        code.push_str(&format!(
-            "\n        do local f,_,fl = fs:GetFont(); if f then fs:SetFont(f, {h}, fl) end end\n        "
-        ));
+}
+
+/// `<FontHeight>`, `outline` and `monochrome` replace that part of the font
+/// that the FontString has from its font object.
+fn generate_fontstring_font(code: &mut String, fs: &crate::xml::FontStringXml) {
+    let height = fs.font_height.as_ref().and_then(|fh| fh.value());
+    let flags = fs.xml_font_flags();
+    if height.is_none() && flags.is_none() {
+        return;
     }
+    let height = height.map_or_else(|| "h".to_string(), |height| height.to_string());
+    let flags = flags.map_or_else(|| "fl".to_string(), |flags| format!("\"{flags}\""));
+    code.push_str(&format!(
+        "\n        do local f,h,fl = fs:GetFont(); if f then fs:SetFont(f, {height}, {flags}) end end\n        "
+    ));
 }
 
 fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
@@ -116,16 +127,12 @@ fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) 
             "\n        fs:SetSmoothScaling({enabled})\n        "
         ));
     }
-    if fs.word_wrap == Some(false) {
-        code.push_str("\n        fs:SetWordWrap(false)\n        ");
+    // Both values also override what a virtual template set.
+    if let Some(word_wrap) = fs.word_wrap {
+        code.push_str(&format!("\n        fs:SetWordWrap({word_wrap})\n        "));
     }
-    if let Some(max_lines) = fs.max_lines
-        && max_lines > 0
-    {
-        code.push_str(&format!(
-            "\n        fs:SetMaxLines({})\n        ",
-            max_lines
-        ));
+    if let Some(max_lines) = fs.max_lines {
+        code.push_str(&format!("\n        fs:SetMaxLines({max_lines})\n        "));
     }
 }
 
