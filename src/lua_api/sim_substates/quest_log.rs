@@ -332,6 +332,7 @@ impl QuestLogState {
         if cfg!(feature = "client-wowforever") {
             return Self {
                 entries: forever_quest_rows(),
+                quest_descriptions: seeded_descriptions(),
                 objective_progress: crate::c_api::quest_objectives::seeded_progress(),
                 ..Self::default()
             };
@@ -346,6 +347,7 @@ impl QuestLogState {
             entries,
             #[cfg(feature = "client-wrath")]
             reward_values: wrath_seed::reward_values(),
+            quest_descriptions: seeded_descriptions(),
             objective_progress: crate::c_api::quest_objectives::seeded_progress(),
             objective_narratives: seeded_objective_narratives(),
             completed_quest_ids: seeded_completed_quest_ids(),
@@ -375,21 +377,24 @@ fn seeded_objective_narratives() -> HashMap<i32, String> {
     .collect()
 }
 
-fn forever_quest_rows() -> Vec<QuestLogEntry> {
-    use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry as Seed};
-    QUEST_LOG
+fn seeded_descriptions() -> HashMap<i32, String> {
+    use crate::lua_api::globals::quest_surface::data::AUTHORED_QUESTS;
+    AUTHORED_QUESTS
         .iter()
-        .filter_map(|entry| match entry {
-            Seed::Quest {
-                quest_id, title, ..
-            } => Some(QuestLogEntry {
-                quest_id: *quest_id,
-                title: (*title).into(),
-                level: if *quest_id == 12 { 12 } else { 15 },
-                map_id: Some(1436),
-                ..seed_quest_defaults()
-            }),
-            _ => None,
+        .map(|quest| (quest.quest_id, quest.description.into()))
+        .collect()
+}
+
+fn forever_quest_rows() -> Vec<QuestLogEntry> {
+    use crate::lua_api::globals::quest_surface::data::AUTHORED_QUESTS;
+    AUTHORED_QUESTS
+        .iter()
+        .map(|quest| QuestLogEntry {
+            quest_id: quest.quest_id,
+            title: quest.title.into(),
+            level: if quest.quest_id == 12 { 12 } else { 15 },
+            map_id: Some(1436),
+            ..seed_quest_defaults()
         })
         .collect()
 }

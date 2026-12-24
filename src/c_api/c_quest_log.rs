@@ -453,6 +453,23 @@ pub(crate) fn classify_quest_log_index(
     (quest_index < log.entries.len()).then_some(QuestLogIndexKind::Quest(quest_index))
 }
 
+/// The title of a 1-based log row, of a header or of a quest.
+pub(crate) fn log_row_title(log: &QuestLogState, log_index: i32) -> Option<String> {
+    Some(match classify_quest_log_index(log, log_index)? {
+        QuestLogIndexKind::Campaign(index) => log.campaign_headers.visible[index].name.clone(),
+        QuestLogIndexKind::Header => QUEST_LOG_HEADER_TITLE.to_owned(),
+        QuestLogIndexKind::Quest(index) => log.entries[index].title.clone(),
+    })
+}
+
+/// The quest of a 1-based log row; header rows and unused indices have none.
+pub(crate) fn quest_at_log_index(log: &QuestLogState, log_index: i32) -> Option<&QuestLogEntry> {
+    match classify_quest_log_index(log, log_index)? {
+        QuestLogIndexKind::Quest(index) => log.entries.get(index),
+        _ => None,
+    }
+}
+
 /// 1-based log row of an active quest, after the header rows.
 pub(crate) fn quest_log_row(log: &QuestLogState, quest_id: i32) -> Option<usize> {
     log.entries
@@ -469,18 +486,7 @@ fn title_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
         "GetTitleForLogIndex",
         "Usage: C_QuestLog.GetTitleForLogIndex(questLogIndex)",
     )?;
-    let title = {
-        let sim = borrow_state(state)?;
-        let log = &sim.quest_log_entries;
-        match classify_quest_log_index(log, index) {
-            Some(QuestLogIndexKind::Campaign(index)) => {
-                Some(log.campaign_headers.visible[index].name.clone())
-            }
-            Some(QuestLogIndexKind::Header) => Some(QUEST_LOG_HEADER_TITLE.to_owned()),
-            Some(QuestLogIndexKind::Quest(index)) => Some(log.entries[index].title.clone()),
-            None => None,
-        }
-    };
+    let title = log_row_title(&borrow_state(state)?.quest_log_entries, index);
     let value = title.map_or(Val::Nil, |title| create_string(state, &title));
     state.push(value);
     Ok(1)

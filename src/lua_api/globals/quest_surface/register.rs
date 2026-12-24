@@ -8,6 +8,7 @@ use super::SurfaceFn;
 use super::handlers::*;
 use super::legacy_globals::*;
 use super::task_quest::*;
+use crate::lua_api::globals::missing_surface::get_num_quest_log_entries;
 use crate::lua_api::globals::real::quest_dialog::*;
 
 pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[

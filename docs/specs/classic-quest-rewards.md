@@ -34,6 +34,14 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] Decline drops the offer. Mists closes the window at once; Era and Anniversary call `DeclineQuest` and wait for the answer ([contract](quest-giver-close.md)).
 - [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest. `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED).
 
+### Quest log rows (Mists, Era, Anniversary)
+
+- [ ] The rows are those that `GetNumQuestLogEntries` counts: the zone header, then one row for each quest in the log. The first return is the number of rows, the second the number of quests.
+- [ ] A row gives the title, level, quest ID and completion of its quest. Its description and objectives are those of the quest.
+- [ ] A quest that `A_Admin.SetQuestLogEntry` supplies has a row, and `A_Admin.SetQuestObjectives` supplies its objectives. An abandoned or turned-in quest has none.
+- [ ] The selection belongs to the quest: `GetQuestLogSelection` returns its current row.
+- [ ] All ordinary quests of the log are watched, in log order (simulator policy).
+
 ### Currency rewards
 
 | Getter | Clients | Returns |
@@ -60,6 +68,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 ## Tests asserting this spec
 
+- `tests/classic_quest_log_rows.rs` (Mists, Era, Anniversary)
 - `tests/classic_quest_rewards.rs` (Mists, Era, Anniversary)
 - `tests/classic_quest_buttons.rs` (Mists, Era, Anniversary)
 - `tests/classic_gossip_window.rs` `a_quest_giver_without_gossip_opens_the_quest_window` (Mists, Era, Anniversary)
@@ -68,7 +77,6 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ## Known gaps (current cycle)
 
 - [ ] No input supplies honor or skill point rewards: the getters give 0 or nil.
-- [ ] The Mists and Era quest log rows come from static sample data, so a supplied quest has no row. `GetNumQuestLogEntries` counts the supplied quests.
 - [ ] `GetAbandonQuestItems` is nil, so the popup never lists quest items.
 - [ ] The auto-accept path of the Accept button is not reachable: no input makes a quest auto-accept. `PlayAutoAcceptQuestSound` is absent.
 - [ ] `GetQuestMoneyToGet` is 0 on the reward panel, so a required amount of money asks for no confirmation.

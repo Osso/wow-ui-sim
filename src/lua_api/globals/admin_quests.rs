@@ -1,7 +1,7 @@
 //! Rilua A_Admin handlers — quest NPC / gossip dialog seeding.
 
 use crate::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
-use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry};
+use crate::lua_api::globals::quest_surface::data::authored_title;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::table_get;
@@ -44,12 +44,16 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
     )?;
     let b = register_quest_state_inputs(b)?;
     let b = crate::c_api::c_quest_log::actions::register_admin(b)?;
-    let b = if crate::c_api::quest_objectives::ENABLED {
+    let b = if crate::c_api::quest_objectives::ENABLED || cfg!(classic_client_api) {
         b.set_function(
             "SetQuestObjectives",
             super::admin_quest_objectives::set_quest_objectives,
         )?
-        .set_function(
+    } else {
+        b
+    };
+    let b = if crate::c_api::quest_objectives::ENABLED {
+        b.set_function(
             "SetQuestReadiness",
             super::real::quest_dialog::set_quest_readiness,
         )?
@@ -641,15 +645,7 @@ fn quest_title(quest_id: u32) -> String {
         AVAILABLE_MULTI_QUEST_ID => return "Supply Run".into(),
         _ => {}
     }
-    QUEST_LOG
-        .iter()
-        .find_map(|entry| match entry {
-            QuestLogEntry::Quest {
-                quest_id: id,
-                title,
-                ..
-            } if *id == quest_id as i32 => Some((*title).to_string()),
-            _ => None,
-        })
-        .unwrap_or_else(|| DEFAULT_QUEST_TITLE.to_string())
+    authored_title(quest_id as i32)
+        .unwrap_or(DEFAULT_QUEST_TITLE)
+        .to_string()
 }

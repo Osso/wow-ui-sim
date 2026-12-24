@@ -1,6 +1,6 @@
-//! Static quest data seeded into the simulator.
+//! Authored quest data. The quest log model is seeded from it once; the log rows come
+//! from the model only.
 
-use crate::c_api::c_quest_log::QUEST_LOG_HEADER_TITLE;
 use crate::client_profile::ACTIVE;
 
 pub struct Objective {
@@ -11,16 +11,18 @@ pub struct Objective {
     pub num_required: i32,
 }
 
-pub enum QuestLogEntry {
-    Header {
-        title: &'static str,
-    },
-    Quest {
-        quest_id: i32,
-        title: &'static str,
-        description: &'static str,
-        objectives: &'static [Objective],
-    },
+/// Details of an authored quest. The quest is in the log only when the model lists it.
+pub struct AuthoredQuest {
+    pub quest_id: i32,
+    pub title: &'static str,
+    pub description: &'static str,
+    pub objectives: &'static [Objective],
+}
+
+pub(crate) fn authored_title(quest_id: i32) -> Option<&'static str> {
+    let mut quests = AUTHORED_QUESTS.iter();
+    let quest = quests.find(|quest| quest.quest_id == quest_id)?;
+    Some(quest.title)
 }
 
 pub struct WorldQuest {
@@ -33,11 +35,8 @@ pub struct WorldQuest {
 }
 
 #[cfg(not(feature = "client-wowforever"))]
-pub static QUEST_LOG: &[QuestLogEntry] = &[
-    QuestLogEntry::Header {
-        title: QUEST_LOG_HEADER_TITLE,
-    },
-    QuestLogEntry::Quest {
+pub static AUTHORED_QUESTS: &[AuthoredQuest] = &[
+    AuthoredQuest {
         quest_id: 80000,
         title: "The Lost Expedition",
         description: "An old journal found near the quarry entrance describes an Ironforge expedition that went missing decades ago. Scattered relics hint at their path deeper underground. Collect what remains and piece together what happened.",
@@ -58,7 +57,7 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
             },
         ],
     },
-    QuestLogEntry::Quest {
+    AuthoredQuest {
         quest_id: 80001,
         title: "Defending the Gates",
         description: "The Stormwind gate guards are under constant pressure from the gnoll raiders that have been sighted along the forest road. Lend your strength to the defense until reinforcements arrive from Goldshire.",
@@ -70,7 +69,7 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
             num_required: 10,
         }],
     },
-    QuestLogEntry::Quest {
+    AuthoredQuest {
         quest_id: 80002,
         title: "Supply Run",
         description: "The quartermaster at the forward camp is running low on provisions. Gather supplies from the nearby farmsteads and deliver them before nightfall.",
@@ -96,11 +95,8 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
 // INFERRED authored Westfall scenario using the quest IDs present in 70707
 // QuestV2.csv. Text, level, and progress are scenario inputs, not extracted quest data.
 #[cfg(feature = "client-wowforever")]
-pub static QUEST_LOG: &[QuestLogEntry] = &[
-    QuestLogEntry::Header {
-        title: QUEST_LOG_HEADER_TITLE,
-    },
-    QuestLogEntry::Quest {
+pub static AUTHORED_QUESTS: &[AuthoredQuest] = &[
+    AuthoredQuest {
         quest_id: 12,
         title: "The People's Militia",
         description: "Help the People's Militia defend Westfall from the Defias Brotherhood.",
@@ -112,7 +108,7 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
             num_required: 15,
         }],
     },
-    QuestLogEntry::Quest {
+    AuthoredQuest {
         quest_id: 9,
         title: "The Killing Fields",
         description: "Clear the Harvest Watchers from the fields of Westfall.",

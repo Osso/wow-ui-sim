@@ -23,6 +23,7 @@ mod player_info;
 pub(crate) mod professions;
 mod quest_choice;
 mod quest_log;
+pub(crate) use quest_log::get_num_quest_log_entries;
 mod recruit_a_friend;
 mod scenario_info;
 mod small_namespaces;

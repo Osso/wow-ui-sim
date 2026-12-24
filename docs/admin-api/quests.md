@@ -69,7 +69,7 @@ Retail and Forever: `A_Admin.SetQuestCalling(questID, calling)` supplies the cal
 
 ## SetQuestObjectives
 
-Retail/Forever only: `A_Admin.SetQuestObjectives(questID, rows, percentage?)` replaces
+Retail, Forever, Mists, Era and Anniversary: `A_Admin.SetQuestObjectives(questID, rows, percentage?)` replaces
 an existing active rich quest's ordered objective snapshot. Rows supply `text`,
 `type`, boolean `finished`, nonnegative integer `numFulfilled`/`numRequired` and
 optional positive integer `criteriaID`; percentage is optional finite 0–100.

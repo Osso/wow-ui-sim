@@ -10,45 +10,16 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-use super::data::{Objective, QUEST_LOG, QuestLogEntry, WORLD_QUESTS, WorldQuest};
-
-#[derive(Clone, Copy)]
-pub(super) struct StaticQuest {
-    pub(super) title: &'static str,
-    pub(super) description: &'static str,
-    pub(super) objectives: &'static [Objective],
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-pub fn quest_count() -> i32 {
-    QUEST_LOG
-        .iter()
-        .filter(|entry| matches!(entry, QuestLogEntry::Quest { .. }))
-        .count() as i32
-}
-
-pub fn find_quest_by_id(quest_id: i32) -> Option<(i32, &'static QuestLogEntry)> {
-    QUEST_LOG
-        .iter()
-        .enumerate()
-        .find_map(|(index, entry)| match entry {
-            QuestLogEntry::Quest { quest_id: id, .. } if *id == quest_id => {
-                Some((index as i32 + 1, entry))
-            }
-            _ => None,
-        })
-}
+use super::data::{WORLD_QUESTS, WorldQuest, authored_title};
+use crate::c_api::c_quest_log::{log_row_title, quest_at_log_index, quest_log_row};
+use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
 
 pub fn find_world_quest(quest_id: i32) -> Option<&'static WorldQuest> {
     WORLD_QUESTS.iter().find(|q| q.quest_id == quest_id)
 }
 
-pub fn quest_exists(quest_id: i32) -> bool {
-    find_quest_by_id(quest_id).is_some()
-}
-
 pub(crate) fn has_quest_data(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
-    if quest_exists(quest_id) || is_world_quest(quest_id) {
+    if is_world_quest(quest_id) {
         return Ok(true);
     }
     let sim = borrow_state(state)?;
@@ -65,42 +36,43 @@ pub fn is_world_quest(quest_id: i32) -> bool {
     find_world_quest(quest_id).is_some()
 }
 
-pub(super) fn entry_at(log_index: i32) -> Option<&'static QuestLogEntry> {
-    QUEST_LOG.get((log_index - 1) as usize)
+fn quest_id_at(state: &LuaState, log_index: i32) -> LuaResult<Option<i32>> {
+    let sim = borrow_state(state)?;
+    let quest = quest_at_log_index(&sim.quest_log_entries, log_index);
+    Ok(quest.map(|quest| quest.quest_id))
 }
 
-fn watched_quest_id_at_index(index: i32) -> Option<i32> {
-    if index <= 0 {
-        return None;
-    }
-    QUEST_LOG
-        .iter()
-        .filter_map(|entry| match entry {
-            QuestLogEntry::Quest { quest_id, .. } => Some(*quest_id),
-            _ => None,
-        })
-        .nth((index - 1) as usize)
+/// Ordinary quests are watched in log order; world quests have their own watch list.
+fn watched_quests(log: &QuestLogState) -> impl Iterator<Item = i32> {
+    let quests = log.entries.iter().filter(|quest| !quest.is_world_quest);
+    quests.map(|quest| quest.quest_id)
+}
+
+fn watched_quest_id_at_index(state: &LuaState, index: i32) -> LuaResult<Option<i32>> {
+    let Some(position) = usize::try_from(index).ok().and_then(|i| i.checked_sub(1)) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    Ok(watched_quests(&sim.quest_log_entries).nth(position))
 }
 
 #[cfg(not(feature = "client-wowforever"))]
-fn watch_index_for_quest_id(quest_id: i32) -> Option<i32> {
-    QUEST_LOG
-        .iter()
-        .filter_map(|entry| match entry {
-            QuestLogEntry::Quest { quest_id, .. } => Some(*quest_id),
-            _ => None,
-        })
-        .position(|watched_quest_id| watched_quest_id == quest_id)
-        .map(|index| index as i32 + 1)
+fn watch_index_for_quest_id(state: &LuaState, quest_id: i32) -> LuaResult<Option<i32>> {
+    let sim = borrow_state(state)?;
+    let position = watched_quests(&sim.quest_log_entries).position(|id| id == quest_id);
+    Ok(position.map(|position| position as i32 + 1))
 }
 
-pub(super) fn objective_at(log_index: i32, objective_index: i32) -> Option<&'static Objective> {
-    match entry_at(log_index) {
-        Some(QuestLogEntry::Quest { objectives, .. }) if objective_index > 0 => {
-            objectives.get((objective_index - 1) as usize)
-        }
-        _ => None,
-    }
+#[cfg(not(feature = "client-wowforever"))]
+fn is_watched_row(state: &LuaState, log_index: i32) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let quest = quest_at_log_index(&sim.quest_log_entries, log_index);
+    Ok(quest.is_some_and(|quest| !quest.is_world_quest))
+}
+
+fn log_index_for_quest(state: &LuaState, quest_id: i32) -> LuaResult<Option<i32>> {
+    let row = quest_log_row(&borrow_state(state)?.quest_log_entries, quest_id);
+    Ok(row.map(|row| row as i32))
 }
 
 pub(super) fn selected_quest_id(state: &LuaState) -> LuaResult<i32> {
@@ -111,9 +83,8 @@ pub(super) fn selected_quest_id(state: &LuaState) -> LuaResult<i32> {
 }
 
 pub(super) fn selected_log_index(state: &LuaState) -> LuaResult<i32> {
-    Ok(find_quest_by_id(selected_quest_id(state)?)
-        .map(|(index, _)| index)
-        .unwrap_or(0))
+    let selected = selected_quest_id(state)?;
+    Ok(log_index_for_quest(state, selected)?.unwrap_or(0))
 }
 
 pub(super) fn set_selected_quest_id(state: &mut LuaState, quest_id: i32) -> LuaResult<()> {
@@ -158,35 +129,6 @@ pub(super) fn selected_criteria_spell(
 pub(super) fn quest_list_index(state: &mut LuaState) -> LuaResult<usize> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as isize;
     Ok(index.saturating_sub(1) as usize)
-}
-
-fn static_quest_by_id(quest_id: i32) -> Option<StaticQuest> {
-    QUEST_LOG.iter().find_map(|entry| match entry {
-        QuestLogEntry::Quest {
-            quest_id: id,
-            title,
-            description,
-            objectives,
-        } if *id == quest_id => Some(StaticQuest {
-            title,
-            description,
-            objectives,
-        }),
-        _ => None,
-    })
-}
-
-pub(super) fn selected_static_quest(state: &LuaState) -> LuaResult<Option<StaticQuest>> {
-    Ok(static_quest_by_id(selected_quest_id(state)?))
-}
-
-pub(super) fn join_objective_text(quest: StaticQuest) -> String {
-    quest
-        .objectives
-        .iter()
-        .map(|objective| objective.text)
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 pub(super) fn reward_items_for_quest(
@@ -248,52 +190,37 @@ pub(super) fn set_array_value(
     state.gc.barrier_back(table_ref);
 }
 
-pub fn get_num_quest_log_entries(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.quest_log_entries.entries.len() as f64;
-    state.push(Val::Num(count));
-    state.push(Val::Num(count));
-    Ok(2)
-}
-
+/// The rows are those that `GetNumQuestLogEntries` counts.
 pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let Some(entry) = entry_at(index) else {
+    let Some(row) = legacy_log_row(&borrow_state(state)?.quest_log_entries, index) else {
         return Ok(0);
     };
+    push_legacy_quest_log_title(state, row)
+}
 
-    match entry {
-        QuestLogEntry::Header { title } => push_legacy_quest_log_title(
-            state,
-            LegacyQuestLogTitle {
-                title,
-                level: 0,
-                quest_id: None,
-                is_header: true,
-                ..LegacyQuestLogTitle::default()
-            },
-        ),
-        QuestLogEntry::Quest {
-            quest_id, title, ..
-        } => {
-            let is_complete = is_completed_quest(state, *quest_id)?;
-            push_legacy_quest_log_title(
-                state,
-                LegacyQuestLogTitle {
-                    title,
-                    level: crate::client_profile::capped_character_level(80),
-                    quest_id: Some(*quest_id),
-                    is_complete,
-                    is_on_map: true,
-                    ..LegacyQuestLogTitle::default()
-                },
-            )
-        }
-    }
+fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle> {
+    let title = log_row_title(log, index)?;
+    let Some(quest) = quest_at_log_index(log, index) else {
+        return Some(LegacyQuestLogTitle {
+            title,
+            is_header: true,
+            ..LegacyQuestLogTitle::default()
+        });
+    };
+    Some(LegacyQuestLogTitle {
+        title,
+        level: quest.level,
+        quest_id: Some(quest.quest_id),
+        is_complete: entry_is_complete(quest),
+        is_on_map: true,
+        ..LegacyQuestLogTitle::default()
+    })
 }
 
 #[derive(Default)]
-struct LegacyQuestLogTitle<'a> {
-    title: &'a str,
+struct LegacyQuestLogTitle {
+    title: String,
     level: i32,
     quest_id: Option<i32>,
     is_header: bool,
@@ -306,11 +233,8 @@ struct LegacyQuestLogTitle<'a> {
     is_story: bool,
 }
 
-fn push_legacy_quest_log_title(
-    state: &mut LuaState,
-    row: LegacyQuestLogTitle<'_>,
-) -> LuaResult<u32> {
-    let title = create_string(state, row.title);
+fn push_legacy_quest_log_title(state: &mut LuaState, row: LegacyQuestLogTitle) -> LuaResult<u32> {
+    let title = create_string(state, &row.title);
     state.push(title);
     state.push(Val::Num(row.level as f64));
     state.push(Val::Nil);
@@ -346,34 +270,29 @@ fn push_legacy_completion_flag(state: &mut LuaState, is_complete: bool) {
     }
 }
 
+fn entry_is_complete(quest: &QuestLogEntry) -> bool {
+    quest.is_complete || (!crate::c_api::quest_objectives::ENABLED && quest.is_flagged_completed)
+}
+
 fn is_completed_quest(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
-    let completed = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .iter()
-        .find(|entry| entry.quest_id == quest_id)
-        .map(|entry| {
-            entry.is_complete
-                || (!crate::c_api::quest_objectives::ENABLED && entry.is_flagged_completed)
-        })
-        .unwrap_or(false);
-    Ok(completed)
+    let sim = borrow_state(state)?;
+    let mut quests = sim.quest_log_entries.entries.iter();
+    Ok(quests
+        .find(|quest| quest.quest_id == quest_id)
+        .is_some_and(entry_is_complete))
 }
 
 pub fn get_quest_id_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let quest_id = match entry_at(index) {
-        Some(QuestLogEntry::Quest { quest_id, .. }) => *quest_id,
-        _ => 0,
-    };
+    let quest_id = quest_id_at(state, index)?.unwrap_or(0);
     state.push(Val::Num(quest_id as f64));
     Ok(1)
 }
 
 pub fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    match find_quest_by_id(quest_id) {
-        Some((index, _)) => {
+    match log_index_for_quest(state, quest_id)? {
+        Some(index) => {
             state.push(Val::Num(index as f64));
             Ok(1)
         }
@@ -387,11 +306,8 @@ pub fn get_quest_log_index_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn select_quest_log_entry(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let selected_quest_id = match entry_at(index) {
-        Some(QuestLogEntry::Quest { quest_id, .. }) => Some(*quest_id as u32),
-        _ => None,
-    };
-    set_selected_quest_id(state, selected_quest_id.map(|id| id as i32).unwrap_or(0))?;
+    let quest_id = quest_id_at(state, index)?.unwrap_or(0);
+    set_selected_quest_id(state, quest_id)?;
     Ok(0)
 }
 
@@ -408,10 +324,11 @@ pub fn get_quest_log_selected_id(state: &mut LuaState) -> LuaResult<u32> {
 /// Retail, PTR and Forever name the selected quest.
 #[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 pub fn get_abandon_quest_name(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(quest) = selected_static_quest(state)? else {
+    let selected = selected_quest_id(state)?;
+    let Some(title) = quest_title_for_id(state, selected)? else {
         return Ok(0);
     };
-    let title = create_string(state, quest.title);
+    let title = create_string(state, &title);
     state.push(title);
     Ok(1)
 }
@@ -439,7 +356,8 @@ pub fn get_abandon_quest_name(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn can_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    state.push(Val::Bool(quest_exists(quest_id)));
+    let active = log_index_for_quest(state, quest_id)?.is_some();
+    state.push(Val::Bool(active));
     Ok(1)
 }
 
@@ -453,13 +371,13 @@ pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(classic_client_api)]
 pub fn get_quest_log_is_auto_complete(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let auto_complete = match entry_at(index) {
-        Some(QuestLogEntry::Quest { quest_id, .. }) => borrow_state(state)?
+    let auto_complete = match quest_id_at(state, index)? {
+        Some(quest_id) => borrow_state(state)?
             .quest_log_entries
             .readiness
             .auto_complete
-            .contains(quest_id),
-        _ => false,
+            .contains(&quest_id),
+        None => false,
     };
     state.push(Val::Bool(auto_complete));
     Ok(1)
@@ -497,10 +415,7 @@ pub(crate) fn quest_title_for_id(state: &LuaState, quest_id: i32) -> LuaResult<O
     {
         return Ok(Some(entry.title.clone()));
     }
-    Ok(match find_quest_by_id(quest_id) {
-        Some((_, QuestLogEntry::Quest { title, .. })) => Some((*title).to_owned()),
-        _ => None,
-    })
+    Ok(authored_title(quest_id).map(str::to_owned))
 }
 
 pub fn get_title_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -526,14 +441,15 @@ pub fn get_quest_link(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "client-wowforever"))]
 pub fn get_num_quest_watches(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(quest_count() as f64));
+    let count = watched_quests(&borrow_state(state)?.quest_log_entries).count();
+    state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 #[cfg(not(feature = "client-wowforever"))]
 pub fn get_quest_id_for_quest_watch_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    match watched_quest_id_at_index(index) {
+    match watched_quest_id_at_index(state, index)? {
         Some(quest_id) => {
             state.push(Val::Num(quest_id as f64));
             Ok(1)
@@ -545,9 +461,10 @@ pub fn get_quest_id_for_quest_watch_index(state: &mut LuaState) -> LuaResult<u32
 #[cfg(not(feature = "client-wowforever"))]
 pub fn get_quest_index_for_watch(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let log_index = watched_quest_id_at_index(index)
-        .and_then(|quest_id| find_quest_by_id(quest_id).map(|(log_index, _)| log_index))
-        .unwrap_or(0);
+    let log_index = match watched_quest_id_at_index(state, index)? {
+        Some(quest_id) => log_index_for_quest(state, quest_id)?.unwrap_or(0),
+        None => 0,
+    };
     state.push(Val::Num(log_index as f64));
     Ok(1)
 }
@@ -555,35 +472,30 @@ pub fn get_quest_index_for_watch(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "client-wrath"))]
 pub fn quest_poi_get_quest_id_by_visible_index(state: &mut LuaState) -> LuaResult<u32> {
     let visible_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let (quest_id, log_index) = visible_quest_at_index(visible_index).unwrap_or((0, 0));
+    let (quest_id, log_index) = visible_quest_at_index(state, visible_index)?.unwrap_or((0, 0));
     state.push(Val::Num(quest_id as f64));
     state.push(Val::Num(log_index as f64));
     Ok(2)
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn visible_quest_at_index(visible_index: i32) -> Option<(i32, i32)> {
-    if visible_index <= 0 {
-        return None;
+fn visible_quest_at_index(state: &LuaState, visible_index: i32) -> LuaResult<Option<(i32, i32)>> {
+    if let Some(quest_id) = quest_id_at(state, visible_index)? {
+        return Ok(Some((quest_id, visible_index)));
     }
-
-    if let Some(QuestLogEntry::Quest { quest_id, .. }) = entry_at(visible_index) {
-        return Some((*quest_id, visible_index));
-    }
-
-    watched_quest_id_at_index(visible_index)
-        .and_then(|quest_id| find_quest_by_id(quest_id).map(|(log_index, _)| (quest_id, log_index)))
+    let Some(quest_id) = watched_quest_id_at_index(state, visible_index)? else {
+        return Ok(None);
+    };
+    Ok(log_index_for_quest(state, quest_id)?.map(|log_index| (quest_id, log_index)))
 }
 
 #[cfg(not(feature = "client-wowforever"))]
 pub fn get_quest_watch_index(state: &mut LuaState) -> LuaResult<u32> {
     let log_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let watch_index = entry_at(log_index)
-        .and_then(|entry| match entry {
-            QuestLogEntry::Quest { quest_id, .. } => watch_index_for_quest_id(*quest_id),
-            QuestLogEntry::Header { .. } => None,
-        })
-        .unwrap_or(0);
+    let watch_index = match quest_id_at(state, log_index)? {
+        Some(quest_id) => watch_index_for_quest_id(state, quest_id)?.unwrap_or(0),
+        None => 0,
+    };
     state.push(Val::Num(watch_index as f64));
     Ok(1)
 }
@@ -596,7 +508,7 @@ pub fn get_quest_sort_index(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "client-wowforever"))]
 pub fn is_quest_watched(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let watched = matches!(entry_at(index), Some(QuestLogEntry::Quest { .. }));
+    let watched = is_watched_row(state, index)?;
     state.push(Val::Bool(watched));
     Ok(1)
 }
@@ -609,7 +521,7 @@ pub fn is_quest_complete(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn is_unit_on_quest(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let on_quest = matches!(entry_at(index), Some(QuestLogEntry::Quest { .. }));
+    let on_quest = quest_id_at(state, index)?.is_some();
     state.push(Val::Bool(on_quest));
     Ok(1)
 }
@@ -647,7 +559,8 @@ pub fn is_quest_task(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn is_on_quest(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    state.push(Val::Bool(quest_exists(quest_id)));
+    let active = log_index_for_quest(state, quest_id)?.is_some();
+    state.push(Val::Bool(active));
     Ok(1)
 }
 

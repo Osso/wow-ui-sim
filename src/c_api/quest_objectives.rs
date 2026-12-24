@@ -203,8 +203,8 @@ pub(crate) fn changed_criteria(
 }
 
 pub(crate) fn seeded_progress() -> HashMap<i32, QuestObjectiveProgress> {
-    use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, WORLD_QUESTS};
-    let ordinary = QUEST_LOG.iter().filter_map(seed_ordinary_progress);
+    use crate::lua_api::globals::quest_surface::data::{AUTHORED_QUESTS, WORLD_QUESTS};
+    let ordinary = AUTHORED_QUESTS.iter().map(seed_ordinary_progress);
     let world = WORLD_QUESTS.iter().map(|quest| {
         (
             quest.quest_id,
@@ -218,25 +218,13 @@ pub(crate) fn seeded_progress() -> HashMap<i32, QuestObjectiveProgress> {
 }
 
 fn seed_ordinary_progress(
-    entry: &crate::lua_api::globals::quest_surface::data::QuestLogEntry,
-) -> Option<(i32, QuestObjectiveProgress)> {
-    use crate::lua_api::globals::quest_surface::data::QuestLogEntry;
-    let QuestLogEntry::Quest {
-        quest_id,
-        objectives,
-        ..
-    } = entry
-    else {
-        return None;
+    quest: &crate::lua_api::globals::quest_surface::data::AuthoredQuest,
+) -> (i32, QuestObjectiveProgress) {
+    let progress = QuestObjectiveProgress {
+        objectives: quest.objectives.iter().map(seed_objective).collect(),
+        ..Default::default()
     };
-    let rows = objectives.iter().map(seed_objective).collect();
-    Some((
-        *quest_id,
-        QuestObjectiveProgress {
-            objectives: rows,
-            ..Default::default()
-        },
-    ))
+    (quest.quest_id, progress)
 }
 
 fn seed_objective(

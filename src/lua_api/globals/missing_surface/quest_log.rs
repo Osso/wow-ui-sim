@@ -22,9 +22,6 @@
 
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::quest_objectives;
-use crate::lua_api::globals::quest_surface::data::{
-    QUEST_LOG, QuestLogEntry as SeededQuestLogEntry, WORLD_QUESTS,
-};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -132,7 +129,7 @@ fn get_next_waypoint_for_map(state: &mut LuaState) -> LuaResult<u32> {
 fn get_num_quest_objectives(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let count =
-        objective_count_for_quest(&borrow_state(state)?.quest_log_entries, quest_id).unwrap_or(0);
+        quest_objectives::objective_count(&borrow_state(state)?.quest_log_entries, quest_id);
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -294,7 +291,7 @@ fn get_max_num_quests_can_accept(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_num_quest_log_entries(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn get_num_quest_log_entries(state: &mut LuaState) -> LuaResult<u32> {
     let (total, quests) = {
         let sim = borrow_state(state)?;
         let log = &sim.quest_log_entries;
@@ -449,7 +446,7 @@ fn quest_poi_map_info_for_entry(
 ) -> Option<QuestPoiMapInfo> {
     let map_id = entry.map_id?;
     let (x, y) = entry.waypoint?;
-    let num_objectives = objective_count_for_quest(log, entry.quest_id).unwrap_or(0);
+    let num_objectives = quest_objectives::objective_count(log, entry.quest_id);
     Some(QuestPoiMapInfo {
         quest_id: entry.quest_id,
         map_id,
@@ -458,24 +455,6 @@ fn quest_poi_map_info_for_entry(
         num_objectives,
         is_meta: entry.is_meta,
         in_progress: !entry.is_complete,
-    })
-}
-
-fn objective_count_for_quest(log: &QuestLogState, quest_id: i32) -> Option<i32> {
-    if quest_objectives::ENABLED {
-        return Some(quest_objectives::objective_count(log, quest_id));
-    }
-    if let Some(quest) = WORLD_QUESTS.iter().find(|quest| quest.quest_id == quest_id) {
-        return Some(quest.num_objectives);
-    }
-
-    QUEST_LOG.iter().find_map(|entry| match entry {
-        SeededQuestLogEntry::Quest {
-            quest_id: seeded_quest_id,
-            objectives,
-            ..
-        } if *seeded_quest_id == quest_id => Some(objectives.len() as i32),
-        _ => None,
     })
 }
 

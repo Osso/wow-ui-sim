@@ -3,21 +3,17 @@
 use crate::c_api::quest_objectives;
 use crate::c_api::quest_readiness::dialog_row_quest_id;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_string_static,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::GossipQuestRow;
 use crate::lua_bridge::FromStack;
 use crate::quest_poi_blobs;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-use super::data::QuestLogEntry;
+use super::data::authored_title;
 use super::handlers::{
-    entry_at, find_quest_by_id, has_quest_data, join_objective_text, objective_at,
-    push_optional_bool, push_optional_i32, push_required_row, push_reward_row, quest_list_index,
-    reward_items_for_quest, selected_criteria_spell, selected_log_index, selected_quest_id,
-    selected_static_quest,
+    has_quest_data, push_optional_bool, push_optional_i32, push_required_row, push_reward_row,
+    quest_list_index, reward_items_for_quest, selected_criteria_spell, selected_quest_id,
 };
 
 /// The text of the open NPC window, which `C_GossipInfo.GetText` also reads.
@@ -192,10 +188,7 @@ pub fn get_title_text(state: &mut LuaState) -> LuaResult<u32> {
     };
     let title = match supplied {
         Some(title) => title,
-        None => selected_static_quest(state)?
-            .map(|quest| quest.title)
-            .unwrap_or("Quest")
-            .to_owned(),
+        None => authored_title(quest_id).unwrap_or("Quest").to_owned(),
     };
     let title = create_string(state, &title);
     state.push(title);
@@ -204,31 +197,19 @@ pub fn get_title_text(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_quest_text(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = selected_quest_id(state)?;
-    let supplied = borrow_state(state)?
+    let description = borrow_state(state)?
         .quest_log_entries
         .quest_descriptions
         .get(&quest_id)
-        .cloned();
-    let description = match supplied {
-        Some(text) => text,
-        None => selected_static_quest(state)?
-            .map(|quest| quest.description)
-            .unwrap_or("")
-            .to_owned(),
-    };
+        .cloned()
+        .unwrap_or_default();
     let description = create_string(state, &description);
     state.push(description);
     Ok(1)
 }
 
 pub fn get_objective_text(state: &mut LuaState) -> LuaResult<u32> {
-    let objective_text = if quest_objectives::ENABLED {
-        quest_objectives::read_selected_objective_text(state)?
-    } else {
-        selected_static_quest(state)?
-            .map(join_objective_text)
-            .unwrap_or_default()
-    };
+    let objective_text = quest_objectives::read_selected_objective_text(state)?;
     let objective_text = create_string(state, &objective_text);
     state.push(objective_text);
     Ok(1)
@@ -281,70 +262,15 @@ pub fn get_quest_item_info_loot_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_num_quest_leaderboards(state: &mut LuaState) -> LuaResult<u32> {
-    if quest_objectives::ENABLED {
-        return quest_objectives::get_legacy_objective_count(state);
-    }
-    let log_index = Option::<f64>::from_stack(state, 1)?
-        .map(|index| index as i32)
-        .unwrap_or(selected_log_index(state)?);
-    let count = match entry_at(log_index) {
-        Some(QuestLogEntry::Quest { objectives, .. }) => objectives.len() as i32,
-        _ => 0,
-    };
-    state.push(Val::Num(count as f64));
-    Ok(1)
+    quest_objectives::get_legacy_objective_count(state)
 }
 
 pub fn get_quest_log_leaderboard(state: &mut LuaState) -> LuaResult<u32> {
-    if quest_objectives::ENABLED {
-        return quest_objectives::get_legacy_leaderboard(state);
-    }
-    let objective_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let log_index = Option::<f64>::from_stack(state, 2)?
-        .map(|index| index as i32)
-        .unwrap_or(selected_log_index(state)?);
-    let Some(objective) = objective_at(log_index, objective_index) else {
-        return Ok(0);
-    };
-    let text = create_string(state, objective.text);
-    let obj_type = create_string(state, objective.obj_type);
-    state.push(text);
-    state.push(obj_type);
-    state.push(Val::Bool(objective.finished));
-    Ok(3)
+    quest_objectives::get_legacy_leaderboard(state)
 }
 
 pub fn get_quest_log_quest_text(state: &mut LuaState) -> LuaResult<u32> {
-    if quest_objectives::ENABLED {
-        return quest_objectives::get_legacy_quest_text(state);
-    }
-    let quest_id = selected_quest_id(state)?;
-    let Some((
-        _,
-        QuestLogEntry::Quest {
-            description,
-            objectives,
-            ..
-        },
-    )) = find_quest_by_id(quest_id)
-    else {
-        let empty1 = create_string_static(state, "");
-        state.push(empty1);
-        let empty2 = create_string_static(state, "");
-        state.push(empty2);
-        return Ok(2);
-    };
-
-    let objective_lines = objectives
-        .iter()
-        .map(|o| o.text)
-        .collect::<Vec<_>>()
-        .join("\n");
-    let description_val = create_string(state, description);
-    let objectives_val = create_string(state, &objective_lines);
-    state.push(description_val);
-    state.push(objectives_val);
-    Ok(2)
+    quest_objectives::get_legacy_quest_text(state)
 }
 
 pub fn get_quest_poi_blob_count(state: &mut LuaState) -> LuaResult<u32> {
