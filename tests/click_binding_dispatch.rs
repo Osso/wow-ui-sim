@@ -1,6 +1,6 @@
 //! `CLICK <button>:<mouseButton>` bindings: a bound key clicks the named button.
 //!
-//! Native behavior is INFERRED; see `docs/specs/click-binding-dispatch.md`.
+//! See `docs/specs/click-binding-dispatch.md`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -73,10 +73,25 @@ fn registered_edges_select_key_down_and_key_up() {
         press_and_release(&env),
         (click_of("LeftButton", true), none())
     );
+}
 
-    env.exec("BoundButton:RegisterForClicks('RightButtonUp')")
+/// The registration selects the edge, not the mouse button.
+#[test]
+fn a_click_binding_needs_only_a_registration_for_the_edge() {
+    let env = env_with_button("Button");
+    env.exec("SetBindingClick('F9', 'BoundButton', 'RightButton')")
         .unwrap();
-    assert_eq!(press_and_release(&env), (none(), none()));
+    assert_eq!(
+        press_and_release(&env),
+        (none(), click_of("RightButton", false))
+    );
+
+    env.exec("BoundButton:RegisterForClicks('MiddleButtonDown')")
+        .unwrap();
+    assert_eq!(
+        press_and_release(&env),
+        (click_of("RightButton", true), none())
+    );
 }
 
 #[test]

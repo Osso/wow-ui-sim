@@ -15,7 +15,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::sim_substates::ClickBinding;
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::widget::frame_click_registration_matches;
+use crate::widget::frame_key_click_registration_matches;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -376,8 +376,8 @@ pub(super) fn click(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// A key press (`down`) or release on a click binding. The key is a hardware
-/// input: the button clicks only on an edge that it registered, and a hidden
-/// button still clicks. INFERRED until clean-room request 125 part B.
+/// input: the button clicks only on an edge that it registered for some mouse
+/// button, and a hidden button still clicks.
 pub(crate) fn click_from_key_binding(
     state: &mut LuaState,
     binding: &ClickBinding,
@@ -389,8 +389,7 @@ pub(crate) fn click_from_key_binding(
             .get_id_by_name(&binding.button_name)
             .filter(|id| {
                 sim.widgets.get(*id).is_some_and(|frame| {
-                    button_enabled(frame)
-                        && frame_click_registration_matches(frame, &binding.mouse_button, down)
+                    button_enabled(frame) && frame_key_click_registration_matches(frame, down)
                 })
             })
     };

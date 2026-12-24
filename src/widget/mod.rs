@@ -19,7 +19,9 @@ mod vertex_color;
 pub use crate::atlas::NineSliceAtlasInfo;
 pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
-pub use click_registration::frame_click_registration_matches;
+pub use click_registration::{
+    frame_click_registration_matches, frame_is_button, frame_key_click_registration_matches,
+};
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
 pub use font_properties::FontProperties;
 pub use frame::{

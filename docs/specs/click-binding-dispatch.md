@@ -4,10 +4,10 @@ A key bound to the action `CLICK <button>:<mouseButton>` clicks the button with 
 
 ## What it must do
 
-All behavior in this list is **INFERRED** until clean-room request 125 part B gives the native rules.
+Clean-room answers 125 and 127 (Retail 70688, Mists 70631) VERIFY the edge, missing-button, colon, default-button, hidden and disabled rules. The other rules are **INFERRED**.
 
 - [ ] The optional mouse button of both `SetBindingClick` functions defaults to `LeftButton`.
-- [ ] Key down and key up click the button only when `RegisterForClicks` includes that edge for the mouse button. Without a registration the button clicks on release of `LeftButton`, as for the mouse.
+- [ ] Key down and key up click the button only when `RegisterForClicks` includes that edge, for any mouse button. Without a registration the button clicks on release. The mouse, unlike a binding, also needs the registered mouse button.
 - [ ] `PreClick`, `OnClick` and `PostClick` receive the button, the mouse button and `down`; a `CheckButton` toggles. `SecureActionButton_OnClick` (`SecureTemplates.lua:805`) selects the edge it acts on.
 - [ ] A hidden button clicks. A disabled button does not click or toggle.
 - [ ] The release clicks the target of the press, also when the binding changed while the key was held.
