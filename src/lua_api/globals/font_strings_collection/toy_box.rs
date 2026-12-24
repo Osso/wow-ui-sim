@@ -183,7 +183,7 @@ fn toy_get_link(state: &mut LuaState) -> LuaResult<u32> {
             .toys
             .iter()
             .find(|t| t.item_id == item_id as u32)
-            .and_then(|toy| toy_item_link(&sim, toy.item_id, &toy.name))
+            .and_then(|toy| toy_item_link(&st, toy.item_id, &toy.name))
     };
     match link {
         Some(s) => create_string(state, &s).into_stack(state),
