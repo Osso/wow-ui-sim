@@ -126,6 +126,99 @@ fn only_text_that_the_line_limit_cuts_is_truncated() {
     .unwrap();
 }
 
+/// A FontString at the center of the screen: `setup` sets its size and wrap,
+/// then `IsTruncated()` reads `text`.
+const TRUNCATION_CASE: &str = r#"
+    local function case(expected, name, text, setup)
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        setup(fs)
+        fs:SetText(text)
+        assert(fs:IsTruncated() == expected, name)
+    end
+    local long = string.rep("Quests ", 12)
+    local word = string.rep("Quests", 12)
+    local function wide(fs) fs:SetWidth(200) end
+    local function box(height, limit)
+        return function(fs) fs:SetSize(200, height); fs:SetMaxLines(limit or 0) end
+    end
+"#;
+
+/// The case table of clean-room answer 203 (a).
+#[test]
+fn text_is_truncated_when_the_permitted_lines_do_not_hold_it() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(&format!(
+        r#"{TRUNCATION_CASE}
+        case(false, "wrapped text without a height or a limit", long, wide)
+        case(false, "a height for all lines", long, box(200))
+        case(true, "a height for fewer lines", long, box(20))
+        case(false, "one line in a height below one line", "Quests", box(4))
+        case(false, "a limit of one line that fits", "Quests", box(4, 1))
+        case(true, "a second line by width", long, box(200, 1))
+        case(true, "a second line by newline", "Quests\nQuests", box(200, 1))
+        case(false, "a newline at the end", "Quests\n", box(200, 1))
+        case(true, "two newlines at the end", "Quests\n\n", box(200, 1))
+        case(false, "a limit that ignores the height", long, box(4, 20))
+        case(true, "unwrapped text wider than the width", long, function(fs)
+            fs:SetWidth(200); fs:SetWordWrap(false)
+        end)
+        case(false, "unwrapped text within the width", "Quests", function(fs)
+            fs:SetWidth(200); fs:SetWordWrap(false)
+        end)
+        case(true, "a word wider than the width", word, wide)
+        case(false, "non-space wrap continues the word", word, function(fs)
+            fs:SetWidth(200); fs:SetNonSpaceWrap(true)
+        end)
+        case(true, "non-space wrap without room for the lines", word, function(fs)
+            fs:SetSize(200, 20); fs:SetNonSpaceWrap(true)
+        end)
+        case(true, "a width from two anchors", word, function(fs)
+            fs:ClearAllPoints()
+            fs:SetPoint("LEFT", UIParent, "CENTER", -100, 0)
+            fs:SetPoint("RIGHT", UIParent, "CENTER", 100, 0)
+        end)
+        case(true, "an inline icon and a word wider than the width",
+            "|TInterface\\Icons\\Temp:12|t" .. word, wide)
+        case(false, "wrapped text with an inline icon",
+            "|TInterface\\Icons\\Temp:12|t " .. long, wide)
+        "#
+    ))
+    .unwrap();
+}
+
+// Answer 203 (b): the answer changes with no other call in between.
+#[test]
+fn truncation_follows_the_text_width_and_limit_at_once() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetWidth(200)
+        fs:SetMaxLines(1)
+        fs:SetText("Quests")
+        assert(not fs:IsTruncated(), "short")
+        fs:SetText(string.rep("Quests ", 12))
+        assert(fs:IsTruncated(), "after SetText")
+        fs:SetWidth(2000)
+        assert(not fs:IsTruncated(), "after SetWidth")
+        fs:SetWidth(200)
+        fs:SetMaxLines(20)
+        assert(not fs:IsTruncated(), "after a higher limit")
+        fs:SetMaxLines(2)
+        assert(fs:IsTruncated(), "after a lower limit")
+        fs:SetMaxLines(0)
+        assert(not fs:IsTruncated(), "after no limit")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn automatic_height_counts_only_the_permitted_lines() {
     let env = WowLuaEnv::new().unwrap();
@@ -148,6 +241,55 @@ fn automatic_height_counts_only_the_permitted_lines() {
         fs:SetMaxLines(1)
         fs:SetText("|TInterface\\Icons\\Temp:12|t A\nA\nA")
         assert(fs:GetHeight() < 2 * one, "icon text height " .. fs:GetHeight())
+        "#,
+    )
+    .unwrap();
+}
+
+// Answer 203 (c).
+#[test]
+fn line_count_and_string_height_count_their_own_lines() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetSize(200, 200)
+        fs:SetText(string.rep("Quests ", 12))
+        local line, all = fs:GetLineHeight(), fs:GetNumLines()
+        assert(all > 2, "lines " .. all)
+        local function height(lines, case)
+            local actual = fs:GetStringHeight()
+            assert(math.abs(actual - lines * line) < 0.5, case .. ": " .. actual)
+            assert(fs:GetNumLines() == all, case .. ": lines " .. fs:GetNumLines())
+        end
+        height(all, "a height for all lines")
+        fs:SetMaxLines(1)
+        height(1, "a line limit")
+        fs:SetMaxLines(0)
+        fs:SetHeight(2 * line + 1)
+        height(2, "an explicit height")
+
+        fs:SetMaxLines(1)
+        fs:SetWordWrap(false)
+        local actual = fs:GetStringHeight()
+        assert(math.abs(actual - line) < 0.5, "word wrap off: " .. actual)
+        assert(fs:GetNumLines() > 1, "word wrap off stopped the line counter")
+
+        local anchored = UIParent:CreateFontString(nil, "ARTWORK")
+        anchored:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        anchored:SetPoint("LEFT", UIParent, "CENTER", -100, 0)
+        anchored:SetPoint("RIGHT", UIParent, "CENTER", 100, 0)
+        anchored:SetMaxLines(1)
+        anchored:SetText(string.rep("Quests ", 12))
+        local count = anchored:GetNumLines()
+        local full = anchored:GetStringHeight()
+        assert(count > 2 and math.abs(full - count * line) < 0.5, "anchored: " .. full)
+
+        anchored:SetText(string.rep("a\n", 1100))
+        assert(anchored:GetNumLines() == 1024, anchored:GetNumLines())
         "#,
     )
     .unwrap();
@@ -179,30 +321,22 @@ fn original_objective_tracker_header_keeps_its_scale_with_a_short_title() {
     .unwrap();
 }
 
-// A Font object with its own line limit copies it; one without keeps it.
+// The limit belongs to the FontString: no font object holds or replaces it.
 #[test]
-fn a_font_object_copies_its_own_line_limit_only() {
+fn a_font_object_keeps_the_line_limit_of_the_font_string() {
     env()
         .exec(
             r#"
-        local text = UIParent:CreateFontString(nil, "ARTWORK")
-        text:SetMaxLines(3)
-        local plain = CreateFont("PlainLimitFont")
-        plain:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
-        text:SetFontObject(plain)
-        assert(text:GetMaxLines() == 3, "a font without a limit replaced it")
-
-        local limited = CreateFont("OneLineLimitFont")
-        limited:CopyFontObject(plain)
-        if limited.SetMaxLines then
-            limited:SetMaxLines(1)
-            text:SetFontObject(limited)
-            assert(text:GetMaxLines() == 1, "the link did not copy the limit")
-            text:SetMaxLines(3)
-            limited:SetTextColor(1, 0, 0)
-            assert(text:GetMaxLines() == 1, "a later update did not copy the limit")
-            limited:SetMaxLines(2)
-            assert(text:GetMaxLines() == 2, "the new limit did not arrive")
+        local font = CreateFont("LimitlessFont")
+        assert(font.SetMaxLines == nil and font.GetMaxLines == nil, "a Font has a line limit")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        for _, limit in ipairs({ 3, 1 }) do
+            local text = UIParent:CreateFontString(nil, "ARTWORK")
+            text:SetMaxLines(limit)
+            text:SetFontObject(font)
+            assert(text:GetMaxLines() == limit, "SetFontObject replaced the limit")
+            font:SetTextColor(1, 0, 0)
+            assert(text:GetMaxLines() == limit, "a font update replaced the limit")
         end
         "#,
         )

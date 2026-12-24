@@ -37,8 +37,9 @@ pub(super) fn approximate_text_layout(
     };
 
     let positive_wrap_width = wrap.width.filter(|width| *width > 0.0);
+    // As the shaped layout: a newline at the end starts an empty line.
     let line_count = text
-        .lines()
+        .split('\n')
         .map(|line| approximate_wrapped_line_count(line, avg_char_width, positive_wrap_width))
         .sum::<usize>()
         .max(1);

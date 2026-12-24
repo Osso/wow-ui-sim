@@ -725,6 +725,42 @@ impl WowFontSystem {
             .0
     }
 
+    /// Width of the widest line when `text` breaks only between words at
+    /// `wrap_width`, or only at its newlines without one. A word wider than
+    /// `wrap_width` stays whole.
+    pub(crate) fn widest_line_width(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        wrap_width: Option<f32>,
+    ) -> f32 {
+        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+            return 0.0;
+        };
+        let attrs = self.attrs_owned(font_path);
+        let metrics = cosmic_text::Metrics::new(font_size, line_height);
+        let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
+        let wrap = match wrap_width {
+            Some(_) => cosmic_text::Wrap::Word,
+            None => cosmic_text::Wrap::None,
+        };
+        buffer.set_wrap(&mut self.font_system, wrap);
+        buffer.set_size(&mut self.font_system, wrap_width, None);
+        buffer.set_text(
+            &mut self.font_system,
+            text,
+            &attrs.as_attrs(),
+            cosmic_text::Shaping::Advanced,
+            None,
+        );
+        buffer.shape_until_scroll(&mut self.font_system, false);
+        buffer
+            .layout_runs()
+            .map(|run| run.line_w)
+            .fold(0.0, f32::max)
+    }
+
     /// Width of the widest shaped run at the supplied wrapping width.
     #[cfg(feature = "gui")]
     pub(crate) fn measure_fitted_text_width(

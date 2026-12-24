@@ -652,9 +652,6 @@ pub(crate) struct FontObjectFields {
     pub(crate) shadow_color: Option<crate::widget::Color>,
     pub(crate) shadow_offset: Option<(f32, f32)>,
     pub(crate) indented_word_wrap: Option<bool>,
-    /// Only a Font object's own line limit. No group filters it: a later
-    /// update of any property can replace a FontString's own limit.
-    pub(crate) max_lines: Option<u32>,
 }
 
 impl FontObjectFields {
@@ -707,12 +704,8 @@ pub(crate) fn read_font_object_fields(state: &mut LuaState, font_object: Val) ->
         shadow_color: read_color(state, font_object.clone(), SHADOW_COLOR_FIELD_KEYS),
         shadow_offset: read_shadow_offset(state, font_object),
         indented_word_wrap: Some(
-            table_get_static(state, font_object.clone(), "__indentedWordWrap") == Val::Bool(true),
+            table_get_static(state, font_object, "__indentedWordWrap") == Val::Bool(true),
         ),
-        max_lines: match table_get_static(state, font_object, "__maxLines") {
-            Val::Num(lines) => Some(lines as u32),
-            _ => None,
-        },
     }
 }
 
@@ -763,12 +756,6 @@ fn apply_font_object_layout(fontstring: &mut crate::widget::Frame, fields: &Font
     }
     if let Some(indented) = fields.indented_word_wrap {
         fontstring.indented_word_wrap = indented;
-    }
-    // A MessageFrame keeps its history length in `max_lines`.
-    if let Some(max_lines) = fields.max_lines
-        && fontstring.widget_type == crate::widget::WidgetType::FontString
-    {
-        fontstring.max_lines = max_lines;
     }
 }
 
@@ -844,15 +831,6 @@ fn font_object_snapshot_changes_frame(
             .indented_word_wrap
             .is_some_and(|indented| frame.indented_word_wrap != indented)
         || font_object_changes_look(frame, fields)
-        || font_object_changes_max_lines(frame, fields)
-}
-
-/// The new limit applies at the next measurement; it causes none.
-fn font_object_changes_max_lines(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
-    frame.widget_type == crate::widget::WidgetType::FontString
-        && fields
-            .max_lines
-            .is_some_and(|max_lines| frame.max_lines != max_lines)
 }
 
 /// Changes of the outline, justification, colors and shadow.
