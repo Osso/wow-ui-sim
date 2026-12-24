@@ -921,9 +921,10 @@ fn test_recipe_reagent_info_and_links_are_seeded() {
 #[test]
 fn recipe_categories_come_from_the_client_table() {
     let env = env();
-    // `TradeSkillCategory` of the client: number of roots, then the parent of the stone's row.
+    // `TradeSkillCategory` of the client: number of primary categories, then the parent of the
+    // stone's row. Retail and PTR: 12 roots and the flagged category of 12 learned lines.
     let expected = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        (12, 590)
+        (24, 590)
     } else if cfg!(feature = "client-wowforever") {
         (1, 2425)
     } else if cfg!(feature = "client-mists") {
@@ -943,14 +944,14 @@ fn recipe_categories_come_from_the_client_table() {
 }
 
 #[test]
-fn categories_are_roots_in_order_without_a_parent() {
+fn categories_are_in_order_and_only_a_flagged_one_has_a_parent() {
     let env = env();
     env.exec(
         r#"
         local lastOrder, lastName = -1, ""
         for _, id in ipairs({C_TradeSkillUI.GetCategories()}) do
             local info = C_TradeSkillUI.GetCategoryInfo(id)
-            assert(info.parentCategoryID == nil, info.name)
+            assert(info.parentCategoryID == nil or info.hasProgressBar, info.name)
             assert(info.uiOrder > lastOrder or info.uiOrder == lastOrder and info.name > lastName, info.name)
             lastOrder, lastName = info.uiOrder, info.name
             local supplied = {parentCategoryID = 7}
@@ -1043,8 +1044,9 @@ fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
         local lines = trade.GetChildProfessionInfos()
         assert(#lines == 12 and lines[1].professionID == 2907 and lines[12].professionID == 2477)
         assert(lines[12].skillLevel == 300 and lines[12].maxSkillLevel == 300)
-        local roots = {trade.GetCategories()}
-        assert(#roots == 12 and roots[2] == 2142 and roots[12] == 589, "the categories of all lines")
+        local listed = {}
+        for _, id in ipairs({trade.GetCategories()}) do listed[id] = true end
+        assert(listed[2142] and listed[589], "the categories of all lines")
 
         trade.SetProfessionChildSkillLineID(2477)
         assert(trade.GetChildProfessionInfo().professionID == 2477)
@@ -1130,6 +1132,46 @@ fn a_flagged_category_has_the_rank_of_its_line() {
         "#,
     )
     .unwrap();
+}
+
+/// Clean-room answer 166: a line with a rank gives its first category if that one has the flag. The
+/// first category of the lines 164 and 186 has no flag. The profession Mining has no recipes here,
+/// so all its categories come from the lines.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_learned_line_adds_its_flagged_category() {
+    let env = env();
+    let list = |profession: i32| -> String {
+        env.eval(&format!(
+            "C_TradeSkillUI.OpenTradeSkill({profession}); \
+             return table.concat({{C_TradeSkillUI.GetCategories()}}, ' ')"
+        ))
+        .unwrap()
+    };
+    let has = |list: &str, id: &str| list.split(' ').any(|listed| listed == id);
+
+    let blacksmithing = list(164);
+    assert!(has(&blacksmithing, "590"), "line 2477: {blacksmithing}");
+    assert!(has(&blacksmithing, "2155"), "line 2907: {blacksmithing}");
+    assert!(!has(&blacksmithing, "216"), "line 164: {blacksmithing}");
+    assert_eq!(
+        list(186),
+        "1918 2164 1584 1320 1065 425 1068 1070 1072 1074 1076 1078"
+    );
+
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    for line in [2477, 2572] {
+        let mut sim = env.state().borrow_mut();
+        sim.crafting.skill_ranks.insert(line, unlearned);
+    }
+    let blacksmithing = list(164);
+    assert!(!has(&blacksmithing, "590"), "no rank: {blacksmithing}");
+    assert!(has(&blacksmithing, "589"), "a recipe root: {blacksmithing}");
+    assert!(has(&blacksmithing, "2155"), "line 2907: {blacksmithing}");
+    assert!(!has(&list(186), "1078"), "no rank in line 2572");
 }
 
 /// Grey at its rank: 450216. Line at its maximum: 2662. The other two can give a point.
