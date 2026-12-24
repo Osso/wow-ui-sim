@@ -10,7 +10,8 @@ end)
 local function checkFavorite(id, name, expected)
     assert(form.FavoriteButton:GetChecked() == expected)
     assert(api.IsRecipeFavorite(id) == expected and api.GetRecipeInfo(id).favorite == expected)
-    assert(#recipeRows(name) == (expected and 2 or 1), name .. ' Favorites row count')
+    assert(#recipeListRows(name) == (expected and 2 or 1), name .. ' Favorites row count')
+    recipeList.ScrollBox:ScrollToBegin(true)
     local header = false
     for _, row in recipeList.ScrollBox:EnumerateFrames() do
         local text = row.Label or row.Text -- Retail category Label; Forever ListHeader Text.
@@ -31,7 +32,7 @@ local second = tContains(api.GetAllRecipeIDs(), 29545) and {29545, 'Fel Iron Pla
     or {3319, 'Copper Chain Boots'}
 for _, sample in ipairs({{2662, 'Copper Chain Pants'}, second}) do
     local id, name = unpack(sample)
-    local row = assert(recipeRows(name)[1], 'recipe missing: ' .. name)
+    local row = assert(recipeListRows(name)[1], 'recipe missing: ' .. name)
     row:Click(); tickProfession()
     assert(form:GetRecipeInfo().recipeID == id and form.FavoriteButton:IsVisible())
     checkFavorite(id, name, false)
@@ -42,8 +43,8 @@ for _, sample in ipairs({{2662, 'Copper Chain Pants'}, second}) do
     -- Original search control rebuilds the same list without changing favorite state.
     searchRecipe('zzzzNoRecipe'); assert(#api.GetFilteredRecipeIDs() == 0)
     searchRecipe('')
-    assert(#recipeRows(name) == 2 and api.IsRecipeFavorite(id))
-    recipeRows(name)[1]:Click(); tickProfession()
+    assert(#recipeListRows(name) == 2 and api.IsRecipeFavorite(id))
+    recipeListRows(name)[1]:Click(); tickProfession()
     events = {}
     form.FavoriteButton:Click(); tickProfession()
     checkFavorite(id, name, false)

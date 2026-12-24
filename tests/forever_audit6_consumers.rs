@@ -29,7 +29,10 @@ fn settings_rows_follow_two_key_reassignments() {
 
 #[test]
 fn recipe_list_displays_two_bag_limited_counts() {
-    forever_game_env().exec(CRAFT_COUNT).unwrap();
+    let env = forever_game_env();
+    env.exec(include_str!("fixtures/recipe_list_rows.lua"))
+        .unwrap();
+    env.exec(CRAFT_COUNT).unwrap();
 }
 
 #[test]
@@ -172,13 +175,7 @@ const KEYBIND_ROWS: &str = r#"
 
 const CRAFT_COUNT: &str = r#"
     local function recipeRow()
-        local list = ProfessionsFrame.CraftingPage.RecipeList
-        for _, row in ipairs(list.ScrollBox:GetFrames()) do
-            if row.Count and row.Label and row.Label:GetText() == 'Copper Chain Pants' and row:IsVisible() then
-                return row
-            end
-        end
-        error('Copper Chain Pants recipe row missing')
+        return assert(recipeListRows('Copper Chain Pants')[1], 'Copper Chain Pants recipe row missing')
     end
     A_Admin.SetManualClock(100)
     A_Admin.ClearBags()

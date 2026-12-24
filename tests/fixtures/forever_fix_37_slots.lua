@@ -31,7 +31,7 @@ for _, sample in ipairs(samples) do
     searchRecipe(name)
     local ids = api.GetFilteredRecipeIDs()
     assert(#ids == 1 and ids[1] == id)
-    assert(recipeRows(name)[1]); recipeRows(name)[1]:Click(); tickProfession()
+    assert(recipeListRows(name)[1]):Click(); tickProfession()
     assert(form:GetRecipeInfo().recipeID == id)
     local output = api.GetRecipeOutputItemData(id, {})
     assert(output.itemID == itemID and select(9, C_Item.GetItemInfo(itemID)) == equipType)

@@ -1122,7 +1122,9 @@ const RETAIL_BULK_CRAFT: &str = r#"
     PrimaryProfession1SpellButtonBottom:Click()
     A_Admin.AdvanceTime(0.5)
     local page = ProfessionsFrame.CraftingPage
-    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants')
+    assert(page:IsVisible())
+    page:SelectRecipe(C_TradeSkillUI.GetRecipeInfo(2662))
+    assert(page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants')
     for _, case in ipairs({{4, 1}, {28, 7}}) do
         A_Admin.AddBagItem(0, 4, 2840, case[1])
         A_Admin.FireEvent('BAG_UPDATE_DELAYED')
