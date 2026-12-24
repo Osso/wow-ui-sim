@@ -1,6 +1,10 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 const SEEDED_BATTLEGROUNDS_SCRIPT: &str = r#"
     local worldOne = C_PvP.GetWorldPVPAreaInfo(1)
     if not worldOne or worldOne.name ~= "Wintergrasp" or worldOne.canEnter ~= true or worldOne.canQueue ~= true or worldOne.isActive ~= true or worldOne.minLevel ~= 80 or worldOne.startTime ~= 900 then
@@ -90,7 +94,11 @@ fn assert_script_ok(script: &str) {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn pvp_info_methods_use_seeded_world() {
     assert_script_ok(SEEDED_BATTLEGROUNDS_SCRIPT);
@@ -112,6 +120,30 @@ fn vanilla_clients_have_only_the_three_vanilla_battlegrounds() {
         if GetBattlegroundInfo(4) ~= nil then return 'fourth battleground' end
         if C_PvP.GetWorldPVPAreaInfo(1) ~= nil then return 'world area' end
         if C_PvP.GetRandomBGInfo() ~= nil then return 'random battleground' end
+        if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
+        return 'ok'
+        "#,
+    );
+}
+
+/// `BattlemasterList` of 1.60.1.70707: rows with a map of this build, and the two random queues.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_battlegrounds_follow_its_battlemaster_list() {
+    assert_script_ok(
+        r#"
+        local rows = {}
+        for index = 1, GetNumBattlegroundTypes() do
+            local name, _, _, _, id, _, map, players = GetBattlegroundInfo(index)
+            rows[index] = table.concat({name, id, map, players}, ':')
+        end
+        local list = table.concat(rows, ',')
+        if list ~= 'Alterac Valley:1:30:40,Warsong Gulch:2:489:10,Arathi Basin:3:529:15,Darkspear Islands:1157:2997:15' then return list end
+        local random, epic = C_PvP.GetRandomBGInfo(), C_PvP.GetRandomEpicBGInfo()
+        if random.bgID ~= 32 or random.minLevel ~= 10 or random.maxLevel ~= 60 then return 'random queue' end
+        if epic.bgID ~= 901 or epic.minLevel ~= 10 or epic.maxLevel ~= 60 then return 'epic queue' end
+        if epic.canQueue then return 'epic queue without a map' end
+        if C_PvP.GetWorldPVPAreaInfo(1) ~= nil then return 'world area' end
         if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
         return 'ok'
         "#,

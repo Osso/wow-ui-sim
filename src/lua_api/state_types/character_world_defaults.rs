@@ -65,8 +65,10 @@ pub fn seeded_world_state() -> WorldState {
         ..WorldState::default()
     };
     // The Vanilla world has no outdoor PvP zone with a queue and no random, holiday or epic queue.
-    if !crate::client_profile::ACTIVE.is_vanilla_client() {
-        apply_later_battleground_defaults(&mut ws);
+    match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => apply_forever_battlegrounds(&mut ws),
+        client if !client.is_vanilla_client() => apply_later_battleground_defaults(&mut ws),
+        _ => {}
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         // Native initialized cache, no membership, and no received rank rights.
@@ -227,6 +229,19 @@ fn apply_later_battleground_defaults(ws: &mut WorldState) {
     ws.holiday_bg_info = Some(default_holiday_bg_info());
     ws.random_bg_info = Some(default_random_bg_info());
     ws.random_epic_bg_info = Some(default_random_epic_bg_info());
+}
+
+/// Rows 32 and 901 of `BattlemasterList` 1.60.1.70707. No outdoor PvP zone of the later
+/// games is in its `Map` table, and the current holiday is not known. INFERRED: the epic
+/// queue is closed, because `BattlemasterListXMap` gives it no map.
+fn apply_forever_battlegrounds(ws: &mut WorldState) {
+    let queue = |bg_id, name: &str, can_queue| RandomBGInfo {
+        max_level: 60,
+        can_queue,
+        ..default_bg_info(bg_id, 0, name)
+    };
+    ws.random_bg_info = Some(queue(32, "Random Battleground", true));
+    ws.random_epic_bg_info = Some(queue(901, "Random Epic Battleground", false));
 }
 
 fn default_world_pvp_areas() -> Vec<WorldPvpBattlegroundInfo> {
