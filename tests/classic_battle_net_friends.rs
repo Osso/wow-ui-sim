@@ -42,10 +42,20 @@ fn run(env: &WowLuaEnv, script: &str) {
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
 
+/// Gives the second friend, who has none, a game account.
+fn supply_game_account(env: &WowLuaEnv) {
+    let friends = &mut env.state().borrow_mut().bnet_friends;
+    let mut account = friends[0].game_accounts[0].clone();
+    account.game_account_id = 200003;
+    friends[1].game_accounts.push(account);
+}
+
 /// The stock lists take the first `numOnline` indices as online.
 #[test]
 fn friend_indices_put_online_friends_first_and_the_selection_follows() {
     let env = WowLuaEnv::new().expect("Lua environment");
+    // The setter changes only the game accounts that a friend has.
+    supply_game_account(&env);
     env.exec(
         r#"
         BNSetSelectedFriend(1)
