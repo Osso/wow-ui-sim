@@ -390,7 +390,7 @@ fn ptr_map_art_help_text_position_keeps_existing_temporary_default() {
     assert_eq!(positions, (2, 2));
 }
 
-// Retail and PTR answer child queries from the client UiMap catalog as well as the
+// Retail answers child queries from the client UiMap catalog as well as the
 // seeded maps (efb1212843); the other profiles see only the seeded tree.
 #[cfg(feature = "retail-12-1-5")]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
