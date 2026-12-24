@@ -1,0 +1,108 @@
+use super::*;
+use wow_ui_sim::render::font::line_height_for_font_size;
+
+const BOTTOM: f32 = 200.0;
+/// What chat puts in place of `{rt1}`.
+const RAID_ICON: &str = r"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t";
+
+/// The quads of a `width` wide ScrollingMessageFrame after `script`, drawn
+/// `age` seconds after its newest message, and the frame's line height.
+fn draw(script: &str, width: f32, age: f64) -> (QuadBatch, f32) {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        "Chat = CreateFrame('ScrollingMessageFrame', 'T4Chat') {script}"
+    ))
+    .unwrap();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("T4Chat").unwrap();
+    let frame = state.widgets.get(id).unwrap();
+    let messages = &state.message_frames[&id].messages;
+    let now = messages.last().unwrap().timestamp + age;
+    let mut batch = QuadBatch::new();
+    let mut fonts = WowFontSystem::new_without_casc();
+    let mut atlas = GlyphAtlas::new();
+    emit_message_frame_text(
+        &mut MessageFrameTextRenderer {
+            batch: &mut batch,
+            font_sys: &mut fonts,
+            glyph_atlas: &mut atlas,
+        },
+        frame,
+        id,
+        Rectangle {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: BOTTOM,
+        },
+        &state.message_frames,
+        1.0,
+        now,
+    );
+    let line_height = line_height_for_font_size(frame.font_size, false).unwrap();
+    (batch, line_height)
+}
+
+/// Top, bottom and alpha of the one quad that draws a texture named `name`.
+fn icon(batch: &QuadBatch, name: &str) -> (f32, f32, f32) {
+    let found: Vec<_> = batch
+        .texture_requests
+        .iter()
+        .filter(|request| request.path.contains(name))
+        .collect();
+    assert_eq!(found.len(), 1, "one quad draws {name}");
+    let start = found[0].vertex_start as usize;
+    let quad = &batch.vertices[start..start + 4];
+    let ys = quad.iter().map(|vertex| vertex.position[1]);
+    (
+        ys.clone().fold(f32::MAX, f32::min),
+        ys.fold(f32::MIN, f32::max),
+        quad[0].color[3],
+    )
+}
+
+fn highest_glyph(batch: &QuadBatch) -> f32 {
+    batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|vertex| vertex.position[1])
+        .fold(f32::MAX, f32::min)
+}
+
+#[test]
+fn a_tall_icon_raises_its_message_and_moves_older_ones_up() {
+    let plain = "Chat:AddMessage('old') Chat:AddMessage('ab')";
+    let tall = r"Chat:AddMessage('old') Chat:AddMessage('a|TInterface\\Icons\\Tall:40|tb')";
+    let (plain, line_height) = draw(plain, 300.0, 0.0);
+    let (tall, _) = draw(tall, 300.0, 0.0);
+    let (top, bottom, _) = icon(&tall, "Tall");
+    assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
+    let raised = highest_glyph(&plain) - highest_glyph(&tall);
+    assert!((raised - (40.0 - line_height)).abs() < 1.0, "{raised}");
+}
+
+#[test]
+fn an_icon_stays_on_its_line_of_a_wrapped_message() {
+    let script = format!("Chat:AddMessage('{RAID_ICON} one two three four five six')");
+    let (batch, line_height) = draw(&script, 60.0, 0.0);
+    let (top, bottom, _) = icon(&batch, "UI-RaidTargetingIcon_1");
+    assert_eq!(bottom - top, line_height);
+    assert!(
+        bottom <= BOTTOM - line_height,
+        "text wrapped below the icon"
+    );
+}
+
+#[test]
+fn an_icon_fades_with_its_message() {
+    let script = format!(
+        "Chat:SetFading(true) Chat:SetTimeVisible(0) Chat:SetFadeDuration(10) \
+         Chat:AddMessage('{RAID_ICON} go')"
+    );
+    let (fresh, _) = draw(&script, 300.0, 0.0);
+    let (half, _) = draw(&script, 300.0, 5.0);
+    assert_eq!(icon(&fresh, "UI-RaidTargetingIcon_1").2, 1.0);
+    let alpha = icon(&half, "UI-RaidTargetingIcon_1").2;
+    assert!(alpha > 0.0 && alpha < 1.0, "{alpha}");
+}

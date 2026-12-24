@@ -17,7 +17,9 @@ use crate::widget::TextJustify;
 
 mod inline_emit;
 mod text_emit;
-pub use inline_emit::{InlineTextRequest, InlineTextRun, emit_inline_markup_quads};
+pub use inline_emit::{
+    InlineTextRequest, InlineTextRun, emit_inline_markup_quads, inline_markup_height,
+};
 pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
