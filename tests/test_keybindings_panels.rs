@@ -396,7 +396,11 @@ fn native_action_button_binding_tracks_down_and_up() {
 
 // ── N → PlayerSpellsUtil.ToggleClassTalentFrame() ───────────────────────
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_n_opens_talents() {
     test_timeout! {
