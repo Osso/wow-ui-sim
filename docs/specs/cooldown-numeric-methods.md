@@ -8,7 +8,7 @@ Ordinary simulator state behavior for cooldown methods in `src/lua_api/frame/met
 - [x] Shared `Clear` dispatch selects the existing Cooldown or MessageFrame/ScrollingMessageFrame handler by widget type; message history clearing and `ClearText` remain intact.
 - [x] Direct `SetCooldown` stores start/duration/rate; omitted rate becomes one.
 - [ ] Direct `SetCooldownDuration` starts now, replaces duration/rate, and defaults omitted rate to one; 0 does nothing. VERIFIED for Mists and Retail (clean-room read 202), INFERRED for the other clients.
-- [x] Direct `SetCooldownUNIX` preserves the supplied numeric start without epoch conversion; omitted rate becomes one.
+- [x] Direct `SetCooldownUNIX` stores whole Unix seconds; omitted rate becomes one.
 
 - [ ] `GetCooldownTimes` returns start and duration in milliseconds, while setters and internal storage use seconds.
 - [ ] `GetCooldownDuration` returns duration × 1000 × modRate; `GetCooldownDisplayDuration` returns milliseconds independently of rate.
@@ -39,7 +39,7 @@ All rows below run through `cooldown_widget::` on PTR and retail. Existing cover
 | `Clear` | `cooldown_clear_resets_timing_and_rate` | Configured timing → zero timing, rate one |
 | `SetCooldown` | `cooldown_set_cooldown_stores_timing_and_defaults_rate` | Fractional start/duration, explicit/default rate, display duration |
 | `SetCooldownDuration` | `cooldown_set_duration_starts_now_and_defaults_rate` | Start now, replaced duration/rate, display duration, zero does nothing |
-| `SetCooldownUNIX` | `cooldown_set_unix_stores_literal_start_without_epoch_conversion` | Literal large numeric start, explicit/default rate, display duration |
+| `SetCooldownUNIX` | `cooldown_set_unix_stores_whole_unix_seconds` | Whole Unix seconds, explicit/default rate, display duration |
 | `GetCooldownTimes` / `GetCooldownDuration` | `cooldown_set_cooldown_stores_timing_and_defaults_rate` | `SetCooldown(12.5, 6.25, 2.5)` → `12500,6250`, rate-adjusted `15625`, display `6250`; RuneFrame end-time arithmetic |
 | `SetCooldownFromExpirationTime` | `cooldown_widget_methods_persist_runtime_state` | Expiration 20, duration 8 → start 12, display 8000 |
 | `GetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Default zero and round-trip 2500 |

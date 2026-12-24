@@ -94941,8 +94941,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/reputation_state.rs",
-          "summary": "Temporary reputation fallback surface."
+          "reference": "src/c_api/reputation_model.rs",
+          "summary": "Reputation model of the clients with the Retail 12 API."
         },
         {
           "kind": "source",
