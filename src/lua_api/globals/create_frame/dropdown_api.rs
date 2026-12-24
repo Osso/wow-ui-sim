@@ -516,10 +516,7 @@ pub fn ui_dropdown_menu_set_frame_strata(state: &mut LuaState) -> LuaResult<u32>
     if let Some(id) = extract_frame_id(state, frame)
         && let Some(strata) = parse_frame_strata(&strata)
     {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(f) = sim.widgets.get_mut_visual(id) {
-            f.frame_strata = strata;
-        }
+        borrow_state_mut(state)?.set_frame_strata(id, strata);
     }
     Ok(0)
 }

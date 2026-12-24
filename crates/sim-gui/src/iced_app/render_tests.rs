@@ -1010,6 +1010,7 @@ mod tests {
     }
 
     include!("render_map_tests.rs");
+    include!("render_strata_move_tests.rs");
 }
 
 #[cfg(test)]

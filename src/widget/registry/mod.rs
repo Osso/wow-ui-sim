@@ -56,6 +56,8 @@ pub struct WidgetRegistry {
     all_event_listeners: FxHashSet<u64>,
     /// Frame IDs whose visual properties changed since last render.
     render_dirty_ids: RefCell<FxHashSet<u64>>,
+    /// Strata that a moved subtree left; the next dirty batch includes them.
+    render_dirty_strata: std::cell::Cell<u16>,
     /// Dirty provenance captured while a specific script/method is running.
     render_dirty_sources: RefCell<FxHashMap<u64, FxHashSet<RenderDirtySource>>>,
     /// Current source context for dirty attribution.
@@ -667,6 +669,7 @@ impl WidgetRegistry {
 
     fn build_render_dirty_batch(&self, ids: &mut FxHashSet<u64>) -> RenderDirtyBatch {
         let (strata_mask, has_sentinel) = self.render_dirty_mask(ids);
+        let strata_mask = strata_mask | self.render_dirty_strata.take();
         let frame_ids = Self::drain_render_dirty_ids(ids, has_sentinel);
 
         RenderDirtyBatch {

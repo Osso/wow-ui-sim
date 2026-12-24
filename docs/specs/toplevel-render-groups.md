@@ -13,6 +13,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] Mouse order compares strata, raised value and frame level, with the key of a group root against frames outside the group, and ignores draw layers. At a full tie the deeper frame wins (simulator choice), then the frame that entered the mouse list first. A frame enters at creation, at show and when it becomes mouse-enabled.
 - [ ] A group is below the regions of other frames with its strata, raised value and level.
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
+- [ ] `SetFrameStrata`, `UIDropDownMenu_SetFrameStrata` (as `SetFrameStrata`, simulator choice) and `SetParent` remove the quads of the moved subtree from the strata that drew them before.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
 - [ ] Every frame has a raised value; a new frame and a newly toplevel frame have zero. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
 - [ ] A raise goes down through children. A child whose strata differs from its immediate parent is skipped with its subtree, and a frame that holds the value already ends the walk there.
@@ -41,6 +42,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 
 ## Tests asserting this spec
 
+- `crates/sim-gui/src/iced_app/render_strata_move_tests.rs` — no quads stay in the strata a subtree left.
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
 - `tests/raised_value.rs` — raise target, strata skip, end of walk, no-op, `Lower`, construction and `SetParent` copy, strata change and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.

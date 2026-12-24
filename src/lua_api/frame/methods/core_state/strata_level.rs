@@ -20,35 +20,7 @@ pub fn set_frame_strata(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetFrameStrata");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
-    let mut strata_changed = false;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        strata_changed |= frame.frame_strata != strata;
-        frame.frame_strata = strata;
-        frame.has_fixed_frame_strata = true;
-    }
-    let mut queue: Vec<u64> = sim
-        .widgets
-        .get(id)
-        .map(|f| f.children.clone())
-        .unwrap_or_default();
-    while let Some(child_id) = queue.pop() {
-        let Some(child) = sim.widgets.get_mut_visual(child_id) else {
-            continue;
-        };
-        if child.has_fixed_frame_strata {
-            continue;
-        }
-        strata_changed |= child.frame_strata != strata;
-        child.frame_strata = strata;
-        queue.extend(child.children.iter().copied());
-    }
-    if strata_changed {
-        sim.invalidate_strata_buckets();
-        // Strata is part of the hit-grid render-order key; re-insert the
-        // subtree at its new position.
-        sim.queue_hit_grid_eligibility_change(id);
-    }
+    borrow_state_mut(state)?.set_frame_strata(id, strata);
     Ok(0)
 }
 

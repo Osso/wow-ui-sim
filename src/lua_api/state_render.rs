@@ -3,7 +3,9 @@
 use rustc_hash::FxHashSet;
 
 use super::state::SimState;
-use crate::widget::{FrameIdCache, WidgetRegistry, is_strata_root_boundary, next_region_order};
+use crate::widget::{
+    FrameIdCache, FrameStrata, WidgetRegistry, is_strata_root_boundary, next_region_order,
+};
 #[path = "state_render_order.rs"]
 mod state_render_order;
 #[path = "state_render_trace.rs"]
@@ -479,6 +481,18 @@ impl SimState {
         self.invalidate_strata_buckets();
     }
 
+    /// Set an explicit strata: the frame and its descendants without a fixed one.
+    pub(crate) fn set_frame_strata(&mut self, id: u64, strata: FrameStrata) {
+        let drawn_before = self.widgets.drawn_strata_mask(id);
+        if !write_subtree_strata(&mut self.widgets, id, strata) {
+            return;
+        }
+        self.widgets.mark_strata_dirty(drawn_before);
+        self.invalidate_strata_buckets();
+        // Strata is part of the hit-grid order key: insert the subtree again.
+        self.queue_hit_grid_eligibility_change(id);
+    }
+
     /// Set a frame's visibility and eagerly propagate effective_alpha.
     /// Surgically updates strata_buckets: inserts on show, removes on hide.
     pub fn set_frame_visible(&mut self, id: u64, visible: bool) {
@@ -688,6 +702,31 @@ impl SimState {
         let after = self.on_update_frames.len();
         eprintln!("[self-test] stripped OnUpdate: {before} → {after} (keeping {addon_name})");
     }
+}
+
+/// `SetFrameStrata` writes. The frame keeps the strata; descendants without a
+/// fixed one follow. Returns whether a strata changed.
+fn write_subtree_strata(widgets: &mut WidgetRegistry, id: u64, strata: FrameStrata) -> bool {
+    let mut changed = false;
+    let mut queue = Vec::new();
+    if let Some(frame) = widgets.get_mut_visual(id) {
+        changed = frame.frame_strata != strata;
+        frame.frame_strata = strata;
+        frame.has_fixed_frame_strata = true;
+        queue.clone_from(&frame.children);
+    }
+    while let Some(child_id) = queue.pop() {
+        let Some(child) = widgets.get_mut_visual(child_id) else {
+            continue;
+        };
+        if child.has_fixed_frame_strata {
+            continue;
+        }
+        changed |= child.frame_strata != strata;
+        child.frame_strata = strata;
+        queue.extend_from_slice(&child.children);
+    }
+    changed
 }
 
 fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {

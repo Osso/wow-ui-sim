@@ -64,4 +64,24 @@ impl WidgetRegistry {
         }
         Some(strata)
     }
+
+    /// The strata bits that draw `root_id` and its subtree now.
+    pub(crate) fn drawn_strata_mask(&self, root_id: u64) -> u16 {
+        let mut mask = 0;
+        let mut queue = vec![root_id];
+        while let Some(id) = queue.pop() {
+            mask |= self.strata_bit_for(id);
+            if let Some(frame) = self.get(id) {
+                queue.extend_from_slice(&frame.children);
+            }
+        }
+        mask
+    }
+
+    /// Dirty strata that a write took frames from. `mask` is their
+    /// `drawn_strata_mask` from before it: the drain reads only the new strata.
+    pub(crate) fn mark_strata_dirty(&self, mask: u16) {
+        self.render_dirty_strata
+            .set(self.render_dirty_strata.get() | mask);
+    }
 }

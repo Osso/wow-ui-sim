@@ -24,6 +24,8 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
     let same_parent = old_parent_id.is_some() && old_parent_id == new_parent_id;
 
     if !same_parent {
+        // Before the move: the strata that lose the subtree rebuild too.
+        widgets.mark_strata_dirty(widgets.drawn_strata_mask(child_id));
         detach_from_old_parent(widgets, child_id, old_parent_id);
     }
 
