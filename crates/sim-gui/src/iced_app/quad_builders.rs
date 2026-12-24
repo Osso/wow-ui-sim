@@ -213,6 +213,18 @@ pub(super) fn emit_widget_text_quads(
     clip_recent_quads(text_renderer.batch, vert_before, clip_bounds);
 }
 
+/// Cut the text drawn since `vert_before` at the left and right of `bounds`.
+/// Nothing cuts it above or below: the line limit bounds the drawn lines, and
+/// accents and descenders reach outside a line of the face height.
+pub(super) fn clip_text_sides(batch: &mut QuadBatch, vert_before: usize, bounds: Rectangle) {
+    let sides = Rectangle {
+        y: f32::MIN,
+        height: f32::INFINITY,
+        ..bounds
+    };
+    clip_recent_quads(batch, vert_before, sides);
+}
+
 /// The text of a region that its rectangle does not cut.
 pub(super) fn emit_unclipped_widget_text_quads(
     text_renderer: &mut WidgetTextRenderer<'_>,
@@ -796,8 +808,19 @@ fn emit_fontstring_quads(
             font_sys: fs,
             glyph_atlas: ga,
         };
-        emit_widget_text_quads(&mut text_renderer, frame.widget, layout);
+        emit_fontstring_text(&mut text_renderer, frame.widget, layout);
     }
+}
+
+fn emit_fontstring_text(
+    text_renderer: &mut WidgetTextRenderer<'_>,
+    f: &wow_ui_sim::widget::Frame,
+    layout: WidgetTextLayout<'_>,
+) {
+    let bounds = layout.bounds;
+    let vert_before = text_renderer.batch.vertices.len();
+    emit_unclipped_widget_text_quads(text_renderer, f, layout);
+    clip_text_sides(text_renderer.batch, vert_before, bounds);
 }
 
 /// What FontString `f` with the rectangle `bounds` draws, cut with "..." where
@@ -820,16 +843,18 @@ fn one_line(
         font: f.font.as_deref(),
         font_size: f.font_size,
         width: width.map(|width| width / text_scale),
-        lines: permitted_lines(
-            f,
-            bounding_height(f, bounds.height),
-            atlas.line_px_per_unit(),
-        ),
+        lines: drawn_line_limit(f, bounds, atlas.line_px_per_unit()),
         word_wrap: f.word_wrap,
         non_space_wrap: non_space_wraps(f),
         indent: indent_in_units(f.indented_word_wrap, pixels_per_unit) / text_scale,
     };
     Some(atlas.drawn_line(fonts, &line))
+}
+
+/// The lines FontString `f` with the rectangle `bounds` may draw; 0 is no
+/// limit.
+fn drawn_line_limit(f: &wow_ui_sim::widget::Frame, bounds: Rectangle, ppu: f32) -> u32 {
+    permitted_lines(f, bounding_height(f, bounds.height), ppu)
 }
 
 /// Draw `line` in place of the text. A cut line of a FontString whose width
@@ -865,7 +890,7 @@ fn fontstring_text_layout<'a>(
         justify_h: f.justify_h,
         justify_v: f.justify_v,
         word_wrap: f.word_wrap || non_space_wraps(f),
-        max_lines: f.max_lines,
+        max_lines: drawn_line_limit(f, bounds, ppu),
         alpha,
     }
 }

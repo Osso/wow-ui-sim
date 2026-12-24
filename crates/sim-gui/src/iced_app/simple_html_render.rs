@@ -1,5 +1,5 @@
 //! SimpleHTML block presentation using the shared document layout.
-use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_recent_quads};
+use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_text_sides};
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::lua_api::simple_html::TextStyle as BlockStyle;
 use wow_ui_sim::lua_api::simple_html::layout::{
@@ -43,7 +43,7 @@ pub(super) fn emit_simple_html(
             bounds,
             (scale, frame.eff_alpha, rule),
         );
-        clip_recent_quads(renderer.batch, start, bounds);
+        clip_text_sides(renderer.batch, start, bounds);
     }
 }
 

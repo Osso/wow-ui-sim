@@ -6,6 +6,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 
 - [x] By default, a line is the face height `P = floor(h * t * px + 0.5)` pixels, 2 to 256. N lines are `N * P + (N - 1) * S` pixels, with `S = floor(spacing * px + 0.99995)`. The limits of the FontString height use these values. INFERRED: `spacing` is scaled by `t` (answer 47).
 - [x] `GetLineHeight` returns `P` in UI units, without spacing. Tooltips, message frames, edit boxes and SimpleHTML use the same line.
+- [x] The rectangle of a FontString or SimpleHTML block cuts its text at the left and right only, so accents and descenders outside a line show. Lines beyond `maxLines`, or beyond the lines that fit in the height, are not drawn. ScrollFrame and `SetClipsChildren` ancestors also clip vertically. INFERRED: native clips the same way.
 - [x] A changed `SetTextHeight` value and `SetSmoothScaling(true)` (also from XML) make the line `h * t`, not rounded, for good. An unchanged `SetTextHeight` value, `SetSmoothScaling(false)` and `SetFont` do not change this. `GetLineHeight` then returns `h`.
 - [x] `GetSmoothScaling` returns the last `SetSmoothScaling` / XML value, initially false. INFERRED: `SetTextHeight` does not change it.
 - [x] Round-trip per FontString, one getter result, no setter results. Reject missing, nil and nonboolean input before mutation. Secret booleans require an untainted caller.
@@ -29,6 +30,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 - `tests/fontstring_line_height.rs` — fit table at five screen heights, `SetTextHeight`.
 - `tests/fontstring_smooth_scaling.rs` — public API, errors, secrets, XML, the flag.
 - `crates/sim-gui/src/iced_app/quad_builders_tests.rs` — drawn line distance and cached measurement.
+- `tests/fontstring_max_lines.rs` — permitted lines, descenders, ancestor clipping.
 
 ## Out of scope
 

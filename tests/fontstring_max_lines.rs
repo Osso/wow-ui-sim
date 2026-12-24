@@ -58,7 +58,8 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// The corners of the glyph quads of the frame `owner`, in tenths of a pixel.
+/// The corners of the glyph quads that show of the frame `owner`, in tenths of
+/// a pixel.
 fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
     let (mut fonts, mut atlas) = (WowFontSystem::new_without_casc(), GlyphAtlas::new());
     let mut state = env.state().borrow_mut();
@@ -72,7 +73,7 @@ fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
     batch
         .vertices
         .iter()
-        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX && vertex.color[3] > 0.0)
         .map(|vertex| vertex.position.map(|at| (at * 10.0).round() as i64))
         .collect()
 }
@@ -642,4 +643,69 @@ fn default_button_text_has_one_anchor_and_is_not_cut() {
     let left = drawn.iter().map(|at| at[0]).min().unwrap_or_default();
     let right = drawn.iter().map(|at| at[0]).max().unwrap_or_default();
     assert!(right - left > 200, "cut at the button: {left}..{right}");
+}
+
+/// The lowest edge of the glyphs that show of `owner`, and the lower edge of
+/// `region`, both in tenths of a pixel from the top of the screen.
+fn bottoms(env: &WowLuaEnv, owner: &str, region: &str) -> (i64, i64) {
+    let glyph = glyphs(env, owner).iter().map(|at| at[1]).max();
+    let edge: f64 = env
+        .eval(&format!("return 768 - {region}:GetBottom()"))
+        .unwrap();
+    (glyph.expect("glyphs"), (edge * 10.0).round() as i64)
+}
+
+/// The frame `Owner` with the FontString `Text` of five lines.
+const FIVE_LINES: &str = r#"
+    local owner = CreateFrame("Frame", "Owner", UIParent)
+    owner:SetSize(200, 200); owner:SetPoint("CENTER")
+    local fs = owner:CreateFontString("Text", "ARTWORK")
+    fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+    fs:SetPoint("TOPLEFT")
+    fs:SetWidth(200)
+    fs:SetText("A\nA\nA\nA\nA")
+"#;
+
+#[test]
+fn text_beyond_the_permitted_lines_is_not_drawn() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(FIVE_LINES).unwrap();
+    env.exec("Text:SetHeight(20)").unwrap();
+    assert_eq!(drawn_lines(&env, "Owner"), 1);
+    env.exec("Text:SetHeight(28)").unwrap();
+    assert_eq!(drawn_lines(&env, "Owner"), 2);
+    env.exec("Text:SetMaxLines(2); Text:SetHeight(22)").unwrap();
+    assert_eq!(drawn_lines(&env, "Owner"), 2);
+}
+
+#[test]
+fn a_descender_below_the_last_line_is_drawn() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(FIVE_LINES).unwrap();
+    env.exec(r#"Text:SetFont("Fonts\\FRIZQT__.TTF", 40, ""); Text:SetText("gjy")"#)
+        .unwrap();
+    let (glyph, edge) = bottoms(&env, "Owner", "Text");
+    assert!(glyph > edge, "glyphs end at {glyph}, the text at {edge}");
+}
+
+#[test]
+fn a_clipping_ancestor_cuts_text_below_it() {
+    let clipping_frame = r#"
+        Owner:SetHeight(20); Owner:SetClipsChildren(true)
+    "#;
+    let scroll_frame = r#"
+        local scroll = CreateFrame("ScrollFrame", "Scroll", UIParent)
+        scroll:SetSize(200, 20); scroll:SetPoint("CENTER")
+        Owner:ClearAllPoints(); scroll:SetScrollChild(Owner)
+    "#;
+    for (setup, clipper) in [(clipping_frame, "Owner"), (scroll_frame, "Scroll")] {
+        let env = env();
+        use_fonts(&env);
+        env.exec(FIVE_LINES).unwrap();
+        env.exec(setup).unwrap();
+        let (glyph, edge) = bottoms(&env, clipper, clipper);
+        assert!(glyph <= edge, "{clipper}: glyphs end at {glyph}, {edge}");
+    }
 }
