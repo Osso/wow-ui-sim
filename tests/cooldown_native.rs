@@ -83,6 +83,67 @@ fn a_secret_zero_that_sets_nothing_keeps_the_secret_mark() {
 }
 
 #[test]
+fn unix_cooldowns_run_and_end_by_server_time_in_whole_seconds() {
+    run(r#"
+        local now = math.floor(GetServerTime())
+        local running, old, future = hidden_cooldown(), hidden_cooldown(), hidden_cooldown()
+        running:SetCooldownUNIX(now - 100.5, 600.9)
+        assert(times(running) == (now - 101) .. " 600", times(running))
+        assert(running:GetCooldownDuration() == 600)
+        future:SetCooldownUNIX(now + 3600, 10)
+        events()
+        old:SetCooldownUNIX(1700000000, 900)
+        A_Admin.AdvanceTime(0.1)
+        local seen = events()
+        assert(seen == "show done hide", seen)
+        assert(running:IsShown() and future:IsShown() and not old:IsShown())
+        running:SetCooldownUNIX(0.5, 600)
+        assert(times(running) == (now - 101) .. " 600", "start 0 does nothing")
+        running:SetCooldownUNIX(now, 0.9)
+        assert(times(running) == "0 0", times(running))
+        A_Admin.AdvanceTime(0.1)
+        assert(not running:IsShown() and events() == "hide")
+    "#);
+}
+
+#[test]
+fn unix_cooldowns_round_by_mod_rate_and_reject_values_out_of_range() {
+    run(r#"
+        local now = math.floor(GetServerTime())
+        local cooldown = hidden_cooldown()
+        cooldown:SetCooldownUNIX(now + 3600, 11, 2)
+        assert(times(cooldown) == (now + 3600) .. " 12", times(cooldown))
+        assert(cooldown:GetCooldownDuration() == 12)
+        for _, bad in ipairs({-1, 4294967296, math.huge, 0 / 0}) do
+            local ok, err = pcall(cooldown.SetCooldownUNIX, cooldown, bad, 10)
+            assert(not ok and err:find("outside of expected range 0 to 4294967295"), tostring(err))
+            assert(not pcall(cooldown.SetCooldownUNIX, cooldown, now, bad))
+        end
+        assert(times(cooldown) == (now + 3600) .. " 12", times(cooldown))
+        cooldown:SetCooldownUNIX(4294967295, 10)
+        assert(times(cooldown) == "4294967295 10", times(cooldown))
+    "#);
+}
+
+#[test]
+fn other_setters_and_clear_leave_unix_mode() {
+    run(r#"
+        local now = math.floor(GetServerTime())
+        local cooldown = hidden_cooldown()
+        local function after(set, expected)
+            cooldown:SetCooldownUNIX(now, 600)
+            assert(times(cooldown) == now .. " 600", times(cooldown))
+            set()
+            assert(times(cooldown) == expected, times(cooldown))
+        end
+        after(function() cooldown:SetCooldown(100, 10) end, "100000 10000")
+        after(function() cooldown:SetCooldownFromExpirationTime(110, 10) end, "100000 10000")
+        after(function() cooldown:SetCooldownDuration(5) end, "100000 5000")
+        after(function() cooldown:Clear() end, "0 0")
+    "#);
+}
+
+#[test]
 fn zero_duration_hides_at_the_next_update_and_clear_hides_in_the_call() {
     run(r#"
         local cooldown = hidden_cooldown()

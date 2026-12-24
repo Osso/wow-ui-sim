@@ -528,8 +528,11 @@ pub struct FrameCold {
     pub scroll_vertical: f64,
 
     // --- Cooldown fields ---
-    /// Cooldown start time.
+    /// Cooldown start time: seconds of the UI clock, or Unix seconds.
     pub cooldown_start: f64,
+    /// Set by `SetCooldownUNIX`: `cooldown_start` is Unix time and the end
+    /// follows the server time in whole seconds.
+    pub cooldown_unix: bool,
     /// Cooldown duration in seconds.
     pub cooldown_duration: f64,
     /// Whether cooldown is reversed.
@@ -679,17 +682,23 @@ impl Default for Frame {
     }
 }
 
-#[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
 impl Frame {
+    /// Elapsed cooldown seconds at `elapsed_secs` of the UI clock. Unix mode
+    /// ignores that clock and changes at most once per second.
     pub fn cooldown_elapsed_since_start(&self, elapsed_secs: f64) -> f64 {
         let mod_rate = if self.cooldown_mod_rate > 0.0 {
             self.cooldown_mod_rate
         } else {
             1.0
         };
+        if self.cooldown_unix {
+            let now = crate::lua_api::globals::register::server_time_seconds().floor();
+            return ((now - self.cooldown_start).max(0.0) / mod_rate).round();
+        }
         (elapsed_secs - self.cooldown_start) * mod_rate
     }
 
+    #[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
     pub fn cooldown_remaining_seconds(&self, elapsed_secs: f64) -> Option<f64> {
         if self.cooldown_hide_countdown || self.cooldown_duration <= 0.0 {
             return None;
