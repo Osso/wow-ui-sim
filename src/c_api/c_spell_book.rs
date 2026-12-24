@@ -632,7 +632,7 @@ fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32>
         state.push(Val::Nil);
         return Ok(1);
     };
-    state.push(Val::Num(1.0));
+    state.push(Val::Num(spell_book_item_type(entry)));
     state.push(Val::Num(entry.spell_id as f64));
     state.push(Val::Num(entry.spell_id as f64));
     Ok(3)
@@ -1574,6 +1574,11 @@ fn push_empty_flyout_slot(state: &mut LuaState) {
     state.push(Val::Num(0.0));
 }
 
+/// `Enum.SpellBookItemType`: `Spell`, or `FutureSpell` as the legacy functions say.
+fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
+    if entry.is_future() { 2.0 } else { 1.0 }
+}
+
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
     let (name, _, icon_id) =
@@ -1584,8 +1589,8 @@ fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let info = create_table_with_capacity(state, SPELLBOOK_ITEM_INFO_HASH_FIELDS);
     table_set_static(state, info, "actionID", Val::Num(entry.spell_id as f64));
     table_set_static(state, info, "spellID", Val::Num(entry.spell_id as f64));
-    // Always `Spell`. UNKNOWN: what makes an item `FutureSpell` natively.
-    table_set_static(state, info, "itemType", Val::Num(1.0));
+    let item_type = Val::Num(spell_book_item_type(entry));
+    table_set_static(state, info, "itemType", item_type);
     table_set_static(state, info, "name", name_val);
     table_set_static(state, info, "subName", sub_name_val);
     table_set_static(state, info, "iconID", Val::Num(icon_id as f64));
