@@ -70,13 +70,21 @@ fn register_loot_slot_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// handler runs with its own stored taint. Native evidence (aso, 4.3.4.15595,
 /// `vFrameScript_SignalEvent`): ambient taint is saved, cleared and restored
 /// around dispatch. No Retail 12.x confirmation.
+///
+/// The stack keeps the arguments alive until the last listener returns: a listener
+/// can start a collection, and the collector does not see the slice.
 pub(crate) fn dispatch_event_now(
     state: &mut LuaState,
     event_name: &str,
     args: &[Val],
 ) -> LuaResult<()> {
     let taints = crate::lua_api::taint::clear_active_stack_taint(state);
+    let saved_top = state.top;
+    for &arg in args {
+        state.push(arg);
+    }
     let result = dispatch_event_clean(state, event_name, args);
+    state.top = saved_top;
     crate::lua_api::taint::restore_active_stack_taint(state, taints);
     result
 }
@@ -639,4 +647,39 @@ fn set_array_entry(state: &mut LuaState, table: Val, index: usize, value: Val) {
         let _ = array.raw_set(Val::Num(index as f64), value, &state.gc.string_arena);
     }
     state.gc.barrier_back(table_ref);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dispatch_event_now;
+    use crate::lua_api::WowLuaEnv;
+    use rilua::{LuaApiMut, Val};
+
+    /// The first listener is a per-frame callback without parameters, so no Lua frame
+    /// holds the arguments while it collects. An `OnEvent` script would hold them.
+    #[test]
+    fn event_arguments_survive_a_collection_by_the_first_listener() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            local first = CreateFrame("Frame")
+            first:RegisterEventCallback("ENCOUNTER_STATE_CHANGED", function()
+                collectgarbage("collect")
+                Collected = true
+            end)
+            local second = CreateFrame("Frame")
+            second:RegisterEvent("ENCOUNTER_STATE_CHANGED")
+            second:SetScript("OnEvent", function(_, _, argument) Received = argument end)
+            "#,
+        )
+        .unwrap();
+        {
+            let mut lua = env.rilua_mut();
+            let state = lua.state_mut();
+            let argument = Val::Str(state.gc.intern_string(b"held only by the slice"));
+            dispatch_event_now(state, "ENCOUNTER_STATE_CHANGED", &[argument]).unwrap();
+        }
+        env.exec("assert(Collected and Received == 'held only by the slice')")
+            .unwrap();
+    }
 }
