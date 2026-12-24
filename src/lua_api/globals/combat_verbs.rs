@@ -47,6 +47,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
+mod refusal;
+
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
 const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
@@ -237,12 +239,11 @@ fn spell_can_execute_now(
 ) -> LuaResult<bool> {
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
-        return Ok(unit.health > 0
-            && match target_type {
-                SpellTargetType::Harmful => unit.is_enemy,
-                SpellTargetType::Helpful => !unit.is_enemy,
-                SpellTargetType::SelfOnly => true,
-            });
+        return Ok(match target_type {
+            SpellTargetType::Harmful => unit.is_enemy && unit.health > 0,
+            SpellTargetType::Helpful => !unit.is_enemy && unit.health > 0,
+            SpellTargetType::SelfOnly => true,
+        });
     }
     let st = borrow_state(state)?;
     Ok(target_type != SpellTargetType::Harmful
@@ -278,32 +279,40 @@ fn start_spell_cooldown(state: &mut LuaState, spell_id: u32, duration: f64) {
 }
 
 fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) {
-    match game_data::spell_target_type(spell_id) {
-        SpellTargetType::Harmful | SpellTargetType::Helpful => {
-            start_gcd(state, DEFAULT_GCD_SECONDS)
-        }
-        SpellTargetType::SelfOnly => {}
+    if refusal::uses_global_cooldown(spell_id) {
+        start_gcd(state, DEFAULT_GCD_SECONDS);
     }
     start_spell_cooldown(state, spell_id, instant_spell_cooldown_seconds(spell_id));
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
 }
 
+/// Cast on the unit of the token, not on the current target. INFERRED: a unit that does not exist
+/// is a bad target, and a spell that needs no target unit is cast anyway.
 pub(crate) fn execute_spell_on_unit(
     state: &mut LuaState,
     spell_id: u32,
     token: &str,
 ) -> LuaResult<()> {
-    if crate::spells::get_spell(spell_id).is_none() {
-        return Ok(());
-    }
     let target = {
         let sim = borrow_state(state)?;
         super::targeting_verbs::resolve_unit_snapshot(&sim, token)
     };
-    if let Some(target) = target {
-        execute_spell(state, spell_id, Some(&target))?;
+    if target.is_none() && game_data::spell_target_type(spell_id) != SpellTargetType::SelfOnly {
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
-    Ok(())
+    execute_spell(state, spell_id, target.as_ref())
+}
+
+/// Cast with the optional unit argument at the stack index.
+fn execute_spell_with_unit_argument(
+    state: &mut LuaState,
+    spell_id: u32,
+    index: i32,
+) -> LuaResult<()> {
+    match Option::<String>::from_stack(state, index)? {
+        Some(unit) if !unit.is_empty() => execute_spell_on_unit(state, spell_id, &unit),
+        _ => execute_spell_by_id(state, spell_id),
+    }
 }
 
 pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
@@ -335,11 +344,19 @@ fn execute_spell(
     if spell_cast_in_progress(&borrow_state(state)?) {
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET");
     }
+    if !spell_is_ready(&borrow_state(state)?, spell_id, recipient) {
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+    }
     let cast_id = send_cast(state, spell_id, recipient)?;
     if start_timed_spell_cast(state, cast_id, spell_id, recipient) {
         return Ok(());
     }
     execute_instant_spell(state, cast_id, spell_id, recipient)
+}
+
+fn spell_is_ready(sim: &SimState, spell_id: u32, recipient: Option<&TargetInfo>) -> bool {
+    let target = recipient.or_else(|| current_target_for(sim, spell_id));
+    refusal::cast_is_ready(sim, spell_id, target)
 }
 
 /// A channel does not count: a new cast ends it. The Auto Attack marker is not a spell.
@@ -386,7 +403,7 @@ fn send_cast(
     let cast_id = reserve_cast_id(state)?;
     let target_name = match recipient {
         Some(unit) => Some(unit.name.clone()),
-        None => current_target_name_for(&borrow_state(state)?, spell_id),
+        None => current_target_for(&borrow_state(state)?, spell_id).map(|unit| unit.name.clone()),
     };
     crate::lua_api::spellcast_events::fire_player_cast_sent(
         state,
@@ -397,9 +414,9 @@ fn send_cast(
     Ok(cast_id)
 }
 
-/// The name of the current target if the spell can reach it. UNKNOWN: the native name for a helpful
-/// spell that falls back to the player.
-fn current_target_name_for(sim: &SimState, spell_id: u32) -> Option<String> {
+/// The current target if it is a valid target of the spell. UNKNOWN: the native SENT name for a
+/// helpful spell that falls back to the player.
+fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
     let wants_enemy = match game_data::spell_target_type(spell_id) {
         SpellTargetType::Harmful => true,
         SpellTargetType::Helpful => false,
@@ -408,7 +425,6 @@ fn current_target_name_for(sim: &SimState, spell_id: u32) -> Option<String> {
     sim.current_target
         .as_ref()
         .filter(|unit| unit.is_enemy == wants_enemy)
-        .map(|unit| unit.name.clone())
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
@@ -646,8 +662,7 @@ pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
-    let _unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_by_id(state, spell_id)?;
+    execute_spell_with_unit_argument(state, spell_id, 2)?;
     Ok(0)
 }
 
@@ -680,8 +695,7 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
 
-    let _unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_by_id(state, first_arg)?;
+    execute_spell_with_unit_argument(state, first_arg, 2)?;
     Ok(0)
 }
 
@@ -720,8 +734,7 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
-        let _unit = Option::<String>::from_stack(state, 2)?;
-        execute_spell_by_id(state, spell_id)?;
+        execute_spell_with_unit_argument(state, spell_id, 2)?;
     } else if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }

@@ -27,6 +27,16 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   the client has the refusal (`SPELL_FAILED_SPELL_IN_PROGRESS`, answer 119), and players see
   "Another action is in progress". UNKNOWN: when the client queues or replaces the cast instead.
   The simulator has no spell queue.
+- [ ] The global cooldown, the cooldown of the spell, too little power and a target out of range
+  refuse a cast with `UNIT_SPELLCAST_FAILED` (VERIFIED on Retail and Mists, clean room answer
+  119). INFERRED: the order is target, spell in progress, cooldown, power, range.
+- [ ] INFERRED: a spell with a cast time or with a target unit uses the global cooldown. A spell
+  on the player without a cast time (Divine Shield) does not.
+- [ ] INFERRED: a cast that the player stops, or that fails, gives the global cooldown back
+  before its end events, so that a callback can cast again.
+- [ ] The unit argument of `CastSpellByID`, `CastSpellByName` and `CastSpell` selects the
+  recipient of the cast and the name in SENT; the current target does not count. INFERRED: a
+  unit that does not exist gives FAILED, but a spell that needs no target unit is cast.
 - [ ] A cast during a channel ends the channel: SENT, `UNIT_SPELLCAST_CHANNEL_STOP`, START. The
   place of SENT is a best guess (UNKNOWN, clean room answer 117, item 4).
 - [ ] An interrupted cast sends `UNIT_SPELLCAST_INTERRUPTED`, then STOP, both with its own GUID
@@ -84,8 +94,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## Consumers of the end events
 
-VERIFIED in the vendor files. They limit the answer to the first two known gaps; they do not
-prove the native events.
+VERIFIED in the vendor files. They do not prove the native
+events.
 
 | Consumer | Replaced cast | Refused cast |
 |---|---|---|
@@ -101,12 +111,17 @@ prove the native events.
 
 ## Known gaps
 
-- [ ] No refusal for cooldown, power or range: such a cast starts here. Native sends FAILED
-  (VERIFIED, clean room answer 119). On Wrath a FAILED for the spell of a sequence ends its wait,
-  because `ChatFrame.lua:722-752` compares only the unit and the name.
+- [ ] On Wrath a FAILED for the spell of a sequence ends its wait, because
+  `ChatFrame.lua:722-752` compares only the unit and the name.
+- [ ] A refusal shows no error text.
+- [ ] Power: the costs are the Retail costs on every client, a cast takes no power, and a power
+  type without a pool in the simulator (Holy Power) does not refuse.
+- [ ] Range: only a supplied range fact refuses, on the clients that have this input (not Mists,
+  Era and Anniversary).
 - [ ] Some native refusals bypass the events or have no GUID (VERIFIED, clean room answer 119).
-- [ ] `CastSpellByID`, `CastSpellByName` and `CastSpell` ignore their unit argument, so SENT has
-  the name of the current target. Click bindings use the clicked unit.
+- [ ] The unit argument knows the player, target, focus, group and simulator enemy units. A cast
+  on another unit (pet, `targettarget`, mouseover, arena) gives FAILED. `UseAction` and
+  `CastSpellBookItem` ignore their unit argument.
 - [ ] `A_Admin.SetCasting`, a specialization change, crafting and Auto Attack still replace a
   running cast.
 - [ ] No `UNIT_SPELLCAST_SENT`: pet spells, crafting, specialization changes, `A_Admin` casts
@@ -171,5 +186,5 @@ Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 
 ## Tests asserting this spec
 
-- `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
+- `tests/combat_verbs.rs`, `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
   `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`

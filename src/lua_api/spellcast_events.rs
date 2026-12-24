@@ -122,6 +122,16 @@ pub(crate) fn fire_player_cast_event(
     fire_named_event_state(state, event, &args);
 }
 
+/// A cast that ends before its time gives the global cooldown back. INFERRED: a player can cast at
+/// once after a cancelled cast.
+pub(crate) fn release_global_cooldown(state: &mut LuaState) -> LuaResult<()> {
+    let released = super::methods::borrow_state_mut(state)?.gcd.take();
+    if released.is_some() {
+        fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
+    }
+    Ok(())
+}
+
 /// The player cancels the cast. VERIFIED on Mists (clean room request 106, item 4):
 /// FAILED_QUIET, then STOP, without INTERRUPTED. INFERRED on the other Classic clients.
 pub(crate) fn fire_player_cast_canceled(
@@ -129,6 +139,10 @@ pub(crate) fn fire_player_cast_canceled(
     cast_id: u32,
     spell_id: u32,
 ) -> LuaResult<()> {
+    // The Auto Attack marker has no spell and no global cooldown.
+    if spell_id != 0 {
+        release_global_cooldown(state)?;
+    }
     if ACTIVE.shares_retail_12_api() {
         return fire_player_cast_interrupted(state, cast_id, spell_id);
     }

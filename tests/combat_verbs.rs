@@ -404,3 +404,133 @@ fn the_sent_event_has_no_target_name_without_a_target() {
     ))
     .unwrap();
 }
+
+// ── Refusals and the unit argument ────────────────────────────────────────────
+
+/// SENT has the target name after the unit; Wrath has the name and the rank before it.
+const SENT_TARGET: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
+
+fn env_with_enemy() -> WowLuaEnv {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    env.exec(r#"A_Admin.SetManualClock(1000); A_Admin.SetTarget("Boss", 63, 1, true)"#)
+        .unwrap();
+    env
+}
+
+#[test]
+fn a_cast_during_the_global_cooldown_is_refused() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(35395)
+        CastSpellByID(35395)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
+        CastSpellByID(642)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED", "Divine Shield does not wait")
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(35395)
+        assert(#castEvents == 7 and castEvents[7].name == "SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_cast_during_the_cooldown_of_its_spell_is_refused() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        A_Admin.SetSpellCooldown(642, 30)
+        CastSpellByID(642)
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.AdvanceTime(31)
+        CastSpellByID(642)
+        assert(eventNames() == "FAILED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// Holy Light costs 7 percent of the maximum mana.
+#[test]
+fn a_cast_without_enough_mana_is_refused() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerPower(699, 10000, 0)
+        CastSpellByID(82326)
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.SetPlayerPower(700, 10000, 0)
+        CastSpellByID(82326)
+        assert(castEvents[2].name == "SENT", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "action-spell-range")]
+#[test]
+fn a_cast_on_a_target_out_of_range_is_refused() {
+    let env = env_with_enemy();
+    let guid: String = env.eval(r#"return UnitGUID("target")"#).unwrap();
+    let supply = |in_range: bool| {
+        env.state()
+            .borrow_mut()
+            .action_spell_ranges
+            .entry(35395)
+            .or_insert_with(|| wow_ui_sim::c_api::action_spell_range::ActionSpellRange {
+                has_range_requirements: true,
+                in_range_by_guid: Default::default(),
+            })
+            .in_range_by_guid
+            .insert(guid.clone(), in_range);
+    };
+    supply(false);
+    env.exec(r#"CastSpellByID(35395); assert(eventNames() == "FAILED", eventNames())"#)
+        .unwrap();
+    supply(true);
+    env.exec(
+        r#"CastSpellByID(35395); assert(eventNames() == "FAILED,SENT,SUCCEEDED", eventNames())"#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_unit_argument_selects_the_recipient_of_the_cast() {
+    let env = env_with_enemy();
+    env.exec(&format!(
+        r#"
+        CastSpellByID(19750, "party1")
+        assert(castEvents[1].name == "SENT" and castEvents[1][{SENT_TARGET}] == UnitName("party1"))
+        assert(SpellStopCasting())
+        CastSpellByName("Flash of Light", "party1")
+        local sent = castEvents[#castEvents - 1]
+        assert(sent.name == "SENT" and sent[{SENT_TARGET}] == UnitName("party1"), eventNames())
+        assert(SpellStopCasting())
+
+        TargetUnit("party1")
+        local before = UnitHealth("party1")
+        A_Admin.SetPlayerHealth(50000, 200000)
+        CastSpellByID(85673, "player")
+        assert(UnitHealth("player") == 70000 and UnitHealth("party1") == before)
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn a_unit_argument_without_a_unit_is_a_bad_target() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(35395, "party9")
+        assert(eventNames() == "FAILED", eventNames())
+        CastSpellByID(35395, "player")
+        assert(eventNames() == "FAILED,FAILED", "the player is not an enemy")
+        CastSpellByID(642, "party9")
+        assert(eventNames() == "FAILED,FAILED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}

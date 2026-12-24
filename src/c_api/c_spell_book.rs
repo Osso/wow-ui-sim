@@ -5,6 +5,7 @@ mod supplemental;
 
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
+use crate::c_api::spell_affordability::spell_power_min_cost;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
@@ -584,16 +585,6 @@ fn register_spell_flyout_queries(
     table_set_rust_fn_static(state, table_ref, "GetFlyoutInfo", get_flyout_info)?;
     table_set_rust_fn_static(state, table_ref, "GetFlyoutSlotInfo", get_flyout_slot_info)?;
     Ok(())
-}
-
-fn spell_power_min_cost(player_power_max: f32, cost: &crate::spell_power::SpellPowerCost) -> i32 {
-    if cost.mana_cost > 0 {
-        return cost.mana_cost;
-    }
-    if cost.cost_pct > 0.0 {
-        return (player_power_max * (cost.cost_pct / 100.0)).round() as i32;
-    }
-    0
 }
 
 fn set_spell_power_cost_identity_fields(

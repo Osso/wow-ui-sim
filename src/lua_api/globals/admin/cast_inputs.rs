@@ -1,6 +1,6 @@
 //! Explicit simulator inputs for the currently active timed cast.
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::spellcast_events::fire_player_cast_event;
+use crate::lua_api::spellcast_events::{fire_player_cast_event, release_global_cooldown};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -63,6 +63,7 @@ pub(super) fn fail_casting(state: &mut LuaState) -> LuaResult<u32> {
     };
     let cast = take_failed_cast(state)?;
     if let Some(cast) = &cast {
+        release_global_cooldown(state)?;
         let event = if quiet {
             "UNIT_SPELLCAST_FAILED_QUIET"
         } else {
