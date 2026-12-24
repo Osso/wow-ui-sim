@@ -42,7 +42,7 @@ VERIFIED on Mists and Retail (clean room request 109) unless a line says otherwi
 ## Close
 
 - [ ] `CloseMail()` does nothing without an open mailbox, also on a second call. VERIFIED: Retail, Forever, PTR and Mists. INFERRED: Wrath, Era and Anniversary.
-- [ ] `CloseMail()` and `C_PlayerInteractionManager.ClearInteraction(MailInfo)` use one close path. Before the event, Retail clears the draft and its item lock; Forever returns the draft items to the bags and cancels Open All.
+- [ ] `CloseMail()` and `C_PlayerInteractionManager.ClearInteraction(MailInfo)` use one close path. Before the event, each client clears the draft and its item locks (VERIFIED on Retail, INFERRED on the others); Forever also cancels Open All.
 - [ ] A real close ends the `MailInfo` interaction and sends `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(17)`; the vendor `PlayerInteractionFrameManager` hides the frame from it. VERIFIED on Mists (5.5.4.70631); INFERRED on the other clients except Wrath.
 - [ ] On Mists `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(0)` follows it on each close path (VERIFIED). The vendor manager has no row for type 0 and ignores it. Opening sends `MAIL_SHOW()`, then `PLAYER_INTERACTION_MANAGER_FRAME_SHOW(17)` (VERIFIED). INFERRED: Era and Anniversary do the same; they load the same manager file.
 - [ ] On Wrath a real close sends `MAIL_CLOSED`. VERIFIED: `FrameXML/MailFrame.lua:30,79` is the only vendor file that listens to it. INFERRED: the other clients never send it.

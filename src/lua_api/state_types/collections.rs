@@ -727,7 +727,7 @@ pub struct MailAttachment {
     pub quality: i32,
 }
 
-/// An outgoing draft owns the held item until it is sent or picked back up.
+/// Copy of an attached item. The item itself stays locked in its bag slot until it is sent.
 #[derive(Debug, Clone)]
 pub struct MailDraftAttachment {
     pub item: BagItem,

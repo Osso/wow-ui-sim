@@ -5,6 +5,7 @@
 use crate::c_api::classic_bag_slots;
 use crate::c_api::container_actions::ContainerUseRequest;
 use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_equip::is_selected_for_mail;
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -66,6 +67,9 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
     if super::scenario_observations::mount_equipment::locked_at_source(sim, source) {
         return None;
     }
+    if is_selected_for_mail(sim, ItemSlot::Bag(source.0, source.1)) {
+        return None;
+    }
     let item = sim.bag_items.get_mut(&source)?;
     if amount <= 0 || amount >= item.stack_count {
         return None;
@@ -88,6 +92,10 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) else {
         return Ok(0);
     };
+    // INFERRED: an item in the outgoing letter cannot be used, sold or banked.
+    if is_selected_for_mail(&*borrow_state(state)?, ItemSlot::Bag(bag, slot)) {
+        return Ok(0);
+    }
     if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
         return Ok(0);
     }
@@ -154,8 +162,14 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
+    if is_selected_for_mail(&*borrow_state(state)?, ItemSlot::Bag(bag, slot)) {
+        return Ok(0);
+    }
     #[cfg(feature = "client-retail")]
-    if retail_pickup_locked(state, bag, slot)? {
+    if super::scenario_observations::mount_equipment::locked_at_source(
+        &*borrow_state(state)?,
+        (bag, slot),
+    ) {
         return Ok(0);
     }
     #[cfg(feature = "client-wowforever")]
@@ -175,14 +189,6 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     transfer_bag_slot(state, bag, slot)?;
     Ok(0)
-}
-
-#[cfg(feature = "client-retail")]
-fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
-    let sim = crate::lua_api::methods::borrow_state(state)?;
-    let mail = super::item_spell::item_equip::is_selected_for_mail(&sim, ItemSlot::Bag(bag, slot));
-    let mount = super::scenario_observations::mount_equipment::locked_at_source(&sim, (bag, slot));
-    Ok(mail || mount)
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {

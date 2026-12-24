@@ -230,7 +230,7 @@ pub(crate) fn set_lock_reason(
     was_locked != is_locked
 }
 
-#[cfg(feature = "client-retail")]
+/// The item is attached to the outgoing letter and stays locked in its bag slot.
 pub(crate) fn is_selected_for_mail(sim: &SimState, slot: ItemSlot) -> bool {
     use crate::lua_api::globals::mail_verbs::MAIL_SELECTION_LOCK;
     identity_at(sim, slot)
@@ -358,6 +358,7 @@ pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
     );
     sim.keystone.is_locked(keystone_slot)
         || (owned_locks && sim.item_equip.is_locked(identity_at(sim, slot)))
+        || is_selected_for_mail(sim, slot)
 }
 
 pub(super) fn is_locked(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
