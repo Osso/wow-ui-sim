@@ -1,7 +1,7 @@
 //! `C_Spell` flyout/spell-book probes consumed by Blizzard_ActionBar.
 //!
 //! - `GetSpellTradeSkillLink` reads `state.spell_trade_skill_links`.
-//! - `GetSpellIDForSpellIdentifier` resolves through `state.spell_id_aliases`.
+//! - `GetSpellIDForSpellIdentifier` resolves through `state.spell_id_aliases`, then the spellbook.
 //! - `IsCurrentSpell` reads `state.casting.spell_id`.
 //! - `GetSpellLossOfControlCooldownInfo` reads `state.spell_loss_of_control`.
 
@@ -79,6 +79,33 @@ fn id_for_identifier_resolves_name_alias_case_insensitive() {
         .unwrap();
     assert_eq!(from_lower, 133);
     assert_eq!(from_mixed, 133, "name lookup should be case-insensitive");
+}
+
+/// Clean room answer 117: the spellbook names, then the override of the spell.
+#[test]
+fn id_for_identifier_finds_only_spellbook_names() {
+    const FLASH_OF_LIGHT: u32 = 19750;
+    let env = env();
+    env.exec("A_Admin.SetPlayerClass(2)").unwrap();
+    env.state().borrow_mut().known_spells.insert(FLASH_OF_LIGHT);
+    env.exec(
+        r#"
+        local resolve = C_Spell.GetSpellIDForSpellIdentifier
+        assert(resolve("flash of light") == 19750, tostring(resolve("flash of light")))
+        assert(C_Spell.GetSpellInfo(133), "the record exists")
+        assert(resolve("Fireball") == nil, "a paladin does not know Fireball")
+        "#,
+    )
+    .unwrap();
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    env.exec(
+        r#"
+        A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)
+        assert(C_Spell.GetSpellIDForSpellIdentifier("Flash of Light") == 133)
+        assert(C_Spell.GetSpellIDForSpellIdentifier(19750) == 19750)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

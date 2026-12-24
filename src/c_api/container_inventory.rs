@@ -3,8 +3,8 @@
 //! Bag payloads retain links and durability. Equipment enchants and gems are outside this transfer model.
 
 use crate::c_api::classic_bag_slots;
-use crate::c_api::container_actions::ContainerUseRequest;
-use crate::c_api::item_location::ItemSlot;
+use crate::c_api::container_actions::{ContainerUseRequest, EquippedUseRequest};
+use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
@@ -81,12 +81,17 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
     Some(split)
 }
 
+/// `/use 13` and `/use 0 3` give their numbers as text: Wrath `FrameXML/ChatFrame.lua:987-1007`,
+/// other clients `Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua`.
+fn read_use_argument(state: &LuaState, index: i32) -> Option<i32> {
+    let number = location_number(state, stack_val(state, index))?;
+    let in_range = number >= f64::from(i32::MIN) && number <= f64::from(i32::MAX);
+    (in_range && number.fract() == 0.0).then_some(number as i32)
+}
+
 // An ordinary use records a request; a merchant or bank can instead settle a transfer.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
-    let (Some(bag), Some(slot)) = (
-        read_integer_argument(state, 1),
-        read_integer_argument(state, 2),
-    ) else {
+    let (Some(bag), Some(slot)) = (read_use_argument(state, 1), read_use_argument(state, 2)) else {
         return Ok(0);
     };
     if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
@@ -118,8 +123,40 @@ fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<b
     crate::lua_api::globals::real::interaction_dialogs::open_copied_letter(state, slot)
 }
 
+/// `UseInventoryItem(slot, target)`. The target is not modeled.
+pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(slot) = read_use_argument(state, 1) {
+        submit_item_use(&mut *borrow_state_mut(state)?, ItemSlot::Equipment(slot));
+    }
+    Ok(0)
+}
+
+/// Record an accepted use of a carried or equipped item.
+pub(crate) fn submit_item_use(sim: &mut SimState, slot: ItemSlot) {
+    match slot {
+        ItemSlot::Bag(bag, index) => submit_container_use(sim, bag, index),
+        ItemSlot::Equipment(index) => submit_equipped_use(sim, index),
+    }
+}
+
+fn submit_equipped_use(sim: &mut SimState, slot: i32) {
+    let Some(item_id) = sim
+        .player
+        .equipped_items
+        .get(&slot)
+        .map(|item| item.item_id)
+    else {
+        return;
+    };
+    if sim.container_actions.usable_items.contains(&item_id) {
+        sim.container_actions
+            .equipped_use_requests
+            .push(EquippedUseRequest { slot, item_id });
+    }
+}
+
 /// Record an accepted use of the item at a container slot.
-pub(crate) fn submit_container_use(sim: &mut SimState, bag: i32, slot: i32) {
+fn submit_container_use(sim: &mut SimState, bag: i32, slot: i32) {
     try_submit_container_use(sim, bag, slot);
 }
 

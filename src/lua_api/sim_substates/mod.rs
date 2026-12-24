@@ -287,6 +287,10 @@ pub struct PetState {
     pub order: Option<PetOrder>,
     /// Independent host-supplied capabilities of the summoned combat pet.
     pub can_abandon: bool,
+    /// A pet can get a new name only once (Wrath `NEWBIE_TOOLTIP_UNIT_PET_RENAME`).
+    pub can_rename: bool,
+    /// Name that the player gave. `None`: the unit "pet" shows the player name.
+    pub name: Option<String>,
     pub dismissal_restricted: bool,
     /// Local dismissal request; no server acknowledgement is implied.
     pub dismiss_requested: bool,

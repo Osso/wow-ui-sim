@@ -53,6 +53,8 @@
   "wt-global-api-GetCurrentGraphicsAPI-67",
   "wt-global-api-GetEquivalentDynamicDifficultyID-69",
   "wt-global-api-GetGraphicsCVarValueForQualityLevel-72",
+  "wt-global-api-GetQuestLogRewardSpell-110",
+  "wt-global-api-GetRewardSpell-113",
   "wt-global-api-GetSoundEntryCount-74",
   "wt-global-api-IsGraphicsCVarValueSupported-75",
   "wt-global-api-IsGraphicsSettingValueSupported-76",

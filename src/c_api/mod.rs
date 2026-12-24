@@ -649,6 +649,7 @@ pub(crate) mod equipment_set_locks;
 pub mod map_world_coordinates;
 #[cfg(any(feature = "retail-12-0-7", feature = "housing-room-queries"))]
 pub(crate) mod patch_12_0_7_inputs;
+pub(crate) mod spell_affordability;
 mod spell_cooldown_output;
 pub mod spell_tooltip;
 pub(crate) mod spell_tooltip_cost;
@@ -656,6 +657,7 @@ pub(crate) mod spell_tooltip_cost;
 mod spell_tooltip_cost_tests;
 pub(crate) mod talent_spell;
 pub use talent_spell::spell_id_for_talent;
+pub(crate) mod aura_cancellation;
 pub(crate) mod unit_aura_access;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod unit_comparison;

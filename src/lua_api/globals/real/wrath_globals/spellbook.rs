@@ -7,9 +7,9 @@ use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::wrath_spell_slots::spell_id_argument;
 use crate::lua_api::globals::real::wrath_spellbook::{catalog, icon_path};
-use crate::lua_api::globals::spell_api::spell_cast_time;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::CursorInfo;
+use crate::spell_cast_times::cast_time_ms;
 use crate::spells;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -42,7 +42,7 @@ fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     state.push(Val::Bool(false));
     state.push(Val::Num(0.0));
-    state.push(Val::Num(f64::from(spell_cast_time(id as i32))));
+    state.push(Val::Num(f64::from(cast_time_ms(id))));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     Ok(9)

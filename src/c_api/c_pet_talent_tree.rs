@@ -21,13 +21,19 @@ const NAMELESS_ORDER_INDEX: i32 = 4;
 const FEMALE_UNIT_SEX: i32 = 3;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists
+    ) {
         return Ok(());
     }
-    // PetInfoDocumentation.lua:11 in Retail and PTR.
     let namespace = super::ensure_namespace(state, "C_PetInfo")?;
-    table_set_rust_fn_static(state, namespace, "GetPetTalentTree", get_pet_talent_tree)?;
-    // PetInfoDocumentation.lua:76-78; enabled branch and return in WM52.
+    if ACTIVE != ClientProfile::Mists {
+        // PetInfoDocumentation.lua:11 in Retail and PTR.
+        table_set_rust_fn_static(state, namespace, "GetPetTalentTree", get_pet_talent_tree)?;
+    }
+    // PetInfoDocumentation.lua:76-78; enabled branch and return in WM52. INFERRED on Mists:
+    // `Blizzard_ChatFrameBase/Classic/SlashCommandsOverrides.lua:19` calls it for `/petassist`.
     table_set_rust_fn_static(state, namespace, "PetAssistMode", pet_assist_mode)
 }
 

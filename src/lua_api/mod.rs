@@ -7,7 +7,6 @@ mod builtin_frames;
 pub mod cast_completion;
 #[cfg(feature = "retail-12-0-5")]
 mod cast_success;
-#[cfg(feature = "player-cast-durations")]
 pub(crate) mod channeling;
 pub mod chat_init;
 pub(crate) mod client_events;

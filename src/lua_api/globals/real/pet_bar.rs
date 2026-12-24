@@ -176,7 +176,7 @@ fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSl
     let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
         return Ok(None);
     };
-    if ACTIVE.uses_retail_model() {
+    if ACTIVE.uses_retail_model() || (ACTIVE.is_classic() && sim.pet.icon.is_some()) {
         commands::project_command_slot(&sim.pet, &mut slot);
     } else if ACTIVE == ClientProfile::Ptr
         && slot.is_token
@@ -324,11 +324,11 @@ fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn pet_move_to(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        return commands::move_to(state);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        crate::c_api::pet_orders::begin_move_to(state)?;
+        return Ok(0);
     }
-    crate::c_api::pet_orders::begin_move_to(state)?;
-    Ok(0)
+    commands::move_to(state)
 }
 
 fn camera_or_select_or_move_start(state: &mut LuaState) -> LuaResult<u32> {
@@ -367,13 +367,17 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }
+    if crate::client_profile::ACTIVE.is_classic() {
+        commands::register_classic(lua)?;
+    }
     register_move_to(lua)?;
     register_forever(lua)
 }
 
 fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::ACTIVE;
-    if ACTIVE.shares_retail_12_api() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // The vendor files of Wrath do not call it.
+    if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
     }
     Ok(())

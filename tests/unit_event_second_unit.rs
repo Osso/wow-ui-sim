@@ -28,6 +28,7 @@ fn second_unit_filter_receives_modeled_player_and_target_health_events() {
         assert(table.concat(playerCalls, ",") == "player")
         assert(#targetCalls == 0, "target-only filter must suppress player heal")
 
+        A_Admin.SetGCD(0) -- The heal started the global cooldown.
         CastSpellByID(35395) -- Crusader Strike damages the target.
         assert(UnitHealth("target") == 35000, "modeled damage must change target health")
         assert(table.concat(targetCalls, ",") == "target", "single-unit control receives damage")

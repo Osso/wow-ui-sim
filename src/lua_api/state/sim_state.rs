@@ -1872,7 +1872,7 @@ pub struct SimState {
         Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
-    pub running_macro: Option<u32>,
+    pub(crate) macro_run: crate::lua_api::globals::spell_macro_verbs::MacroRun,
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
     /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
     pub chat_reserved_windows: u32,

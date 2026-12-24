@@ -230,6 +230,11 @@ impl ClientProfile {
         }
     }
 
+    /// The four official Classic clients: Wrath, Mists, Era and Anniversary.
+    pub const fn is_classic(self) -> bool {
+        !self.shares_retail_12_api()
+    }
+
     /// Retail, PTR and Forever publish these Retail 12.x API surfaces: Forever's
     /// generated documentation declares byte-identical blocks, and the models
     /// read profile-neutral supplied state.

@@ -78,9 +78,9 @@ pub(crate) use c_item::item_id_by_name;
 pub(crate) use c_item::location_item;
 pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use c_item::{
-    c_item_get_item_id, c_item_is_consumable_item, c_item_is_equippable_item,
+    c_item_get_item_id, c_item_get_item_info, c_item_is_consumable_item, c_item_is_equippable_item,
     c_item_is_item_in_range, item_guid_for_bag_slot, item_id_is_keystone, item_link_for_id,
-    item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id, push_item_info,
+    item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id,
     spell_link_for_id,
 };
 #[cfg(feature = "client-wrath")]
@@ -92,6 +92,10 @@ pub(crate) use item_attachments::equipped_from_bag_item;
 pub(crate) use item_attachments::set_link_gem;
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
+#[cfg(feature = "client-wrath")]
+pub(crate) use item_equip::equip_item_by_name;
+#[cfg(feature = "client-wrath")]
+pub(crate) use item_use_by_name::use_item_by_name;
 
 pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_item::register_c_item(state)?;

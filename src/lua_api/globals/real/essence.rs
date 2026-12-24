@@ -49,7 +49,7 @@ pub(crate) fn partial_power(state: &mut LuaState) -> LuaResult<u32> {
 fn read_partial_power(state: &LuaState, unit: &str, power: Option<i32>) -> LuaResult<f64> {
     let sim = borrow_state(state)?;
     let player = &sim.player;
-    let unit = crate::lua_api::globals::unit_api::canonical_raid_player(&sim, unit);
+    let unit = crate::lua_api::globals::unit_api::canonical_unit(&sim, unit);
     let is_essence = power.unwrap_or(player.power_type) == POWER_TYPE;
     if !matches!(unit, "player" | "self") || !player.present || !is_essence {
         return Ok(0.0);

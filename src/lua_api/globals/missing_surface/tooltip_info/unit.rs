@@ -2,7 +2,7 @@ use super::super::{LINE_TYPE_UNIT_NAME, TOOLTIP_TYPE_UNIT};
 use super::builders::{empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance};
 use super::spell::tooltip_for_spell_id;
 use crate::lua_api::game_data::CLASS_LABELS;
-use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_raid_player};
+use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::globals::unit_misc::party_guid_for_index;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
 use crate::lua_api::state::{
@@ -106,7 +106,7 @@ fn active_party_member<'a>(sim: &'a SimState, unit: &str) -> Option<&'a PartyMem
 
 pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTooltipInfo> {
     let sim = borrow_state(state).ok()?;
-    match canonical_raid_player(&sim, unit) {
+    match canonical_unit(&sim, unit) {
         "target" => sim.current_target.as_ref().map(target_tooltip_info),
         "focus" => sim.current_focus.as_ref().map(target_tooltip_info),
         "player" => Some(player_tooltip_info(&sim.player)),
@@ -117,7 +117,7 @@ pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTool
 
 fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
-    match canonical_raid_player(&sim, unit) {
+    match canonical_unit(&sim, unit) {
         "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
         "target" => sim
             .current_target

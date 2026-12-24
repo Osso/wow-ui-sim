@@ -180,6 +180,12 @@ pub mod interaction_dialogs;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_gamma;
@@ -403,6 +409,7 @@ pub mod voice_chat_probes;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
+pub(crate) mod spell_autocast;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
 #[cfg(feature = "client-wrath")]

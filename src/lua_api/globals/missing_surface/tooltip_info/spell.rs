@@ -8,6 +8,7 @@ use super::builders::{
 };
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
+use crate::spell_cast_times::cast_time_ms;
 use crate::spells;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -158,10 +159,16 @@ fn read_spell_tooltip_input(
     spell_id: u32,
 ) -> crate::c_api::spell_tooltip::SpellTooltipInput {
     let sim = borrow_state(state).expect("spell tooltip requires simulator state");
-    sim.spell_tooltip_inputs
+    let mut input = sim
+        .spell_tooltip_inputs
         .get(&spell_id)
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let is_supplied = input.cast_ms.is_some() || input.alternate_cast_text.is_some();
+    if !is_supplied {
+        input.cast_ms = Some(cast_time_ms(spell_id));
+    }
+    input
 }
 
 fn push_replacement_spell_line(
@@ -269,6 +276,16 @@ fn push_cost_range_lines(
     index
 }
 
+/// `1.5 sec cast` or `1 min cast`.
+pub(crate) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaResult<String> {
+    let (token, divisor) = if cast_ms < 60000 {
+        ("SPELL_CAST_TIME_SEC", 1000.0)
+    } else {
+        ("SPELL_CAST_TIME_MIN", 60000.0)
+    };
+    super::format_global_numeric(state, token, f64::from(cast_ms) / divisor)
+}
+
 fn spell_cast_text(
     state: &mut LuaState,
     input: &crate::c_api::spell_tooltip::SpellTooltipInput,
@@ -280,14 +297,7 @@ fn spell_cast_text(
         input.cast_ms
     };
     match cast_ms {
-        Some(ms) if ms > 0 => {
-            let (token, divisor) = if ms < 60000 {
-                ("SPELL_CAST_TIME_SEC", 1000.0)
-            } else {
-                ("SPELL_CAST_TIME_MIN", 60000.0)
-            };
-            super::format_global_numeric(state, token, f64::from(ms) / divisor).map(Some)
-        }
+        Some(ms) if ms > 0 => cast_time_text(state, ms).map(Some),
         _ => Ok(input
             .alternate_cast_text
             .clone()

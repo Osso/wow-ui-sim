@@ -140,59 +140,197 @@ fn pickup_macro_sets_cursor_to_macro_variant() {
 
 // ── RunMacro ──────────────────────────────────────────────────────────────────
 
+/// The simulator's own `/target` runs here: this environment has no Blizzard chat code.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn run_macro_by_index_sets_running_macro_one_based() {
+fn run_macro_runs_the_body_by_index_name_and_action_slot() {
     let env = env();
     {
         let mut st = env.state().borrow_mut();
+        st.macros.push(MacroInfo::default());
         st.macros.push(MacroInfo {
-            name: "Alpha".into(),
-            icon: String::new(),
-            body: "/say hi".into(),
+            name: "Self".into(),
+            icon: "i".into(),
+            body: "#showtooltip\n/target player".into(),
         });
-        st.macros.push(MacroInfo {
-            name: "Beta".into(),
-            icon: String::new(),
-            body: "/say bye".into(),
-        });
+        st.action_macros.insert(5, 2);
     }
-    env.exec("RunMacro(2)").unwrap();
-    assert_eq!(env.state().borrow().running_macro, Some(2));
+    env.exec(
+        r#"
+        for _, call in ipairs({
+            function() RunMacro(2) end,
+            function() RunMacro("Self", "LeftButton") end,
+            function() UseAction(5) end,
+        }) do
+            ClearTarget()
+            call()
+            assert(UnitIsUnit("target", "player"))
+        end
+        ClearTarget()
+        RunMacro(1)
+        RunMacro(99)
+        RunMacro("Another")
+        assert(not UnitExists("target"), "an empty slot and another name run nothing")
+        "#,
+    )
+    .unwrap();
 }
 
-#[test]
-fn run_macro_by_name_resolves_to_slot() {
-    let env = env();
-    {
-        let mut st = env.state().borrow_mut();
-        st.macros.push(MacroInfo {
-            name: "Alpha".into(),
-            ..MacroInfo::default()
-        });
-        st.macros.push(MacroInfo {
-            name: "Beta".into(),
-            ..MacroInfo::default()
-        });
+/// Clean room answer 113: VERIFIED on Mists and Retail, INFERRED on the other clients. The calls
+/// come from a replaced `TargetUnit`, because this environment has no Blizzard chat code.
+#[cfg(not(feature = "client-wrath"))]
+mod active_macro {
+    use super::*;
+
+    fn macro_env(macros: &[(&str, &str)]) -> WowLuaEnv {
+        let env = env();
+        for (name, body) in macros {
+            env.state().borrow_mut().macros.push(MacroInfo {
+                name: (*name).into(),
+                icon: "i".into(),
+                body: (*body).into(),
+            });
+        }
+        env.exec(
+            r#"
+            targets, focuses, errors = {}, {}, {}
+            seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+            FocusUnit = function(unit) focuses[#focuses + 1] = unit end
+            function onTarget(action)
+                TargetUnit = function(unit)
+                    targets[#targets + 1] = unit
+                    action()
+                end
+            end
+            "#,
+        )
+        .unwrap();
+        env
     }
-    env.exec(r#"RunMacro("Beta")"#).unwrap();
-    assert_eq!(env.state().borrow().running_macro, Some(2));
-}
 
-#[test]
-fn run_macro_out_of_range_is_noop() {
-    let env = env();
-    env.exec("RunMacro(99)").unwrap();
-    assert!(env.state().borrow().running_macro.is_none());
-}
+    #[test]
+    fn a_number_text_is_a_slot_and_a_name_ignores_case() {
+        macro_env(&[
+            ("3", "/target name"),
+            ("Other", "/target other"),
+            ("Third", "/target third"),
+        ])
+        .exec(
+            r#"
+            onTarget(function() end)
+            RunMacro("3") RunMacro("OTHER") RunMacro("99") RunMacro(0) RunMacro("missing")
+            assert(table.concat(targets, " ") == "third other", table.concat(targets, " "))
+            "#,
+        )
+        .unwrap();
+    }
 
-// ── StopMacro ─────────────────────────────────────────────────────────────────
+    #[test]
+    fn a_running_macro_refuses_each_other_macro_and_continues() {
+        let env = macro_env(&[
+            ("Outer", "/target one\r\n/target two\r/focus last"),
+            ("Second", "/focus second"),
+        ]);
+        env.state().borrow_mut().action_macros.insert(5, 2);
+        env.exec(
+            r#"
+            onTarget(function()
+                RunMacro("Outer") RunMacro("Second") UseAction(5)
+                C_Macro.RunMacroText("/focus text", "LeftButton")
+            end)
+            RunMacro("Outer")
+            assert(#errors == 0, errors[1])
+            assert(table.concat(targets, " ") == "one two", table.concat(targets, " "))
+            assert(table.concat(focuses, " ") == "last", table.concat(focuses, " "))
+            "#,
+        )
+        .unwrap();
+    }
 
-#[test]
-fn stop_macro_clears_running_macro() {
-    let env = env();
-    env.state().borrow_mut().running_macro = Some(5);
-    env.exec("StopMacro()").unwrap();
-    assert!(env.state().borrow().running_macro.is_none());
+    #[test]
+    fn stop_macro_ends_the_macro_before_its_next_line() {
+        macro_env(&[("Stopped", "/target one\n/focus never")])
+            .exec(
+                r#"
+                local finished = 0
+                onTarget(function() StopMacro() finished = finished + 1 end)
+                StopMacro()
+                RunMacro("Stopped") RunMacro("Stopped")
+                assert(#targets == 2 and finished == 2 and #focuses == 0)
+                "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn a_macro_that_stops_and_restarts_itself_ends_at_the_time_limit() {
+        let env = macro_env(&[("Loop", "/target one"), ("Later", "/focus later")]);
+        env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
+        env.exec(
+            r#"
+            onTarget(function() StopMacro() RunMacro("Loop") RunMacro("Loop") end)
+            RunMacro("Loop")
+            assert(#targets > 1, "StopMacro lifts the guard")
+            assert(#errors > 0)
+            RunMacro("Later")
+            assert(#focuses == 1, "the next macro has its own limit")
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn an_endless_line_ends_the_macro_at_the_time_limit() {
+        let env = macro_env(&[("Endless", "/target one\n/focus never")]);
+        env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
+        env.exec(
+            r#"
+            onTarget(function() while true do end end)
+            local ok, message = pcall(RunMacro, "Endless")
+            assert(not ok and tostring(message):find("script ran too long", 1, true), message)
+            assert(#errors == 1 and #focuses == 0, errors[1])
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn an_error_in_a_line_does_not_stop_the_later_lines() {
+        macro_env(&[("Broken", "/target one\n/focus next")])
+            .exec(
+                r#"
+                onTarget(function() error("broken line") end)
+                RunMacro("Broken")
+                assert(#focuses == 1 and #errors == 1 and errors[1]:find("broken line", 1, true))
+                "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn button_conditions_read_the_button_of_the_macro() {
+        macro_env(&[("Button", "/target one")])
+            .exec(
+                r#"
+                local function pressed()
+                    return (SecureCmdOptionParse("[btn:2] right; [button:1] left; other"))
+                end
+                local result
+                onTarget(function() result = pressed() end)
+                for _, case in ipairs({
+                    { "RightButton", "right" }, { nil, "left" }, { "2", "other" },
+                }) do
+                    RunMacro("Button", case[1])
+                    assert(result == case[2], result)
+                    C_Macro.RunMacroText("/target one", case[1])
+                    assert(result == case[2], result)
+                end
+                RunMacro("Button", "RightButton")
+                assert(pressed() == "left", "the button ends with the macro")
+                "#,
+            )
+            .unwrap();
+    }
 }
 
 // ── EditMacro ─────────────────────────────────────────────────────────────────
@@ -242,4 +380,74 @@ fn edit_macro_by_name_updates_matching_slot() {
     let entry = &st.macros[0];
     assert_eq!(entry.name, "Fireball", "name unchanged when passed nil");
     assert_eq!(entry.body, "/cast Pyroblast");
+}
+
+/// Wrath FrameXML/SecureTemplates.lua:378 calls the global with `text, button`.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_run_macro_text_targets_for_secure_callers_only() {
+    // The original chat code runs the line, so the test needs FrameXML.
+    let env = crate::common::action_bar_fixture::wrath_env();
+    env.exec(
+        r#"
+        local reports = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ADDON_ACTION_FORBIDDEN')
+        watcher:SetScript('OnEvent', function(_, _, owner, name)
+            reports[#reports + 1] = owner .. ':' .. name
+        end)
+        ClearTarget()
+        debug.setstacktaint('MacroTextAddon')
+        RunMacroText('/target player', 'LeftButton')
+        debug.setstacktaint(nil)
+        assert(not UnitExists('target'), 'a tainted caller must not target')
+        assert(#reports == 1 and reports[1] == 'MacroTextAddon:RunMacroText()', reports[1])
+        RunMacroText('/target player', 'LeftButton')
+        assert(UnitIsUnit('target', 'player'), 'a secure caller targets')
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room request 105: VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_macro_calls_refuse_a_tainted_caller() {
+    let env = env();
+    env.state().borrow_mut().macros.push(MacroInfo {
+        name: "Alpha".into(),
+        icon: "i".into(),
+        body: "/target player".into(),
+    });
+    env.exec(
+        r#"
+        local reports = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ADDON_ACTION_FORBIDDEN')
+        watcher:SetScript('OnEvent', function(_, _, owner, name)
+            reports[#reports + 1] = owner .. ':' .. name
+        end)
+        ClearTarget()
+        debug.setstacktaint('MacroAddon')
+        RunMacro('No Such Macro')
+        RunMacro(99)
+        local silent = #reports
+        RunMacro('Alpha')
+        local textReturns = select('#', C_Macro.RunMacroText('/target player', 'LeftButton'))
+        local withoutArguments = pcall(C_Macro.RunMacroText)
+        debug.setstacktaint(nil)
+        assert(silent == 0, 'a macro that does not exist gives no event')
+        assert(textReturns == 0 and withoutArguments)
+        assert(not UnitExists('target'), 'a tainted caller must not target')
+        assert(table.concat(reports, ' ') == 'MacroAddon:RunMacro() '
+            .. 'MacroAddon:C_Macro.RunMacroText() MacroAddon:C_Macro.RunMacroText()',
+            table.concat(reports, ' '))
+        "#,
+    )
+    .unwrap();
 }

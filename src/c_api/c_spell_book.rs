@@ -5,7 +5,8 @@ mod supplemental;
 
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
-use crate::lua_api::globals::spellbook_data;
+use crate::c_api::spell_affordability::spell_power_min_cost;
+use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
     create_table_with_capacity, frame_ref, table_set_num, table_set_static,
@@ -580,16 +581,6 @@ fn register_spell_flyout_queries(
     table_set_rust_fn_static(state, table_ref, "GetFlyoutInfo", get_flyout_info)?;
     table_set_rust_fn_static(state, table_ref, "GetFlyoutSlotInfo", get_flyout_slot_info)?;
     Ok(())
-}
-
-fn spell_power_min_cost(player_power_max: f32, cost: &crate::spell_power::SpellPowerCost) -> i32 {
-    if cost.mana_cost > 0 {
-        return cost.mana_cost;
-    }
-    if cost.cost_pct > 0.0 {
-        return (player_power_max * (cost.cost_pct / 100.0)).round() as i32;
-    }
-    0
 }
 
 fn set_spell_power_cost_identity_fields(
@@ -1473,13 +1464,16 @@ fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResul
 
 fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    if borrow_state(state)?.casting.is_some() {
-        return Ok(0);
-    }
     let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
-    crate::lua_api::globals::combat_verbs::execute_spell_by_id(state, entry.spell_id)?;
+    let spell_id = entry.spell_id;
+    // `targetSelf`: `SpellBookDocumentation.lua`.
+    if matches!(stack_val(state, 3), Val::Bool(true)) {
+        combat_verbs::execute_spell_on_unit(state, spell_id, "player")?;
+    } else {
+        combat_verbs::execute_spell_by_id(state, spell_id)?;
+    }
     Ok(0)
 }
 

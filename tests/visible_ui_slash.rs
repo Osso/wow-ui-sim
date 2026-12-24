@@ -55,10 +55,16 @@ fn original_startattack_addresses_both_requested_enemies() {
     );
 }
 
+/// The Forever tables have no Holy Light (82326), so it is instant there. Redemption has a time.
 #[test]
 fn original_cast_submits_two_named_spells() {
+    let second_spell = if cfg!(feature = "client-wowforever") {
+        "Redemption"
+    } else {
+        "Holy Light"
+    };
     run_slash_case(
-        "A_Admin.SetPlayerClass(2)",
+        &format!("A_Admin.SetPlayerClass(2) secondSpell = '{second_spell}'"),
         include_str!("fixtures/visible_ui_cast.lua"),
     );
 }

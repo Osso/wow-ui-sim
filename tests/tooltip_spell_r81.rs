@@ -111,11 +111,13 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
         },
     );
     // R81 Q2 zero/empty bullet: zero override has no replacement; empty buffers add no text.
+    // The client table gives the cast time of Flash of Light.
     env.exec(
         r#"
         local t = C_TooltipInfo.GetSpellByID(19750)
         assert(t.lines[2].leftText == 'range only' and t.lines[2].rightText == nil)
-        assert(#t.lines == 3)
+        assert(t.lines[3].leftText == format(SPELL_CAST_TIME_SEC, 1.5))
+        assert(#t.lines == 4)
     "#,
     )
     .unwrap();
@@ -150,8 +152,12 @@ fn r81_spell_cast_uses_localized_threshold_and_explicit_alternate() {
                 ..Default::default()
             },
         );
-        env.exec("assert(#C_TooltipInfo.GetSpellByID(19750).lines == 2, 'no guessed alternate')")
-            .unwrap();
+        // Without an input the client table gives the time.
+        let line_count = if ms.is_none() { 3 } else { 2 };
+        env.exec(&format!(
+            "assert(#C_TooltipInfo.GetSpellByID(19750).lines == {line_count}, 'no guessed alternate')"
+        ))
+        .unwrap();
         seed(
             &env,
             19750,

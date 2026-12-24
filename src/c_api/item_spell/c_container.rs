@@ -1,4 +1,5 @@
 use crate::c_api::ensure_namespace;
+use crate::c_api::item_location::location_number;
 use crate::c_api::item_spell::{
     helpers::{global_table, item_cooldown_pair},
     item_link_for_id,
@@ -483,9 +484,17 @@ pub(crate) fn c_container_get_item_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `/equip <bag> <slot>` gives both numbers as text.
+fn read_location_argument(state: &LuaState, index: i32) -> LuaResult<i32> {
+    match location_number(state, stack_val(state, index)) {
+        Some(number) => Ok(number as i32),
+        None => i32::from_stack(state, index),
+    }
+}
+
 pub(crate) fn c_container_get_item_link(state: &mut LuaState) -> LuaResult<u32> {
-    let bag = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
+    let bag = read_location_argument(state, 1)?;
+    let slot = read_location_argument(state, 2)?;
     let link = container_bag_item(state, bag, slot)?.and_then(|item| container_item_link(&item));
     match link {
         Some(link) => {

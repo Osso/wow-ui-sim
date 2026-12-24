@@ -28,6 +28,29 @@ fn retail_macro_line_callback_dispatches_once_and_continues_after_errors() {
 }
 
 prefork_full_ui_case! {
+fn retail_macro_button_runs_a_stored_macro_until_stopmacro(env: &WowLuaEnv) {
+    env.exec(r#"
+        local seen = {}
+        SLASH_STOREDPROBE1 = '/storedprobe'
+        SlashCmdList.STOREDPROBE = function(msg) seen[#seen + 1] = msg end
+        local id = CreateMacro('StoredProbe', 'INV_Misc_QuestionMark',
+            '/storedprobe one\n/stopmacro [combat]\n/storedprobe two\n/stopmacro\n/storedprobe three')
+        local button = CreateFrame('Button', 'StoredProbeButton', UIParent, 'SecureActionButtonTemplate')
+        button:SetAttribute('type', 'macro')
+        for _, macro in ipairs({ id, 'StoredProbe' }) do
+            seen = {}
+            button:SetAttribute('macro', macro)
+            local handler = button:GetScript('OnClick')
+            handler(button, 'LeftButton', false)
+            if #seen == 0 then handler(button, 'LeftButton', true) end
+            assert(table.concat(seen, ',') == 'one,two', table.concat(seen, ','))
+        end
+        DeleteMacro(id)
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
 fn retail_original_macro_manager_routes_to_a_private_edit_box(env: &WowLuaEnv) {
     env.exec(r#"
         assert(C_Macro.SetMacroExecuteLineCallback == nil)

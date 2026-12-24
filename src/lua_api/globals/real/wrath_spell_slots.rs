@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::spellbook_data::split_spell_subtext;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
@@ -99,8 +100,7 @@ fn find_spell_by_name(state: &mut LuaState) -> LuaResult<Option<SpellSlot>> {
 fn find_spell_text(sim: &SimState, text: &str) -> Option<SpellSlot> {
     let slots = &visible_slots(sim);
     find_named_spell(slots, text, "").or_else(|| {
-        let (base, suffix) = text.rsplit_once('(')?;
-        let rank = suffix.split(')').next().unwrap_or(suffix);
+        let (base, rank) = split_spell_subtext(text)?;
         find_named_spell(slots, base, rank)
     })
 }

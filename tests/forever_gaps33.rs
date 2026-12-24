@@ -50,6 +50,26 @@ fn forever_macro_execute_line_callback_routes_lines() {
         .unwrap();
 }
 
+#[test]
+fn forever_stop_macro_ends_a_stored_macro() {
+    wow_ui_sim::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(STORED_MACRO)
+        .unwrap();
+}
+
+const STORED_MACRO: &str = r##"
+    local lines = {}
+    C_Macro.SetMacroExecuteLineCallback(function(line)
+        lines[#lines + 1] = line
+        if line == "/stop" then StopMacro() end
+    end)
+    RunMacro(CreateMacro("Stored", 134400, "/one\n/stop\n/two"))
+    assert(table.concat(lines, " ") == "/one /stop", table.concat(lines, " "))
+    C_Macro.RunMacroText("/three\n/four", "LeftButton")
+    assert(#lines == 4, "a stop request ends with its macro")
+"##;
+
 const MACRO_CALLBACK: &str = r##"
     assert(type(C_Macro.SetMacroExecuteLineCallback) == "function")
     local lines = {}

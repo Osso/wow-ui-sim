@@ -141,6 +141,40 @@ fn get_lfg_dungeon_info_seeded_id() {
     assert_eq!(result, "ok", "GetLFGDungeonInfo(1203): {result}");
 }
 
+/// `LFG_RETURN_VALUES` (Wrath FrameXML/LFGFrame.lua:15-28) names slots 1 to 12;
+/// LFDFrame.lua:814 reads the description and the holiday flag at 13 and 14.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_lfg_dungeon_info_returns_the_14_vendor_slots() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        let row = state
+            .lfd_dungeons
+            .iter_mut()
+            .find(|row| row.dungeon_id == 202)
+            .expect("Utgarde Keep");
+        (row.min_rec_level, row.max_rec_level) = (71, 72);
+        row.difficulty = 1;
+        row.texture_filename = "UtgardeKeep".into();
+        row.description = "Vrykul keep".into();
+    }
+    env.exec(
+        r#"
+        assert(select('#', GetLFGDungeonInfo(202)) == 14)
+        local expected = { "Utgarde Keep", 1, 68, 80, 70, 71, 72, 2, -300, "UtgardeKeep", 1, 5,
+            "Vrykul keep", false }
+        local values = { GetLFGDungeonInfo(202) }
+        for slot = 1, 14 do
+            assert(values[slot] == expected[slot], slot .. ': ' .. tostring(values[slot]))
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+// Wrath returns its own 14 slots: see the test above.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_lfg_dungeon_info_returns_21_values() {
     let env = env();
@@ -158,6 +192,7 @@ fn get_lfg_dungeon_info_returns_21_values() {
     assert_eq!(result, "ok", "GetLFGDungeonInfo 21 values: {result}");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_lfg_dungeon_info_min_players_slot_is_nil_for_normal_dungeons() {
     let env = env();

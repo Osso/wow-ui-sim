@@ -1,0 +1,37 @@
+# Classic command globals
+
+The functions behind the pet, duel and item slash commands of Wrath, Mists, Era and Anniversary. They change the models that the other clients use. VERIFIED consumers: Wrath `FrameXML/ChatFrame.lua:1003-1011,1334-1398`; other clients `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660-745` and `Classic/SlashCommandsOverrides.lua:18-42`.
+
+## What it must do
+
+- [ ] `PetPassiveMode`, `PetDefensiveMode` and `PetAggressiveMode` set the pet reaction to 0, 1 and 2. Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists for passive and defensive, clean room answer 113; INFERRED elsewhere). On Mists `PetAggressiveMode` does nothing (VERIFIED). The pet bar shows the stance as active. Without a pet they do nothing. INFERRED: the values 1 and 2.
+- [ ] `PetAttack`, `PetFollow` and `PetWait` change the shared pet order.
+- [ ] `PetDismiss` requests the dismissal and fires `PET_DISMISS_START` with 10000, as on Retail (INFERRED on these clients). `PetCanBeAbandoned` and `PetCanBeDismissed` read the supplied pet capabilities; the vendor callers of `PetDismiss` ask them first. VERIFIED consumers: Wrath `UnitPopup.lua:796-808,1274`; others `SlashCommands.lua:741-744` and `UnitPopupSharedButtonMixins.lua:1031-1042`.
+- [ ] `PetCanBeRenamed` reads the supplied capability and is false without a pet (VERIFIED on Mists, clean room answer 119: active pet, permission bit 0 and a GUID comparison, INFERRED: the owner). The pet menu shows the rename entry only if `PetCanBeAbandoned` is also true. VERIFIED consumers: Wrath `UnitPopup.lua:800`; others `UnitPopupSharedButtonMixins.lua:1070`. Retail, PTR and Forever do not have it: their `Blizzard_UnitPopup` replaces this only caller.
+- [ ] `PetRename(name)` stores the name, clears the rename capability and fires `UNIT_NAME_UPDATE("pet")`. `UnitName("pet")` and the pet frame show the name; on Wrath also the stable record of the current pet. It does nothing without a pet, without the capability, for a missing or empty name, or for more than 12 characters (VERIFIED on Mists, clean room answer 119; INFERRED elsewhere and for a name of spaces). VERIFIED consumers: `PETRENAMECONFIRM` in Wrath `StaticPopup.lua:1115`; others `Classic/GameDialogDefs.lua:281`.
+- [ ] `PetAbandon()` removes the pet, its actions and its Wrath stable record, and fires `PET_UI_UPDATE` and `PET_BAR_UPDATE`. It does nothing without a pet or in an arena (VERIFIED on Mists: a refusal on map type 4; INFERRED: arena). It does not test the abandon capability (VERIFIED on Mists); the menu does. VERIFIED consumers: `ABANDON_PET` in Wrath `StaticPopup.lua:1676`; others `Classic/GameDialogDefs.lua:745`.
+- [ ] On all clients `UnitIsVisible("pet")` is false without a pet.
+- [ ] Mists, Era and Anniversary: `PetMoveTo` waits for a ground position, and `PetDefensiveAssistMode` sets reaction 4 (INFERRED, both as on Retail).
+- [ ] Mists, Era and Anniversary: `IsPetAssistAvailable` is true on Mists, without a test of the pet or its stance (VERIFIED, clean room answer 117). INFERRED: false on Era and Anniversary. `/petassist` calls `C_PetInfo.PetAssistMode` only after a true result; Mists has this function (INFERRED: the reaction is 3, as on Retail).
+- [ ] `EnableSpellAutocast`, `DisableSpellAutocast` and `ToggleSpellAutocast` change the pet action with the given name, `Name(rank)` or spell ID (INFERRED argument forms). The rank can also be a separate second argument. An action without autocast does not change (INFERRED). Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists, INFERRED elsewhere). `GetSpellAutocast` gives the state of the same action.
+- [ ] On Wrath these functions also accept `(slot, bookType)`. VERIFIED consumers: `SpellBookFrame.lua:348,473`.
+- [ ] `CancelDuel` declines the pending duel request and returns nothing. It sends no event itself (VERIFIED on Mists); `DUEL_FINISHED` follows as a later server message (INFERRED).
+- [ ] `UseInventoryItem(slot)` records the use of an equipped item that has a use effect. Without a use effect or an item there is no error and no result (INFERRED from the silent native exit on Mists). The slot can be text, because `/use 13` passes text. This applies to all clients. `C_Item.UseItemByName` and a confirmed use of an equipped item record the same request.
+- [ ] A tainted caller of `PetAttack`, `PetFollow`, `PetWait`, the three stance functions and `UseInventoryItem` is refused; `CancelUnitBuff` and `CancelSpellByName` refuse it in combat only: see [protected calls](protected-globals.md). `PetDismiss`, `PetDefensiveAssistMode`, `CancelDuel` and the autocast functions have no such check here (native rule UNKNOWN).
+
+## Tests asserting this spec
+
+- `tests/wrath_macro_commands.rs`: original slash commands and secure buttons.
+- `tests/classic_pet_aura_commands.rs`: the functions on Mists, Era and Anniversary, and the original pet, aura and equip commands typed in the chat.
+
+## Known gaps
+
+- `CastPetAction` on a stance or order of the pet bar changes only the slot, and the bar then shows the shared pet state again: the click has no effect (all clients).
+- Mists, Era and Anniversary have no model for the slots of the pet spellbook, so `(slot, bookType)` finds no action there.
+- `CancelDuel` does not end a duel that has started; there is no model for it.
+- The use of an item casts no spell and starts no cooldown. The target argument has no effect.
+- UNKNOWN: the native result of `IsPetAssistAvailable` on Era and Anniversary, and whether the client accepts the defensive assist stance on these clients.
+- INFERRED: the events of `PetRename` and `PetAbandon`. The pet model sends no `UNIT_PET`, so an open Wrath stable window does not update after an abandon.
+- A pet without a supplied name has the name of the player.
+- `PetUsesPetFrame` has no model and is false, so `PetFrame` stays hidden on Mists, Era and Anniversary.
+- `PetRename` has no name validator: the limit of 8 for two kinds of names and the declension forms (`PET_FORCE_NAME_DECLENSION`) have no model. A second native `PetAbandon` request for another GUID is UNKNOWN.

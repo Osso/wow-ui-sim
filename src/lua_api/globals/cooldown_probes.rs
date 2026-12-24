@@ -1,6 +1,6 @@
 //! Cooldown / spell-stat probe globals.
 //!
-//! Migrates 7 entries off `GLOBAL_ZERO_STUBS`:
+//! Migrates 6 entries off `GLOBAL_ZERO_STUBS`:
 //!
 //! - `GetSpellCooldown(spellID)`           → `(start, duration, enable, modRate)`
 //!   from `SimState.spell_cooldowns[spellID]`. GCD bleeds in via the
@@ -15,8 +15,6 @@
 //!   `PlayerState.stats.intellect`. School arg is informational — the
 //!   sim has one bucket.
 //! - `GetSpellBonusHealing()`              → same helper, same shape.
-//! - `GetSpellAutocast(spellID)`           → `(false, false)` — pet
-//!   autocast isn't modelled.
 //! - `GetSpellLevelLearned(spellID)`       → 1 for known spells, else 0.
 
 use crate::c_api::c_secrets::push_stat_number;
@@ -128,14 +126,6 @@ fn get_spell_bonus_healing(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetSpellAutocast(spellID)` — retail: `(isAutoCastable, isAutoCasting)`.
-/// Pet autocast isn't modelled in the sim, so always `(false, false)`.
-fn get_spell_autocast(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
-    Ok(2)
-}
-
 /// `GetSpellLevelLearned(spellID)` — retail returns the level at which
 /// the player learned the spell. The shared legacy/`C_Spell` model reports 1
 /// for any known spell, 0 for unknown ones.
@@ -155,7 +145,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetInventoryItemCooldown", get_inventory_item_cooldown)?;
     LuaApiMut::register_function(lua, "GetSpellBonusDamage", get_spell_bonus_damage)?;
     LuaApiMut::register_function(lua, "GetSpellBonusHealing", get_spell_bonus_healing)?;
-    LuaApiMut::register_function(lua, "GetSpellAutocast", get_spell_autocast)?;
     LuaApiMut::register_function(lua, "GetSpellLevelLearned", get_spell_level_learned)?;
     Ok(())
 }

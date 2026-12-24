@@ -1123,7 +1123,7 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
     Ok(7)
 }
 
-pub(crate) fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
+fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     let Some(item) = items::get_item(item_id) else {
         return push_unknown_item_info(state, item_id);
     };
@@ -1203,10 +1203,18 @@ fn push_item_info_values(
     state.push(Val::Bool(false));
 }
 
-fn c_item_get_item_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item_id) = parse_item_id_key(state, stack_val(state, 1)) else {
+/// `C_Item.GetItemInfo` and the global of the Classic clients. INFERRED: a text that names no
+/// item gives nothing. Wrath `FrameXML/ChatFrame.lua:1033` and `CastSequenceManager.lua` of
+/// Retail, PTR and Forever cast a spell only then.
+pub(crate) fn c_item_get_item_info(state: &mut LuaState) -> LuaResult<u32> {
+    let item = stack_val(state, 1);
+    let Some(item_id) = parse_item_id_key(state, item) else {
         return Ok(0);
     };
+    let names_no_item = item_id == 0 && matches!(item, Val::Str(_));
+    if names_no_item {
+        return Ok(0);
+    }
     push_item_info(state, item_id)
 }
 

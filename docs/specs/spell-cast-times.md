@@ -1,0 +1,196 @@
+# Spell cast times
+
+One lookup (`src/spell_cast_times.rs`) gives the cast time of a spell to the
+cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
+
+## What it must do
+
+- [x] All clients: the cast time of a spell comes from the client tables. A spell
+  without a cast time is instant.
+- [x] A cast with a time sends `UNIT_SPELLCAST_START`, fills `UnitCastingInfo` for
+  that time and shows the original cast bar. At the end the Classic clients send
+  `UNIT_SPELLCAST_SUCCEEDED`, then `UNIT_SPELLCAST_STOP`, with the GUID of START (clean room
+  request 106, item 6; the server order is INFERRED). Retail, PTR and Forever send STOP first;
+  their native order is UNKNOWN.
+- [ ] Each accepted cast sends `UNIT_SPELLCAST_SENT` first, with the ID of its START and
+  SUCCEEDED. The payload is unit, target name, cast GUID, spell ID (VERIFIED,
+  `UnitDocumentation.lua` of six clients). INFERRED: Wrath sends unit, name, rank, target
+  name, cast count. Without a target GUID the name is nil (clean room answer 117: VERIFIED on
+  Mists and Retail, INFERRED elsewhere). INFERRED: an explicit cast on the player gives the
+  player name. UNKNOWN: the name for a helpful spell that falls back to the player; nil here.
+- [ ] Native SENT is a reply of the server (clean room answer 113, item 15): it needs no cast
+  time, and its place before START and SUCCEEDED is INFERRED.
+- [ ] A refused cast sends no SENT, no START and no STOP. It sends one event with the ID of the
+  refused attempt (INFERRED). VERIFIED on Retail and Mists (clean room answer 119): a missing or
+  wrong target gives `UNIT_SPELLCAST_FAILED`, a spell in progress `UNIT_SPELLCAST_FAILED_QUIET`.
+- [ ] A cast during a cast is refused, and the running cast continues. Best guess, not VERIFIED:
+  the client has the refusal (`SPELL_FAILED_SPELL_IN_PROGRESS`, answer 119), and players see
+  "Another action is in progress". UNKNOWN: when the client queues or replaces the cast instead.
+  The simulator has no spell queue.
+- [ ] The global cooldown, the cooldown of the spell, too little power and a target out of range
+  refuse a cast with `UNIT_SPELLCAST_FAILED` (VERIFIED on Retail and Mists, clean room answer
+  119). INFERRED: the order is target, spell in progress, cooldown, power, range.
+- [ ] INFERRED: a spell with a cast time or with a target unit uses the global cooldown. A spell
+  on the player without a cast time (Divine Shield) does not.
+- [ ] Known wrong for some spells (VERIFIED, `SpellCooldowns.StartRecoveryTime`, Retail and Mists): Divine
+  Shield 642 uses the global cooldown but does not here; Shield of the Righteous 53600 does not
+  use it but does here if it has an enemy target. The rule needs the recovery data of the client.
+- [ ] INFERRED: a cast that the player stops, or that fails, gives the global cooldown back
+  before its end events, so that a callback can cast again.
+- [ ] The unit argument of `CastSpellByID`, `CastSpellByName` and `CastSpell` selects the
+  recipient of the cast and the name in SENT; the current target does not count. The unit exists
+  for the cast exactly when `UnitExists` is true, and SENT has its `UnitName`. INFERRED: a unit
+  that does not exist gives FAILED, but a spell that needs no target unit is cast.
+- [ ] `UseAction` obeys its unit argument. `C_SpellBook.CastSpellBookItem` obeys `targetSelf`
+  (`SpellBookDocumentation.lua`): the player is the recipient.
+- [ ] A cast during a channel ends the channel: SENT, `UNIT_SPELLCAST_CHANNEL_STOP`, START. The
+  place of SENT is a best guess (UNKNOWN, clean room answer 117, item 4).
+- [ ] An interrupted cast sends `UNIT_SPELLCAST_INTERRUPTED`, then STOP, both with its own GUID
+  (VERIFIED, clean room answer 117).
+- [ ] A spell without a cast time sends SENT, then `UNIT_SPELLCAST_SUCCEEDED`, then its channel,
+  without START and STOP (INFERRED, clean room answer 117, item 3; the order of the channel is a
+  best guess). `/castsequence` advances on SUCCEEDED.
+- [ ] `C_Spell.GetSpellIDForSpellIdentifier` with a name gives the spell that
+  `CastSpellByName` casts (INFERRED). `CastSequenceManager.lua:27` compares it with the events.
+- [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
+- [x] Spell tooltips show the time. An instant spell gets no row (known gap).
+- [x] Classic `CastSpellByName` finds known spells only (clean room request 105, VERIFIED on
+  Mists, INFERRED on Wrath, Era and Anniversary). The whole text is a name first. Then
+  `Name(Rank 2)` casts that rank, and `Name()` is the same as `Name`. An unknown name or rank
+  casts nothing; there is no other rank instead. UNKNOWN: a message to the player.
+- [x] A name without a rank casts the highest known rank. Mists prefers the spell without a
+  subtext.
+- [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
+- [x] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
+  (simulator default).
+- [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
+  is built at startup.
+- [x] Classic `SpellStopCasting` on a cast sends `UNIT_SPELLCAST_FAILED_QUIET`, then
+  `UNIT_SPELLCAST_STOP`, and gives true. It sends no `UNIT_SPELLCAST_INTERRUPTED` (clean room
+  request 106, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary). Auto attack is
+  not a cast there: false, and the attack goes on (INFERRED).
+- [x] Classic: a spell with a channel time starts a channel, after its cast time if it has
+  one. `UNIT_SPELLCAST_CHANNEL_START` has no cast GUID; `UnitChannelInfo` gives the channel and
+  `UnitCastingInfo` nothing; the original bar shows it.
+- [x] Completion, cancel and replacement of a Classic channel send
+  `UNIT_SPELLCAST_CHANNEL_STOP` with nil for the cast GUID and for `interruptedBy`. A channel
+  without a cast time sends no START and no STOP. The Wrath payload is unit, name, rank and
+  cast count 0.
+- [x] INFERRED: a Classic channel that starts during auto attack sends no cancel event, and
+  the attack goes on.
+- [x] After the end time, the Classic `UnitChannelInfo` gives nothing, also before the event.
+- [x] Classic `SpellStopCasting` on a channel gives true and ends the channel at once.
+  INFERRED: the native client waits for the server (VERIFIED on Mists); the simulator stands
+  for the server.
+
+## Sources
+
+- VERIFIED, `SpellMisc.CastingTimeIndex` and `SpellCastTimes.Base` of the client
+  build named in each file of `data/cast_times/`
+  (`tools/gen_cast_times.py`, difficulty 0).
+- Retail 12.1.5.70783 (1278 rows), PTR 12.1.7.70493 (1278 rows) and Forever
+  1.60.1.70707 (72 rows) have rows only for the spells of the simulator catalogue
+  (`src/spells.rs`). Regenerate the table when a spell enters the catalogue. The
+  Classic tables have all spells.
+- The Wrath values are from build 3.4.3.53788. The tool source has no table of
+  3.3.5a (12340); a difference between the two builds is UNVERIFIED.
+- Haste, talents and forms do not change the time. The native
+  `GetSpellInfo` applies the modifiers and the cast speed (clean room request 106, item 1,
+  VERIFIED on Mists): known gap.
+
+## Consumers of the end events
+
+VERIFIED in the vendor files. They do not prove the native
+events.
+
+| Consumer | Replaced cast | Refused cast |
+|---|---|---|
+| Casting bar (`CastingBarFrame.lua`) | Nothing: START of the new cast sets the bar and its cast ID. An end event of the old cast after that START has no effect. | Nothing: FAILED with a different cast ID does not change the bar. |
+| `/castsequence` (`CastSequenceManager.lua:54-105`) | An end event with the cast ID of SENT, else the sequence waits. | Nothing without SENT; after SENT, FAILED or FAILED_QUIET with the same cast ID. |
+| `/castsequence` of Wrath (`ChatFrame.lua:722-752`) | An end event with the unit and the spell name. | The same. There is no cast ID in the comparison. |
+| `/castrandom` (`CastRandomManager.lua`) | Nothing: only SUCCEEDED selects the next spell. | Nothing. |
+| Action button (`ActionButton.lua:1066-1077`; not Wrath) | STOP or INTERRUPTED for the old spell ends its cast animation. | FAILED ends the ground target animation. |
+| Specialization frame (`Blizzard_ClassSpecializationsFrame.lua:185`; Retail, PTR, Forever) | FAILED or INTERRUPTED with the activation spell, else the frame stays in progress. | The same. |
+| Professions page (`Blizzard_ProfessionsCrafting.lua:261`; Retail, PTR, Forever) | FAILED or INTERRUPTED. | A FAILED of any spell also resets the page. |
+
+`SecureCmdOptionParse` reads no cast event.
+
+## Known gaps
+
+- [ ] On Wrath a FAILED for the spell of a sequence ends its wait, because
+  `ChatFrame.lua:722-752` compares only the unit and the name.
+- [ ] A refusal shows no error text.
+- [ ] Power: the costs are the Retail costs on every client, a cast takes no power, and a power
+  type without a pool in the simulator (Holy Power) does not refuse.
+- [ ] Range: only a supplied range fact refuses, on the clients that have this input (not Mists,
+  Era and Anniversary).
+- [ ] Some native refusals bypass the events or have no GUID (VERIFIED, clean room answer 119).
+- [ ] No model for mouseover, boss and nameplate units: `UnitExists` is false, so a cast on them
+  gives FAILED. The pet, a vehicle, an NPC and an arena opponent have no health here: a cast on
+  them sends its events and changes no health.
+- [ ] `A_Admin.SetCasting`, a specialization change, crafting and Auto Attack still replace a
+  running cast.
+- [ ] No `UNIT_SPELLCAST_SENT`: pet spells, crafting, specialization changes, `A_Admin` casts
+  and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
+- [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
+  (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
+- [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
+  (simulator default), and the catalogue also gives spells that the player does not know.
+- [ ] The server sets the place of `UNIT_SPELLCAST_SUCCEEDED` against CHANNEL_START
+  (clean room request 106, item 5). The order here is INFERRED.
+- [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
+  `UNIT_SPELLCAST_CHANNEL_UPDATE`.
+- [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel, and on Mists, Era and
+  Anniversary `UnitCastingInfo` gives the attack, also during a channel. A cast with a time
+  replaces the attack, so a spell with a cast and then a channel (Mind Control) ends it.
+- [ ] The instant text of the tooltip. VERIFIED on Mists (clean room request 106, item 3): a
+  time of zero gives `SPELL_CAST_TIME_INSTANT` if the spell has a positive mana cost line, else
+  `SPELL_CAST_TIME_INSTANT_NO_MANA`; a negative time gives `SPELL_CAST_TIME_INSTANT`. Channeled,
+  next melee and next ranged spells have their own texts.
+- [ ] The cast time does not include modifiers, haste, the level rule (`PerLevel`, `Minimum`,
+  `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
+- [ ] The Classic tooltip has one cast time row. It has no combined cost, range and cooldown
+  rows and no instant, channeled, next melee or next ranged text (clean room request 106).
+- [ ] A spell that no catalogue names starts no channel. It gets the default
+  cast of 1.5 seconds as before (Mists Drain Life 689).
+- [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
+  a negative base (hunter shots), have no row and stay instant. No class spell
+  has a `PerLevel` time.
+- [ ] Forever: the shared catalogue has spells that the Forever tables do not have
+  (Holy Light 82326). They are instant there.
+- [ ] Retail, PTR and Forever: a channeled spell with a cast time (Mind Control 605)
+  makes only the cast part when Lua casts it.
+
+## Channels on Classic: data and consumers
+
+`src/spell_channel_times.rs` reads `data/channel_times/`. The events and values are VERIFIED on
+Mists (clean room request 106) unless this spec says INFERRED, and INFERRED on Wrath, Era and
+Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
+
+- Data: `SpellDuration.Duration` of the spells with bit 0x4 or 0x40 in
+  `SpellMisc.Attributes_1`, same generator and builds as the cast times.
+- INFERRED: the two bits mean "channeled". On each client the known channels have one of
+  them (Drain Life, Arcane Missiles, Mind Flay, Blizzard, Hurricane, Evocation,
+  Tranquility, First Aid, Fishing), and nine known other spells have none. Mend Pet has
+  the bit only on Era.
+- No row: a duration of 0 or -1, no duration record (Mists Fishing 7620), and Lock Jaw
+  (48628, Wrath), whose duration has a range.
+- Some spells have both times (Mind Control 605: 3 seconds, then the channel).
+- Haste, talents and combo points do not change the value; the native rule for the duration is
+  UNKNOWN.
+
+| Client | Original consumer | What it reads |
+|---|---|---|
+| Wrath | `FrameXML/CastingBarFrame.lua:189-245` | START and UPDATE read `UnitChannelInfo` (text, icon, start, end); without a name, START hides the bar, and so does UPDATE. STOP (`:119`) needs only `self.channeling`, not the cast count |
+| Wrath | `TargetFrame.lua:876`, `FocusFrame.lua:330` | `UnitChannelInfo` when the unit changes, then a CHANNEL_START call to the bar |
+| Wrath | `RestrictedEnvironment.lua:197` | `UnitChannelInfo("player")` for the secure condition |
+| Mists, Era, Anniversary | `Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua:118-145,343,429` | START and UPDATE read `UnitChannelInfo`. STOP takes `(unit, castGUID, spellID, interruptedBy)`: nil means complete, a value shows the interrupted bar |
+| Mists, Era, Anniversary | `Blizzard_ActionBar/Shared/ActionButton.lua:1088-1091,1695` | START and STOP of the player; start and end from `UnitChannelInfo` |
+| Mists, Era, Anniversary | `Blizzard_UnitFrame/Classic/TargetFrame.lua:1055` | `UnitChannelInfo` when the target changes |
+| Mists, Era, Anniversary | `Blizzard_CombatAudioAlertManager.lua:101-105,936` | START, STOP and `UnitChannelInfo` for the audio alert |
+| Mists, Era, Anniversary | `Deprecated_UnitScriptOverrides.lua:13` | `UnitChannelInfo("player")` behind an old global |
+
+## Tests asserting this spec
+
+- `tests/combat_verbs.rs`, `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
+  `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`

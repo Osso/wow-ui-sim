@@ -109,7 +109,8 @@ end
 local fol = description(19750)
 assert(fol:find('Quickly heal a friendly target', 1, true), 'Flash of Light text changed: ' .. fol)
 GameTooltip:SetSpellByID(19750)
-local shown = GameTooltipTextLeft2:GetText()
+assert(GameTooltipTextLeft2:GetText() == format(SPELL_CAST_TIME_SEC, 1.5), 'cast time row')
+local shown = GameTooltipTextLeft3:GetText()
 assert(shown == fol, 'original tooltip consumer shows producer text')
 assert(not shown:find('20000', 1, true), 'invented 20000 in shown tooltip: ' .. shown)
 local fireball = description(133)
@@ -127,8 +128,14 @@ fn flash_of_light_amount_follows_spell_power_not_a_constant() {
         )
         .unwrap()
     });
-    assert_ne!(amounts[0], amounts[1], "spell-power inputs must change the amount: {amounts:?}");
+    assert_ne!(
+        amounts[0], amounts[1],
+        "spell-power inputs must change the amount: {amounts:?}"
+    );
     for text in &amounts {
-        assert!(!text.contains("20000"), "invented constant remained: {text}");
+        assert!(
+            !text.contains("20000"),
+            "invented constant remained: {text}"
+        );
     }
 }

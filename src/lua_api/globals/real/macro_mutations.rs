@@ -11,21 +11,34 @@ pub(crate) fn stack_string(state: &mut LuaState, index: i32) -> Option<String> {
     Option::<String>::from_stack(state, index).ok().flatten()
 }
 
-/// Resolve a macro reference — numeric = 1-based slot, string = name —
-/// into a 0-based slot index within the macro table.
+/// Resolve a macro reference to a 0-based slot index within the macro table. VERIFIED on Mists and
+/// Retail for `RunMacro` (clean room answer 113), INFERRED elsewhere: number conversion comes
+/// first, a number that names no slot is not tried as a name, and names ignore ASCII case.
 pub(crate) fn resolve_macro_slot(
     state: &mut LuaState,
     index: i32,
     macros: &[MacroInfo],
 ) -> Option<usize> {
     match stack_val(state, index) {
-        Val::Num(n) if n >= 1.0 => Some(n as usize - 1),
+        Val::Num(number) => macro_slot_of_number(number),
         Val::Str(_) => {
             let name = stack_string(state, index)?;
-            macros.iter().position(|m| m.name == name)
+            match crate::c_api::parse_numeric_string(name.as_bytes()) {
+                Some(number) => macro_slot_of_number(number),
+                None => macros
+                    .iter()
+                    .position(|entry| entry.name.eq_ignore_ascii_case(&name)),
+            }
         }
         _ => None,
     }
+}
+
+fn macro_slot_of_number(number: f64) -> Option<usize> {
+    const NATIVE_SLOTS: usize = 240;
+    (number as usize)
+        .checked_sub(1)
+        .filter(|&slot| slot < NATIVE_SLOTS)
 }
 
 /// `EditMacro(index_or_name, name?, icon?, body?)` — update a macro slot
@@ -92,7 +105,7 @@ fn dispatch_macro_slot_changes(state: &mut LuaState, slots: &mut [u32]) -> LuaRe
     Ok(())
 }
 
-/// Look up an occupied macro slot using the same exact names as EditMacro.
+/// Look up an occupied macro slot by its exact name.
 pub(crate) fn get_macro_index_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let index = {
@@ -224,7 +237,6 @@ fn remap_macro_references(sim: &mut crate::lua_api::SimState, deleted: u32, end:
         *id = new_id;
         true
     });
-    sim.running_macro = sim.running_macro.and_then(remap);
     if let Some(CursorInfo::Macro { macro_index }) = sim.cursor_item {
         sim.cursor_item = remap(macro_index).map(|macro_index| CursorInfo::Macro { macro_index });
     }

@@ -590,16 +590,11 @@ fn test_set_spell_by_id_shows_cast_time() {
     drop(state);
     env.state().borrow_mut().spell_tooltip_inputs.clear();
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
-    assert!(
-        !env.state()
-            .borrow()
-            .tooltips
-            .get(&gt_id)
-            .unwrap()
-            .lines
-            .iter()
-            .any(|line| line.left_text.contains("sec cast"))
-    );
+    let has_cast_line = env.state().borrow().tooltips[&gt_id]
+        .lines
+        .iter()
+        .any(|line| line.left_text.contains("sec cast"));
+    assert!(has_cast_line, "the client table gives the time");
 }
 
 #[test]
