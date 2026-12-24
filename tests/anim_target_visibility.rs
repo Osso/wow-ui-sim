@@ -267,7 +267,7 @@ fn set_target_key_animates_the_named_child_and_not_the_owner() {
 fn a_missing_target_key_stops_at_the_last_region() {
     let env = setup();
     env.exec(
-        r#"
+        r##"
         local root = CreateFrame("Frame", nil, UIParent)
         root.Icon = root:CreateTexture()
         root:CreateTexture("MissingTargetKeyName")
@@ -295,7 +295,7 @@ fn a_missing_target_key_stops_at_the_last_region() {
         assert(anim:GetTarget() == root.Icon, "an error keeps the selection")
         root.Icon = root:CreateTexture()
         assert(anim:GetTarget() == root.Icon, "GetTarget resolves the path again")
-        "#,
+        "##,
     )
     .unwrap();
 }
