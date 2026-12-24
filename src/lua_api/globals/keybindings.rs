@@ -270,8 +270,7 @@ pub fn init_keybindings(state: &mut crate::lua_api::SimState) {
 }
 
 fn reset_working_bindings(bindings: &mut Keybindings) {
-    bindings.base.clear();
-    bindings.unbound.clear();
+    bindings.table = Default::default();
 }
 
 /// Run the binding of a pressed chord: the first action of its lookup order that

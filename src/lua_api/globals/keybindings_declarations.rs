@@ -75,12 +75,12 @@ impl Keybindings {
             }
         } else if added && !self.shadows_default_key(key) {
             // The default table has the key now; the active bindings must not.
-            self.unbound.insert(key.to_string());
+            self.table.unbound.insert(key.to_string());
         }
     }
 
     /// The default table: the keys of the simulator, then those of the binding files.
-    fn default_keys(&self) -> impl Iterator<Item = (&str, &str)> {
+    pub(crate) fn default_keys(&self) -> impl Iterator<Item = (&str, &str)> {
         let simulator = DEFAULT_KEYS
             .iter()
             .map(|entry| (entry.key as &str, entry.action as &str));
@@ -89,16 +89,6 @@ impl Keybindings {
             .iter()
             .map(|(key, action)| (key.as_str(), action.as_str()));
         simulator.chain(declared)
-    }
-
-    /// Whether `key` takes the undeclared `command`: the key is free, has `command`, or has its
-    /// default binding. VERIFIED (request 182 part A): the last case is the native default flag.
-    /// INFERRED: the flag means an untouched default, here the binding of the default table.
-    pub(crate) fn accepts_undeclared(&self, key: &str, command: &str) -> bool {
-        let default = self.default_keys().find(|(default, _)| *default == key);
-        self.bindings()
-            .find(|(bound_key, _)| *bound_key == key)
-            .is_none_or(|(_, bound)| bound == command || default.map(|(_, a)| a) == Some(bound))
     }
 
     /// Default keys that no set binding and no unbind shadows.
@@ -114,6 +104,7 @@ impl Keybindings {
             .unshadowed_defaults()
             .filter(move |(_, action)| ACTIVE != ClientProfile::Wrath || self.has_body(action));
         let set = self
+            .table
             .base
             .iter()
             .map(|(key, action)| (key.as_str(), action.as_str()));
@@ -127,6 +118,7 @@ impl Keybindings {
             .filter(|(_, bound)| *bound == action)
             .map(|(key, _)| key);
         let set = self
+            .table
             .base
             .iter()
             .filter(|(_, bound)| bound == action)
@@ -151,8 +143,8 @@ impl Keybindings {
 
     /// Drop what the files of a discarded Lua environment declared. Set bindings stay.
     pub(crate) fn discard_declarations(&mut self) {
-        let bound = self.base.iter().map(|(key, _)| key);
-        self.decided_keys = bound.chain(&self.unbound).cloned().collect();
+        let bound = self.table.base.iter().map(|(key, _)| key);
+        self.decided_keys = bound.chain(&self.table.unbound).cloned().collect();
         self.commands.clear();
         self.bodies.clear();
         self.declared_rows.clear();

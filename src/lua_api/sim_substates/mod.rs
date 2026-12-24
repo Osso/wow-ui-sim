@@ -8,6 +8,7 @@
 
 mod archaeology;
 mod arrow_callouts;
+mod binding_table;
 mod chords;
 mod gardenweald;
 mod quest_log;
@@ -16,6 +17,7 @@ mod wow_labs;
 
 pub use archaeology::{ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, SelectedArtifact};
 pub use arrow_callouts::{ArrowCalloutInfo, ArrowCalloutState};
+pub(crate) use binding_table::BindingTable;
 pub use chords::BindingChord;
 pub use gardenweald::GardenwealdState;
 #[cfg(feature = "client-wrath")]
@@ -972,64 +974,18 @@ pub struct Keybindings {
     pub pending_releases: std::collections::HashMap<String, PendingRelease>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,
-    /// Insertion-ordered base bindings set by `SetBinding(key, action)`.
-    /// Keyed by key name; the value is the bound action. Actions can be
-    /// bound to at most 2 keys (WoW's documented limit).
-    pub base: Vec<(String, String)>,
-    /// Keys explicitly unbound by WTF `NONE` rows or `SetBinding(key, nil)`.
-    /// These shadow simulator defaults during key dispatch.
-    pub unbound: std::collections::HashSet<String>,
-    committed_base: Vec<(String, String)>,
-    committed_unbound: std::collections::HashSet<String>,
+    /// The active normal bindings.
+    pub(crate) table: BindingTable,
+    /// The saved bindings of the account.
+    committed: BindingTable,
     /// Saved bindings of the character. While they exist, they are the current set.
     #[cfg(feature = "client-wrath")]
-    character: Option<(Vec<(String, String)>, std::collections::HashSet<String>)>,
+    character: Option<BindingTable>,
     /// Override bindings, oldest first; each owner has at most one per key.
     pub overrides: Vec<OverrideBinding>,
 }
 
-#[cfg(feature = "client-wrath")]
 impl Keybindings {
-    pub(crate) fn has_character_set(&self) -> bool {
-        self.character.is_some()
-    }
-
-    pub(crate) fn save_character(&mut self) {
-        self.character = Some((self.base.clone(), self.unbound.clone()));
-    }
-
-    pub(crate) fn delete_character(&mut self) {
-        self.character = None;
-    }
-
-    /// Without character bindings, the account bindings are the start point.
-    pub(crate) fn restore_character(&mut self) {
-        match self.character.clone() {
-            Some((base, unbound)) => (self.base, self.unbound) = (base, unbound),
-            None => self.restore_committed(),
-        }
-    }
-}
-
-impl Keybindings {
-    pub(crate) fn commit_working(&mut self) {
-        self.committed_base.clone_from(&self.base);
-        self.committed_unbound.clone_from(&self.unbound);
-    }
-
-    pub(crate) fn restore_committed(&mut self) {
-        self.base.clone_from(&self.committed_base);
-        self.unbound.clone_from(&self.committed_unbound);
-    }
-
-    /// Load the saved set that is current: of the character, if it has one, else of the account.
-    pub(crate) fn restore_saved_set(&mut self) {
-        #[cfg(feature = "client-wrath")]
-        self.restore_character();
-        #[cfg(not(feature = "client-wrath"))]
-        self.restore_committed();
-    }
-
     /// The first two keys of the normal bindings of `action`. No override key is
     /// reported, and a key that an override masks stays (VERIFIED, request 185).
     pub fn keys_for_action(&self, action: &str) -> (Option<String>, Option<String>) {
@@ -1070,30 +1026,7 @@ impl Keybindings {
     }
 
     pub fn shadows_default_key(&self, key: &str) -> bool {
-        self.unbound.contains(key) || self.base.iter().any(|(bound_key, _)| bound_key == key)
-    }
-
-    /// Whether `command` unbinds a key: missing, empty or `NONE` in any case. The client stores
-    /// `NONE` as the value of the key (VERIFIED, request 185).
-    pub(crate) fn unbinds(command: &str) -> bool {
-        command.is_empty() || command.eq_ignore_ascii_case("NONE")
-    }
-
-    /// Bind `key` to `action`, or unbind it (`unbinds`). A second
-    /// key binding to the same action evicts the oldest key still bound
-    /// (WoW's 2-keys-per-action limit).
-    pub fn set(&mut self, key: &str, action: &str) {
-        self.base.retain(|(k, _)| k != key);
-        if Self::unbinds(action) {
-            self.unbound.insert(key.to_string());
-            return;
-        }
-        self.unbound.remove(key);
-        self.base.push((key.to_string(), action.to_string()));
-        if let [oldest, _, _, ..] = self.keys_held_by(action).as_slice() {
-            self.base.retain(|(k, _)| k != oldest);
-            self.unbound.insert(oldest.clone());
-        }
+        self.table.unbound.contains(key) || self.table.base.iter().any(|(bound, _)| bound == key)
     }
 
     /// Replace the override of this owner and key; an empty action removes it.

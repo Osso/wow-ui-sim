@@ -347,10 +347,14 @@ fn set_binding_of_an_undeclared_command_needs_a_free_or_untouched_key() {
             assert(GetBindingAction(key) == "JUMP" and GetBindingKey("OTHER") == nil, key)
         end
 
-        -- An unbound default key is free.
+        -- An unbound default key holds `NONE`: it is not free (request 185). This test
+        -- expected `true`.
         bind(true, "F3")
-        bind(true, "F3", "ABSENT_F3")
-        stored("F3", "ABSENT_F3")
+        bind(false, "F3", "ABSENT_F3")
+
+        -- A key without a record is free.
+        bind(true, "ALT-F3", "ABSENT_ALT_F3")
+        stored("ALT-F3", "ABSENT_ALT_F3")
         "#,
     )
     .unwrap();
@@ -371,6 +375,47 @@ fn set_binding_refuses_an_undeclared_command_in_modes_1_to_9() {
         assert(GetBindingKey("ABSENT") == nil)
         bind(true, "Y", "ABSENT", 0)
         bind(true, "Z", "JUMP", 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The default flag of a key, VERIFIED on Retail and Mists (request 185 part 4). Wrath
+/// refuses no command.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_default_flag_follows_each_write_of_the_key() {
+    let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="TARGETSELF">return</Binding>
+           <Binding name="TARGETPARTYMEMBER1">return</Binding>
+           <Binding name="TARGETPARTYMEMBER2">return</Binding>"#,
+    );
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        -- F1 has the default TARGETSELF. The same command again clears the flag.
+        bind(true, "F1", "TARGETSELF")
+        bind(false, "F1", "ABSENT")
+
+        -- F2: away from the default, then back to it: the flag is set again.
+        bind(true, "F2", "JUMP")
+        bind(false, "F2", "ABSENT")
+        bind(true, "F2", "TARGETPARTYMEMBER1")
+        bind(true, "F2", "ABSENT")
+
+        -- LoadBindings(0) gives each key its default record with the flag set.
+        LoadBindings(0)
+        bind(true, "F1", "ABSENT")
+
+        -- The flag is saved and loaded with the key.
+        LoadBindings(0)
+        bind(true, "F3", "TARGETPARTYMEMBER2")
+        SaveBindings(1)
+        LoadBindings(0)
+        LoadBindings(1)
+        bind(false, "F3", "ABSENT")
         "#,
     )
     .unwrap();
