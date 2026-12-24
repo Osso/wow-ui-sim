@@ -59,6 +59,35 @@ fn assist_stance_move_order_and_dismissal_reach_the_shared_pet_state() {
     assert!(env.state().borrow().pet.dismiss_requested);
 }
 
+/// The original `/petassist` of `Classic/SlashCommandsOverrides.lua:17-21`. INFERRED: only Mists
+/// has the assist stance.
+#[test]
+fn petassist_line_sets_the_assist_stance_on_mists_only() {
+    crate::common::with_timeout(120, || {
+        let env = crate::common::panel_fixtures::setup_env();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+            sim.pet.reaction = 0;
+        }
+        env.exec(
+            r#"
+            local errors = {}
+            local previous = geterrorhandler()
+            seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+            local editBox = DEFAULT_CHAT_FRAME.editBox
+            editBox:SetText("/petassist")
+            editBox:SendText()
+            seterrorhandler(previous)
+            assert(#errors == 0, errors[1])
+            "#,
+        )
+        .unwrap();
+        let expected = if cfg!(feature = "client-mists") { 3 } else { 0 };
+        assert_eq!(env.state().borrow().pet.reaction, expected);
+    });
+}
+
 #[test]
 fn spell_autocast_changes_the_named_pet_action() {
     env_with_pet()
