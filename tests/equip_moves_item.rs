@@ -5,14 +5,6 @@
 use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[path = "common/selected_game_ui.rs"]
-mod selected_game_ui;
-
 /// Gives `openBackpack` and `bagButton` over the Mainline container frames.
 #[cfg(any(
     feature = "client-retail",
@@ -20,7 +12,12 @@ mod selected_game_ui;
     feature = "client-wowforever"
 ))]
 fn vendor_env() -> WowLuaEnv {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    // The backpack token frame is made on the ADDON_LOADED of Blizzard_TokenUI.
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(
         r#"
         function openBackpack()
