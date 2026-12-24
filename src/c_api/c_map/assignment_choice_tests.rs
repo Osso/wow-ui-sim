@@ -27,7 +27,15 @@ fn winner(rows: &[(&Assignment, u32)]) -> Option<i32> {
 fn row_that_contains_the_position_wins_against_a_nearer_area() {
     let (zone, continent) = (row(1, 60.0, 70.0), row(2, 0.0, 100.0));
     assert_eq!(winner(&[(&zone, 0), (&continent, NO_AREA)]), Some(2));
-    assert_eq!(winner(&[(&zone, 0)]), None);
+    assert_eq!(winner(&[(&zone, 0)]), Some(1));
+}
+
+/// Above a region the penalty counts from its low edge.
+#[test]
+fn smaller_penalty_wins_when_no_row_contains_the_position() {
+    let (one_yard_below, ten_yards_above) = (row(1, 0.0, 49.0), row(2, 60.0, 70.0));
+    let rows = [(&one_yard_below, NO_AREA), (&ten_yards_above, NO_AREA)];
+    assert_eq!(winner(&rows), Some(2));
 }
 
 #[test]

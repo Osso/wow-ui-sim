@@ -1,165 +1,163 @@
+//! `C_Map.GetMapPosFromWorldPos` and `C_Map.GetWorldPosFromMapPos` on the maps of each
+//! client. The expected values come from the `UiMapAssignment` rows.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Two maps that the client knows: a zone and Stormwind City.
-const ZONE_MAP: i32 = if cfg!(client_map_tables) {
-    1429
-} else if cfg!(feature = "client-mists") {
-    37
-} else {
-    2248
-};
-const CITY_MAP: i32 = if cfg!(client_map_tables) { 1453 } else { 84 };
+/// Classic world maps have their own IDs on Forever, Era and Anniversary.
+const DUROTAR: i32 = if cfg!(client_map_tables) { 1411 } else { 1 };
+const KALIMDOR: i32 = if cfg!(client_map_tables) { 1414 } else { 12 };
+const EASTERN_KINGDOMS: i32 = if cfg!(client_map_tables) { 1415 } else { 13 };
+const READS_RETAIL_ROWS: bool = cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wrath");
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(&format!(
-        "TEST_ZONE_MAP={ZONE_MAP}; TEST_CITY_MAP={CITY_MAP}"
+        r#"
+        DUROTAR, KALIMDOR, EASTERN_KINGDOMS = {DUROTAR}, {KALIMDOR}, {EASTERN_KINGDOMS}
+        -- Durotar at (0.25, 0.75).
+        DUROTAR_POINT = {{ x = -835.417, y = -3284.375 }}
+        function count(...) return select('#', ...) end
+        "#
     ))
     .unwrap();
     env
 }
 
-#[test]
-fn patch_8_0_1_world_position_requires_a_real_projection() {
-    let env = env();
-    let published: bool = env
-        .eval("return type(rawget(C_Map, 'GetMapPosFromWorldPos')) == 'function'")
-        .unwrap();
-    assert!(
-        published,
-        "inverse projection has no raw-published implementation"
-    );
-    let count: i32 = env
-        .eval("return select('#', C_Map.GetMapPosFromWorldPos(42, {x=0,y=400}, TEST_ZONE_MAP))")
-        .unwrap();
-    assert_eq!(count, 0);
+fn map_position(env: &WowLuaEnv, arguments: &str) -> (i32, f64, f64) {
+    env.eval(&format!(
+        "local id, point = C_Map.GetMapPosFromWorldPos({arguments}); return id, point:GetXY()"
+    ))
+    .unwrap()
 }
 
-// Explicit world-rectangle fixtures, not native map geography parity.
+fn result_count(env: &WowLuaEnv, call: &str) -> i32 {
+    env.eval(&format!("return count(C_Map.{call})")).unwrap()
+}
+
+#[track_caller]
+fn assert_position((x, y): (f64, f64), expected: (f64, f64), tolerance: f64) {
+    let near = |a: f64, b: f64| (a - b).abs() < tolerance;
+    assert!(
+        near(x, expected.0) && near(y, expected.1),
+        "({x}, {y}) is not {expected:?}"
+    );
+}
 
 #[test]
-fn patch_8_0_1_map_position_to_world_prefers_explicit_rectangle() {
-    let env = env();
-    env.state().borrow_mut().map_world_rects.insert(
-        ZONE_MAP,
-        wow_ui_sim::c_api::map_world_coordinates::MapWorldRect {
-            continent_id: 42,
-            left: -200.0,
-            right: 600.0,
-            top: 100.0,
-            bottom: 500.0,
-        },
-    );
-    let (continent_id, x, y): (i32, f64, f64) = env
+fn world_position_in_a_zone_gives_the_zone() {
+    let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT");
+    assert_eq!(id, DUROTAR);
+    assert_position((x, y), (0.25, 0.75), 0.0001);
+}
+
+#[test]
+fn map_position_gives_the_world_map_and_the_world_position() {
+    let (id, x, y): (i32, f64, f64) = env()
         .eval(
             r#"
-            local id, worldPos = C_Map.GetWorldPosFromMapPos(TEST_ZONE_MAP, {x=0.25, y=0.75})
-            local x, y = worldPos:GetXY()
-            return id, x, y
+            local id, point = C_Map.GetWorldPosFromMapPos(DUROTAR, {x=0.25, y=0.75})
+            return id, point:GetXY()
             "#,
         )
         .unwrap();
-
-    assert_eq!(continent_id, 42);
-    assert_eq!(x, 0.0);
-    assert_eq!(y, 400.0);
-    let outside_count: i32 = env
-        .eval("return select('#', C_Map.GetWorldPosFromMapPos(TEST_ZONE_MAP, {x=1.01, y=0.75}))")
-        .unwrap();
-    assert_eq!(outside_count, 0);
+    assert_eq!(id, 1);
+    assert_position((x, y), (-835.417, -3284.375), 0.01);
 }
 
 #[test]
-fn patch_8_0_1_world_position_projects_into_explicit_map_rectangles() {
-    let env = env();
-    env.state().borrow_mut().map_world_rects.insert(
-        ZONE_MAP,
-        wow_ui_sim::c_api::map_world_coordinates::MapWorldRect {
-            continent_id: 42,
-            left: -200.0,
-            right: 600.0,
-            top: 100.0,
-            bottom: 500.0,
-        },
-    );
-    env.eval::<()>(
-        r#"
-        assert(type(rawget(C_Map, 'GetMapPosFromWorldPos')) == 'function')
-        local id, point = C_Map.GetMapPosFromWorldPos(42, {x=0, y=400}, TEST_ZONE_MAP)
-        assert(id == TEST_ZONE_MAP)
-        local x, y = point:GetXY()
-        assert(x == 0.25 and y == 0.75)
-        local autoID, autoPoint = C_Map.GetMapPosFromWorldPos(42, {x=0, y=400})
-        assert(autoID == id and autoPoint.x == x and autoPoint.y == y)
-        local _, edge = C_Map.GetMapPosFromWorldPos(42, {x=600, y=100}, TEST_ZONE_MAP)
-        assert(edge.x == 1 and edge.y == 0)
-        assert(select('#', C_Map.GetMapPosFromWorldPos(43, {x=0,y=400}, TEST_ZONE_MAP)) == 0)
-        assert(select('#', C_Map.GetMapPosFromWorldPos(42, {x=601,y=400}, TEST_ZONE_MAP)) == 0)
-        assert(select('#', C_Map.GetMapPosFromWorldPos(42, {x=0,y=400}, TEST_CITY_MAP)) == 0)
-        assert(not pcall(C_Map.GetMapPosFromWorldPos, 42, {x='bad',y=400}, TEST_ZONE_MAP))
-        "#,
-    )
-    .unwrap();
-    // Rectangle updates change output; no cached/fabricated map result.
-    env.state()
-        .borrow_mut()
-        .map_world_rects
-        .get_mut(&ZONE_MAP)
-        .unwrap()
-        .right = 200.0;
-    let x: f64 = env
-        .eval(
-            "local _, p = C_Map.GetMapPosFromWorldPos(42, {x=0,y=400}, TEST_ZONE_MAP); return p.x",
+fn map_position_survives_the_round_trip() {
+    env()
+        .exec(
+            r#"
+            for _, start in ipairs({{x=0.25, y=0.75}, {x=0.4, y=0.3}, {x=0.6, y=0.5}}) do
+                local continent, world = C_Map.GetWorldPosFromMapPos(DUROTAR, start)
+                local id, point = C_Map.GetMapPosFromWorldPos(continent, world, DUROTAR)
+                assert(id == DUROTAR, id)
+                assert(math.abs(point.x - start.x) < 0.0001, point.x)
+                assert(math.abs(point.y - start.y) < 0.0001, point.y)
+            end
+            "#,
         )
         .unwrap();
-    assert_eq!(x, 0.5);
-    let rectangle = env.state().borrow().map_world_rects[&ZONE_MAP];
-    env.state()
-        .borrow_mut()
-        .map_world_rects
-        .insert(CITY_MAP, rectangle);
-    env.eval::<()>(
-        r#"
-        assert(select('#', C_Map.GetMapPosFromWorldPos(42, {x=0,y=400})) == 0)
-        local id, p = C_Map.GetMapPosFromWorldPos(42, {x=0,y=400}, TEST_CITY_MAP)
-        assert(id == TEST_CITY_MAP and p.x == 0.5)
-        "#,
-    )
-    .unwrap();
-    env.state()
-        .borrow_mut()
-        .map_world_rects
-        .get_mut(&CITY_MAP)
-        .unwrap()
-        .left = 200.0;
-    env.state()
-        .borrow_mut()
-        .map_world_rects
-        .get_mut(&CITY_MAP)
-        .unwrap()
-        .right = -200.0;
-    env.eval::<()>(
-        r#"
-        local id, p = C_Map.GetMapPosFromWorldPos(42, {x=100,y=400}, TEST_CITY_MAP)
-        assert(id == TEST_CITY_MAP and p.x == 0.25)
-        assert(select('#', C_Map.GetMapPosFromWorldPos(42, {x=0/0,y=400}, TEST_CITY_MAP)) == 0)
-        assert(select('#', C_Map.GetMapPosFromWorldPos(42, {x=math.huge,y=400}, TEST_CITY_MAP)) == 0)
-        "#,
-    )
-    .unwrap();
-    env.state()
-        .borrow_mut()
-        .map_world_rects
-        .get_mut(&CITY_MAP)
-        .unwrap()
-        .right = 200.0;
-    let degenerate: i32 = env
-        .eval("return select('#', C_Map.GetMapPosFromWorldPos(42, {x=200,y=400}, TEST_CITY_MAP))")
+}
+
+/// No region contains the point south of the continent, so the winner is extrapolated.
+#[test]
+fn world_position_outside_all_regions_is_extrapolated() {
+    let expected = if cfg!(client_map_tables) {
+        (0.36932, 1.17046)
+    } else if READS_RETAIL_ROWS {
+        (0.3832, 1.16694)
+    } else {
+        (0.3724, 1.14831)
+    };
+    let (id, x, y) = map_position(&env(), "0, {x=-20000, y=3000}");
+    assert_eq!(id, EASTERN_KINGDOMS);
+    assert_position((x, y), expected, 0.0001);
+}
+
+#[test]
+fn map_position_outside_the_map_is_extrapolated() {
+    let (x, y): (f64, f64) = env()
+        .eval(
+            r#"
+            local _, inside = C_Map.GetWorldPosFromMapPos(DUROTAR, {x=0.5, y=0.5})
+            local _, edge = C_Map.GetWorldPosFromMapPos(DUROTAR, {x=1, y=0.5})
+            local _, outside = C_Map.GetWorldPosFromMapPos(DUROTAR, {x=1.5, y=0.5})
+            return outside.x - edge.x, (outside.y - edge.y) - (edge.y - inside.y)
+            "#,
+        )
         .unwrap();
-    assert_eq!(degenerate, 0);
-    let other = env();
-    let count: i32 = other
-        .eval("return select('#', C_Map.GetMapPosFromWorldPos(42, {x=0,y=400}, TEST_ZONE_MAP))")
+    assert_position((x, y), (0.0, 0.0), 0.01);
+}
+
+/// Wrath does not list Kalimdor.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn override_map_gets_the_converted_position() {
+    let y_on_kalimdor = if READS_RETAIL_ROWS { 0.53579 } else { 0.55579 };
+    let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT, KALIMDOR");
+    assert_eq!(id, KALIMDOR);
+    assert_position((x, y), (0.55302, y_on_kalimdor), 0.0001);
+}
+
+#[test]
+fn override_map_equal_to_the_winner_changes_nothing() {
+    let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT, DUROTAR");
+    assert_eq!(id, DUROTAR);
+    assert_position((x, y), (0.25, 0.75), 0.0001);
+}
+
+#[test]
+fn zero_override_is_no_override() {
+    let (id, ..) = map_position(&env(), "1, DUROTAR_POINT, 0");
+    assert_eq!(id, DUROTAR);
+}
+
+#[test]
+fn conversion_without_a_result_returns_no_values() {
+    let env = env();
+    for call in [
+        // No assignment of this world map.
+        "GetMapPosFromWorldPos(999999, DUROTAR_POINT)",
+        // The override is not a parent of the winner, or not a map.
+        "GetMapPosFromWorldPos(1, DUROTAR_POINT, EASTERN_KINGDOMS)",
+        "GetMapPosFromWorldPos(1, DUROTAR_POINT, 999999)",
+        "GetWorldPosFromMapPos(999999, {x=0.5, y=0.5})",
+    ] {
+        assert_eq!(result_count(&env, call), 0, "{call}");
+    }
+}
+
+#[test]
+fn coordinates_must_be_numbers() {
+    env()
+        .exec(
+            r#"
+            assert(not pcall(C_Map.GetMapPosFromWorldPos, 1, {x='bad', y=400}))
+            assert(not pcall(C_Map.GetMapPosFromWorldPos, 1))
+            assert(not pcall(C_Map.GetWorldPosFromMapPos, DUROTAR, {x=0.5}))
+            assert(not pcall(C_Map.GetWorldPosFromMapPos, DUROTAR))
+            "#,
+        )
         .unwrap();
-    assert_eq!(count, 0);
 }

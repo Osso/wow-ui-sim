@@ -1,16 +1,23 @@
 //! Choice between the `UiMapAssignment` rows that can stand for an area at a world position.
 //!
 //! VERIFIED for Forever, Mists and Retail (clean-room answers 142 and 151); INFERRED for
-//! Era and Anniversary. Each candidate is compared with the current winner. This is not a
+//! the other clients. Each candidate is compared with the current winner. This is not a
 //! sort: the order index counts only between rows of one UI map.
 use std::cmp::Ordering;
 
-use super::assignments::Assignment;
+use super::assignments::{Assignment, map_system};
+use super::map_rects::map_link;
+use crate::lua_api::SimState;
 
 /// World X (to the north) and Y (to the west) in yards, or a UI position.
 pub(super) type Point = (f32, f32);
 
-/// Area depth of a row without an area.
+/// `UIMapType` Cosmic and World are no candidates.
+const TYPES_WITHOUT_ASSIGNMENT: std::ops::RangeInclusive<i32> = 0..=1;
+/// Maps of a higher `UiMap.System` are no candidates.
+const LAST_SYSTEM: i32 = 3;
+
+/// Area depth of a row without an area, and of each row when no area is given.
 pub(super) const NO_AREA: u32 = u32::MAX;
 
 pub(super) fn single((x, y): (f64, f64)) -> Point {
@@ -23,15 +30,21 @@ pub(super) struct Candidate<'a> {
     pub(super) area_depth: u32,
 }
 
-/// The winner at the position. The first candidate wins a tie. A candidate whose region
-/// does not contain the position never beats one that does, and the zone position lookup
-/// rejects such a winner, so those candidates are left out here.
+/// Whether the rows of a map take part in the choice for a map system.
+pub(super) fn is_candidate_map(sim: &SimState, ui_map: i32, system: i32) -> bool {
+    let has_assignment = |map_type| !TYPES_WITHOUT_ASSIGNMENT.contains(&map_type);
+    system <= LAST_SYSTEM
+        && system == map_system(ui_map)
+        && map_link(sim, ui_map).is_some_and(|map| has_assignment(map.map_type))
+}
+
+/// The winner at the position. The first candidate wins a tie. The region of the winner
+/// contains the position if any candidate does; the caller decides about other winners.
 pub(super) fn choose<'a>(
     candidates: impl Iterator<Item = Candidate<'a>>,
     world: Point,
 ) -> Option<&'a Assignment> {
     candidates
-        .filter(|candidate| is_inside(candidate.row, world))
         .reduce(|winner, candidate| {
             if candidate.compare(&winner, world).is_lt() {
                 candidate
@@ -44,15 +57,27 @@ pub(super) fn choose<'a>(
 
 impl Candidate<'_> {
     fn compare(&self, winner: &Self, world: Point) -> Ordering {
-        order_index(self.row, winner.row)
+        let inside = is_inside(self.row, world);
+        let winner_inside = is_inside(winner.row, world);
+        winner_inside
+            .cmp(&inside)
+            .then(order_index(self.row, winner.row))
             .then(self.area_depth.cmp(&winner.area_depth))
             .then(has_no_world_map(self.row).cmp(&has_no_world_map(winner.row)))
-            .then_with(|| scale(self.row, winner.row))
             .then_with(|| {
-                let distance = |row| center_distance(row, world);
-                distance(self.row).total_cmp(&distance(winner.row))
+                if inside {
+                    compare_inside(self.row, winner.row, world)
+                } else {
+                    let penalty = |row| region_penalty(row, world);
+                    penalty(self.row).total_cmp(&penalty(winner.row))
+                }
             })
     }
+}
+
+fn compare_inside(row: &Assignment, winner: &Assignment, world: Point) -> Ordering {
+    let distance = |row| center_distance(row, world);
+    scale(row, winner).then_with(|| distance(row).total_cmp(&distance(winner)))
 }
 
 fn order_index(row: &Assignment, winner: &Assignment) -> Ordering {
@@ -87,11 +112,16 @@ fn center_distance(row: &Assignment, (x, y): Point) -> f32 {
     dy * dy + dx * dx
 }
 
-fn is_inside(row: &Assignment, (x, y): Point) -> bool {
+pub(super) fn is_inside(row: &Assignment, world: Point) -> bool {
+    region_penalty(row, world) < f32::EPSILON
+}
+
+/// 0 in the region. No caller has a height, so there is no vertical penalty.
+fn region_penalty(row: &Assignment, (x, y): Point) -> f32 {
     let (min, max) = (single(row.region_min), single(row.region_max));
     let dx = outside_penalty(x, min.0, max.0);
     let dy = outside_penalty(y, min.1, max.1);
-    dx * dx + dy * dy < f32::EPSILON
+    dx * dx + dy * dy
 }
 
 /// Above the region the native penalty counts from the low edge, not from the high one.

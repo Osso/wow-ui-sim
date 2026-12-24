@@ -4,12 +4,14 @@
 //! area of the grid cell and takes the map assigned to that area. VERIFIED for Forever,
 //! Mists and Retail by static analysis (clean-room answer 138); INFERRED for Era and
 //! Anniversary. The generated tables do not model related world maps.
-use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use super::assignment_choice::{Candidate, NO_AREA, Point, choose, single};
-use super::assignments::{Assignment, assignments, rows_of};
+use super::assignment_choice::{
+    Candidate, NO_AREA, Point, choose, is_candidate_map, is_inside, single,
+};
+use super::assignments::{Assignment, assignments, map_system};
 use super::map_rects::map_link;
+use super::world_position::{contains, row_at, world_position};
 use crate::client_map_tables as tables;
 use crate::lua_api::SimState;
 
@@ -18,11 +20,6 @@ const CELLS_PER_SIDE: usize = 128;
 const MAPS_PER_YARD: f32 = 0.000_029_296_876;
 /// 128 / 34133.33 yards.
 const CELLS_PER_YARD: f32 = 0.003_750_000_1;
-
-/// `UIMapType` Cosmic and World: no candidate for an area.
-const TYPES_WITHOUT_AREA: std::ops::RangeInclusive<i32> = 0..=1;
-/// Maps of a higher `UiMap.System` are no candidates.
-const LAST_SYSTEM: i32 = 3;
 
 /// Equal cells from `first_cell` to the next run, in row-major order.
 #[derive(Clone, Copy)]
@@ -46,8 +43,6 @@ struct ZoneTables {
     grids: Vec<Grid>,
     /// Sorted by ID.
     areas: Vec<Area>,
-    /// `UiMap.System` by UI map.
-    systems: HashMap<i32, i32>,
 }
 
 impl ZoneTables {
@@ -62,7 +57,6 @@ impl ZoneTables {
                     parent: tables::number(&row, 2),
                 })
                 .collect(),
-            systems: tables::map_systems().collect(),
         })
     }
 
@@ -78,10 +72,6 @@ impl ZoneTables {
     /// The area itself, then its parents.
     fn ancestry(&self, id: i32) -> impl Iterator<Item = i32> {
         std::iter::successors(self.area(id), |area| self.area(area.parent)).map(|area| area.id)
-    }
-
-    fn system(&self, ui_map: i32) -> i32 {
-        self.systems.get(&ui_map).copied().unwrap_or(0)
     }
 }
 
@@ -103,22 +93,6 @@ fn parse_grids() -> Vec<Grid> {
     grids
 }
 
-fn contains(min: Point, max: Point, (x, y): Point) -> bool {
-    (min.0..=max.0).contains(&x) && (min.1..=max.1).contains(&y)
-}
-
-/// World X falls with UI y, world Y with UI x.
-fn world_position(row: &Assignment, (x, y): Point) -> Point {
-    let (ui_min, ui_max) = (single(row.ui_min), single(row.ui_max));
-    let (region_min, region_max) = (single(row.region_min), single(row.region_max));
-    let tx = (x - ui_min.0) / (ui_max.0 - ui_min.0);
-    let ty = (y - ui_min.1) / (ui_max.1 - ui_min.1);
-    (
-        (1.0 - ty) * region_max.0 + ty * region_min.0,
-        (1.0 - tx) * region_max.1 + tx * region_min.1,
-    )
-}
-
 /// Row-major cell of a world position; `None` outside the world map.
 fn world_cell((x, y): Point) -> Option<usize> {
     let on_map = |yards: f32| {
@@ -133,19 +107,6 @@ fn world_cell((x, y): Point) -> Option<usize> {
 fn cell_area(runs: &[Run], cell: usize) -> i32 {
     let next = runs.partition_point(|run| run.first_cell <= cell);
     runs[next - 1].area
-}
-
-/// The row of the queried map that contains the UI position and has the nearest center.
-fn row_at(ui_map: i32, (x, y): Point) -> Option<&'static Assignment> {
-    let center_distance = |row: &Assignment| {
-        let (min, max) = (single(row.ui_min), single(row.ui_max));
-        let dx = (min.0 + max.0) / 2.0 - x;
-        let dy = (min.1 + max.1) / 2.0 - y;
-        dx * dx + dy * dy
-    };
-    rows_of(ui_map)
-        .filter(|row| contains(single(row.ui_min), single(row.ui_max), (x, y)))
-        .min_by(|a, b| center_distance(a).total_cmp(&center_distance(b)))
 }
 
 /// The accepted rows in file order, all at one area depth.
@@ -170,7 +131,7 @@ pub(super) struct ZonePosition {
 impl ZonePosition {
     pub(super) fn find(queried: i32, queried_parent: i32, point: (f64, f64)) -> Option<Self> {
         let point = single(point);
-        let row = row_at(queried, point)?;
+        let row = row_at(queried, point).filter(|row| contains(row, point))?;
         Some(Self {
             queried,
             queried_parent,
@@ -200,18 +161,13 @@ impl ZonePosition {
             move |row| row.area == 0 && row.continent == world_map,
             NO_AREA,
         );
+        let system = map_system(self.queried);
         let candidates = areas
             .chain(world)
-            .filter(|candidate| self.is_candidate(sim, candidate.row.ui_map));
-        choose(candidates, self.world).map(|row| row.ui_map)
-    }
-
-    fn is_candidate(&self, sim: &SimState, ui_map: i32) -> bool {
-        let tables = ZoneTables::get();
-        let system = tables.system(ui_map);
-        let same_system = system <= LAST_SYSTEM && system == tables.system(self.queried);
-        let has_area = |map_type| !TYPES_WITHOUT_AREA.contains(&map_type);
-        same_system && map_link(sim, ui_map).is_some_and(|map| has_area(map.map_type))
+            .filter(|candidate| is_candidate_map(sim, candidate.row.ui_map, system));
+        choose(candidates, self.world)
+            .filter(|row| is_inside(row, self.world))
+            .map(|row| row.ui_map)
     }
 
     /// Go up from `ui_map` to the map whose parent is the queried map or the parent of

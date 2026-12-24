@@ -1627,8 +1627,6 @@ pub struct SimState {
     pub(crate) user_waypoint: Option<crate::c_api::c_map::UserWaypoint>,
     /// Explicit per-map hideIcons input; absence is not a native unknown-ID claim.
     pub map_display_hide_icons: HashMap<i32, bool>,
-    /// Explicit continent/world rectangles; never guessed from map art pixels.
-    pub map_world_rects: HashMap<i32, crate::c_api::map_world_coordinates::MapWorldRect>,
     /// Explicit bounty-set membership in supplied order; no inferred/default catalog.
     pub bounty_set_maps: HashMap<i32, Vec<i32>>,
     pub achievements: HashMap<i32, AchievementInfo>,
