@@ -53,10 +53,9 @@ pub fn cost(recipe: &Recipe) -> u32 {
 }
 
 pub fn service_type(sim: &SimState, recipe: &Recipe) -> &'static str {
-    let professions = &sim.classic_professions;
-    if professions.learned.contains(&recipe.spell) {
+    if sim.classic_professions.learned.contains(&recipe.spell) {
         "used"
-    } else if professions.rank(recipe.skill_line) >= required_rank(recipe) {
+    } else if super::rank(sim, recipe.skill_line) >= required_rank(recipe) {
         "available"
     } else {
         "unavailable"

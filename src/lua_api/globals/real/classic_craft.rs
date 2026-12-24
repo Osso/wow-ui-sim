@@ -87,7 +87,7 @@ fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let (difficulty, available) = {
         let sim = borrow_state(state)?;
-        let rank = sim.classic_professions.rank(recipe.skill_line);
+        let rank = classic_professions::rank(&sim, recipe.skill_line);
         (
             classic_professions::difficulty(recipe, rank),
             classic_professions::available(&sim, recipe),
@@ -105,10 +105,13 @@ fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn craft_line_name(state: &LuaState) -> LuaResult<Option<(&'static str, u32, u32)>> {
     let sim = borrow_state(state)?;
-    let professions = &sim.classic_professions;
-    Ok(professions.craft_line.and_then(|line| {
+    Ok(sim.classic_professions.craft_line.and_then(|line| {
         let name = catalog::profession_name(line)?;
-        Some((name, professions.rank(line), professions.max_rank()))
+        Some((
+            name,
+            classic_professions::rank(&sim, line),
+            classic_professions::max_rank(&sim, line),
+        ))
     }))
 }
 

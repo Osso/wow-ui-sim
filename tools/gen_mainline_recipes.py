@@ -6,10 +6,11 @@ Usage: python3 tools/gen_mainline_recipes.py CACHE_DIR
 RECIPES selects the recipes. All values come from the DB2 tables of the client.
 
 An `R` row is a recipe: spell ID, name, trade skill category, yellow rank, grey
-rank, skill-ups, output item, output quantity, `item:count` reagents. The reagents
+rank, skill-ups, output item, output quantity, `item:count` reagents, skill line of
+the skill-up (0: the line of the ability). The reagents
 are those of the spell, then the basic reagent slots in slot order. An item with
 quality tiers is the lowest tier. A `C` row is a category of a recipe or a parent
-of it: ID, parent, order, name.
+of it: ID, parent, order, name, and the skill line of its progress bar if it has one.
 """
 
 import hashlib
@@ -118,6 +119,7 @@ class Recipes:
             item,
             quantity,
             pairs,
+            ability["SkillupSkillLineID"],
         )
         return "\t".join(["R", *map(str, fields)])
 

@@ -13,10 +13,11 @@ A `P` row is a profession: skill line ID and name. An `I` row is an item: ID,
 name, icon, quality, item level, inventory type, subclass name, required level,
 sell price, stack size, binding, class ID, subclass ID. An `R` row is a recipe: spell ID, skill line, yellow rank, grey rank, name, icon, created item
 (0 for an enchantment), minimum made, maximum made, spell focus, tool item IDs,
-`item:count` reagents, description, trade skill category, skill-ups. A `T` row is
+`item:count` reagents, description, trade skill category, skill-ups and, if it is not the skill line of
+the recipe, the skill line of the skill-up. A `T` row is
 a recipe that the trainer teaches, with the fields of an `R` row. A `C` row is a
 category of the known Blacksmithing recipes or a parent of it: ID, parent, order,
-name.
+name, and the skill line of its progress bar if it has one.
 """
 
 import sys
@@ -125,6 +126,9 @@ class Recipes:
             ability["TradeSkillCategoryID"],
             ability["NumSkillUps"],
         ]
+        # The build of some Classic clients names no such column.
+        if int(ability.get("SkillupSkillLineID") or 0):
+            fields.append(ability["SkillupSkillLineID"])
         return "\t".join([kind, *map(str, fields)])
 
 

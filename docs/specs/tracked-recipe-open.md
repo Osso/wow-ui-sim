@@ -6,7 +6,7 @@ VERIFIED: Retail `TradeSkillUIDocumentation.lua:1073,1242` declares `C_TradeSkil
 
 - [ ] Clicking an original tracked header for a recipe in a learned profession opens the original Professions panel on that exact recipe.
 - [ ] Reopening a recipe does not remove it from the tracker.
-- [ ] INFERRED: Unknown recipes or unknown professions do not start a session. The simulator catalog currently resolves tracked Blacksmithing recipes to the base skill line.
+- [ ] INFERRED: Unknown recipes or unknown professions do not start a session. The session opens the profession of the recipe. On Retail and PTR the response also names the line of the recipe, and the panel selects it.
 
 ## Implementation inventory
 

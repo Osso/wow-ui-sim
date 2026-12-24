@@ -1,20 +1,22 @@
 use super::{
     BLACKSMITHING_PROFESSION, COOKING_INVENTORY_SLOTS, COOKING_PROFESSION, FISHING_INVENTORY_SLOTS,
     FISHING_PROFESSION, MINING_PROFESSION, PROF0_INVENTORY_SLOTS, PROF1_INVENTORY_SLOTS,
-    SELECTED_PROFESSION_KEY, TRADE_SKILL_NAMESPACE, ensure_namespace, is_profession_unlearned,
-    set_table_array,
+    is_profession_unlearned, set_table_array,
 };
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::globals::profession_data::skill_lines::{
+    LineRank, ProfessionLine, child_lines, find_line, line_rank,
+};
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_capacity, table_get, table_set,
+    borrow_state, create_string, create_table, create_table_with_capacity, table_set,
     table_set_static,
 };
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const PROFESSION_TABLE_HASH_FIELDS: usize = 9;
-const CATEGORY_TABLE_HASH_FIELDS: usize = 4;
+const PROFESSION_TABLE_HASH_FIELDS: usize = 11;
+const CATEGORY_TABLE_HASH_FIELDS: usize = 8;
 const RECIPE_INFO_HASH_FIELDS: usize = 13;
 const REAGENT_INFO_HASH_FIELDS: usize = 5;
 const RECIPE_SCHEMATIC_HASH_FIELDS: usize = 6;
@@ -49,36 +51,41 @@ pub(super) fn recipe_id_table(state: &mut LuaState, recipe_ids: &[i32]) -> Val {
     table
 }
 
-pub(super) fn all_profession_tables(state: &mut LuaState) -> Val {
+/// The lines that a player can choose for the selected profession, newest first. A client without
+/// lines for expansions gives its learned professions.
+pub(super) fn child_profession_tables(state: &mut LuaState) -> Val {
+    let has_child_lines = !child_lines(&profession_data::PROFESSIONS[0]).is_empty();
+    let lines = if has_child_lines {
+        selected_profession(state).map_or_else(Vec::new, |line| child_lines(line.base))
+    } else {
+        profession_data::PROFESSIONS
+            .iter()
+            .filter(|base| !is_profession_unlearned(state, base.skill_line_id))
+            .map(ProfessionLine::of_base)
+            .collect()
+    };
     let table = create_table(state);
-    let mut slot = 0i64;
-    for profession in profession_data::PROFESSIONS.iter() {
-        if !is_profession_unlearned(state, profession.skill_line_id) {
-            slot += 1;
-            let value = profession_table(state, Some(profession));
-            set_table_array(state, table, slot, value);
-        }
+    for (index, line) in lines.into_iter().enumerate() {
+        let value = profession_table(state, Some(line));
+        set_table_array(state, table, (index + 1) as i64, value);
     }
     table
 }
 
-pub(crate) fn profession_table(
-    state: &mut LuaState,
-    profession: Option<&profession_data::ProfessionInfo>,
-) -> Val {
+pub(crate) fn profession_table(state: &mut LuaState, line: Option<ProfessionLine>) -> Val {
     let table = create_table_with_capacity(state, PROFESSION_TABLE_HASH_FIELDS);
-    set_number_field(
-        state,
-        table,
-        "professionID",
-        profession
-            .map(|profession| profession.profession_id)
-            .unwrap_or(0) as f64,
-    );
-    if let Some(profession) = profession {
-        populate_profession_table(state, table, profession);
+    let id = line.map_or(0, |line| line.id);
+    set_number_field(state, table, "professionID", f64::from(id));
+    if let Some(line) = line {
+        populate_profession_table(state, table, line);
     }
     table
+}
+
+/// The rank of the character in a skill line.
+pub(super) fn skill_rank(state: &LuaState, line_id: i32) -> LineRank {
+    let sim = borrow_state(state).expect("crafting state installed");
+    line_rank(&sim.crafting, line_id)
 }
 
 /// Write the category to the supplied table, or to a new one. VERIFIED on Retail (clean-room
@@ -109,7 +116,34 @@ pub(super) fn category_table(
         table_set_static(state, table, "parentCategoryID", parent);
     }
     table_set_static(state, table, "uiOrder", Val::Num(category.ui_order as f64));
+    set_category_progress(state, table, category);
     table
+}
+
+/// The rank bar of a category. VERIFIED: the flag and the skill line are in `TradeSkillCategory`.
+/// INFERRED: the bar starts at 0, and a category without a bar has no values.
+fn set_category_progress(
+    state: &mut LuaState,
+    table: Val,
+    category: &profession_data::RecipeCategory,
+) {
+    set_bool_field(
+        state,
+        table,
+        "hasProgressBar",
+        category.progress_line.is_some(),
+    );
+    let Some(line) = category.progress_line else {
+        return;
+    };
+    let rank = skill_rank(state, line);
+    for (key, value) in [
+        ("skillLineCurrentLevel", rank.current),
+        ("skillLineMaxLevel", rank.maximum),
+        ("skillLineStartingRank", 0),
+    ] {
+        set_number_field(state, table, key, f64::from(value));
+    }
 }
 
 pub(super) fn recipe_info_table(
@@ -193,34 +227,30 @@ fn reagent_slot_schematic_table(
     crate::c_api::crafting_tables::schematic_slots(state, &slots)
 }
 
-fn populate_profession_table(
-    state: &mut LuaState,
-    table: Val,
-    profession: &profession_data::ProfessionInfo,
-) {
-    set_number_field(state, table, "profession", profession.profession as f64);
-    set_string_field(state, table, "professionName", profession.name);
-    set_string_field(
-        state,
-        table,
-        "parentProfessionName",
-        profession.parent_profession_name,
-    );
-    set_number_field(state, table, "skillLevel", profession.skill_level as f64);
-    set_number_field(
-        state,
-        table,
-        "maxSkillLevel",
-        profession.max_skill_level as f64,
-    );
-    set_number_field(
-        state,
-        table,
-        "skillModifier",
-        profession.skill_modifier as f64,
-    );
-    set_number_field(state, table, "skillLineID", profession.skill_line_id as f64);
-    set_number_field(state, table, "iconFileID", profession.icon as f64);
+fn populate_profession_table(state: &mut LuaState, table: Val, line: ProfessionLine) {
+    let base = line.base;
+    let rank = skill_rank(state, line.id);
+    set_number_field(state, table, "profession", f64::from(base.profession));
+    set_string_field(state, table, "professionName", line.name);
+    set_string_field(state, table, "expansionName", line.expansion_name());
+    if let Some(parent) = line.parent() {
+        set_number_field(
+            state,
+            table,
+            "parentProfessionID",
+            f64::from(parent.profession_id),
+        );
+        set_string_field(state, table, "parentProfessionName", parent.name);
+    }
+    for (key, value) in [
+        ("skillLevel", rank.current),
+        ("maxSkillLevel", rank.maximum),
+        ("skillModifier", base.skill_modifier),
+        ("skillLineID", line.id),
+        ("iconFileID", base.icon),
+    ] {
+        set_number_field(state, table, key, f64::from(value));
+    }
 }
 
 fn populate_missing_recipe_info_table(state: &mut LuaState, table: Val) {
@@ -265,11 +295,18 @@ fn populate_recipe_difficulty(
     table: Val,
     recipe: &profession_data::RecipeEntry,
 ) {
-    let difficulty = f64::from(recipe.relative_difficulty() as i32);
-    set_number_field(state, table, "relativeDifficulty", difficulty);
+    let (difficulty, skill_ups, can_skill_up) = {
+        let sim = borrow_state(state).expect("crafting state installed");
+        (
+            recipe.relative_difficulty(&sim.crafting) as i32,
+            recipe.num_skill_ups(&sim.crafting),
+            recipe.can_skill_up(&sim.crafting),
+        )
+    };
+    set_number_field(state, table, "relativeDifficulty", f64::from(difficulty));
     set_number_field(state, table, "maxTrivialLevel", recipe.grey_rank as f64);
-    set_number_field(state, table, "numSkillUps", recipe.num_skill_ups() as f64);
-    set_bool_field(state, table, "canSkillUp", recipe.can_skill_up());
+    set_number_field(state, table, "numSkillUps", f64::from(skill_ups));
+    set_bool_field(state, table, "canSkillUp", can_skill_up);
 }
 
 fn populate_recipe_schematic_table(
@@ -308,34 +345,23 @@ fn set_string_field(state: &mut LuaState, table: Val, key: &str, value: &str) {
     table_set(state, table, key, string);
 }
 
-pub(super) fn selected_profession(
-    state: &mut LuaState,
-) -> Option<&'static profession_data::ProfessionInfo> {
-    if let Ok(sim) = borrow_state(state)
-        && let Some(id) = sim.crafting.selected_profession_id
-    {
-        let prof = profession_data::get_profession(id)?;
-        if is_profession_unlearned(state, prof.skill_line_id) {
-            return None;
-        }
-        return Some(prof);
-    }
-    let table_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE).ok()?;
-    let selected = table_get(state, Val::Table(table_ref), SELECTED_PROFESSION_KEY);
-    let Val::Num(skill_line_id) = selected else {
-        return first_learned_profession(state);
+/// The selected line, or the first learned profession before a selection.
+pub(super) fn selected_profession(state: &mut LuaState) -> Option<ProfessionLine> {
+    let selected = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.crafting.selected_profession_id);
+    let line = match selected {
+        Some(id) => find_line(id)?,
+        None => return first_learned_profession(state),
     };
-    let prof = profession_data::get_profession(skill_line_id as i32)?;
-    if is_profession_unlearned(state, prof.skill_line_id) {
-        return None;
-    }
-    Some(prof)
+    (!is_profession_unlearned(state, line.base.skill_line_id)).then_some(line)
 }
 
-fn first_learned_profession(state: &LuaState) -> Option<&'static profession_data::ProfessionInfo> {
+fn first_learned_profession(state: &LuaState) -> Option<ProfessionLine> {
     profession_data::PROFESSIONS
         .iter()
         .find(|p| !is_profession_unlearned(state, p.skill_line_id))
+        .map(ProfessionLine::of_base)
 }
 
 pub(super) fn profession_slots(profession: i32) -> &'static [i32] {

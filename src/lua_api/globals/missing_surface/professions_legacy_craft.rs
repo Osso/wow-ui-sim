@@ -6,7 +6,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-use super::professions_tables::{item_icon, item_link_value, selected_profession};
+use super::professions_tables::{item_icon, item_link_value, selected_profession, skill_rank};
+use super::selected_or_first_line;
 
 const LEGACY_CRAFT_TOOL_FOCUS: &str = "Anvil";
 
@@ -70,7 +71,7 @@ fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
     let recipe = legacy_craft_recipe(craft_index);
 
     let craft_name = recipe_string_field(state, recipe, |recipe| recipe.name);
-    let craft_difficulty = recipe_string_field(state, recipe, legacy_craft_difficulty);
+    let craft_difficulty = legacy_craft_difficulty(state, recipe)?;
 
     state.push(craft_name);
     state.push(Val::Nil);
@@ -103,17 +104,12 @@ fn craft_is_enchanting(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_craft_display_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let profession =
-        selected_profession(state).or_else(|| profession_data::get_profession_by_index(0));
-    let Some(profession) = profession else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-
-    let name = create_string(state, profession.name);
+    let line = selected_or_first_line(state);
+    let rank = skill_rank(state, line.id);
+    let name = create_string(state, line.name);
     state.push(name);
-    state.push(Val::Num(profession.skill_level as f64));
-    state.push(Val::Num(profession.max_skill_level as f64));
+    state.push(Val::Num(f64::from(rank.current)));
+    state.push(Val::Num(f64::from(rank.maximum)));
     Ok(3)
 }
 
@@ -307,8 +303,15 @@ fn recipe_string_field(
         .unwrap_or(Val::Nil)
 }
 
-fn legacy_craft_difficulty(recipe: &profession_data::RecipeEntry) -> &str {
-    recipe.relative_difficulty().token()
+fn legacy_craft_difficulty(
+    state: &mut LuaState,
+    recipe: Option<&profession_data::RecipeEntry>,
+) -> LuaResult<Val> {
+    let Some(recipe) = recipe else {
+        return Ok(Val::Nil);
+    };
+    let difficulty = recipe.relative_difficulty(&borrow_state(state)?.crafting);
+    Ok(create_string(state, difficulty.token()))
 }
 
 fn legacy_craft_available_count(recipe: Option<&profession_data::RecipeEntry>) -> i32 {
