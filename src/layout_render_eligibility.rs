@@ -9,6 +9,7 @@ pub fn frame_has_layout_anchor(
         || is_root_screen_frame(frame, id)
         || is_layout_owned_child(registry, frame)
         || super::resolved_slider_thumb_rect(registry, frame).is_some()
+        || super::line_anchor_targets(frame).is_some()
 }
 
 pub fn frame_has_render_layout(registry: &WidgetRegistry, id: u64) -> bool {
