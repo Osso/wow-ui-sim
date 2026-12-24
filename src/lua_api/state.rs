@@ -1350,20 +1350,23 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
             quest_hub_dragonriding_races: ::std::collections::HashMap::new(),
             bnet_friends: default_bnet_friends(),
-            bnet_selected_friend_index: None,
+            bnet_selected_friend_id: None,
+            legacy_bnet: Default::default(),
             #[cfg(modern_retail_api)]
             player_bnet_info: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             player_bnet_account_present: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-1-5",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             bnet_connection: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             bnet_account_features: Default::default(),
             bnet_friend_invites: Vec::new(),
-            #[cfg(feature = "retail-12-1-5")]
             bnet_outgoing_friend_requests: Vec::new(),
             bnet_appear_offline: false,
-            #[cfg(feature = "bnet-chat")]
             bnet_custom_message: String::new(),
             social_friends: default_social_friends(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1600,7 +1603,6 @@ macro_rules! build_empty_sim_state {
             arena_crowd_control_spells: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             hidden_spell_item_enchantments: std::collections::HashSet::new(),
-            #[cfg(feature = "bnet-presence")]
             bnet_presence: Default::default(),
             #[cfg(any(
                 feature = "retail-12-0-5",

@@ -1680,8 +1680,10 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
     pub quest_hub_dragonriding_races: HashMap<i32, Vec<i32>>,
     pub bnet_friends: Vec<BnetFriend>,
-    /// INFERRED — R88g2 (native evidence pending): selected 1-based Battle.net friend index.
-    pub bnet_selected_friend_index: Option<i32>,
+    /// INFERRED — R88g2 (native evidence pending): account of the selected Battle.net friend.
+    /// The getter gives its current 1-based index.
+    pub bnet_selected_friend_id: Option<i32>,
+    pub legacy_bnet: crate::lua_api::state_types::LegacyBattleNet,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
     #[cfg(modern_retail_api)]
     pub player_bnet_info: crate::lua_api::state_types::PlayerBattleNetInfo,
@@ -1689,18 +1691,20 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub player_bnet_account_present: bool,
     /// Supplied connection-mode and connectivity gates for legacy globals.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     pub bnet_connection: crate::lua_api::state_types::BattleNetConnectionState,
     /// INFERRED account feature state supplied to Retail/Forever social consumers.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub bnet_account_features: crate::lua_api::state_types::BattleNetAccountFeatures,
     pub bnet_friend_invites: Vec<BnetFriendInvite>,
     /// Pending outgoing requests (recipient, optional request text), not incoming invites.
-    #[cfg(feature = "retail-12-1-5")]
     pub bnet_outgoing_friend_requests: Vec<(String, String)>,
     pub bnet_appear_offline: bool,
     /// INFERRED local broadcast input; no network service or persistence.
-    #[cfg(feature = "bnet-chat")]
     pub bnet_custom_message: String,
     pub social_friends: Vec<SocialFriend>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1980,7 +1984,6 @@ pub struct SimState {
         HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlRemover>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub hidden_spell_item_enchantments: std::collections::HashSet<u32>,
-    #[cfg(feature = "bnet-presence")]
     pub bnet_presence: crate::c_api::c_battle_net::Presence,
     /// Accepted public SpeakText requests in call order; no audio playback.
     #[cfg(any(

@@ -521,6 +521,7 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
     let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
     let builder = crate::c_api::c_reforge::register_admin(builder)?;
+    let builder = crate::c_api::c_engraving::register_admin(builder)?;
     crate::c_api::reputation_admin::register_admin(builder)
 }
 
@@ -566,15 +567,35 @@ fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder>
         .set_function(
             "SetBattleNetAccountFeatures",
             crate::c_api::c_friend_list::set_battle_net_account_features,
-        )?
+        )?;
+    register_admin_battle_net_friends(builder)
+}
+
+fn register_admin_battle_net_friends(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    use crate::c_api::c_friend_list as friends;
+    let builder = builder
         .set_function(
             "SetBattleNetFriendInvite",
-            crate::c_api::c_friend_list::set_battle_net_friend_invite,
+            friends::set_battle_net_friend_invite,
         )?
         .set_function(
             "SetBattleNetFriendState",
-            crate::c_api::c_friend_list::set_battle_net_friend_state,
+            friends::set_battle_net_friend_state,
+        )?
+        .set_function(
+            "SetBattleNetFriendOfFriend",
+            friends::set_battle_net_friend_of_friend,
         )?;
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    let builder = builder.set_function(
+        "SetBattleNetLocalAccountID",
+        friends::set_battle_net_local_account_id,
+    )?;
+    #[cfg(feature = "client-wrath")]
+    let builder = builder.set_function(
+        "SetBattleNetConversation",
+        crate::lua_api::globals::real::battle_net_friends::wrath_conversations::set_conversation,
+    )?;
     Ok(builder)
 }
 
@@ -1370,8 +1391,8 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("OpenLoot", super::admin_encounter::open_loot)?;
     #[cfg(feature = "client-wrath")]
     let b = super::real::wrath_trade::register_admin(b)?;
-    #[cfg(feature = "client-wrath")]
-    let b = super::real::wrath_globals::register_stable_admin(b)?;
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    let b = super::real::classic_pet_stable::register_admin(b)?;
     register_crafting(b)
 }
 

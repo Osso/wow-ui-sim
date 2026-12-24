@@ -77,7 +77,7 @@ fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16
 
 /// Supported worn armor/accessories, using simulator inventory slot IDs;
 /// do not infer the special native two-hand or additional bag branches.
-fn supported_slots(inventory_type: u8) -> &'static [i32] {
+pub(crate) fn supported_slots(inventory_type: u8) -> &'static [i32] {
     match inventory_type {
         1 => &[1],       // head
         2 => &[2],       // neck

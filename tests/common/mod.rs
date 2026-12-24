@@ -734,6 +734,22 @@ pub fn supply_connected_battle_net(env: &WowLuaEnv) {
     }
 }
 
+/// The list index of a seeded Battle.net friend. The list order differs per client,
+/// so tests find the friend by account name.
+pub fn bnet_friend_index(env: &WowLuaEnv, account_name: &str) -> i32 {
+    env.eval(&format!(
+        r#"
+        for index = 1, C_BattleNet.GetNumFriends() do
+            if C_BattleNet.GetFriendAccountInfo(index).accountName == {account_name:?} then
+                return index
+            end
+        end
+        error("no Battle.net friend " .. {account_name:?})
+        "#
+    ))
+    .expect("the friend list has the account")
+}
+
 pub fn call_global_if_present(env: &WowLuaEnv, function_name: &str) {
     let is_present = env
         .eval::<bool>(&format!("return type(_G[{function_name:?}]) == 'function'"))
@@ -803,6 +819,7 @@ const _: () = {
     let _ = template_child_name as fn(&str, &str) -> String;
     let _ = fire_addon_loaded as fn(&WowLuaEnv, &str);
     let _ = fire_player_entering_world as fn(&WowLuaEnv, bool, bool);
+    let _ = bnet_friend_index as fn(&WowLuaEnv, &str) -> i32;
     let _ = call_global_if_present as fn(&WowLuaEnv, &str);
     let _ = install_error_collector as fn(&WowLuaEnv, &str);
     let _ = drain_string_table as fn(&WowLuaEnv, &str) -> Vec<String>;

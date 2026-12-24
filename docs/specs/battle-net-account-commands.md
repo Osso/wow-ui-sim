@@ -12,7 +12,7 @@ Clients: all except Wrath. The functions change local state; no network service 
 
 ## Limits
 
-- Mists, Era and Anniversary have no supplied account identity: `BNGetInfo` returns an empty BattleTag and the ID 0, and `BNFeaturesEnabled` is false.
+- Mists, Era and Anniversary have no BattleTag: `BNGetInfo` returns an empty one, the account ID that `A_Admin.SetBattleNetLocalAccountID` supplied (else 0), and `BNFeaturesEnabled` is false.
 
 ## Implementation inventory
 

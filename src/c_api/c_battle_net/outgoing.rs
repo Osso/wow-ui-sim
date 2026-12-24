@@ -5,13 +5,16 @@ use crate::lua_api::globals::channel_verbs::local_chat_payload;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::state::MessageLogEntry;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::stack_val;
+#[cfg(feature = "bnet-chat")]
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) const BNET_BYTE_LIMIT: usize = 4078;
 
+#[cfg(feature = "bnet-chat")]
 pub(super) fn register(state: &mut LuaState, namespace: super::BattleNetTable) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "SendWhisper", send_whisper)?;
     table_set_rust_fn_static(state, namespace, "SetCustomMessage", set_custom_message)
@@ -19,7 +22,7 @@ pub(super) fn register(state: &mut LuaState, namespace: super::BattleNetTable) -
 
 /// `SendWhisper(bnetAccountID, text) -> success`. An accepted whisper comes back
 /// as `CHAT_MSG_BN_WHISPER_INFORM`, the event that prints "To name: text".
-fn send_whisper(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn send_whisper(state: &mut LuaState) -> LuaResult<u32> {
     let account = unwrap_secret(state, stack_val(state, 1))?;
     let Val::Num(account) = account else {
         return Err(runtime_error("bnetAccountID must be a number"));
@@ -71,7 +74,7 @@ fn publish_whisper_inform(
 
 /// `SetCustomMessage(text) -> success`. `BN_CUSTOM_MESSAGE_CHANGED` has no account
 /// for the player's own text (`Classic/FriendsFrame.lua:342-348`).
-fn set_custom_message(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_custom_message(state: &mut LuaState) -> LuaResult<u32> {
     let text = read_text(state, 1)?;
     // INFERRED: bounded local broadcast, not a remote Battle.net acknowledgement.
     let accepted = text.len() <= BNET_BYTE_LIMIT && !chat_is_locked(&*borrow_state(state)?);

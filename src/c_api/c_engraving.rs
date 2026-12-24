@@ -1,5 +1,10 @@
-//! Explicit engraving availability (Mists/Era/Anniversary) and Mists query inputs.
-//! Declarations: EngravingInfoDocumentation.lua:64-79,135-147,179-238,269-271.
+//! `C_Engraving` of Mists, Era and Anniversary over `SimState::engraving`.
+//! Declarations: EngravingInfoDocumentation.lua.
+mod admin;
+mod catalog;
+
+pub(crate) use admin::register_admin;
+
 use super::engraving_inputs::EngravingData;
 use super::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -11,46 +16,55 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
+/// The clients with an `EngravingInfoDocumentation.lua`.
+fn is_modeled() -> bool {
+    matches!(
         ACTIVE,
         ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-    ) {
+    )
+}
+
+pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    if !is_modeled() {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_Engraving")?;
-    // All three pinned EngravingInfoDocumentation.lua files declare this at 179-186.
-    table_set_rust_fn_static(state, ns, "IsEngravingEnabled", is_engraving_enabled)?;
-    // Every client's ContainerFrame_Shared.lua:315-316 reads both on bag open.
-    table_set_rust_fn_static(state, ns, "GetEngravingModeEnabled", get_mode_enabled)?;
-    table_set_rust_fn_static(state, ns, "GetCurrentRuneCast", get_current_rune)?;
-    if ACTIVE != ClientProfile::Mists {
-        return Ok(());
+    for (name, function) in [
+        ("IsEngravingEnabled", is_engraving_enabled as rilua::RustFn),
+        ("GetEngravingModeEnabled", get_mode_enabled),
+        ("SetEngravingModeEnabled", set_mode_enabled),
+        ("GetCurrentRuneCast", get_current_rune),
+        ("IsInventorySlotEngravable", is_slot_engravable),
+        ("GetRuneForInventorySlot", get_slot_rune),
+        (
+            "IsInventorySlotEngravableByCurrentRuneCast",
+            is_slot_engravable_by_current_cast,
+        ),
+        ("RefreshRunesList", record_refresh_request),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
     }
-    table_set_rust_fn_static(state, ns, "SetEngravingModeEnabled", set_mode_enabled)?;
-    table_set_rust_fn_static(state, ns, "IsInventorySlotEngravable", is_slot_engravable)?;
-    table_set_rust_fn_static(state, ns, "GetRuneForInventorySlot", get_slot_rune)?;
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "IsInventorySlotEngravableByCurrentRuneCast",
-        is_slot_engravable_by_current_cast,
-    )?;
-    table_set_rust_fn_static(state, ns, "RefreshRunesList", record_refresh_request)
+    catalog::register(state, ns)
 }
 
 fn require_supplied<T>(input: Option<T>, query: &str) -> LuaResult<T> {
     input.ok_or_else(|| runtime_error(format!("C_Engraving.{query}: unsupplied input")))
 }
 
+/// Mists names a missing input. Era and Anniversary answer it as a client without
+/// runes: false or nil. For availability that default is user-decided; for the
+/// current rune cast it is INFERRED. Neither is native evidence.
+fn supplied_or_stock<T: Default>(input: Option<T>, query: &str) -> LuaResult<T> {
+    if ACTIVE == ClientProfile::Mists {
+        require_supplied(input, query)
+    } else {
+        Ok(input.unwrap_or_default())
+    }
+}
+
 fn is_engraving_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let input = borrow_state(state)?.engraving.enabled;
-    let enabled = if matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary) {
-        // Era/Anniversary default: user-decided, not native evidence.
-        input.unwrap_or(false)
-    } else {
-        require_supplied(input, "IsEngravingEnabled")?
-    };
+    let enabled = supplied_or_stock(input, "IsEngravingEnabled")?;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -70,12 +84,7 @@ fn set_mode_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_current_rune(state: &mut LuaState) -> LuaResult<u32> {
     let input = borrow_state(state)?.engraving.current_rune.clone();
-    let rune = if ACTIVE == ClientProfile::Mists {
-        require_supplied(input, "GetCurrentRuneCast")?
-    } else {
-        // Era/Anniversary stock default: no rune cast is in progress.
-        input.flatten()
-    };
+    let rune = supplied_or_stock(input, "GetCurrentRuneCast")?;
     push_optional_rune(state, rune.as_ref())
 }
 
@@ -83,30 +92,31 @@ fn read_inventory_slot(state: &LuaState) -> LuaResult<(i32, i32)> {
     Ok((i32::from_stack(state, 1)?, i32::from_stack(state, 2)?))
 }
 
+/// The stock bag refresh reads this for every button of an open bag
+/// (`Classic/ContainerFrame_Shared.lua:1088`), so the bag model answers it.
 fn is_slot_engravable(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_inventory_slot(state)?;
-    let input = borrow_state(state)?
-        .engraving
-        .inventory_eligibility
-        .get(&slot)
-        .copied();
-    let eligible = require_supplied(input, "IsInventorySlotEngravable")?;
+    let eligible = {
+        let sim = borrow_state(state)?;
+        let supplied = sim.engraving.inventory_eligibility.get(&slot).copied();
+        supplied.unwrap_or_else(|| catalog::bag_item_is_engravable(&sim, slot))
+    };
     state.push(Val::Bool(eligible));
     Ok(1)
 }
 
 fn is_slot_engravable_by_current_cast(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_inventory_slot(state)?;
-    let input = borrow_state(state)?
-        .engraving
-        .current_cast_eligibility
-        .get(&slot)
-        .copied();
-    let eligible = require_supplied(input, "IsInventorySlotEngravableByCurrentRuneCast")?;
+    let eligible = {
+        let sim = borrow_state(state)?;
+        let supplied = sim.engraving.current_cast_eligibility.get(&slot).copied();
+        supplied.unwrap_or_else(|| catalog::bag_item_takes_current_rune(&sim, slot))
+    };
     state.push(Val::Bool(eligible));
     Ok(1)
 }
 
+/// The simulator engraves no bag item, so only a supplied slot has a rune.
 fn get_slot_rune(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_inventory_slot(state)?;
     let input = borrow_state(state)?
@@ -114,8 +124,7 @@ fn get_slot_rune(state: &mut LuaState) -> LuaResult<u32> {
         .inventory_runes
         .get(&slot)
         .cloned();
-    let rune = require_supplied(input, "GetRuneForInventorySlot")?;
-    push_optional_rune(state, rune.as_ref())
+    push_optional_rune(state, input.flatten().as_ref())
 }
 
 fn push_optional_rune(state: &mut LuaState, rune: Option<&EngravingData>) -> LuaResult<u32> {

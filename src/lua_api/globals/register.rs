@@ -641,6 +641,13 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::client_profile::is_active_retail_12_1_5() {
         super::real::bit_library::register_all(lua)?;
     }
+    register_bank_stable_and_auction_globals(lua)?;
+    super::debug_api::register_all(lua)?;
+    super::admin::register_all(lua)?;
+    register_client_model_globals(lua)
+}
+
+fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::bank_storage_verbs::register_guild_tabard_files(lua)?;
     #[cfg(any(
         feature = "retail-12-1-5",
@@ -648,11 +655,17 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wrath"
     ))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
+    #[cfg(classic_client_api)]
+    super::bank_storage_verbs::register_guild_bank_permission_globals(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::classic_pet_stable::register(lua)?;
     super::real::legacy_auction::register_all(lua)?;
     #[cfg(feature = "client-mists")]
     super::bank_storage_verbs::register_all(lua)?;
-    super::debug_api::register_all(lua)?;
-    super::admin::register_all(lua)?;
+    Ok(())
+}
+
+fn register_client_model_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     super::real::wrath_startup_queries::register_all(lua)?;
     #[cfg(feature = "client-mists")]

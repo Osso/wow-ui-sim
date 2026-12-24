@@ -504,7 +504,7 @@ fn value_as_u32(value: Option<Val>) -> Option<u32> {
     }
 }
 
-fn set_tooltip_single_line(
+pub(super) fn set_tooltip_single_line(
     state: &mut LuaState,
     tooltip_id: u64,
     label: String,

@@ -180,13 +180,14 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever",
+        feature = "client-wrath",
         classic_client_api
     ))]
     super::globals::real::battle_net_friends::register(lua)?;
     register_runtime_game_services(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::performance_bar::register(lua.state_mut())?;
-    #[cfg(classic_client_api)]
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     super::globals::real::battle_net_account::register(lua)?;
     crate::c_api::c_tts_settings::register(lua)?;
     crate::c_api::c_click_bindings::register(lua)?;

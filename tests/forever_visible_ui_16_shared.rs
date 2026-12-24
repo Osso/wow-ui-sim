@@ -260,9 +260,10 @@ fn original_forever_travel_pass_lookup() {
             account.is_online = true;
         }
     }
+    let uther = crate::common::bnet_friend_index(&env, "Uther");
     for (index, id) in [(2, 200001), (3, 200002)] {
         env.exec(&format!(r#"
-            FriendsFrame_SetupTravelPassDropdown(1, FriendsFrame)
+            FriendsFrame_SetupTravelPassDropdown({uther}, FriendsFrame)
             local menu = assert(Menu.GetManager():GetOpenMenu())
             local choice
             menu:EnumerateElementDescriptions(function(i, desc) if i=={index} then choice=desc end end)

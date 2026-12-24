@@ -336,7 +336,7 @@ if bnetTotal ~= EXPECTED_BNET_COUNTS[1] or bnetOnline ~= EXPECTED_BNET_COUNTS[2]
 if BNGetNumFriendInvites() ~= 0 then return "bnet_invites" end
 if EXPECTED_BNET_INFO == "absent" then
     if rawget(_G, "BNGetFriendInfo") ~= nil then return "bnet_info" end
-elseif BNGetFriendInfo(1) ~= nil then return "bnet_info" end
+elseif EXPECTED_BNET_INFO == "base" and BNGetFriendInfo(1) ~= nil then return "bnet_info" end
 local languageName, languageID = GetDefaultLanguage()
 if languageName ~= "Common" or languageID ~= EXPECTED_DEFAULT_LANGUAGE_ID then return "language" end
 if GetAlternativeDefaultLanguage() ~= nil then return "alt_language" end
@@ -414,7 +414,13 @@ return "ok"
         let value = if is_model_profile() { "absent" } else { "base" };
         env.exec(&format!("EXPECTED_ABSENT_DEFAULTS = \"{value}\""))
             .expect("absent-defaults expectation should be set");
-        env.exec(&format!("EXPECTED_BNET_INFO = \"{value}\""))
+        // Wrath, Mists, Era and Anniversary read the friend model.
+        let bnet_info = if cfg!(any(feature = "client-wrath", classic_client_api)) {
+            "modeled"
+        } else {
+            value
+        };
+        env.exec(&format!("EXPECTED_BNET_INFO = \"{bnet_info}\""))
             .expect("BNGetFriendInfo expectation should be set");
         // Sender registration (retail-12-0-0 / client-wowforever: Retail,
         // PTR, Forever) validates WHISPER routing and returns 6 without a
@@ -444,7 +450,7 @@ return "ok"
     }
 
     fn expected_bnet_counts() -> (i32, i32, i32, i32) {
-        if is_model_profile() || cfg!(classic_client_api) {
+        if is_model_profile() || cfg!(any(feature = "client-wrath", classic_client_api)) {
             (2, 1, 1, 0)
         } else {
             (0, 0, 0, 0)

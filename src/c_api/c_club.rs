@@ -35,6 +35,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder
             .set_function("SetAccountMutedClub", set_account_muted_club)?
             .set_function("SetClubTypeAllowed", set_club_type_allowed)
+    } else if cfg!(classic_client_api) {
+        builder.set_function("SetClubTypeAllowed", set_club_type_allowed)
     } else {
         Ok(builder)
     }
@@ -220,7 +222,7 @@ fn register_club_privilege_methods(state: &mut LuaState, table_ref: GcRef<Table>
     if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(state, table_ref, "IsAccountMuted", c_club_is_account_muted)?;
     }
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -262,31 +264,47 @@ fn register_club_stream_focus_methods(
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     if ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
-        table_set_rust_fn_static(state, table_ref, "UnfocusStream", unfocus_stream)?;
-        // Retail/Forever ClubDocumentation.lua:323-326,1171-1180.
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "FocusCommunityStreams",
-            focus_community_streams,
-        )?;
-        table_set_rust_fn_static(state, table_ref, "UnfocusAllStreams", unfocus_all_streams)?;
+        register_retail_stream_focus_methods(state, table_ref)?;
+    }
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             table_ref,
             "SetAutoAdvanceStreamViewMarker",
             set_auto_advance_stream_view_marker,
         )?;
-        register_club_presence_methods(state, table_ref)?;
     }
-    // Classic CommunitiesFrame.lua calls these two.
     if cfg!(classic_client_api) {
-        table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
-        let clear = clear_presence_subscription;
-        table_set_rust_fn_static(state, table_ref, "ClearClubPresenceSubscription", clear)?;
+        register_classic_stream_focus_methods(state, table_ref)?;
     }
     Ok(())
+}
+
+fn register_retail_stream_focus_methods(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
+    table_set_rust_fn_static(state, table_ref, "UnfocusStream", unfocus_stream)?;
+    // Retail/Forever ClubDocumentation.lua:323-326,1171-1180.
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "FocusCommunityStreams",
+        focus_community_streams,
+    )?;
+    table_set_rust_fn_static(state, table_ref, "UnfocusAllStreams", unfocus_all_streams)?;
+    register_club_presence_methods(state, table_ref)
+}
+
+/// Classic `CommunitiesFrame.lua` calls these two.
+fn register_classic_stream_focus_methods(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
+    let clear = clear_presence_subscription;
+    table_set_rust_fn_static(state, table_ref, "ClearClubPresenceSubscription", clear)
 }
 
 fn register_club_presence_methods(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
