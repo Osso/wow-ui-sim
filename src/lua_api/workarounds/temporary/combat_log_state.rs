@@ -393,7 +393,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-mists")))]
 mod tests {
     #[cfg(not(feature = "client-mists"))]
     use crate::lua_api::WowLuaEnv;

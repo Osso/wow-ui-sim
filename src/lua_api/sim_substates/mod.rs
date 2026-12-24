@@ -773,12 +773,13 @@ pub struct ChatWindow {
 impl ChatWindow {
     /// INFERRED R88g4 (native evidence pending): first-login General and Combat Log windows are shown and docked.
     pub fn for_index(index: i32) -> Self {
-        let (alpha, r, g, b) = match crate::client_profile::ACTIVE {
-            crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists => (0.25, 0.0, 0.0, 0.0),
-            _ => (1.0, 1.0, 1.0, 1.0),
+        // The profiles that read `initial_windows` from this model.
+        let (alpha, r, g, b) = if crate::client_profile::ACTIVE.shares_retail_12_api()
+            || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+        {
+            (0.25, 0.0, 0.0, 0.0)
+        } else {
+            (1.0, 1.0, 1.0, 1.0)
         };
         Self {
             shown: (1..=2).contains(&index),
