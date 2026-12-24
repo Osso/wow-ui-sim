@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn forever_original_gamepad_slot_clear_validates_storage_ranges() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     env.exec(
         &std::fs::read_to_string(cache.join("Blizzard_GamepadActionBars/ActionBindingUtil.lua"))

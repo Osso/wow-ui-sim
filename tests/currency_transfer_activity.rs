@@ -68,6 +68,7 @@ fn load_immediate_spinner_consumer(env: &WowLuaEnv) {
 #[test]
 fn currency_transfer_activity_drives_actual_bounded_immediate_spinner() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_immediate_spinner_consumer(&env);
     env.exec(
         r#"

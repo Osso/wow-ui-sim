@@ -55,6 +55,7 @@ BNToastMixin = {
 #[test]
 fn bnet_offline_toast_reads_friend_account_by_id() {
     let env = env();
+    crate::common::load_color_globals(&env);
     env.exec(BNET_OFFLINE_TOAST_FIXTURE).unwrap();
     load_bnet_show_toast(&env);
     env.exec("BNToastMixin:ShowToast()")
