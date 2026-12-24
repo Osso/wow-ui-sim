@@ -9,8 +9,8 @@ use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
 
 const HEARTHSTONE: u32 = 6948;
-const LINEN_CLOTH: u32 = 2589;
-const WORN_SHORTSWORD: u32 = 25;
+const BREAD: u32 = 4540;
+const LONGSWORD: u32 = 1728;
 
 #[test]
 fn a_money_offer_is_shown_and_bought_with_a_right_click() {
@@ -121,14 +121,14 @@ fn a_held_bag_item_is_sold_on_an_offer() {
     env.exec(&format!(
         r#"
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, {LINEN_CLOTH}, 2)
+        A_Admin.AddBagItem(0, 1, {BREAD}, 2)
         A_Admin.SetMoney(0)
         A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
         A_Admin.OpenMerchant()
         C_Container.PickupContainerItem(0, 1)
         MerchantItem1ItemButton:Click('LeftButton')
         assert(GetCursorInfo() == nil and GetMoney() > 0, GetMoney())
-        assert(C_Item.GetItemCount({LINEN_CLOTH}) == 0)
+        assert(C_Item.GetItemCount({BREAD}) == 0)
         assert(GetNumBuybackItems() == 1)
         "#
     ))
@@ -141,9 +141,9 @@ fn an_offer_with_an_item_cost_is_bought_once_after_the_confirmation() {
     env.exec(&format!(
         r#"
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, {LINEN_CLOTH}, 5)
+        A_Admin.AddBagItem(0, 1, {BREAD}, 5)
         A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
-        A_Admin.SetMerchantOfferCost(1, 0, {{{{{LINEN_CLOTH}, 2}}}})
+        A_Admin.SetMerchantOfferCost(1, 0, {{{{{BREAD}, 2}}}})
         A_Admin.OpenMerchant()
         if not shownBag(0) then OpenBackpack() end
         MerchantItem1ItemButton:Click('LeftButton')
@@ -151,7 +151,7 @@ fn an_offer_with_an_item_cost_is_bought_once_after_the_confirmation() {
         assert(C_Item.GetItemCount({HEARTHSTONE}) == 0, 'not before the confirmation')
         assert(StaticPopup_FindVisible('CONFIRM_PURCHASE_TOKEN_ITEM')):GetButton1():Click()
         assert(C_Item.GetItemCount({HEARTHSTONE}) == 1)
-        assert(C_Item.GetItemCount({LINEN_CLOTH}) == 3)
+        assert(C_Item.GetItemCount({BREAD}) == 3)
         assert(GetCursorInfo() == nil, 'the purchase releases the offer')
         "#
     ))
@@ -172,7 +172,7 @@ const REPAIR_SCENARIO: &str = r#"
 
 fn repair_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = classic_env();
-    env.exec(&format!("SWORD = {WORN_SHORTSWORD}")).unwrap();
+    env.exec(&format!("SWORD = {LONGSWORD}")).unwrap();
     env.exec(REPAIR_SCENARIO).unwrap();
     env
 }
@@ -266,7 +266,7 @@ fn the_buyback_tab_shows_its_cursor() {
     env.exec(&format!(
         r#"
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, {LINEN_CLOTH}, 1)
+        A_Admin.AddBagItem(0, 1, {BREAD}, 1)
         A_Admin.OpenMerchant()
         C_Container.UseContainerItem(0, 1)
         MerchantFrameTab2:Click()

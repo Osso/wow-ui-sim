@@ -52,6 +52,7 @@ VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. 
 - The client's `GetMerchantItemInfo` also checks currency eligibility (VERIFIED, answer 116). The offer model has no such requirement.
 - Retail and Forever `PickupMerchantItem` still puts an invented item ID on the cursor. The native result is UNKNOWN.
 - A repair with guild bank money is not modeled.
+- The item table holds only a few original items. An item without a row has no sell price: it cannot be sold, and its repair cost is 0.
 - `hasCooldown` is always false.
 
 ## Tests
