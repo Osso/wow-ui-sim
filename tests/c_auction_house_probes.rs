@@ -63,12 +63,14 @@ fn get_replicate_item_info_returns_first_seeded_row() {
     ) = env
         .eval("return C_AuctionHouse.GetReplicateItemInfo(0)")
         .unwrap();
-    assert_eq!(name, "Aqirite");
-    assert_eq!(texture, 0);
+    let expected = if cfg!(any(classic_client_api, feature = "client-wrath")) {
+        ("Refreshing Spring Water", 132788, 1, 1)
+    } else {
+        ("Aqirite", 0, 2, 70)
+    };
+    assert_eq!((name.as_str(), texture, quality, level), expected);
     assert_eq!(count, 20);
-    assert_eq!(quality, 2);
     assert!(usable);
-    assert_eq!(level, 70);
     assert_eq!(level_type, "Item Level");
 }
 
@@ -78,7 +80,12 @@ fn get_replicate_item_info_supports_multiple_rows() {
     let second_name: String = env
         .eval("return (C_AuctionHouse.GetReplicateItemInfo(1))")
         .unwrap();
-    assert_eq!(second_name, "Burnished Helm of Might");
+    let expected = if cfg!(any(classic_client_api, feature = "client-wrath")) {
+        "Gnoll Casting Gloves"
+    } else {
+        "Burnished Helm of Might"
+    };
+    assert_eq!(second_name, expected);
 }
 
 #[test]

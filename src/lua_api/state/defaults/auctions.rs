@@ -1,14 +1,7 @@
 use super::*;
 
 pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<AuctionBrowseResult> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(
-        ACTIVE,
-        ClientProfile::Wrath
-            | ClientProfile::Mists
-            | ClientProfile::Era
-            | ClientProfile::Anniversary
-    ) {
+    if is_classic_auction_client() {
         return classic_browse_results();
     }
     vec![
@@ -31,6 +24,17 @@ pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<Auction
     ]
 }
 
+fn is_classic_auction_client() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::Wrath
+            | ClientProfile::Mists
+            | ClientProfile::Era
+            | ClientProfile::Anniversary
+    )
+}
+
 /// Items every classic client has: Refreshing Spring Water and Gnoll Casting
 /// Gloves. The classic frames color rows by quality, which ends at 6 there.
 fn classic_browse_results() -> Vec<AuctionBrowseResult> {
@@ -49,6 +53,9 @@ fn classic_browse_results() -> Vec<AuctionBrowseResult> {
 /// commodity rows so `GetReplicateItemInfo(index)` returns data for
 /// both index 1 and 2.
 pub(in crate::lua_api::state) fn default_auction_replicate_items() -> Vec<AuctionReplicateItem> {
+    if is_classic_auction_client() {
+        return classic_replicate_items();
+    }
     vec![
         AuctionReplicateItem {
             name: "Aqirite".into(),
@@ -74,5 +81,25 @@ pub(in crate::lua_api::state) fn default_auction_replicate_items() -> Vec<Auctio
             time_left: 0,
             battle_pet: None,
         },
+    ]
+}
+
+/// The items of [`classic_browse_results`], with their values from the item table.
+fn classic_replicate_items() -> Vec<AuctionReplicateItem> {
+    let listing = |name: &str, texture, count, quality_id, level| AuctionReplicateItem {
+        name: name.into(),
+        texture,
+        count,
+        quality_id,
+        usable: true,
+        level,
+        level_type: "Item Level".into(),
+        item_link: None,
+        time_left: 0,
+        battle_pet: None,
+    };
+    vec![
+        listing("Refreshing Spring Water", 132788, 20, 1, 1),
+        listing("Gnoll Casting Gloves", 132938, 1, 2, 14),
     ]
 }

@@ -12,6 +12,7 @@ The legacy globals read and change the shared auction lists of the simulator. Th
 - A browse query filters by name, required level, usability, minimum quality and category, and returns pages of 50.
 - Mists and Era take `filterData`; Wrath takes selector ordinals. INFERRED: Wrath trade goods and glyph subclass IDs follow the row names.
 - The level column is the required level.
+- The browse list and the replicate list start with Refreshing Spring Water (159) and Gnoll Casting Gloves (892). VERIFIED: both are in the Era 1.15.9 item effects. INFERRED: the icon, quality and item level come from the item table of the simulator, not from an Era export.
 
 ## Actions
 
