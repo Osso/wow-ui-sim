@@ -8,14 +8,14 @@
 - [x] Return layer dimensions and tile IDs from the same generated map-art record.
 - [x] Return `0` for a known map without generated art data, and no values for an unknown map.
 - [ ] Era and Anniversary: 54 maps from build 1.15.9.70576; no art, and `MapHasArt` false, for a map that is not in the export.
-- [ ] Era, Anniversary and Forever: `C_Map.GetMapInfo` returns nothing for 0 and for an ID that is not in the export (INFERRED).
+- [ ] `C_Map.GetMapInfo` returns nothing for 0 and for an ID without a map record (INFERRED).
 - [ ] `GetMapRectOnMap` starts with the whole map and places it in each parent up to the top map, without a cut at the edges. It returns `0, 0, 0, 0` when the top map is not an ancestor or a map between has no rectangle, and nothing for an unknown map ID. VERIFIED: calculation for Forever, Mists and Retail (clean-room answer 135). INFERRED: return values, and all of it for the other clients.
 - [ ] Era, Anniversary and Forever: the rectangle of a map in its parent is the first pair of a child and a parent row of `UiMapAssignment` with the same `MapID`. UNKNOWN: the native row order; the simulator uses the file order.
 - [ ] Era, Anniversary and Forever: `GetMapInfoAtPosition` reads the zone position grid of the world map. It converts the UI position to a world position, takes the area of the grid cell, then the map assigned to that area or its nearest parent area, and goes up to the map below the queried map. The result can be the queried map or a map beside it. An empty cell gives nothing. VERIFIED for Forever by static analysis (clean-room answer 138); INFERRED for Era and Anniversary.
 - [ ] A map whose world region contains the position goes before a map that does not. INFERRED: this also decides against a nearer parent area. UNKNOWN: the weight of order index, scale and distance; the rows of these clients never differ in them for one area.
 - [ ] `ignoreZoneMapPositionData` (argument 4) gives nothing where the world map has a grid.
 - [ ] Without a grid, `GetMapInfoAtPosition` returns the child whose rectangle contains the point (edges included) and whose center is nearest; the first child wins a tie. Map types 4, 5 and 6 are excluded. Without a child it returns nothing.
-- [ ] `MapHasArt` is `false` for an unknown map (Retail, Forever, Era, Anniversary).
+- [ ] `MapHasArt` is one `false` for an unknown map and for a map without art (INFERRED for the unknown map).
 - [ ] Era and Anniversary: the player starts on map 1429 at (0.42, 0.65), in Elwynn Forest, Goldshire. The position is INFERRED from the example quests.
 - [x] Keep the ID, layer dimensions, and tile count consistent for maps 947 and 2248 on Retail and WoW Forever.
 
@@ -46,6 +46,7 @@
 - `tests/c_map_probes.rs::get_map_art_apis_share_generated_relation`
 - `tests/blizzard_map_canvas_loads.rs::world_map_canvas_uses_model_for_two_maps`
 - `tests/era_world_map.rs`
+- `tests/c_map_api.rs::test_unknown_map_ids_have_no_info_and_no_art`
 - `tests/map_regions.rs`
 
 ## Known gaps (current cycle)
@@ -55,7 +56,6 @@
 - Only the world maps 0 and 1 name a grid; the battlegrounds and the Forever maps 2991 and 2997 have none. One cell is 267 yards, so a point near a zone edge can still give the neighbor: about half of the Forest's Edge rectangle in Elwynn Forest gives Westfall (calculated from the grid).
 - Mists and Retail have no zone position data here: the repository has no `Map` export (`ZmpFileDataID`) and no grid for them. They use rectangles. There, a point in Jerod's Landing or at Ridgepoint Tower can give Duskwood, and a point in Forest's Edge can give Westfall, when the supplied rectangles overlap (INFERRED from the Era regions).
 - The flag that lets Retail and Forever select a map of type 4, 5 or 6 is not known. On Forever no such map has a rectangle.
-- Mists and Wrath: `MapHasArt` is true for each positive ID, and `GetMapInfo` gives generic details for an unknown positive ID.
 - Mists and Wrath use the shared map list and art.
 
 ## Out of scope
