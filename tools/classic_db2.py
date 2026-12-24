@@ -14,7 +14,7 @@ from pathlib import Path
 
 # The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
-    "era": "1.15.9.70576",
+    "era": "1.15.9.70003",
     "wrath": "3.4.3.53788",
     "mists": "5.5.4.70268",
 }
