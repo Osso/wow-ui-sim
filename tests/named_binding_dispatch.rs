@@ -1,0 +1,125 @@
+//! `SPELL`, `ITEM` and `MACRO` bindings: a bound key casts, uses or runs.
+//!
+//! Key-down execution is INFERRED; see `docs/specs/named-binding-dispatch.md`.
+#![cfg(feature = "client-retail")]
+
+use wow_ui_sim::c_api::container_actions::ContainerUseRequest;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::BagItem;
+
+const HEARTHSTONE: u32 = 6948;
+
+/// A carried Hearthstone and the macro `Greet`, which casts Fireball.
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.clear();
+        sim.player.equipped_items.clear();
+        sim.bag_items.insert((0, 3), hearthstone());
+        sim.container_actions.usable_items.insert(HEARTHSTONE);
+        sim.container_actions.use_requests.clear();
+    }
+    env.exec(r#"CreateMacro("Greet", "INV_Misc_QuestionMark", "/cast Fireball")"#)
+        .expect("create the macro");
+    env
+}
+
+fn hearthstone() -> BagItem {
+    BagItem {
+        owned_identity: Some(81),
+        item_id: HEARTHSTONE,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    }
+}
+
+fn casting(env: &WowLuaEnv) -> Option<String> {
+    env.eval("return (UnitCastingInfo('player'))")
+        .expect("read the cast")
+}
+
+fn used(env: &WowLuaEnv) -> Vec<ContainerUseRequest> {
+    env.state().borrow().container_actions.use_requests.clone()
+}
+
+fn hearthstone_use() -> Vec<ContainerUseRequest> {
+    vec![ContainerUseRequest {
+        bag: 0,
+        slot: 3,
+        item_id: HEARTHSTONE,
+    }]
+}
+
+/// Bind `F9` with `setter`, then press it.
+fn press_bound(setter: &str) -> WowLuaEnv {
+    let env = env();
+    env.exec(setter).expect("bind F9");
+    env.send_key_press("F9", None).expect("press F9");
+    env
+}
+
+#[test]
+fn bound_spell_casts_on_key_down() {
+    let env = env();
+    env.exec("SetBindingSpell('F9', 'Fireball')").unwrap();
+
+    env.send_key_down("F9", None).unwrap();
+
+    assert_eq!(casting(&env).as_deref(), Some("Fireball"));
+}
+
+#[test]
+fn bound_item_is_used() {
+    let env = press_bound("SetBindingItem('F9', 'Hearthstone')");
+
+    assert_eq!(used(&env), hearthstone_use());
+}
+
+#[test]
+fn bound_macro_runs_its_body_by_name_and_by_index() {
+    for setter in [
+        "SetBindingMacro('F9', 'Greet')",
+        "SetBinding('F9', 'MACRO 1')",
+        "SetBinding('F9', 'MACRO Greet')",
+    ] {
+        let env = press_bound(setter);
+
+        assert_eq!(casting(&env).as_deref(), Some("Fireball"), "{setter}");
+    }
+}
+
+#[test]
+fn override_spell_and_macro_run_until_their_owner_clears_them() {
+    for setter in [
+        "SetOverrideBindingSpell(UIParent, false, 'F9', 'Fireball')",
+        "SetOverrideBindingMacro(UIParent, false, 'F9', 'Greet')",
+    ] {
+        let env = press_bound(setter);
+        assert_eq!(casting(&env).as_deref(), Some("Fireball"), "{setter}");
+
+        env.exec("SpellStopCasting(); ClearOverrideBindings(UIParent)")
+            .unwrap();
+        env.send_key_press("F9", None).unwrap();
+        assert_eq!(casting(&env), None, "{setter}");
+    }
+}
+
+#[test]
+fn override_item_is_used_until_its_owner_clears_it() {
+    let env = press_bound("SetOverrideBindingItem(UIParent, false, 'F9', 'Hearthstone')");
+    assert_eq!(used(&env), hearthstone_use());
+
+    env.exec("ClearOverrideBindings(UIParent)").unwrap();
+    env.send_key_press("F9", None).unwrap();
+    assert_eq!(used(&env), hearthstone_use());
+}
+
+#[test]
+fn unknown_macro_runs_nothing() {
+    let env = press_bound("SetBindingMacro('F9', 'Missing')");
+
+    assert_eq!(casting(&env), None);
+}

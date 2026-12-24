@@ -60,7 +60,8 @@ Note: Some keys differ from live WoW defaults (WoW uses P for spellbook, Y for a
 - `GetBindingAction(key)` → action name
 - `SetBinding(key, action)` → bind/unbind
 - `SetBindingClick` → stores a `CLICK` action; see [click binding dispatch](../../specs/click-binding-dispatch.md)
-- `SetBindingSpell/Item/Macro` → store the action; no dispatch yet
+- `SetBindingSpell/Item/Macro` → see [spell, item and macro bindings](../../specs/named-binding-dispatch.md)
+- Override bindings belong to an owner frame; see [override bindings](../../specs/override-bindings.md)
 - `SaveBindings` / `LoadBindings` → no-op (bindings reset each session)
 
 ## Modifier Keys

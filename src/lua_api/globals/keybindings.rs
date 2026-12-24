@@ -3,6 +3,8 @@
 
 #[path = "keybindings_c_api.rs"]
 mod keybindings_c_api;
+#[path = "keybindings_named_actions.rs"]
+mod named_actions;
 
 use crate::lua_api::frame::methods::button_anchor_hierarchy::click_from_key_binding;
 use crate::lua_api::methods::{
@@ -509,7 +511,9 @@ pub fn dispatch_key_binding(
         press_click_binding(lua, release_key, click)?;
         return Ok(true);
     }
-    if press_body_binding(lua, release_key, &action)? {
+    if press_body_binding(lua, release_key, &action)?
+        || named_actions::dispatch_named_action(lua, &action)
+    {
         return Ok(true);
     }
     dispatch_builtin_binding(lua, key, &action)
