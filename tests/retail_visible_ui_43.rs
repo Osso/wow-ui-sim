@@ -54,36 +54,20 @@ A_Admin.AdvanceTime(.25)
 
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_32_percent(env: &WowLuaEnv) {
-    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
-    replay(env, "local wear, cost = 32, 27", REPAIR);
+    replay(env, "local wear, cost = 32, 90950", REPAIR);
 }
 }
 
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_67_percent(env: &WowLuaEnv) {
-    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
-    replay(env, "local wear, cost = 67, 14", REPAIR);
+    replay(env, "local wear, cost = 67, 44138", REPAIR);
 }
-}
-
-// Synthetic host rates and keys; not native table-row observations.
-fn repair_pricing() -> wow_ui_sim::c_api::merchant_repair::RepairPricing {
-    use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairDiscount, RepairItemKeys, RepairPricing};
-    let mut pricing = RepairPricing::default();
-    pricing.item_keys.insert(1728, RepairItemKeys { cost: 10, stored_cost: 20, quality: 30 });
-    let mut row = RepairCostRow::default();
-    row.weapon[7] = 0.5;
-    pricing.costs.insert(20, row);
-    pricing.quality.insert(30, 1.0);
-    pricing.discount = Some(RepairDiscount::RaceFlag);
-    pricing
 }
 
 prefork_full_ui_case! {
-fn equipped_repair_hover_uses_supplied_native_stages(env: &WowLuaEnv) {
-    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
-    replay(env, "local wear, cost = 95, 2", REPAIR);
-    env.exec(&["local wear, cost = 85, 6", REPAIR].join("\n")).unwrap();
+fn equipped_repair_hover_rounds_half_a_copper_up(env: &WowLuaEnv) {
+    replay(env, "local wear, cost = 95, 6688", REPAIR);
+    env.exec(&["local wear, cost = 85, 20063", REPAIR].join("\n")).unwrap();
 }
 }
 
@@ -108,26 +92,20 @@ fn assert_repair_button_quote(env: &WowLuaEnv, expected: i64) {
 
 prefork_full_ui_case! {
 fn repair_all_button_reads_discount_and_row_success(env: &WowLuaEnv) {
-    use wow_ui_sim::c_api::merchant_repair::RepairDiscount;
+    use wow_ui_sim::c_api::merchant_repair::RepairDiscount::{FactionTier, RaceFlag};
     env.exec(START).unwrap();
     env.exec(REPAIR_BUTTON_SETUP).unwrap();
-    for (discount, expected) in [(None, 5), (Some(RepairDiscount::FactionTier(4)), 5), (Some(RepairDiscount::FactionTier(5)), 4), (Some(RepairDiscount::FactionTier(6)), 4), (Some(RepairDiscount::FactionTier(7)), 4)] {
-        let mut pricing = repair_pricing();
-        pricing.discount = discount;
-        env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
+    for (discount, expected) in [(None, 13375), (Some(FactionTier(4)), 12706), (Some(FactionTier(5)), 12038), (Some(FactionTier(6)), 11369), (Some(FactionTier(7)), 10700), (Some(RaceFlag), 10700)] {
+        env.state().borrow_mut().merchant_repair_discount = discount;
         assert_repair_button_quote(env, expected);
     }
-    let mut pricing = repair_pricing();
-    let row = pricing.costs.get_mut(&20).unwrap();
-    row.weapon[7] = 0.01; // base rounds to zero but successful quality row supplies one
-    env.state().borrow_mut().merchant_repair_pricing = Some(pricing.clone());
+    env.state().borrow_mut().merchant_repair_discount = None;
+    let mut sword = wow_ui_sim::items::get_item(1728).unwrap().clone();
+    sword.quality = 6; // the factor of this quality is 0, but the least cost is 1
+    env.state().borrow_mut().item_overrides.insert(1728, sword.clone());
     assert_repair_button_quote(env, 1);
-    pricing.quality.clear();
-    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
-    assert_repair_button_quote(env, 0);
-    let mut pricing = repair_pricing();
-    pricing.costs.clear();
-    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
+    sword.item_class = Some(15);
+    env.state().borrow_mut().item_overrides.insert(1728, sword);
     assert_repair_button_quote(env, 0);
 }
 }

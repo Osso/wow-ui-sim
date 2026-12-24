@@ -31,6 +31,8 @@ pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
+#[cfg(classic_client_api)]
+pub(crate) mod classic_merchant;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -187,6 +189,12 @@ pub(crate) mod legacy_guild_selection;
     feature = "client-era",
     feature = "client-anniversary"
 ))]
+pub(crate) mod legacy_reputation;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
@@ -223,19 +231,10 @@ pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
 pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) mod merchant_offer_cost;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
+pub(crate) mod merchant_pickup;
 pub(crate) mod merchant_purchases;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 pub mod merchant_repair;
 mod merchant_requirements;
 #[cfg(feature = "client-mists")]
@@ -307,6 +306,8 @@ pub mod recent_allies_location;
 pub mod recruit_a_friend;
 pub(crate) mod region;
 pub(crate) mod release_timer;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod reputation_placeholder_rows;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod reward_packs;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

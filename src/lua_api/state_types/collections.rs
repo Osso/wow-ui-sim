@@ -526,6 +526,8 @@ pub struct CurrencyInfo {
     pub recharging_amount_per_cycle: i32,
     pub recharging_cycle_duration_ms: i32,
     pub total_earned: i32,
+    /// Amount earned this season; the Mists tooltip shows it.
+    pub season_quantity: i32,
     pub tracked_quantity: i32,
     pub transfer_percentage: Option<f64>,
     pub use_total_earned_for_max_qty: bool,
@@ -556,6 +558,7 @@ impl Default for CurrencyInfo {
             recharging_amount_per_cycle: 0,
             recharging_cycle_duration_ms: 0,
             total_earned: 0,
+            season_quantity: 0,
             tracked_quantity: 0,
             transfer_percentage: None,
             use_total_earned_for_max_qty: false,

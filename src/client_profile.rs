@@ -97,23 +97,35 @@ pub(crate) const HAS_FONT_STRING_SCALE_ANIMATION_MODE: bool = cfg!(any(
 pub const SIMULATOR_LOCALE: &str = "enUS";
 
 /// Midnight level cap: Blizzard, "Level Up Your Talents in Midnight" (2025-10-01).
-/// Keep the existing compatibility cap for other profiles.
-pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = if cfg!(feature = "client-retail") {
-    90
-} else {
-    80
+/// Classic clients use the cap of the expansion that they run
+/// (`Blizzard_FrameXMLBase/{Vanilla,Wrath,Mists}/Constants.lua`).
+/// PTR 12.1.7.70668: VERIFIED native constant 90 (clean-room request 104).
+/// Forever keeps the existing compatibility cap.
+pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => 90,
+    ClientProfile::Wrath | ClientProfile::WowForever => 80,
+    ClientProfile::Era | ClientProfile::Anniversary => 60,
 };
 
-/// Pinned Classic FrameXMLBase caps; Retail also supplies the last two expansion caps.
+/// Character level of a seeded row, lowered to the cap of the active client.
+pub(crate) const fn capped_character_level(level: i32) -> i32 {
+    if level > DEFAULT_MAX_PLAYER_LEVEL {
+        DEFAULT_MAX_PLAYER_LEVEL
+    } else {
+        level
+    }
+}
+
+/// Pinned Classic FrameXMLBase caps; Retail and PTR also supply the last two expansion caps.
 pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
     (0, 60),
     (1, 70),
     (2, 80),
     (3, 85),
     (4, 90),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (10, 80),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (11, DEFAULT_MAX_PLAYER_LEVEL),
 ];
 
@@ -567,6 +579,15 @@ mod tests {
         } else {
             assert_eq!(cached, Some(format!("{version}.{build}").as_str()));
         }
+    }
+
+    #[test]
+    fn classic_player_cap_is_the_cap_of_the_running_expansion() {
+        if ACTIVE.shares_retail_12_api() {
+            return;
+        }
+        let running = (ACTIVE.current_expansion_level(), DEFAULT_MAX_PLAYER_LEVEL);
+        assert!(EXPANSION_LEVEL_CAPS.contains(&running), "{running:?}");
     }
 
     #[test]

@@ -1507,12 +1507,8 @@ pub struct SimState {
     pub merchant_frame_open: bool,
     pub merchant_npc: Option<MerchantNpcIdentity>,
     pub merchant_repair_capable: bool,
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
-    pub merchant_repair_pricing: Option<crate::c_api::merchant_repair::RepairPricing>,
+    /// Supplied result of the merchant faction and race checks; None gives no discount.
+    pub merchant_repair_discount: Option<crate::c_api::merchant_repair::RepairDiscount>,
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
@@ -1853,8 +1849,8 @@ pub struct SimState {
     pub factions: Vec<FactionEntry>,
     pub selected_faction_index: i32,
     pub watched_faction_index: i32,
-    /// Last Mists legacy watched-faction reputation slot request. The simulator
-    /// records request intent without modeling native player or connection checks.
+    /// Last Mists legacy watched-faction reputation slot request, which is also the player's
+    /// watched index in `GetFactionInfo`. There are no native player or connection checks.
     #[cfg(feature = "client-mists")]
     pub last_watched_reputation_slot_request: Option<i16>,
     /// Explicit map observations, visible only while is_active_battlefield is true.
@@ -1962,7 +1958,11 @@ pub struct SimState {
     pub legacy_unit_voice:
         HashMap<(String, String), crate::lua_api::globals::real::wrath_voice::LegacyUnitVoice>,
     /// Supplied community voice channels; Forever uses the documented empty default.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     pub voice_channels: Vec<crate::c_api::c_voice_chat_channels::VoiceChannel>,
     #[cfg(feature = "lfg-endgame-edit-policy")]
     pub lfg_endgame_policy: crate::c_api::c_lfg_list_policy::EndgameEditPolicy,

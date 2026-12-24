@@ -24,19 +24,19 @@ pub(crate) struct CollectionObservation {
     wardrobe_acquisition: wardrobe_acquisition::WardrobeAcquisition,
 }
 
+impl CollectionObservation {
+    pub(crate) fn supplied_source_is_known(&self, id: i64) -> Option<bool> {
+        self.appearance_details
+            .get(&id)
+            .map(|details| details.source_is_known)
+    }
+}
+
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PetCreature {
     species_id: u32,
     max_allowed: u32,
-}
-
-#[cfg(feature = "client-mists")]
-impl CollectionObservation {
-    pub(crate) fn supply_unconditional_source(&mut self, source: i64, collected: bool) {
-        let details = collection_source::AppearanceDetails::unconditional(collected);
-        self.appearance_details.insert(source, details);
-    }
 }
 
 fn supply(state: &mut LuaState) -> LuaResult<u32> {

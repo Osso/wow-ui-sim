@@ -1,3 +1,4 @@
+use wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -249,7 +250,7 @@ fn is_lfg_dungeon_joinable_in_range() {
     let result: String = env
         .eval(
             r#"
-            -- 1205 = Grim Batol, min_level=15, max_level=80; player default level 70
+            -- 1205 = Grim Batol, min_level=15, max_level=80 or the level cap; player default level 60 or 70
             local all, player, hide, size = IsLFGDungeonJoinable(1205)
             if all ~= true then return "all=" .. tostring(all) end
             if player ~= true then return "player=" .. tostring(player) end
@@ -268,7 +269,8 @@ fn is_lfg_dungeon_joinable_out_of_range() {
     let result: String = env
         .eval(
             r#"
-            -- -1 = Random Heroic header, min/max=80; player default level 70
+            -- -1 = Random Heroic header, min/max=80, or 60 on Era and Anniversary
+            A_Admin.SetPlayerLevel(20)
             local all, player, hide, size = IsLFGDungeonJoinable(-1)
             if all ~= true then return "all=" .. tostring(all) end
             if player ~= false then return "player=" .. tostring(player) end
@@ -330,3 +332,26 @@ const LFG_ENCOUNTERS: &str = r#"
             if n2 ~= 0 then return "unknown_count=" .. n2 end
             return "ok"
             "#;
+
+#[test]
+fn seeded_friends_and_group_finder_rows_stay_within_the_level_cap() {
+    let env = env();
+    let state = env.state().borrow();
+    let friends = state.social_friends.iter().map(|row| row.level);
+    let accounts = state
+        .bnet_friends
+        .iter()
+        .flat_map(|friend| &friend.game_accounts)
+        .map(|account| account.character_level);
+    let dungeons = state.lfd_dungeons.iter().map(|row| row.max_level);
+    let activities = state.lfg_activities.iter().map(|row| row.min_level);
+    for (rows, highest) in [
+        ("friends", friends.max()),
+        ("game accounts", accounts.max()),
+        ("dungeons", dungeons.max()),
+        ("activities", activities.max()),
+    ] {
+        let highest = highest.expect("seeded rows");
+        assert!(highest <= DEFAULT_MAX_PLAYER_LEVEL, "{rows}: {highest}");
+    }
+}

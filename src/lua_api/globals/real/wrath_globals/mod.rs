@@ -12,7 +12,6 @@ mod quest_actions;
 mod quest_log;
 mod quest_rewards;
 mod quest_timers;
-mod reputation;
 pub(crate) mod roster_events;
 mod social;
 mod social_guild;
@@ -43,7 +42,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         interface_options::ALIASES,
     )?;
     register_group(lua, macros::FUNCTIONS, macros::ALIASES)?;
-    register_group(lua, reputation::FUNCTIONS, reputation::ALIASES)?;
     register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;
     register_group(lua, world_trade::FUNCTIONS, world_trade::ALIASES)?;
     register_group(lua, social_quest::FUNCTIONS, social_quest::ALIASES)?;

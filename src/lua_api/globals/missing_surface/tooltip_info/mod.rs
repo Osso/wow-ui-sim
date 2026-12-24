@@ -1,4 +1,6 @@
 mod builders;
+#[cfg(feature = "client-mists")]
+mod mists_currency;
 mod probes;
 mod recipe_rank;
 mod sources;

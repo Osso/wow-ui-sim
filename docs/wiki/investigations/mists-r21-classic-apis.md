@@ -12,13 +12,13 @@ This page records behavior observed in the Mists 5.5.4.70631 native binary for t
 
 ### Classic reputation list
 
-- **VERIFIED:** `GetNumFactions()` returns the visible-prefix length. `GetFactionInfo(index)` reads the same full backing array, so hidden rows remain reachable at positions above the visible count.
+- **VERIFIED:** `GetNumFactions()` returns the visible-prefix length. The index limit of `GetFactionInfo(index)` is all rows: an index above the visible count gives a hidden row, and only 0, a negative index or an index above all rows + 1 uses faction ID 0 (clean room request 108; it corrects request 104). The result for exactly all rows + 1 is UNKNOWN.
 - **INFERRED for ordinary populated lists:** after `CollapseFactionHeader(1)`, index 2 is the next visible header. Native sorting is verified; the visible-count path can exclude some empty, ineligible headers in states not covered by this model.
 - **VERIFIED:** The native row comparator puts visible rows before hidden rows. Visible groups follow the separately sorted header order. Hidden groups compare equal, and the sort is unstable; hidden-tail order is undefined and tests must not assert it.
 - **VERIFIED:** Headers sort with one special header first, then a numeric field descending, then by name; record-backed headers precede synthetic headers when the prior keys tie. The numeric field's identity as Expansion is **INFERRED**.
 - **VERIFIED:** Within a group, the header comes first and rows sort by faction name. Rows with missing records compare equal.
-- **VERIFIED:** `ExpandFactionHeader` and `CollapseFactionHeader` use the same one-based backing-array positions as `GetFactionInfo`. An invalid or non-header index takes the expand-all or collapse-all path.
-- **VERIFIED:** `GetFactionInfo` returns 16 values for a normal row, 14 for a header, and 13 for the missing-row fallback `nil, nil, 1, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil`.
+- **VERIFIED:** `ExpandFactionHeader` and `CollapseFactionHeader` use one-based backing-array positions. An invalid or non-header index takes the expand-all or collapse-all path.
+- **VERIFIED:** `GetFactionInfo` returns 16 values for a row with a faction record (also a header), 14 for the "Inactive" and "Other" headers, and 13 for the missing-row fallback `nil, nil, 1, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil`.
 - **VERIFIED:** Selected faction identity is stored by faction ID and resolved against the visible rows; a selected faction hidden by collapse has no visible index.
 - **VERIFIED:** `SetWatchedFactionIndex` uses the same one-based full-array positions. It maps a row through its faction to the signed-16-bit reputation-slot field (the field identity as `ReputationIndex` is INFERRED). Index 0 and indices at least `N+2` map to the clear value -1; `N+1` is UNKNOWN because the native inclusive bound reads one slot past the array.
 

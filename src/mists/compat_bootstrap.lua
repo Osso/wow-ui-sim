@@ -889,30 +889,6 @@ if rawget(_G, "HasPetUI") == nil then
   function HasPetUI() return false, false end
 end
 
-if rawget(_G, "GetCurrencyListInfo") == nil then
-  function GetCurrencyListInfo(index)
-    if not C_CurrencyInfo or type(C_CurrencyInfo.GetCurrencyListInfo) ~= "function" then
-      return nil
-    end
-    local info = C_CurrencyInfo.GetCurrencyListInfo(index)
-    if type(info) ~= "table" then
-      return nil
-    end
-    return info.name,
-      info.isHeader,
-      info.isHeaderExpanded,
-      false,
-      info.isShowInBackpack,
-      info.quantity or 0,
-      info.iconFileID,
-      info.maxQuantity,
-      nil,
-      nil,
-      false,
-      info.currencyTypesID
-  end
-end
-
 if rawget(_G, "SelectQuestLogEntry") == nil then
   local selectedQuestLogEntry = 0
   function SelectQuestLogEntry(index)

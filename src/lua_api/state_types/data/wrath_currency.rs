@@ -1,4 +1,4 @@
-//! Data-only Wrath currency list records.
+//! Data-only currency list records of Wrath, Era and Anniversary.
 
 #[derive(Clone, Debug, Default)]
 pub struct CurrencyToken {
@@ -25,10 +25,8 @@ pub struct CurrencyListState {
 }
 
 /// Header of the currencies that the player marked as unused.
-#[cfg(feature = "client-wrath")]
 const UNUSED: &str = "Unused";
 
-#[cfg(feature = "client-wrath")]
 impl CurrencyListState {
     pub(crate) fn displayed_rows(&self) -> impl Iterator<Item = (usize, Option<usize>)> + '_ {
         self.categories

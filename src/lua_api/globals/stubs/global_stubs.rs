@@ -6,9 +6,7 @@ use rilua::vm::state::LuaState;
 use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
 use crate::lua_bridge::{FromStack, stack_val};
 
-use super::{
-    is_nil_global, set_global_fn, stub_false, stub_nil, stub_repair_all_cost, stub_true, stub_zero,
-};
+use super::{is_nil_global, set_global_fn, stub_false, stub_nil, stub_true, stub_zero};
 
 const NUM_EXPANSIONS: f64 = 11.0;
 
@@ -39,7 +37,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "PlayMusic",
     "PlaySoundFile",
     "RaidGroupSetRole",
-    "RepairAllItems",
     "ReportCheating",
     "RequestInspectData",
     "RequestGuildPartyState",
@@ -107,7 +104,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // battlefield_lfg_probes.rs, not a stub.
     "HasLFGRestrictions",
     "InActiveBattlefield",
-    "InRepairMode",
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -256,7 +252,6 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     #[cfg(not(feature = "retail-12-1-5"))]
     ("GetServerExpansionLevel", stub_server_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
-    ("GetRepairAllCost", stub_repair_all_cost),
     // Transmog wardrobe needs `IsUnitModelReadyForUI("player")` to return
     // true so model-reload paths progress instead of bailing out. We don't
     // simulate model load timing — the model is always "ready".

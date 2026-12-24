@@ -1,5 +1,6 @@
 //! Tests for `C_BattleNet` probes backed by `SimState.bnet_friends`.
 
+use wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BnetFriend, BnetGameAccount};
 
@@ -111,7 +112,7 @@ fn get_friend_account_info_returns_nested_game_account() {
     assert_eq!(character_name, "Uther");
     assert_eq!(realm_name, "Stormwind");
     assert_eq!(class_id, 2, "Paladin");
-    assert_eq!(level, 70);
+    assert_eq!(level, DEFAULT_MAX_PLAYER_LEVEL.min(70));
     assert_eq!(faction, "Alliance");
 }
 

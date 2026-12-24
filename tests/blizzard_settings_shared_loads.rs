@@ -1110,7 +1110,8 @@ fn retail_settings_startup_keeps_registered_canvas_visibility() {
 #[test]
 fn retail_graphics_options_present_host_capabilities() {
     let env = load_settings_ui_with_preload(ScreenKind::Game, supply_graphics_inputs, |_| {});
-    env.exec(RETAIL_GRAPHICS_OPTIONS).unwrap();
+    env.exec(&format!("{GRAPHICS_OPTIONS}{RETAIL_GRAPHICS_OPTIONS}"))
+        .unwrap();
     env.exec("CheckFiltering(nil); CheckMonitor('Secondary')")
         .unwrap();
     {
@@ -1119,20 +1120,180 @@ fn retail_graphics_options_present_host_capabilities() {
         graphics
             .supported_options
             .insert("texturefilteringmode".into(), vec![0]);
-        graphics.monitors[1].name = "Projector".into();
+        sim.video_capability_bytes.monitors[1].name = "Projector".into();
     }
     env.exec("CheckFiltering(VRN_UNSUPPORTED); CheckMonitor('Projector')")
         .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
-fn supply_graphics_inputs(env: &WowLuaEnv) {
+#[cfg(classic_client_api)]
+#[test]
+fn classic_graphics_options_present_host_capabilities() {
+    let env = load_settings_ui_with_preload(ScreenKind::Game, supply_monitors, |_| {});
+    env.exec(GRAPHICS_OPTIONS).unwrap();
+    env.exec("CheckMonitor('Secondary')").unwrap();
+    env.state().borrow_mut().video_capability_bytes.monitors[1].name = "Projector".into();
+    env.exec("CheckMonitor('Projector'); CheckFiltering(nil); CheckAntiAliasing()")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .video_capability_bytes
+        .graphics
+        .supported_options
+        .insert("texturefilteringmode".into(), vec![0]);
+    env.exec("CheckFiltering(VRN_UNSUPPORTED)").unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn monitor_list_starts_with_an_unnamed_copy_of_the_primary_monitor() {
     use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
-    let mut sim = env.state().borrow_mut();
-    let graphics = &mut sim.video_capability_bytes.graphics;
-    graphics.available_apis = vec!["D3D11".into()];
-    graphics.current_api = Some("D3D11".into());
-    graphics.monitors = vec![
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        function check_monitor(index, name, primary)
+            assert(select('#', GetMonitorName(index)) == 2, index)
+            local actual, is_primary = GetMonitorName(index)
+            assert(actual == name and is_primary == primary, tostring(actual))
+        end
+        assert(GetMonitorCount() == 2, 'one monitor')
+        check_monitor(1, nil, true)
+        check_monitor(2, nil, true)
+        for _, index in ipairs({0, -1, 3}) do check_monitor(index, nil, false) end
+        assert(select('#', GetMonitorName()) == 0 and select('#', GetMonitorName({})) == 0)
+        "#,
+    )
+    .unwrap();
+    let long_name = "x".repeat(200);
+    env.state().borrow_mut().video_capability_bytes.monitors = ["Panel", "Panel", &long_name[..]]
+        .into_iter()
+        .enumerate()
+        .map(|(position, name)| GraphicsMonitor {
+            name: name.into(),
+            primary: position == 1,
+        })
+        .collect();
+    env.exec(
+        r#"
+        assert(GetMonitorCount() == 4)
+        check_monitor(1, nil, true)
+        check_monitor(2, 'Panel [1]', false)
+        check_monitor(3, 'Panel [2]', true)
+        check_monitor(4, ('x'):rep(127), false)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn graphics_queries_have_the_native_result_shape() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local supported = IsGraphicsCVarValueSupported
+        assert(select('#', supported('textureFilteringMode', 5)) == 1)
+        assert(supported('textureFilteringMode', 5) == 0 and supported('shadowrt', 1) == 2)
+        assert(supported('notAGraphicsCVar', 1) == 0, 'a CVar outside the list')
+        assert(not pcall(supported) and not pcall(supported, 'shadowrt', {}))
+
+        local preset = GetGraphicsCVarValueForQualityLevel
+        for _, level in ipairs({0, 9}) do
+            assert(select('#', preset('graphicsShadowQuality', level)) == 1)
+            assert(preset('notAGraphicsCVar', level) == 0)
+        end
+        for _, level in ipairs({-1, 10}) do
+            assert(select('#', preset('graphicsShadowQuality', level)) == 0)
+        end
+        assert(not pcall(preset) and not pcall(preset, 'graphicsShadowQuality', {}))
+
+        assert(select('#', GetCurrentGraphicsAPI()) == 1 and GetCurrentGraphicsAPI() == 'Unknown')
+        "#,
+    )
+    .unwrap();
+    #[cfg(not(feature = "client-ptr"))]
+    env.exec("assert(GetGraphicsCVarValueForQualityLevel('graphicsShadowQuality', 9) == 5)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .video_capability_bytes
+        .graphics
+        .current_api = Some("D3D12".into());
+    env.exec("assert(GetCurrentGraphicsAPI() == 'D3D12')")
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn graphics_setting_options_have_the_native_codes() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local supported = IsGraphicsSettingValueSupported
+        function check_options(setting, count)
+            for _, raid in ipairs({false, true}) do
+                local name = (raid and 'raidGraphics' or 'graphics') .. setting
+                for _, index in ipairs({-1, 0, count - 1, count - 0.5}) do
+                    assert(supported(name, index, raid) == 0, name .. index)
+                end
+                assert(supported(name, count, raid) == 1, name .. ' past the last option')
+                assert(supported(name, 0, not raid) == 42, name .. ' with the other raid flag')
+            end
+        end
+        check_options('ShadowQuality', 6)
+        check_options('LiquidDetail', 4)
+        check_options('GroundClutter', 10)
+        assert(select('#', supported('graphicsSSAO', '4')) == 1 and supported('graphicsSSAO', '4') == 0)
+        assert(supported('graphicsssao', 0) == 42, 'the name is case-sensitive')
+        assert(supported('notASetting', 0) == 42 and supported(5, 0) == 42)
+        local usage = 'Usage: IsGraphicsSettingValueSupported(cvar, optionIndex [, isRaid])'
+        for _, arguments in ipairs({{}, {'graphicsSSAO'}, {{}, 0}, {'graphicsSSAO', 'text'}}) do
+            local ok, message = pcall(supported, unpack(arguments))
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        "#,
+    )
+    .unwrap();
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    let client_settings = "check_options('ParticleDensity', 6); check_options('ViewDistance', 10)
+        assert(IsGraphicsSettingValueSupported('graphicsLightMode', 0) == 42)";
+    #[cfg(feature = "client-wowforever")]
+    let client_settings = "check_options('ParticleDensity', 5); check_options('LightMode', 4)
+        check_options('PBRLiquidDetail', 3)";
+    #[cfg(classic_client_api)]
+    let client_settings = "check_options('ParticleDensity', 6); check_options('Sunshafts', 3)
+        assert(IsGraphicsSettingValueSupported('graphicsViewDistance', 0) == 42)
+        assert(IsGraphicsSettingValueSupported('raidGraphicsViewDistance', 3, true) == 0)
+        assert(IsGraphicsSettingValueSupported('raidGraphicsViewDistance', 4, true) == 1)";
+    env.exec(client_settings).unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn desktop_antialiasing_support_has_the_native_result_shape() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        "local first, second, third = AntiAliasingSupported()
+        assert(select('#', AntiAliasingSupported()) == 3 and first and second and third)",
+    )
+    .unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("assert(select('#', MultiSampleAntiAliasingSupported()) == 0)")
+        .unwrap();
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec(
+        "local actual = {MultiSampleAntiAliasingSupported()}
+        local expected = {'1,0', 2, 2, '2,0', 4, 4, '3,0', 8, 8}
+        assert(#actual == 9)
+        for i, value in ipairs(expected) do assert(actual[i] == value, i) end",
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", classic_client_api))]
+fn supply_monitors(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
+    env.state().borrow_mut().video_capability_bytes.monitors = vec![
         GraphicsMonitor {
             name: "Primary".into(),
             primary: true,
@@ -1145,7 +1306,17 @@ fn supply_graphics_inputs(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-retail")]
-const RETAIL_GRAPHICS_OPTIONS: &str = r#"
+fn supply_graphics_inputs(env: &WowLuaEnv) {
+    supply_monitors(env);
+    let mut sim = env.state().borrow_mut();
+    let graphics = &mut sim.video_capability_bytes.graphics;
+    graphics.available_apis = vec!["D3D11".into()];
+    graphics.current_api = Some("D3D11".into());
+}
+
+/// Global helpers, so that each check runs in its own chunk.
+#[cfg(any(feature = "client-retail", classic_client_api))]
+const GRAPHICS_OPTIONS: &str = r#"
     local category
     for _, group in ipairs(SettingsPanel:GetCategoryList().groups) do
         for _, candidate in ipairs(group.categories) do
@@ -1164,16 +1335,27 @@ const RETAIL_GRAPHICS_OPTIONS: &str = r#"
         for _, option in ipairs(assert(getters[variable], variable)()) do map[option.value] = option end
         return map
     end
+    function CheckMonitor(name)
+        local rows = options('PROXY_PRIMARY_MONITOR')
+        assert(rows[0].label == VIDEO_OPTIONS_MONITOR_PRIMARY)
+        assert(rows[1].label == ('Primary [%s]'):format(VIDEO_OPTIONS_MONITOR_PRIMARY))
+        assert(rows[2].label == name and rows[3] == nil)
+    end
+    function CheckAntiAliasing()
+        local image, multisample = options('PROXY_FXAA'), options('PROXY_MSAA')
+        assert(image[3].label == ANTIALIASING_CMAA and image[4].label == ANTIALIASING_CMAA2)
+        assert(multisample[1].label == ADVANCED_ANTIALIASING_MSAA_FORMAT:format(2, 2))
+        assert(multisample[3] and not multisample[4])
+    end
     function CheckFiltering(reason)
         local rows = options('textureFilteringMode')
         assert(rows[0].disabled == nil)
         assert(rows[5].disabled == reason, tostring(rows[5].disabled))
     end
-    function CheckMonitor(name)
-        local rows = options('PROXY_PRIMARY_MONITOR')
-        assert(rows[0].label == VIDEO_OPTIONS_MONITOR_PRIMARY)
-        assert(rows[1].label == name)
-    end
+"#;
+
+#[cfg(feature = "client-retail")]
+const RETAIL_GRAPHICS_OPTIONS: &str = r#"
     SetCVar('gxapi', 'auto')
     local rows = options('PROXY_GRAPHICS_API')
     assert(rows.auto.label == GXAPI_AUTO and rows.d3d11.label == GXAPI_D3D11)

@@ -58,6 +58,9 @@ local function VisibleFactions()
     for _, faction in ipairs(state.factions) do
         -- The legacy list keeps hidden rows in the tail; retain their group owner.
         local groupHeader = rawget(faction, "__wowLegacyReputationHeader")
+        if faction.isInactive then
+            groupHeader = state.inactiveHeader
+        end
         if faction.isHeader then
             hideChildren = faction.isCollapsed == true
             table.insert(visible, faction)

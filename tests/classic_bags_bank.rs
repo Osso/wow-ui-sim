@@ -61,7 +61,7 @@ end
 
 /// The classic game screen as production starts it, with a spare bag in the
 /// backpack's fifth slot.
-fn classic_env() -> WowLuaEnv {
+pub(crate) fn classic_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create classic Lua environment");
     env.set_screen_size(1024.0, 768.0);
     add_bag_item(&env, 5, SPARE_BAG);

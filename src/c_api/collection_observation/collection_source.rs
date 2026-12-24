@@ -13,15 +13,14 @@ pub(super) struct AppearanceDetails {
     appearance_has_any_non_level_requirements: bool,
     appearance_meets_non_level_requirements: bool,
     appearance_is_usable: bool,
-    source_is_known: bool,
+    pub(super) source_is_known: bool,
     can_display_on_player: bool,
     is_any_source_valid_for_player: bool,
 }
 
 impl AppearanceDetails {
     /// A source without conditions: usable, and known when it is collected.
-    #[cfg(feature = "client-mists")]
-    pub(super) fn unconditional(collected: bool) -> Self {
+    fn unconditional(collected: bool) -> Self {
         Self {
             source_is_collected_permanent: collected,
             source_is_collected_conditional: false,
@@ -82,8 +81,9 @@ fn source_details(sim: &crate::lua_api::SimState, id: i64) -> Option<SourceDetai
     let details = sim
         .collection_observation
         .appearance_details
-        .get(&id)?
-        .clone();
+        .get(&id)
+        .cloned()
+        .unwrap_or_else(|| AppearanceDetails::unconditional(source.is_collected));
     let (source_count, appearance_collected) = appearance_summary(sim, source.item_appearance_id);
     Some(SourceDetails {
         appearance_id: source.item_appearance_id,

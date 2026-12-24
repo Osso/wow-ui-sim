@@ -282,8 +282,12 @@ fn get_source_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_has_transmog(state: &mut LuaState) -> LuaResult<u32> {
-    let source_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(has_collected_transmog(state, source_id)));
+    let item_id = i32::from_stack(state, 1)?;
+    let modifier = Option::<i32>::from_stack(state, 2)?.unwrap_or(0);
+    let collected = borrow_state(state)?
+        .world
+        .has_collected_item(item_id, Some(modifier));
+    state.push(Val::Bool(collected));
     Ok(1)
 }
 
@@ -292,7 +296,10 @@ fn player_has_transmog_by_item_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    state.push(Val::Bool(has_collected_transmog(state, item_id as i32)));
+    let collected = borrow_state(state)?
+        .world
+        .has_collected_item(item_id as i32, None);
+    state.push(Val::Bool(collected));
     Ok(1)
 }
 
@@ -318,9 +325,17 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_has_transmog_item_modified_appearance(state: &mut LuaState) -> LuaResult<u32> {
-    let appearance_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(has_collected_transmog(state, appearance_id)));
+    let source_id = i32::from_stack(state, 1)?;
+    let collected = source_is_collected(state, source_id);
+    state.push(Val::Bool(collected));
     Ok(1)
+}
+
+fn source_is_collected(state: &mut LuaState, source_id: i32) -> bool {
+    match transmog_appearance(state, source_id) {
+        Some(appearance) => appearance.is_collected,
+        None => has_collected_transmog(state, source_id),
+    }
 }
 
 fn get_num_transmog_sources(state: &mut LuaState) -> LuaResult<u32> {
@@ -369,9 +384,18 @@ fn get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(6)
 }
 
+/// INFERRED: the same fact as `GetAppearanceInfoBySource().sourceIsKnown`. A
+/// source without supplied details is known when it is collected.
 fn player_knows_source(state: &mut LuaState) -> LuaResult<u32> {
-    let _source_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
+    let source_id = i32::from_stack(state, 1)?;
+    #[cfg(collections_api)]
+    let supplied = borrow_state(state)?
+        .collection_observation
+        .supplied_source_is_known(i64::from(source_id));
+    #[cfg(not(collections_api))]
+    let supplied: Option<bool> = None;
+    let known = supplied.unwrap_or_else(|| source_is_collected(state, source_id));
+    state.push(Val::Bool(known));
     Ok(1)
 }
 
@@ -628,7 +652,7 @@ fn get_appearance_camera_id_by_source(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED (retail-ui87 Q3a): retained text proves only that a native
 /// update helper runs; no usable-flag predicate is shown. Recorded
 /// no-op (retail-ui86): counts the call and mutates no collected or
-/// known state, so `PlayerKnowsSource` keeps its base behavior.
+/// known state, so `PlayerKnowsSource` does not change.
 fn update_usable_appearances(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.transmog_usable_refreshes += 1;
     Ok(0)

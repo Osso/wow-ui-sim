@@ -1,16 +1,25 @@
 # Mists legacy reputation list
 
-The Mists Classic legacy reputation globals project the shared faction scenario rows into the original reputation-frame contract. VERIFIED native evidence from Mists 5.5.4.70631 covers visible counts, full-list lookup, tuple arities, invalid header operations, selected faction identity and watched-slot requests. The Mists-only publication lives in `src/c_api/mists_reputation_list.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records evidence limits and consumer selection.
+The Mists Classic legacy reputation globals project the shared faction scenario rows into the original reputation-frame contract. VERIFIED native evidence from Mists 5.5.4.70631 covers visible counts, lookup by index, tuple arities, invalid header operations, selected faction identity and watched-slot requests. The Mists-only publication lives in `src/c_api/mists_reputation_list.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records evidence limits and consumer selection.
 
 ## What it must do
 
 - [x] Keep one sorted backing array with visible rows first and collapsed children after them. `GetNumFactions()` returns the visible-prefix length; ordinary populated lists show the next header at index 2 after `CollapseFactionHeader(1)` (INFERRED from native sort behavior).
-- [x] `GetFactionInfo(index)` reads the full sorted array, including hidden rows above the visible count, and returns 16 values for a normal row, 14 for a header and 13 for a missing row.
+- [ ] `GetFactionInfo(index)` reads all rows, visible rows first, and returns 16 values for a row with a faction record (the last two are booleans), 14 for a header without a record and 13 for a missing row. An argument that is not a number or a numeric string raises `Usage: GetFactionInfo(index)`.
+- [ ] VERIFIED: a header without a record ("Inactive", "Other", faction ID 0) returns `name, "", 1, 0, 0, 0, nil, nil, true, isCollapsed, nil, nil, nil, 0`. A header with a record and no reputation returns standing 4, bar 0 to 3000, value 0 and boolean flags.
+- [ ] VERIFIED: the index limit is all rows, not `GetNumFactions()`, thus an index above the visible count returns the data of a hidden row. Index 0, a negative index and an index above all rows + 1 use faction ID 0: the "Other" header if the list has it, else the missing row. UNKNOWN: exactly all rows + 1; tests must not assert it. `IsFactionInactive` returns one boolean; INFERRED: it uses the same lookup, and it is false outside the list.
+- [ ] VERIFIED: result 12 (`isWatched`) is true if the row's reputation index equals the player's watched index. Index -1 also matches. INFERRED: -1 is the index of a player that watches nothing. The "Other" and "Inactive" headers return nil. A scenario row without `reputationIndex` returns false.
+- [ ] `SetFactionInactive` moves a faction below the "Inactive" header, `SetFactionActive` moves it back, and `FactionToggleAtWar` changes the war flag. The original detail panel calls all three. INFERRED: the header is the last header and exists while it has a faction.
 - [x] Sort headers with the special header first, then the native numeric header field descending, then by name; record-backed headers precede synthetic headers when earlier keys tie. The field's identity as Expansion is INFERRED. The simulator treats a nonzero `factionID` as record-backed (INFERRED mapping). The scenario input name `headerSortValue` is simulator metadata, not a claim about the native field name.
 - [x] Sort same-group rows with the header first, then named faction records ascending. Missing records compare equal. Different hidden groups compare equal in an unstable sort; tests must not assert hidden-row order.
 - [x] A missing row returns `nil, nil, 1, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil`.
-- [x] `ExpandFactionHeader` and `CollapseFactionHeader` use the same one-based backing-array positions as `GetFactionInfo`; an invalid or non-header index expands or collapses all headers.
-- [x] Selection follows the selected faction ID when visible row indices change; no visible selection returns index 0.
+- [x] `ExpandFactionHeader` and `CollapseFactionHeader` use one-based positions of the full backing array; an invalid or non-header index expands or collapses all headers.
+- [ ] VERIFIED (clean room answers 116 and 124): `ExpandFactionHeader` and `CollapseFactionHeader` fire one `UPDATE_FACTION` before they return, for one header and for all headers, also without a change. INFERRED: `ExpandAllFactionHeaders` and `CollapseAllFactionHeaders` do the same.
+- [ ] VERIFIED (clean room answer 124): `SetFactionInactive` and `SetFactionActive` accept a row of the full list, also a hidden row, with a nonzero faction ID, a faction record and a reputation slot from 0 to 999. A header must also be the first one in the client's header table. An accepted row fires `UPDATE_FACTION` before the call returns, also when it already has the state. A rejected row and an index outside the list do nothing and raise no error.
+- [ ] INFERRED: the first header of the list is the first one of the header table (the client's first header depends on the player). A faction row without `reputationIndex` has a slot; a header row without it has none. UNKNOWN: the result at `N+1`, where the simulator does nothing, and the place of an inactive header, which the simulator does not move.
+- [ ] VERIFIED (clean room answer 116): a `FactionToggleAtWar` that changes the flag fires `UNIT_FACTION` with `player` before it returns, and not `UPDATE_FACTION`. A blocked call fires neither.
+- [ ] VERIFIED: `SetSelectedFaction(index)` stores the faction ID of the row, also of a hidden row; index 0, a negative index and an index above all rows + 1 store ID 0. An argument that is not a number or a numeric string raises `Usage: SetSelectedFaction(index)`. It fires no event.
+- [ ] VERIFIED: `GetSelectedFaction()` returns the position of the first visible row with the stored ID, else 0. The ID stays while its row is hidden. The reset state stores ID 0, thus the "Other" header is selected when it is visible.
 - [x] `SetWatchedFactionIndex(index)` uses the full backing array's one-based positions and records the selected row's signed-16-bit `reputationIndex` as a request. Index 0 and indices at least `N+2` request `-1`; native behavior at `N+1` is UNKNOWN and is not asserted. The field identity as `ReputationIndex` is INFERRED.
 
 ## How it works
@@ -21,21 +30,23 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 ## Implementation inventory
 
 - `src/c_api/mists_reputation_list.rs` — Mists legacy list globals over the shared scenario rows; one sorted array carries the visible prefix and hidden tail.
+- `src/lua_api/globals/real/reputation_placeholder_rows.rs` — values of a header without a record and of a missing row, for all classic clients.
 - `src/lua_api/workarounds/temporary/reputation_state.rs` — existing seeded `C_Reputation` scenario rows.
-- `SimState.last_watched_reputation_slot_request` — records the last mapped slot request; the simulator does not model native player/connection checks or current-slot deduplication.
+- `SimState.last_watched_reputation_slot_request` — records the last mapped slot request, which `isWatched` reads as the player's watched index; the simulator does not model native player/connection checks or current-slot deduplication.
 - `src/lua_api/env_init/mod.rs` — registers the Mists globals after profile bootstrap.
 
 ## Tests asserting this spec
 
-- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, backing lookup, tuple counts, fallback, selection, all-header behavior and watched-slot mapping.
+- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, lookup of hidden rows and outside the list, tuple counts, fallback, selection, the watched flag, all-header behavior, header values, the detail checkboxes and watched-slot mapping.
 
 ## Known gaps (current cycle)
 
-- Native behavior at index `N+1` is UNKNOWN; the regression does not assert it. The simulator leaves this case without a new request.
+- Native behavior at index `N+1` (`N` is all rows) is UNKNOWN; the regression does not assert it. The simulator leaves this case without a new request.
+- `FactionToggleAtWar` in combat can fire `UI_ERROR_MESSAGE` (VERIFIED, answer 116); the simulator does not model this restriction. Events from a later server response are UNKNOWN.
 - Player/connection availability and suppression when the requested slot already matches the current slot are not modeled; the simulator records request intent.
 
 ## Out of scope
 
 - Native faction data and server-supplied selection defaults.
-- The names and values of normal-row result positions 15–16. R21 proves their presence and count only; the simulator returns nil in these positions.
-- Era and Anniversary behavior. Native evidence is UNKNOWN and this Mists implementation does not change those profiles.
+- The names of result positions 15 and 16. INFERRED: `hasBonusRepGain` and `canBeLFGBonus`.
+- Era, Anniversary and Wrath: see [their rows](wrath-reputation-rows.md).

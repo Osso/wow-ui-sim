@@ -27,10 +27,14 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-1-5")]
 mod graphics;
 #[cfg(feature = "retail-12-1-5")]
-pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
+mod graphics_retail;
+pub use graphics::GraphicsCapabilityInputs;
+
+mod monitors;
+mod setting_options;
+pub use monitors::GraphicsMonitor;
 
 /// A supplied multisample antialiasing option.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,7 +56,7 @@ pub struct VideoCapabilityBytes {
     pub multisample_anti_aliasing_groups: Vec<MultisampleAntialiasingGroup>,
     pub cmaa_supported: bool,
     pub cmaa2_supported: bool,
-    #[cfg(feature = "retail-12-1-5")]
+    pub monitors: Vec<GraphicsMonitor>,
     pub graphics: GraphicsCapabilityInputs,
 }
 
@@ -65,14 +69,29 @@ impl Default for VideoCapabilityBytes {
             pbr_water_supported: forever,
             secondary_lighting_supported: forever,
             spell_visual_density_supported: u8::from(publishes_capabilities()),
-            multisample_anti_aliasing_groups: Vec::new(),
-            cmaa_supported: false,
-            cmaa2_supported: false,
-            #[cfg(feature = "retail-12-1-5")]
+            multisample_anti_aliasing_groups: desktop_multisample_groups(),
+            cmaa_supported: true,
+            cmaa2_supported: true,
+            monitors: monitors::single_monitor(),
             graphics: GraphicsCapabilityInputs::default(),
         }
         // Unpublished fields are inert zero host inputs, not native evidence.
     }
+}
+
+/// The multisample levels of a normal desktop (INFERRED: the levels depend on the driver).
+/// VERIFIED (clean room request 108): Forever offers no level on any hardware.
+fn desktop_multisample_groups() -> Vec<MultisampleAntialiasingGroup> {
+    if ACTIVE == ClientProfile::WowForever {
+        return Vec::new();
+    }
+    (1..=3)
+        .map(|level| MultisampleAntialiasingGroup {
+            msaa_quality: format!("{level},0"),
+            sample_count: 1 << level,
+            coverage_count: 1 << level,
+        })
+        .collect()
 }
 
 pub(crate) fn publishes_capabilities() -> bool {
@@ -83,26 +102,23 @@ pub(crate) fn publishes_capabilities() -> bool {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Every client except Wrath has SettingsDefinitions_Shared/Graphics.lua.
+    if ACTIVE != ClientProfile::Wrath {
+        monitors::register(state)?;
+        graphics::register(state)?;
+        setting_options::register(state)?;
+        register_antialiasing_globals(state)?;
+    }
     if !publishes_capabilities() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_spell_visual_density(state, namespace)?;
-    if publishes_antialiasing_capabilities() {
-        register_legacy_antialiasing_globals(state)?;
-    }
     if ACTIVE.uses_retail_model() {
         #[cfg(feature = "retail-12-1-5")]
-        graphics::register(state)?;
+        graphics_retail::register(state)?;
         return Ok(());
     }
-    #[cfg(modern_retail_api)]
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "IsGraphicsSettingValueSupported",
-        graphics_setting_support,
-    )?;
     register_video_capability_queries(state, namespace)
 }
 
@@ -118,13 +134,9 @@ fn register_spell_visual_density(
     )
 }
 
-fn publishes_antialiasing_capabilities() -> bool {
-    ACTIVE.shares_retail_12_api()
-}
-
-fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
-    // INFERRED Retail shape: Graphics.lua:956 and :998–1007 read these
-    // capabilities in the same order as the Forever Settings consumer.
+// VERIFIED (clean room request 108): Mists, Retail and Forever register both globals.
+// INFERRED: PTR, Era and Anniversary; their Graphics.lua calls both.
+fn register_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         state.global,
@@ -137,40 +149,6 @@ fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
         "AntiAliasingSupported",
         is_anti_aliasing_supported,
     )
-}
-
-// INFERRED R88h121: the original Forever Graphics.lua:103 and :138–267
-// consume a reason index (1 = VRN_ILLEGAL), with no error for valid options.
-#[cfg(modern_retail_api)]
-fn graphics_setting_support(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let value = i32::from_stack(state, 2)?;
-    let key = name.to_ascii_lowercase();
-    let key = key.strip_prefix("raid").unwrap_or(&key);
-    let maximum = graphics_setting_maximum(key, &borrow_state(state)?.video_capability_bytes);
-    let valid = maximum.is_some_and(|maximum| (0..=maximum).contains(&value));
-    state.push(if valid { Val::Nil } else { Val::Num(1.0) });
-    Ok(1)
-}
-
-#[cfg(modern_retail_api)]
-fn graphics_setting_maximum(key: &str, caps: &VideoCapabilityBytes) -> Option<i32> {
-    match key {
-        "graphicsshadowquality" => Some(5),
-        "graphicsliquiddetail" | "graphicsdeptheffects" | "graphicslightmode" => Some(3),
-        "graphicspbrliquiddetail" if caps.pbr_water_supported != 0 => Some(2),
-        "graphicsparticledensity" => Some(if caps.secondary_lighting_supported != 0 {
-            4
-        } else {
-            5
-        }),
-        "graphicsssao" | "graphicscomputeeffects" => Some(4),
-        "graphicsoutlinemode" if caps.outline_disabled == 0 => Some(2),
-        "graphicsspelldensity" if caps.spell_visual_density_supported != 0 => Some(2),
-        "graphicstextureresolution" => Some(3),
-        "graphicsprojectedtextures" => Some(1),
-        _ => None,
-    }
 }
 
 fn register_video_capability_queries(
@@ -265,16 +243,12 @@ fn is_multisample_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u32
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if publishes_antialiasing_capabilities() {
-        builder
-            .set_function(
-                "SetMultiSampleAntiAliasingSupported",
-                set_multisample_anti_aliasing_supported,
-            )?
-            .set_function("SetAntiAliasingSupported", set_anti_aliasing_supported)
-    } else {
-        Ok(builder)
-    }
+    builder
+        .set_function(
+            "SetMultiSampleAntiAliasingSupported",
+            set_multisample_anti_aliasing_supported,
+        )?
+        .set_function("SetAntiAliasingSupported", set_anti_aliasing_supported)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

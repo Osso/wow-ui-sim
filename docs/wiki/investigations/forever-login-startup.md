@@ -128,11 +128,10 @@ Forever 1.60.1.70707 graphics settings call `MultiSampleAntiAliasingSupported()`
 during registration. The missing global interrupted initialization, and the
 incomplete settings addon caused session finalization to fail at close.
 
-The UI renderer uses single-sample targets. A guarded Forever capability
-returns one `false`, allowing the original settings code to finish without
-offering MSAA. The regression checks the return value and registration of
-`PROXY_MSAA` and `PROXY_MSAA_ALPHA`. Replace the temporary capability when
-multisample targets and mode enumeration are available.
+VERIFIED (clean room request 108): the Forever client returns no values on any
+hardware. The original settings code guards its MSAA controls with this call,
+thus it finishes without offering MSAA. The regression checks the empty result
+and registration of `PROXY_MSAA` and `PROXY_MSAA_ALPHA`.
 [Graphics settings regression](../../../tests/forever_login_catalog_defaults.rs)
 
 In an earlier rebuilt Windows login capture with the fix, the controls responded,

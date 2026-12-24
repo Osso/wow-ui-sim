@@ -466,7 +466,8 @@ fn aggregate_filters_follow_existing_individual_controls() {
 }
 
 // Retail TransmogItemsDocumentation.lua:866; Forever:876. Source presence
-// and player eligibility are separate observations; absent policy is not eligible.
+// and player eligibility are separate observations. INFERRED: a source without a
+// supplied policy has no conditions, as its row's `playerCanCollect` says.
 #[cfg(collections_api)]
 fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
     let id = appearance_sources::read_source_id(state)?;
@@ -477,7 +478,7 @@ fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
             .transmog_collectable_sources
             .get(&id)
             .copied()
-            .unwrap_or(false);
+            .unwrap_or(true);
     drop(host);
     state.push(Val::Bool(has_data));
     state.push(Val::Bool(can_collect));

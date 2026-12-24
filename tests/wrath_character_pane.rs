@@ -63,6 +63,10 @@ fn reputation_rows_open_close_and_move_to_inactive() {
             ReputationFrame_Update()
             assert(ReputationBar1FactionName:GetText() == "The Burning Crusade")
 
+            local _, _, standing, low, high, value, _, _, isHeader, _, hasRep = GetFactionInfo(1)
+            assert(standing == 4 and low == 0 and high == 3000 and value == 0)
+            assert(isHeader == true and hasRep == false, "header with a faction record")
+
             local count = GetNumFactions()
             CollapseFactionHeader(row("Alliance"))
             assert(GetNumFactions() == count - 5 and row("Booty Bay"), "only the inner list closes")
@@ -77,7 +81,14 @@ fn reputation_rows_open_close_and_move_to_inactive() {
             assert(select(7, GetFactionInfo(row("Booty Bay"))), "at war")
             SetFactionInactive(row("Booty Bay"))
             assert(row("Booty Bay") == GetNumFactions() and row("Inactive"), "inactive list")
-            assert(IsFactionInactive(row("Booty Bay")))
+            assert(IsFactionInactive(row("Booty Bay")) == true)
+            assert(IsFactionInactive(1) == false and IsFactionInactive(999) == false)
+            CollapseFactionHeader(row("Classic"))
+            CollapseFactionHeader(1)
+            local title = _G["ReputationBar" .. row("Inactive") .. "FactionName"]
+            assert(title:IsVisible() and title:GetText() == "Inactive", "the panel draws the header")
+            ExpandFactionHeader(1)
+            ExpandFactionHeader(row("Classic"))
             SetFactionActive(row("Booty Bay"))
             assert(not row("Inactive"))
 
@@ -88,6 +99,47 @@ fn reputation_rows_open_close_and_move_to_inactive() {
             "#,
         )
         .expect("reputation list");
+}
+
+#[test]
+fn faction_info_without_a_record_has_thirteen_values() {
+    use wow_ui_sim::lua_api::state::FactionEntry;
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().factions = vec![FactionEntry {
+        faction_id: 72,
+        name: "Stormwind".into(),
+        ..FactionEntry::default()
+    }];
+    env.exec(
+        r#"
+        function check(index, expected)
+            local values = {GetFactionInfo(index)}
+            assert(select("#", GetFactionInfo(index)) == 13, index)
+            for i = 1, 13 do
+                assert(values[i] == expected[i], index .. ": value " .. i .. " is " .. tostring(values[i]))
+            end
+        end
+        for _, index in ipairs({0, -1, 3, 999}) do check(index, {nil, nil, 1, 0, 0, 0}) end
+
+        SetFactionInactive(1)
+        check(1, {"Inactive", "", 1, 0, 0, 0, nil, nil, true, false, nil, nil, nil})
+        CollapseFactionHeader(1)
+        check(1, {"Inactive", "", 1, 0, 0, 0, nil, nil, true, true, nil, nil, nil})
+        "#,
+    )
+    .expect("inactive header and missing rows");
+    env.state().borrow_mut().factions.push(FactionEntry {
+        name: "Other".into(),
+        is_header: true,
+        ..FactionEntry::default()
+    });
+    env.exec(
+        r#"
+        local other = {"Other", "", 1, 0, 0, 0, nil, nil, true, false, nil, nil, nil}
+        for _, index in ipairs({0, -1, 999}) do check(index, other) end
+        "#,
+    )
+    .expect("an index outside the list reads the Other header");
 }
 
 #[test]

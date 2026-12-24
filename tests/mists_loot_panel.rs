@@ -100,7 +100,7 @@ fn mists_loot_group_and_bonus_roll_actions_record_state() {
                 error("need roll choice was not recorded")
             end
 
-            BonusRollFrame_StartBonusRoll(1, "Bonus Loot", 30, 2245)
+            BonusRollFrame_StartBonusRoll(1, "Bonus Loot", 30, 776)
             mustFrame("BonusRollFrame")
             if BonusRollFrame:IsShown() ~= true or BonusRollFrame.state ~= "prompt" then
                 error("BonusRollFrame prompt did not show")

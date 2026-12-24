@@ -118,7 +118,7 @@ Example: `A_Admin.SetHousingEditorObservation('{"basicExteriorHovered":true,"bas
 | `appearanceDetails` | source-ID keyed object with explicit boolean restriction fields: `sourceIsCollectedPermanent`, `sourceIsCollectedConditional`, `meetsTransmogPlayerCondition`, `appearanceHasAnyNonLevelRequirements`, `appearanceMeetsNonLevelRequirements`, `appearanceIsUsable`, `sourceIsKnown`, `canDisplayOnPlayer`, `isAnySourceValidForPlayer` | `C_TransmogCollection.GetAppearanceInfoBySource` |
 | `illusionStrings` | illusion source-ID keyed object with `name`, `hyperlink` and optional `sourceText` strings, separate from the six fields of the supplied illusion record | `C_TransmogCollection.GetIllusionStrings` |
 
-The source catalog supplies appearance identity, category, collection state and appearance source count. The existing `SimState.transmog_collectable_sources` input supplies separate player eligibility. No account or player policy is inferred from an item's name or icon.
+The source catalog supplies appearance identity, category, collection state and appearance source count. The existing `SimState.transmog_collectable_sources` input supplies separate player eligibility. A source without that input has no player conditions. No account policy is inferred from an item's name or icon.
 
 ## Covenant Renown
 

@@ -128,7 +128,7 @@ removed). No new vocabulary findings in 90b.
   prefork target carries its pre-existing
   `requires client-retail or client-mists` compile guard, so no PTR
   prefork audit run exists. Profiler methods absent (rejected);
-  graphics pair not registered (`graphics.rs` is `client-retail`-only).
+  graphics pair not registered (`graphics_retail.rs` is Retail and PTR only).
 - Mists and Wrath `cargo check --lib --tests`: both `Finished` with
   0 warnings / 0 errors (90b rerun recorded in handoff). Graphics
   code is Retail-gated out; profiler file is base-identical.
@@ -137,7 +137,7 @@ removed). No new vocabulary findings in 90b.
 
 - `src/c_api/c_addon_profiler.rs`: base-identical in 90b (no
   `MeasureCall`/`AddMeasuredCallEvent` entries).
-- `src/c_api/video_capabilities/graphics.rs`: registrar, member
+- `src/c_api/video_capabilities/graphics_retail.rs`: registrar, member
   registrar, getter, setter for the graphics pair (INFERRED 0/1
   rejection, see registrar comment).
 - `src/lua_api/state/sim_state.rs`: `current_graphics_setting`

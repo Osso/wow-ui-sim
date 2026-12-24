@@ -71,7 +71,18 @@ define_close_verb!(
     guild_bank_frame_open,
     "GUILDBANKFRAME_CLOSED"
 );
-define_close_verb!(close_merchant, merchant_frame_open, "MERCHANT_CLOSED");
+
+/// VERIFIED (answer 130, Retail and Mists): listeners of `MERCHANT_CLOSED` run before the
+/// repair mode ends. INFERRED for the other clients.
+fn close_merchant(state: &mut LuaState) -> LuaResult<u32> {
+    let was_open = std::mem::take(&mut borrow_state_mut(state)?.merchant_frame_open);
+    if !was_open {
+        return Ok(0);
+    }
+    client_events::signal(state, "MERCHANT_CLOSED", &[])?;
+    super::real::cursor_presentation::hide_repair_cursor(state)
+}
+
 define_queued_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
 define_queued_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
 define_queued_close_verb!(

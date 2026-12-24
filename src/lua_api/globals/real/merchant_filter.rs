@@ -83,7 +83,7 @@ fn reset_set_merchant_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let Some(index) = index
         .checked_sub(1)
@@ -104,7 +104,8 @@ fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Retail, PTR and Forever publish the Rust merchant trio. Mists,
 /// Wrath, Era and Anniversary keep the Lua-local pair
-/// (`merchant_filter_state`) and publish no `GetMerchantItemID`.
+/// (`merchant_filter_state`). `classic_merchant` publishes
+/// `GetMerchantItemID` for Mists, Era and Anniversary.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if cfg!(any(
         feature = "retail-12-1-5",

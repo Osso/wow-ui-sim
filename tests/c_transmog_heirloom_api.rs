@@ -82,9 +82,37 @@ fn test_transmog_collection_player_has_transmog_by_item_info() {
 fn test_transmog_collection_player_has_transmog_item_modified_appearance() {
     let env = env();
     let has: bool = env
-        .eval("return C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(1)")
+        .eval("return C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(999999)")
         .unwrap();
     assert!(!has);
+}
+
+#[test]
+fn player_has_transmog_follows_the_collected_rows() {
+    env()
+        .exec(
+            r#"
+            local C = C_TransmogCollection
+            local seen = {}
+            for id = 1, 5 do
+                local row = C.GetSourceInfo(id)
+                local function check(expected)
+                    assert(C.PlayerHasTransmogItemModifiedAppearance(id) == expected, id)
+                    assert(C.PlayerHasTransmog(row.itemID, row.itemModID) == expected, id)
+                    assert(C.PlayerHasTransmogByItemInfo("item:" .. row.itemID) == expected, id)
+                end
+                check(row.isCollected)
+                seen[row.isCollected] = true
+                A_Admin.AddTransmog(id)
+                check(true)
+                A_Admin.RemoveTransmog(id)
+                check(false)
+                assert(not C.GetSourceInfo(id).isCollected)
+            end
+            assert(seen[true] and seen[false])
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -440,12 +468,24 @@ fn test_transmog_collection_get_category_info_shield() {
 }
 
 #[test]
-fn test_transmog_collection_player_knows_source() {
-    let env = env();
-    let knows: bool = env
-        .eval("return C_TransmogCollection.PlayerKnowsSource(1)")
+fn player_knows_exactly_the_collected_sources() {
+    env()
+        .exec(
+            r#"
+            local C = C_TransmogCollection
+            local seen = {}
+            for id = 1, 5 do
+                local collected = C.GetSourceInfo(id).isCollected
+                assert(C.PlayerKnowsSource(id) == collected, id)
+                seen[collected] = true
+            end
+            assert(seen[true] and seen[false])
+            A_Admin.RemoveTransmog(1)
+            assert(C.PlayerKnowsSource(1) == false)
+            assert(C.PlayerKnowsSource(999999) == false)
+            "#,
+        )
         .unwrap();
-    assert!(!knows);
 }
 
 #[test]

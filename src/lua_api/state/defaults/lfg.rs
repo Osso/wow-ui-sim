@@ -1,4 +1,5 @@
 use super::*;
+use crate::client_profile::capped_character_level;
 
 mod forever;
 
@@ -88,7 +89,7 @@ impl From<LfgActivitySeed> for LfgActivityInfo {
             category_id: seed.category_id,
             full_name: seed.full_name.into(),
             short_name: seed.short_name.into(),
-            min_level: seed.min_level,
+            min_level: capped_character_level(seed.min_level),
             max_level_suggestion: 0,
             max_players: seed.max_players,
             item_level: 0,
@@ -283,11 +284,11 @@ impl From<LfdDungeonSeed> for LfdDungeonInfo {
             name: seed.name.into(),
             type_id: seed.type_id,
             subtype_id: seed.subtype_id,
-            min_level: seed.min_level,
-            max_level: seed.max_level,
-            rec_level: seed.rec_level,
-            min_rec_level: seed.rec_level,
-            max_rec_level: seed.rec_level,
+            min_level: capped_character_level(seed.min_level),
+            max_level: capped_character_level(seed.max_level),
+            rec_level: capped_character_level(seed.rec_level),
+            min_rec_level: capped_character_level(seed.rec_level),
+            max_rec_level: capped_character_level(seed.rec_level),
             expansion_level: seed.expansion_level,
             group_id: 0,
             texture_filename: seed.texture_filename.into(),

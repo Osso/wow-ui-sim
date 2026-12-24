@@ -33,7 +33,7 @@ follow that answer.
   actions; what those actions record natively is UNKNOWN.
 - [x] INFERRED: `C_TransmogCollection.UpdateUsableAppearances()` exists,
   records the call, and is otherwise a no-op: it mutates no collected or
-  known state, so `PlayerKnowsSource` keeps its base behavior. Consumer:
+  known state, so `PlayerKnowsSource` does not change. Consumer:
   `Blizzard_Collections/Mainline/Blizzard_Wardrobe.lua:351`
   (timer-deferred from `WardrobeCollectionFrameMixin:UpdateUsableAppearances`,
   reached from its `PLAYER_LEVEL_UP` handler at line 161 after the frame

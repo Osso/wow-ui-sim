@@ -50,7 +50,7 @@ runtime observation.
 
 - `src/c_api/item_spell/c_currency.rs` (`mod tests`): native token format, header-row buffer, header row
   repeats the previous link, amount forwarding, unresolved-id buffer reuse, nil past the list.
-- `tests/currency_info_probes.rs::get_currency_list_link_matches_the_displayed_row`: original consumer reads
+- `tests/currency_list_probes.rs::get_currency_list_link_matches_the_displayed_row`: original consumer reads
   `currency:<id>` out of the link on every profile with a pinned declaration.
 
 ## Known gaps (current cycle)

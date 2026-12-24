@@ -61,7 +61,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("LootSlot", loot::loot_slot),
     ("LootSlotIsCoin", loot::loot_slot_is_coin),
     ("LootSlotIsItem", loot::loot_slot_is_item),
-    ("PickupMerchantItem", merchant::pickup_merchant_item),
     ("PickupStablePet", stable::pickup_stable_pet),
     ("PickupTradeMoney", pickup_trade_money),
     ("ProcessMapClick", world_map::process_map_click),

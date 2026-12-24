@@ -49,8 +49,6 @@ impl SimState {
             .insert(id, source_info(source, collected));
         self.transmog_collectable_sources
             .insert(id, source.source_type != 0);
-        self.collection_observation
-            .supply_unconditional_source(id, collected);
         if collected {
             self.world.collected_transmogs.insert(source.id);
         }
