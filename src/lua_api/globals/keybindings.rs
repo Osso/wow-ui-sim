@@ -6,11 +6,12 @@ mod keybindings_c_api;
 
 use crate::lua_api::frame::methods::button_anchor_hierarchy::click_from_key_binding;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, pcall_function, table_get, table_set_static,
+    borrow_state, borrow_state_mut, create_string, extract_frame_id, pcall_function, table_get,
+    table_set_static,
 };
 use crate::lua_api::script_helpers::call_error_handler_state;
-use crate::lua_api::sim_substates::{ClickBinding, PendingRelease};
-use crate::lua_bridge::{FromStack, IntoStack};
+use crate::lua_api::sim_substates::{ClickBinding, OverrideBinding, PendingRelease};
+use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::time::Instant;
@@ -762,10 +763,19 @@ fn set_override_action(state: &mut LuaState, action: String) -> LuaResult<u32> {
     if key.is_empty() {
         return Ok(0);
     }
-    borrow_state_mut(state)?
-        .keybindings
-        .set_override(&key, &action);
+    let binding = OverrideBinding {
+        owner: override_owner(state),
+        is_priority: bool::from_stack(state, 2)?,
+        key,
+        action,
+    };
+    borrow_state_mut(state)?.keybindings.set_override(binding);
     Ok(0)
+}
+
+/// The owner frame is the first argument of the override functions.
+fn override_owner(state: &LuaState) -> Option<u64> {
+    extract_frame_id(state, stack_val(state, 1))
 }
 
 pub fn set_override_binding_click(state: &mut LuaState) -> LuaResult<u32> {
@@ -805,7 +815,8 @@ pub fn set_override_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn clear_override_bindings(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.keybindings.clear_overrides();
+    let owner = override_owner(state);
+    borrow_state_mut(state)?.keybindings.clear_overrides(owner);
     Ok(0)
 }
 

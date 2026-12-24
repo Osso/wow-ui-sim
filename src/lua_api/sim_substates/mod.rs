@@ -883,6 +883,16 @@ pub enum PendingRelease {
     Click(ClickBinding),
 }
 
+/// One binding of `SetOverrideBinding`.
+#[derive(Debug, Clone)]
+pub struct OverrideBinding {
+    /// Frame that set it; `None` for a call without an owner frame.
+    pub owner: Option<u64>,
+    pub is_priority: bool,
+    pub key: String,
+    pub action: String,
+}
+
 /// Keybinding assignments and loaded XML binding bodies.
 #[derive(Debug, Default, Clone)]
 pub struct Keybindings {
@@ -904,10 +914,8 @@ pub struct Keybindings {
     /// Saved bindings of the character. While they exist, they are the current set.
     #[cfg(feature = "client-wrath")]
     character: Option<(Vec<(String, String)>, std::collections::HashSet<String>)>,
-    /// Override bindings set by `SetOverrideBinding(owner, isPriority, key, action)`.
-    /// Stored as a flat list so `ClearOverrideBindings` can drop the
-    /// whole set.
-    pub overrides: Vec<(String, String)>,
+    /// Override bindings, oldest first; each owner has at most one per key.
+    pub overrides: Vec<OverrideBinding>,
 }
 
 #[cfg(feature = "client-wrath")]
@@ -950,11 +958,11 @@ impl Keybindings {
         let mut found: Vec<String> = self
             .overrides
             .iter()
-            .filter(|(_, a)| a == action)
-            .map(|(k, _)| k.clone())
+            .filter(|entry| entry.action == action && self.is_effective_override(entry))
+            .map(|entry| entry.key.clone())
             .collect();
         for (k, a) in &self.base {
-            if a == action && self.overrides.iter().all(|(ok, _)| ok != k) {
+            if a == action && self.override_for_key(k).is_none() {
                 found.push(k.clone());
             }
         }
@@ -967,14 +975,28 @@ impl Keybindings {
     /// string when unbound — WoW returns `""` (not nil) for
     /// `GetBindingAction`.
     pub fn action_for_key(&self, key: &str) -> String {
-        if let Some((_, a)) = self.overrides.iter().rev().find(|(k, _)| k == key) {
-            return a.clone();
+        if let Some(entry) = self.override_for_key(key) {
+            return entry.action.clone();
         }
         self.base
             .iter()
             .find(|(k, _)| k == key)
             .map(|(_, a)| a.clone())
             .unwrap_or_default()
+    }
+
+    /// The override that wins for `key`: a priority override before a normal
+    /// one, then the last one set.
+    fn override_for_key(&self, key: &str) -> Option<&OverrideBinding> {
+        self.overrides
+            .iter()
+            .filter(|entry| entry.key == key)
+            .max_by_key(|entry| entry.is_priority)
+    }
+
+    fn is_effective_override(&self, entry: &OverrideBinding) -> bool {
+        self.override_for_key(&entry.key)
+            .is_some_and(|winner| std::ptr::eq(winner, entry))
     }
 
     pub fn shadows_default_key(&self, key: &str) -> bool {
@@ -1004,16 +1026,17 @@ impl Keybindings {
         self.base.push((key.to_string(), action.to_string()));
     }
 
-    /// Install an override for `key` → `action`. Does NOT touch base.
-    pub fn set_override(&mut self, key: &str, action: &str) {
-        self.overrides.retain(|(k, _)| k != key);
-        if !action.is_empty() {
-            self.overrides.push((key.to_string(), action.to_string()));
+    /// Replace the override of this owner and key; an empty action removes it.
+    pub fn set_override(&mut self, binding: OverrideBinding) {
+        self.overrides
+            .retain(|entry| entry.owner != binding.owner || entry.key != binding.key);
+        if !binding.action.is_empty() {
+            self.overrides.push(binding);
         }
     }
 
-    /// Drop every override; base bindings unaffected.
-    pub fn clear_overrides(&mut self) {
-        self.overrides.clear();
+    /// Drop the overrides of one owner.
+    pub fn clear_overrides(&mut self, owner: Option<u64>) {
+        self.overrides.retain(|entry| entry.owner != owner);
     }
 }
