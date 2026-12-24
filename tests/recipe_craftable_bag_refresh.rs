@@ -7,7 +7,7 @@ fn original_recipe_row_refreshes_after_two_stock_changes() {
     let env = game_env();
     env.exec("A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(0, 4, 2840, 28)").unwrap();
     if cfg!(feature = "client-retail") {
-        env.exec("ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()").unwrap();
+        env.exec(OPEN_RETAIL).unwrap();
     } else {
         env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
     }
@@ -25,6 +25,12 @@ fn game_env() -> WowLuaEnv {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env
 }
+
+/// The page opens with the newest expansion line. The profession lists the recipes of all lines.
+const OPEN_RETAIL: &str = r#"
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+"#;
 
 const CRAFTING: &str = r#"
     A_Admin.AdvanceTime(0.5)
@@ -78,7 +84,7 @@ fn open_blacksmithing() -> WowLuaEnv {
     let env = game_env();
     env.exec("A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(0, 4, 2840, 28)").unwrap();
     if cfg!(feature = "client-retail") {
-        env.exec("ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()").unwrap();
+        env.exec(OPEN_RETAIL).unwrap();
     } else {
         env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
     }

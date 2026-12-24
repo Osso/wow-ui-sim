@@ -11,7 +11,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] Mists: the character is in the first tier: no recipe with Pandaria reagents. Rows return `numSkillUps` 1, `indentLevel` 0 and no rank bar. A profession without modeled recipes opens an empty list under its name. Mists never opens the craft window for enchanting; its CraftFrame globals are a separate legacy module.
 - [ ] List craft recipes without headers. On Anniversary, filter them by enchanted slot and by have materials.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
-- [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. Stop when reagents or bag space end.
+- [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank. Stop when reagents or bag space end.
 - [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
 - [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>" with the number of `LE_GAME_ERR_SPELL_FAILED_TOTEMS`; Wrath sends the text only.
 

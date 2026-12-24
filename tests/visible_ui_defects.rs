@@ -1120,6 +1120,8 @@ const RETAIL_BULK_CRAFT: &str = r#"
     A_Admin.AddBagItem(0, 4, 2840, 4)
     ToggleProfessionsBook()
     PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
     A_Admin.AdvanceTime(0.5)
     local page = ProfessionsFrame.CraftingPage
     assert(page:IsVisible())

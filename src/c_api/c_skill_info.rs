@@ -2,6 +2,7 @@
 //! INFERRED (R88h88): one-based indices enumerate the current visible rows;
 //! the stock profession rows come from the existing learned-profession model.
 use crate::lua_api::globals::missing_surface::professions::abandon_profession_impl;
+use crate::lua_api::globals::profession_data::skill_lines::line_rank;
 use crate::lua_api::globals::profession_data::{PROFESSIONS, ProfessionInfo};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
@@ -172,12 +173,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn profession_row(profession: &ProfessionInfo) -> SkillLine {
+fn profession_row(host: &SimState, profession: &ProfessionInfo) -> SkillLine {
+    let rank = line_rank(&host.crafting, profession.skill_line_id);
     SkillLine {
         id: profession.skill_line_id,
         name: profession.name.into(),
-        rank: profession.skill_level,
-        max_rank: profession.max_skill_level,
+        rank: rank.current,
+        max_rank: rank.maximum,
         modifier: profession.skill_modifier,
         abandonable: true,
         ..Default::default()
@@ -197,7 +199,7 @@ fn skill_rows(host: &SimState) -> Vec<SkillLine> {
                     .iter()
                     .any(|row| row.id == profession.skill_line_id)
         })
-        .map(profession_row);
+        .map(|profession| profession_row(host, profession));
     supplied
         .iter()
         .filter(|row| !host.crafting.unlearned_profession_ids.contains(&row.id))

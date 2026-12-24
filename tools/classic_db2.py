@@ -29,6 +29,8 @@ MAINLINE_BUILDS = {
 # Clients with the talent trees and class trainers of Vanilla to Wrath.
 TREE_CLIENTS = ("era", "anniversary", "wrath")
 
+CATEGORY_HAS_PROGRESS_BAR = 1
+
 csv.field_size_limit(10**8)
 
 
@@ -67,6 +69,7 @@ class Tables:
 def category_rows(tables, category_ids):
     """`C` rows of the trade skill categories and their parents: ID, parent, order, name.
 
+    A category with a progress bar (bit 1 of `Flags`) has a last column: its skill line.
     Era, Anniversary and Wrath have no category table; their recipes have the category 0.
     """
     wanted = set()
@@ -76,7 +79,9 @@ def category_rows(tables, category_ids):
             category = int(tables.by_id("TradeSkillCategory")[category]["ParentTradeSkillCategoryID"])
     for category in sorted(wanted):
         row = tables.by_id("TradeSkillCategory")[category]
-        fields = (category, row["ParentTradeSkillCategoryID"], row["OrderIndex"], row["Name_lang"])
+        fields = [category, row["ParentTradeSkillCategoryID"], row["OrderIndex"], row["Name_lang"]]
+        if int(row["Flags"]) & CATEGORY_HAS_PROGRESS_BAR:
+            fields.append(row["SkillLineID"])
         yield "\t".join(["C", *map(str, fields)])
 
 

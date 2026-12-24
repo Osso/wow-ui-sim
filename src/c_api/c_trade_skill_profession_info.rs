@@ -9,6 +9,7 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::professions::profession_info_table;
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::globals::profession_data::skill_lines::{SELECTS_CHILD_LINES, find_line};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -39,8 +40,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn profession_info_by_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
-    let profession = profession_data::get_profession_by_skill_line_id(skill_line_id);
-    let table = profession_info_table(state, profession);
+    let table = profession_info_table(state, find_line(skill_line_id));
     state.push(table);
     Ok(1)
 }
@@ -77,14 +77,21 @@ fn open_recipe(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if open_trade_skill_for_skill_line(state, skill_line)? {
-        let line = Val::Num(f64::from(skill_line));
+        let line = opened_recipe_line(id).unwrap_or(skill_line);
         dispatch_event_now(
             state,
             "OPEN_RECIPE_RESPONSE",
-            &[Val::Num(f64::from(id)), line, line],
+            &[id, skill_line, line].map(|number| Val::Num(f64::from(number))),
         )?;
     }
     Ok(0)
+}
+
+/// The line that the window must select for the recipe. INFERRED: Forever keeps the profession,
+/// because its window opens with the profession.
+fn opened_recipe_line(recipe_id: i32) -> Option<i32> {
+    let line = profession_data::get_line_for_recipe(recipe_id)?;
+    SELECTS_CHILD_LINES.then_some(line.id)
 }
 
 fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {

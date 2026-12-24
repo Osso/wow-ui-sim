@@ -343,13 +343,13 @@ fn modeled_forever_recipe_link(id: u32) -> Option<String> {
 
 fn recipe_skill_line(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let Some(profession) = crate::lua_api::globals::profession_data::get_profession_for_recipe(id)
-    else {
+    let Some(line) = crate::lua_api::globals::profession_data::get_line_for_recipe(id) else {
         return Ok(0);
     };
-    let name = create_string(state, profession.name);
-    state.push(Val::Num(f64::from(profession.skill_line_id)));
+    let name = create_string(state, line.name);
+    let parent = line.parent().map(|parent| parent.skill_line_id);
+    state.push(Val::Num(f64::from(line.id)));
     state.push(name);
-    state.push(Val::Nil);
+    state.push(parent.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(3)
 }

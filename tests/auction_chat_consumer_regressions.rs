@@ -271,7 +271,11 @@ A_Admin.ClearBags()
 A_Admin.AddBagItem(0,4,2840,28)
 A_Admin.AddBagItem(0,5,2835,28)
 if forever then OpenProfessionUIToSkillLine(164)
-else ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click() end
+else
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+end
 tick(); tick()
 local page = ProfessionsFrame.CraftingPage
 local form = page.SchematicForm
@@ -357,7 +361,11 @@ fn first_craft_filter(recipe: i32, name: &str, reagent: i32, output: i32, cost: 
 const FIRST_CRAFT_FILTER: &str = r#"
 A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,reagent,28)
 if forever then OpenProfessionUIToSkillLine(164)
-else ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click() end
+else
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+end
 tick(); tick()
 local page = ProfessionsFrame.CraftingPage
 local list = page.RecipeList

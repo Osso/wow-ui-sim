@@ -165,7 +165,7 @@ fn push_header(state: &mut LuaState, name: &str, expanded: bool) {
 fn push_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
     let (difficulty, available) = {
         let sim = borrow_state(state)?;
-        let rank = sim.classic_professions.rank(recipe.skill_line);
+        let rank = classic_professions::rank(&sim, recipe.skill_line);
         (
             classic_professions::difficulty(recipe, rank),
             classic_professions::available(&sim, recipe),
@@ -193,12 +193,11 @@ fn line_name(line: u32) -> Option<&'static str> {
 fn get_trade_skill_line(state: &mut LuaState) -> LuaResult<u32> {
     let (line, rank, max) = {
         let sim = borrow_state(state)?;
-        let professions = &sim.classic_professions;
-        match professions.trade_line {
+        match sim.classic_professions.trade_line {
             Some(line) => (
                 line_name(line),
-                professions.rank(line),
-                professions.max_rank(),
+                classic_professions::rank(&sim, line),
+                classic_professions::max_rank(&sim, line),
             ),
             None => (None, 0, 0),
         }
@@ -381,12 +380,11 @@ fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
 fn get_list_link(state: &mut LuaState) -> LuaResult<u32> {
     let link = {
         let sim = borrow_state(state)?;
-        let professions = &sim.classic_professions;
-        professions.trade_line.and_then(|line| {
+        sim.classic_professions.trade_line.and_then(|line| {
             Some(format!(
                 "|cffffd000|Htrade:{line}:{}:{}|h[{}]|h|r",
-                professions.rank(line),
-                professions.max_rank(),
+                classic_professions::rank(&sim, line),
+                classic_professions::max_rank(&sim, line),
                 catalog::profession_name(line)?
             ))
         })

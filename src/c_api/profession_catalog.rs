@@ -47,6 +47,8 @@ pub struct Recipe {
     /// Row of `TradeSkillCategory`; zero without one.
     pub category: u32,
     pub skill_ups: u32,
+    /// The skill line that a craft raises, if it is not `skill_line`.
+    pub skill_up_line: Option<u32>,
     /// Known only after a trainer taught it.
     pub from_trainer: bool,
 }
@@ -138,6 +140,7 @@ fn parse_recipe(fields: &mut std::str::Split<'static, char>, from_trainer: bool)
         description: text(fields),
         category: number(text(fields)),
         skill_ups: number(text(fields)),
+        skill_up_line: fields.next().map(number),
         from_trainer,
     }
 }

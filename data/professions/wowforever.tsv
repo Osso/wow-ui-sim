@@ -109,61 +109,61 @@ C	2484	2425	260	One-Handed Maces
 C	2485	2425	270	One-Handed Swords
 C	2487	2425	290	Miscellaneous
 C	2488	2425	300	Inert Enchanting Rods
-R	3117	164	100	115	Heavy Weightstone	136192	3241	1	1			2838:1		2460	1
-R	3337	164	100	125	Heavy Grinding Stone	136192	3486	1	1			2838:3		2459	1
-R	7817	164	100	130	Rough Bronze Boots	136192	6350	1	1	Anvil		2841:6,3470:6		2468	1
-R	2664	164	90	115	Runed Copper Bracers	136192	2854	1	1	Anvil		2840:10,3470:3		2464	1
-R	2666	164	85	125	Runed Copper Belt	136192	2857	1	1	Anvil		2840:10		2466	1
-R	3294	164	85	125	Thick War Axe	136192	3489	1	1	Anvil		2840:10,2880:2,2842:2,3470:2,2318:2		2481	1
-R	7408	164	80	120	Heavy Copper Maul	136192	6214	1	1	Anvil		2840:12,2880:2,2318:2		2478	1
-R	7818	164	80	85	Silver Rod	136192	6338	1	1	Anvil		2842:1,3470:2		2488	1
-R	3323	164	75	115	Runed Copper Gauntlets	136192	3472	1	1	Anvil		2840:8,3470:2		2465	1
-R	3324	164	75	115	Runed Copper Pants	136192	3473	1	1	Anvil		2840:8,2320:3,3470:3		2467	1
-R	19666	164	75	95	Silver Skeleton Key	136192	15869	2	2	Anvil		2842:1,3470:1		2487	1
-R	2661	164	70	110	Copper Chain Belt	136192	2851	1	1	Anvil		2840:6		2466	1
-R	3293	164	70	110	Copper Battle Axe	136192	3488	1	1	Anvil		2840:12,2880:2,774:2,3470:2,2318:2		2477	1
-R	2739	164	65	105	Copper Shortsword	136192	2847	1	1	Anvil		2840:6,2880:1,2589:2		2485	1
-R	8880	164	65	105	Copper Dagger	136192	7166	1	1	Anvil		2840:6,2880:1,3470:1,2318:1		2482	1
-R	9983	164	65	105	Copper Claymore	136192	7955	1	1	Anvil		2840:10,2880:2,3470:1,2318:1		2480	1
-R	2738	164	60	100	Copper Axe	136192	2845	1	1	Anvil		2840:6,2880:1,2589:2		2481	1
-R	3319	164	60	100	Copper Chain Boots	136192	3469	1	1	Anvil		2840:8		2468	1
-R	2737	164	55	95	Copper Mace	136192	2844	1	1	Anvil		2840:6,2880:1,2589:2		2484	1
-R	2662	164	50	90	Copper Chain Pants	136192	2852	1	1	Anvil		2840:4		2467	1
-R	3326	164	50	75	Coarse Grinding Stone	136192	3478	1	1			2836:2		2459	1
-R	3320	164	45	85	Rough Grinding Stone	136192	3470	1	1			2835:2		2459	1
-R	2665	164	40	55	Coarse Sharpening Stone	136192	2863	1	1			2836:1		2460	1
-R	3116	164	40	55	Coarse Weightstone	136192	3240	1	1			2836:1		2460	1
-R	2663	164	20	60	Copper Bracers	136192	2853	1	1	Anvil		2840:2		2464	1
-R	2660	164	15	55	Rough Sharpening Stone	136192	2862	1	1			2835:1		2460	1
-R	3115	164	15	55	Rough Weightstone	136192	3239	1	1			2835:1		2460	1
-R	12260	164	15	55	Rough Copper Vest	136192	10421	1	1	Anvil		2840:4		2463	1
-R	1245287	164	10	15	Copper Rod	136192	6217	1	1	Anvil		2840:1		2488	1
-R	7457	333	100	140	Enchant Bracer - Minor Stamina	135913	0	0	0			10940:2	Permanently enchant bracers so they increase the wearer's Stamina by 3.	2496	1
-R	7454	333	95	135	Enchant Cloak - Minor Resistance	135913	0	0	0			10940:1,10938:1	Permanently enchant a cloak so that it increases the resistance to all schools of magic by 2.	2506	1
-R	7426	333	90	130	Enchant Chest - Minor Absorption	135913	0	0	0			10938:1	Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption. Cannot occur more often than once every 5 sec.	2495	1
-R	7428	333	80	120	Enchant Bracer - Minor Deflect	135913	0	0	0			10938:1	Permanently enchant bracers so that the defense skill of the wearer is increased by 3.	2496	1
-R	14293	333	75	115	Lesser Magic Wand	135139	11287	1	1			4470:1,10938:1	Creates a lesser magic wand.	2512	1
-R	7420	333	70	110	Enchant Chest - Inferior Stamina	135913	0	0	0			10940:1	Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 2.	2495	1
-R	7418	333	20	25	Enchant Bracer - Inferior Stamina	135913	0	0	0			247786:1	Permanently enchant bracers to increase the Stamina of the wearer by 2.	2496	1
-R	7421	333	5	10	Runed Copper Rod	135225	6218	1	1			6217:1,247786:1		2491	1
-T	14379	164	130	135	Golden Rod	136192	11128	1	1	Anvil		3577:1,3478:2		2488	1
-T	2672	164	125	155	Patterned Bronze Bracers	136192	2868	1	1	Anvil		2841:5,3478:2		2464	1
-T	2742	164	125	155	Bronze Shortsword	136192	2850	1	1	Anvil		2841:5,2880:4,2319:2		2485	1
-T	8768	164	125	130	Iron Buckle	136192	7071	2	2	Anvil		3575:1	Creates two Iron Buckles that are used by other trade skills.	2459	1
-T	19667	164	125	145	Golden Skeleton Key	136192	15870	2	2	Anvil		3577:1,3486:1		2487	1
-T	2668	164	120	150	Rough Bronze Leggings	136192	2865	1	1	Anvil		2841:6		2467	1
-T	2670	164	120	150	Rough Bronze Cuirass	136192	2866	1	1	Anvil		2841:7		2463	1
-T	2741	164	120	150	Bronze Axe	136192	2849	1	1	Anvil		2841:7,2880:4,2319:1		2481	1
-T	2740	164	115	145	Bronze Mace	136192	2848	1	1	Anvil		2841:6,2880:4,2319:1		2484	1
-T	3328	164	115	145	Rough Bronze Shoulders	136192	3480	1	1	Anvil		2841:5,1210:1,3478:1		2462	1
-T	6517	164	115	145	Pearl-handled Dagger	136192	5540	1	1	Anvil		2841:6,3466:1,5498:2,3478:2		2482	1
-T	3292	164	110	150	Heavy Copper Broadsword	136192	3487	1	1	Anvil		2840:14,2880:2,818:2,2319:2		2480	1
-T	3491	164	110	140	Big Bronze Knife	136192	3848	1	1	Anvil		2841:6,2880:4,3470:2,818:1,2319:1		2482	1
-T	2674	164	100	115	Heavy Sharpening Stone	136192	2871	1	1			2838:1		2460	1
-T	7745	333	130	170	Enchant 2H Weapon - Minor Impact	135913	0	0	0			10940:1,10978:1	Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.	2501	1
-T	7795	333	130	170	Runed Silver Rod	135138	6339	1	1			6338:1,10940:3,10938:4,1210:1		2491	1
-T	13378	333	130	170	Enchant Shield - Minor Stamina	135913	0	0	0			10998:1,10940:1	Permanently enchant a shield so that it increases the Stamina of the bearer by 3.	2503	1
-T	7788	333	120	160	Enchant Weapon - Minor Striking	135913	0	0	0			10940:1,10938:1,10978:1	Permanently enchant a Melee Weapon to do 1 additional point of damage.	2502	1
-T	7779	333	115	155	Enchant Bracer - Minor Agility	135913	0	0	0			10940:1,10938:2	Permanently enchant bracers so they increase the wearer's Agility by 3.	2496	1
-T	14807	333	110	150	Greater Magic Wand	135144	11288	1	1			4470:1,10938:2	Creates a greater magic wand.	2512	1
-T	7748	333	105	145	Enchant Chest - Lesser Stamina	135913	0	0	0			10940:1,10938:1	Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 3.	2495	1
+R	3117	164	100	115	Heavy Weightstone	136192	3241	1	1			2838:1		2460	1	2938
+R	3337	164	100	125	Heavy Grinding Stone	136192	3486	1	1			2838:3		2459	1	2938
+R	7817	164	100	130	Rough Bronze Boots	136192	6350	1	1	Anvil		2841:6,3470:6		2468	1	2938
+R	2664	164	90	115	Runed Copper Bracers	136192	2854	1	1	Anvil		2840:10,3470:3		2464	1	2938
+R	2666	164	85	125	Runed Copper Belt	136192	2857	1	1	Anvil		2840:10		2466	1	2938
+R	3294	164	85	125	Thick War Axe	136192	3489	1	1	Anvil		2840:10,2880:2,2842:2,3470:2,2318:2		2481	1	2938
+R	7408	164	80	120	Heavy Copper Maul	136192	6214	1	1	Anvil		2840:12,2880:2,2318:2		2478	1	2938
+R	7818	164	80	85	Silver Rod	136192	6338	1	1	Anvil		2842:1,3470:2		2488	1	2938
+R	3323	164	75	115	Runed Copper Gauntlets	136192	3472	1	1	Anvil		2840:8,3470:2		2465	1	2938
+R	3324	164	75	115	Runed Copper Pants	136192	3473	1	1	Anvil		2840:8,2320:3,3470:3		2467	1	2938
+R	19666	164	75	95	Silver Skeleton Key	136192	15869	2	2	Anvil		2842:1,3470:1		2487	1	2938
+R	2661	164	70	110	Copper Chain Belt	136192	2851	1	1	Anvil		2840:6		2466	1	2938
+R	3293	164	70	110	Copper Battle Axe	136192	3488	1	1	Anvil		2840:12,2880:2,774:2,3470:2,2318:2		2477	1	2938
+R	2739	164	65	105	Copper Shortsword	136192	2847	1	1	Anvil		2840:6,2880:1,2589:2		2485	1	2938
+R	8880	164	65	105	Copper Dagger	136192	7166	1	1	Anvil		2840:6,2880:1,3470:1,2318:1		2482	1	2938
+R	9983	164	65	105	Copper Claymore	136192	7955	1	1	Anvil		2840:10,2880:2,3470:1,2318:1		2480	1	2938
+R	2738	164	60	100	Copper Axe	136192	2845	1	1	Anvil		2840:6,2880:1,2589:2		2481	1	2938
+R	3319	164	60	100	Copper Chain Boots	136192	3469	1	1	Anvil		2840:8		2468	1	2938
+R	2737	164	55	95	Copper Mace	136192	2844	1	1	Anvil		2840:6,2880:1,2589:2		2484	1	2938
+R	2662	164	50	90	Copper Chain Pants	136192	2852	1	1	Anvil		2840:4		2467	1	2938
+R	3326	164	50	75	Coarse Grinding Stone	136192	3478	1	1			2836:2		2459	1	2938
+R	3320	164	45	85	Rough Grinding Stone	136192	3470	1	1			2835:2		2459	1	2938
+R	2665	164	40	55	Coarse Sharpening Stone	136192	2863	1	1			2836:1		2460	1	2938
+R	3116	164	40	55	Coarse Weightstone	136192	3240	1	1			2836:1		2460	1	2938
+R	2663	164	20	60	Copper Bracers	136192	2853	1	1	Anvil		2840:2		2464	1	2938
+R	2660	164	15	55	Rough Sharpening Stone	136192	2862	1	1			2835:1		2460	1	2938
+R	3115	164	15	55	Rough Weightstone	136192	3239	1	1			2835:1		2460	1	2938
+R	12260	164	15	55	Rough Copper Vest	136192	10421	1	1	Anvil		2840:4		2463	1	2938
+R	1245287	164	10	15	Copper Rod	136192	6217	1	1	Anvil		2840:1		2488	1	2938
+R	7457	333	100	140	Enchant Bracer - Minor Stamina	135913	0	0	0			10940:2	Permanently enchant bracers so they increase the wearer's Stamina by 3.	2496	1	2940
+R	7454	333	95	135	Enchant Cloak - Minor Resistance	135913	0	0	0			10940:1,10938:1	Permanently enchant a cloak so that it increases the resistance to all schools of magic by 2.	2506	1	2940
+R	7426	333	90	130	Enchant Chest - Minor Absorption	135913	0	0	0			10938:1	Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption. Cannot occur more often than once every 5 sec.	2495	1	2940
+R	7428	333	80	120	Enchant Bracer - Minor Deflect	135913	0	0	0			10938:1	Permanently enchant bracers so that the defense skill of the wearer is increased by 3.	2496	1	2940
+R	14293	333	75	115	Lesser Magic Wand	135139	11287	1	1			4470:1,10938:1	Creates a lesser magic wand.	2512	1	2940
+R	7420	333	70	110	Enchant Chest - Inferior Stamina	135913	0	0	0			10940:1	Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 2.	2495	1	2940
+R	7418	333	20	25	Enchant Bracer - Inferior Stamina	135913	0	0	0			247786:1	Permanently enchant bracers to increase the Stamina of the wearer by 2.	2496	1	2940
+R	7421	333	5	10	Runed Copper Rod	135225	6218	1	1			6217:1,247786:1		2491	1	2940
+T	14379	164	130	135	Golden Rod	136192	11128	1	1	Anvil		3577:1,3478:2		2488	1	2938
+T	2672	164	125	155	Patterned Bronze Bracers	136192	2868	1	1	Anvil		2841:5,3478:2		2464	1	2938
+T	2742	164	125	155	Bronze Shortsword	136192	2850	1	1	Anvil		2841:5,2880:4,2319:2		2485	1	2938
+T	8768	164	125	130	Iron Buckle	136192	7071	2	2	Anvil		3575:1	Creates two Iron Buckles that are used by other trade skills.	2459	1	2938
+T	19667	164	125	145	Golden Skeleton Key	136192	15870	2	2	Anvil		3577:1,3486:1		2487	1	2938
+T	2668	164	120	150	Rough Bronze Leggings	136192	2865	1	1	Anvil		2841:6		2467	1	2938
+T	2670	164	120	150	Rough Bronze Cuirass	136192	2866	1	1	Anvil		2841:7		2463	1	2938
+T	2741	164	120	150	Bronze Axe	136192	2849	1	1	Anvil		2841:7,2880:4,2319:1		2481	1	2938
+T	2740	164	115	145	Bronze Mace	136192	2848	1	1	Anvil		2841:6,2880:4,2319:1		2484	1	2938
+T	3328	164	115	145	Rough Bronze Shoulders	136192	3480	1	1	Anvil		2841:5,1210:1,3478:1		2462	1	2938
+T	6517	164	115	145	Pearl-handled Dagger	136192	5540	1	1	Anvil		2841:6,3466:1,5498:2,3478:2		2482	1	2938
+T	3292	164	110	150	Heavy Copper Broadsword	136192	3487	1	1	Anvil		2840:14,2880:2,818:2,2319:2		2480	1	2938
+T	3491	164	110	140	Big Bronze Knife	136192	3848	1	1	Anvil		2841:6,2880:4,3470:2,818:1,2319:1		2482	1	2938
+T	2674	164	100	115	Heavy Sharpening Stone	136192	2871	1	1			2838:1		2460	1	2938
+T	7745	333	130	170	Enchant 2H Weapon - Minor Impact	135913	0	0	0			10940:1,10978:1	Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.	2501	1	2940
+T	7795	333	130	170	Runed Silver Rod	135138	6339	1	1			6338:1,10940:3,10938:4,1210:1		2491	1	2940
+T	13378	333	130	170	Enchant Shield - Minor Stamina	135913	0	0	0			10998:1,10940:1	Permanently enchant a shield so that it increases the Stamina of the bearer by 3.	2503	1	2940
+T	7788	333	120	160	Enchant Weapon - Minor Striking	135913	0	0	0			10940:1,10938:1,10978:1	Permanently enchant a Melee Weapon to do 1 additional point of damage.	2502	1	2940
+T	7779	333	115	155	Enchant Bracer - Minor Agility	135913	0	0	0			10940:1,10938:2	Permanently enchant bracers so they increase the wearer's Agility by 3.	2496	1	2940
+T	14807	333	110	150	Greater Magic Wand	135144	11288	1	1			4470:1,10938:2	Creates a greater magic wand.	2512	1	2940
+T	7748	333	105	145	Enchant Chest - Lesser Stamina	135913	0	0	0			10940:1,10938:1	Permanently enchant a piece of chest armor so that it increases the Stamina of the wearer by 3.	2495	1	2940

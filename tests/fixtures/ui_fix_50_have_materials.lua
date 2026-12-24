@@ -7,6 +7,8 @@ if auditForever then
     OpenProfessionUIToSkillLine(164)
 else
     ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
 end
 local function tick()
     for i = 1, 5 do A_Admin.AdvanceTime(.3) end

@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::globals::profession_data::skill_lines::find_line;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -103,7 +104,8 @@ fn set_recipe_favorite(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;
-    if sim.crafting.selected_profession_id == Some(profession.profession_id) {
+    let selected = sim.crafting.selected_profession_id.and_then(find_line);
+    if selected.is_some_and(|line| line.base.skill_line_id == profession.skill_line_id) {
         if sim.crafting.recipe_favorites.set(recipe_id, favorite) {
             sim.crafting.recipe_filter_update_pending = true;
         }
