@@ -27,13 +27,15 @@ fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
     (1..).zip(spells.take(12)).collect()
 }
 
-/// Classic: the class spells of the level are learned. The bar holds the first
-/// learned active spells, one rank for each name.
+/// Classic and Forever: the class spells of the level are learned. The bar holds the
+/// first learned active spells, one rank for each name. The Forever paladin has an
+/// authored bar.
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-anniversary",
+    feature = "client-wowforever"
 ))]
 mod source {
     use super::{HashMap, SimState, numbered};
@@ -43,6 +45,12 @@ mod source {
     pub(super) use class_data::learn_class_spells;
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
+        #[cfg(feature = "client-wowforever")]
+        if sim.player.class_index == 2 {
+            let mut bar = crate::lua_api::game_data::default_action_bars();
+            bar.retain(|_, spell| sim.known_spells.contains(spell));
+            return bar;
+        }
         let mut spells = class_data::bar_candidates(sim);
         spells.sort_unstable();
         let mut names = HashSet::new();
@@ -51,12 +59,13 @@ mod source {
     }
 }
 
-/// Retail, PTR and Forever know the spells of their class catalogue.
+/// Retail and PTR know the spells of their class catalogue.
 #[cfg(not(any(
     feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-anniversary",
+    feature = "client-wowforever"
 )))]
 mod source {
     use super::{HashMap, SimState};
@@ -65,7 +74,7 @@ mod source {
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(feature = "retail-12-1-5")]
         if sim.player.class_index != 2 {
             use crate::lua_api::globals::spellbook_data::starter_class_actions;
             return super::numbered(starter_class_actions(sim));

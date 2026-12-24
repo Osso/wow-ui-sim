@@ -52,7 +52,8 @@ def is_seasonal(spell, line_name):
 
 def race_mask(ability):
     """Races of a SkillLineAbility row; 0 is all."""
-    return max(int(ability.get("RaceMask_0", ability.get("RaceMask", 0))), 0)
+    mask = ability.get("RaceMask_0", ability.get("RaceMasks_0", ability.get("RaceMask", 0)))
+    return max(int(mask), 0)
 
 
 class Tables:

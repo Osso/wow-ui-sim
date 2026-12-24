@@ -107,10 +107,14 @@ pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
     ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 60,
 };
 
-/// Classic players know the spells in `known_spells`, not a spellbook catalogue.
+/// Classic and Forever players know the spells in `known_spells`, not a spellbook catalogue.
 pub const LEARNS_FROM_CLASS_DATA: bool = matches!(
     ACTIVE,
-    ClientProfile::Wrath | ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ClientProfile::Wrath
+        | ClientProfile::Mists
+        | ClientProfile::Era
+        | ClientProfile::Anniversary
+        | ClientProfile::WowForever
 );
 
 /// Character level of a seeded row, lowered to the cap of the active client.

@@ -101,7 +101,8 @@ pub use sim_data::specializations;
     feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-anniversary",
+    feature = "client-wowforever"
 ))]
 pub(crate) mod class_spellbook;
 pub mod spell_cast_times;

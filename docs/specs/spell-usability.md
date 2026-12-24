@@ -33,8 +33,8 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
 - [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.
-- [ ] Classic: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era and Mists have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules.
-- [ ] Wrath, Mists, Era, Anniversary: `C_SpellBook` and `C_SpecializationInfo.GetSpellsDisplay` read the class table of the active class: General, the class and specialization tabs, and the professions. Only Retail, PTR and, for now, the Forever paladin use the Retail paladin catalogue. INFERRED: tabs and spells are in name order.
+- [ ] Classic and Forever: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era, Mists and Forever have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268, Forever 1.60.1.70707). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules.
+- [ ] Wrath, Mists, Era, Anniversary, Forever: `C_SpellBook` and `C_SpecializationInfo.GetSpellsDisplay` read the class table of the active class: General, the class and specialization tabs, and the professions. Only Retail and PTR use the Retail paladin catalogue. INFERRED: tabs and spells are in name order.
 - [ ] Mists: the legacy spell book globals and the spell tabs read the same book, with the other specializations as off spec.
 - [ ] Era, Anniversary: the legacy spell book is one tab with the known spells of that book, in its order (INFERRED). Wrath: the legacy slots keep their own order (name, rank) and add the other known spells (INFERRED).
 - [ ] Mists, General, class and active specialization tabs: a spell above the player level that is not known is `FUTURESPELL` and is counted in its tab. `GetSpellBookItemInfo` returns `"FUTURESPELL", spellID`; `GetSpellAvailableLevel` returns the learn level. A known spell is `SPELL` and gives 0. VERIFIED (answer 193); natively an added skill requirement can raise the level, which the simulator does not model.
@@ -49,11 +49,13 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Every client: a specialization change, from the game or the host, changes the known spells and the seeded bar, and then sends `SPELLS_CHANGED`. INFERRED: the order, and that the action slot events and `SPELLS_CHANGED` come before the specialization events.
 - [ ] A spell description conditional (`$?s`) reads the known spells of the active class on every client.
 - [ ] Higher ranks of a talent spell are not learned without a trainer visit.
-- [ ] Retail, PTR, Forever: a class other than paladin gets the active spells of its class tab. The paladin keeps the authored bar.
+- [ ] Retail, PTR: a class other than paladin gets the active spells of its class tab. The paladin keeps the authored bar.
+- [ ] Forever: the paladin bar is authored from spells of the class table that the player knows at the default level; a spell above the level is not on it. Another class gets its first learned active spells, one rank for each name.
+- [ ] Forever: a trainer spell has `AcquireMethod` 0, a starting spell 2. A row with 3 is in the table only if the Era tables give it from a trainer and no other spell gives it (INFERRED: Tiger's Fury, Curse of Idiocy). The data has one specialization per class, so there are no off specialization tabs.
 
 ## Known gaps
 
-- Forever paladin: the bar and the catalogue are those of the Retail paladin. Reason: the Forever paladin table (`src/lua_api/globals/spellbook_data/forever.rs`) is an INFERRED starter set of three spells (635, 5502, 20154) without passive and off-spec spells, and the Forever tests use the Retail paladin book. Ends when a full Forever class table from the UI file build 1.60.1.70707 replaces the starter sets.
+- Forever: the class table has no taunt and no active mitigation spell for the paladin; the bar has Righteous Fury and Hammer of the Righteous in their places. Spells of the class table do not replace each other: all learned ranks stay known.
 
 No simulator state per spell exists for these native conditions, so they do not change the result:
 

@@ -94,12 +94,13 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
     let n: i32 = env
         .eval("return C_SpellBook.GetNumSpellBookSkillLines()")
         .unwrap();
-    // Era and Wrath: General, the three class tabs and two professions, without the
-    // class tab of the clients with specializations.
+    // Era, Wrath and Forever: General, the three class tabs and two professions,
+    // without the class tab of the clients with specializations.
     let expected = if cfg!(any(
         feature = "client-wrath",
         feature = "client-era",
-        feature = "client-anniversary"
+        feature = "client-anniversary",
+        feature = "client-wowforever"
     )) {
         6
     } else {
@@ -109,14 +110,17 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
 }
 
 /// Name, offset and size of line 2, then the line of Retribution and its specialization.
-/// Retail, PTR and Forever have the authored paladin book. The Classic books are the
-/// class tables of `data/spellbook/` for the seeded human paladin: level 60 (Era,
-/// Anniversary) or 70 (Wrath, Mists). Era and Wrath tabs have no specialization ID.
+/// Retail and PTR have the authored paladin book. The other books are the class
+/// tables of `data/spellbook/` for the seeded human paladin: level 60 (Era,
+/// Anniversary, Forever) or 70 (Wrath, Mists). Era, Forever and Wrath tabs have no
+/// specialization ID.
 fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     if cfg!(feature = "client-wrath") {
         ("Holy", 10, 60, 4, None)
     } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
         ("Holy", 9, 75, 4, None)
+    } else if cfg!(feature = "client-wowforever") {
+        ("Holy", 8, 71, 4, None)
     } else if cfg!(feature = "client-mists") {
         ("Paladin", 9, 27, 5, Some(70))
     } else {
