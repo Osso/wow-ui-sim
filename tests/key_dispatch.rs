@@ -984,8 +984,8 @@ fn an_error_of_a_table_binding_function_is_reported() {
     let env = env();
     env.exec(
         r#"
-        ToggleAchievementFrame = function() error("binding function failed") end
-        SetBinding("F9", "TOGGLEACHIEVEMENT")
+        Quit = function() error("binding function failed") end
+        SetBinding("F9", "QUIT")
         "#,
     )
     .unwrap();

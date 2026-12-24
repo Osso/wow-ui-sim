@@ -371,6 +371,10 @@ fn social_binding_dispatches_friends_panel_toggle() {
 #[test]
 fn c_keybindings_index_resolves_registry_rows() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="INTERACTTARGET">InteractUnit('target')</Binding>"#,
+    );
     let (has_index, action, category, key, custom_type_is_nil, tags_empty): (
         bool,
         String,

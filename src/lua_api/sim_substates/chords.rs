@@ -145,10 +145,9 @@ impl Keybindings {
                     .max_by_key(|entry| entry.is_priority)
                     .map(|entry| entry.action.clone());
                 let normal = self
-                    .base
-                    .iter()
+                    .bindings()
                     .find(|(key, _)| names(key))
-                    .map(|(_, action)| action.clone());
+                    .map(|(_, action)| action.to_string());
                 priority
                     .into_iter()
                     .chain(normal)

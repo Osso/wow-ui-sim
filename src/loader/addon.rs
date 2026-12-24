@@ -418,22 +418,10 @@ fn finish_bindings_and_saved_variables(
     saved_vars_mgr: Option<&mut SavedVariablesManager>,
     result: &mut LoadResult,
 ) {
-    use crate::client_profile::ClientProfile;
-    if matches!(
-        (crate::client_profile::ACTIVE, folder_name),
-        (ClientProfile::WowForever, "Blizzard_PingUI")
-            | (
-                ClientProfile::Era | ClientProfile::Anniversary,
-                "Blizzard_GroupFinder_VanillaStyle"
-            )
-    ) {
-        load_conventional_bindings(env, toc, ctx, result);
-    }
+    load_conventional_bindings(env, toc, ctx, result);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        load_conventional_bindings(env, toc, ctx, result);
         maybe_init_saved_variables(env, toc, folder_name, saved_vars_mgr, result);
     } else {
-        read_conventional_binding_metadata(env, toc, folder_name, result);
         maybe_restore_clobbered_saved_variables(env, folder_name, saved_vars_mgr);
     }
 }
@@ -1180,6 +1168,8 @@ fn load_profile_game_bindings(
     }
 }
 
+/// The client loads the `Bindings.xml` of an addon directory with the addon. A TOC that lists it
+/// already loaded it.
 fn load_conventional_bindings(
     env: &LoaderEnv<'_>,
     toc: &TocFile,
@@ -1193,42 +1183,6 @@ fn load_conventional_bindings(
     if let Err(error) = load_xml_file(env, &path, ctx, &mut result.timing, &mut result.warnings) {
         result.warnings.push(format!("{}: {error}", path.display()));
     }
-}
-
-fn read_conventional_binding_metadata(
-    env: &LoaderEnv<'_>,
-    toc: &TocFile,
-    folder_name: &str,
-    result: &mut LoadResult,
-) {
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
-        return;
-    }
-    let path = toc.addon_dir.join("Bindings.xml");
-    if !path.is_file() || toc.file_paths().contains(&path) {
-        return;
-    }
-    match crate::xml::parse_xml_file(&path) {
-        Ok(ui) => {
-            let contains_bindings = has_named_binding(&ui.elements);
-            if let Some(addon) = env
-                .state()
-                .borrow_mut()
-                .addons
-                .iter_mut()
-                .find(|addon| addon.folder_name == folder_name)
-            {
-                addon.contains_bindings |= contains_bindings;
-            }
-        }
-        Err(error) => result.warnings.push(format!("{}: {error}", path.display())),
-    }
-}
-
-fn has_named_binding(elements: &[crate::xml::XmlElement]) -> bool {
-    elements.iter().any(|element| {
-        matches!(element, crate::xml::XmlElement::Binding(binding) if binding.name.is_some())
-    })
 }
 
 fn loads_file_in_bootstrap_phase(

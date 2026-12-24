@@ -6,6 +6,7 @@ mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
 };
@@ -17,7 +18,7 @@ use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, run_script_entry,
 };
 use crate::lua_api::sim_substates::{
-    BindingBody, BindingChord, ClickBinding, OverrideBinding, PendingRelease,
+    BindingBody, BindingChord, ClickBinding, Keybindings, OverrideBinding, PendingRelease,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -32,20 +33,12 @@ pub struct BindingAction {
     pub category: &'static str,
 }
 
-/// The body of an action that a client's binding file does not declare. A
-/// declared body runs instead of it.
+/// The body of an action that no binding file of the client declares.
 fn builtin_body(action: &str) -> Option<&'static str> {
     Some(match action {
-        // Not declared on Forever, Era and Anniversary.
-        "TOGGLEACHIEVEMENT" => "ToggleAchievementFrame()",
-        // Not declared by the FrameXML file of Forever, Era, Anniversary and Wrath.
-        "TOGGLEGROUPFINDER" => {
-            "if not PVEFrame_ToggleFrame then C_AddOns.LoadAddOn('Blizzard_GroupFinder') end if PVEFrame_ToggleFrame then PVEFrame_ToggleFrame() end"
-        }
-        // Not declared on Era, Anniversary and Wrath.
-        "TOGGLECOLLECTIONS" => "ToggleCollectionsJournal()",
-        // Not declared on Forever, Era, Anniversary and Wrath.
-        "TOGGLEENCOUNTERJOURNAL" => "ToggleEncounterJournal()",
+        // Forever loads Blizzard_AchievementUI and `/ach` opens it, but Bindings_Camelot.xml
+        // does not declare the action. Kept until the owner decides.
+        "TOGGLEACHIEVEMENT" if ACTIVE == ClientProfile::WowForever => "ToggleAchievementFrame()",
         // Simulator actions, in no client file.
         "TOGGLESIMCOMMANDS" => "if SimCommands then SimCommands:Toggle() end",
         "QUIT" => "Quit()",
@@ -283,13 +276,14 @@ fn binding_category(action: &str) -> &'static str {
         .map_or("BINDING_HEADER_OTHER", |binding| binding.category)
 }
 
-fn binding_row_actions(bindings: &crate::lua_api::sim_substates::Keybindings) -> Vec<&str> {
-    let mut rows: Vec<_> = BINDING_ACTIONS
+fn binding_row_actions(bindings: &Keybindings) -> Vec<&str> {
+    let mut rows: Vec<&str> = BINDING_ACTIONS
         .iter()
         .map(|binding| binding.action)
+        .filter(|action| bindings.declares(action))
         .collect();
-    for (_, action) in &bindings.base {
-        if !rows.contains(&action.as_str()) {
+    for (_, action) in bindings.bindings() {
+        if !rows.contains(&action) {
             rows.push(action);
         }
     }
@@ -314,7 +308,7 @@ fn push_binding_row(state: &mut LuaState, action: &str) -> LuaResult<u32> {
     Ok(4)
 }
 
-/// Default key→action assignments seeded by `init_keybindings`.
+/// Default keys. `Keybindings::bindings` derives which of them are bound; nothing stores them.
 const DEFAULT_KEYS: &[DefaultKey] = &[
     DefaultKey {
         key: "ENTER",
@@ -477,12 +471,52 @@ pub fn init_keybindings(state: &mut crate::lua_api::SimState) {
     state.keybindings.pending_releases.clear();
 }
 
-fn reset_working_bindings(bindings: &mut crate::lua_api::sim_substates::Keybindings) {
-    bindings.base = DEFAULT_KEYS
-        .iter()
-        .map(|entry| (entry.key.to_string(), entry.action.to_string()))
-        .collect();
+fn reset_working_bindings(bindings: &mut Keybindings) {
+    bindings.base.clear();
     bindings.unbound.clear();
+}
+
+impl Keybindings {
+    /// An action exists when a loaded binding file declares it or the simulator has it.
+    fn declares(&self, action: &str) -> bool {
+        self.bodies.contains_key(action) || builtin_body(action).is_some()
+    }
+
+    /// Default keys that no set binding and no unbind shadows.
+    fn unshadowed_defaults(&self) -> impl Iterator<Item = &'static DefaultKey> {
+        DEFAULT_KEYS
+            .iter()
+            .filter(move |entry| !self.shadows_default_key(entry.key))
+    }
+
+    /// Every binding without overrides: the default keys of declared actions, then the set
+    /// bindings, oldest first.
+    pub(crate) fn bindings(&self) -> impl Iterator<Item = (&str, &str)> {
+        let defaults = self
+            .unshadowed_defaults()
+            .filter(move |entry| self.declares(entry.action))
+            .map(|entry| (entry.key, entry.action));
+        let set = self
+            .base
+            .iter()
+            .map(|(key, action)| (key.as_str(), action.as_str()));
+        defaults.chain(set)
+    }
+
+    /// The keys that count against the two keys of `action`, oldest first. A default key counts
+    /// also before a loaded file declares the action.
+    pub(crate) fn keys_held_by(&self, action: &str) -> Vec<String> {
+        let defaults = self
+            .unshadowed_defaults()
+            .filter(|entry| entry.action == action)
+            .map(|entry| entry.key);
+        let set = self
+            .base
+            .iter()
+            .filter(|(_, bound)| bound == action)
+            .map(|(key, _)| key.as_str());
+        defaults.chain(set).map(str::to_string).collect()
+    }
 }
 
 /// Run the binding of a pressed chord: the first action of its lookup order that

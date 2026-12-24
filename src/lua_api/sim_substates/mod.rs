@@ -1017,9 +1017,9 @@ impl Keybindings {
             .filter(|entry| entry.action == action && self.is_effective_override(entry))
             .map(|entry| entry.key.clone())
             .collect();
-        for (k, a) in &self.base {
+        for (k, a) in self.bindings() {
             if a == action && self.override_for_key(k).is_none() {
-                found.push(k.clone());
+                found.push(k.to_string());
             }
         }
         let first = found.first().cloned();
@@ -1039,10 +1039,9 @@ impl Keybindings {
     /// The binding of `key` without overrides. Empty string when unbound —
     /// WoW returns `""` (not nil) for `GetBindingAction`.
     pub fn normal_action_for_key(&self, key: &str) -> String {
-        self.base
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, a)| a.clone())
+        self.bindings()
+            .find(|(k, _)| *k == key)
+            .map(|(_, a)| a.to_string())
             .unwrap_or_default()
     }
 
@@ -1074,17 +1073,11 @@ impl Keybindings {
             return;
         }
         self.unbound.remove(key);
-        let bound: Vec<usize> = self
-            .base
-            .iter()
-            .enumerate()
-            .filter(|(_, (_, a))| a == action)
-            .map(|(i, _)| i)
-            .collect();
-        if bound.len() >= 2 {
-            self.base.remove(bound[0]);
-        }
         self.base.push((key.to_string(), action.to_string()));
+        if let [oldest, _, _, ..] = self.keys_held_by(action).as_slice() {
+            self.base.retain(|(k, _)| k != oldest);
+            self.unbound.insert(oldest.clone());
+        }
     }
 
     /// Replace the override of this owner and key; an empty action removes it.
