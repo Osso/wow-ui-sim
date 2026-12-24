@@ -22,6 +22,8 @@ fn open_trainer(money: i64) -> WowLuaEnv {
         let mut sim = env.state().borrow_mut();
         sim.lua_errors.clear();
         sim.player.money = money;
+        // The Wrath character starts with every rank.
+        sim.known_spells.clear();
     }
     run(
         &env,
@@ -33,6 +35,11 @@ fn open_trainer(money: i64) -> WowLuaEnv {
                 local serviceName, subText = GetTrainerServiceInfo(index)
                 if serviceName == name and subText == rank then return index end
             end
+        end
+        function knownInTabs()
+            local count = 0
+            for tab = 1, GetNumSpellTabs() do count = count + select(4, GetSpellTabInfo(tab)) end
+            return count
         end
         function selectService(name, rank)
             ClassTrainerFrame.showSkillDetails = 1
@@ -72,6 +79,25 @@ fn trainer_lists_the_class_spells_under_skill_line_headers() {
     assert_no_lua_errors(&env);
 }
 
+/// The spell tables hold helper spells with the name and rank of a class spell.
+#[test]
+fn trainer_lists_each_spell_rank_once() {
+    let env = open_trainer(0);
+    run(
+        &env,
+        r#"
+        local seen = {}
+        for index = 1, GetNumTrainerServices() do
+            local name, subText, kind = GetTrainerServiceInfo(index)
+            local key = name .. ":" .. (subText or "")
+            assert(kind == "header" or not seen[key], key)
+            seen[key] = true
+        end
+        assert(seen["Holy Light:Rank 2"])
+    "#,
+    );
+}
+
 #[test]
 fn buying_a_spell_takes_money_and_adds_it_to_the_spellbook() {
     let env = open_trainer(10_000);
@@ -82,11 +108,11 @@ fn buying_a_spell_takes_money_and_adds_it_to_the_spellbook() {
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("SPELLS_CHANGED")
         listener:SetScript("OnEvent", function() changed = changed + 1 end)
-        local _, _, _, before = GetSpellTabInfo(1)
+        local before = knownInTabs()
         selectService("Holy Light", "Rank 2")
         ClassTrainerTrainButton:Click()
         assert(changed == 1)
-        assert(select(4, GetSpellTabInfo(1)) == before + 1)
+        assert(knownInTabs() == before + 1)
         assert(IsSpellKnown(639))
         assert(not serviceIndex("Holy Light", "Rank 2"), "used services are hidden")
         assert(select(3, GetTrainerServiceInfo(serviceIndex("Holy Light", "Rank 3"))) == "available")
