@@ -529,6 +529,8 @@ fn unix_cooldown_redraws_only_when_its_second_changes() {
         "#,
         )
         .expect("cooldown should be created");
+    // A new app has every stratum to draw and asks for the frame rate.
+    app.strata_dirty.set(0);
     assert_eq!(
         app.compute_tick_interval(),
         Some(std::time::Duration::from_secs(1)),
