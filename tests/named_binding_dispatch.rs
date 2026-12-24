@@ -85,15 +85,15 @@ fn bound_spell_item_and_macro_run_on_key_up() {
 fn macro_that_a_key_starts_gets_the_left_button() {
     let env = env();
     env.exec(
-        "C_Macro.RunMacroText = function(_, button) MacroButton = button end; \
+        "RunMacro = function(reference, button) MacroRun = reference .. ' ' .. button end; \
          SetBindingMacro('F9', 'Greet')",
     )
     .expect("record the macro run");
 
     env.send_key_press("F9", None).expect("press F9");
 
-    let button: String = env.eval("return MacroButton").expect("macro button");
-    assert_eq!(button, "LeftButton");
+    let run: String = env.eval("return MacroRun").expect("macro run");
+    assert_eq!(run, "Greet LeftButton");
 }
 
 #[test]

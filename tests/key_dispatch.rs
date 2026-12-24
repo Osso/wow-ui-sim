@@ -951,3 +951,25 @@ fn modifiers_change_nothing_for_a_focused_editbox() {
         }
     }
 }
+
+#[test]
+fn an_error_of_a_table_binding_function_is_reported() {
+    let env = env();
+    env.exec(
+        r#"
+        ToggleGameMenu = function() error("binding function failed") end
+        SetBinding("F9", "TOGGLEGAMEMENU")
+        "#,
+    )
+    .unwrap();
+
+    env.send_key_press("F9", None).unwrap();
+
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.contains("binding function failed")),
+        "{errors:?}"
+    );
+}

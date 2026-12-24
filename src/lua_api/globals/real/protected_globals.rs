@@ -144,7 +144,8 @@ const PROTECTED: &[&str] = &[
     "TogglePetAutocast",
     "UseAction",
     "UseInventoryItem",
-    // INFERRED from `C_Item.UseItemByName`; only Wrath has a working global.
+    // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
+    // other clients alias the member, which is in this list.
     #[cfg(feature = "client-wrath")]
     "UseItemByName",
 ];

@@ -289,6 +289,30 @@ fn explicit_unbind_blocks_default_key_dispatch() {
     assert!(!has_target, "explicit unbind should shadow the F1 default");
 }
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn profession_book_binding_is_not_listed() {
+    let env = env();
+    env.exec(
+        r#"
+        for index = 1, GetNumBindings() do
+            assert(GetBinding(index) ~= "TOGGLEPROFESSIONBOOK")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+// Mists calls another function: `classic_named_bindings.rs`.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn profession_book_binding_dispatches_registered_toggle() {
     let env = env();
