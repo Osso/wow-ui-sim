@@ -47,7 +47,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Mists: a spell that replaces another one removes it (`SkillLineAbility.SupercedesSpell`, `SpecializationSpells.OverridesSpellID`).
 - [ ] Wrath, Mists, Era, Anniversary and Forever send `SPELLS_CHANGED` once on a supplied class, race or level change. INFERRED.
 - [ ] The same clients, whose book follows `known_spells`: `A_Admin.LearnSpell` and `UnlearnSpell` send `SPELLS_CHANGED` when the set changes. Before it, a learned spell sends `LEARNED_SPELL_IN_SKILL_LINE(spellID, skillLineIndex, false)` (`SpellBookDocumentation.lua`), on Wrath `LEARNED_SPELL_IN_TAB(tab)` (`FrameXML/SpellBookFrame.lua:36,62`). A class trainer sends the same events. INFERRED: the order. No vendor file names an event for an unlearned spell.
-- [ ] The same clients: a learned spell, from a trainer or `A_Admin.LearnSpell`, removes the spells that it replaces and reaches the seeded action bar, as after a class change. INFERRED: the bar.
+- [ ] A learned spell, from a trainer or `A_Admin.LearnSpell`, moves no action and fills no empty slot. On Mists it removes the spells that it replaces and takes their action slots. A supplied class, race, level or specialization still builds a seeded bar anew, unless the user changed it. INFERRED.
 - [ ] Every client: a specialization change, from the game or the host, changes the known spells and the seeded bar, and then sends `SPELLS_CHANGED`. INFERRED: the order, and that the action slot events and `SPELLS_CHANGED` come before the specialization events.
 - [ ] A spell description conditional (`$?s`) reads the known spells of the active class on every client.
 - [ ] Higher ranks of a talent spell are not learned without a trainer visit.

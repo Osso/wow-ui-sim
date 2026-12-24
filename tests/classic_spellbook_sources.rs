@@ -371,6 +371,28 @@ mod mists {
         );
     }
 
+    /// 108853 (Inferno Blast) replaces 2136 (Fire Blast). No other slot changes.
+    #[test]
+    fn a_learned_replacement_takes_the_slot_of_the_replaced_spell() {
+        run(
+            &mage(2),
+            r#"
+            A_Admin.SetPlayerLevel(23)
+            PickupSpell(2136)
+            PlaceAction(30)
+            local before = {}
+            for slot = 1, 120 do before[slot] = select(2, GetActionInfo(slot)) end
+            assert(before[30] == 2136, tostring(before[30]))
+            A_Admin.LearnSpell(108853)
+            for slot = 1, 120 do
+                local expected = before[slot]
+                if expected == 2136 then expected = 108853 end
+                assert(select(2, GetActionInfo(slot)) == expected, slot)
+            end
+        "#,
+        );
+    }
+
     /// SkillLineAbility.SupercedesSpell: Seal of Truth (level 24) over Seal of Command.
     #[test]
     fn a_superceding_spell_removes_the_old_spell() {

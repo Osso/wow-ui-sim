@@ -171,10 +171,10 @@ fn the_spellbook_shows_the_learned_spell() {
     assert_no_lua_errors(&env);
 }
 
-/// A purchase takes the path of `A_Admin.LearnSpell`: the learned event names the line of
-/// the spell, and the seeded bar follows the known spells, as after a class change.
+/// A purchase takes the path of `A_Admin.LearnSpell`: the learned event names the tab of
+/// the spell, and the action bar stays as it is.
 #[test]
-fn a_bought_spell_names_its_skill_line_and_reaches_the_seeded_bar() {
+fn a_bought_spell_names_its_skill_line_and_moves_no_action() {
     let env = open_trainer(10_000);
     let (event, payload) = LEARNED;
     run(
@@ -191,10 +191,18 @@ fn a_bought_spell_names_its_skill_line_and_reaches_the_seeded_bar() {
                 end
                 table.insert(learned, table.concat(parts, ","))
             end)
+            local before, occupied = {{}}, 0
+            for slot = 1, 120 do
+                before[slot] = select(2, GetActionInfo(slot))
+                occupied = occupied + (before[slot] and 1 or 0)
+            end
+            assert(occupied > 0, "the bar has actions")
             selectService("Holy Light", "Rank 2")
             ClassTrainerTrainButton:Click()
             assert(table.concat(learned, ";") == "{payload}", table.concat(learned, ";"))
-            assert(select(2, GetActionInfo(1)) == 639, "seeded bar")
+            for slot = 1, 120 do
+                assert(select(2, GetActionInfo(slot)) == before[slot], slot)
+            end
             "##
         ),
     );

@@ -12,16 +12,17 @@ impl SimState {
         self.usability_watch.mark_dirty();
     }
 
-    /// A trainer and `A_Admin.LearnSpell` add one spell here. As after a class change, the
-    /// spells that it replaces go and the seeded bar follows. Returns false for a known spell.
+    /// A trainer and `A_Admin.LearnSpell` add one spell here. No action moves and no empty
+    /// slot is filled: the new spell takes the slots of the spells that it replaces.
+    /// Returns false for a known spell.
     pub(crate) fn learn_spell(&mut self, spell_id: u32) -> bool {
         if !self.known_spells.insert(spell_id) {
             return false;
         }
-        if crate::client_profile::LEARNS_FROM_CLASS_DATA {
-            source::remove_replaced_by(self, spell_id);
-            self.reseed_action_bar();
-        }
+        let replaced = source::remove_replaced_by(self, spell_id);
+        replace_on_bar(&mut self.action_bars, &replaced, spell_id);
+        // The seeded copy too, so that a seeded bar stays one.
+        replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
         self.usability_watch.mark_dirty();
         true
     }
@@ -33,6 +34,12 @@ impl SimState {
         }
         self.action_bars = source::starter_bar(self);
         self.player.seeded_action_bars.clone_from(&self.action_bars);
+    }
+}
+
+fn replace_on_bar(bar: &mut HashMap<u32, u32>, replaced: &[u32], new_spell: u32) {
+    for spell in bar.values_mut().filter(|spell| replaced.contains(spell)) {
+        *spell = new_spell;
     }
 }
 
@@ -87,7 +94,9 @@ mod source {
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
 
-    pub(super) fn remove_replaced_by(_sim: &mut SimState, _spell_id: u32) {}
+    pub(super) fn remove_replaced_by(_sim: &mut SimState, _spell_id: u32) -> Vec<u32> {
+        Vec::new()
+    }
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
         #[cfg(feature = "retail-12-1-5")]
