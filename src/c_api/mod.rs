@@ -744,11 +744,6 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub mod merchant_repair;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

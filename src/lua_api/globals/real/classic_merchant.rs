@@ -41,5 +41,7 @@ fn get_merchant_item_info(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetMerchantItemInfo", get_merchant_item_info)?;
     LuaApiMut::register_function(lua, "GetMerchantItemID", get_merchant_item_id)?;
-    LuaApiMut::register_function(lua, "CanMerchantRepair", can_merchant_repair)
+    LuaApiMut::register_function(lua, "CanMerchantRepair", can_merchant_repair)?;
+    super::cursor_presentation::register_merchant_cursors(lua)?;
+    crate::c_api::merchant_repair::register(lua)
 }

@@ -1,5 +1,6 @@
 //! Host-supplied game-message metadata and measured Forever voice message rows.
 
+use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -112,20 +113,6 @@ fn quest_choose_reward_error(state: &mut LuaState) -> LuaResult<u32> {
         "ERR_QUEST_MUST_CHOOSE",
     )?;
     Ok(0)
-}
-
-pub(crate) fn dispatch_named_game_error(
-    state: &mut LuaState,
-    type_global: &str,
-    text_global: &str,
-) -> LuaResult<()> {
-    let code = crate::c_api::global_val(state, type_global);
-    let message = crate::c_api::global_val(state, text_global);
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "UI_ERROR_MESSAGE",
-        &[code, message],
-    )
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

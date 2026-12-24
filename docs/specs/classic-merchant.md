@@ -19,6 +19,19 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 - [ ] `PickupMerchantItem` sells a held bag item. Index 0 (a drop on the window) and a row without an offer clear a held offer. Wrath uses the same function.
 - [ ] INFERRED from Retail: `BuyMerchantItem` releases a held offer, so the confirmation dialog buys one time.
 
+## Repair
+
+The repair buttons of the original `MerchantFrame.xml:217-275` use the repair model of Retail, Forever and Wrath.
+
+- [ ] `GetRepairAllCost()` returns the cost and whether a repair is possible. The cost includes the damaged equipment and the damaged items in the carried bags. Without an open repair merchant it returns 0.
+- [ ] `RepairAllItems()` takes that cost and restores the durability. Without enough money it changes nothing.
+- [ ] `ShowRepairCursor()` starts the repair mode at a repair merchant. A click on a bag item or an equipped item then repairs only that item, and the mode stays on. `HideRepairCursor()` ends the mode. INFERRED: `CloseMerchant()` ends it too, on all clients.
+- [ ] `SetBagItem` returns `hasCooldown, repairCost`, and `SetInventoryItem` returns `hasItem, hasCooldown, repairCost`. The result order is VERIFIED from `ContainerFrame_Shared.lua:1430` and `PaperDollFrame.lua:871`. The cost is nil without an open repair merchant. Wrath uses the same results.
+- [ ] INFERRED: a click on an equipped item without enough money sends `UI_ERROR_MESSAGE` with `ERR_NOT_ENOUGH_MONEY`.
+- [ ] `ShowBuybackSellCursor(index)` shows the buy cursor for a buyback item.
+
+INFERRED: the cost is the sell price multiplied by the lost part of the durability. The project has no export of the client's durability cost tables.
+
 ## Record flags
 
 VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. `Currency_100_Scaler` is bit 8 (`CurrencyConstantsDocumentation.lua:50`).
@@ -38,7 +51,8 @@ VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. 
 - UNKNOWN: the amount in the currency link of `GetMerchantItemCostItem`; the simulator writes the stored amount. UNKNOWN: a scaled price on Era and Anniversary; the simulator returns the stored price.
 - The client's `GetMerchantItemInfo` also checks currency eligibility (VERIFIED, answer 116). The offer model has no such requirement.
 - Retail and Forever `PickupMerchantItem` still puts an invented item ID on the cursor. The native result is UNKNOWN.
-- Repair costs are not modeled.
+- A repair with guild bank money is not modeled.
+- `hasCooldown` is always false.
 
 ## Tests
 

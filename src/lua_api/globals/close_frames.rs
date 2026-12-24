@@ -69,7 +69,14 @@ define_close_verb!(
     guild_bank_frame_open,
     "GUILDBANKFRAME_CLOSED"
 );
-define_close_verb!(close_merchant, merchant_frame_open, "MERCHANT_CLOSED");
+define_close_verb!(end_merchant, merchant_frame_open, "MERCHANT_CLOSED");
+
+/// INFERRED: the repair cursor belongs to the open merchant.
+fn close_merchant(state: &mut LuaState) -> LuaResult<u32> {
+    super::real::cursor_presentation::hide_repair_cursor(state)?;
+    end_merchant(state)
+}
+
 define_queued_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
 define_queued_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
 define_queued_close_verb!(

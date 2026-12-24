@@ -22,13 +22,19 @@ pub(crate) const UNABLE_BUY: u8 = 49;
 const CUSTOM: u8 = 91;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "ShowBuybackSellCursor", show_buyback_sell_cursor)?;
-    LuaApiMut::register_function(lua, "ShowRepairCursor", show_repair_cursor)?;
-    LuaApiMut::register_function(lua, "HideRepairCursor", hide_repair_cursor)?;
-    LuaApiMut::register_function(lua, "InRepairMode", in_repair_mode)?;
+    register_merchant_cursors(lua)?;
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
     LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
     register_item_hover(lua)
+}
+
+/// The cursors that the original merchant window of each client shows. Wrath registers
+/// them in its own table.
+pub(crate) fn register_merchant_cursors(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "ShowBuybackSellCursor", show_buyback_sell_cursor)?;
+    LuaApiMut::register_function(lua, "ShowRepairCursor", show_repair_cursor)?;
+    LuaApiMut::register_function(lua, "HideRepairCursor", hide_repair_cursor)?;
+    LuaApiMut::register_function(lua, "InRepairMode", in_repair_mode)
 }
 
 fn register_item_hover(lua: &mut rilua::Lua) -> LuaResult<()> {

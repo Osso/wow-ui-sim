@@ -159,11 +159,6 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) {
         return Ok(0);
     }
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     if super::merchant_repair::repair_bag_click(state, (bag, slot))? {
         return Ok(0);
     }
@@ -347,11 +342,6 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }

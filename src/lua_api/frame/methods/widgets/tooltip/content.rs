@@ -3,6 +3,8 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
@@ -12,7 +14,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{
     call_void_function_state, get_dispatch_script, run_script_entry,
 };
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
+use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -597,9 +599,28 @@ pub(super) fn set_bag_item(state: &mut LuaState) -> LuaResult<u32> {
     if has_lines {
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
     }
+    let cost = match args {
+        [Val::Num(bag), Val::Num(slot)] => original_repair_cost(state, |sim| {
+            bag_repair_quote(sim, (bag as i32, slot as i32))
+        })?,
+        _ => Val::Nil,
+    };
     state.push(Val::Bool(false));
-    state.push(Val::Nil);
+    state.push(cost);
     Ok(2)
+}
+
+/// Repair cost result of `SetBagItem` and `SetInventoryItem`. The Retail family reads the
+/// cost from the tooltip data instead.
+fn original_repair_cost(
+    state: &LuaState,
+    quote: impl FnOnce(&SimState) -> Option<i64>,
+) -> LuaResult<Val> {
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(Val::Nil);
+    }
+    let cost = quote(&*borrow_state(state)?);
+    Ok(cost.map_or(Val::Nil, |cost| Val::Num(cost as f64)))
 }
 
 pub(super) fn set_backpack_token(state: &mut LuaState) -> LuaResult<u32> {
@@ -717,7 +738,21 @@ pub(super) fn set_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetInventoryItem", &args, None)?;
     state.push(Val::Bool(has_lines));
-    Ok(1)
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(1);
+    }
+    let [unit, slot] = args;
+    let is_player = val_to_string(state, unit).as_deref() == Some("player");
+    let cost = match slot {
+        Val::Num(slot) if is_player => {
+            original_repair_cost(state, |sim| equipped_repair_quote(sim, slot as i32))?
+        }
+        _ => Val::Nil,
+    };
+    // hasItem, hasCooldown, repairCost
+    state.push(Val::Bool(false));
+    state.push(cost);
+    Ok(3)
 }
 
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]

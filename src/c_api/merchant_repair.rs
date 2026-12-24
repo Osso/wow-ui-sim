@@ -37,7 +37,8 @@ pub struct RepairPricing {
     pub discount: Option<RepairDiscount>,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Wrath registers the two globals in its own table.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
@@ -88,11 +89,6 @@ pub(crate) fn bag_repair_quote(sim: &SimState, slot: (i32, i32)) -> Option<i64> 
 }
 
 /// R88h214: equipped and bag tooltip quotes price the selected owned item.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) fn equipped_repair_quote(sim: &SimState, slot: i32) -> Option<i64> {
     if !sim.merchant_frame_open || !sim.merchant_repair_capable {
         return None;
@@ -224,11 +220,6 @@ fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
     true
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 enum EquippedRepair {
     NoPositiveQuote,
     InsufficientFunds,
@@ -237,11 +228,6 @@ enum EquippedRepair {
 
 /// VERIFIED (Retail R88h234): repair mode has priority over equipped pickup.
 /// INFERRED (R88h222/R88h234): settle a positive quote in place in the simulator.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResult<bool> {
     use crate::lua_api::globals::real::cursor_presentation::REPAIR;
     let result = {
@@ -259,32 +245,21 @@ pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResul
     Ok(true)
 }
 
-#[cfg(feature = "client-wrath")]
 fn report_equipped_repair_shortfall(state: &mut LuaState) -> LuaResult<()> {
-    // INFERRED: the original `UIErrorsFrame.lua` shows the text of `UI_ERROR_MESSAGE`.
-    let message = crate::c_api::global_val(state, "ERR_NOT_ENOUGH_MONEY");
-    dispatch_event_now(state, "UI_ERROR_MESSAGE", &[message])
-}
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn report_equipped_repair_shortfall(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
-    if !ACTIVE.uses_retail_model() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::WowForever {
         return Ok(());
     }
     // VERIFIED (R88h235): native reporter ID 47 selects ERR_NOT_ENOUGH_MONEY.
     // INFERRED: use the existing distinct Lua message type and localized text.
-    crate::lua_api::globals::real::game_message_info::dispatch_named_game_error(
+    // INFERRED for Wrath, Mists, Era and Anniversary: the same error.
+    crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
         state,
         "LE_GAME_ERR_NOT_ENOUGH_MONEY",
         "ERR_NOT_ENOUGH_MONEY",
     )
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 fn publish_equipped_repair(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
     #[cfg(feature = "client-wowforever")]
@@ -293,11 +268,6 @@ fn publish_equipped_repair(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 fn pay_and_restore_equipped_item(sim: &mut SimState, slot: i32) -> EquippedRepair {
     let Some(cost) = equipped_repair_quote(sim, slot).filter(|&cost| cost > 0) else {
         return EquippedRepair::NoPositiveQuote;

@@ -10,6 +10,7 @@ use crate::common::panel_fixtures::recorded_lua_errors;
 
 const HEARTHSTONE: u32 = 6948;
 const LINEN_CLOTH: u32 = 2589;
+const WORN_SHORTSWORD: u32 = 25;
 
 #[test]
 fn a_money_offer_is_shown_and_bought_with_a_right_click() {
@@ -152,6 +153,125 @@ fn an_offer_with_an_item_cost_is_bought_once_after_the_confirmation() {
         assert(C_Item.GetItemCount({HEARTHSTONE}) == 1)
         assert(C_Item.GetItemCount({LINEN_CLOTH}) == 3)
         assert(GetCursorInfo() == nil, 'the purchase releases the offer')
+        "#
+    ))
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+const REPAIR_SCENARIO: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, SWORD, 1)
+    A_Admin.EquipItem(16, SWORD)
+    A_Admin.SetBagItemDurability(0, 1, 50, 100)
+    A_Admin.SetEquippedItemDurability(16, 25, 100)
+    A_Admin.SetMoney(1000000)
+    function bagWear() return C_Container.GetContainerItemDurability(0, 1) end
+    function handWear() return GetInventoryItemDurability(16) end
+"#;
+
+fn repair_env() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = classic_env();
+    env.exec(&format!("SWORD = {WORN_SHORTSWORD}")).unwrap();
+    env.exec(REPAIR_SCENARIO).unwrap();
+    env
+}
+
+#[test]
+fn the_repair_all_button_pays_the_quoted_cost() {
+    let env = repair_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMerchant()
+        assert(GetRepairAllCost() == 0, 'this merchant repairs nothing')
+        CloseMerchant()
+        A_Admin.OpenMerchant(true)
+        local cost, canRepair = GetRepairAllCost()
+        assert(cost > 0 and canRepair, cost)
+        assert(MerchantRepairAllButton:IsShown())
+        MerchantRepairAllButton:Click()
+        assert(GetMoney() == 1000000 - cost, GetMoney())
+        assert(bagWear() == 100 and handWear() == 100)
+        cost, canRepair = GetRepairAllCost()
+        assert(cost == 0 and not canRepair)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[test]
+fn the_repair_cursor_repairs_the_clicked_item_for_the_tooltip_cost() {
+    let env = repair_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMerchant(true)
+        if not shownBag(0) then OpenBackpack() end
+        local total = GetRepairAllCost()
+        MerchantRepairItemButton:Click()
+        assert(InRepairMode())
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        local bagCost = select(2, GameTooltip:SetBagItem(0, 1))
+        local hasItem, _, handCost = GameTooltip:SetInventoryItem('player', 16)
+        assert(hasItem and bagCost > 0 and handCost > 0 and bagCost + handCost == total)
+
+        slotButton(0, 1):Click('LeftButton')
+        assert(bagWear() == 100 and handWear() == 25, 'only the bag item')
+        assert(GetCursorInfo() == nil and InRepairMode())
+        assert(GetMoney() == 1000000 - bagCost, GetMoney())
+        PickupInventoryItem(16)
+        assert(handWear() == 100 and GetCursorInfo() == nil)
+        assert(GetMoney() == 1000000 - total, GetMoney())
+
+        MerchantRepairItemButton:Click()
+        assert(not InRepairMode())
+        slotButton(0, 1):Click('LeftButton')
+        assert(GetCursorInfo() == 'item', 'a normal click picks the item up')
+        ClearCursor()
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[test]
+fn an_unpaid_repair_shows_an_error_and_the_repair_cursor_ends_with_the_merchant() {
+    let env = repair_env();
+    env.exec(
+        r#"
+        A_Admin.SetMoney(0)
+        A_Admin.OpenMerchant(true)
+        MerchantRepairItemButton:Click()
+        local code, text
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UI_ERROR_MESSAGE')
+        listener:SetScript('OnEvent', function(_, _, ...) code, text = ... end)
+        PickupInventoryItem(16)
+        assert(handWear() == 25 and GetMoney() == 0)
+        assert(code == LE_GAME_ERR_NOT_ENOUGH_MONEY and text == ERR_NOT_ENOUGH_MONEY)
+
+        CloseMerchant()
+        assert(not InRepairMode())
+        PickupInventoryItem(16)
+        assert(GetCursorInfo() == 'item')
+        ClearCursor()
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_buyback_tab_shows_its_cursor() {
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, {LINEN_CLOTH}, 1)
+        A_Admin.OpenMerchant()
+        C_Container.UseContainerItem(0, 1)
+        MerchantFrameTab2:Click()
+        MerchantItem1ItemButton:GetScript('OnEnter')(MerchantItem1ItemButton)
+        GameTooltip:Hide()
         "#
     ))
     .unwrap();
