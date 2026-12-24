@@ -102,6 +102,57 @@ fn smooth_scaling_turns_pixel_rounding_off_for_good() {
         .unwrap();
 }
 
+// Answer 214: the smooth flag is not the pixel rounding flag.
+#[test]
+fn smooth_scaling_is_a_flag_of_its_own() {
+    env()
+        .exec(
+            r#"
+        local function near(a, b) assert(math.abs(a-b) < .001, tostring(a)..' vs '..tostring(b)) end
+        local function region()
+            local fs = CreateFrame('Frame'):CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+            fs:SetText('H')
+            return fs
+        end
+        -- {smooth, height of the line}: 13 is rounded, 13.2 is not.
+        local function is(fs, smooth, height)
+            assert(fs:GetSmoothScaling() == smooth)
+            near(fs:GetStringHeight(), height)
+        end
+
+        local after = region()
+        is(after, false, 12)
+        after:SetTextHeight(13.2)
+        is(after, false, 13.2)
+        after:SetSmoothScaling(false)
+        is(after, false, 13.2)
+
+        local before = region()
+        before:SetSmoothScaling(false)
+        before:SetTextHeight(13.2)
+        is(before, false, 13.2)
+
+        local function font(name, height)
+            local object = CreateFont(name)
+            object:SetFont('Fonts\\FRIZQT__.TTF', height, '')
+            return object
+        end
+        local plain = CreateFrame('Frame'):CreateFontString()
+        plain:SetFontObject(font('SmoothFlagFont', 13.2))
+        plain:SetText('H')
+        is(plain, false, 13)
+        plain:SetSmoothScaling(true)
+        is(plain, true, 13.2)
+        plain:SetTextHeight(14.3)
+        is(plain, true, 14.3)
+        plain:SetFontObject(font('OtherSmoothFlagFont', 12.1))
+        is(plain, true, 12.1)
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn smooth_scaling_wrap_keeps_line_count_and_exact_height() {
     env()
