@@ -3,7 +3,7 @@
 //! A new conversation is announced on the next timer pass, because the stock dialog
 //! locks itself after `BNCreateConversation` returns (`BNConversations.lua:110-113`).
 
-use super::primary_account;
+use super::{one_based_offset, primary_account};
 use crate::lua_api::globals::channel_verbs::local_chat_payload;
 use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -272,7 +272,7 @@ fn num_members(state: &mut LuaState) -> LuaResult<u32> {
 /// accountID, toonID, name.
 fn member_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(state)?;
-    let offset = usize::from_stack(state, 2)?.checked_sub(1);
+    let offset = one_based_offset(state, 2)?;
     let account = members(state, id)?.and_then(|list| list.get(offset?).copied());
     let Some(account) = account else { return Ok(0) };
     let (name, toon) = {

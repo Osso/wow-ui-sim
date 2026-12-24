@@ -3,7 +3,7 @@
 //! available. An unknown index or ID returns no values, and only online game accounts
 //! are toons. See `docs/specs/wrath-battle-net-friends.md`.
 
-use super::{friend_at, online_accounts, primary_account};
+use super::{friend_at, one_based_offset, online_accounts, primary_account};
 use crate::c_api::c_friend_list::bnet_friends_in_display_order;
 use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::methods::{borrow_state, create_string, table_set_num};
@@ -94,10 +94,7 @@ fn push_friend_info(state: &mut LuaState, friend: &BnetFriend) -> u32 {
 /// inviteID, givenName, surname, message, timeSent, days. The invite model has no
 /// message or age in days.
 fn friend_invite_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let offset = index
-        .checked_sub(1)
-        .and_then(|index| usize::try_from(index).ok());
+    let offset = one_based_offset(state, 1)?;
     let invite = {
         let sim = borrow_state(state)?;
         offset.and_then(|offset| sim.bnet_friend_invites.get(offset).cloned())
@@ -139,7 +136,7 @@ fn num_friend_toons(state: &mut LuaState) -> LuaResult<u32> {
 
 fn friend_toon_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let Some(offset) = usize::from_stack(state, 2)?.checked_sub(1) else {
+    let Some(offset) = one_based_offset(state, 2)? else {
         return Ok(0);
     };
     let friend = friend_at(state, index)?;

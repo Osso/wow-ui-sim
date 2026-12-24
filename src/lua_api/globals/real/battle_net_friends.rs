@@ -34,6 +34,15 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+/// The zero-based offset of a one-based index argument; none below 1.
+#[cfg(feature = "client-wrath")]
+fn one_based_offset(state: &LuaState, arg: i32) -> LuaResult<Option<usize>> {
+    let index = i32::from_stack(state, arg)?;
+    Ok(index
+        .checked_sub(1)
+        .and_then(|offset| usize::try_from(offset).ok()))
+}
+
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(classic_client_api)]
     register_classic(lua)?;
