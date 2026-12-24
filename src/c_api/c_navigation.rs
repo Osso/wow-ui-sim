@@ -73,7 +73,9 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 pub(crate) fn update_navigation_frame(state: &mut LuaState) -> LuaResult<()> {
-    if !models_navigation_targets() {
+    // This runs on each frame: without a supplied target and without a frame there is no work,
+    // no Lua call and no allocation.
+    if !models_navigation_targets() || is_navigation_idle(state)? {
         return Ok(());
     }
     let target = navigation_target(state)?;
@@ -88,6 +90,11 @@ pub(crate) fn update_navigation_frame(state: &mut LuaState) -> LuaResult<()> {
         }
         _ => Ok(()),
     }
+}
+
+fn is_navigation_idle(state: &LuaState) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    Ok(sim.super_track.navigation_target.is_none() && !sim.navigation_frame_active)
 }
 
 /// VERIFIED (Retail 12.1.5.70688, Forever body 1.60.1.70707; R88ff): either coordinate
