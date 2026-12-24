@@ -9,17 +9,46 @@ const HAS_REAGENT_BAG: bool = cfg!(any(
     feature = "client-wowforever"
 ));
 const MONEY: i64 = 1_000_000;
-const LONGSWORD: u32 = 1728;
+/// A weapon of the client's item table. The Forever table has no row for 1728.
+const WEAPON: u32 = if cfg!(feature = "client-wowforever") {
+    2848
+} else {
+    1728
+};
 const BREAD: u32 = 4540;
 const HEARTHSTONE: u32 = 6948;
 
-/// A damaged sword and five bread in container 5, at a repair merchant that
+fn sell_price(env: &WowLuaEnv, item_id: u32) -> Option<u32> {
+    let state = env.state().borrow();
+    state.item_info(item_id).map(|item| item.sell_price)
+}
+
+/// An item without its table values is neither repaired, sold nor counted on any
+/// client, so the classic assertions would pass without proof.
+fn assert_table_values(env: &WowLuaEnv) {
+    for item_id in [WEAPON, BREAD] {
+        let price = sell_price(env, item_id);
+        assert!(price > Some(0), "item {item_id}: sell price {price:?}");
+    }
+    assert!(sell_price(env, HEARTHSTONE).is_some(), "{HEARTHSTONE}");
+    env.exec(&format!(
+        "A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, {WEAPON}, 1)
+        A_Admin.SetBagItemDurability(0, 1, 50, 100)
+        A_Admin.OpenMerchant(true)
+        assert(GetRepairAllCost() > 0, 'item {WEAPON}: no repair cost')"
+    ))
+    .unwrap();
+}
+
+/// A damaged weapon and five bread in container 5, at a repair merchant that
 /// sells a Hearthstone for two bread.
 fn env_with_items_in_container_5() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    assert_table_values(&env);
     env.exec(&format!(
         "A_Admin.ClearBags()
-        A_Admin.AddBagItem(5, 1, {LONGSWORD}, 1)
+        A_Admin.AddBagItem(5, 1, {WEAPON}, 1)
         A_Admin.SetBagItemDurability(5, 1, 50, 100)
         A_Admin.AddBagItem(5, 2, {BREAD}, 5)
         A_Admin.SetMoney({MONEY})
@@ -35,7 +64,7 @@ fn money(env: &WowLuaEnv) -> i64 {
     env.state().borrow().player.money
 }
 
-fn sword_durability(env: &WowLuaEnv) -> Option<(u32, u32)> {
+fn weapon_durability(env: &WowLuaEnv) -> Option<(u32, u32)> {
     env.state().borrow().bag_items[&(5, 1)].durability
 }
 
@@ -52,7 +81,7 @@ fn repair_all_covers_only_carried_bags() {
     env.exec("RepairAllItems()").unwrap();
     assert_eq!(money(&env), MONEY - cost);
     let current = if HAS_REAGENT_BAG { 100 } else { 50 };
-    assert_eq!(sword_durability(&env), Some((current, 100)));
+    assert_eq!(weapon_durability(&env), Some((current, 100)));
 }
 
 #[test]
@@ -62,7 +91,7 @@ fn the_repair_cursor_charges_only_for_a_carried_item() {
         .unwrap();
     assert_eq!(money(&env) < MONEY, HAS_REAGENT_BAG);
     let current = if HAS_REAGENT_BAG { 100 } else { 50 };
-    assert_eq!(sword_durability(&env), Some((current, 100)));
+    assert_eq!(weapon_durability(&env), Some((current, 100)));
 }
 
 #[test]
