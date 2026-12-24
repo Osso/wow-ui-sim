@@ -50,7 +50,7 @@ The simulator does what the server reply would do. It uses the move of the equip
 
 **Request list.** An accepted request stays readable in `item_equip.requests`. A refused request is not recorded.
 
-**Slot.** The inventory type in the client's item table selects the slots; `IsEquippableItem` is true for every item with an inventory type other than 0. A requested slot must be one of them. Else INFERRED: the first empty slot, else the first one. A one-hand weapon takes the off hand only with a known dual wield and no two-hand weapon in the main hand. Dual wield is not modeled on Wrath, Mists, Era and Anniversary; there a requested off-hand slot is accepted. Wrath, Era and Anniversary have a ranged slot (18) for bows, guns, wands, thrown weapons and relics.
+**Slot.** The inventory type in the client's item table selects the slots; `IsEquippableItem` is true for every item with an inventory type other than 0. A requested slot must be one of them. Else INFERRED: the first empty slot, else the first one. A one-hand weapon takes the off hand only with a known dual wield and no two-hand weapon in the main hand. On Wrath, Mists, Era and Anniversary dual wield is known when the player knows the spell Dual Wield (674, as `IsSpellKnown` reports). Their class and trainer data do not teach that spell, so without it a requested off-hand slot is still accepted. Wrath, Era and Anniversary have a ranged slot (18) for bows, guns, wands, thrown weapons and relics.
 
 **Other items.** The old item goes to the source slot, or to the first free general-bag slot when the source bag takes one item family only. A two-hand weapon puts the off-hand item into a bag; an off-hand item does the same with a two-hand weapon. Without space, nothing moves.
 

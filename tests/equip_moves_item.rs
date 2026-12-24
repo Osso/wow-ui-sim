@@ -132,3 +132,36 @@ fn typed_use_line_with_an_item_name_wears_the_weapon() {
 fn typed_use_line_wears_a_weapon_that_only_classic_data_lists() {
     assert_use_line_wears("Shadow Sword", 945);
 }
+
+/// Skinning Knife (7005) is one-handed on these clients. It goes beside the sword only
+/// with a known Dual Wield spell, and else replaces it.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn right_click_fills_an_empty_off_hand_with_a_known_dual_wield() {
+    let env = vendor_env();
+    env.state().borrow_mut().player.equipped_items.clear();
+    env.exec(
+        r#"
+        local function rightClickKnife()
+            A_Admin.ClearBags()
+            A_Admin.EquipItem(16, 25)
+            A_Admin.AddBagItem(0, 1, 7005)
+            C_Container.UseContainerItem(0, 1)
+        end
+        rightClickKnife()
+        assert(GetInventoryItemID("player", 16) == 7005, "replaces the main hand")
+        assert(GetInventoryItemID("player", 17) == nil, "off hand stays empty")
+
+        A_Admin.LearnSpell(674)
+        rightClickKnife()
+        assert(GetInventoryItemID("player", 16) == 25, "main hand")
+        assert(GetInventoryItemID("player", 17) == 7005, "off hand")
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+}

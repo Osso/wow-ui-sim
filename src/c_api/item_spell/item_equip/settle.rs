@@ -164,16 +164,19 @@ fn automatic_slot(sim: &SimState, slots: &[i32], primaries: Primaries) -> Option
         .copied()
 }
 
-/// `None` on the clients where dual wield is not modeled.
+/// `None` is unknown: the off hand then takes only a requested item.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn dual_wield(sim: &SimState) -> Option<bool> {
     Some(sim.global_observations.allows_dual_wield())
 }
 
-/// `None` on the clients where dual wield is not modeled.
+/// Wrath, Mists, Era and Anniversary: `Some` for a known Dual Wield spell. Their class
+/// data does not teach it, so its absence stays unknown.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn dual_wield(_: &SimState) -> Option<bool> {
-    None
+fn dual_wield(sim: &SimState) -> Option<bool> {
+    const DUAL_WIELD_SPELL: u32 = 674;
+    crate::lua_api::globals::spell_state_probes::is_known_spell(sim, DUAL_WIELD_SPELL)
+        .then_some(true)
 }
 
 /// A two-hand weapon that cannot go into the off hand.
