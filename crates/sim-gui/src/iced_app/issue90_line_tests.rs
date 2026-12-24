@@ -408,3 +408,32 @@ fn issue90_line_scale_from_xml_grows_from_the_start_point() {
     env.fire_on_update(1.0).unwrap();
     assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
 }
+
+/// INFERRED: the mask covers screen x 150 to 250 of the line from 120 to 320.
+#[test]
+fn issue90_mask_cuts_a_line() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local mask = Owner:CreateMaskTexture()
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        mask:SetSize(100, 100)
+        mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
+        Owner.Fill:AddMaskTexture(mask)
+        "#,
+    )
+    .unwrap();
+    let batch = build_batch(&env);
+    let vertices = drawn(&batch, 0.25);
+    assert_close(&bounds(&vertices), &[150.0, 145.0, 250.0, 155.0]);
+    assert!(vertices.iter().all(|vertex| vertex.mask_tex_index == -2));
+    assert!(!batch.mask_texture_requests.is_empty());
+    // The mask coordinates follow the screen position: x 150..250, y 100..200.
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        assert_close(
+            &vertex.mask_tex_coords,
+            &[(x - 150.0) / 100.0, (y - 100.0) / 100.0],
+        );
+    }
+}

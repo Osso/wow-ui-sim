@@ -32,6 +32,8 @@ found.
   its turn. After finish or stop, the line is drawn as set.
 - [ ] INFERRED: these animations change the drawing only, not `GetStartPoint`,
   `GetThickness` or `GetRect`.
+- [ ] INFERRED (no vendor use): a mask of `AddMaskTexture` cuts a line at the
+  screen rect of the mask, as it cuts a texture.
 
 ## How it works
 
@@ -60,4 +62,3 @@ None.
 - `LineScale` and `LineTranslation` in looping groups.
 - Origin offsets, and `SetScale` on a `LineScale` (only from and to apply).
 - `Translation` and `Scale` on a Line region.
-- Masks do not apply to lines.
