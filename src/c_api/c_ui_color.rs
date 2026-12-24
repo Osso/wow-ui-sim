@@ -7,6 +7,8 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use sim_data_profile::global_colors::GLOBAL_COLORS;
 use sim_data_profile::global_colors_retail::GlobalColorRow;
@@ -142,6 +144,18 @@ pub(crate) fn channels_from_packed_color(packed_color: u32) -> [f64; 4] {
             channel * COLOR_CHANNEL_RECIPROCAL
         })
     })
+}
+
+/// The GlobalColor row of `tag`; the first row of a duplicate tag.
+pub(crate) fn native_color(tag: &str) -> Option<[f64; 4]> {
+    static ROWS: LazyLock<HashMap<String, [f64; 4]>> = LazyLock::new(|| {
+        let mut rows = HashMap::new();
+        for (tag, channels) in default_colors() {
+            rows.entry(tag).or_insert(channels);
+        }
+        rows
+    });
+    ROWS.get(tag).copied()
 }
 
 /// The rows that the client's `Color.lua` publishes as globals.

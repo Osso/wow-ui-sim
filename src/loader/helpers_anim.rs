@@ -1,6 +1,7 @@
 //! Animation group code generation helpers.
 
 use super::helpers::{apply_script_handlers, escape_lua_string};
+use super::xml_color::lua_channels;
 
 /// Generate Lua code for creating an animation group and its child animations from XML.
 pub fn generate_animation_group_code(
@@ -335,13 +336,8 @@ fn emit_animation_color_props(code: &mut String, anim: &crate::xml::AnimationXml
         ("SetEndColor", &anim.end_color),
     ] {
         if let Some(color) = color {
-            code.push_str(&format!(
-                "\n__anim:{method}(CreateColor({}, {}, {}, {}))\n",
-                color.r.unwrap_or(1.0),
-                color.g.unwrap_or(1.0),
-                color.b.unwrap_or(1.0),
-                color.a.unwrap_or(1.0),
-            ));
+            let channels = lua_channels(color, 1.0).join(", ");
+            code.push_str(&format!("\n__anim:{method}(CreateColor({channels}))\n"));
         }
     }
 }

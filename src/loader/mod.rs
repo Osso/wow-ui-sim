@@ -19,6 +19,7 @@ pub(crate) mod lua_file;
 pub(crate) mod precompiled;
 pub(crate) mod stack_taint;
 mod startup_addons;
+pub(crate) mod xml_color;
 mod xml_file;
 mod xml_fontstring;
 mod xml_frame;

@@ -21,6 +21,7 @@ use super::file_diagnostics::{
 };
 use super::helpers::resolve_xml_path_with_virtual;
 use super::lua_file::load_lua_file_named;
+use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_frame::create_frame_from_xml;
 
 /// Load an XML file, processing its elements.
@@ -1196,8 +1197,6 @@ fn build_font_inheritance_code(
 }
 
 /// Lua statements applying a `<Shadow>` element to font object `name`.
-/// Numeric colours are emitted directly; a named colour (`color="..."`) is
-/// resolved through the global colour table at load time.
 fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
     let mut code = String::new();
     if let Some(offset) = &shadow.offset {
@@ -1208,18 +1207,13 @@ fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
         ));
     }
     if let Some(color) = &shadow.color {
-        if let Some(named) = &color.color {
+        if let Some(named) = lua_color_name(color) {
             code.push_str(&format!(
                 "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetShadowColor(c:GetRGBA()) end end\n"
             ));
         } else {
-            code.push_str(&format!(
-                "{name}:SetShadowColor({}, {}, {}, {})\n",
-                color.r.unwrap_or(0.0),
-                color.g.unwrap_or(0.0),
-                color.b.unwrap_or(0.0),
-                color.a.unwrap_or(1.0)
-            ));
+            let channels = lua_channels(color, 0.0).join(", ");
+            code.push_str(&format!("{name}:SetShadowColor({channels})\n"));
         }
     }
     code
@@ -1228,17 +1222,14 @@ fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
 /// Lua statements applying a font's `<Color>` element to font object `name`,
 /// the same two forms as the shadow colour.
 fn text_color_override_lines(name: &str, color: &crate::xml::ColorXml) -> String {
-    if let Some(named) = &color.color {
+    if let Some(named) = lua_color_name(color) {
         format!(
             "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetTextColor(c:GetRGBA()) elseif type(c) == 'table' then {name}:SetTextColor(c.r or 0, c.g or 0, c.b or 0, c.a or 1) end end\n{name}.__wow_named_color = \"{named}\"\n"
         )
     } else {
         format!(
-            "{name}:SetTextColor({}, {}, {}, {})\n",
-            color.r.unwrap_or(1.0),
-            color.g.unwrap_or(1.0),
-            color.b.unwrap_or(1.0),
-            color.a.unwrap_or(1.0)
+            "{name}:SetTextColor({})\n",
+            lua_channels(color, 1.0).join(", ")
         )
     }
 }
