@@ -588,7 +588,10 @@ fn parse_parameter_argument_call<'a>(
     handler_name: &'static str,
     stmt: &'a str,
 ) -> Option<FastHandlerRef<'a>> {
-    let (_, args) = stmt.strip_suffix(')')?.split_once('(')?;
+    let (callee, args) = split_trailing_call(stmt)?;
+    if !is_fast_callee(callee) {
+        return None;
+    }
     args.split(',')
         .map(str::trim)
         .filter(|arg| *arg != "self" && is_fast_identifier(arg))
@@ -597,6 +600,30 @@ fn parse_parameter_argument_call<'a>(
             handler_name,
             body: stmt,
         })
+}
+
+/// The text before and inside the parentheses that close `stmt`.
+fn split_trailing_call(stmt: &str) -> Option<(&str, &str)> {
+    let inner = stmt.strip_suffix(')')?;
+    let mut depth = 0usize;
+    for (index, ch) in inner.char_indices().rev() {
+        match ch {
+            ')' => depth += 1,
+            '(' if depth == 0 => return Some((&inner[..index], &inner[index + 1..])),
+            '(' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
+/// One function or method path. Text with more statements before the call,
+/// such as `Play(sound); end if ready then self.run`, is not a callee.
+fn is_fast_callee(callee: &str) -> bool {
+    match callee.rsplit_once(':') {
+        Some((receiver, method)) => is_fast_method_receiver(receiver) && is_fast_identifier(method),
+        None => is_fast_handler_path(callee),
+    }
 }
 
 fn is_handler_parameter(handler_name: &str, name: &str) -> bool {

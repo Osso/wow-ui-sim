@@ -82,6 +82,59 @@ fn inline_handlers_bind_the_argument_names_vendor_bodies_read() {
     env.exec(ASSERT).expect("handler argument names");
 }
 
+/// The body shape of `LFGRoleButtonTemplate`: an if/else block, then a second
+/// block whose last call has a handler argument.
+const TWO_BLOCKS_XML: &str = r#"<Ui>
+  <Script>
+    KHNames = { On = "on", Off = "off" }
+    function KHNote(name) KHNoted = name end
+  </Script>
+  <CheckButton name="KHTwoBlocksTemplate" virtual="true">
+    <Scripts>
+      <OnClick>
+        if ( self:GetChecked() ) then
+          KHNote(KHNames.On);
+        else
+          KHNote(KHNames.Off);
+        end
+        if ( self.onClick ) then
+          self.onClick(self, button);
+        end
+      </OnClick>
+    </Scripts>
+  </CheckButton>
+  <CheckButton name="KHTwoBlocksXml" inherits="KHTwoBlocksTemplate"/>
+</Ui>"#;
+
+#[test]
+fn a_call_after_an_else_block_stays_in_its_own_block() {
+    let root = tempfile::tempdir().expect("addon root");
+    write_addon(
+        root.path(),
+        "TwoBlocks",
+        "",
+        &[("Frames.xml", TWO_BLOCKS_XML)],
+    );
+    let env = load_addon(root.path(), "TwoBlocks");
+    env.exec(
+        r#"
+        CreateFrame("CheckButton", "KHTwoBlocksLua", nil, "KHTwoBlocksTemplate")
+        for _, frame in ipairs({ KHTwoBlocksXml, KHTwoBlocksLua }) do
+            local onClick = frame:GetScript("OnClick")
+            local clicked
+            frame.onClick = function(_, button) clicked = button end
+            onClick(frame, "LeftButton")
+            assert(KHNoted == "off" and clicked == "LeftButton", "not checked")
+            frame.onClick, clicked = nil, nil
+            frame:SetChecked(true)
+            onClick(frame, "RightButton")
+            assert(KHNoted == "on" and clicked == nil, "checked, no second callback")
+        end
+        "#,
+    )
+    .expect("both blocks run");
+}
+
 /// `OnShow` keeps the varargs; the other two tags declare `self` alone. rilua
 /// compiles `...` in such a body and gives it no values.
 const VARARG_XML: &str = r##"<Ui>
