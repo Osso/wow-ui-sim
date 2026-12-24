@@ -9,7 +9,6 @@ use wow_ui_sim::widget::WidgetType;
 /// Frame names excluded from hit testing (full-screen or non-interactive overlays).
 pub const HIT_TEST_EXCLUDED: &[&str] = &[
     "UIParent",
-    "Minimap",
     "WorldFrame",
     "DEFAULT_CHAT_FRAME",
     "ChatFrame1",

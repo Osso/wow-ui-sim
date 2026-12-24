@@ -366,15 +366,15 @@ sublevel. The order at fully equal keys is a simulator choice.
 
 ### Excluded Frames (`frame_collect.rs` lines 10-19)
 
-`HIT_TEST_EXCLUDED`: `UIParent`, `Minimap`, `WorldFrame`, `DEFAULT_CHAT_FRAME`, `ChatFrame1`, `EventToastManagerFrame`, `EditModeManagerFrame`
+`HIT_TEST_EXCLUDED`: `UIParent`, `WorldFrame`, `DEFAULT_CHAT_FRAME`, `ChatFrame1`, `EventToastManagerFrame`, `EditModeManagerFrame`
 
 ### Hit-Test Building (`frame_collect.rs` lines 156-190)
 
 `collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit ordering consumes flattened render-bucket rank rather than reconstructing raw strata/level order, so grouped descendants cannot steal input through an independent panel. The rank persists through coalesced Hide→Show and is invalidated when reparenting changes owner groups.
 
-### Query (`view/hit_testing.rs` lines 34-47)
+### Query (`view/hit_testing.rs`)
 
-`hit_test()` asks `HitGrid::topmost_matching_at()` for the topmost mouse-accepting frame, then descends to the deepest eligible child under the pointer.
+Each selector takes the topmost grid frame that is eligible for the input and that the pointer reaches (line test and clipping ancestors). A parent above its child takes the input; parents and children have no precedence of their own. Motion stops at the topmost mouse-accepting frame: a click-only frame there gives no hover.
 
 ---
 

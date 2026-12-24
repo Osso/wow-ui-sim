@@ -807,7 +807,7 @@ fn pass_through_buttons_reroute_clicks_and_can_be_cleared() {
 }
 
 #[test]
-fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
+fn hover_and_click_use_render_order_of_parent_and_overlapping_children() {
     let mut app = build_test_app(ScreenKind::Game);
 
     {
@@ -822,7 +822,7 @@ fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
 
             HitOrderHigh = CreateFrame("Button", "HitOrderHigh", HitOrderParent)
             HitOrderHigh:SetAllPoints(HitOrderParent)
-            HitOrderHigh:SetFrameLevel(3)
+            HitOrderHigh:SetFrameLevel(12)
             HitOrderHigh:EnableMouse(true)
             HitOrderHigh:SetScript("OnClick", function()
                 __hit_order_high_clicks = (__hit_order_high_clicks or 0) + 1
@@ -830,7 +830,7 @@ fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
 
             HitOrderLow = CreateFrame("Button", "HitOrderLow", HitOrderParent)
             HitOrderLow:SetAllPoints(HitOrderParent)
-            HitOrderLow:SetFrameLevel(1)
+            HitOrderLow:SetFrameLevel(11)
             HitOrderLow:EnableMouse(true)
             HitOrderLow:SetScript("OnClick", function()
                 __hit_order_low_clicks = (__hit_order_low_clicks or 0) + 1
@@ -872,12 +872,23 @@ fn hover_and_click_use_child_render_order_when_parent_wins_phase_one() {
         .expect("click counters should be readable");
     assert_eq!(
         high_clicks, 1.0,
-        "click should go to the highest-rendered child when the parent wins phase one"
+        "click should go to the highest-rendered child"
     );
     assert_eq!(
         low_clicks, 0.0,
         "lower-rendered sibling should not steal the click by creation order"
     );
+
+    app.env
+        .borrow()
+        .exec("HitOrderHigh:SetFrameLevel(3) HitOrderLow:SetFrameLevel(1)")
+        .expect("children below their parent");
+    rebuild_hittable_cache(&app);
+    app.handle_mouse_move(hover_pos);
+    app.env
+        .borrow()
+        .exec("assert(GetMouseFoci()[1] == HitOrderParent)")
+        .expect("a parent above its children takes the pointer");
 }
 
 #[test]
