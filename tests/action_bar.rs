@@ -816,8 +816,8 @@ fn test_bag_bar_layout_locked() {
     wrath_action_case!(bag_layout);
 
     let env = env_with_action_bar();
-    if cfg!(feature = "client-mists") {
-        env.exec(include_str!("action_bar/mists_bag_bar.lua"))
+    if cfg!(classic_client_api) {
+        env.exec(include_str!("action_bar/classic_bag_bar.lua"))
             .unwrap();
         return;
     }
