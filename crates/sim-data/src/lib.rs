@@ -75,8 +75,6 @@ pub mod profession_rows;
 pub mod profession_item_overrides;
 #[path = "../data/profession_spec_reminders.rs"]
 pub mod profession_spec_reminders;
-#[path = "../data/quest_poi_blobs.rs"]
-pub mod quest_poi_blobs;
 #[path = "../data/quest_ui_map.rs"]
 pub mod quest_ui_map;
 #[path = "../data/spec_display_spells.rs"]

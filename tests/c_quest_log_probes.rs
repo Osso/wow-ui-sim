@@ -6,16 +6,13 @@
 use wow_ui_sim::client_profile::ClientProfile;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const TEST_QUEST_MAP: i32 = if cfg!(feature = "client-wowforever") {
-    1436
-} else {
-    2248
-};
+const TEST_QUEST_MAP: i32 = crate::quest_scenario::HOME_MAP;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
     crate::quest_scenario::supply_to_vanilla_world(&env);
-    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}")).unwrap();
+    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}"))
+        .unwrap();
     env
 }
 

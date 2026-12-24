@@ -6,15 +6,30 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
-/// Player map: Westfall on Forever.
-pub const HOME_MAP: i32 = if FOREVER { 1436 } else { 2248 };
-/// Elwynn Forest on Forever.
-pub const TASK_MAP: i32 = if FOREVER { 1429 } else { 2025 };
-const TASK_MAP_B: i32 = if FOREVER { 1426 } else { 2024 };
-const TASK_MAP_C: i32 = if FOREVER { 1433 } else { 2023 };
-const TASK_MAP_D: i32 = if FOREVER { 1411 } else { 2022 };
-const TASK_MAP_E: i32 = if FOREVER { 1432 } else { 2215 };
-const TASK_MAP_F: i32 = if FOREVER { 1431 } else { 2214 };
+const VANILLA: bool = wow_ui_sim::client_profile::ACTIVE.is_vanilla_client();
+/// Forever, Era and Anniversary have their own map list with the original zones.
+const ORIGINAL_ZONES: bool = FOREVER || VANILLA;
+/// Player map: Westfall on Forever, Elwynn Forest on Era and Anniversary.
+pub const HOME_MAP: i32 = if FOREVER {
+    1436
+} else if VANILLA {
+    1429
+} else {
+    2248
+};
+/// The other one of these two zones.
+pub const TASK_MAP: i32 = if FOREVER {
+    1429
+} else if VANILLA {
+    1436
+} else {
+    2025
+};
+const TASK_MAP_B: i32 = if ORIGINAL_ZONES { 1426 } else { 2024 };
+const TASK_MAP_C: i32 = if ORIGINAL_ZONES { 1433 } else { 2023 };
+const TASK_MAP_D: i32 = if ORIGINAL_ZONES { 1411 } else { 2022 };
+const TASK_MAP_E: i32 = if ORIGINAL_ZONES { 1432 } else { 2215 };
+const TASK_MAP_F: i32 = if ORIGINAL_ZONES { 1431 } else { 2214 };
 
 #[cfg(feature = "client-wowforever")]
 pub fn new_env() -> WowLuaEnv {

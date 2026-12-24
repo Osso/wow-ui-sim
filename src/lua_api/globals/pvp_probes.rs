@@ -22,6 +22,7 @@
 //! - `ClearLocklistMap(mapID)`  — remove matching entries.
 //! - Classic honor stat globals — read from `PvpHonorState`.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
 use crate::lua_api::state_types::{PvpHonorState, RandomBGInfo};
@@ -30,10 +31,12 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::collections::HashSet;
 
-#[cfg(not(feature = "client-wrath"))]
-const SPECIFIC_BATTLEGROUND_COUNT: usize = 4;
-#[cfg(feature = "client-wrath")]
-const SPECIFIC_BATTLEGROUND_COUNT: usize = 6;
+/// Vanilla: the battlegrounds of the 1.15.9 `LFGDungeons` table.
+const SPECIFIC_BATTLEGROUND_COUNT: usize = match ACTIVE {
+    ClientProfile::Era | ClientProfile::Anniversary => 3,
+    ClientProfile::Wrath => 6,
+    _ => 4,
+};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -128,7 +131,6 @@ fn get_pvp_yesterday_stats(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(kills as f64));
     state.push(Val::Num(dishonorable as f64));
-    use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary) {
         state.push(Val::Num(contribution as f64));
         return Ok(3);
@@ -310,68 +312,83 @@ mod legacy_battleground {
         icon_texture: &'static str,
     }
 
-    const SPECIFIC_BATTLEGROUND_ROWS: &[SpecificBattlegroundInfo; SPECIFIC_BATTLEGROUND_COUNT] = &[
-        SpecificBattlegroundInfo {
-            name: "Warsong Gulch",
-            bg_id: 2,
-            map_id: 489,
-            max_players: 10,
-            game_type: "Capture the Flag",
-            icon_texture: "Interface\\Icons\\Achievement_BG_winWSG",
-        },
-        SpecificBattlegroundInfo {
-            name: "Arathi Basin",
-            bg_id: 3,
-            map_id: 529,
-            max_players: 15,
-            game_type: "Resource Race",
-            icon_texture: "Interface\\Icons\\Achievement_BG_winAB",
-        },
-        SpecificBattlegroundInfo {
-            name: "Eye of the Storm",
-            bg_id: 7,
-            map_id: 566,
-            max_players: 15,
-            game_type: "Capture and Hold",
-            icon_texture: "Interface\\Icons\\Achievement_BG_winEOS",
-        },
-        #[cfg(not(feature = "client-wrath"))]
-        SpecificBattlegroundInfo {
-            name: "Silvershard Mines",
-            bg_id: 14,
-            map_id: 727,
-            max_players: 10,
-            game_type: "Payload Race",
-            icon_texture: "Interface\\Icons\\Achievement_BG_KillFlagCarriers_grabFlag_CapIt",
-        },
-        #[cfg(feature = "client-wrath")]
-        SpecificBattlegroundInfo {
-            name: "Alterac Valley",
-            bg_id: 1,
-            map_id: 30,
-            max_players: 40,
-            game_type: "War Game",
-            icon_texture: "Interface\\Icons\\Achievement_BG_winAV",
-        },
-        #[cfg(feature = "client-wrath")]
-        SpecificBattlegroundInfo {
-            name: "Strand of the Ancients",
-            bg_id: 9,
-            map_id: 607,
-            max_players: 15,
-            game_type: "Siege",
-            icon_texture: "Interface\\Icons\\Achievement_BG_winSOA",
-        },
-        #[cfg(feature = "client-wrath")]
-        SpecificBattlegroundInfo {
-            name: "Isle of Conquest",
-            bg_id: 30,
-            map_id: 628,
-            max_players: 40,
-            game_type: "Siege",
-            icon_texture: "Interface\\Icons\\Achievement_BG_winIOC",
-        },
-    ];
+    const WARSONG_GULCH: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Warsong Gulch",
+        bg_id: 2,
+        map_id: 489,
+        max_players: 10,
+        game_type: "Capture the Flag",
+        icon_texture: "Interface\\Icons\\Achievement_BG_winWSG",
+    };
+    const ARATHI_BASIN: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Arathi Basin",
+        bg_id: 3,
+        map_id: 529,
+        max_players: 15,
+        game_type: "Resource Race",
+        icon_texture: "Interface\\Icons\\Achievement_BG_winAB",
+    };
+    const EYE_OF_THE_STORM: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Eye of the Storm",
+        bg_id: 7,
+        map_id: 566,
+        max_players: 15,
+        game_type: "Capture and Hold",
+        icon_texture: "Interface\\Icons\\Achievement_BG_winEOS",
+    };
+    const SILVERSHARD_MINES: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Silvershard Mines",
+        bg_id: 14,
+        map_id: 727,
+        max_players: 10,
+        game_type: "Payload Race",
+        icon_texture: "Interface\\Icons\\Achievement_BG_KillFlagCarriers_grabFlag_CapIt",
+    };
+    const ALTERAC_VALLEY: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Alterac Valley",
+        bg_id: 1,
+        map_id: 30,
+        max_players: 40,
+        game_type: "War Game",
+        icon_texture: "Interface\\Icons\\Achievement_BG_winAV",
+    };
+    const STRAND_OF_THE_ANCIENTS: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Strand of the Ancients",
+        bg_id: 9,
+        map_id: 607,
+        max_players: 15,
+        game_type: "Siege",
+        icon_texture: "Interface\\Icons\\Achievement_BG_winSOA",
+    };
+    const ISLE_OF_CONQUEST: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Isle of Conquest",
+        bg_id: 30,
+        map_id: 628,
+        max_players: 40,
+        game_type: "Siege",
+        icon_texture: "Interface\\Icons\\Achievement_BG_winIOC",
+    };
+
+    const SPECIFIC_BATTLEGROUND_ROWS: &[SpecificBattlegroundInfo] = match ACTIVE {
+        ClientProfile::Era | ClientProfile::Anniversary => {
+            &[ALTERAC_VALLEY, WARSONG_GULCH, ARATHI_BASIN]
+        }
+        ClientProfile::Wrath => &[
+            WARSONG_GULCH,
+            ARATHI_BASIN,
+            EYE_OF_THE_STORM,
+            ALTERAC_VALLEY,
+            STRAND_OF_THE_ANCIENTS,
+            ISLE_OF_CONQUEST,
+        ],
+        _ => &[
+            WARSONG_GULCH,
+            ARATHI_BASIN,
+            EYE_OF_THE_STORM,
+            SILVERSHARD_MINES,
+        ],
+    };
+    const _: () = assert!(SPECIFIC_BATTLEGROUND_ROWS.len() == SPECIFIC_BATTLEGROUND_COUNT);
 
     /// Name of the row that `GetBattlegroundInfo(index)` returns.
     #[cfg(feature = "client-wrath")]
@@ -570,7 +587,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-5")]
     super::real::reward_packs::register(lua.state_mut())?;
     register_battleground_globals(lua)?;
-    use crate::client_profile::{ACTIVE, ClientProfile};
     if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
         // Retail PlayerScriptDocumentation.lua:597,616; Forever:718,737.

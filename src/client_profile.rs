@@ -253,6 +253,11 @@ impl ClientProfile {
         matches!(self, Self::Era | Self::Anniversary | Self::WowForever)
     }
 
+    /// Both run the 1.15.9 client with the same data and start character.
+    pub const fn is_vanilla_client(self) -> bool {
+        matches!(self, Self::Era | Self::Anniversary)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)

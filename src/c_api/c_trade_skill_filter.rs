@@ -103,6 +103,9 @@ const MAINLINE_METHODS: &[Method] = &[
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE.is_vanilla_client() {
+        return Ok(());
+    }
     let table = ensure_namespace(state, "C_TradeSkillUI")?;
     let mainline = matches!(
         ACTIVE,

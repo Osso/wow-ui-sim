@@ -402,6 +402,7 @@
 3	24514	30	24490		0	Beast Training	136121	Shadow Resistance	Rank 2	Increases Shadow resistance by 60.
 3	24515	40	24514		0	Beast Training	136121	Shadow Resistance	Rank 3	Increases Shadow resistance by 90.
 3	24516	50	24515		0	Beast Training	136121	Shadow Resistance	Rank 4	Increases Shadow resistance by 120.
+3	24547	10	0		0	Beast Training	136094	Natural Armor	Rank 1	Armor increased by 50.
 3	24549	12	0		0	Pet - Generic	136094	Natural Armor	Rank 2	Armor increased by 100.
 3	24550	18	24549		0	Pet - Generic	136094	Natural Armor	Rank 3	Armor increased by 160.
 3	24551	24	24550		0	Pet - Generic	136094	Natural Armor	Rank 4	Armor increased by 240.

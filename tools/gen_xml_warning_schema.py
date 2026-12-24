@@ -12,7 +12,6 @@ PRODUCTS = {
     "FOREVER": "wowf",
     "CLASSIC": "wow_classic",
     "CLASSIC_ERA": "wow_classic_era",
-    "ANNIVERSARY": "wow_anniversary",
 }
 
 SCRIPT_TYPE_PRODUCTS = {
@@ -21,7 +20,6 @@ SCRIPT_TYPE_PRODUCTS = {
     "FOREVER": "wowf",
     "CLASSIC": "wow_classic",
     "CLASSIC_ERA": "wow_classic_era",
-    "ANNIVERSARY": "wow_anniversary",
 }
 
 
@@ -395,12 +393,9 @@ def profile_api_parts():
         "        Retail => (MAINLINE_SCRIPT_TYPES, MAINLINE_WARNERS, &MAINLINE_RUNTIME),",
         "        Ptr => (MAINLINE_PTR_SCRIPT_TYPES, MAINLINE_PTR_WARNERS, &MAINLINE_PTR_RUNTIME),",
         "        Wrath | Mists => (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME),",
-        "        Era => (CLASSIC_ERA_SCRIPT_TYPES, CLASSIC_ERA_WARNERS, &CLASSIC_ERA_RUNTIME),",
-        "        Anniversary => (",
-        "            ANNIVERSARY_SCRIPT_TYPES,",
-        "            ANNIVERSARY_WARNERS,",
-        "            &ANNIVERSARY_RUNTIME,",
-        "        ),",
+        "        Era | Anniversary => {",
+        "            (CLASSIC_ERA_SCRIPT_TYPES, CLASSIC_ERA_WARNERS, &CLASSIC_ERA_RUNTIME)",
+        "        }",
         "        WowForever => (FOREVER_SCRIPT_TYPES, FOREVER_WARNERS, &FOREVER_RUNTIME),",
         "    }",
         "}",
@@ -435,7 +430,7 @@ def active_schema_parts():
         "        crate::client_profile::ClientProfile::Wrath => classic(),",
         "        crate::client_profile::ClientProfile::Mists => classic(),",
         "        crate::client_profile::ClientProfile::Era => classic_era(),",
-        "        crate::client_profile::ClientProfile::Anniversary => anniversary(),",
+        "        crate::client_profile::ClientProfile::Anniversary => classic_era(),",
         "        crate::client_profile::ClientProfile::WowForever => forever(),",
         "    }",
         "}",

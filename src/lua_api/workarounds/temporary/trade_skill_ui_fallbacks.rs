@@ -70,11 +70,15 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // The 1.15.9 clients have neither the other members nor the two globals.
+    if crate::client_profile::ACTIVE.is_vanilla_client() {
+        return Ok(());
+    }
     lua.exec(TRADE_SKILL_UI_FALLBACKS_LUA)?;
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, trade_skill_ui_api))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

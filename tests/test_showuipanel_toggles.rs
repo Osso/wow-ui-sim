@@ -825,15 +825,14 @@ fn open_trade_skill_opens_blacksmithing_panel() {
         } else {
             "ProfessionsFrame"
         };
+        // The 1.15.9 clients have no OpenTradeSkill; the profession spell opens the window.
+        let open = if cfg!(trade_skill_ui_api) {
+            "assert(C_TradeSkillUI.OpenTradeSkill(164) == true)"
+        } else {
+            "CastSpellByID(2018)"
+        };
         let script = r#"
-            if not C_TradeSkillUI or not C_TradeSkillUI.OpenTradeSkill then
-                return "missing_open_trade_skill"
-            end
-
-            local opened = C_TradeSkillUI.OpenTradeSkill(164)
-            if opened ~= true then
-                return "opened=" .. tostring(opened)
-            end
+            OPEN
 
             if not FRAME or not FRAME:IsShown() then
                 return "frame_not_shown"
@@ -841,12 +840,13 @@ fn open_trade_skill_opens_blacksmithing_panel() {
 
             return "ok"
         "#
-        .replace("FRAME", frame);
+        .replace("FRAME", frame)
+        .replace("OPEN", open);
         let result: String = env.eval(&script).unwrap();
         assert_eq!(
             result,
             "ok",
-            "C_TradeSkillUI.OpenTradeSkill(164) should open {frame}: {result}"
+            "{open} should open {frame}: {result}"
         );
     }
 }

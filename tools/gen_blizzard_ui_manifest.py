@@ -9,7 +9,7 @@ is the per-client dump, so the branch tree maps 1:1 to a profile manifest:
     ptr         -> ptr
     mists       -> classic          (current Classic is Mists of Pandaria)
     era         -> classic_era
-    anniversary -> classic_anniversary
+    anniversary -> classic_era (the profile is the 1.15.9 client)
     wowforever  -> forever
     wrath       -> immutable pinned snapshot in wow-ui-source/wrath
 
@@ -44,7 +44,7 @@ PROFILE_BRANCH = {
     "ptr": "ptr",
     "mists": "classic",
     "era": "classic_era",
-    "anniversary": "classic_anniversary",
+    "anniversary": "classic_era",
     "wowforever": "forever",
 }
 SUPPORTED_PROFILES = tuple(sorted((*PROFILE_BRANCH, "wrath")))

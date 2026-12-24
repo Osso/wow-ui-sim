@@ -12,9 +12,9 @@ import re
 import urllib.request
 from pathlib import Path
 
+# The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
     "era": "1.15.9.70576",
-    "anniversary": "2.5.6.70577",
     "wrath": "3.4.3.53788",
     "mists": "5.5.4.70268",
 }
@@ -33,7 +33,7 @@ MAINLINE_BUILDS = {
 }
 
 # Clients with the talent trees and class trainers of Vanilla to Wrath.
-TREE_CLIENTS = ("era", "anniversary", "wrath")
+TREE_CLIENTS = ("era", "wrath")
 
 csv.field_size_limit(10**8)
 

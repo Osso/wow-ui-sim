@@ -21,6 +21,7 @@ fn patch_7_0_3_publication_probe_constructs_line_and_alpha() {
     }
 }
 
+#[cfg(trade_skill_ui_api)]
 pub(crate) const RECIPE_FILTER_ASSERTIONS: &str = r#"
 local api = C_TradeSkillUI
 local all = api.GetFilteredRecipeIDs()
@@ -71,12 +72,14 @@ fn patch_7_0_3_cached_unused_mount_members_stay_absent(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn patch_7_0_3_recipe_name_filter_changes_catalog_results() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(RECIPE_FILTER_ASSERTIONS).unwrap();
 }
 
+#[cfg(trade_skill_ui_api)]
 prefork_full_ui_case! {
 fn patch_7_0_3_cached_recipe_name_filter_changes_catalog_results(env: &WowLuaEnv) {
     env.exec(RECIPE_FILTER_ASSERTIONS).unwrap();

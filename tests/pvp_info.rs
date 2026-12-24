@@ -1,6 +1,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const PVP_INFO_SCRIPT: &str = r#"
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+const SEEDED_BATTLEGROUNDS_SCRIPT: &str = r#"
     local worldOne = C_PvP.GetWorldPVPAreaInfo(1)
     if not worldOne or worldOne.name ~= "Wintergrasp" or worldOne.canEnter ~= true or worldOne.canQueue ~= true or worldOne.isActive ~= true or worldOne.minLevel ~= 80 or worldOne.startTime ~= 900 then
         return "wrong_world_area_one"
@@ -42,6 +43,10 @@ const PVP_INFO_SCRIPT: &str = r#"
         return "wrong_holiday_bg"
     end
 
+    return "ok"
+"#;
+
+const LOCKLIST_SCRIPT: &str = r#"
     if C_PvP.GetLocklistMap(1) ~= 0 or C_PvP.GetLocklistMapName(1) ~= nil then
         return "locklist_not_empty"
     end
@@ -78,13 +83,44 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[test]
-fn pvp_info_methods_use_seeded_world_and_locklist_state() {
-    let env = env();
-    let result: String = env
-        .eval(PVP_INFO_SCRIPT)
+fn assert_script_ok(script: &str) {
+    let result: String = env()
+        .eval(script)
         .expect("C_PvP methods should be queryable");
     assert_eq!(result, "ok");
+}
+
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[test]
+fn pvp_info_methods_use_seeded_world() {
+    assert_script_ok(SEEDED_BATTLEGROUNDS_SCRIPT);
+}
+
+/// `LFGDungeons` of 1.15.9 has these three battlegrounds; the Vanilla world has
+/// no outdoor PvP zone with a queue and no random or holiday queue.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn vanilla_clients_have_only_the_three_vanilla_battlegrounds() {
+    assert_script_ok(
+        r#"
+        local names = {}
+        for index = 1, GetNumBattlegroundTypes() do
+            names[index] = GetBattlegroundInfo(index)
+        end
+        local list = table.concat(names, ',')
+        if list ~= 'Alterac Valley,Warsong Gulch,Arathi Basin' then return list end
+        if GetBattlegroundInfo(4) ~= nil then return 'fourth battleground' end
+        if C_PvP.GetWorldPVPAreaInfo(1) ~= nil then return 'world area' end
+        if C_PvP.GetRandomBGInfo() ~= nil then return 'random battleground' end
+        if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
+        return 'ok'
+        "#,
+    );
+}
+
+#[test]
+fn locklist_keeps_the_order_of_its_maps() {
+    assert_script_ok(LOCKLIST_SCRIPT);
 }
 
 #[test]

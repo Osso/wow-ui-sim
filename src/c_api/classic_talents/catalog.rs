@@ -3,9 +3,7 @@
 use crate::c_api::classic_professions::catalog::{number, text};
 use std::sync::OnceLock;
 
-#[cfg(feature = "client-anniversary")]
-const TABLE: &str = include_str!("../../../data/talents/anniversary.tsv");
-#[cfg(feature = "client-era")]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 const TABLE: &str = include_str!("../../../data/talents/era.tsv");
 #[cfg(feature = "client-wrath")]
 const TABLE: &str = include_str!("../../../data/talents/wrath.tsv");

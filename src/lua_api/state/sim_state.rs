@@ -1846,9 +1846,9 @@ pub struct SimState {
     pub resurrection_blocked: bool,
     pub chat_bubbles: Vec<ChatBubble>,
     pub summon_request: SummonRequestState,
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(client_map_tables))]
     pub player_map_position: (f64, f64),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(client_map_tables)]
     pub player_world_position: crate::c_api::c_map::PlayerWorldPosition,
     pub factions: Vec<FactionEntry>,
     pub selected_faction_index: i32,

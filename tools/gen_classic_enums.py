@@ -13,7 +13,7 @@ import re
 import subprocess
 from pathlib import Path
 
-PRODUCTS = {"mists": "wow_classic", "era": "wow_classic_era", "anniversary": "wow_anniversary"}
+PRODUCTS = {"mists": "wow_classic", "era": "wow_classic_era", "anniversary": "wow_classic_era"}
 META_KEYS = ("MinValue", "MaxValue", "NumValues")
 OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/client_enums_classic.rs"
 
@@ -208,7 +208,7 @@ def render(docs, others, builds, revision):
         "pub static ENUMS: &[crate::EnumTable<i64>] = &[",
         "    // Blizzard_APIDocumentationGenerated",
         *enum_rows(docs, strings=False),
-        f"    // wowless data/products/{{{','.join(PRODUCTS.values())}}}/enums.yaml",
+        f"    // wowless data/products/{{{','.join(dict.fromkeys(PRODUCTS.values()))}}}/enums.yaml",
         *enum_rows(others, strings=False),
         "    // Read by client code only",
         *vendor_rows(),

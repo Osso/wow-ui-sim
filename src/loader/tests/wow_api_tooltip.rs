@@ -326,9 +326,9 @@ fn test_c_tooltip_info_get_minimap_mouseover_returns_zone_and_subzone_lines() {
             local zoneLine = tooltip.lines[1]
             local subZoneLine = tooltip.lines[2]
             return zoneLine
-                and zoneLine.leftText == "Stormwind City"
+                and zoneLine.leftText == GetZoneText()
                 and subZoneLine
-                and subZoneLine.leftText == "Trade District"
+                and subZoneLine.leftText == GetSubZoneText()
             "#,
         )
         .unwrap();

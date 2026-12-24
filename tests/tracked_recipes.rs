@@ -2,6 +2,7 @@
 //!
 //! Drives the Lua-visible API and checks both the SimState side-effect and
 //! the `TRACKED_RECIPE_UPDATE` event payload.
+#![cfg(trade_skill_ui_api)]
 
 use crate::common;
 

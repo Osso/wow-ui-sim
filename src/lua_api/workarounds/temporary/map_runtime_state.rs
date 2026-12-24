@@ -148,7 +148,9 @@ if not modeledMapArt then
     end
     return layerWidth, layerHeight
   end
+end
 
+if not modeledMapHasArt then
   C_Map.MapHasArt = function(mapID)
     if mapID == nil then
       return false
@@ -342,9 +344,10 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let retain_fallback = !crate::client_profile::ACTIVE.uses_retail_model();
+    let modeled_map_art = crate::client_profile::ACTIVE.shares_retail_12_api();
+    let modeled_map_has_art = modeled_map_art || cfg!(client_map_tables);
     lua.exec(&format!(
-        "local retainUiMapPointFallback = {retain_fallback}\nlocal modeledMapArt = {}\n{MAP_RUNTIME_STATE_LUA}",
-        crate::client_profile::ACTIVE.shares_retail_12_api()
+        "local retainUiMapPointFallback = {retain_fallback}\nlocal modeledMapArt = {modeled_map_art}\nlocal modeledMapHasArt = {modeled_map_has_art}\n{MAP_RUNTIME_STATE_LUA}"
     ))?;
     Ok(())
 }
@@ -400,15 +403,23 @@ mod tests {
     #[test]
     fn installs_map_runtime_state_and_helpers() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
+        // Dun Morogh; the Era and Anniversary map list has it under another ID.
+        let map = if crate::client_profile::ACTIVE.is_vanilla_client() {
+            1426
+        } else {
+            1
+        };
+        env.exec(&format!("TEST_MAP = {map}"))
+            .expect("map ID should be set");
 
         let result: String = env
             .eval(
                 r#"
-                C_Map.SetMapForQuestLog(1)
-                if C_Map.GetCurrentMapID() ~= 1 then
+                C_Map.SetMapForQuestLog(TEST_MAP)
+                if C_Map.GetCurrentMapID() ~= TEST_MAP then
                     return "bad_current_map"
                 end
-                if C_Map.GetBestMapForUnit("player") ~= 1 then
+                if C_Map.GetBestMapForUnit("player") ~= TEST_MAP then
                     return "bad_best_map"
                 end
                 if C_Map.GetBestMapForUnit("target") ~= nil then
@@ -417,19 +428,19 @@ mod tests {
                 if C_Map.GetAreaInfo(1) ~= "Dun Morogh" then
                     return "bad_area"
                 end
-                if C_Map.GetFallbackWorldMapID() ~= 1 then
+                if C_Map.GetFallbackWorldMapID() ~= TEST_MAP then
                     return "bad_fallback_map"
                 end
-                if C_Map.MapHasArt(1) ~= true then
+                if C_Map.MapHasArt(TEST_MAP) ~= true then
                     return "bad_map_art"
                 end
-                if MapUtil.GetDisplayableMapForPlayer() ~= 1 then
+                if MapUtil.GetDisplayableMapForPlayer() ~= TEST_MAP then
                     return "bad_displayable_map"
                 end
                 if MapUtil.ShouldMapTypeShowQuests(Enum.UIMapType.World) ~= false then
                     return "bad_world_quests"
                 end
-                local width, height = C_Map.GetMapWorldSize(1)
+                local width, height = C_Map.GetMapWorldSize(TEST_MAP)
                 if type(width) ~= "number" or type(height) ~= "number" then
                     return "bad_world_size"
                 end

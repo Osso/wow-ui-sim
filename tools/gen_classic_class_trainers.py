@@ -83,7 +83,10 @@ class Catalog:
         self.cast = {}
         for key in sorted(self.abilities):
             self.cast.setdefault(self.identity(*key), []).append(key[1])
-        self.cast = {key: min(spells, key=self.helper_order) for key, spells in self.cast.items()}
+        self.cast = {
+            key: min(spells, key=lambda spell: self.helper_order(key[0], spell))
+            for key, spells in self.cast.items()
+        }
         self.ranks = {}
         for (class_id, _, name, subtext), spell in self.cast.items():
             self.ranks.setdefault((class_id, name, rank_of(subtext)), spell)
@@ -92,9 +95,11 @@ class Catalog:
         race = race_mask(self.abilities[class_id, spell][0])
         return (class_id, race, self.name(spell), self.subtext(spell))
 
-    def helper_order(self, spell):
-        """Spells that share name and rank: the cast one has a cost, its helpers do not."""
-        return (spell not in self.costly, spell not in self.talents, spell)
+    def helper_order(self, class_id, spell):
+        """Spells that share name and rank: the cast one has a cost, its helpers do not.
+        Then the one a trainer can teach wins: helpers can have level 1 or no text."""
+        return (spell not in self.costly, spell not in self.talents,
+                not self.trainable(class_id, spell), spell)
 
     def name(self, spell):
         return self.names.get(spell, {}).get("Name_lang", "")
@@ -111,16 +116,21 @@ class Catalog:
         by_name = self.ranks.get((class_id, self.name(spell), rank - 1), 0) if rank > 1 else 0
         return int(row["SupercedesSpell"]) or by_name
 
-    def teaches(self, class_id, spell):
-        row = self.abilities[class_id, spell][0]
-        return (
-            row["AcquireMethod"] == "0"
-            and spell == self.cast[self.identity(class_id, spell)]
-            and spell not in self.talents
+    def trainable(self, class_id, spell):
+        """The conditions of a trainer row that do not depend on the other spells."""
+        return bool(
+            self.abilities[class_id, spell][0]["AcquireMethod"] == "0"
             and 1 < self.level(spell) <= self.level_cap
             and self.name(spell)
             and self.text.description(spell)
             and spell in self.misc
+        )
+
+    def teaches(self, class_id, spell):
+        return (
+            spell == self.cast[self.identity(class_id, spell)]
+            and spell not in self.talents
+            and self.trainable(class_id, spell)
         )
 
     def row(self, class_id, spell):

@@ -33,7 +33,7 @@ Producer `ccd9e2d01` is committed; main-observed Forever execution at source `53
 - `src/lua_api/globals/missing_surface/{gossip_info,quest_log}.rs`: public offer and rich-log queries.
 - `src/lua_api/sim_substates/quest_log.rs`: shared selected-offer snapshot builder; retains same-ID metadata or builds explicit ordinary-offer state from supplied gossip and exact-ID POI data.
 - `src/lua_api/state/sim_state.rs`: `pending_quest_offer` now owns an existing `QuestLogEntry`, not only its numeric ID; no parallel metadata mirror.
-- `data/quest_poi_blobs.rs`: existing exact-ID authored map/area metadata; Supply Run maps to37. Generated `data/quest_ui_map.rs` is a separate projection and is not hand-edited.
+- `src/quest_poi_blobs.rs`: existing exact-ID authored map/area metadata; Supply Run maps to37. Generated `data/quest_ui_map.rs` is a separate projection and is not hand-edited.
 - `src/c_api/c_quest_log.rs`: Forever rich-level difficulty lookup.
 - `src/c_api/c_quest_log_watches.rs`: explicit membership intersected with represented ordinary rich rows.
 

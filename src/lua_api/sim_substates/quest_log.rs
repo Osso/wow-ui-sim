@@ -419,7 +419,7 @@ fn ordinary_offer_entry(quest_id: i32, offer: &GossipQuestRow) -> QuestLogEntry 
 }
 
 /// Shared field defaults for seeded entries: level 80 or the level cap of the
-/// client, player map 2248, tag 0, all bool flags false, no waypoint / details theme.
+/// client, default player map, tag 0, all bool flags false, no waypoint / details theme.
 /// Per-quest builders override the distinctive fields via struct-update
 /// syntax.
 fn seed_quest_defaults() -> QuestLogEntry {
@@ -437,7 +437,7 @@ fn seed_quest_defaults() -> QuestLogEntry {
         info_flags: Default::default(),
         is_replayable: false,
         is_flagged_completed: false,
-        map_id: Some(2248),
+        map_id: Some(crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID),
         waypoint: None,
         tag_id: Some(0),
         details_theme: None,

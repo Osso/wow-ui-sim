@@ -66,6 +66,7 @@ fn test_profession_info_blacksmithing() {
     assert_eq!(max_skill, 100);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn trade_skill_profession_inventory_slots_are_available() {
     let env = env();
@@ -105,6 +106,7 @@ fn trade_skill_profession_inventory_slots_are_available() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn trade_skill_concentration_currency_is_disabled_when_unsupported() {
     let env = env();
@@ -115,6 +117,7 @@ fn trade_skill_concentration_currency_is_disabled_when_unsupported() {
     assert_eq!(concentration_currency_id, 0);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn trade_skill_set_recipe_tracked_accepts_missing_recrafting_flag() {
     let env = env();
@@ -132,6 +135,7 @@ fn test_profession_info_mining() {
     assert_eq!(skill, 90);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
     let env = env();
@@ -163,6 +167,7 @@ fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_get_profession_skill_line_id_maps_known_profession_enums() {
     let env = env();
@@ -265,6 +270,7 @@ fn test_prof_specs_exposes_default_skill_line_and_tabs() {
 // C_TradeSkillUI
 // ============================================================================
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_base_profession_info() {
     let env = env();
@@ -394,6 +400,7 @@ fn original_professions_close_notifies_only_open_npc_session() {
     .unwrap();
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_child_profession_info() {
     let env = env();
@@ -403,6 +410,7 @@ fn test_child_profession_info() {
     assert_eq!(id, 164);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_is_trade_skill_ready() {
     let env = env();
@@ -412,6 +420,7 @@ fn test_is_trade_skill_ready() {
     assert!(ready);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_all_recipe_ids_count() {
     let env = env();
@@ -421,6 +430,7 @@ fn test_all_recipe_ids_count() {
     assert_eq!(count, 34);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
     let env = env();
@@ -465,6 +475,7 @@ fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn trade_skill_recipes_are_visible_in_blacksmithing_skill_line() {
     let env = env();
@@ -525,6 +536,7 @@ fn trade_skill_recipes_are_visible_in_blacksmithing_skill_line() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
     let env = env();
@@ -581,6 +593,7 @@ fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_filtered_recipe_ids_nonempty() {
     let env = env();
@@ -590,6 +603,7 @@ fn test_filtered_recipe_ids_nonempty() {
     assert!(count > 0);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_trade_skill_lists_and_counts_are_seeded() {
     let env = env();
@@ -619,6 +633,7 @@ fn test_trade_skill_lists_and_counts_are_seeded() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_recipe_info_valid() {
     let env = env();
@@ -634,6 +649,7 @@ fn test_recipe_info_valid() {
     assert!(craftable);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_recipe_info_unknown() {
     let env = env();
@@ -643,6 +659,7 @@ fn test_recipe_info_unknown() {
     assert_eq!(id, 0);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_recipe_schematic_has_reagents() {
     let env = env();
@@ -677,6 +694,7 @@ fn test_recipe_schematic_has_reagents() {
     assert_eq!(quantity, 12);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_recipe_profession_and_item_links_exist() {
     let env = env();
@@ -701,6 +719,7 @@ fn test_recipe_profession_and_item_links_exist() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_recipe_schematic_unknown_short_circuits_before_reagent_construction() {
     let env = env();
@@ -722,6 +741,7 @@ fn test_recipe_schematic_unknown_short_circuits_before_reagent_construction() {
     assert_eq!(result, "skipped");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_recipe_reagent_info_and_links_are_seeded() {
     let env = env();
@@ -747,6 +767,7 @@ fn test_recipe_reagent_info_and_links_are_seeded() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_category_info() {
     let env = env();
@@ -760,6 +781,7 @@ fn test_category_info() {
     assert_eq!(name, "Armor");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_category_info_unknown() {
     let env = env();
@@ -769,6 +791,7 @@ fn test_category_info_unknown() {
     assert!(is_nil);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_all_recipes_retrievable() {
     let env = env();
@@ -784,6 +807,7 @@ fn test_all_recipes_retrievable() {
     assert!(all_valid);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_greatsword_recipe_has_three_reagents() {
     let env = env();
@@ -794,6 +818,7 @@ fn test_greatsword_recipe_has_three_reagents() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
     test_timeout! {
@@ -817,6 +842,7 @@ fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
 }
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_set_recipe_tracked_updates_state_and_fires_event() {
     let env = env();
@@ -858,6 +884,7 @@ fn test_set_recipe_tracked_updates_state_and_fires_event() {
     assert!(tracked2);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_get_recipes_tracked_returns_lua_lists_per_bucket() {
     let env = env();
@@ -891,6 +918,7 @@ fn test_get_recipes_tracked_returns_lua_lists_per_bucket() {
     assert_eq!(recraft_ids, "200001");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn test_is_recipe_tracked_returns_membership_per_bucket() {
     let env = env();

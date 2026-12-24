@@ -4,9 +4,14 @@
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::quest_poi_blobs::{ELWYNN_FOREST_MAP_ID, EXPEDITION_MAP_ID};
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(&format!(
+        "EXPEDITION_MAP={EXPEDITION_MAP_ID}; ELWYNN_MAP={ELWYNN_FOREST_MAP_ID}"
+    ))
+    .unwrap();
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
     env
@@ -139,7 +144,7 @@ fn test_draw_blob_stores_quest_id() {
     env.exec(
         r#"
         local poi = CreateFrame("Frame", "TestPOI", UIParent)
-        poi:SetMapID(2248)
+        poi:SetMapID(EXPEDITION_MAP)
         poi:DrawBlob(80000, true)
     "#,
     )
@@ -148,7 +153,7 @@ fn test_draw_blob_stores_quest_id() {
     let state = env.state().borrow();
     let poi_id = state.widgets.get_id_by_name("TestPOI").unwrap();
     let blob = state.quest_blobs.get(&poi_id).unwrap();
-    assert_eq!(blob.map_id, 2248);
+    assert_eq!(blob.map_id, EXPEDITION_MAP_ID);
     assert_eq!(blob.active_quests, vec![80000]);
 }
 
@@ -161,7 +166,7 @@ fn test_draw_blob_emits_fill_geometry_into_render_batch() {
         local poi = CreateFrame("QuestPOIFrame", "RenderPOI", UIParent)
         poi:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -120)
         poi:SetSize(200, 180)
-        poi:SetMapID(2248)
+        poi:SetMapID(EXPEDITION_MAP)
         poi:SetFillTexture("Interface/QuestBlobFill")
         poi:SetFillAlpha(0.75)
         poi:DrawBlob(80000, true)
@@ -306,7 +311,7 @@ fn test_draw_none_clears_rendered_blob_geometry() {
         local poi = CreateFrame("QuestPOIFrame", "RenderPOIClear", UIParent)
         poi:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -120)
         poi:SetSize(200, 180)
-        poi:SetMapID(2248)
+        poi:SetMapID(EXPEDITION_MAP)
         poi:SetFillTexture("Interface/QuestBlobFill")
         poi:SetFillAlpha(0.75)
         poi:DrawBlob(80000, true)
@@ -378,12 +383,12 @@ fn test_set_map_id_and_get_map_id() {
 fn test_update_mouse_over_tooltip_hit() {
     let env = env();
 
-    // Quest 80000 blob is on map 2248, centered around (0.45, 0.58)
+    // Quest 80000 blob is centered around (0.45, 0.58)
     let quest_id: i32 = env
         .eval(
             r#"
         local poi = CreateFrame("Frame", "HitTestPOI", UIParent)
-        poi:SetMapID(2248)
+        poi:SetMapID(EXPEDITION_MAP)
         poi:DrawBlob(80000, true)
         local qid, count = poi:UpdateMouseOverTooltip(0.45, 0.58)
         return qid or 0
@@ -401,7 +406,7 @@ fn test_update_mouse_over_tooltip_returns_first_matching_quest_and_blob_count() 
         .eval(
             r#"
         local poi = CreateFrame("Frame", "OrderedHitPOI", UIParent)
-        poi:SetMapID(37)
+        poi:SetMapID(ELWYNN_MAP)
         poi:DrawBlob(80001, true)
         poi:DrawBlob(80002, true)
         local qid, count = poi:UpdateMouseOverTooltip(0.74, 0.77)
@@ -425,7 +430,7 @@ fn test_update_mouse_over_tooltip_miss() {
         .eval(
             r#"
         local poi = CreateFrame("Frame", "MissPOI", UIParent)
-        poi:SetMapID(2248)
+        poi:SetMapID(EXPEDITION_MAP)
         poi:DrawBlob(80000, true)
         local qid = poi:UpdateMouseOverTooltip(0.1, 0.1)
         return qid == nil

@@ -188,7 +188,7 @@ At `d6d7a9078`, `SetSpacing` writes per-frame `text_line_spacing`; `GetSpacing` 
 
 ## QuestPOI Blob Data
 
-Quest world-map blob polygons are already sourced in `data/quest_poi_blobs.rs`.
+Quest world-map blob polygons are already sourced in `src/quest_poi_blobs.rs`.
 The current simulator uses a small hand-maintained dataset rather than a
 generated import pipeline.
 

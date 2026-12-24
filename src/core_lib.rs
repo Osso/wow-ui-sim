@@ -72,6 +72,8 @@ pub mod lua_server;
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
 pub use sim_data::manifest_interface_data;
+#[cfg(client_map_tables)]
+mod client_map_tables;
 pub mod map_art;
 pub mod map_exploration;
 #[cfg(feature = "client-mists")]
@@ -80,7 +82,7 @@ pub mod paths;
 pub use sim_data::profession_item_overrides;
 #[cfg(feature = "retail-12-1-0")]
 pub mod ptr;
-pub use sim_data::quest_poi_blobs;
+pub mod quest_poi_blobs;
 pub use sim_data::quest_ui_map;
 pub mod render;
 pub mod saved_variables;

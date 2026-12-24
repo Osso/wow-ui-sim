@@ -404,11 +404,11 @@ fn selected_queue_status_uses_active_lfg_dungeon_name() {
                 return MenuUtil.GetElementText(row)
             end
         end
-        A_Admin.SetActiveLfgDungeon(1203)
-        local a = GetLFGDungeonInfo(1203)
+        A_Admin.SetActiveLfgDungeon(37)
+        local a = GetLFGDungeonInfo(37)
         assert(a and a ~= '' and title() == a)
-        A_Admin.SetActiveLfgDungeon(1204)
-        local b = GetLFGDungeonInfo(1204)
+        A_Admin.SetActiveLfgDungeon(39)
+        local b = GetLFGDungeonInfo(39)
         assert(b and b ~= '' and b ~= a and title() == b)
     "#).unwrap();
 }

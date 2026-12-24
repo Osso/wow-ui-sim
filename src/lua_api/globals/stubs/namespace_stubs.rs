@@ -1,5 +1,6 @@
 //! Static stub tables and registration for C_* namespace functions.
 
+use crate::client_profile::ACTIVE;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -313,29 +314,21 @@ static NAMESPACE_CUSTOM_STUBS: &[NsStub] = &[(
 )];
 
 pub(super) fn register_namespace_stubs(state: &mut LuaState) {
-    for &(ns, method, func) in NAMESPACE_NIL_STUBS {
-        if is_nil_namespace(state, ns, method) {
+    let stubs = [
+        NAMESPACE_NIL_STUBS,
+        NAMESPACE_FALSE_STUBS,
+        NAMESPACE_ZERO_STUBS,
+        NAMESPACE_EMPTY_TABLE_STUBS,
+        NAMESPACE_CUSTOM_STUBS,
+    ];
+    for &(ns, method, func) in stubs.into_iter().flatten() {
+        if is_published(ns) && is_nil_namespace(state, ns, method) {
             set_namespace_fn(state, ns, method, func);
         }
     }
-    for &(ns, method, func) in NAMESPACE_FALSE_STUBS {
-        if is_nil_namespace(state, ns, method) {
-            set_namespace_fn(state, ns, method, func);
-        }
-    }
-    for &(ns, method, func) in NAMESPACE_ZERO_STUBS {
-        if is_nil_namespace(state, ns, method) {
-            set_namespace_fn(state, ns, method, func);
-        }
-    }
-    for &(ns, method, func) in NAMESPACE_EMPTY_TABLE_STUBS {
-        if is_nil_namespace(state, ns, method) {
-            set_namespace_fn(state, ns, method, func);
-        }
-    }
-    for &(ns, method, func) in NAMESPACE_CUSTOM_STUBS {
-        if is_nil_namespace(state, ns, method) {
-            set_namespace_fn(state, ns, method, func);
-        }
-    }
+}
+
+/// The 1.15.9 clients have four `C_TradeSkillUI` functions, all modeled.
+fn is_published(namespace: &str) -> bool {
+    !(ACTIVE.is_vanilla_client() && namespace == "C_TradeSkillUI")
 }

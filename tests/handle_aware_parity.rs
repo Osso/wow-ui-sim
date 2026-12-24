@@ -78,7 +78,7 @@ fn font_string_field_accesses_round_trip_through_static_keys() {
 fn registered_c_namespace_methods_dispatch_through_static_keys() {
     // `ensure_namespace` / `table_set_rust_fn_static` register C_*
     // namespace method names via `intern_string_static`. A Lua call
-    // like `C_TradeSkillUI.GetAllRecipeIDs()` routes through the
+    // like `C_TradeSkillUI.GetTradeSkillTexture()` routes through the
     // global table → C_TradeSkillUI table → method table, all three
     // lookups needing the same key the registration used. If the
     // static-intern cache returned a distinct `GcRef` from the
@@ -88,7 +88,7 @@ fn registered_c_namespace_methods_dispatch_through_static_keys() {
         .eval(
             r#"
             return type(C_TradeSkillUI) == "table"
-               and type(C_TradeSkillUI.GetAllRecipeIDs) == "function"
+               and type(C_TradeSkillUI.GetTradeSkillTexture) == "function"
                and type(C_AuctionHouse.HasFullBrowseResults) == "function"
         "#,
         )
