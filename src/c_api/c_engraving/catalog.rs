@@ -141,7 +141,7 @@ fn get_num_runes_known(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let runes = sim.engraving.runes.iter();
         let listed = runes.filter(|rune| category.is_none_or(|id| id == rune.data.equipment_slot));
-        listed.fold((0, 0), |(known, max), rune| {
+        listed.fold((0u32, 0u32), |(known, max), rune| {
             (known + u32::from(rune.known), max + 1)
         })
     };
