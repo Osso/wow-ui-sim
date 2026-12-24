@@ -1030,25 +1030,14 @@ impl Keybindings {
         self.restore_committed();
     }
 
-    /// Return up to 2 keys currently bound to `action`. Overrides take
-    /// precedence over base — an overridden key shadows its base entry.
+    /// The first two keys of the normal bindings of `action`. No override key is
+    /// reported, and a key that an override masks stays (VERIFIED, request 185).
     pub fn keys_for_action(&self, action: &str) -> (Option<String>, Option<String>) {
-        let mut found: Vec<String> = self
-            .overrides
-            .iter()
-            // An override of an undeclared command adds no key (request 182 part B).
-            .filter(|entry| entry.action == action && self.is_command(action))
-            .filter(|entry| self.is_effective_override(entry))
-            .map(|entry| entry.key.clone())
-            .collect();
-        for (k, a) in self.bindings() {
-            if a == action && self.override_for_key(k).is_none() {
-                found.push(k.to_string());
-            }
-        }
-        let first = found.first().cloned();
-        let second = found.get(1).cloned();
-        (first, second)
+        let mut found = self
+            .bindings()
+            .filter(|(_, bound)| *bound == action)
+            .map(|(key, _)| key.to_string());
+        (found.next(), found.next())
     }
 
     /// Return the action that `key` runs, preferring an override. Empty
@@ -1078,11 +1067,6 @@ impl Keybindings {
             .iter()
             .filter(|entry| entry.key == key)
             .max_by_key(|entry| entry.is_priority)
-    }
-
-    fn is_effective_override(&self, entry: &OverrideBinding) -> bool {
-        self.override_for_key(&entry.key)
-            .is_some_and(|winner| std::ptr::eq(winner, entry))
     }
 
     pub fn shadows_default_key(&self, key: &str) -> bool {

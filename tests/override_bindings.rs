@@ -149,24 +149,23 @@ fn every_override_setter_belongs_to_its_owner() {
     }
 }
 
+/// VERIFIED (request 185). Before it, an override key was reported and a masked key was not.
 #[test]
-fn get_binding_key_reports_only_the_winning_override() {
+fn get_binding_key_reads_the_normal_bindings_only() {
     let env = env();
     env.exec(
         r#"
         SetOverrideBindingClick(ownerA, false, "F10", "First")
-        SetOverrideBindingClick(ownerB, false, "F10", "Second")
+        SetOverrideBindingClick(ownerA, true, "F9", "Second")
+        assert(GetBindingKey("CLICK First:LeftButton") == nil, "an override key")
+        assert(GetBindingKey("CLICK Second:LeftButton") == nil, "a masking override key")
+        assert(GetBindingKey("CLICK Base:LeftButton") == "F9", "the masked normal key")
+        assert(GetBindingAction("F9") == "CLICK Base:LeftButton")
+        assert(GetBindingAction("F9", true) == "CLICK Second:LeftButton")
         "#,
     )
     .unwrap();
-    let key = "return GetBindingKey('CLICK First:LeftButton')";
-    assert_eq!(env.eval::<Option<String>>(key).unwrap(), None);
-
-    env.exec("ClearOverrideBindings(ownerB)").unwrap();
-    assert_eq!(
-        env.eval::<Option<String>>(key).unwrap().as_deref(),
-        Some("F10")
-    );
+    assert_eq!(press(&env), click_of("Second"), "the override still wins");
 }
 
 /// VERIFIED on Retail and Mists (request 182 part B); Wrath treats each command as declared.

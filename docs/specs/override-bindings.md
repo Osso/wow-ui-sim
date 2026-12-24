@@ -8,7 +8,8 @@
 - [ ] For one key, a priority override wins over a normal override.
 - [ ] Between equal priorities, the last one set wins.
 - [ ] An owner has at most one override for a key. A new one replaces it; a nil or empty action removes it, with either `isPriority` value.
-- [ ] Key dispatch, `GetBindingAction(key, true)` and `GetBindingKey` use the winning override only (`GetBindingKey`: INFERRED).
+- [ ] Key dispatch and `GetBindingAction(key, true)` use the winning override only.
+- [ ] `GetBindingKey(command)` reads the normal bindings only: it never reports an override key, and it still reports a key that an override masks (VERIFIED, answer 185; INFERRED on PTR, Forever, Era, Anniversary and Wrath). So the hotkey text of an action button shows the normal key, also under an override or vehicle binding.
 - [ ] `GetBindingAction(key)` returns the normal binding, or `""`. Only the boolean `true` as second argument includes overrides.
 - [ ] `C_KeyBindings.GetBindingByKey` includes overrides (UNKNOWN natively).
 - [ ] The override functions and `ClearOverrideBindings` do not fire `UPDATE_BINDINGS`, so a handler of that event can rewrite its overrides. No later event follows (INFERRED).
@@ -20,7 +21,7 @@
 
 A command is declared when a binding file declares it. `SPELL`, `ITEM`, `MACRO` and `CLICK` actions and the simulator actions need no declaration. The rules are VERIFIED on Retail and Mists (answer 182) unless marked INFERRED; they are INFERRED on PTR, Forever, Era and Anniversary. Wrath is UNKNOWN and treats each command as declared.
 
-- [ ] `SetOverrideBinding` stores an undeclared command. `GetBindingAction(key, true)` returns `""`, `GetBindingAction(key)` returns the normal binding, and `GetBindingKey(command)` does not change.
+- [ ] `SetOverrideBinding` stores an undeclared command. `GetBindingAction(key, true)` returns `""` and `GetBindingAction(key)` returns the normal binding.
 - [ ] While that override wins, the key runs nothing: not the normal binding, and not the binding of a chord with fewer modifiers (INFERRED). The input goes on as an unbound key does.
 
 ## Tests asserting this spec

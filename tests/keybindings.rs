@@ -226,8 +226,10 @@ fn clear_overrides_restores_base_bindings() {
     assert_eq!(action, "JUMP");
 }
 
+/// VERIFIED (request 185): `GetBindingKey` reads the normal bindings only. This test expected the
+/// override key first.
 #[test]
-fn override_appears_in_get_binding_key() {
+fn an_override_key_is_not_reported_by_get_binding_key() {
     let env = env();
     crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let (k1, k2): (Option<String>, Option<String>) = env
@@ -239,9 +241,8 @@ fn override_appears_in_get_binding_key() {
             "#,
         )
         .unwrap();
-    // Overrides take precedence, so X should come first.
-    assert_eq!(k1.as_deref(), Some("X"));
-    assert_eq!(k2.as_deref(), Some("SPACE"));
+    assert_eq!(k1.as_deref(), Some("SPACE"));
+    assert_eq!(k2, None);
 }
 
 #[test]
