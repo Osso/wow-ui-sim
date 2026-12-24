@@ -11,7 +11,7 @@ Bounded non-3D observable behavior for retail 12.0.5 `prose-2026-04-10-194` and 
 - [ ] A missing unit identity returns one false without mutation. **INFERRED** simulator policy; native missing-unit behavior is not established here.
 - [ ] Clearing host classification permits subsequent assignment; independent environments do not share classification or bindings.
 - [ ] Ordinary public tokens whose identities are secret return nil for both secure and genuinely tainted addon callers, without changing caller taint.
-- [ ] GameTooltip:SetUnit remains on the tooltip path: public player content, displayed unit, visibility and one OnTooltipSetUnit callback; no model binding.
+- [ ] GameTooltip:SetUnit remains on the tooltip path: public player content, displayed unit and visibility; no model binding. The OnTooltipSetUnit callback depends on the client ([tooltip script names](tooltip-script-names.md)).
 
 ## How it works
 

@@ -51,7 +51,7 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     }
     refresh_tooltip_geometry(&mut sim, id);
     drop(sim);
-    if had_lines || (!wrath && !native_sizing_timing()) {
+    if had_lines || fires_cleared_when_empty() {
         fire_tooltip_script(state, id, "OnTooltipCleared");
     }
     Ok(0)
@@ -320,6 +320,17 @@ fn push_double_tooltip_line(
     });
     invalidate_tooltip_line_layout(&mut sim, tooltip_id);
     Ok(())
+}
+
+/// Retail dispatches `OnTooltipCleared` only when lines existed (cleanroom-187);
+/// PTR and Forever are INFERRED as Retail.
+fn fires_cleared_when_empty() -> bool {
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+    )
 }
 
 fn native_sizing_timing() -> bool {

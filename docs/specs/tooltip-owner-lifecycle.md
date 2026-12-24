@@ -39,12 +39,9 @@ native anchor geometry, default anchors, or Hide-clears-lines behavior.
   line FontStrings and keeps their allocation for reuse.
 - The pinned `Blizzard_GameTooltip/Mainline/GameTooltip.xml` binds that
   notification with an `<OnTooltipCleared>` element to `GameTooltip_ClearMoney`
-  and `SharedTooltip_ClearInsertedFrames`. XML tooltip script elements
-  (`OnTooltipCleared`, `OnTooltipAddMoney`, `OnTooltipSetDefaultAnchor`,
-  `OnTooltipSetFramestack`, `OnTooltipSetQuest`, `OnTooltipSetSpell`,
-  `OnTooltipSetItem`, `OnTooltipSetUnit`) therefore bind for a GameTooltip,
-  using the same name set `SetScript` accepts (cached consumer, build
-  unverified for the exact element set beyond those pinned declarations).
+  and `SharedTooltip_ClearInsertedFrames`. XML tooltip script elements bind for
+  a GameTooltip when the client has the name
+  ([tooltip script names](tooltip-script-names.md)).
 - Forever's original `Blizzard_GameTooltip/Mainline/GameTooltip.xml:27` binds
   `OnHide`; `GameTooltip.lua:395-431` clears handler information.
   `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:264-270` hides on a

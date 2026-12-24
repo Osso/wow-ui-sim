@@ -2,12 +2,14 @@
 pub use sim_xml::*;
 mod diagnostics;
 mod profile_templates;
+mod tooltip_scripts;
 mod warning_schema;
 pub use diagnostics::{
     XmlDiagnosticContext, XmlIntrinsic, dynamic_intrinsics_by_top_level, top_level_element_tags,
     validate_xml_warnings,
 };
 pub(crate) use diagnostics::{status_cursor_enabled, warn_missing_layer_template};
+pub(crate) use tooltip_scripts::{client_has_tooltip_script, is_tooltip_script_name};
 pub(crate) use warning_schema::{has_script_type, runtime, warns_unknown_type};
 
 fn template_policy() -> TemplatePolicy {
