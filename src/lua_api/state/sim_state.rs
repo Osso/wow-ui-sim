@@ -1874,7 +1874,6 @@ pub struct SimState {
     /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,
-    pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(local_channel_api)]
@@ -2025,7 +2024,6 @@ pub struct SimState {
     pub known_spells: ::std::collections::HashSet<u32>,
     pub harmful_spells: ::std::collections::HashSet<u32>,
     pub helpful_spells: ::std::collections::HashSet<u32>,
-    pub pvp_last_honor_gain: i32,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.
     pub item_dressability: HashMap<u32, bool>,
     /// Family values supplied for cached item records; absence means cache miss.

@@ -11,7 +11,7 @@ The group finder of Era, Anniversary and Forever shows the dungeons, raids, zone
 - [ ] The dungeon levels of Era are those of its table. The Forever table has none: the 67 shared IDs use the Era levels (INFERRED), and 3271 to 3274 give 0 (unknown).
 - [ ] The table gives no group size or texture, so these values are 0 and empty. The recommended level is the maximum level (INFERRED).
 - [ ] The [battleground list](battleground-list.md) of Era and Anniversary has three rows. The Vanilla world has no outdoor PvP zone with a queue and no random, holiday or epic queue, so `C_PvP.GetWorldPVPAreaInfo`, `GetRandomBGInfo`, `GetHolidayBGInfo` and `GetRandomEpicBGInfo` return nothing (INFERRED).
-- [ ] Forever: the [battleground list](battleground-list.md) has three rows. `GetRandomBGInfo` is row 32 of `BattlemasterList` 1.60.1.70707 and `GetRandomEpicBGInfo` row 901, both for levels 10 to 60. INFERRED: the epic queue is closed, because it has no map. There is no outdoor PvP zone; the current holiday battleground is unknown, so `GetHolidayBGInfo` returns nothing.
+- [ ] Forever: the [battleground list](battleground-list.md) has three rows. `GetRandomBGInfo` is row 32 of `BattlemasterList` 1.60.1.70707 and `GetRandomEpicBGInfo` row 901, both for levels 10 to 60. INFERRED: the epic queue is closed, because it has no map. Forever has no `GetWorldPVPAreaInfo` and no `GetHolidayBGInfo` (wowless API dump).
 - [ ] The example listings name activities that are in both catalogs. The listings are authored (INFERRED), not client data.
 
 ## Implementation inventory

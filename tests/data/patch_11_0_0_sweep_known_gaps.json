@@ -17,9 +17,7 @@
   "wt-global-api-C_Spell.IsAutoRepeatSpell-301",
   "wt-global-api-C_Spell.IsSpellDisabled-307",
   "wt-global-api-CloseBankFrame-413",
-  "wt-global-api-GetGuildFactionInfo-426",
   "wt-global-api-GetMouseFocus-428",
-  "wt-global-api-GetSelectedFaction-435",
   "wt-global-api-GetSpellAutocast-436",
   "wt-global-api-GetSpellBookItemTexture-440",
   "wt-global-api-GetSpellLevelLearned-446",
@@ -34,6 +32,5 @@
   "wt-global-api-IsPressHoldReleaseSpell-464",
   "wt-global-api-IsSpellInRange-466",
   "wt-global-api-PickupSpell-470",
-  "wt-global-api-SetSelectedFaction-476",
   "wt-widgets-ModelSceneActor:SetPlayerModelFromGlues-585"
 ]

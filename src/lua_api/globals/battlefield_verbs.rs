@@ -1,9 +1,9 @@
-//! PvP / battlefield verbs that mutate `SimState.battlefield_queue` /
-//! `battlefield_minimap_visible` and dispatch `UPDATE_BATTLEFIELD_STATUS`.
+//! PvP / battlefield verbs that mutate `SimState.battlefield_queue` and dispatch
+//! `UPDATE_BATTLEFIELD_STATUS`.
 //!
 //! Migrates 6 entries off `GLOBAL_NIL_STUBS`:
 //!
-//! - `JoinBattlefield(index, joinAs)`    — queue up, status => `Queued`.
+//! - `JoinBattlefield(index, joinAs)`    — (global: Wrath only) queue up, status => `Queued`.
 //!                                           Fires `UPDATE_BATTLEFIELD_STATUS`.
 //! - `AcceptBattlefieldPort(index, yes)` — consume the port dialog.
 //!                                           `yes=truthy` → `Active`; else
@@ -12,9 +12,7 @@
 //! - `QueueForLFG(dungeon)`              — alternate queue source with
 //!                                           `name = "LFG Dungeon <id>"`.
 //!                                           Status => `Queued`. Fires event.
-//! - `ToggleBattlefieldMinimap()`        — flip `battlefield_minimap_visible`.
-//!                                           Silent (UI-only).
-//! - `RequestBattlefieldPositions()`     — refresh signal. Fires
+//! - `RequestBattlefieldPositions()`     — (Wrath only) refresh signal. Fires
 //!                                           `UPDATE_BATTLEFIELD_SCORE`.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
@@ -144,14 +142,6 @@ fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `ToggleBattlefieldMinimap()` — flip `battlefield_minimap_visible`.
-/// Silent (UI-only toggle; no event in retail either).
-fn toggle_battlefield_minimap(state: &mut LuaState) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    st.battlefield_minimap_visible = !st.battlefield_minimap_visible;
-    Ok(0)
-}
-
 /// `RequestBattlefieldPositions()` — server refresh signal.
 fn request_battlefield_positions(state: &mut LuaState) -> LuaResult<u32> {
     push_event(state, "UPDATE_BATTLEFIELD_SCORE")?;
@@ -159,10 +149,6 @@ fn request_battlefield_positions(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Removed in 11.2.7, before the earliest supported retail epoch.
-    // C_PvP.JoinBattlefield retains this queue producer; classic keeps the global.
-    #[cfg(not(feature = "retail-12-0-0"))]
-    LuaApiMut::register_function(lua, "JoinBattlefield", join_battlefield)?;
     #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "JoinSkirmish", crate::c_api::c_pvp::skirmish::join)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -170,11 +156,18 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AcceptBattlefieldPort", accept_battlefield_port)?;
     LuaApiMut::register_function(lua, "LeaveBattlefield", leave_battlefield)?;
     LuaApiMut::register_function(lua, "QueueForLFG", queue_for_lfg)?;
-    LuaApiMut::register_function(lua, "ToggleBattlefieldMinimap", toggle_battlefield_minimap)?;
-    LuaApiMut::register_function(
-        lua,
-        "RequestBattlefieldPositions",
-        request_battlefield_positions,
-    )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Wrath
+    ) {
+        // `BattlefieldFrame.lua` and `WorldMapFrame.lua` call these. The later clients
+        // have neither; there `C_PvP.JoinBattlefield` joins the queue.
+        LuaApiMut::register_function(lua, "JoinBattlefield", join_battlefield)?;
+        LuaApiMut::register_function(
+            lua,
+            "RequestBattlefieldPositions",
+            request_battlefield_positions,
+        )?;
+    }
     Ok(())
 }

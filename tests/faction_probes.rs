@@ -1,14 +1,17 @@
 //! Integration tests for `src/lua_api/globals/faction_probes.rs`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(classic_client_api)]
 use wow_ui_sim::lua_api::state::FactionEntry;
 
+#[cfg(classic_client_api)]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
+#[cfg(classic_client_api)]
 fn seed_factions(env: &WowLuaEnv) {
     let mut st = env.state().borrow_mut();
     let entries = vec![kirin_tor_entry(), wyrmrest_accord_entry()];
@@ -37,6 +40,7 @@ fn mists_row(entry: &FactionEntry) -> wow_ui_sim::c_api::reputation_model::Reput
     }
 }
 
+#[cfg(classic_client_api)]
 fn kirin_tor_entry() -> FactionEntry {
     FactionEntry {
         faction_id: 1090,
@@ -58,6 +62,7 @@ fn kirin_tor_entry() -> FactionEntry {
     }
 }
 
+#[cfg(classic_client_api)]
 fn wyrmrest_accord_entry() -> FactionEntry {
     FactionEntry {
         faction_id: 1091,
@@ -135,7 +140,7 @@ fn get_faction_info_by_id_fields_match_state() {
     assert_eq!(faction_id, 1091);
 }
 
-/// VERIFIED (wowless API dumps): these clients have none of the three globals, and no loaded
+/// VERIFIED (wowless API dumps): these clients have none of these globals, and no loaded
 /// vendor file defines or calls one. Addons use `C_Reputation`.
 #[cfg(not(classic_client_api))]
 #[test]
@@ -145,6 +150,9 @@ fn the_removed_faction_globals_do_not_exist() {
         "GetFactionInfoByID",
         "GetWatchedFactionInfo",
         "SetWatchedFaction",
+        "GetGuildFactionInfo",
+        "GetSelectedFaction",
+        "SetSelectedFaction",
     ] {
         let kind: String = env.eval(&format!("return type({name})")).unwrap();
         assert_eq!(kind, "nil", "{name}");
@@ -153,6 +161,7 @@ fn the_removed_faction_globals_do_not_exist() {
 
 // ── GetGuildFactionInfo ───────────────────────────────────────────────────────
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_guild_faction_info_reads_world_guild_name() {
     let env = env();
@@ -172,6 +181,7 @@ fn get_guild_faction_info_reads_world_guild_name() {
     assert_eq!(earned, 1_000);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_guild_faction_info_returns_nothing_when_guildless() {
     let env = env();
@@ -182,6 +192,7 @@ fn get_guild_faction_info_returns_nothing_when_guildless() {
 
 // ── GetSelectedFaction / SetSelectedFaction ───────────────────────────────────
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_selected_faction_defaults_zero() {
     let env = env();
@@ -189,6 +200,7 @@ fn get_selected_faction_defaults_zero() {
     assert_eq!(idx, 0);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn set_selected_faction_stores_the_row_without_an_event() {
     let env = env();
@@ -200,6 +212,7 @@ fn set_selected_faction_stores_the_row_without_an_event() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 0);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn set_selected_faction_outside_the_list_clears_the_selection() {
     let env = env();

@@ -3,11 +3,11 @@
 //! - `GetFactionInfoByID(factionID)` → (classic clients only) 16-value shape from a
 //!   matching `SimState.factions` entry, or nothing when unknown. Mists replaces it with
 //!   `c_api::mists_reputation_list`, over its own state.
-//! - `GetGuildFactionInfo()`         → 6-value shape for the synthetic
+//! - `GetGuildFactionInfo()`         → (classic clients only) 6-value shape for the synthetic
 //!   guild faction: name from `world.guild_name`, other fields fixed
 //!   to Exalted / Friendly defaults until the sim models guild rep.
-//! - `GetSelectedFaction()`          → `SimState.selected_faction_index`.
-//! - `SetSelectedFaction(index)`     → write it back, or clear it outside
+//! - `GetSelectedFaction()`          → (classic clients only) `SimState.selected_faction_index`.
+//! - `SetSelectedFaction(index)`     → (classic clients only) write it back, or clear it outside
 //!   the list; no event.
 //! - `SetWatchedFaction(index)`      → (Wrath only) write
 //!   `SimState.watched_faction_index` and flip the matching entry's
@@ -259,9 +259,11 @@ fn install_static_methods(
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(classic_client_api)]
     faction_info_by_id::register(lua)?;
-    LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;
-    LuaApiMut::register_function(lua, "GetSelectedFaction", get_selected_faction)?;
-    LuaApiMut::register_function(lua, "SetSelectedFaction", set_selected_faction)?;
+    if crate::client_profile::ACTIVE.is_classic() {
+        LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;
+        LuaApiMut::register_function(lua, "GetSelectedFaction", get_selected_faction)?;
+        LuaApiMut::register_function(lua, "SetSelectedFaction", set_selected_faction)?;
+    }
     #[cfg(feature = "client-wrath")]
     watched_faction::register(lua)?;
     register_reputation_namespace(lua)?;

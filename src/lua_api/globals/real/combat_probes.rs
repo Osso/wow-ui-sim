@@ -8,7 +8,7 @@
 //! - `IsFlyableArea()`       — `world.flyable_area`
 //! - `IsInInstance()`        — world instance flag plus active Delve on 12.0.5;
 //!                              returns the live host instance type.
-//! - `IsBattlefieldArena()`  — `world.battlefield_arena`
+//! - `IsBattlefieldArena()`  — (classic clients only) `world.battlefield_arena`
 
 use crate::c_api::c_instance_encounter::is_encounter_in_progress;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -119,7 +119,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsResting", is_resting)?;
     LuaApiMut::register_function(lua, "IsFlyableArea", is_flyable_area)?;
     LuaApiMut::register_function(lua, "IsInInstance", is_in_instance)?;
-    LuaApiMut::register_function(lua, "IsBattlefieldArena", is_battlefield_arena)?;
+    if crate::client_profile::ACTIVE.is_classic() {
+        LuaApiMut::register_function(lua, "IsBattlefieldArena", is_battlefield_arena)?;
+    }
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsActiveBattlefieldArena", is_active_battlefield_arena)?;
     }

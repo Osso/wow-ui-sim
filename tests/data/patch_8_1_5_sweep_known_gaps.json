@@ -6,7 +6,6 @@
   "wt-global-api-GetCVarBitfield-71",
   "wt-global-api-GetCVarBool-72",
   "wt-global-api-GetCVarDefault-73",
-  "wt-global-api-InActiveBattlefield-76",
   "wt-global-api-RegisterCVar-77",
   "wt-global-api-ResetTestCvars-79",
   "wt-global-api-SetCVar-80",
