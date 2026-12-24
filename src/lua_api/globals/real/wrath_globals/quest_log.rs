@@ -2,6 +2,7 @@
 
 use super::flag;
 use crate::c_api::c_quest_log::unit_is_on_quest;
+use crate::lua_api::globals::quest_surface::select_log_row;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::sim_substates::WrathRow;
@@ -137,16 +138,10 @@ fn push_quest(state: &mut LuaState, entry: &QuestLogEntry) -> LuaResult<u32> {
     Ok(10)
 }
 
-/// A header row keeps the selection, an unknown row clears it.
 pub(super) fn select_quest_log_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let row = row_argument(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    let selected = match title_kind(&sim, row) {
-        Some(Some(quest_id)) => u32::try_from(quest_id).ok(),
-        Some(None) => return Ok(0),
-        None => None,
-    };
-    sim.selected_quest_log_id = selected;
+    let index = row_argument(state, 1)?;
+    let row = title_kind(&*borrow_state(state)?, index);
+    select_log_row(state, row)?;
     Ok(0)
 }
 

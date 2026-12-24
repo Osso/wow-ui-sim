@@ -11,7 +11,9 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use super::data::{WORLD_QUESTS, WorldQuest, authored_title};
-use crate::c_api::c_quest_log::{log_row_title, quest_at_log_index, quest_log_row};
+use crate::c_api::c_quest_log::{
+    classify_quest_log_index, log_row_title, quest_at_log_index, quest_log_row,
+};
 use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
 
 pub fn find_world_quest(quest_id: i32) -> Option<&'static WorldQuest> {
@@ -317,9 +319,24 @@ pub fn get_quest_log_index_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn select_quest_log_entry(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let quest_id = quest_id_at(state, index)?.unwrap_or(0);
-    set_selected_quest_id(state, quest_id)?;
+    let row = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        classify_quest_log_index(log, index)
+            .map(|_| quest_at_log_index(log, index).map(|quest| quest.quest_id))
+    };
+    select_log_row(state, row)?;
     Ok(0)
+}
+
+/// Selects a log row: `Some(Some(id))` is a quest row, `Some(None)` a header row and
+/// `None` no row. INFERRED: a header row keeps the selection, so that the stock header
+/// click can collapse it; no row clears the selection.
+pub(crate) fn select_log_row(state: &mut LuaState, row: Option<Option<i32>>) -> LuaResult<()> {
+    match row {
+        Some(None) => Ok(()),
+        row => set_selected_quest_id(state, row.flatten().unwrap_or(0)),
+    }
 }
 
 pub fn get_quest_log_selection(state: &mut LuaState) -> LuaResult<u32> {
