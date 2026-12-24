@@ -28,6 +28,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
     ("GetInboxItem", mail::get_inbox_item),
     ("GetInboxText", mail::get_inbox_text),
+    ("GetItemGem", crate::c_api::item_spell::get_item_gem),
     ("GetLootSlotInfo", loot::get_loot_slot_info),
     ("GetMapContinents", world_map::get_map_continents),
     ("GetMapInfo", world_map::get_map_info),

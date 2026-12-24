@@ -202,7 +202,6 @@ fn load_full_game_ui_with_lod_deps() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
     // SETTINGS_LOADED calls NPE_LoadUI, published by this LoD bootstrap at startup.
-    crate::common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_NewPlayerExperience");
 
     let lod_deps = [
         "Blizzard_MapCanvas",
@@ -216,6 +215,7 @@ fn load_full_game_ui_with_lod_deps() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {folder}] FAILED: {err}"));
     }
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env

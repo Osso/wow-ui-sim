@@ -12,16 +12,9 @@ fn cfactory_m2_offhand_weapon_uses_equipment_identity() {
         let mut sim = state.borrow_mut();
         sim.player.equipped_items.remove(&17);
         if let Some(item_id) = item_id {
-            sim.player.equipped_items.insert(
-                17,
-                EquippedItem {
-                    item_id,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                    owned_identity: None,
-                },
-            );
+            sim.player
+                .equipped_items
+                .insert(17, EquippedItem::new(item_id));
         }
         drop(sim);
         let actual: bool = env

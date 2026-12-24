@@ -1,10 +1,8 @@
 use std::path::PathBuf;
 
-use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::loader::{discover_all_blizzard_addons, find_toc_file};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
-use wow_ui_sim::startup::fire_startup_events_for_screen;
 use wow_ui_sim::toc::TocFile;
 
 #[path = "common/toc_layout.rs"]
@@ -313,32 +311,6 @@ fn blizzard_raid_ui_toc_lists_bootstrap_xml_then_localization() {
          directly — distinct from Blizzard_RaidFrame which lists \
          Mainline/RaidFrame.lua then Mainline/RaidFrame.xml"
     );
-}
-
-#[test]
-fn blizzard_raid_ui_is_pulled_into_game_discovery_by_raid_frame() {
-    let ui = blizzard_ui_dir();
-    let game_addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-    assert!(
-        game_addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_RaidUI"),
-        "Retail game discovery includes LoadOnDemand Blizzard_RaidUI through the explicit \
-         Blizzard_RaidUI -> Blizzard_RaidFrame startup dependency"
-    );
-
-    for screen in [
-        ScreenKind::Login,
-        ScreenKind::CharacterSelect,
-        ScreenKind::CharacterCreate,
-    ] {
-        assert!(
-            !discover_blizzard_addons_for_screen(&ui, screen)
-                .iter()
-                .any(|(name, _)| name == "Blizzard_RaidUI"),
-            "Blizzard_RaidUI remains absent from {screen:?} discovery"
-        );
-    }
 }
 
 #[test]

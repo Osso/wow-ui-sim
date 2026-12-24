@@ -143,7 +143,8 @@ fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
     if !comparison_slots(sim, info.inventory_type).contains(&slot) {
         return None;
     }
-    let link = item_link_for_id(equipped.item_id)?;
+    let link = equipped.hyperlink.clone();
+    let link = link.or_else(|| item_link_for_id(equipped.item_id))?;
     // Retail's original comparison manager prefers a GUID over the hyperlink.
     // Use the owned token where the upgraded presentation differs from the catalog.
     let guid = equipped.owned_identity.and_then(|id| {

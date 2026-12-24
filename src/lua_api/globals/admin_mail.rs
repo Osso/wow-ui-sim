@@ -95,29 +95,32 @@ fn parse_mail_items(state: &mut LuaState, value: Val) -> Vec<MailAttachment> {
     };
 
     entries
-        .iter()
-        .filter_map(|entry| {
-            let item_id = match table_get(state, *entry, "item_id") {
-                Val::Num(value) if value > 0.0 => value as u32,
-                _ => return None,
-            };
-            let count = match table_get(state, *entry, "count") {
-                Val::Num(value) if value > 0.0 => value as i32,
-                _ => 1,
-            };
-            let quality = match table_get(state, *entry, "quality") {
-                Val::Num(value) if value >= 0.0 => value as i32,
-                _ => items::get_item(item_id)
-                    .map(|item| item.quality as i32)
-                    .unwrap_or(1),
-            };
-            Some(MailAttachment {
-                item_id,
-                count,
-                quality,
-            })
-        })
+        .into_iter()
+        .filter_map(|entry| parse_mail_item(state, entry))
         .collect()
+}
+
+fn parse_mail_item(state: &mut LuaState, entry: Val) -> Option<MailAttachment> {
+    let item_id = match table_get(state, entry, "item_id") {
+        Val::Num(value) if value > 0.0 => value as u32,
+        _ => return None,
+    };
+    let count = match table_get(state, entry, "count") {
+        Val::Num(value) if value > 0.0 => value as i32,
+        _ => 1,
+    };
+    let quality = match table_get(state, entry, "quality") {
+        Val::Num(value) if value >= 0.0 => value as i32,
+        _ => items::get_item(item_id)
+            .map(|item| item.quality as i32)
+            .unwrap_or(1),
+    };
+    Some(MailAttachment {
+        item_id,
+        count,
+        quality,
+        owned_item: None,
+    })
 }
 
 pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {

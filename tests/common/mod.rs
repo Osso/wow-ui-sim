@@ -411,6 +411,22 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
     .unwrap_or_else(|error| panic!("load {addon_name} startup bootstrap: {error}"));
 }
 
+/// Start the bootstrap-only addons of the current screen after a fixture loaded the eager ones through
+/// `discover_blizzard_addons*`. The login handlers call functions from these files, for
+/// example `TimeManager_LoadUI`. Clients without `[Bootstrap]` TOCs have none.
+pub fn load_startup_bootstraps(env: &WowLuaEnv) {
+    use wow_ui_sim::loader::{
+        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
+    };
+    let screen = env.state().borrow().screen_kind;
+    for addon in discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), screen) {
+        if addon.kind == StartupAddonLoadKind::BootstrapOnly {
+            load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
+                .unwrap_or_else(|error| panic!("start {} bootstrap: {error}", addon.name));
+        }
+    }
+}
+
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
     load_game_startup_inventory_with(env, |_, _| {});
 }

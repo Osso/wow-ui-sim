@@ -480,7 +480,7 @@ fn get_guild_bank_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let tab = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let link = guild_bank_item(state, tab, slot)?
-        .and_then(|item| crate::c_api::item_spell::item_link_for_id(item.item_id));
+        .and_then(|item| crate::c_api::item_spell::container_item_link(&item));
     match link {
         Some(link) => {
             let link = create_string(state, &link);

@@ -79,7 +79,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::scripted_animations::register(state)?;
     register_item_trait_surfaces(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     c_api::combat_log_history::register(state)?;
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;
@@ -308,19 +312,10 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_club_finder::register(state)?;
     c_api::c_club::register_club_info_surface(state)?;
     friend_list::register_friend_list_surface(state)?;
-    // Forever FriendListDocumentation.lua:90-106,343-359 declares the same
-    // GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    // Every cached FriendListDocumentation.lua except Wrath's (which has none)
+    // declares GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_friend_list::current::register(state)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     {
         c_api::c_friend_list::selected_ignore::register(state)?;
         c_api::c_friend_list_edit::register(state)?;

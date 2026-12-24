@@ -167,11 +167,6 @@ pub(crate) fn set_social_blocked_entry(state: &mut LuaState) -> rilua::LuaResult
     Ok(0)
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) mod selected_ignore {
     use crate::c_api::helpers::ensure_namespace;
     use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -210,11 +205,7 @@ pub(crate) mod selected_ignore {
     }
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod current {
     use super::build_friend_info_table;
     use crate::c_api::helpers::{ensure_namespace, mark_namespace_keys_removed};

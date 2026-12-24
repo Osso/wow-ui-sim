@@ -1,10 +1,11 @@
 //! INFERRED legacy account-ID operations over the shared Battle.net friend model.
 
+use super::bnet_blocked_list::{account_id, is_blocked};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{BnetFriend, BnetFriendInvite};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -36,16 +37,6 @@ fn friend_offset(sim: &SimState, id: i32) -> Option<usize> {
     sim.bnet_friends
         .iter()
         .position(|friend| friend.bnet_account_id == id && friend.is_friend)
-}
-
-fn account_id(s: &LuaState) -> LuaResult<i32> {
-    let value = stack_val(s, 1);
-    if matches!(value, Val::Str(_)) {
-        return val_to_string(s, value)
-            .and_then(|name| name.parse().ok())
-            .ok_or_else(|| rilua::runtime_error("invalid Battle.net account ID"));
-    }
-    i32::from_stack(s, 1)
 }
 
 fn display_name(s: &mut LuaState) -> LuaResult<u32> {
@@ -83,16 +74,6 @@ fn is_self(s: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(s)?;
         sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
     };
-    s.push(Val::Bool(found));
-    Ok(1)
-}
-
-fn is_blocked(s: &mut LuaState) -> LuaResult<u32> {
-    let id = account_id(s)?;
-    let found = borrow_state(s)?
-        .bnet_blocked_entries
-        .iter()
-        .any(|entry| entry.blocked_id == id);
     s.push(Val::Bool(found));
     Ok(1)
 }

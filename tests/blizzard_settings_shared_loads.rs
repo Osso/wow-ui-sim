@@ -238,6 +238,7 @@ fn load_settings_ui_with_preload(
     }
 
     register(&env);
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, screen);
     env

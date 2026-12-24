@@ -6,7 +6,6 @@
 
 use crate::client_profile::ACTIVE;
 use crate::items;
-use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
@@ -204,7 +203,7 @@ fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
 fn push_inbox_attachment_preview(state: &mut LuaState, first: Option<&MailAttachment>) {
     let quantity = first.map_or(Val::Nil, |item| Val::Num(f64::from(item.count)));
     state.push(quantity);
-    let link = first.and_then(|item| item_link_for_id(item.item_id));
+    let link = first.and_then(MailAttachment::link);
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
 }
@@ -263,7 +262,7 @@ fn get_inbox_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(attachment) = attachment_at(state, mail_index, attachment_index) else {
         return Ok(0);
     };
-    match item_link_for_id(attachment.item_id) {
+    match attachment.link() {
         Some(link) => {
             let link = create_string(state, &link);
             state.push(link);
@@ -396,7 +395,7 @@ fn get_send_mail_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(attachment) = send_mail_attachment_at(state, raw_index) else {
         return Ok(0);
     };
-    match item_link_for_id(attachment.item_id) {
+    match attachment.link() {
         Some(link) => {
             let link = create_string(state, &link);
             state.push(link);

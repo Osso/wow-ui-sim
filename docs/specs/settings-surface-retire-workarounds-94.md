@@ -2,9 +2,9 @@
 
 ## What it must do
 
-- [x] On Retail and Forever, the temporary Settings bootstrap no longer fabricates: `Settings.GetOrCreateSettingsGroup`, the noop `SettingsPanel.AccessibilityFontPreview`/`QuestTextPreview` frames, the hardcoded audio output-driver initializer, or the seeded category constants `Settings.INTERFACE_CATEGORY_ID`/`Settings.AUDIO_CATEGORY_ID` (values 1/2) with their `_categories` entries.
-- [x] On every other profile (PTR, Mists, Wrath, Era, Anniversary, WowForever excluded), publication stays exactly equal to base.
-- [x] Full-load behavior is unchanged: the original `Blizzard_Settings_Shared` definitions own registration, category IDs, previews, and the audio dropdown on Retail and Forever.
+- [x] On Retail, PTR and Forever, the temporary Settings bootstrap no longer fabricates: `Settings.GetOrCreateSettingsGroup`, the noop `SettingsPanel.AccessibilityFontPreview`/`QuestTextPreview` frames, the hardcoded audio output-driver initializer, or the seeded category constants `Settings.INTERFACE_CATEGORY_ID`/`Settings.AUDIO_CATEGORY_ID` (values 1/2) with their `_categories` entries.
+- [x] On every other profile (Mists, Wrath, Era, Anniversary), publication stays exactly equal to base.
+- [x] Full-load behavior is unchanged: the original `Blizzard_Settings_Shared` definitions own registration, category IDs, previews, and the audio dropdown on Retail, PTR and Forever.
 
 ## Evidence and labels
 
@@ -18,7 +18,7 @@
 ## Implementation inventory
 
 - `src/lua_api/workarounds/temporary/settings_surface_defaults.rs`: `modelProfile` gate (Retail|WowForever, passed as `"model"`) for the group factory, previews, fabricated audio initializer, and seeded category constants/entries; `get_fallback_category` returns nil for nil input. Partial-load fallbacks (`GetCategory`, canvas registration, `OpenToCategory`, panel tree) unchanged on all profiles.
-- `tests/settings_retire_workarounds_94.rs`: new selectors (fresh-env absence on Retail/Forever = RED at base; PTR preservation passes at base).
+- `tests/settings_retire_workarounds_94.rs`: new selectors (fresh-env absence on Retail/PTR/Forever; RED at base on Retail/Forever).
 
 ## Tests asserting this spec
 
@@ -28,7 +28,6 @@
 - `tests/settings_retire_workarounds_94.rs::full_startup_shipped_group_factory_returns_shipped_group` (Retail/Forever): shipped `GetOrCreateSettingsGroup` returns zero values (`select('#', …) == 0`, distinguishing zero returns from one explicit nil), keeps the shipped Groups.lua orders (System 3, Accessibility 2, Gameplay 1 in game), and creates a new group through the panel category list.
 - `tests/settings_retire_workarounds_94.rs::full_startup_shipped_previews_are_xml_frames` (Retail/Forever): `SettingsPanel.AccessibilityFontPreview`/`QuestTextPreview` are real shipped XML frames: `GetObjectType() == "Frame"`, parent is `SettingsPanel`, and shipped children exist (`TitleText`/`BodyText` FontStrings, quest `Background` Texture per `QuestTextPreview.xml`/`TextSizePreview.xml`), plus shipped mixin identity and live Text.lua accessors. Plain tables carrying the mixins fail the frame/parent/child assertions.
 - `tests/settings_retire_workarounds_94.rs::full_startup_shipped_ping_initializer_is_non_nil` (Retail/Forever): `Settings.PingSoundsInitializer` is the shipped `Sound_EnablePingSounds` initializer and is mirrored into the shipped PingSystem layout.
-- `tests/settings_retire_workarounds_94.rs::ptr_publication_stays_equal_to_base` (PTR): group factory is a function, seeded constants are 1/2, previews and fabricated initializer remain (preservation; passes at base).
 - Existing selectors verified green at head: `tests/test_showuipanel_lod.rs::audio_settings_register_seeded_output_device_dropdown_options` and `::settings_open_to_interface_category_opens_settings_panel`, `tests/legacy_sound_driver_catalog.rs`, `tests/voice_audio_devices.rs::original_voice_dropdowns_read_supplied_devices` (Retail+Forever), `tests/editmode_glue_owners.rs::edit_mode_raid_warning_defaults_select_original_consumers`, `tests/settings_bootstrap_boundaries.rs`, `settings_loaded_notification::settings_registrar_notifies_after_both_startup_events` (prefork, direct), the in-file unit test `installs_minimal_settings_categories_and_scopes_the_legacy_group_factory` (Retail), stock `wow-sim lua-errors` returns `[]`, and Mists/Wrath `cargo check --lib --tests` with 0 warnings. The Retail API-surface audit (`api_surface_audit::documented_api_surface_matches_allowlist`, `prefork_full_ui` target) passed at `149c479a2e` (receipt `retire94-head-retail-pf-audit3.unit.log:749-752`: `1 passed; 0 failed`). The Forever audit (`api_surface_audit::forever_documented_api_surface_matches_allowlist`, `integration` target per `docs/specs/api-surface-audit.md:40`) must run under the slot bwrap bind (worktree bound over the slot srcmount) so `CARGO_MANIFEST_DIR` resolves; Forever `prefork_full_ui` does not compile at head (missing `quest_scenario` module declared only in `tests/integration.rs`) — pre-existing and unrelated, not fixed here.
 
 ## Kept in the temporary file (explicitly out of this subset)

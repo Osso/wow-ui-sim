@@ -5,6 +5,7 @@
 ## What it must do
 
 - [ ] Retail, PTR, and Forever expose the no-argument query in `C_SharedCharacterServices`; it returns exactly one boolean.
+- [ ] Mists, Era and Anniversary expose the query, the seen-popup query and its setter from the same supplied state as Retail. **INFERRED** from `StoreFrame_CheckForFree` in their `Blizzard_StoreUISecure.lua`.
 - [ ] Return `false` when the upgrade list is empty or no qualifying promotion is available.
 - [ ] Keep `C_StorePublic.HasFreePromotionalUpgrade` absent.
 - [ ] Forever exposes the query on both Game and Glue.

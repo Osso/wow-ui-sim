@@ -725,6 +725,18 @@ pub struct MailAttachment {
     pub item_id: u32,
     pub count: i32,
     pub quality: i32,
+    /// The sent item with its link, durability and identity; supplied mail has none.
+    pub owned_item: Option<BagItem>,
+}
+
+impl MailAttachment {
+    pub(crate) fn link(&self) -> Option<String> {
+        use crate::c_api::item_spell::{container_item_link, item_link_for_id};
+        match &self.owned_item {
+            Some(item) => container_item_link(item),
+            None => item_link_for_id(self.item_id),
+        }
+    }
 }
 
 /// An outgoing draft owns the held item until it is sent or picked back up.
@@ -741,6 +753,7 @@ impl MailDraftAttachment {
             item_id: self.item.item_id,
             count: self.item.stack_count,
             quality: self.quality,
+            owned_item: Some(self.item.clone()),
         }
     }
 }
@@ -826,15 +839,28 @@ pub enum LootSlot {
     },
 }
 
-/// An equipped item in an inventory slot.
+/// An equipped item in an inventory slot. Its enchant and gems are in the link:
+/// see `EquippedItem::enchant_id` and `EquippedItem::gem_ids`.
 #[derive(Debug, Clone)]
 pub struct EquippedItem {
     /// Simulator-owned identity, retained when the item changes location.
     pub owned_identity: Option<u64>,
     pub item_id: u32,
-    pub enchant_id: u32,
-    pub gem_ids: [u32; 3],
+    /// The item's own link; `None` shows the catalog link.
+    pub hyperlink: Option<String>,
     pub applied_transmog: Option<AppliedTransmog>,
+}
+
+impl EquippedItem {
+    /// A plain item: catalog link, no identity, no transmog.
+    pub fn new(item_id: u32) -> Self {
+        Self {
+            owned_identity: None,
+            item_id,
+            hyperlink: None,
+            applied_transmog: None,
+        }
+    }
 }
 
 /// Server-received active group vote and the local player's response.

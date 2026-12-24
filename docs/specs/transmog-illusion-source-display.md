@@ -14,7 +14,7 @@ Retail and Forever expose the documented illusion source record and independentl
 
 ## Implementation inventory
 
-- `src/c_api/scenario_observations/collection_illusion.rs` — keyed source and string queries.
+- `src/c_api/collection_observation/collection_illusion.rs` — keyed source and string queries.
 - `src/c_api/c_transmog_collection/illusion_info.rs` — common documented record projection.
 
 ## Tests asserting this spec

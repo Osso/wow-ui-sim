@@ -290,6 +290,8 @@ macro_rules! build_empty_sim_state {
             toc_cache: Default::default(),
             addon_saved_enable_state: None,
             addon_saved_version_check_enabled: None,
+            #[cfg(collections_api)]
+            collection_observation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             scenario_observations: Default::default(),
             #[cfg(modern_retail_api)]
@@ -556,12 +558,16 @@ macro_rules! build_empty_sim_state {
             expansion_trial_dialog_clicks: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
             transmog_usable_refreshes: 0,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
             transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
-            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-0-0",
+                feature = "client-wowforever",
+                feature = "client-mists"
+            ))]
             combat_log_history: crate::c_api::combat_log_history::CombatLogHistory::default(),
             item_interaction: None,
             item_interaction_tooltip_input: None,
@@ -592,7 +598,7 @@ macro_rules! build_empty_sim_state {
             pvp_area_inputs: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             special_event_brawl: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(collections_api)]
             transmog_collectable_sources: HashMap::new(),
             #[cfg(any(
                 feature = "retail-12-0-0",
@@ -1363,20 +1369,12 @@ macro_rules! build_empty_sim_state {
             social_friends: default_social_friends(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             friend_list_manager_available: true,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             social_ignores: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             social_ignored_guids: HashSet::new(),
-            #[cfg(any(modern_retail_api, feature = "client-wrath"))]
             bnet_blocked_entries: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             selected_social_ignore: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
-                feature = "client-wrath"))]
             selected_social_friend: None,
-            #[cfg(any(modern_retail_api, feature = "client-wrath"))]
             selected_bnet_block: None,
             social_restrictions: SocialRestrictionsState::default(),
             #[cfg(feature = "cinematic-summary")]

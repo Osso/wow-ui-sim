@@ -27,7 +27,11 @@ fn test_c_encoding_util_base64() {
 #[test]
 fn test_legacy_get_item_info() {
     let env = env();
-    let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() { "GetItemInfo" } else { "C_Item.GetItemInfo" };
+    let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
+        "GetItemInfo"
+    } else {
+        "C_Item.GetItemInfo"
+    };
     let name: String = env.eval(&format!("return {function}(1)")).unwrap();
     assert_eq!(name, "Unknown");
 }
@@ -51,7 +55,11 @@ fn test_legacy_get_item_id_nil() {
 #[test]
 fn test_legacy_get_item_class_info() {
     let env = env();
-    let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() { "GetItemClassInfo" } else { "C_Item.GetItemClassInfo" };
+    let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
+        "GetItemClassInfo"
+    } else {
+        "C_Item.GetItemClassInfo"
+    };
     let name: String = env.eval(&format!("return {function}(4)")).unwrap();
     assert_eq!(name, "Armor");
 }
@@ -81,7 +89,9 @@ fn test_legacy_get_container_item_link() {
 fn test_get_inventory_slot_info() {
     let env = env();
     let (slot, texture, check_relic): (i32, i32, bool) = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("HeadSlot")"#))
+        .eval(&inventory_slot_info_chunk(
+            r#"return GetInventorySlotInfo("HeadSlot")"#,
+        ))
         .unwrap();
     assert_eq!(slot, 1);
     assert_eq!(texture, 136516);
@@ -92,7 +102,9 @@ fn test_get_inventory_slot_info() {
 fn test_get_inventory_slot_info_mainhand() {
     let env = env();
     let (slot, texture): (i32, i32) = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("MainHandSlot")"#))
+        .eval(&inventory_slot_info_chunk(
+            r#"return GetInventorySlotInfo("MainHandSlot")"#,
+        ))
         .unwrap();
     assert_eq!(slot, 16);
     assert_eq!(texture, 136518);
@@ -109,16 +121,10 @@ fn test_get_inventory_slot_info_bag_slots() {
 }
 
 fn expected_first_bag_slot() -> i32 {
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )) {
-        29
-    } else if cfg!(feature = "client-wrath") {
+    // Vendor `CONTAINER_BAG_OFFSET` + 1: 19 on Wrath, 30 on the other clients.
+    if cfg!(feature = "client-wrath") {
         20
     } else {
-        // FrameXML `CONTAINER_BAG_OFFSET = 30`; clean-room VERIFIED on Mists.
         31
     }
 }
@@ -127,7 +133,9 @@ fn expected_first_bag_slot() -> i32 {
 fn test_get_inventory_slot_info_returns_three_values() {
     let env = env();
     let count: i32 = env
-        .eval(&inventory_slot_info_chunk(r#"return select('#', GetInventorySlotInfo("HeadSlot"))"#))
+        .eval(&inventory_slot_info_chunk(
+            r#"return select('#', GetInventorySlotInfo("HeadSlot"))"#,
+        ))
         .unwrap();
     assert_eq!(count, 3);
 }
@@ -136,7 +144,9 @@ fn test_get_inventory_slot_info_returns_three_values() {
 fn test_get_inventory_slot_info_bag_slot_texture() {
     let env = env();
     let (slot, texture): (i32, i32) = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("Bag0Slot")"#))
+        .eval(&inventory_slot_info_chunk(
+            r#"return GetInventorySlotInfo("Bag0Slot")"#,
+        ))
         .unwrap();
     assert_eq!(slot, expected_first_bag_slot());
     assert_eq!(texture, 136511);

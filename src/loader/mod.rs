@@ -168,19 +168,6 @@ fn implicit_blizzard_startup_dependencies() -> HashMap<String, Vec<String>> {
             "Blizzard_ObjectiveTracker".to_string(),
             vec!["Blizzard_POIButton".to_string()],
         ),
-        (
-            "Blizzard_Game".to_string(),
-            vec![
-                "Blizzard_TimeManager".to_string(),
-                "Blizzard_CooldownBroadcaster".to_string(),
-                "Blizzard_BoostTutorial".to_string(),
-                "Blizzard_CombatLog".to_string(),
-            ],
-        ),
-        (
-            "Blizzard_RaidUI".to_string(),
-            vec!["Blizzard_RaidFrame".to_string()],
-        ),
     ]);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // The selected glue feedback scripts hook CharCustomizeFrame during load.
@@ -929,11 +916,6 @@ pub fn is_addon_excluded_for_active_profile(addon_name: &str) -> bool {
     excluded_addons_for_active_profile().contains(&addon_name)
 }
 
-/// Whether runtime loading skips this TOC entry for the active client profile.
-pub fn is_addon_toc_file_excluded_for_active_profile(toc: &TocFile, file: &Path) -> bool {
-    addon::should_skip_addon_file(toc, file)
-}
-
 /// Whether runtime loading visits this TOC entry in any environment pass.
 pub fn is_addon_toc_file_loaded_for_active_profile(
     folder_name: &str,
@@ -989,12 +971,6 @@ fn collect_startup_prerequisites(
             addons
                 .keys()
                 .flat_map(|name| extra_dependencies.get(name).into_iter().flatten().cloned()),
-        )
-        .chain(
-            extra_dependencies
-                .keys()
-                .filter(|name| lod_pool.contains_key(*name))
-                .cloned(),
         )
         .filter(|dependency| lod_pool.contains_key(dependency))
         .collect()

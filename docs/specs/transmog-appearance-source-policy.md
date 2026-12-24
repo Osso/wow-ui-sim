@@ -16,7 +16,7 @@ Retail and Forever use the actual source catalog with explicit host-supplied acc
 
 ## Implementation inventory
 
-- `src/c_api/scenario_observations/collection_source.rs` — source selection and detail projection.
+- `src/c_api/collection_observation/collection_source.rs` — source selection and detail projection.
 - `src/c_api/c_transmog_collection.rs` — shared player collectability query.
 
 ## Tests asserting this spec

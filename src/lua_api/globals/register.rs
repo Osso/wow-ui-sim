@@ -252,11 +252,6 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::world_presence::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::quest_objective_info::register_all(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     super::real::bnet_blocked_list::register_all(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::bnet_friend_index::register_all(lua)?;

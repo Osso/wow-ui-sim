@@ -76,11 +76,12 @@ pub(crate) fn parse_item_id_key(state: &LuaState, value: Val) -> Option<u32> {
     parse_item_id_from_val(state, value).map(|id| id as u32)
 }
 
+/// Payload fields after the item ID: enchant, four gems, suffix, unique ID, level, ...
+pub(crate) const DEFAULT_LINK_FIELDS: [i64; 18] =
+    [0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
 pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
-    item_link_with_fields(
-        item_id,
-        &[0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    )
+    item_link_with_fields(item_id, &DEFAULT_LINK_FIELDS)
 }
 
 /// Shared item-link formatter with explicit, unnamed payload fields.
@@ -88,6 +89,14 @@ pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
 /// fields are supplied as zero, not invented level/spec/bonus values.
 pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<String> {
     let item = items::get_item(item_id)?;
+    let payload = item_link_payload(item_id, fields);
+    Some(format!(
+        "|cnIQ{}:|Hitem:{}|h[{}]|h|r",
+        item.quality, payload, item.name
+    ))
+}
+
+pub(crate) fn item_link_payload(item_id: u32, fields: &[i64]) -> String {
     let mut payload = item_id.to_string();
     for field in fields {
         payload.push(':');
@@ -95,10 +104,7 @@ pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<Stri
             payload.push_str(&field.to_string());
         }
     }
-    Some(format!(
-        "|cnIQ{}:|Hitem:{}|h[{}]|h|r",
-        item.quality, payload, item.name
-    ))
+    payload
 }
 
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
@@ -169,9 +175,9 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             c_item_get_item_num_added_sockets,
         )?;
     }
-    // Forever ItemDocumentation.lua:262 declares the same ItemLocation query.
-    #[cfg(modern_retail_api)]
-    if ACTIVE.shares_retail_12_api() {
+    // Forever ItemDocumentation.lua:262 and Mists :141 declare the same ItemLocation query.
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -590,7 +596,7 @@ fn register_c_item_general_inventory_queries(
         state,
         table_ref,
         &[
-            ("GetItemCount", c_item_get_item_count),
+            ("GetItemCount", crate::c_api::item_count::get_item_count),
             ("GetStackCount", c_item_get_stack_count),
             ("GetItemLink", c_item_get_item_link),
             ("GetItemCooldown", c_item_get_item_cooldown),
@@ -822,7 +828,8 @@ pub(crate) fn resolve_equipped_location_item(
         .map(|item| {
             let link = bag
                 .filter(|bag| bag.item_id == Some(item.item_id))
-                .and_then(|bag| bag.hyperlink.clone());
+                .and_then(|bag| bag.hyperlink.clone())
+                .or_else(|| item.hyperlink.clone());
             (item.item_id, link)
         })
         .or_else(|| bag.and_then(|bag| bag.item_id.map(|id| (id, bag.hyperlink.clone()))))
@@ -1260,29 +1267,6 @@ fn c_item_get_item_id_for_item_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(item_id) => state.push(Val::Num(item_id as f64)),
         None => state.push(Val::Nil),
     }
-    Ok(1)
-}
-
-fn c_item_get_item_count(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = parse_item_id_key(state, stack_val(state, 1)).unwrap_or(0);
-    let count = borrow_state(state)
-        .map(|sim| {
-            let bag_count = sim
-                .bag_items
-                .values()
-                .filter(|item| item.item_id == item_id)
-                .map(|item| item.stack_count)
-                .sum::<i32>();
-            let equipped_count = sim
-                .player
-                .equipped_items
-                .values()
-                .filter(|item| item.item_id == item_id)
-                .count() as i32;
-            bag_count + equipped_count
-        })
-        .unwrap_or(0);
-    state.push(Val::Num(count as f64));
     Ok(1)
 }
 

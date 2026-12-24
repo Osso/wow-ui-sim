@@ -63,8 +63,11 @@ fn get_buyback_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(entry) = buyback_at(state)? else {
         return Ok(0);
     };
-    let link = crate::c_api::item_spell::item_link_for_id(entry.item_id)
-        .ok_or_else(|| unknown_item(entry.item_id))?;
+    let link = match &entry.owned_item {
+        Some(item) => crate::c_api::item_spell::container_item_link(item),
+        None => crate::c_api::item_spell::item_link_for_id(entry.item_id),
+    };
+    let link = link.ok_or_else(|| unknown_item(entry.item_id))?;
     let link = create_string(state, &link);
     state.push(link);
     Ok(1)

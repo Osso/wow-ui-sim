@@ -622,8 +622,13 @@ fn encounter_journal_global_filters_and_tier_are_numeric() {
 }
 
 // Forever: Blizzard_DeprecatedCombatLog owns these globals since dbcc3df879;
-// forever_combat_namespace covers them through that owner.
-#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+// forever_combat_namespace covers them through that owner. Mists has the same
+// owner; mists_combat_log_panel covers it.
+#[cfg(not(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+)))]
 #[test]
 fn combat_log_globals_have_stable_stub_behavior() {
     let env = env();
@@ -736,7 +741,11 @@ fn combat_log_globals_have_stable_stub_behavior() {
     );
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-mists"
+)))]
 #[test]
 fn combat_log_namespaces_iterate_seeded_entries_and_messages() {
     let env = env();

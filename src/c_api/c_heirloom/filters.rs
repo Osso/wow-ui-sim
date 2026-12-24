@@ -1,6 +1,6 @@
-//! Retail and Forever heirloom filter state shared across both namespaces.
+//! Heirloom filter state shared across both namespaces on the clients of the
+//! shared collections model: Retail, Forever and Mists.
 use crate::c_api::collection_name_search::CollectionNameSearch;
-use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -61,7 +61,7 @@ impl Filters {
 }
 
 pub(crate) fn applies() -> bool {
-    ACTIVE.shares_retail_12_api()
+    cfg!(collections_api)
 }
 
 pub(crate) fn register_legacy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -82,8 +82,8 @@ pub(crate) fn register_legacy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
-// Undeclared legacy API consumed by the pinned Mainline Heirloom Collection
-// at line 718 on Retail and Forever; the callback refreshes its own layout.
+// Undeclared legacy API consumed by the search box of the pinned Heirloom
+// Collection; the callback refreshes its own layout.
 fn set_search(state: &mut LuaState) -> LuaResult<u32> {
     let term = String::from_stack(state, 1)?;
     borrow_state_mut(state)?.heirloom_filters.search = CollectionNameSearch::new(&term);

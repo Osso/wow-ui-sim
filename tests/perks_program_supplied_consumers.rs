@@ -84,6 +84,7 @@ fn load_monthly_activities_consumer() -> WowLuaEnv {
         load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|error| panic!("[load {name}] FAILED: {error}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     let loaded = crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(

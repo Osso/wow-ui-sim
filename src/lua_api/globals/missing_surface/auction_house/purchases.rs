@@ -282,6 +282,7 @@ fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i6
             item_id,
             count,
             quality,
+            owned_item: None,
         }],
     );
     if crate::client_profile::ACTIVE.uses_retail_model() {

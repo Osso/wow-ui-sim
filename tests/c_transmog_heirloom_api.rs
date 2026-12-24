@@ -305,6 +305,39 @@ fn test_transmog_collection_search_filters_category_results() {
 }
 
 #[test]
+fn category_lists_one_row_for_each_look() {
+    let env = env();
+    // Item 99999 is the only uncollected head item; give it the look of the first.
+    env.state()
+        .borrow_mut()
+        .world
+        .transmog_appearances
+        .iter_mut()
+        .find(|row| row.item_id == 99999)
+        .expect("uncollected head source")
+        .visual_id = 1;
+    env.exec(
+        r#"
+        local api = C_TransmogCollection
+        assert(#api.GetAppearanceSources(1) == 2, 'both sources stay available')
+        assert(#api.GetCategoryAppearances(1, nil) == 4, 'the shared look has one row')
+        assert(api.GetFilteredCategoryTotal(1) == 4)
+        assert(api.GetFilteredCategoryCollectedCount(1) == 4)
+
+        api.SetSearch(Enum.TransmogSearchType.Items, '99999')
+        local found = api.GetCategoryAppearances(1, nil)
+        assert(#found == 1 and found[1].visualID == 1)
+        assert(found[1].isCollected, 'the other source collected this look')
+        api.ClearSearch(Enum.TransmogSearchType.Items)
+
+        api.SetSearch(Enum.TransmogSearchType.BaseSets, '99999')
+        assert(#api.GetCategoryAppearances(1, nil) == 4, 'a set search leaves the items')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn test_transmog_collection_get_all_appearance_sources_empty() {
     let env = env();
     let count: i32 = env
@@ -633,7 +666,7 @@ fn test_transmog_sets_get_base_set_id() {
 }
 
 post_wrath_ui_fixture! {
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_variant_sets_empty() {
     let env = env();

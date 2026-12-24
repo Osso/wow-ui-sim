@@ -107,16 +107,10 @@ fn is_empowered_resolves_equipment_slot() {
     {
         let mut state = env.state().borrow_mut();
         state.azerite_empowered.empowered_items.insert(158041);
-        state.player.equipped_items.insert(
-            5,
-            EquippedItem {
-                item_id: 158041,
-                enchant_id: 0,
-                gem_ids: [0, 0, 0],
-                applied_transmog: None,
-                owned_identity: None,
-            },
-        );
+        state
+            .player
+            .equipped_items
+            .insert(5, EquippedItem::new(158041));
     }
     let empowered: bool = env
         .eval("return C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItem({equipmentSlotIndex = 5})")
@@ -430,8 +424,11 @@ fn close_respec_with_no_arg_still_fires_event() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn azerite_util_counts_unselected_rings() {
-    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
-        env.exec(r#"
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_FrameXMLUtil"],
+        &[],
+        |env, _| {
+            env.exec(r#"
             local _, _, class = UnitClass('player')
             A_Admin.EquipItem(1, 221125); A_Admin.EquipItem(3, 221140)
             A_Admin.SetAzeriteEmpoweredCatalog(string.format('{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%d":[{"azeritePowerIDs":[10],"unlockLevel":5}]},"221140":{"%d":[{"azeritePowerIDs":[20],"unlockLevel":5}]}}}', class,class))
@@ -441,5 +438,6 @@ fn azerite_util_counts_unselected_rings() {
             assert(C_AzeriteEmpoweredItem.SelectPower(ItemLocation:CreateFromEquipmentSlot(3),20))
             assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 0)
         "#).unwrap();
-    });
+        },
+    );
 }

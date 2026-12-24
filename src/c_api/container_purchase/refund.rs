@@ -1,5 +1,6 @@
 //! Retail and Forever ContainerDocumentation.lua:36. R88h245 verifies the Forever popup location. Retail local settlement is INFERRED.
 use super::{container_purchase_args::PurchaseSlot, live_purchase};
+use crate::c_api::classic_bag_slots;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{identity_at, is_locked_at};
 use crate::lua_api::SimState;
@@ -59,7 +60,10 @@ fn has_non_money_cost(purchase: &super::PurchaseRecord) -> bool {
 fn remove_refunded_item(sim: &mut SimState, location: ItemSlot) -> Option<()> {
     match location {
         ItemSlot::Bag(bag, slot) => sim.bag_items.remove(&(bag, slot)).map(|_| ()),
-        ItemSlot::Equipment(slot) => sim.player.equipped_items.remove(&slot).map(|_| ()),
+        ItemSlot::Equipment(slot) => match classic_bag_slots::bag_of_slot(sim, slot) {
+            Some(bag) => classic_bag_slots::take_bag(sim, bag).map(|_| ()),
+            None => sim.player.equipped_items.remove(&slot).map(|_| ()),
+        },
     }
 }
 

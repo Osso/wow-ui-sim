@@ -24,8 +24,8 @@ User changes:
 
 - [ ] A `ChangeChatColor` color stays through later sends, and `C_ChatInfo.GetColorForChatType` returns it. Without a change it returns the client's color; it returns nil for an unknown type.
 - [ ] **INFERRED:** `ChangeChatColor` sends `UPDATE_CHAT_COLOR` for its type. The chat frames recolor the stored lines of that type only.
-- [ ] `ResetChatWindows` (Retail, Forever) restores the client colors and sends all the events again. **VERIFIED** on Mists, **INFERRED** on Retail and Forever.
-- [ ] `ResetChatColors` (Retail) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on Retail.
+- [ ] `ResetChatWindows` (Retail, Forever, Mists) restores the client colors and sends all the events again. **VERIFIED** on Mists, **INFERRED** on Retail and Forever.
+- [ ] `ResetChatColors` (Retail, Mists) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on Retail.
 - [ ] **UNKNOWN:** whether a reset clears the class-color flags. The simulator keeps them.
 
 Chat-type ids:
@@ -37,7 +37,8 @@ Chat-type ids:
 ## Implementation inventory
 
 - `src/lua_api/globals/chat_window_verbs/chat_colors.rs`: rows, publication order, color lookup.
-- `src/lua_api/globals/chat_window_verbs.rs`: `ChangeChatColor`, `SetChatColorNameByClass`, resets.
+- `src/lua_api/globals/chat_window_verbs.rs`: `ChangeChatColor`, `SetChatColorNameByClass`.
+- `src/lua_api/globals/chat_window_verbs/layout.rs`: resets.
 - `src/startup.rs`: login send.
 - `src/lua_api/globals/real/chat_type_index.rs`: ids.
 - `src/lua_api/frame/methods/widgets/message_frame/transform.rs`: Wrath `UpdateColorByID`.
@@ -50,5 +51,5 @@ Chat-type ids:
 
 ## Out of scope
 
-- `ResetChatWindows` and `ResetChatColors` on clients where the simulator does not have them: PTR, Mists, Wrath, Era, Anniversary (and `ResetChatColors` on Forever).
+- `ResetChatWindows` and `ResetChatColors` on clients where the simulator does not have them: PTR, Wrath, Era, Anniversary (and `ResetChatColors` on Forever).
 - Wrath `BATTLEGROUND` and `BATTLEGROUND_LEADER` colors: no native row. They stay white.

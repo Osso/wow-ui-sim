@@ -28,11 +28,8 @@ fn chat_link_inserts_use_for_item_spell_and_equip_for_armor(env: &WowLuaEnv) {
         MacroFrameText = nil
     "#).unwrap();
     env.state().borrow_mut().player.equipped_items.insert(1, EquippedItem {
-        item_id: 211993,
-        enchant_id: 3290,
-        gem_ids: [0; 3],
-        applied_transmog: None,
-        owned_identity: None,
+        hyperlink: Some("item:211993:3290".into()),
+        ..EquippedItem::new(211993)
     });
     env.exec("local name, id = C_Item.GetItemSpell(211993); assert(name == 'Spring Loaded Cape' and id == 52641)").unwrap();
 }

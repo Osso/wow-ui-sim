@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [x] Retail and Forever: register and unregister return a boolean, not a handle. PTR retains zero results for both unit operations.
+- [x] Retail, PTR and Forever: register and unregister return a boolean, not a handle (PTR: INFERRED).
 - [x] VERIFIED unknown-event texts: `RegisterUnitEventCallback Attempt to register unknown event "%s"` / `UnregisterUnitEventCallback Attempt to unregister unknown event "%s"` (cleanroom-answer-9).
 - [x] Invoke registered functions or modeled FunctionContainers with `nil, ...payload` when the first event argument matches the registered unit token.
 - [x] Deliver through both environment firing and synchronous Lua/model dispatch.

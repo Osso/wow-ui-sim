@@ -218,9 +218,9 @@ fn test_bn_get_friend_info_nil() {
 fn test_c_friend_list_returns_seeded_wow_friends() {
     let env = env();
     event_log::install(&env);
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(not(feature = "client-wrath"))]
     let friend_info_api = "C_FriendList.GetFriendInfo";
-    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+    #[cfg(feature = "client-wrath")]
     let friend_info_api = "C_FriendList.GetFriendInfoByName";
     let result: String = env
         .eval(&format!(
