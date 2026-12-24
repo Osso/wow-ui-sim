@@ -15,7 +15,8 @@ const WHOLE_MAP: MapRect = MapRect {
     bottom: 1.0,
 };
 
-/// `UIMapType` Dungeon, Micro and Orphan: a point on the parent never selects them.
+/// `UIMapType` Dungeon, Micro and Orphan: a point on the parent never selects them, and
+/// a point on them never reads zone position data.
 const TYPES_WITHOUT_POSITION: std::ops::RangeInclusive<i32> = 4..=6;
 
 /// Compose the rectangle through each parent up to `top_map`, without a cut at the
@@ -46,13 +47,46 @@ fn place_in_parent(parent: MapRect, inner: MapRect) -> MapRect {
     }
 }
 
+/// The map at a position of `queried_map`. Zone position data decides where the world
+/// map has it, and rectangles elsewhere. `ignore_zone_data` skips the data, but gives no
+/// return to the rectangles (VERIFIED: clean-room answer 138).
+///
+/// Gap: natively a rectangle from a `UiMapLink` row goes first; no client table here has one.
+pub(super) fn map_at(
+    sim: &SimState,
+    queried_map: i32,
+    point: (f64, f64),
+    ignore_zone_data: bool,
+) -> Option<&MapData> {
+    let queried = sim.maps.get(&queried_map)?;
+    #[cfg(client_map_tables)]
+    if let Some(position) = zone_position(queried, point) {
+        return if ignore_zone_data {
+            None
+        } else {
+            position.map(sim)
+        };
+    }
+    // The other clients have no zone position data here.
+    #[cfg(not(client_map_tables))]
+    let _ = ignore_zone_data;
+    child_map_at(sim, queried, point)
+}
+
+#[cfg(client_map_tables)]
+fn zone_position(
+    queried: &MapData,
+    point: (f64, f64),
+) -> Option<super::zone_grid::ZonePosition<'_>> {
+    if TYPES_WITHOUT_POSITION.contains(&queried.map_type) {
+        return None;
+    }
+    super::zone_grid::ZonePosition::find(queried, point)
+}
+
 /// The child whose rectangle contains the point, edges included, and whose center is
 /// nearest to it. The first one wins a tie.
-///
-/// Gap: natively the zone position data of the client decides before a calculated
-/// rectangle does. The simulator does not have that data.
-pub(super) fn child_map_at(sim: &SimState, parent_map: i32, point: (f64, f64)) -> Option<&MapData> {
-    let parent = sim.maps.get(&parent_map)?;
+fn child_map_at<'a>(sim: &'a SimState, parent: &MapData, point: (f64, f64)) -> Option<&'a MapData> {
     rect_source::child_rects(sim, parent)
         .into_iter()
         .filter(|(_, rect)| contains(rect, point))

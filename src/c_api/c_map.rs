@@ -9,9 +9,9 @@
 //!   table for seeded maps and unseeded Retail UiMap records. Unknown
 //!   IDs return nothing on Retail, Forever, Era and Anniversary (INFERRED);
 //!   other profiles retain generic details for positive unseeded IDs.
-//! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY)`
-//!   — the child map at a normalized point of a parent map, or nothing. The fourth
-//!   native argument only skips zone position data, which the simulator does not have.
+//! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY[, ignoreZoneMapPositionData])`
+//!   — the map at a normalized point of a map, or nothing. The fourth argument skips the
+//!   zone position data that Era, Anniversary and Forever have.
 //! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
 //!   the coordinates of its ancestor `topMapID`; four zeros without a chain of
 //!   rects between them, nothing for an unknown map. `c_map/map_rects.rs` has the
@@ -76,6 +76,8 @@ mod rect_source;
 mod user_waypoint;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
+#[cfg(client_map_tables)]
+mod zone_grid;
 
 type LuaTableRef = GcRef<Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
@@ -650,9 +652,11 @@ fn c_map_get_map_info_at_position(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let normalized_x = f64::from_stack(state, 2)?;
     let normalized_y = f64::from_stack(state, 3)?;
+    let ignore_zone_data = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
     let resolved = {
         let sim = borrow_state(state)?;
-        map_rects::child_map_at(&sim, ui_map_id, (normalized_x, normalized_y)).cloned()
+        let point = (normalized_x, normalized_y);
+        map_rects::map_at(&sim, ui_map_id, point, ignore_zone_data).cloned()
     };
     let Some(child) = resolved else {
         return Ok(0);

@@ -83,14 +83,66 @@ fn child_map_is_found_at_the_center_of_its_region() {
     assert_eq!(map_at(&env, EASTERN_KINGDOMS, 0.01, 0.01), 0, "open sea");
 }
 
+/// Centers of the explored-area rectangles of Elwynn Forest, on Eastern Kingdoms.
+const ELWYNN_AREAS: [(&str, f64, f64); 11] = [
+    ("Goldshire", 0.4515, 0.7204),
+    ("Forest's Edge", 0.4355, 0.7370),
+    ("Fargodeep Mine", 0.4488, 0.7396),
+    ("Northshire Valley", 0.4614, 0.6982),
+    ("Jerod's Landing", 0.4638, 0.7385),
+    ("Tower of Azora", 0.4776, 0.7222),
+    ("Brackwell Pumpkin Patch", 0.4774, 0.7348),
+    ("Eastvale Logging Camp", 0.4933, 0.7219),
+    ("Ridgepoint Tower", 0.4948, 0.7359),
+    ("Crystal Lake", 0.4628, 0.7196),
+    ("Stone Cairn Lake", 0.4850, 0.7056),
+];
+
 #[test]
-fn nearest_center_wins_where_child_regions_overlap() {
+fn areas_of_elwynn_give_elwynn_and_not_the_nearest_zone_center() {
     let env = WowLuaEnv::new().unwrap();
-    // A corner of Stormwind's rectangle, close to the center of Elwynn Forest. Neither
-    // the smaller map nor the first map ID (Dun Morogh, 1426) decides.
-    let [_, right, _, bottom] = rect_on_map(&env, STORMWIND, EASTERN_KINGDOMS);
-    assert!(0.453 < right && 0.708 < bottom);
+    for (area, x, y) in ELWYNN_AREAS {
+        assert_eq!(
+            map_at(&env, EASTERN_KINGDOMS, x, y),
+            ELWYNN_FOREST,
+            "{area}"
+        );
+    }
+    assert_eq!(map_at(&env, EASTERN_KINGDOMS, 0.4348, 0.6916), STORMWIND);
+    // Inside the rectangle of Stormwind, but on the ground of Elwynn Forest.
     assert_eq!(map_at(&env, EASTERN_KINGDOMS, 0.453, 0.708), ELWYNN_FOREST);
+}
+
+/// The grid has an area of Stranglethorn Vale and of the Wetlands there, but the world
+/// regions of these zones end before the points.
+#[test]
+fn coast_outside_its_zone_region_gives_the_continent() {
+    let env = WowLuaEnv::new().unwrap();
+    for (x, y) in [(0.3375, 0.7975), (0.6025, 0.4775)] {
+        assert_eq!(map_at(&env, EASTERN_KINGDOMS, x, y), EASTERN_KINGDOMS);
+    }
+}
+
+#[test]
+fn position_on_a_zone_gives_the_zone_or_the_one_beside_it() {
+    let env = WowLuaEnv::new().unwrap();
+    assert_eq!(map_at(&env, ELWYNN_FOREST, 0.42, 0.65), ELWYNN_FOREST);
+    assert_eq!(map_at(&env, ELWYNN_FOREST, 0.2, 0.35), STORMWIND);
+    assert_eq!(map_at(&env, ELWYNN_FOREST, 0.1, 0.9), WESTFALL);
+}
+
+#[test]
+fn ignored_zone_data_gives_nothing_where_the_world_map_has_it() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local at = C_Map.GetMapInfoAtPosition
+        assert(select('#', at(1415, 0.4515, 0.7204, true)) == 0)
+        assert(at(1415, 0.4515, 0.7204, false).mapID == 1429)
+        assert(at(1415, 0.4515, 0.7204, nil).mapID == 1429)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
