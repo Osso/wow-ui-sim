@@ -286,12 +286,18 @@ fn the_auction_house_reads_the_item_of_the_host() {
 fn the_socket_panel_reads_the_items_of_the_host() {
     let env = WowLuaEnv::new().unwrap();
     supply_host_item(&env, 2933);
-    supply_host_item(&env, 2840);
+    supply_host_item(&env, 40111);
     env.exec("A_Admin.EquipItem(11, 2933)").unwrap();
     let state = env.state();
     let mut sim = state.borrow_mut();
     let ring = sim.player.equipped_items.get_mut(&11).unwrap();
-    ring.gem_ids = [2840, 0, 0];
+    // The link holds the gem 40111; the Wrath link holds its enchantment.
+    let gem_field = if cfg!(feature = "client-wrath") {
+        3518
+    } else {
+        40111
+    };
+    ring.hyperlink = Some(format!("|Hitem:2933:0:{gem_field}:0:0|h[Ring]|h"));
     drop(sim);
     env.exec(
         r#"
