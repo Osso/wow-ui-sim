@@ -1130,6 +1130,33 @@ fn issue90_line_is_mouse_over_compares_strictly() {
     assert!(over((100.5, 250.0), "Anchor"), "inside the left edge");
 }
 
+/// VERIFIED (clean-room 164): an end given as point and offsets is on the parent.
+#[test]
+fn issue90_line_point_without_a_region_is_on_the_parent() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", 10, -20)
+        Line:SetEndPoint("BOTTOMRIGHT", -5, 8)
+        "#,
+    );
+    env.exec(
+        r#"
+        local parent = Line:GetParent()
+        local point, target, x, y = Line:GetStartPoint()
+        assert(point == "TOPLEFT" and target == parent and x == 10 and y == -20)
+        point, target, x, y = Line:GetEndPoint()
+        assert(point == "BOTTOMRIGHT" and target == parent and x == -5 and y == 8)
+
+        local left, bottom, width, height = Line:GetRect()
+        assert(left, "the line has a rect")
+        Line:SetStartPoint("TOPLEFT", parent, 10, -20)
+        Line:SetEndPoint("BOTTOMRIGHT", parent, -5, 8)
+        Near({ left, bottom, width, height }, Line:GetRect())
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn issue90_only_a_line_has_a_hit_rect_thickness() {
     let env = line_on_anchor("");

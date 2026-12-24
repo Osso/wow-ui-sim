@@ -52,6 +52,10 @@ the ends are separate from it.
 - [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
   `SetPoint`, `SetAllPoints`, `GetPoint` and `GetNumPoints` on a Line raise
   "Wrong object type for function".
+- [ ] VERIFIED (clean-room 164, Retail), INFERRED for other clients:
+  `SetStartPoint(point, x, y)` and `SetEndPoint(point, x, y)` anchor the end to
+  the parent, as the call with `line:GetParent()`. UNKNOWN: the call with the
+  point alone; the simulator then sets an end without a region.
 - [ ] VERIFIED (clean-room 154): `ClearAllPoints` clears both ends and keeps the
   explicit size. Anchors of the main layout, which only XML sets, stay.
 - [ ] VERIFIED (clean-room 157, Retail, Mists and Forever), INFERRED for other

@@ -36,14 +36,17 @@ fn parse_line_anchor_args(
 
     let arg3 = stack_val(state, 3);
     let arg4 = stack_val(state, 4);
-    let arg5 = stack_val(state, 5);
-
-    let x = numeric_f32(state, arg3);
-    let y = numeric_f32(state, arg4);
-    if let (Some(x_offset), Some(y_offset)) = (x, y) {
-        return Ok((point, None, x_offset, y_offset));
+    // VERIFIED (clean-room 164): with a number there, the target is the parent.
+    if let Some(x_offset) = numeric_f32(state, arg3) {
+        let y_offset = numeric_f32(state, arg4).unwrap_or(0.0);
+        let parent_id = borrow_state(state)?
+            .widgets
+            .get(frame_id)
+            .and_then(|line| line.parent_id);
+        return Ok((point, parent_id, x_offset, y_offset));
     }
 
+    let arg5 = stack_val(state, 5);
     let target_id = resolve_anchor_target_id(state, frame_id, arg3).map(|id| id as u64);
     let x_offset = numeric_f32(state, arg4).unwrap_or(0.0);
     let y_offset = numeric_f32(state, arg5).unwrap_or(0.0);
