@@ -172,6 +172,7 @@ fn release_tooltip_owner(state: &mut LuaState, id: u64) -> LuaResult<()> {
         }
         if let Some(tooltip) = sim.tooltips.get_mut(&id) {
             tooltip.owner_id = None;
+            tooltip.item_link = None;
         }
     }
     Ok(())

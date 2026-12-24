@@ -61,7 +61,7 @@ fn a_carried_item_keeps_its_own_link() {
         .expect("bag item")
         .hyperlink = Some(ENCHANTED_HEARTHSTONE.into());
     let link: String = env
-        .eval("Tip:SetBagItem(0, 1) return (select(2, Tip:GetItem()))")
+        .eval("local tip = Tip; tip:SetBagItem(0, 1); return (select(2, tip:GetItem()))")
         .unwrap();
     assert_eq!(link, ENCHANTED_HEARTHSTONE);
 }
