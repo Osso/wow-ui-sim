@@ -141,40 +141,28 @@ pub(crate) fn realm_name(roster: &[CharacterSlot]) -> String {
         .unwrap_or_else(|| DEFAULT_REALM_NAME.to_string())
 }
 
-fn new_account(
-    sim: &SimState,
-    name: &str,
-    roster: &[CharacterSlot],
-    guid: String,
-) -> BnetGameAccount {
-    let creation = &sim.classic_creation;
-    let (race, class) = (creation.race_row(), creation.class_row());
-    let realm = realm_name(roster);
-    let character_level = if class.id == DEATH_KNIGHT_CLASS_ID {
-        DEATH_KNIGHT_START_LEVEL
-    } else {
-        1
-    };
+/// An account row without identity and with no presence.
+fn offline_account() -> BnetGameAccount {
     BnetGameAccount {
-        wow_account_guid: guid,
+        wow_account_guid: String::new(),
         game_account_id: 0,
-        character_name: name.to_string(),
+        character_name: String::new(),
         surname: String::new(),
         name_separator: CharacterNameSeparator::Hyphen,
-        realm_name: realm.clone(),
-        realm_display_name: realm,
+        realm_name: String::new(),
+        realm_display_name: String::new(),
         realm_id: 1,
-        class_id: class.id as i32,
-        class_name: class.name.to_string(),
-        character_level,
+        class_id: 0,
+        class_name: String::new(),
+        character_level: 1,
         // The simulator has no starting-zone table.
         area_name: String::new(),
         is_online: false,
         is_game_afk: false,
         is_game_busy: false,
         client_program: "WoW".to_string(),
-        faction_name: faction_name(race).to_string(),
-        race_name: race.name.to_string(),
+        faction_name: String::new(),
+        race_name: String::new(),
         rich_presence: String::new(),
         can_summon: false,
         is_in_current_region: true,
@@ -184,4 +172,30 @@ fn new_account(
         region_id: 1,
         player_guid: String::new(),
     }
+}
+
+fn new_account(
+    sim: &SimState,
+    name: &str,
+    roster: &[CharacterSlot],
+    guid: String,
+) -> BnetGameAccount {
+    let creation = &sim.classic_creation;
+    let (race, class) = (creation.race_row(), creation.class_row());
+    let realm = realm_name(roster);
+    let mut account = BnetGameAccount {
+        wow_account_guid: guid,
+        character_name: name.to_string(),
+        realm_name: realm.clone(),
+        realm_display_name: realm,
+        class_id: class.id as i32,
+        class_name: class.name.to_string(),
+        faction_name: faction_name(race).to_string(),
+        race_name: race.name.to_string(),
+        ..offline_account()
+    };
+    if class.id == DEATH_KNIGHT_CLASS_ID {
+        account.character_level = DEATH_KNIGHT_START_LEVEL;
+    }
+    account
 }

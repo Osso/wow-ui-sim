@@ -219,18 +219,23 @@ fn register_ptr_glue_producers(state: &mut LuaState) -> LuaResult<()> {
 
 /// Globals the Classic character-select screen calls, with the Retail-shared
 /// disconnect. Lua requests the Classic list, so its pending query comes last.
-fn register_classic_character_select(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
-    retail_lifecycle::update_screen_registration(state, is_glue)?;
-    crate::lua_api::globals::real::classic_character_select::update_registration(state, is_glue)
+fn register_classic_character_select(env: &WowLuaEnv, is_glue: bool) {
+    if !ACTIVE.has_classic_glue() {
+        return;
+    }
+    let mut lua = env.lua.borrow_mut();
+    let state = lua.state_mut();
+    retail_lifecycle::update_screen_registration(state, is_glue)
+        .and_then(|()| {
+            use crate::lua_api::globals::real::classic_character_select as classic;
+            classic::update_registration(state, is_glue)
+        })
+        .expect("register Classic Glue character-select APIs");
 }
 
 /// Update screen-scoped C_Login members.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
-    if ACTIVE.has_classic_glue() {
-        let mut lua = env.lua.borrow_mut();
-        register_classic_character_select(lua.state_mut(), screen.is_glue())
-            .expect("register Classic Glue character-select APIs");
-    }
+    register_classic_character_select(env, screen.is_glue());
     #[cfg(any(
         feature = "client-mists",
         feature = "client-era",
