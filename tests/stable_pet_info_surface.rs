@@ -7,11 +7,12 @@ fn stable_slot_members_follow_profile_declarations() {
     let env = WowLuaEnv::new().unwrap();
     let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
     let query_present = modern || ACTIVE == ClientProfile::WowForever;
+    let supplied = modern || ACTIVE == ClientProfile::Wrath || cfg!(classic_client_api);
     env.exec(&format!(
         r#"
         assert((rawget(C_StableInfo,'GetStablePetInfo') ~= nil) == {query_present})
-        assert((rawget(A_Admin,'SetStablePetInfo') ~= nil) == {modern})
-        assert((rawget(A_Admin,'ClearStablePetInfo') ~= nil) == {modern})
+        assert((rawget(A_Admin,'SetStablePetInfo') ~= nil) == {supplied})
+        assert((rawget(A_Admin,'ClearStablePetInfo') ~= nil) == {supplied})
         "#
     ))
     .unwrap();

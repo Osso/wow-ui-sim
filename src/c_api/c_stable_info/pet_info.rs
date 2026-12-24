@@ -20,10 +20,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !matches!(
+    let supplied = matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Wrath
-    ) {
+    );
+    if !supplied && !cfg!(classic_client_api) {
         return Ok(builder);
     }
     builder
@@ -180,8 +181,8 @@ fn clear_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_slot(state: &LuaState) -> LuaResult<u32> {
-    // Wrath numbers the current pet as slot 0.
-    let first = if ACTIVE == ClientProfile::Wrath {
+    // Wrath and vanilla number the current pet as slot 0 (`Classic/PetStable.lua:148`).
+    let first = if ACTIVE == ClientProfile::Wrath || ACTIVE.is_vanilla_client() {
         0.0
     } else {
         1.0

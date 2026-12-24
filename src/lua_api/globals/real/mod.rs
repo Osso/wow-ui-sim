@@ -49,6 +49,8 @@ pub(crate) mod classic_craft;
 pub(crate) mod classic_difficulty;
 #[cfg(classic_client_api)]
 pub(crate) mod classic_merchant;
+#[cfg(classic_client_api)]
+pub(crate) mod classic_pet_stable;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",

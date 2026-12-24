@@ -104,13 +104,13 @@ impl PetInfo {
         self.abilities[1] = super::pet_spec_infos::spec_abilities(spec.spec_id);
     }
 
-    #[cfg(feature = "client-wrath")]
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     pub(crate) fn number_field(&self, name: &str) -> f64 {
         let field = self.numeric_fields.iter().find(|(key, _)| *key == name);
         field.map_or(0.0, |(_, value)| *value)
     }
 
-    #[cfg(feature = "client-wrath")]
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     pub(crate) fn text_field(&self, name: &str) -> &str {
         let field = self.text_fields.iter().find(|(key, _)| *key == name);
         field.map_or("", |(_, text)| text.as_str())
@@ -261,9 +261,14 @@ fn read_text_fields(state: &mut LuaState, row: Val) -> LuaResult<Vec<(&'static s
     let keys = TEXT_FIELDS
         .iter()
         .copied()
-        .chain((ACTIVE == ClientProfile::Ptr).then_some("loyaltyName"));
+        .chain(records_loyalty_name().then_some("loyaltyName"));
     keys.map(|key| read_text(state, row, key).map(|text| (key, text)))
         .collect()
+}
+
+/// PTR declares the field; the vanilla stable window shows it.
+fn records_loyalty_name() -> bool {
+    ACTIVE == ClientProfile::Ptr || ACTIVE.is_vanilla_client()
 }
 
 fn read_number(value: Val, key: &str) -> LuaResult<f64> {
