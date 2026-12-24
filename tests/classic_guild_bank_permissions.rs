@@ -27,7 +27,13 @@ A_Admin.SetGuildBankRankPermissions(2, 0, {3,0,0,0,0,0}, {5,0,0,0,0,0}, false)
 GuildControlSetRank(2)
 ClearPendingGuildBankPermissions()
 GuildControlPopupFrameTabPermissions.selectedTab = 1
-GuildControlPopupframe_UpdateItemWithdrawalOptions(false, false)
+local filled, problem = pcall(GuildControlPopupframe_UpdateItemWithdrawalOptions, false, false)
+if STOCK_TAB_LOOP_FAILS then
+    assert(not filled and problem:find("FriendsFrame.lua:2637: attempt to index local 'tab' (a nil value)", 1, true), problem)
+    assert(MAX_GUILDBANK_TABS == 8 and GuildBankTabPermissionsTab6 and not GuildBankTabPermissionsTab7)
+else
+    assert(filled, problem)
+end
 assert(GuildControlTabPermissionsViewTab:GetChecked())
 assert(GuildControlTabPermissionsDepositItems:GetChecked())
 assert(not GuildControlTabPermissionsUpdateText:GetChecked())
@@ -54,6 +60,12 @@ assert(not ok and message:find("Usage: GetGuildBankTabPermissions(tab)", 1, true
 #[test]
 fn guild_control_popup_shows_and_saves_the_selected_rank_tab_permissions() {
     let env = load_game_ui();
+    // Stock error of Mists: FriendsFrame.lua:2615 counts to MAX_GUILDBANK_TABS, which is 8
+    // (Mists/Constants.lua:144), but FriendsFrame.xml has 6 tab buttons. The loop comes after
+    // the check boxes and the edit box are filled.
+    let stock_loop_fails = cfg!(feature = "client-mists");
+    env.exec(&format!("STOCK_TAB_LOOP_FAILS = {stock_loop_fails}"))
+        .unwrap();
     env.exec(SHOW_AND_SAVE_PERMISSIONS_SCRIPT).unwrap();
     env.exec(READ_PERMISSION_SHAPES_SCRIPT).unwrap();
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
