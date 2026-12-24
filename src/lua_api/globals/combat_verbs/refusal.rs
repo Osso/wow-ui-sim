@@ -4,7 +4,7 @@
 
 use crate::c_api::action_usability::ActionUsability;
 use crate::c_api::cooldown_duration::{global_cooldown_of, running_spell_cooldown};
-use crate::c_api::spell_affordability::{applicable_costs, min_cost_points, power_pool};
+use crate::c_api::spell_affordability::lacks_power;
 use crate::lua_api::SimState;
 use sim_input::TargetInfo;
 
@@ -33,13 +33,9 @@ pub(super) fn remaining_cooldown(sim: &SimState, spell_id: u32) -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// A power type without a pool in the simulator (Holy Power) does not refuse the cast.
 fn power_is_short(sim: &SimState, spell_id: u32) -> bool {
     sim.spell_action_usability.get(&spell_id) == Some(&ActionUsability::InsufficientPower)
-        || applicable_costs(sim, spell_id).any(|cost| {
-            power_pool(sim, cost.power_type)
-                .is_some_and(|(current, _)| current < min_cost_points(sim, cost))
-        })
+        || lacks_power(sim, spell_id)
 }
 
 /// Only a supplied range fact refuses a cast.

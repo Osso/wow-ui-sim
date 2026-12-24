@@ -63,7 +63,7 @@ fn test_get_quest_log_quest_text_returns_description() {
         desc.contains("Ironforge expedition"),
         "description should contain quest text, got: {desc}"
     );
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         assert_eq!(
             obj,
             "Collect what remains and piece together what happened."

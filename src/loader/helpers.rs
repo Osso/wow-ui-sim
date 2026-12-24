@@ -332,11 +332,13 @@ pub(crate) fn resolve_region_name(
     Some(resolve_child_name(name, parent, prefix))
 }
 
-/// Resolve a child widget name, replacing $parent with parent name.
+/// Resolve a child widget name, replacing a leading `$parent` with parent name.
 /// Returns the resolved name, or generates a random one with the given prefix.
 pub fn resolve_child_name(name: Option<&str>, parent_name: &str, prefix: &str) -> String {
-    name.map(|n| n.replace("$parent", parent_name))
-        .unwrap_or_else(|| format!("{}{}", prefix, rand_id()))
+    name.map(|n| {
+        crate::lua_api::globals::create_frame::replace_parent_prefix(n, parent_name).into_owned()
+    })
+    .unwrap_or_else(|| format!("{}{}", prefix, rand_id()))
 }
 
 /// Get the x/y offset from an anchor element.
@@ -708,15 +710,29 @@ fn generate_scripts_code_for_target_with_options(
         }
     }
     for (handler_name, script) in installed_scripts(scripts) {
+        let mut install = String::new();
         append_script_handler_with_options(
-            &mut code,
+            &mut install,
             target,
             handler_name,
             script,
             default_binding,
         );
+        push_script_install(&mut code, target, handler_name, &install);
     }
     code
+}
+
+/// A tooltip script installs only on an object that takes it.
+fn push_script_install(code: &mut String, target: &str, handler_name: &str, install: &str) {
+    if !crate::xml::is_tooltip_script_name(handler_name) {
+        code.push_str(install);
+        return;
+    }
+    let reject = crate::lua_api::globals::loader_script_bindings::REJECT_XML_SCRIPT_GLOBAL;
+    code.push_str(&format!(
+        "\n        if {target}:HasScript(\"{handler_name}\") then {install} else {reject}({target}, \"{handler_name}\") end\n        "
+    ));
 }
 
 /// The handlers XML installs from one `<Scripts>`: every tag of the handler
@@ -729,6 +745,10 @@ pub(crate) fn installed_scripts(
     if !crate::client_profile::ACTIVE.uses_native_map_canvas_pin_refresh() {
         entries.retain(|(name, _)| *name != "OnUiMapChanged");
     }
+    // A name the client does not have is dropped without a warning.
+    entries.retain(|(name, _)| {
+        !crate::xml::is_tooltip_script_name(name) || crate::xml::client_has_tooltip_script(name)
+    });
     entries
 }
 

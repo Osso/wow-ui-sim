@@ -132,10 +132,49 @@ fn the_battlemaster_window_shows_the_arena_reward_of_the_group() {
         A_Admin.FireEvent('BATTLEFIELDS_SHOW', false, 1)
         assert(PVPFrame:IsShown(), 'the battlemaster opens the PvP window')
         PVPFrameTab2:Click()
+        assert(PVPFrame.lowLevelFrame:IsShown(), 'no arena season')
+        assert(not PVPConquestFrame:IsVisible())
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":15}')
+        PVPFrameTab1:Click()
+        PVPFrameTab2:Click()
         assert(PVPConquestFrame:IsVisible() and PVPConquestFrame.mode == 'Arena')
         assert(PVPConquestFrame.winReward:IsShown())
         assert(PVPConquestFrame.winReward.winAmount:GetText() == '180')
         assert(PVPConquestFrame_ConfigureConquestRewards(C_PvP.GetRatedBGRewards()) == 400)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+/// `PVPHonorFrame_OnShow` sorts the list and reads it in the next line.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_battlemaster_window_lists_the_sorted_battlegrounds() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local function listed()
+            local ids = {}
+            for _, row in PVPHonorFrame.bgTypeScrollBox:GetDataProvider():Enumerate() do
+                ids[#ids + 1] = row.battleGroundID
+                assert(select(5, GetBattlegroundInfo(row.pvpID)) == row.battleGroundID)
+            end
+            return table.concat(ids, ' ')
+        end
+        A_Admin.SetManualClock(100)
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.FireEvent('BATTLEFIELDS_SHOW', false, 2)
+        A_Admin.AdvanceTime(.1)
+        assert(PVPHonorFrame:IsVisible())
+        local order = listed()
+        assert(order:find('^32 2 '), order)
+        assert(PVPHonorFrame.bgTypeScrollBox.selectionID == 2)
+        assert(PVPHonorFrame.selectedPvpID == 2, 'row 2 is Warsong Gulch')
+
+        assert(select('#', SortBGList()) == 0)
+        HonorFrameSpecificList_Update()
+        assert(listed() == order and PVPHonorFrame.selectedPvpID == 2)
         "#,
     )
     .unwrap();

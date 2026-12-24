@@ -202,5 +202,6 @@ pub fn learn(sim: &mut SimState, entry: &ClassSpell) -> bool {
     }
     sim.player.money -= price;
     sim.known_spells.insert(entry.spell);
+    sim.usability_watch.mark_dirty();
     true
 }

@@ -48,6 +48,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod pet_cast;
 pub(crate) mod recovery;
 mod refusal;
 
@@ -233,6 +235,11 @@ fn spell_can_execute_now(
     spell_id: u32,
     recipient: Option<&TargetInfo>,
 ) -> LuaResult<bool> {
+    let st = borrow_state(state)?;
+    // A `FUTURESPELL` is not castable, neither by slot nor by ID.
+    if spellbook_data::is_future_spell(spellbook_data::player_catalogue(&st), spell_id) {
+        return Ok(false);
+    }
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
         return Ok(match target_type {
@@ -241,7 +248,6 @@ fn spell_can_execute_now(
             SpellTargetType::SelfOnly => true,
         });
     }
-    let st = borrow_state(state)?;
     Ok(target_type != SpellTargetType::Harmful
         || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
 }
@@ -738,12 +744,12 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn is_spellbook_book_type(book_type: &str) -> bool {
+pub(super) fn is_spellbook_book_type(book_type: &str) -> bool {
     matches!(book_type, "spell" | "professions")
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
+pub(super) fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     return super::real::classic_spellbook::spell_in_slot(state, slot);
     #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]

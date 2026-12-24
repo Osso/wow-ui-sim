@@ -53,3 +53,24 @@ fn the_dressable_query_reads_ids_links_and_names_of_owned_items() {
     )
     .unwrap();
 }
+
+/// `Classic/DressUpFrames.xml:202` draws the weapons again when the window closes.
+#[cfg(classic_client_api)]
+#[test]
+fn the_dressing_room_forgets_sheathed_weapons_when_it_closes() {
+    let env = dress_up_env();
+    let errors_before = recorded_lua_errors(&env);
+    env.exec(
+        r#"
+        DressUpItemLink('item:19019')
+        local model = DressUpModelFrame
+        assert(model:GetSheathed() == false)
+        model:SetSheathed(true)
+        assert(model:GetSheathed() == true)
+        HideUIPanel(DressUpFrame)
+        assert(model:GetSheathed() == false)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), errors_before);
+}

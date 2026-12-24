@@ -349,8 +349,9 @@ fn click_auction_sell_item_button(state: &mut LuaState) -> LuaResult<u32> {
         crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
     }
     if let Some(item) = returned {
-        use crate::lua_api::globals::real::cursor_model::place_owned_item;
-        place_owned_item(state, item, CursorItemOrigin::Unknown)?;
+        use crate::lua_api::globals::real::cursor_model;
+        cursor_model::place_owned_item(state, item, CursorItemOrigin::Unknown)?;
+        cursor_model::legacy_changed(state);
     }
     dispatch_event_now(state, "NEW_AUCTION_UPDATE", &[])?;
     Ok(0)

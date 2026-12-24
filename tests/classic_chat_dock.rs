@@ -39,11 +39,5 @@ fn classic_combat_log_tab_shows_the_docked_window() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("classic chat dock", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("classic chat dock", &output);
 }

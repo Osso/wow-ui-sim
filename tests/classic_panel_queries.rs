@@ -62,6 +62,7 @@ fn classic_clients_have_no_cvar_for_settings_they_cannot_name() {
         for name, label in pairs({
             showInGameNavigation = "SHOW_IN_GAME_NAVIGATION",
             empowerTapControls = "SETTING_EMPOWERED_SPELL_INPUT",
+            ActionButtonUseKeyHeldSpell = "PRESS_AND_HOLD_CASTING_OPTION",
         }) do
             assert(_G[label] == nil, label)
             assert(C_CVar.GetCVar(name) == nil, name)

@@ -189,7 +189,7 @@ fn a_canceled_guild_bank_split_returns_to_its_slot() {
         r#"
         A_Admin.ClearGuildBank()
         A_Admin.ClearGuildBankTabs()
-        A_Admin.AddGuildBankTab("Supplies", "", true, false, 4, 0, false)
+        A_Admin.AddGuildBankTab("Supplies", "", true, false, 4, 4, false)
         A_Admin.AddGuildBankItem(1, 1, 2840, 9)
         "#,
     )

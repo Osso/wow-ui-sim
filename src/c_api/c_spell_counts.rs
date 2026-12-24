@@ -2,23 +2,23 @@
 //! Older profiles retain explicit count inputs; property and eligibility details
 //! remain unmodeled. Output restriction is separate from inventory arithmetic.
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(all(spell_display_api, not(feature = "client-wowforever")))]
 use super::c_action_bar_counts::format_display_count;
 use super::c_spell::read_public_spell_identifier_at;
 use super::c_spell::read_spell_identifier_value;
 use super::charge_state::cooldowns_are_restricted;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 use super::charge_state::read_charge_state;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 use super::helpers::parse_replacement;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 use crate::lua_api::methods::{create_string, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::runtime_error;
 use rilua::table_security::wrap_host_secret_number;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 use rilua::table_security::{unwrap_secret, wrap_host_secret_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -26,14 +26,14 @@ use rilua::{LuaResult, Val};
 const CAST_API: &str = "C_Spell.GetSpellCastCount";
 #[cfg(modern_retail_api)]
 const CAST_USAGE: &str = "Usage: local castCount = C_Spell.GetSpellCastCount(spellIdentifier)";
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 const DISPLAY_API: &str = "C_Spell.GetSpellDisplayCount";
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 const DISPLAY_USAGE: &str = concat!(
     "Usage: local displayCount = C_Spell.GetSpellDisplayCount(",
     "spellIdentifier [, maxDisplayCount, replacementString])"
 );
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 const DEFAULT_DISPLAY_MAXIMUM: f64 = 9999.0;
 #[cfg(modern_retail_api)]
 const SPELL_REAGENT_PAIR_LIMIT: usize = 8;
@@ -195,13 +195,13 @@ fn cast_count_number(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> f
     if native_count_contract_enabled() {
         return spell_id.map_or(0.0, |id| retail_spell_cast_count(sim, id) as f64);
     }
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(not(feature = "client-wowforever"))]
     return f64::from(
         spell_id
             .and_then(|id| sim.spell_cast_counts.get(&id).copied())
             .unwrap_or(0),
     );
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(feature = "client-wowforever")]
     unreachable!("Forever must select the native count contract")
 }
 
@@ -230,12 +230,12 @@ pub(super) fn push_resolved_cast_count(
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 const MAX_APPLICATIONS_API: &str = "C_Spell.GetSpellMaxCumulativeAuraApplications";
 
 /// Explicit spell-keyed maximum aura stacks; zero for an undeclared spell (INFERRED).
 /// Secret only under the explicit unit-aura restriction input.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 pub(crate) fn get_spell_max_cumulative_aura_applications(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_count_identifier(state, MAX_APPLICATIONS_API)?;
     let (maximum, restricted) = {
@@ -289,7 +289,7 @@ fn set_max_applications(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 pub(crate) fn get_spell_display_count(state: &mut LuaState) -> LuaResult<u32> {
     // Authenticate every original stack root before parsing or model access.
     let identifier = authenticate_argument(state, 1)?;
@@ -308,7 +308,7 @@ pub(crate) fn get_spell_display_count(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn read_display_identifier(state: &LuaState, identifier: Val) -> LuaResult<Option<u32>> {
     #[cfg(modern_retail_api)]
     if native_count_contract_enabled() {
@@ -318,7 +318,7 @@ fn read_display_identifier(state: &LuaState, identifier: Val) -> LuaResult<Optio
     read_spell_identifier_value(state, identifier)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn read_display_text(
     state: &LuaState,
     spell_id: Option<u32>,
@@ -329,19 +329,19 @@ fn read_display_text(
     if native_count_contract_enabled() {
         return read_retail_display_text(state, spell_id, maximum, replacement);
     }
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(not(feature = "client-wowforever"))]
     {
         let (quantity, restricted) = read_display_snapshot(state, spell_id)?;
-        return Ok((
+        Ok((
             format_display_count(quantity, maximum, replacement),
             restricted,
-        ));
+        ))
     }
-    #[cfg(not(feature = "retail-12-0-5"))]
+    #[cfg(feature = "client-wowforever")]
     unreachable!("Forever must select the native count contract")
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn parse_display_maximum(state: &LuaState, value: Val) -> LuaResult<f64> {
     if value == Val::Nil {
         return Ok(DEFAULT_DISPLAY_MAXIMUM);
@@ -352,7 +352,7 @@ fn parse_display_maximum(state: &LuaState, value: Val) -> LuaResult<f64> {
         .map(f64::from)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn parse_spell_replacement(state: &LuaState, value: Val) -> LuaResult<String> {
     // VERIFIED R88k.5 line 11622: ordinary numeric replacements convert to text.
     #[cfg(modern_retail_api)]
@@ -366,7 +366,7 @@ fn parse_spell_replacement(state: &LuaState, value: Val) -> LuaResult<String> {
     parse_replacement(state, value, DISPLAY_API)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn authenticate_argument(state: &LuaState, position: i32) -> LuaResult<Val> {
     unwrap_secret(state, stack_val(state, position)).map_err(|_| {
         #[cfg(modern_retail_api)]
@@ -381,7 +381,7 @@ fn authenticate_argument(state: &LuaState, position: i32) -> LuaResult<Val> {
     })
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn validate_identifier(state: &LuaState, value: Val) -> LuaResult<()> {
     match value {
         Val::Num(number) if is_unsigned_u32(number) => Ok(()),
@@ -434,6 +434,17 @@ fn has_reagent_display_mode(sim: &crate::lua_api::SimState, spell_id: u32) -> bo
     })
 }
 
+/// True when a supplied reagent does not suffice for one cast.
+#[cfg(modern_retail_api)]
+pub(crate) fn lacks_reagent(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
+    sim.spell_reagent_pairs.get(&spell_id).is_some_and(|pairs| {
+        pairs
+            .iter()
+            .take(SPELL_REAGENT_PAIR_LIMIT)
+            .any(|&(id, quantity)| reagent_cast_limit(sim, id, quantity).is_some_and(|n| n <= 0))
+    })
+}
+
 #[cfg(modern_retail_api)]
 fn format_retail_cast_display(count: i64, maximum: f64, replacement: &str) -> String {
     if count > maximum as i64 {
@@ -482,7 +493,7 @@ fn matching_reagent_count(sim: &crate::lua_api::SimState, reagent_id: i32) -> i6
     super::spell_reagent_inventory::matching_count(sim, reagent_id)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(all(spell_display_api, not(feature = "client-wowforever")))]
 fn read_display_snapshot(
     state: &LuaState,
     spell_id: Option<u32>,

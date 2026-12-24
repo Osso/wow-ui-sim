@@ -445,7 +445,7 @@ const MACRO_HOVER: &str = r#"
     -- R88h271 VERIFIED (70707): a macro resolving to a spell returns
     -- ("macro", spellID, "spell"); only an unresolved macro returns its index.
     for _, row in ipairs({{'Heal Audit','#showtooltip Flash of Light\n/cast Flash of Light','Flash of Light',19750},
-        {'Judge Audit','#showtooltip Judgment\n/cast Judgment','Judgment',275779},
+        {'Judge Audit','#showtooltip Judgement\n/cast Judgement','Judgement',20271},
         {'Hello Audit','/say Hello','Hello Audit'}}) do
         local id = CreateMacro(row[1],134400,row[2],false)
         PickupMacro(id)

@@ -622,7 +622,8 @@ pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimSta
 fn collect_group_flipbook_updates(
     group: &crate::lua_api::animation::AnimGroupState,
 ) -> Vec<FlipbookUpdate> {
-    super::vertex_color::started_animations(group)
+    super::vertex_color::GroupTimeline::new(group)
+        .started_animations()
         .into_iter()
         .filter_map(|animation| {
             flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {

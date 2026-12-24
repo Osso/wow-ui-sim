@@ -1,4 +1,5 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::PetActionSlot;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
@@ -107,51 +108,41 @@ const PET_ACTION_SPELL_MAPPINGS: &str = r#"
                    C_PetInfo.GetSpellForPetAction("invalid") == nil
             "#;
 
+/// The argument is a packed pet action: tag 1 and the spell ID in the low 24 bits.
 #[test]
-fn pet_action_passive_lookup_is_state_backed() {
+fn a_passive_pet_action_is_a_passive_row_of_the_pet() {
     let env = env();
-    let (from_set, from_action_info, explicit_false, unknown_false, invalid_false): (
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env.eval(PET_ACTION_PASSIVE_MAPPINGS).unwrap();
-
-    assert!(from_set, "passive set should mark pet action as passive");
-    assert!(
-        from_action_info,
-        "petActionsByID metadata should mark pet action as passive"
-    );
-    assert!(
-        explicit_false,
-        "explicit non-passive action should return false"
-    );
-    assert!(unknown_false, "unknown actions should default to false");
-    assert!(invalid_false, "invalid action IDs should return false");
+    env.exec(
+        r#"
+        A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
+        A_Admin.SetPetSpells([=[[
+            {"spellId": 17253, "name": "Bite", "icon": 132278},
+            {"spellId": 19596, "name": "Bestial Swiftness", "icon": 132120, "passive": true}
+        ]]=])
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().pet_actions[2] = PetActionSlot {
+        has_action: true,
+        spell_id: Some(1234),
+        passive: true,
+        ..PetActionSlot::default()
+    };
+    env.exec(
+        r#"
+        local ABILITY = 0x01000000
+        local passive = C_PetInfo.IsPetActionPassive
+        assert(passive(ABILITY + 19596) == true, 'a passive row of the pet book')
+        assert(passive(ABILITY + 1234) == true, 'a passive slot of the pet bar')
+        assert(passive(ABILITY + 17253) == false, 'an active ability')
+        assert(passive(ABILITY + 5678) == false, 'an unknown ability')
+        assert(passive('bad-input') == false)
+        A_Admin.ClearPet()
+        assert(passive(ABILITY + 19596) == false, 'the rows go away with the pet')
+        "#,
+    )
+    .unwrap();
 }
-
-const PET_ACTION_PASSIVE_MAPPINGS: &str = r#"
-            debug.getregistry().__wow_C_PetInfo_state.passivePetActionIDs = {
-                [7] = true,
-            }
-            debug.getregistry().__wow_C_PetInfo_state.petActionsByID = {
-                [8] = {
-                    spellID = 1234,
-                    isPassive = true,
-                },
-                [9] = {
-                    spellID = 5678,
-                    isPassive = false,
-                },
-            }
-
-            return C_PetInfo.IsPetActionPassive(7),
-                   C_PetInfo.IsPetActionPassive(8),
-                   not C_PetInfo.IsPetActionPassive(9),
-                   not C_PetInfo.IsPetActionPassive(10),
-                   not C_PetInfo.IsPetActionPassive("bad-input")
-            "#;
 
 #[test]
 fn pet_journal_ability_list_table_has_level_entries_and_info() {

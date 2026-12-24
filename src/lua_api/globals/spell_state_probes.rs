@@ -11,7 +11,7 @@
 //! - `IsSpellInRange(idOrName, unit)`     — unit in range AND spell known
 //! - `IsItemInRange(itemId, unit)`        — unit in range (sim has no
 //!                                            per-item range data)
-//! - `IsUsableSpell(idOrName)`            — known AND not on cooldown
+//! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
 //! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
 //! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
 //! - `HasPetSpells()`                     — the pet spellbook
@@ -20,6 +20,7 @@ use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::pet_spell_book::has_pet_spells;
+use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -73,15 +74,10 @@ fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     };
     let known = {
         let st = borrow_state(state)?;
-        is_known_spell(&st, id)
+        player_knows_spell(&st, id)
     };
     state.push(Val::Bool(known));
     Ok(1)
-}
-
-pub(crate) fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
-    st.known_spells.contains(&spell_id)
-        || super::spellbook_data::player_knows_catalogue_spell(st, spell_id)
 }
 
 /// `IsSpellKnownOrOverridesKnown(spellId)` — alias of `IsSpellKnown`.
@@ -124,7 +120,7 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
         let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
         return Ok(find_known_range_spell(sim, &name));
     }
-    Ok(stack_u32(state, 1).filter(|id| is_known_spell(sim, *id)))
+    Ok(stack_u32(state, 1).filter(|id| player_knows_spell(sim, *id)))
 }
 
 fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
@@ -138,30 +134,19 @@ fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
         .or_else(|| {
             let catalogue = super::spellbook_data::player_catalogue(sim);
             super::spellbook_data::find_catalogue_spell(catalogue, name)
-                .filter(|id| is_known_spell(sim, *id))
+                .filter(|id| player_knows_spell(sim, *id))
         })
 }
 
-/// `IsUsableSpell(idOrName)` — known AND no active cooldown.
+/// `IsUsableSpell(spellId)` → `(isUsable, insufficientPower)`.
 #[cfg(not(feature = "retail-12-0-0"))]
 fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = stack_u32(state, 1) else {
-        state.push(Val::Bool(false));
-        state.push(Val::Bool(false));
-        return Ok(2);
+    use crate::c_api::action_usability::{ActionUsability, push_usability, spell_usability};
+    let usability = match stack_u32(state, 1) {
+        Some(id) => spell_usability(&*borrow_state(state)?, id),
+        None => ActionUsability::Unusable,
     };
-    let (usable, no_mana) = {
-        let st = borrow_state(state)?;
-        let known = is_known_spell(&st, id);
-        let on_cooldown = st
-            .spell_cooldowns
-            .get(&id)
-            .is_some_and(|cd| cd.duration > 0.0);
-        (known && !on_cooldown, false)
-    };
-    state.push(Val::Bool(usable));
-    state.push(Val::Bool(no_mana));
-    Ok(2)
+    Ok(push_usability(state, usability))
 }
 
 /// `IsHarmfulSpell(spellId)` — `harmful_spells` set membership.

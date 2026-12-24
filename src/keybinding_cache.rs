@@ -23,12 +23,17 @@ pub fn parse_bindings_cache(text: &str) -> Vec<BindingCacheEntry> {
     text.lines().filter_map(parse_binding_line).collect()
 }
 
+/// Take `entries` as the lines of the account set and load it. The UI load that
+/// follows a reload or a world entry loads it again.
 pub fn apply_bindings_cache(bindings: &mut Keybindings, entries: &[BindingCacheEntry]) {
-    for entry in entries {
-        let action = entry.action.as_deref().unwrap_or_default();
-        bindings.set(&entry.key, action);
-    }
-    bindings.commit_working();
+    let lines = entries
+        .iter()
+        .map(|entry| {
+            let action = entry.action.clone().unwrap_or_else(|| "NONE".to_string());
+            (entry.key.clone(), action)
+        })
+        .collect();
+    bindings.import_account_lines(lines);
 }
 
 fn parse_binding_line(line: &str) -> Option<BindingCacheEntry> {

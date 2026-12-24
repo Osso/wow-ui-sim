@@ -33,7 +33,7 @@ pub(super) fn drawn_line_ends(
     Some((moved(start, shift), moved(end, shift), thickness))
 }
 
-fn set_line_ends(
+pub(super) fn set_line_ends(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<((f32, f32), (f32, f32))> {
@@ -42,7 +42,7 @@ fn set_line_ends(
     Some((start, end))
 }
 
-fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
+pub(super) fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
     f.line_thickness * f.effective_scale * wow_ui_sim::render::texture::UI_SCALE
 }
 
@@ -201,6 +201,26 @@ fn line_positions(
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = line_quad_positions(sp, ep, thickness)?;
     Some(positions.map(|[x, y]| [x + offset.x * scale, y + offset.y * scale]))
+}
+
+/// The layout-space bounds of everything the line draws: its thickness, arrow
+/// caps and scroll offsets included, without region animations.
+pub(super) fn drawn_line_bounds(
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<wow_ui_sim::LayoutRect> {
+    let corners = line_positions(f, registry)?;
+    let edge = |axis: usize, pick: fn(f32, f32) -> f32| {
+        let first = corners[0][axis];
+        corners.iter().map(|c| c[axis]).fold(first, pick) / wow_ui_sim::render::texture::UI_SCALE
+    };
+    let (x, y) = (edge(0, f32::min), edge(1, f32::min));
+    Some(wow_ui_sim::LayoutRect {
+        x,
+        y,
+        width: edge(0, f32::max) - x,
+        height: edge(1, f32::max) - y,
+    })
 }
 
 /// Corners of the drawn stroke as a region quad: top left, top right, bottom

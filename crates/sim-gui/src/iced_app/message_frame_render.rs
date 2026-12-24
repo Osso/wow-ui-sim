@@ -15,11 +15,10 @@ use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{Frame, TextJustify};
 
-/// Render stored messages for a MessageFrame, bottom-aligned within bounds.
+/// Render stored messages for a MessageFrame, word-wrapped to the frame width.
 ///
-/// Messages are word-wrapped to the frame width. We work backwards from
-/// the most recent message, measuring each one's wrapped height, until
-/// the available vertical space is exhausted.
+/// The newest message that is not scrolled away is at the edge its insert mode
+/// names. Older messages follow until the available vertical space is exhausted.
 pub fn emit_message_frame_text(
     render: &mut MessageFrameTextRenderer<'_>,
     f: &Frame,
@@ -34,37 +33,61 @@ pub fn emit_message_frame_text(
         return;
     }
 
-    let total = data.messages.len();
-    let scroll = data.scroll_offset.max(0) as usize;
-    let end = total.saturating_sub(scroll);
-    if end == 0 {
-        return;
-    }
-
-    // Pre-measure wrapped heights from newest to oldest, stopping when
-    // we've filled the available vertical space.
-    let measured = measure_visible_messages(render, f, &data.messages[..end], bounds);
-
-    // Render bottom-aligned: walk measured messages from oldest to newest
-    let mut y = bounds.y + bounds.height;
-    for &(msg_idx, height) in measured.iter().rev() {
-        y -= height;
-        let msg_alpha = message_fade_alpha(data, &data.messages[msg_idx], elapsed_secs);
+    for (msg_idx, y, height) in visible_messages(render, f, data, bounds) {
+        let msg = &data.messages[msg_idx];
+        let msg_alpha = message_fade_alpha(data, msg, elapsed_secs);
         if msg_alpha <= 0.0 {
             continue;
         }
-        render_message(
-            render,
-            f,
-            MessageLine {
-                bounds,
-                msg: &data.messages[msg_idx],
-                y,
-                height,
-                alpha: alpha * msg_alpha,
-            },
-        );
+        let line = MessageLine {
+            bounds,
+            msg,
+            y,
+            height,
+            alpha: alpha * msg_alpha,
+        };
+        render_message(render, f, line);
     }
+}
+
+/// `(message, top, height)` of the messages that fit, newest first. `insert_message` puts a new
+/// message at the start of the list in mode TOP, else at the end.
+fn visible_messages(
+    render: &mut MessageFrameTextRenderer<'_>,
+    f: &Frame,
+    data: &MessageFrameData,
+    bounds: Rectangle,
+) -> Vec<(usize, f32, f32)> {
+    let total = data.messages.len();
+    let scroll = data.scroll_offset.max(0) as usize;
+    if data.insert_mode == "TOP" {
+        let measured = measure_visible_messages(render, f, &data.messages, scroll..total, bounds);
+        place_messages(&measured, bounds, true)
+    } else {
+        let newest_first = (0..total.saturating_sub(scroll)).rev();
+        let measured = measure_visible_messages(render, f, &data.messages, newest_first, bounds);
+        place_messages(&measured, bounds, false)
+    }
+}
+
+/// Mode TOP starts at the top edge and goes down, mode BOTTOM starts at the bottom edge and goes
+/// up. VERIFIED for `ScrollingMessageFrame.lua:592-601`; INFERRED for native message frames.
+fn place_messages(
+    measured: &[(usize, f32)],
+    bounds: Rectangle,
+    top_down: bool,
+) -> Vec<(usize, f32, f32)> {
+    let mut used = 0.0;
+    let place = |&(msg_idx, height): &(usize, f32)| {
+        let y = if top_down {
+            bounds.y + used
+        } else {
+            bounds.y + bounds.height - used - height
+        };
+        used += height;
+        (msg_idx, y, height)
+    };
+    measured.iter().map(place).collect()
 }
 
 pub struct MessageFrameTextRenderer<'a> {
@@ -109,18 +132,19 @@ fn message_fade_alpha(
     t.powf(data.fade_power) as f32
 }
 
-/// Measure messages from newest to oldest, returning (index, height) pairs
-/// in newest-first order, until available height is filled.
+/// Measure the messages of `newest_first`, returning (index, height) pairs in
+/// that order, until available height is filled.
 fn measure_visible_messages(
     render: &mut MessageFrameTextRenderer<'_>,
     f: &Frame,
     messages: &[wow_ui_sim::lua_api::message_frame::Message],
+    newest_first: impl Iterator<Item = usize>,
     bounds: Rectangle,
 ) -> Vec<(usize, f32)> {
     let mut result = Vec::new();
     let mut used_height = 0.0;
 
-    for i in (0..messages.len()).rev() {
+    for i in newest_first {
         let h = message_height(render, f, &messages[i], bounds.width);
         if h <= 0.0 {
             continue;

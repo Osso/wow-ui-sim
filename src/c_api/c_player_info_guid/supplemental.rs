@@ -4,10 +4,11 @@
 //! PlayerInfoDocumentation.lua:11,39,224,248,277,313.
 
 use super::player_location::resolve_player_location;
+use super::same_server::server_id;
 use crate::lua_api::game_data::class_info_by_index;
 use crate::lua_api::globals::{
     group_queries::relationships::unit_is_connected_in_state,
-    targeting_verbs::resolve_unit_snapshot, unit_misc::existing_guid_for_unit,
+    targeting_verbs::resolve_unit_snapshot,
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -22,8 +23,6 @@ pub struct RemotePlayerIdentity {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, state.global, "UnitIsSameServer", unit_is_same_server)?;
     register_location_queries(state, namespace)?;
     register_character_queries(state, namespace)
 }
@@ -35,7 +34,6 @@ fn register_location_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
         ("GetRace", get_race),
         ("GetSex", get_sex),
         ("IsConnected", is_connected),
-        ("UnitIsSameServer", is_same_server),
     ] {
         table_set_rust_fn_static(state, namespace, name, method)?;
     }
@@ -193,26 +191,6 @@ fn is_connected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn server_id(guid: &str) -> Option<u32> {
-    let mut fields = guid.split('-');
-    if fields.next()? != "Player" {
-        return None;
-    }
-    fields.next()?.parse().ok()
-}
-
-fn is_same_server(state: &mut LuaState) -> LuaResult<u32> {
-    let location = read_location(state)?;
-    let same = {
-        let sim = borrow_state(state)?;
-        let local = existing_guid_for_unit(&sim, "player");
-        let local = local.as_deref().and_then(server_id);
-        local.is_some() && local == location.guid.as_deref().and_then(server_id)
-    };
-    state.push(Val::Bool(same));
-    Ok(1)
-}
-
 fn can_enter_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     let eligible = borrow_state(state)?.player.chromie_time_eligible;
     state.push(Val::Bool(eligible));
@@ -266,21 +244,5 @@ fn is_mirror_image(state: &mut LuaState) -> LuaResult<u32> {
 fn is_returning_character(state: &mut LuaState) -> LuaResult<u32> {
     let flag = borrow_state(state)?.player.returning_character;
     state.push(Val::Bool(flag));
-    Ok(1)
-}
-
-// Retail UnitDocumentation.lua:2261; Forever:2350.
-// INFERRED: same realm component comparison as PlayerLocation.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn unit_is_same_server(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let same = {
-        let sim = borrow_state(state)?;
-        let local = existing_guid_for_unit(&sim, "player");
-        let remote = existing_guid_for_unit(&sim, &unit);
-        let local = local.as_deref().and_then(server_id);
-        local.is_some() && local == remote.as_deref().and_then(server_id)
-    };
-    state.push(Val::Bool(same));
     Ok(1)
 }

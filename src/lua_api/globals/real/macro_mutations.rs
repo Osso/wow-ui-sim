@@ -232,6 +232,7 @@ fn remap_macro_references(sim: &mut crate::lua_api::SimState, deleted: u32, end:
         *id = new_id;
         true
     });
+    sim.usability_watch.mark_dirty();
     if let Some(CursorInfo::Macro { macro_index }) = sim.cursor_item {
         sim.cursor_item = remap(macro_index).map(|macro_index| CursorInfo::Macro { macro_index });
     }

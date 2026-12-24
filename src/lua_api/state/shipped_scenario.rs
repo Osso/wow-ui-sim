@@ -36,7 +36,7 @@ impl SimState {
             self.seed_scenario_mists_wardrobe();
             self.seed_mists_reputation();
         }
-        self.learn_wrath_class_spells();
+        self.refresh_class_kit();
         #[cfg(feature = "client-wrath")]
         {
             self.seed_wrath_character_lists();

@@ -470,6 +470,10 @@ fn encounter_journal_addon_load_creates_frame() {
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&env);
 
+    if forever_without_encounter_journal(&env) {
+        return;
+    }
+
     load_runtime_addon(&env, "Blizzard_EncounterJournal");
 
     let frame_exists: bool = env

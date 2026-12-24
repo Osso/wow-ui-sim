@@ -299,7 +299,10 @@ fn resolved_texture_name(
     texture
         .name
         .as_ref()
-        .map(|name| name.replace("$parent", parent_name))
+        .map(|name| {
+            crate::lua_api::globals::create_frame::replace_parent_prefix(name, parent_name)
+                .into_owned()
+        })
         .unwrap_or_else(|| format!("{}{}", anonymous_prefix, rand_id()))
 }
 

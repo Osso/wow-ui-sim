@@ -11,6 +11,7 @@ use wow_ui_sim::widget::WidgetRegistry;
 use wow_ui_sim::widget::WidgetType;
 
 use super::frame_collect::{CollectedFrames, collect_subtree_ids};
+use super::hit_area::hit_grid_rect;
 use super::quad_builders::{
     FrameQuadEmit, animate_region_quads, build_texture_quads, draws_deformed,
     emit_button_highlight, emit_frame_quads, region_transform, transformed_bounds,
@@ -191,17 +192,21 @@ pub(super) fn build_render_list(
 }
 
 /// Lines, deformed textures and animated regions can reach a clip that their
-/// layout rect misses.
+/// layout rect misses. A line is culled by the corners it is drawn with.
 fn clip_hides_frame(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
     rect: wow_ui_sim::LayoutRect,
     clip_rect: Option<wow_ui_sim::LayoutRect>,
 ) -> bool {
-    let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
-    outside
-        && !super::quad_builders::needs_triangle_clip(frame)
-        && !registry.is_region_animated(frame.id)
+    let Some(clip) = clip_rect.filter(|_| !registry.is_region_animated(frame.id)) else {
+        return false;
+    };
+    if matches!(frame.widget_type, WidgetType::Line) {
+        return super::quad_builders_line::drawn_line_bounds(frame, registry)
+            .is_none_or(|drawn| intersect_rects(drawn, clip).is_none());
+    }
+    intersect_rects(rect, clip).is_none() && !super::quad_builders::needs_triangle_clip(frame)
 }
 
 fn render_rect_for_frame(
@@ -530,23 +535,8 @@ pub fn build_hittable_rects(
     collected
         .hittable
         .iter()
-        .map(|&(id, key, r)| {
-            let r = offsets.apply(registry, id, r);
-            let (il, ir, it, ib) = registry
-                .get(id)
-                .map(super::frame_collect::scaled_hit_rect_insets)
-                .unwrap_or((0.0, 0.0, 0.0, 0.0));
-            (
-                id,
-                Rectangle::new(
-                    Point::new((r.x + il) * UI_SCALE, (r.y + it) * UI_SCALE),
-                    Size::new(
-                        (r.width - il - ir).max(0.0) * UI_SCALE,
-                        (r.height - it - ib).max(0.0) * UI_SCALE,
-                    ),
-                ),
-                key,
-            )
+        .filter_map(|&(id, key, rect)| {
+            hit_grid_rect(registry, id, rect, &mut offsets).map(|rect| (id, rect, key))
         })
         .collect()
 }

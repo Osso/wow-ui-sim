@@ -91,7 +91,7 @@ fn the_who_window_searches_by_name_zone_class_and_level() {
 #[test]
 fn a_who_column_sorts_and_reverses_the_rows() {
     let env = who_env();
-    env.exec("search('') WhoFrameColumnHeader1:Click()")
+    env.exec("A_Admin.SetManualClock(100) search('') WhoFrameColumnHeader1:Click()")
         .unwrap();
     // The sort event is queued.
     env.exec("A_Admin.AdvanceTime(.1) assert(whoNames() == 'Alyth,Brennor', whoNames())")

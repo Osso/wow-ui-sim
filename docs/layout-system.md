@@ -22,15 +22,14 @@ Maps bidirectionally to/from WoW string format (case-insensitive) via `from_str(
 ```rust
 pub struct Anchor {
     pub point: AnchorPoint,              // Which point on THIS frame
-    pub relative_to: Option<String>,     // Frame name (XML parsing)
-    pub relative_to_id: Option<usize>,   // Frame ID (Lua API, takes precedence)
+    pub relative_to_id: Option<usize>,   // Frame ID (None = parent)
     pub relative_point: AnchorPoint,     // Which point on RELATIVE frame
     pub x_offset: f32,                   // X offset from anchor point
     pub y_offset: f32,                   // Y offset from anchor point
 }
 ```
 
-Both name and ID can be set; ID takes precedence. This supports both XML (name-based) and Lua (ID-based) anchor specification.
+Names are resolved to an ID when the anchor is set, for [XML](specs/xml-load-order.md) and for [Lua](specs/string-anchor-targets.md).
 
 ### Frame.anchors Field
 **File:** `src/widget/frame.rs:122`

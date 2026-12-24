@@ -406,12 +406,13 @@ fn assert_bnet_shape(probe: &LfgWorldBnProbe) {
     );
 }
 
-/// Retail/PTR/Forever derive the counts from the default two-friend fixture
-/// (04eaf48352, docs/admin-api/battle-net.md); others keep the inert zeros.
+/// All clients but Wrath derive the counts from the default two-friend fixture
+/// (04eaf48352, docs/admin-api/battle-net.md); Wrath keeps the inert zeros.
 fn expected_bnet_counts() -> (i32, i32, i32, i32) {
     if cfg!(any(
         feature = "retail-12-1-5",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        classic_client_api
     )) {
         (2, 1, 1, 0)
     } else {
@@ -648,11 +649,7 @@ fn startup_world_map_auxiliary_globals_are_callable() {
 fn startup_client_time_camera_and_channel_globals_are_callable() {
     // loader/addon.rs:537 loads selected Bindings XML defaults; Forever
     // Bindings_Camelot.xml:1533 supplies SELFCAST=ALT, not the bare environment.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     let env = {
         let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
             &crate::common::blizzard_addon_harness::blizzard_ui_dir(),
@@ -662,11 +659,7 @@ fn startup_client_time_camera_and_channel_globals_are_callable() {
         assert!(loaded.iter().any(|name| name == "Blizzard_FrameXML"));
         env
     };
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(feature = "client-wrath")]
     let env = env();
     let (
         is_windows_type,

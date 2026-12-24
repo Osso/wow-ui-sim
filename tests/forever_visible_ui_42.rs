@@ -151,6 +151,8 @@ fn assert_hearthstone_hover(location: &str) {
     let env = setup();
     env.exec(&format!("A_Admin.SetBindLocation('{location}')"))
         .unwrap();
+    // Not a class spell: the book has it only when the player learned it.
+    env.exec("A_Admin.LearnSpell(8690)").unwrap();
     env.exec(SPELLBOOK).unwrap();
 }
 

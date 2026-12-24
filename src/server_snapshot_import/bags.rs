@@ -10,7 +10,9 @@ use rilua::{LuaApiMut, Val};
 use sim_inventory::{BagInfo, BagItem, is_named_bag_slot};
 use std::collections::{BTreeSet, HashMap};
 
-const LAST_CARRIED_BAG: i32 = 5;
+/// Highest bag ID of the capture payload: the retail reagent bag. It is not the
+/// carried range of the active client.
+const LAST_CAPTURE_BAG_ID: i32 = 5;
 
 pub(super) struct BagSnapshot {
     metadata: HashMap<i32, BagInfo>,
@@ -136,7 +138,7 @@ fn read_containers(state: &mut LuaState, value: Val) -> crate::Result<(i32, GcRe
     let max_bag = integer(
         table_get(state, value, "maxBagID"),
         0,
-        LAST_CARRIED_BAG as i64,
+        LAST_CAPTURE_BAG_ID as i64,
         "bags.maxBagID",
     )? as i32;
     let containers = table_get(state, value, "containers");

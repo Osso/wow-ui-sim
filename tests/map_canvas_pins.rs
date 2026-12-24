@@ -42,7 +42,9 @@ fn test_isle_of_dorn_has_seeded_world_quests() {
     let env = env();
     crate::quest_scenario::supply_where_no_world_quests_ship(&env);
     let map_id = crate::quest_scenario::HOME_MAP;
-    let count: i32 = env.eval(&format!("return #C_TaskQuest.GetQuestsOnMap({map_id})")).unwrap();
+    let count: i32 = env
+        .eval(&format!("return #C_TaskQuest.GetQuestsOnMap({map_id})"))
+        .unwrap();
     assert_eq!(count, 2, "current fixture has exactly two map tasks");
 }
 
@@ -50,7 +52,9 @@ fn test_isle_of_dorn_has_seeded_world_quests() {
 fn test_default_map_has_world_quests() {
     let env = env();
     if !wow_ui_sim::client_profile::ACTIVE.ships_world_quests() {
-        let empty: i32 = env.eval("return #C_TaskQuest.GetQuestsOnMap(C_Map.GetCurrentMapID())").unwrap();
+        let empty: i32 = env
+            .eval("return #C_TaskQuest.GetQuestsOnMap(C_Map.GetCurrentMapID())")
+            .unwrap();
         assert_eq!(empty, 0, "a client without world quests has no world tasks");
         crate::quest_scenario::supply(&env);
     }
@@ -88,7 +92,11 @@ fn world_map_fog_pin_refreshes_for_two_maps_and_hides_stale_assets() {
 fn world_map_zone_map_shows_seeded_quest_pins() {
     let env = env_with_isolated_world_map();
     #[cfg(not(feature = "client-wowforever"))]
-    env.exec(&format!("TEST_QUEST_MAP={}", crate::quest_scenario::HOME_MAP)).unwrap();
+    env.exec(&format!(
+        "TEST_QUEST_MAP={}",
+        crate::quest_scenario::HOME_MAP
+    ))
+    .unwrap();
 
     let (pin_count, debug): (i32, String) = env
         .eval(

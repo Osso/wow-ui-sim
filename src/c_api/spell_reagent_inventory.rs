@@ -1,6 +1,7 @@
 //! R88p.p3 reagent inventory selection. No bank fetch or update-event claims.
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
+use sim_inventory::{CARRIED_BAG_IDS, LAST_CARRIED_BAG_ID};
 use std::collections::{HashMap, HashSet};
 
 const ALTERNATE_LIMIT_MASK: u32 = 2;
@@ -49,7 +50,8 @@ fn admitted_root(bag: i32, mask: u32) -> bool {
         ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => 17,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Wrath => 16,
     };
-    (0..=5).contains(&bag) || (mask & 32 != 0 && (6..=last_bank).contains(&bag))
+    CARRIED_BAG_IDS.contains(&bag)
+        || (mask & 32 != 0 && (LAST_CARRIED_BAG_ID + 1..=last_bank).contains(&bag))
 }
 
 fn admitted_container(sim: &SimState, mut bag: i32, mask: u32) -> bool {

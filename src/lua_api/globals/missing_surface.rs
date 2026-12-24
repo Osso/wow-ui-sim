@@ -8,7 +8,7 @@ mod character_select;
 mod club_finder;
 mod creature_info;
 mod delves_ui;
-mod encoding_util;
+pub(crate) mod encoding_util;
 mod encounter_events;
 mod encounter_journal;
 mod encounter_warnings;

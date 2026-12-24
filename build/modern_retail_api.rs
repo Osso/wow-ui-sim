@@ -17,6 +17,7 @@ pub fn emit() {
     emit_local_channel_api();
     emit_client_map_tables();
     emit_trade_skill_ui_api();
+    emit_spell_display_api();
     if std::env::var_os("CARGO_FEATURE_RETAIL_12_1_5").is_some()
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
     {
@@ -120,5 +121,28 @@ fn emit_trade_skill_ui_api() {
     });
     if !vanilla.contains(&true) {
         println!("cargo:rustc-cfg=trade_skill_ui_api");
+    }
+}
+
+/// Clients that declare `C_Spell.GetSpellDisplayCount`, `GetSpellChargeDuration` and
+/// `GetSpellCooldownDuration`: Retail and PTR from 12.0.5, Forever, Mists, Era and Anniversary.
+fn emit_spell_display_api() {
+    println!("cargo:rustc-check-cfg=cfg(spell_display_api)");
+    let features = [
+        "RETAIL_12_0_5",
+        "CLIENT_WOWFOREVER",
+        "CLIENT_MISTS",
+        "CLIENT_ERA",
+        "CLIENT_ANNIVERSARY",
+    ];
+    let variables = features.map(|feature| format!("CARGO_FEATURE_{feature}"));
+    for variable in &variables {
+        println!("cargo:rerun-if-env-changed={variable}");
+    }
+    if variables
+        .iter()
+        .any(|name| std::env::var_os(name).is_some())
+    {
+        println!("cargo:rustc-cfg=spell_display_api");
     }
 }

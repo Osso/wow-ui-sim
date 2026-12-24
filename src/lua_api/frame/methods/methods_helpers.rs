@@ -27,7 +27,6 @@ pub(crate) fn numeric_f64(state: &LuaState, value: Val) -> Option<f64> {
 pub fn set_all_points_anchors_pub(frame: &mut Frame, parent_id: u64) {
     frame.anchors.push(Anchor {
         point: AnchorPoint::TopLeft,
-        relative_to: None,
         relative_to_id: Some(parent_id as usize),
         relative_point: AnchorPoint::TopLeft,
         x_offset: 0.0,
@@ -35,7 +34,6 @@ pub fn set_all_points_anchors_pub(frame: &mut Frame, parent_id: u64) {
     });
     frame.anchors.push(Anchor {
         point: AnchorPoint::BottomRight,
-        relative_to: None,
         relative_to_id: Some(parent_id as usize),
         relative_point: AnchorPoint::BottomRight,
         x_offset: 0.0,
@@ -63,6 +61,15 @@ pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
         return true;
     };
     !lockdown_covers_frame(&sim, id)
+}
+
+/// The one decision behind `SetAttribute`, `SetAttributeNoHandler` and
+/// `CanChangeAttribute`: only lockdown on a protected frame refuses a tainted
+/// caller (VERIFIED on Mists, clean-room 103). A Wrath grant from
+/// `AllowAttributeChanges` lifts that refusal for one frame.
+pub fn can_change_attribute_for(state: &mut LuaState, id: u64) -> bool {
+    can_change_protected_state_for(state, id)
+        || borrow_state(state).is_ok_and(|sim| sim.attribute_permissions.allows(id))
 }
 
 /// Combat lockdown on a protected frame, whoever the caller is.

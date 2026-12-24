@@ -20,7 +20,9 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
   - An `Item`-only ID gives no values from `GetItemInfo` and seven values from `GetItemInfoInstant`.
   - An ID without rows gives no values from both.
   - `DoesItemExistByID` is true for each ID above 0.
-  - A name finds an item that the player has, then a toy. ASCII case is ignored and the first match wins.
+- INFERRED (answer 129: a name index of runtime item objects, then a toy index; not strictly the
+  current possessions): a name finds an item that the player has, then a toy. ASCII case is ignored
+  and the first match wins.
 - INFERRED: the search order is bags, equipment, bank, and only collected toys count. Retail `#showtooltip <item name>` uses this search.
 - INFERRED: `IsItemDataCached` and `IsItemDataCachedByID` are true only for an ID with an `ItemSparse` row.
 - INFERRED: `RequestLoadItemDataByID` reports false for an `Item`-only ID.
@@ -59,7 +61,6 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_ap
 
 ## Known gaps
 
-- The item effects of Era and Anniversary are of build 1.15.9.70003; their item table is of 1.15.9.70576.
 - The tables have no flags, stats or sockets.
 - Set names come from Retail data; set IDs come from the table.
 - `C_TradeSkillUI` does not list trainer recipes. Enchanting recipes have a category ID without a category row.

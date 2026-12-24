@@ -164,11 +164,12 @@ fn scale_then_center_distance_then_table_order_break_a_tie() {
     );
 }
 
-/// So the UI position of a containing row is always on its map.
+/// The conversion divides by both extents. A UI rectangle can leave its map: 19 rows do on
+/// Mists and 60 on Retail and PTR, for example row 45034 (map 149) from -0.51 to 0.66.
 #[test]
-fn ui_rectangles_are_inside_their_map() {
+fn ui_rectangles_have_an_extent() {
     for row in assignments() {
-        assert!(row.ui_min.0 >= 0.0 && row.ui_min.1 >= 0.0, "{}", row.ui_map);
-        assert!(row.ui_max.0 <= 1.0 && row.ui_max.1 <= 1.0, "{}", row.ui_map);
+        assert!(row.ui_min.0 < row.ui_max.0, "{}", row.ui_map);
+        assert!(row.ui_min.1 < row.ui_max.1, "{}", row.ui_map);
     }
 }

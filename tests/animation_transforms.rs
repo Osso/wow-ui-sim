@@ -320,6 +320,35 @@ fn translation_moves_up_at_the_effective_scale_of_each_region() {
     assert_shift(&env, "A1Big", before[2], 10.0, 20.0);
 }
 
+/// VERIFIED (clean-room 132): a frame passes the translation to its children, each
+/// at its own effective scale. The anchors do not matter, because only the drawing
+/// moves: `Free` is anchored to UIParent.
+#[test]
+fn translation_reaches_a_child_anchored_elsewhere() {
+    let env = new_env();
+    env.exec(
+        r#"
+        local free = CreateFrame('Frame', 'A1Free', owner)
+        free:SetSize(10, 10)
+        free:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 300, -300)
+        local child = CreateFrame('Frame', 'A1FreeChild', free)
+        child:SetSize(10, 10)
+        child:SetScale(2)
+        child:SetPoint('TOPLEFT', free, 'TOPLEFT', 0, 0)
+        local move = group:CreateAnimation('Translation')
+        move:SetOffset(10, 20)
+        move:SetDuration(2)
+        "#,
+    )
+    .unwrap();
+    let names = ["A1Free", "A1FreeChild"];
+    let before = names.map(|name| frame_rect(&env, name));
+    env.exec("group:Play()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    assert_shift(&env, "A1Free", before[0], 5.0, 10.0);
+    assert_shift(&env, "A1FreeChild", before[1], 10.0, 20.0);
+}
+
 /// VERIFIED (clean-room 132): a later order applies nothing while an earlier one
 /// plays, and a finished order keeps its final values.
 #[test]
@@ -658,13 +687,14 @@ fn flipbook_cell_of_a_later_order_stays_until_its_next_sample() {
 }
 
 /// VERIFIED (clean-room 157): on one target the order that reverse play is in
-/// samples alone, also while its delay keeps it from writing.
+/// samples alone, also while its delay keeps it from writing. A texture holds alpha
+/// as a byte; each expected value is a whole number of 255ths.
 #[test]
 fn reverse_alpha_on_one_target_takes_only_the_current_order() {
     let env = new_env();
     env.exec(
         r#"
-        for order, range in ipairs({ { 0, 0.4 }, { 0.6, 0.8 } }) do
+        for order, range in ipairs({ { 0, 0.4 }, { 0, 0.8 } }) do
             local fade = group:CreateAnimation('Alpha')
             fade:SetChildKey('Icon')
             fade:SetOrder(order)
@@ -680,9 +710,9 @@ fn reverse_alpha_on_one_target_takes_only_the_current_order() {
     env.fire_on_update(0.25).unwrap();
     env.exec("near(owner.Icon:GetAlpha(), 1)").unwrap();
     env.fire_on_update(0.5).unwrap();
-    env.exec("near(owner.Icon:GetAlpha(), 0.75)").unwrap();
-    env.fire_on_update(1.0).unwrap();
-    env.exec("near(owner.Icon:GetAlpha(), 0.3)").unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.6)").unwrap();
+    env.fire_on_update(1.25).unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.2)").unwrap();
 }
 
 fn line_length_factor(env: &WowLuaEnv) -> f32 {

@@ -192,7 +192,7 @@ fn gradient_stop(color: Option<&crate::xml::ColorXml>) -> String {
     format!("{{ r = {r}, g = {g}, b = {b}, a = {a} }}")
 }
 
-fn emit_tiling_flags_code(texture: &crate::xml::TextureXml) -> String {
+fn emit_tiling_flags_code(texture: &crate::xml::TextureXml, is_line: bool) -> String {
     let mut code = String::new();
     if texture.wants_horiz_tile() {
         code.push_str("\n        tex:SetHorizTile(true)\n        ");
@@ -200,18 +200,19 @@ fn emit_tiling_flags_code(texture: &crate::xml::TextureXml) -> String {
     if texture.wants_vert_tile() {
         code.push_str("\n        tex:SetVertTile(true)\n        ");
     }
-    if texture.set_all_points == Some(true) {
+    // A Line takes it with its anchors.
+    if texture.set_all_points == Some(true) && !is_line {
         code.push_str("\n        tex:SetAllPoints(true)\n        ");
     }
     code
 }
 
 /// Generate Lua code for texture visual properties (color, tiling, parentKey).
-fn generate_texture_visual_code(texture: &crate::xml::TextureXml) -> String {
+fn generate_texture_visual_code(texture: &crate::xml::TextureXml, is_line: bool) -> String {
     let mut code = String::new();
     code.push_str(&emit_color_code(texture));
     code.push_str(&emit_gradient_code(texture));
-    code.push_str(&emit_tiling_flags_code(texture));
+    code.push_str(&emit_tiling_flags_code(texture, is_line));
     code.push_str(&emit_region_parent_refs(
         "tex",
         texture.parent_key.as_deref(),
@@ -348,7 +349,11 @@ pub(super) fn build_texture_lua(
         args,
     );
     append_texture_properties(&mut code, texture, is_mask, is_line);
-    append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
+    if is_line {
+        append_line_anchors(&mut code, texture, subst_parent_name, args);
+    } else {
+        append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
+    }
     append_texture_finalize(&mut code, texture, is_mask, args);
     code
 }
@@ -365,7 +370,7 @@ fn append_texture_properties(
     if let Some(scale) = texture.scale {
         code.push_str(&format!("tex:SetScale({scale})\n"));
     }
-    code.push_str(&generate_texture_visual_code(texture));
+    code.push_str(&generate_texture_visual_code(texture, is_line));
 }
 
 fn append_texture_finalize(
@@ -425,6 +430,53 @@ fn append_texture_anchors(
             code.push_str("\n        tex:SetAllPoints(true)\n        ");
         }
     }
+}
+
+/// VERIFIED (clean-room 157): `<Anchors>`, or `setAllPoints="true"` without
+/// them, anchor the main layout of a `<Line>`. Neither sets an end, and no
+/// anchor is implied. The ends come from `<StartAnchor>` and `<EndAnchor>`.
+fn append_line_anchors(
+    code: &mut String,
+    texture: &crate::xml::TextureXml,
+    parent_name: &str,
+    args: &mut XmlLuaArgs,
+) {
+    if let Some(anchors) = &texture.anchors {
+        let anchors = normalize_published_texture_self_key(texture, anchors);
+        code.push_str(&args.line_anchor_code(&anchors, "tex", parent_name));
+    } else if texture.set_all_points == Some(true) {
+        let set_all_points = args.bind_line_all_points();
+        code.push_str(&format!("\n        {set_all_points}(tex, true)\n        "));
+    }
+    for (is_start, end) in [(true, &texture.start_anchor), (false, &texture.end_anchor)] {
+        code.push_str(&line_end_code(is_start, end.as_ref(), parent_name, args));
+    }
+}
+
+fn line_end_code(
+    is_start: bool,
+    end: Option<&crate::xml::AnchorXml>,
+    parent_name: &str,
+    args: &mut XmlLuaArgs,
+) -> String {
+    let finish = args.bind_line_end();
+    let Some(end) = end else {
+        return format!("\n        {finish}(tex, {is_start})\n        ");
+    };
+    let point = end.relative_point.as_deref().or(end.point.as_deref());
+    let point = args.bind_string(point.unwrap_or("TOPLEFT"));
+    let (x, y) = super::helpers::resolve_anchor_offset(end);
+    // A bare `$parent` is the parent, named or not.
+    let relative_to = end.relative_to.as_deref().map(|name| match name {
+        "$parent" => name.to_string(),
+        _ => crate::lua_api::globals::create_frame::replace_parent_prefix(name, parent_name)
+            .into_owned(),
+    });
+    let relative_to = args.bind_region_name(relative_to.as_deref());
+    let relative_key = args.bind_region_name(end.relative_key.as_deref());
+    format!(
+        "\n        {finish}(tex, {is_start}, {point}, {x}, {y}, {relative_to}, {relative_key})\n        "
+    )
 }
 
 // Anonymous button background/highlight layers act as the button skin.

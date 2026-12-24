@@ -8,6 +8,10 @@ const RAID_ICON: &str = r"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|
 /// The quads of a `width` wide ScrollingMessageFrame after `script`, drawn
 /// `age` seconds after its newest message, and the frame's line height.
 fn draw(script: &str, width: f32, age: f64) -> (QuadBatch, f32) {
+    draw_in(script, width, BOTTOM, age)
+}
+
+fn draw_in(script: &str, width: f32, height: f32, age: f64) -> (QuadBatch, f32) {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(&format!(
         "Chat = CreateFrame('ScrollingMessageFrame', 'T4Chat') {script}"
@@ -22,7 +26,7 @@ fn draw(script: &str, width: f32, age: f64) -> (QuadBatch, f32) {
         x: 0.0,
         y: 0.0,
         width,
-        height: BOTTOM,
+        height,
     };
     let batch = paint(frame, id, bounds, &state.message_frames, now);
     let line_height = line_height_for_font_size(frame.font_size, false).unwrap();
@@ -73,6 +77,11 @@ fn icon_right(batch: &QuadBatch, name: &str) -> f32 {
         .fold(f32::MIN, |right, vertex| right.max(vertex.position[0]))
 }
 
+fn has_icon(batch: &QuadBatch, name: &str) -> bool {
+    let mut requests = batch.texture_requests.iter();
+    requests.any(|request| request.path.contains(name))
+}
+
 /// Top, bottom and alpha of the one quad that draws a texture named `name`.
 fn icon(batch: &QuadBatch, name: &str) -> (f32, f32, f32) {
     let found: Vec<_> = batch
@@ -110,6 +119,49 @@ fn a_tall_icon_raises_its_message_and_moves_older_ones_up() {
     assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
     let raised = highest_glyph(&plain) - highest_glyph(&tall);
     assert!((raised - (40.0 - line_height)).abs() < 1.0, "{raised}");
+}
+
+/// Top and bottom of the 40, 30 and 20 pixel icons of three messages, in the order of the calls.
+fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Option<(f32, f32)>> {
+    let messages: String = [("First", 40), ("Second", 30), ("Third", 20)]
+        .iter()
+        .map(|(name, size)| format!(r"Chat:AddMessage('|TInterface\\Icons\\{name}:{size}|t') "))
+        .collect();
+    let batch = draw_in(&format!("{setup} {messages} {after}"), 300.0, height, 0.0).0;
+    ["First", "Second", "Third"]
+        .map(|name| has_icon(&batch, name).then(|| icon(&batch, name)))
+        .map(|found| found.map(|(top, bottom, _)| (top, bottom)))
+        .to_vec()
+}
+
+#[test]
+fn insert_mode_sets_the_start_edge_and_the_order() {
+    let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", BOTTOM);
+    let expected = [(110.0, 150.0), (150.0, 180.0), (180.0, 200.0)];
+    assert_eq!(bottom, expected.map(Some));
+    let top = three_messages("Chat:SetInsertMode('TOP')", "", BOTTOM);
+    let expected = [(50.0, 90.0), (20.0, 50.0), (0.0, 20.0)];
+    assert_eq!(top, expected.map(Some));
+}
+
+#[test]
+fn a_full_frame_drops_the_oldest_message_in_both_insert_modes() {
+    let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", 60.0);
+    assert_eq!(bottom, [None, Some((10.0, 40.0)), Some((40.0, 60.0))]);
+    let top = three_messages("Chat:SetInsertMode('TOP')", "", 60.0);
+    assert_eq!(top, [None, Some((20.0, 50.0)), Some((0.0, 20.0))]);
+}
+
+#[test]
+fn a_scrolled_frame_hides_the_newest_message_in_both_insert_modes() {
+    let scrolled = |mode: &str| {
+        let setup = format!("Chat:SetInsertMode('{mode}')");
+        three_messages(&setup, "Chat:SetScrollOffset(1)", BOTTOM)
+    };
+    let expected = [Some((130.0, 170.0)), Some((170.0, 200.0)), None];
+    assert_eq!(scrolled("BOTTOM"), expected);
+    let expected = [Some((30.0, 70.0)), Some((0.0, 30.0)), None];
+    assert_eq!(scrolled("TOP"), expected);
 }
 
 #[test]

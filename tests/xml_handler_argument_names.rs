@@ -60,7 +60,9 @@ const ASSERT: &str = r#"
     end
     check(KHButton, "PostClick", "LeftButton true", "LeftButton", true)
     check(KHEditBox, "OnInputLanguageChanged", "ROMAN nil", "ROMAN")
-    check(KHTooltip, "OnTooltipAddMoney", "5 9", 5, 9)
+    if HasAddMoneyScript then
+        check(KHTooltip, "OnTooltipAddMoney", "5 9", 5, 9)
+    end
 "#;
 
 #[test]
@@ -68,6 +70,15 @@ fn inline_handlers_bind_the_argument_names_vendor_bodies_read() {
     let root = tempfile::tempdir().expect("addon root");
     write_addon(root.path(), "KeyHandlerArgs", "", &[("Frames.xml", XML)]);
     let env = load_addon(root.path(), "KeyHandlerArgs");
+    // Retail, PTR and Forever have no OnTooltipAddMoney script.
+    let has_add_money = cfg!(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    env.exec(&format!("HasAddMoneyScript = {has_add_money}"))
+        .unwrap();
     env.exec(ASSERT).expect("handler argument names");
 }
 

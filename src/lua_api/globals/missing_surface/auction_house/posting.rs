@@ -1,6 +1,6 @@
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::lua_api::state::SimState;
-use sim_inventory::BagItem;
+use sim_inventory::{BagItem, CARRIED_BAG_IDS};
 
 const AUCTION_HOUSE_AUCTION_CREATED: &str = "AUCTION_HOUSE_AUCTION_CREATED";
 const AUCTION_CANCELED: &str = "AUCTION_CANCELED";
@@ -149,7 +149,7 @@ fn index_owned_listing(sim: &mut SimState, auction_id: i32, ctx: &PostListingCon
 }
 
 fn postable_stack(sim: &SimState, source: (i32, i32)) -> Option<&BagItem> {
-    if !(0..=5).contains(&source.0)
+    if !CARRIED_BAG_IDS.contains(&source.0)
         || !(1..=sim.inventory().bag_num_slots(source.0)).contains(&source.1)
     {
         return None;

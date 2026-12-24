@@ -107,14 +107,52 @@ impl XmlLuaArgs {
         target: &str,
         parent_name: &str,
     ) -> String {
+        let call = format!("{target}:SetPoint(");
+        self.set_point_codes(anchors, target, &call, parent_name)
+    }
+
+    /// Anchors of a `<Line>`, whose public `SetPoint` refuses it.
+    pub fn line_anchor_code(
+        &mut self,
+        anchors: &crate::xml::AnchorsXml,
+        target: &str,
+        parent_name: &str,
+    ) -> String {
+        let set_point = self.bind_native_function("__setLinePoint", regions::set_point_for_xml);
+        let call = format!("{set_point}({target}, ");
+        self.set_point_codes(anchors, target, &call, parent_name)
+    }
+
+    pub fn bind_line_all_points(&mut self) -> String {
+        self.bind_native_function("__setLineAllPoints", regions::set_all_points_for_xml)
+    }
+
+    pub fn bind_line_end(&mut self) -> String {
+        self.bind_native_function("__finishLineEnd", regions::finish_line_end_for_xml)
+    }
+
+    /// `call` is a `SetPoint` call up to its first argument.
+    fn set_point_codes(
+        &mut self,
+        anchors: &crate::xml::AnchorsXml,
+        target: &str,
+        call: &str,
+        parent_name: &str,
+    ) -> String {
         anchors
             .anchors
             .iter()
-            .map(|anchor| self.set_point_code(anchor, target, parent_name))
+            .map(|anchor| self.set_point_code(anchor, target, call, parent_name))
             .collect()
     }
 
-    fn set_point_code(&mut self, anchor: &AnchorXml, target: &str, parent_name: &str) -> String {
+    fn set_point_code(
+        &mut self,
+        anchor: &AnchorXml,
+        target: &str,
+        call: &str,
+        parent_name: &str,
+    ) -> String {
         let relative = self.anchor_relative(anchor, target, parent_name);
         let point = anchor.point.as_deref().unwrap_or("TOPLEFT");
         let relative_point = anchor.relative_point.as_deref().unwrap_or(point);
@@ -123,7 +161,7 @@ impl XmlLuaArgs {
             r#"
         do
             local __relative = {relative}
-            if __relative then {target}:SetPoint("{point}", __relative, "{relative_point}", {x}, {y}) end
+            if __relative then {call}"{point}", __relative, "{relative_point}", {x}, {y}) end
         end
         "#
         )
@@ -139,9 +177,8 @@ impl XmlLuaArgs {
             None | Some("$parent") => return "parent".into(),
             Some(name) => name,
         };
-        let expanded = name
-            .replace("$parent", parent_name)
-            .replace("$Parent", parent_name);
+        let expanded =
+            crate::lua_api::globals::create_frame::replace_parent_prefix(name, parent_name);
         let global = self.bind_frame_ref(&expanded);
         let lookup = self.bind_native_function("__relativeFrame", direct::relative_frame_for_xml);
         format!(

@@ -9,6 +9,9 @@
 //! The Classic clients (Mists, Era, Anniversary) load
 //! `Classic/StatusTrackingManagerOverrides.lua`. Its `CanShowBar` (:19-28) returns false for
 //! Honor, so the pair stays Experience + Reputation on an active battlefield.
+//!
+//! Wrath does not build this file: its client has no `Blizzard_ActionBar` addon, so
+//! `post_wrath_ui_fixture!` in `tests/blizzard_ui_blizzard_actionbar.rs` excludes it.
 
 use crate::common;
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;

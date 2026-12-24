@@ -13,6 +13,7 @@ The shared glyph renderer applies hexadecimal WoW color escapes to visible glyph
 - [ ] The element's color is the frame's `GetTextColor` value only. `AddMessage` without a color draws opaque white. **VERIFIED** (answer 194, Retail and Mists); other clients **INFERRED**.
 - [ ] A native message frame is `CENTER`/`MIDDLE` by default, and a font object with a defined justification supplies it. **VERIFIED** (answer 194, Retail and Mists); other clients **INFERRED**.
 - [ ] `SetJustifyH` on a message frame ends the inheritance of both justifications, also when the value does not change; a later `SetFontObject` does not restore it. **VERIFIED** (answer 194, Retail and Mists). **INFERRED:** `SetJustifyV` and a justification named in XML end it too; `ScrollingMessageFrame` and other clients. The Lua `ScrollingMessageFrameMixin` on a plain frame is not covered (**UNKNOWN**).
+- [ ] A native message frame follows its insert mode. `BOTTOM` (default): the newest message is at the bottom edge and older ones are above it. `TOP` (`UIErrorsFrame`): the newest message is at the top edge and older ones are below it. A scroll offset hides the newest messages, and a full frame drops the oldest ones. VERIFIED for the Lua frame (`ScrollingMessageFrame.lua:592-601`, Retail); **INFERRED** for native frames.
 - [ ] A native message frame draws each line with the frame's justification, text and icons alike, and with the frame's shadow color and offset. A frame without a shadow draws none.
 - [ ] A native message frame draws and measures its font size, line spacing, icons and shadow offset at its effective scale, as a FontString does.
 
@@ -38,7 +39,7 @@ The shared glyph renderer applies hexadecimal WoW color escapes to visible glyph
 ## Tests asserting this spec
 
 - `tests/guild_bank_message_colors.rs` — original Guild Bank item and money logs with distinct actions and actors.
-- `crates/sim-gui/src/iced_app/message_frame_render_tests.rs` — icons in native message frames: line height, wrapping, fading; justification, shadow and scale.
+- `crates/sim-gui/src/iced_app/message_frame_render_tests.rs` — icons in native message frames: line height, wrapping, fading; justification, shadow, scale and insert mode.
 - `src/loader/tests/xml_text_region_defaults.rs` — the `<FontString>` element of a message frame; inherited and explicit justification.
 
 ## Out of scope

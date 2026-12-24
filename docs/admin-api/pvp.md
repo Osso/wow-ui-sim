@@ -18,11 +18,11 @@ Sets or clears one Retail PvP tooltip spell-resolution override. Both IDs are un
 
 ### A_Admin.SetPvPEnabled(enabled)
 
-Toggles the player's PvP flag.
+Supplies the PvP choice and the PvP flag of the player.
 
 - **enabled** `boolean`
-- **Affects:** `UnitIsPVP("player")`
-- **Fires:** `UPDATE_FACTION`
+- **Affects:** `UnitIsPVP("player")`, `GetPVPDesired()`
+- **Fires:** `UPDATE_FACTION` (Forever)
 
 Forever (INFERRED, R88h264): this host setter supplies both the existing desired observation and a separate actual player flag. The stock Camelot player badge reads the actual flag; after an actual transition the host also sends `UNIT_FACTION("player")`. This does not model PvP requests, server acceptance, timer transitions, or native notification order.
 - **Example:**

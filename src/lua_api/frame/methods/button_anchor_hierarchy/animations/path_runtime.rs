@@ -5,9 +5,9 @@ use super::line_runtime::{
     origin_fraction, reset_group_line_presentation, scale_at, write_group_line_presentation,
 };
 use super::resolve_anim_target_id;
-use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
+use super::vertex_color::{GroupTimeline, animation_progress};
 use crate::lua_api::SimState;
-use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
+use crate::lua_api::animation::{AnimState, AnimationType};
 use crate::widget::{PivotChange, PivotTransform, RegionTransform};
 
 /// Write what the group draws differently. A stopped or finished group draws
@@ -49,8 +49,9 @@ fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionT
         return Vec::new();
     };
     let mut transforms: Vec<(u64, RegionTransform)> = Vec::new();
-    for animation in started_animations(group) {
-        let Some(change) = sampled_change(animation, group) else {
+    let timeline = GroupTimeline::new(group);
+    for animation in timeline.started_animations() {
+        let Some(change) = sampled_change(animation, &timeline) else {
             continue;
         };
         let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
@@ -81,29 +82,31 @@ fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &m
     &mut transforms[index].1
 }
 
-fn sampled_change(animation: &AnimState, group: &AnimGroupState) -> Option<Change> {
+fn sampled_change(animation: &AnimState, timeline: &GroupTimeline) -> Option<Change> {
     match animation.anim_type {
-        AnimationType::Translation => interpolate_translation(animation, group).map(Change::Move),
-        AnimationType::Scale => Some(Change::Pivot(sampled_scale(animation, group))),
-        AnimationType::Rotation => sampled_rotation(animation, group).map(Change::Pivot),
+        AnimationType::Translation => {
+            interpolate_translation(animation, timeline).map(Change::Move)
+        }
+        AnimationType::Scale => Some(Change::Pivot(sampled_scale(animation, timeline))),
+        AnimationType::Rotation => sampled_rotation(animation, timeline).map(Change::Pivot),
         _ => interpolate_path(animation).map(Change::Move),
     }
 }
 
 /// A factor of 1 stays a change: a FontString takes only the current one.
-fn sampled_scale(animation: &AnimState, group: &AnimGroupState) -> PivotTransform {
-    let factors = scale_at(animation, sampled_progress(animation, group));
+fn sampled_scale(animation: &AnimState, timeline: &GroupTimeline) -> PivotTransform {
+    let factors = scale_at(animation, sampled_progress(animation, timeline));
     pivot_transform(animation, PivotChange::Scale(factors))
 }
 
-fn sampled_rotation(animation: &AnimState, group: &AnimGroupState) -> Option<PivotTransform> {
-    let degrees = animation.rotation_degrees * sampled_progress(animation, group);
+fn sampled_rotation(animation: &AnimState, timeline: &GroupTimeline) -> Option<PivotTransform> {
+    let degrees = animation.rotation_degrees * sampled_progress(animation, timeline);
     let angle = degrees.to_radians() as f32;
     (degrees % 360.0 != 0.0).then(|| pivot_transform(animation, PivotChange::Rotate(angle)))
 }
 
-fn sampled_progress(animation: &AnimState, group: &AnimGroupState) -> f64 {
-    animation_progress(animation, elapsed_within_order(group, animation.order))
+fn sampled_progress(animation: &AnimState, timeline: &GroupTimeline) -> f64 {
+    animation_progress(animation, timeline.elapsed_within_order(animation.order))
 }
 
 fn pivot_transform(animation: &AnimState, change: PivotChange) -> PivotTransform {
@@ -115,11 +118,11 @@ fn pivot_transform(animation: &AnimState, change: PivotChange) -> PivotTransform
 }
 
 // VERIFIED (clean-room 136): `Translation` and Path offsets are UI units, y up.
-fn interpolate_translation(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
+fn interpolate_translation(animation: &AnimState, timeline: &GroupTimeline) -> Option<[f32; 2]> {
     if animation.duration <= 0.0 {
         return None;
     }
-    let elapsed = elapsed_within_order(group, animation.order);
+    let elapsed = timeline.elapsed_within_order(animation.order);
     let progress = animation_progress(animation, elapsed);
     Some(
         animation

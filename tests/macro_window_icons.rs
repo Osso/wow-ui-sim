@@ -96,6 +96,12 @@ fn the_macro_window_shows_the_icons_and_saves_the_selected_one() {
         assert(MacroPopupFrame:GetNumIcons() == #GetMacroItemIcons() + 1)
         PickIcon(MacroPopupFrame, 132374)
         MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText("Made")
+        "#,
+    );
+    // `OnTextChanged` enables the button after the Lua call returns.
+    run(
+        &env,
+        r#"
         MacroPopupFrame.BorderBox.OkayButton:Click()
         local name, icon = GetMacroInfo(1)
         assert(name == "Made" and icon == 132374, tostring(icon))
@@ -131,6 +137,12 @@ fn the_equipment_set_window_saves_the_selected_icon() {
         r#"
         PickIcon(GearManagerPopupFrame, 132089)
         GearManagerPopupFrame.BorderBox.IconSelectorEditBox:SetText("Tank")
+        "#,
+    );
+    // `OnTextChanged` enables the button after the Lua call returns.
+    run(
+        &env,
+        r#"
         GearManagerPopupFrame.BorderBox.OkayButton:Click()
         local _, icon = C_EquipmentSet.GetEquipmentSetInfo(C_EquipmentSet.GetEquipmentSetID("Tank"))
         assert(icon == 132089, tostring(icon))

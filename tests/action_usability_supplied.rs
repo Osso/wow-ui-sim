@@ -39,6 +39,7 @@ fn consumer_env() -> WowLuaEnv {
         sim.action_bars.insert(1, 19750);
         sim.action_bars.insert(2, 19750);
         sim.action_bars.insert(3, 635);
+        sim.known_spells.insert(635);
         sim.action_macros.insert(4, 1);
         sim.action_outfits.insert(5, 91);
     }

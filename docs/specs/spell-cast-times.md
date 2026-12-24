@@ -26,7 +26,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] A cast during a cast is refused, and the running cast continues. Best guess, not VERIFIED:
   the client has the refusal (`SPELL_FAILED_SPELL_IN_PROGRESS`, answer 119), and players see
   "Another action is in progress". UNKNOWN: when the client queues or replaces the cast instead.
-  The simulator has no spell queue.
+  The spell queue of the simulator holds only a cast that waits for a cooldown which ends soon
+  ([spell cooldowns and power costs](spell-recovery.md)); a cast during a cast does not go into it.
 - [ ] The global cooldown, the cooldown of the spell, too little power and a target out of range
   refuse a cast with `UNIT_SPELLCAST_FAILED` (VERIFIED on Retail and Mists, clean room answer
   119). INFERRED: the order is target, spell in progress, cooldown, power, range.

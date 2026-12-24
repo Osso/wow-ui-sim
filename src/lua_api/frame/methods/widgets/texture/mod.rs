@@ -141,6 +141,8 @@ const TEXTURE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("ResetTexCoord", coords::reset_tex_coord),
     ("SetThickness", coords::set_thickness),
     ("GetThickness", coords::get_thickness),
+    ("SetHitRectThickness", coords::set_hit_rect_thickness),
+    ("GetHitRectThickness", coords::get_hit_rect_thickness),
     // Tiling
     ("SetHorizTile", coords::set_horiz_tile),
     ("GetHorizTile", coords::get_horiz_tile),

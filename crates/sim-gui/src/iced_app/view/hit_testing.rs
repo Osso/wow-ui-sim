@@ -1,4 +1,5 @@
 use crate::iced_app::app::App;
+use crate::iced_app::hit_area::{line_contains, passes_line_test};
 use crate::iced_app::mouse::mouse_wheel_handler;
 use rustc_hash::FxHashSet;
 use wow_ui_sim::layout::ScrollOffsetCache;
@@ -15,12 +16,12 @@ impl App {
         }
         let env = self.env.borrow();
         let state = env.state().borrow();
-        ancestor_clips_contain(
-            &state.widgets,
-            frame_id,
-            pos,
-            &mut ScrollOffsetCache::default(),
-        )
+        let mut offsets = ScrollOffsetCache::default();
+        state
+            .widgets
+            .get(frame_id)
+            .is_some_and(|frame| passes_line_test(&state.widgets, frame, pos, &mut offsets))
+            && ancestor_clips_contain(&state.widgets, frame_id, pos, &mut offsets)
     }
 
     /// Hit test to find frame under cursor (uses cached rects from render pass).
@@ -38,11 +39,11 @@ impl App {
 
         let env = self.env.borrow();
         let state = env.state().borrow();
+        let mut offsets = ScrollOffsetCache::default();
         let initial_id = grid.topmost_matching_at(pos, |id| {
-            state
-                .widgets
-                .get(id)
-                .is_some_and(|frame| frame.accepts_mouse())
+            state.widgets.get(id).is_some_and(|frame| {
+                frame.accepts_mouse() && passes_line_test(&state.widgets, frame, pos, &mut offsets)
+            })
         })?;
         deepest_hover_target_through_visible_children(&state.widgets, initial_id, pos)
     }
@@ -222,6 +223,9 @@ fn child_visually_contains(
 ) -> bool {
     if !child.visible {
         return false;
+    }
+    if child.widget_type == wow_ui_sim::widget::WidgetType::Line {
+        return line_contains(widgets, child, pos, offsets);
     }
     let rect = child
         .layout_rect

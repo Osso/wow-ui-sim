@@ -833,16 +833,18 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 fn achievement_payload_enabled() -> bool {
     // VERIFIED (tooltip-326): Retail, PTR and Forever declare this
-    // getter identically (number argument); other profiles keep the
-    // prior placeholder. On Forever/PTR this is accessor-level
-    // (TooltipDataHandler) with no selected opener: Forever loads
-    // Classic PetCollection (no SetAchievementByID caller), and the
-    // Shared opener is not selected by this fixture on PTR.
+    // getter identically (number argument). On Forever/PTR this is
+    // accessor-level (TooltipDataHandler) with no selected opener:
+    // Forever loads Classic PetCollection (no SetAchievementByID
+    // caller), and the Shared opener is not selected by this fixture
+    // on PTR. INFERRED: the Mists `SetAchievementByID` method shows
+    // the same rows. Other profiles keep the prior placeholder.
     matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     )
 }
 
@@ -850,12 +852,14 @@ fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
     // VERIFIED (tooltip-320): the pinned Retail Pet Journal consumer
     // stores achievement ids as digit strings
     // (Blizzard_PetCollection.lua:9-10) and passes them to
-    // SetAchievementByID. Only pure ASCII-digit strings are accepted
-    // on Retail (no trim, no sign); Forever/PTR declare number and
-    // have no selected digit-string consumer, so strings keep the
-    // strict FromStack error there. Native acceptance for other
-    // inputs remains UNKNOWN.
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    // SetAchievementByID; the Mists consumer does the same
+    // (Blizzard_PetCollection.lua:9-10, :568, :753). Only pure
+    // ASCII-digit strings are accepted on Retail, PTR and Mists (no
+    // trim, no sign); Forever declares number and has no selected
+    // digit-string consumer, so strings keep the strict FromStack
+    // error there. Native acceptance for other inputs remains UNKNOWN.
+    let active = crate::client_profile::ACTIVE;
+    if active.uses_retail_model() || active == crate::client_profile::ClientProfile::Mists {
         if let Val::Str(_) = stack_val(state, 1) {
             let text = String::from_stack(state, 1)?;
             let is_pure_ascii_digits =

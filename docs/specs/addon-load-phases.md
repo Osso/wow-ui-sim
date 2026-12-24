@@ -23,6 +23,21 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 - [x] Startup must attempt optional dependencies before required dependencies.
 - [x] An optional dependency failure must not stop the parent addon from loading.
 
+### Script time limit while an addon loads
+
+Source: clean-room answers 183 and 190 (Retail 12.1.5.70688, Mists 5.5.4.70631). The values are 19000 ms (long) and 200 ms (short). The units are INFERRED for Retail and UNKNOWN for Mists.
+
+- [ ] The long limit applies while the load depth is positive: to the files and `OnLoad` scripts of `LoadAddOn`, its dependencies and nested loads (INFERRED, 190). When the depth is 0 again, the earlier limit applies, also after a Lua error in a loaded file (VERIFIED, 183).
+- [ ] The depth of a load ends before its `ADDON_LOADED` is sent, so the handlers of that event run under the short limit, unless an enclosing load is active or startup still holds the long limit (VERIFIED, 190).
+- [ ] A handler that calls `LoadAddOn` keeps its clock (VERIFIED, 190). After the load, its limit applies to its whole time, the load included, so an addon handler can fail after a slow load (INFERRED, 190).
+- [ ] The script bucket charges the outer handler with the load time (INFERRED, 190).
+
+The rules are INFERRED for PTR, Forever, Era, Anniversary and Wrath.
+
+Known gaps of the limits:
+- The native comparison is strictly greater than the limit (VERIFIED, 190). The VM of the simulator (`rilua`) stops at equal or greater; no test can tell them apart.
+- The native script bucket is shared by all addons (answer 190). The simulator has one bucket for each addon.
+
 ### Runtime loading
 
 - [ ] Secure-mode addon and dependency files must resolve global reads through the shared `__secureenv` by default. Ordinary-only globals such as `debug` and `coroutine` stay unavailable there, and per-file environment annotations remain effective.

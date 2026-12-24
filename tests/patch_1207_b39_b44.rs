@@ -417,6 +417,25 @@ fn b42_notifications_are_environment_local() {
 }
 
 #[test]
+fn b42_a_reload_drops_the_queued_notification_of_an_old_texture() {
+    use wow_ui_sim::c_api::url_texture_inputs::{UrlTextureNotification, UrlTextureResult};
+    let (mut env, id) = url_fixture();
+    env.state()
+        .borrow_mut()
+        .url_texture_inputs
+        .pending
+        .push_back(UrlTextureNotification {
+            texture_id: id,
+            result: UrlTextureResult::Found,
+        });
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+
+    assert!(!env.publish_next_url_texture_result().unwrap());
+}
+
+#[test]
 fn b42_invalid_host_receiver_fails_without_notification() {
     use wow_ui_sim::c_api::url_texture_inputs::{UrlTextureNotification, UrlTextureResult};
     let (env, _) = url_fixture();

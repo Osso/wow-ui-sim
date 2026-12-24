@@ -6,6 +6,7 @@ use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
 };
+use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     registry_table_or_create, table_get, table_set, val_to_string,
@@ -1166,12 +1167,7 @@ const PET_STATE_REGISTRY_KEY: &str = "__wow_C_PetInfo_state";
 /// Return the registry-backed mutable state table for `C_PetInfo` queries.
 pub(super) fn ensure_pet_info_state(state: &mut LuaState) -> Val {
     let pet_state = registry_table_or_create(state, PET_STATE_REGISTRY_KEY);
-    for key in [
-        "spellByPetActionID",
-        "petActionsByID",
-        "petTamersByMapID",
-        "passivePetActionIDs",
-    ] {
+    for key in ["spellByPetActionID", "petActionsByID", "petTamersByMapID"] {
         if !matches!(table_get(state, pet_state, key), Val::Table(_)) {
             let subtable = create_table(state);
             table_set(state, pet_state, key, subtable);
@@ -1293,16 +1289,11 @@ pub(super) fn get_spell_for_pet_action(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn is_pet_action_passive(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(slot) = pet_info_slot_from_stack(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
+    let action = pet_info_slot_from_stack(state, 1);
+    let is_passive = {
+        let sim = borrow_state(state)?;
+        action.is_some_and(|action| pet_spell_book::is_passive_action(&sim, action as u32))
     };
-    let pet_state = ensure_pet_info_state(state);
-    let passive_actions = table_get(state, pet_state, "passivePetActionIDs");
-    let action_map = table_get(state, pet_state, "petActionsByID");
-    let action_entry = table_get_int(state, action_map, slot);
-    let is_passive = matches!(table_get_int(state, passive_actions, slot), Val::Bool(true))
-        || matches!(table_get(state, action_entry, "isPassive"), Val::Bool(true));
     state.push(Val::Bool(is_passive));
     Ok(1)
 }

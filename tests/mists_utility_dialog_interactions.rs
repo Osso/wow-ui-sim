@@ -25,14 +25,7 @@ fn mists_utility_and_dialog_panels_support_state_changing_interactions() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "utility/dialog interaction flow failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("utility/dialog interaction flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("utility/dialog interaction flow", &output);
 }
 
 const UTILITY_DIALOG_INTERACTIONS_LUA: &str = r#"

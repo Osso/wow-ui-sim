@@ -93,6 +93,27 @@ Three defects kept the [grouped fixture](../../../tests/common/grouped_fixture.r
 
 A failing child used to lose its panic text, because libtest captures output per test thread. The fixture thread now redirects stdout and stderr to a file for the build and the child, and the failing test reports that text.
 
+## Test loop experiments — 2026-12-23
+
+Retail, busy shared host. Raw data is in the private handoff `test-loop-speed`.
+
+**Kept**
+
+- `9038734d1a`: `slot-build.py --incremental` keeps its cache when only the arguments after `--` change. VERIFIED: a core unit-test build after one edit and with a new test filter used 40.8 CPU-s.
+- `ea130268a0`: `auction_chat_consumer_regressions` shares one loaded UI when the runner allowlists it. VERIFIED: one grouped run of its 12 tests used 18.6 CPU-s, against 131.6 with one load for each test. `WowLuaEnv::new` also compiles sources shared by `_G` and the secure environment once: median saving 36 ms in 20 pairs.
+
+A suite driver must read `tools/grouped-fixture-families.json` of the tested commit. VERIFIED: the Retail suite of `030059ddc2` used a frozen copy of the list without this family, and its 12 tests still used 114 CPU-s.
+
+**Rejected; do not repeat without new evidence**
+
+| Experiment | Result | Reason |
+|---|---|---|
+| Other memory allocator (`jemalloc` by `LD_PRELOAD`), 24 tests, 5 rounds | CPU -8.2 % on the sample, 95 % range -16.3 to -0.2 %; INFERRED -4.3 % weighted to the suite; no clear rise of peak memory | Below the 5 % limit for the suite, range reaches almost zero, and the suite host would need the library |
+| Fork small tests from one shared `WowLuaEnv` (`lane/shared-env-group`) | INFERRED saving 1,119 CPU-s for the suite, 95 % range 200 to 2,031 | Saving not clearly larger than the spread |
+| Bytecode for the bootstrap Lua sources | 38.5 ms for each environment | Below the 80 ms limit |
+
+VERIFIED for one UI load: allocator code in `libc` holds 11 to 13 % of the CPU samples, and the largest single function 6.6 %. Function costs with callees are UNKNOWN, because `perf` cannot unwind this program.
+
 ## Sources
 
 - [Scheduling contract](../../specs/necessary-suite-runtime.md) — warm-run target and unchanged coverage requirements

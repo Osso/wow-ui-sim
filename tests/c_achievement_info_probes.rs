@@ -381,7 +381,7 @@ fn get_achievement_link_returns_full_chat_link_for_seeded_id() {
         assert_eq!(actual,("|cffffff00|Hachievement:64030:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Conqueror of the Lair]|h|r".into(),"|cffffff00|Hachievement:776:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Explore Elwynn Forest]|h|r".into()));
         return;
     }
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         assert_retail_achievement_link(&env);
         return;
     }

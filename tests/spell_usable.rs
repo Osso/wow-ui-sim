@@ -1,0 +1,363 @@
+//! One usability rule for spells and action slots. See `docs/specs/spell-usability.md`.
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Hammer of Justice (853) costs mana on every client. Fireball (133) is a mage spell.
+const HELPERS: &str = r#"
+    A_Admin.SetManualClock(1000)
+    A_Admin.SetPlayerPower(100000, 100000, 0)
+    A_Admin.SetActionSlot(1, 853)
+    A_Admin.SetActionSlot(2, 133)
+    local function pair(usable, short, label, u, p)
+        assert(u == usable and p == short, label .. ": " .. tostring(u) .. ", " .. tostring(p))
+    end
+    function expectSpell(spell, slot, usable, short)
+        pair(usable, short, "spell query", C_Spell.IsSpellUsable(spell))
+        pair(usable, short, "action query", C_ActionBar.IsUsableAction(slot))
+    end
+    -- The spell query has no membership check; the action query has one.
+    function expectNotKnown(spell, slot, short)
+        pair(not short, short, "spell query", C_Spell.IsSpellUsable(spell))
+        pair(false, false, "action query", C_ActionBar.IsUsableAction(slot))
+    end
+    function cooldownDuration(spell)
+        if C_Spell.GetSpellCooldown then
+            return C_Spell.GetSpellCooldown(spell).duration
+        end
+        return select(2, GetSpellCooldown(spell))
+    end
+"#;
+
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create env");
+    run(&env, HELPERS);
+    env
+}
+
+fn run(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).expect("usability script");
+}
+
+#[test]
+fn power_decides_the_result_of_an_eligible_spell() {
+    run(
+        &env(),
+        r#"
+        expectSpell(853, 1, true, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, true)
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        expectSpell(853, 1, true, false)
+    "#,
+    );
+}
+
+#[test]
+fn an_action_of_an_unknown_spell_is_unusable_but_the_spell_query_checks_power() {
+    run(
+        &env(),
+        r#"
+        expectNotKnown(133, 2, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectNotKnown(133, 2, true)
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        A_Admin.LearnSpell(133)
+        expectSpell(133, 2, true, false)
+    "#,
+    );
+}
+
+#[test]
+fn a_running_spell_cooldown_does_not_change_the_result() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetSpellCooldown(853, 30)
+        assert(cooldownDuration(853) > 0, "the cooldown runs")
+        expectSpell(853, 1, true, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, true)
+    "#,
+    );
+}
+
+#[test]
+fn a_running_global_cooldown_does_not_change_the_result() {
+    run(
+        &env(),
+        r#"
+        CastSpellByID(642)
+        assert(cooldownDuration(853) > 0, "the global cooldown runs")
+        expectSpell(853, 1, true, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, true)
+    "#,
+    );
+}
+
+/// The legacy globals of the clients before Retail 12.0.0.
+#[cfg(not(feature = "retail-12-0-0"))]
+#[test]
+fn the_legacy_spell_query_has_the_same_three_results() {
+    run(
+        &env(),
+        r#"
+        local function expectLegacy(spell, usable, short)
+            local u, p = IsUsableSpell(spell)
+            assert(u == usable and p == short, spell .. ": " .. tostring(u) .. ", " .. tostring(p))
+        end
+        A_Admin.SetSpellCooldown(853, 30)
+        expectLegacy(853, true, false)
+        expectLegacy(133, true, false)
+        expectLegacy(999999999, false, false) -- no spell data
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectLegacy(853, false, true)
+        expectLegacy(133, false, true)
+    "#,
+    );
+}
+
+/// The clients whose compatibility bootstrap supplies the legacy action global.
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+#[test]
+fn the_legacy_action_query_follows_the_namespace_query() {
+    run(
+        &env(),
+        r#"
+        local u, p = IsUsableAction(1)
+        assert(u == true and p == false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        u, p = IsUsableAction(1)
+        assert(u == false and p == true)
+    "#,
+    );
+}
+
+/// The clients with a supplied spell replacement.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn a_known_replacement_makes_the_action_of_an_unknown_spell_usable() {
+    run(
+        &env(),
+        r#"
+        expectNotKnown(133, 2, false)
+        A_Admin.SetSpellOverrideObservation(133, 0, true, 0, 853)
+        expectSpell(133, 2, true, false)
+    "#,
+    );
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_missing_reagent_makes_a_spell_unusable() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetSpellReagent(853, 19751, 2)
+        A_Admin.SetReagentCount(19751, 1)
+        expectSpell(853, 1, false, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, false)
+        A_Admin.SetReagentCount(19751, 2)
+        expectSpell(853, 1, false, true)
+    "#,
+    );
+}
+
+/// Each spell of the seeded main bar must read usable with full power.
+const SEEDED_BAR: &str = r#"
+    function seededBar(powerType)
+        A_Admin.SetPlayerPower(100000, 100000, powerType)
+        local spells = {}
+        for slot = 1, 12 do
+            local kind, id = GetActionInfo(slot)
+            if kind then
+                assert(kind == "spell", "slot " .. slot .. " holds a " .. kind)
+                local usable, short = C_ActionBar.IsUsableAction(slot)
+                assert(usable and not short, "slot " .. slot .. ": spell " .. id .. " is not usable")
+                spells[#spells + 1] = id
+            end
+        end
+        assert(#spells >= 2, "the seeded bar holds " .. #spells .. " spells")
+        return table.concat(spells, ",")
+    end
+"#;
+
+#[test]
+fn the_seeded_bar_holds_usable_spells_of_the_class() {
+    let env = WowLuaEnv::new().expect("create env");
+    run(&env, SEEDED_BAR);
+    run(
+        &env,
+        r#"
+        local paladin = seededBar(0)
+        A_Admin.SetPlayerClass(1)
+        assert(seededBar(1) ~= paladin, "the warrior has a bar of its own")
+        A_Admin.SetPlayerClass(2)
+        assert(seededBar(0) == paladin, "the paladin bar returns")
+    "#,
+    );
+}
+
+#[test]
+fn a_bar_that_the_user_changed_stays_and_its_unknown_spell_is_unusable() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetPlayerClass(1)
+        assert(select(2, GetActionInfo(1)) == 853 and select(2, GetActionInfo(2)) == 133)
+        expectNotKnown(133, 2, false)
+    "#,
+    );
+}
+
+#[test]
+fn a_class_change_announces_each_changed_slot_once_and_no_other() {
+    // No helpers: a bar that the user changed is not seeded again.
+    run(
+        &WowLuaEnv::new().expect("create env"),
+        r#"
+        A_Admin.SetPlayerClass(1)
+        local announced = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ACTIONBAR_SLOT_CHANGED')
+        watcher:SetScript('OnEvent', function(_, _, slot)
+            announced[slot] = (announced[slot] or 0) + 1
+        end)
+        local before = {}
+        for slot = 1, 180 do before[slot] = select(2, GetActionInfo(slot)) end
+        A_Admin.SetPlayerClass(8)
+        local changes = 0
+        for slot = 1, 180 do
+            local changed = before[slot] ~= select(2, GetActionInfo(slot))
+            assert((announced[slot] or 0) == (changed and 1 or 0), "slot " .. slot)
+            changes = changes + (changed and 1 or 0)
+        end
+        assert(changes > 0, "the mage bar differs from the warrior bar")
+        announced = {}
+        A_Admin.SetPlayerClass(8)
+        assert(next(announced) == nil, "the same class changes no slot")
+    "#,
+    );
+}
+
+/// Records the events from the next refresh on. The 3.3.5 client sends the action bar event
+/// only, so `expectEvents` drops the other names there.
+const EVENT_HELPERS: &str = r#"
+    A_Admin.AdvanceTime(0) -- the first refresh reports the usable slots of the start
+    local log, changes = {}, {}
+    local watcher = CreateFrame('Frame')
+    for _, name in ipairs({'UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT', 'ACTION_USABLE_CHANGED',
+        'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE'}) do
+        watcher:RegisterEvent(name)
+    end
+    watcher:SetScript('OnEvent', function(_, event, payload)
+        log[#log + 1] = event
+        if event ~= 'ACTION_USABLE_CHANGED' then return end
+        for _, row in ipairs(payload) do
+            assert(changes[row.slot] == nil, 'slot ' .. row.slot .. ' is listed twice')
+            changes[row.slot] = tostring(row.usable) .. ',' .. tostring(row.noMana)
+        end
+    end)
+    function refresh() A_Admin.AdvanceTime(0) end
+    function expectEvents(...)
+        local expected = {}
+        for _, name in ipairs({...}) do
+            if not IS_WRATH or name == 'ACTIONBAR_UPDATE_USABLE' then
+                expected[#expected + 1] = name
+            end
+        end
+        local got = table.concat(log, ' ')
+        assert(got == table.concat(expected, ' '), 'events: ' .. got)
+        log = {}
+    end
+    function expectChange(slot, result)
+        if not IS_WRATH then
+            assert(changes[slot] == result, 'slot ' .. slot .. ': ' .. tostring(changes[slot]))
+        end
+        changes = {}
+    end
+"#;
+
+fn event_env() -> WowLuaEnv {
+    let env = env();
+    let wrath = cfg!(feature = "client-wrath");
+    run(&env, &format!("IS_WRATH = {wrath}"));
+    run(&env, EVENT_HELPERS);
+    env
+}
+
+#[test]
+fn a_power_change_that_makes_an_action_unusable_or_usable_is_announced() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT')
+        refresh()
+        expectEvents('ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(1, 'false,true')
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        refresh()
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT',
+            'ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(1, 'true,false')
+        refresh()
+        expectEvents()
+    "#,
+    );
+}
+
+#[test]
+fn a_power_change_without_a_new_result_announces_the_spells_only() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(99999, 100000, 0)
+        refresh()
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT', 'SPELL_UPDATE_USABLE')
+    "#,
+    );
+}
+
+#[test]
+fn two_changes_before_one_refresh_make_one_batch() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(50000, 100000, 0)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        refresh()
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT',
+            'UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT',
+            'ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(1, 'false,true')
+    "#,
+    );
+}
+
+#[test]
+fn an_equal_power_value_sends_nothing() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        refresh()
+        expectEvents()
+    "#,
+    );
+}
+
+#[test]
+fn a_learned_spell_is_announced_at_the_next_refresh() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.LearnSpell(133)
+        expectEvents()
+        refresh()
+        expectEvents('ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(2, 'true,false')
+    "#,
+    );
+}
