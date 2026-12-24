@@ -1,30 +1,182 @@
-//! `GetStablePetInfo` of the Mists, Era and Anniversary pet stable windows, over
-//! the slot records that `A_Admin.SetStablePetInfo` supplies. Wrath has its own
-//! in `wrath_globals`.
+//! Pet stable windows of Wrath, Mists, Era and Anniversary over one state: the slot
+//! records that `A_Admin.SetStablePetInfo` supplies, the bought slots and the selection.
+//!
+//! Consumers: `PetStable.lua` and `PetStable.xml` (Wrath FrameXML, `Classic/` on Era
+//! and Anniversary, `Cata/` on Mists) and Wrath `StaticPopup.lua`.
 
-use crate::client_profile::ACTIVE;
-use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::FromStack;
+use crate::c_api::c_stable_info::active_list::PetInfo;
+use crate::c_api::c_stable_info::food_catalog::family_foods;
+use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::{CursorInfo, SimState};
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
+#[cfg(classic_client_api)]
+use {
+    crate::c_api::helpers::ensure_namespace, crate::client_profile::ACTIVE,
+    crate::lua_bridge::table_set_rust_fn_static, rilua::LuaApiMut,
+};
 
+/// Slot key of the current pet. Wrath numbers it 0; Era and Anniversary number it 1
+/// (`Classic/PetStable.xml:42`); Mists has five active slots from 1.
+const CURRENT_PET: u32 = if cfg!(feature = "client-wrath") { 0 } else { 1 };
+/// Stable slots for sale: 4 on Wrath, 2 on Era and Anniversary (`NUM_PET_STABLE_SLOTS`).
+const SLOTS_FOR_SALE: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
+/// Copper price of the stable slots in order (INFERRED: 3.3.5 `StableSlotPrices`; the
+/// first two are the vanilla prices).
+const SLOT_PRICES: [i64; 4] = [500, 50_000, 500_000, 1_500_000];
+/// Mists: 5 active slots, then 20 pages of 10 (`Cata/PetStable.lua:1-3`).
+#[cfg(classic_client_api)]
+const MISTS_LAST_SLOT: u32 = 5 + 20 * 10;
+
+#[cfg(classic_client_api)]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetStablePetInfo", get_stable_pet_info)
+    LuaApiMut::register_function(lua, "GetStablePetInfo", get_stable_pet_info)?;
+    LuaApiMut::register_function(lua, "GetStablePetFoodTypes", get_stable_pet_food_types)?;
+    LuaApiMut::register_function(lua, "PickupStablePet", pickup_stable_pet)?;
+    if ACTIVE.is_vanilla_client() {
+        register_vanilla(lua)
+    } else {
+        register_mists(lua)
+    }
 }
 
-/// `icon, name, level, family` and a fifth value: the loyalty on Era and
-/// Anniversary (`Classic/PetStable.lua:81`), the talent tree on Mists
-/// (`Cata/PetStable.lua:114`). Nothing for an empty or unsupplied slot.
-fn get_stable_pet_info(state: &mut LuaState) -> LuaResult<u32> {
+/// The selection and slot purchase of the Era and Anniversary window.
+#[cfg(classic_client_api)]
+fn register_vanilla(lua: &mut rilua::Lua) -> LuaResult<()> {
+    let globals: [(&str, rilua::RustFn); 6] = [
+        ("GetSelectedStablePet", get_selected_stable_pet),
+        ("ClickStablePet", click_stable_pet),
+        ("GetNumStableSlots", get_num_stable_slots),
+        ("GetNextStableSlotCost", get_next_stable_slot_cost),
+        ("BuyStableSlot", buy_stable_slot),
+        ("GetPetFoodTypes", get_pet_food_types),
+    ];
+    for (name, function) in globals {
+        LuaApiMut::register_function(lua, name, function)?;
+    }
+    let state = lua.state_mut();
+    let namespace = ensure_namespace(state, "C_StableInfo")?;
+    table_set_rust_fn_static(state, namespace, "GetNumStablePets", get_num_stable_pets)
+}
+
+/// The drop target and pet model of the Mists window.
+#[cfg(classic_client_api)]
+fn register_mists(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "SetPetSlot", set_pet_slot)?;
+    let state = lua.state_mut();
+    let namespace = ensure_namespace(state, "C_PlayerInfo")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetPetStableCreatureDisplayInfoID",
+        get_pet_stable_display_id,
+    )
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("OpenPetStable", open_pet_stable)
+}
+
+/// The stable master's greeting.
+fn open_pet_stable(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.pet_stables_open = true;
+        sim.wrath_legacy.selected_stable_pet = None;
+    }
+    dispatch_event_now(state, "PET_STABLE_SHOW", &[])?;
+    Ok(0)
+}
+
+/// Era and Anniversary also read slot 0 for the dismissed current pet
+/// (`Classic/PetStable.lua:148`).
+fn read_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
-    let pet = borrow_state(state)?
+    let is_vanilla = crate::client_profile::ACTIVE.is_vanilla_client();
+    Ok(if is_vanilla {
+        slot.max(CURRENT_PET)
+    } else {
+        slot
+    })
+}
+
+pub(crate) fn pet_in(state: &LuaState, slot: u32) -> LuaResult<Option<PetInfo>> {
+    Ok(borrow_state(state)?
         .stable_pet_slots
         .get(&slot)
-        .and_then(Clone::clone);
-    let Some(pet) = pet else {
+        .and_then(Clone::clone))
+}
+
+fn push_number(state: &mut LuaState, number: f64) -> LuaResult<u32> {
+    state.push(Val::Num(number));
+    Ok(1)
+}
+
+pub(crate) fn push_text(state: &mut LuaState, text: &str) {
+    let value = create_string(state, text);
+    state.push(value);
+}
+
+pub(crate) fn get_num_stable_slots(state: &mut LuaState) -> LuaResult<u32> {
+    let slots = borrow_state(state)?.wrath_legacy.stable_slots;
+    push_number(state, f64::from(slots))
+}
+
+/// Pets in the slots for sale.
+pub(crate) fn get_num_stable_pets(state: &mut LuaState) -> LuaResult<u32> {
+    let count = {
+        let sim = borrow_state(state)?;
+        (CURRENT_PET + 1..=CURRENT_PET + SLOTS_FOR_SALE)
+            .filter(|slot| sim.stable_pet_slots.get(slot).is_some_and(Option::is_some))
+            .count()
+    };
+    push_number(state, count as f64)
+}
+
+fn next_price(sim: &SimState) -> Option<i64> {
+    let bought = sim.wrath_legacy.stable_slots;
+    (bought < SLOTS_FOR_SALE).then(|| SLOT_PRICES[bought as usize])
+}
+
+pub(crate) fn get_next_stable_slot_cost(state: &mut LuaState) -> LuaResult<u32> {
+    let price = next_price(&*borrow_state(state)?).unwrap_or(0);
+    push_number(state, price as f64)
+}
+
+pub(crate) fn buy_stable_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let bought = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(price) = next_price(&sim).filter(|_| sim.pet_stables_open) else {
+            return Ok(0);
+        };
+        let affordable = sim.player.money >= price;
+        if affordable {
+            sim.player.money -= price;
+            sim.wrath_legacy.stable_slots += 1;
+        }
+        affordable
+    };
+    if bought {
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+        dispatch_event_now(state, "PET_STABLE_UPDATE", &[])?;
+    } else {
+        let message = crate::c_api::global_val(state, "ERR_NOT_ENOUGH_MONEY");
+        dispatch_event_now(state, "UI_ERROR_MESSAGE", &[message])?;
+    }
+    Ok(0)
+}
+
+/// `icon, name, level, family` and a fifth value: the loyalty on Era and Anniversary
+/// (`Classic/PetStable.lua:81`), else the talent tree. Nothing for an empty slot.
+pub(crate) fn get_stable_pet_info(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    let Some(pet) = pet_in(state, slot)? else {
         return Ok(0);
     };
-    let fifth = if ACTIVE.is_vanilla_client() {
+    let fifth = if crate::client_profile::ACTIVE.is_vanilla_client() {
         "loyaltyName"
     } else {
         "specialization"
@@ -37,7 +189,115 @@ fn get_stable_pet_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(5)
 }
 
-fn push_text(state: &mut LuaState, text: &str) {
-    let value = create_string(state, text);
-    state.push(value);
+fn push_foods(state: &mut LuaState, slot: u32) -> LuaResult<u32> {
+    let Some(pet) = pet_in(state, slot)? else {
+        return Ok(0);
+    };
+    let mut count = 0;
+    for food in family_foods(pet.text_field("familyName")) {
+        push_text(state, food);
+        count += 1;
+    }
+    Ok(count)
+}
+
+pub(crate) fn get_stable_pet_food_types(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    push_foods(state, slot)
+}
+
+pub(crate) fn get_pet_food_types(state: &mut LuaState) -> LuaResult<u32> {
+    push_foods(state, CURRENT_PET)
+}
+
+/// The selected slot, else one less than the current pet's: -1 on Wrath, 0 on Era.
+pub(crate) fn get_selected_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = borrow_state(state)?.wrath_legacy.selected_stable_pet;
+    let none = f64::from(CURRENT_PET) - 1.0;
+    push_number(state, selected.map_or(none, f64::from))
+}
+
+fn held_pet(state: &LuaState) -> LuaResult<Option<u32>> {
+    Ok(match borrow_state(state)?.cursor_item {
+        Some(CursorInfo::StablePet { slot }) => Some(slot),
+        _ => None,
+    })
+}
+
+fn swap_pets(sim: &mut SimState, origin: u32, destination: u32) {
+    if origin == destination {
+        return;
+    }
+    let moved = sim.stable_pet_slots.remove(&origin).flatten();
+    let displaced = sim.stable_pet_slots.remove(&destination).flatten();
+    for (slot, pet) in [(destination, moved), (origin, displaced)] {
+        let pet = pet.map(|mut pet| {
+            pet.set_slot(slot);
+            pet
+        });
+        sim.stable_pet_slots.insert(slot, pet);
+    }
+}
+
+/// Selects a slot, or drops the held pet there. 1 when the slot can be used.
+pub(crate) fn click_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    if slot > CURRENT_PET + borrow_state(state)?.wrath_legacy.stable_slots {
+        return Ok(0);
+    }
+    let held = held_pet(state)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.wrath_legacy.selected_stable_pet = Some(slot);
+        if let Some(origin) = held {
+            swap_pets(&mut sim, origin, slot);
+        }
+    }
+    if held.is_some() {
+        cursor_model::clear(state)?;
+        cursor_model::legacy_changed(state);
+        dispatch_event_now(state, "PET_STABLE_UPDATE", &[])?;
+    }
+    push_number(state, 1.0)
+}
+
+pub(crate) fn pickup_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    if borrow_state(state)?.pet_stables_open && pet_in(state, slot)?.is_some() {
+        cursor_model::place(state, CursorInfo::StablePet { slot })?;
+        cursor_model::legacy_changed(state);
+    }
+    Ok(0)
+}
+
+/// `SetPetSlot(slot, destination)`: the drop of a held pet on a Mists slot
+/// (`Cata/PetStable.lua` `PetStableSlot_OnReceiveDrag`).
+#[cfg(classic_client_api)]
+fn set_pet_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let origin = u32::from_stack(state, 1)?;
+    let destination = u32::from_stack(state, 2)?;
+    let usable = {
+        let sim = borrow_state(state)?;
+        sim.pet_stables_open
+            && origin != destination
+            && (1..=MISTS_LAST_SLOT).contains(&destination)
+            && sim
+                .stable_pet_slots
+                .get(&origin)
+                .is_some_and(Option::is_some)
+    };
+    if usable {
+        swap_pets(&mut *borrow_state_mut(state)?, origin, destination);
+        dispatch_event_now(state, "PET_STABLE_UPDATE", &[])?;
+    }
+    Ok(0)
+}
+
+#[cfg(classic_client_api)]
+fn get_pet_stable_display_id(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    let Some(pet) = pet_in(state, slot)? else {
+        return Ok(0);
+    };
+    push_number(state, pet.number_field("displayID"))
 }

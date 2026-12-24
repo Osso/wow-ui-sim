@@ -181,7 +181,7 @@ fn clear_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_slot(state: &LuaState) -> LuaResult<u32> {
-    // Wrath and vanilla number the current pet as slot 0 (`Classic/PetStable.lua:148`).
+    // Wrath numbers the current pet as slot 0; vanilla reads it too (`Classic/PetStable.lua:148`).
     let first = if ACTIVE == ClientProfile::Wrath || ACTIVE.is_vanilla_client() {
         0.0
     } else {

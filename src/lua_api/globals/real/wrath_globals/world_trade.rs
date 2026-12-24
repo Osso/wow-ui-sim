@@ -10,20 +10,20 @@ use super::{Aliases, Functions};
 use crate::c_api::c_trade_info::{cancel_trade_accept, pickup_trade_money};
 use crate::c_api::merchant_repair::{quote_repair_all, repair_all};
 use crate::c_api::quest_objectives::{get_item_drop, get_item_drop_count};
+use crate::lua_api::globals::real::classic_pet_stable as pet_stable;
 use crate::lua_api::globals::real::cursor_presentation::{
     hide_repair_cursor, in_repair_mode, show_buyback_sell_cursor, show_repair_cursor,
 };
 use crate::lua_api::globals::real::wrath_trade::{accept_trade, set_trade_money};
 
-pub(crate) use stable::register_admin as register_stable_admin;
 pub(crate) use world_map::quests::register_blob_methods;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
-    ("BuyStableSlot", stable::buy_stable_slot),
+    ("BuyStableSlot", pet_stable::buy_stable_slot),
     ("CanMerchantRepair", merchant::can_merchant_repair),
     ("CancelTradeAccept", cancel_trade_accept),
-    ("ClickStablePet", stable::click_stable_pet),
+    ("ClickStablePet", pet_stable::click_stable_pet),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
@@ -43,18 +43,24 @@ pub(super) const FUNCTIONS: Functions = &[
         merchant::get_merchant_item_cost_item,
     ),
     ("GetMerchantItemInfo", merchant::get_merchant_item_info),
-    ("GetNextStableSlotCost", stable::get_next_stable_slot_cost),
+    (
+        "GetNextStableSlotCost",
+        pet_stable::get_next_stable_slot_cost,
+    ),
     ("GetNumQuestItemDrops", get_item_drop_count),
-    ("GetNumStablePets", stable::get_num_stable_pets),
-    ("GetNumStableSlots", stable::get_num_stable_slots),
-    ("GetPetFoodTypes", stable::get_pet_food_types),
+    ("GetNumStablePets", pet_stable::get_num_stable_pets),
+    ("GetNumStableSlots", pet_stable::get_num_stable_slots),
+    ("GetPetFoodTypes", pet_stable::get_pet_food_types),
     ("GetPetTalentTree", stable::get_pet_talent_tree),
     ("GetPlayerMapPosition", world_map::get_player_map_position),
     ("GetQuestLogItemDrop", get_item_drop),
     ("GetRepairAllCost", quote_repair_all),
-    ("GetSelectedStablePet", stable::get_selected_stable_pet),
-    ("GetStablePetFoodTypes", stable::get_stable_pet_food_types),
-    ("GetStablePetInfo", stable::get_stable_pet_info),
+    ("GetSelectedStablePet", pet_stable::get_selected_stable_pet),
+    (
+        "GetStablePetFoodTypes",
+        pet_stable::get_stable_pet_food_types,
+    ),
+    ("GetStablePetInfo", pet_stable::get_stable_pet_info),
     ("HideRepairCursor", hide_repair_cursor),
     ("InRepairMode", in_repair_mode),
     ("IsAtStableMaster", stable::is_at_stable_master),
@@ -62,7 +68,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("LootSlot", loot::loot_slot),
     ("LootSlotIsCoin", loot::loot_slot_is_coin),
     ("LootSlotIsItem", loot::loot_slot_is_item),
-    ("PickupStablePet", stable::pickup_stable_pet),
+    ("PickupStablePet", pet_stable::pickup_stable_pet),
     ("PickupTradeMoney", pickup_trade_money),
     ("ProcessMapClick", world_map::process_map_click),
     (

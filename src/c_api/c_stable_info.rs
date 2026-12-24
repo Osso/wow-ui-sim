@@ -5,7 +5,11 @@ pub mod active_list;
 mod commands;
 #[cfg(feature = "retail-12-1-5")]
 mod diet;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wrath",
+    classic_client_api
+))]
 pub(crate) mod food_catalog;
 #[cfg(modern_retail_api)]
 pub mod forever;

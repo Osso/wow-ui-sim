@@ -138,3 +138,12 @@ if rawget(_G, "SecureMixin") == nil then
     return target
   end
 end
+
+-- ─── Pet stable paperdoll ─────────────────────────────────────────────────
+--
+-- The paperdoll is a 3D pet model (`Classic/PetStable.lua:31`). Model rendering
+-- is a permanent gap.
+
+if rawget(_G, "SetPetStablePaperdoll") == nil then
+  function SetPetStablePaperdoll(_model) end
+end
