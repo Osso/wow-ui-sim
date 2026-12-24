@@ -1,6 +1,5 @@
 //! Buyback reads; collection contents are an explicit simulator scenario.
 
-use crate::items;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -47,7 +46,9 @@ fn get_buyback_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(entry) = buyback_at(state)? else {
         return Ok(0);
     };
-    let item = items::get_item(entry.item_id).ok_or_else(|| unknown_item(entry.item_id))?;
+    let item = borrow_state(state)?
+        .item_info(entry.item_id)
+        .ok_or_else(|| unknown_item(entry.item_id))?;
     let name = create_string(state, item.name);
     state.push(name);
     state.push(Val::Num(item.icon_file_data_id as f64));
@@ -63,7 +64,7 @@ fn get_buyback_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(entry) = buyback_at(state)? else {
         return Ok(0);
     };
-    let link = crate::c_api::item_spell::item_link_for_id(entry.item_id)
+    let link = crate::c_api::item_spell::item_link_for_id(&*borrow_state(state)?, entry.item_id)
         .ok_or_else(|| unknown_item(entry.item_id))?;
     let link = create_string(state, &link);
     state.push(link);
@@ -95,7 +96,7 @@ pub(crate) fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
     let quantity = u32::from_stack(state, 2)?;
     let price = f64::from_stack(state, 3)?;
-    if crate::items::get_item(item_id).is_none() || quantity == 0 || !(price >= 0.0) {
+    if borrow_state(state)?.item_info(item_id).is_none() || quantity == 0 || !(price >= 0.0) {
         return Err(runtime_error(usage));
     }
     let entry = BuybackItem {

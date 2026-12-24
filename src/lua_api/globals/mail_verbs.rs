@@ -806,7 +806,9 @@ fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemS
     }
     let id = ensure_cursor_identity(sim)?;
     let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
-    let quality = crate::items::get_item(item.item_id).map_or(1, |item| i32::from(item.quality));
+    let quality = sim
+        .item_info(item.item_id)
+        .map_or(1, |item| i32::from(item.quality));
     let location = ItemSlot::Bag(bag, slot);
     crate::c_api::item_upgrade_eligibility::swap_with_cursor(sim, location);
     sim.bag_items.insert((bag, slot), item.clone());
@@ -877,7 +879,8 @@ fn attach_cursor_item_to_send_mail(
         return (false, None);
     };
     let draft = MailDraftAttachment {
-        quality: crate::items::get_item(item.item_id)
+        quality: sim
+            .item_info(item.item_id)
             .map(|item| item.quality as i32)
             .unwrap_or(1),
         origin: *origin,

@@ -35,7 +35,7 @@ pub(super) fn loot_slot_is_coin(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     match slot_at(state)? {
         Some(LootSlot::Item(item)) => {
-            let Some(info) = crate::items::get_item(item.item_id) else {
+            let Some(info) = borrow_state(state)?.item_info(item.item_id) else {
                 return Ok(0);
             };
             let icon = f64::from(info.icon_file_data_id);

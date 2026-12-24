@@ -510,7 +510,7 @@ fn retail_statistic_quantity(sim: &crate::lua_api::state::SimState, id: i32) -> 
         sim.player
             .equipped_items
             .values()
-            .filter_map(|item| crate::items::get_item(item.item_id))
+            .filter_map(|item| sim.item_info(item.item_id))
             .filter(|item| item.quality == quality)
             .count(),
     )

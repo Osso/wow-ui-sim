@@ -248,7 +248,7 @@ fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()>
 
 fn refuses_held_item(sim: &SimState, bag: i32) -> bool {
     read_cursor_bag_item(sim)
-        .is_some_and(|held| !classic_bag_slots::accepts_item(bag, held.item_id))
+        .is_some_and(|held| !classic_bag_slots::accepts_item(sim, bag, held.item_id))
 }
 
 // INFERRED: identical fungible payloads merge within the catalog stack limit.
@@ -268,8 +268,9 @@ fn try_merge_bag_stack(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<b
 
 fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> {
     let held = read_cursor_bag_item(sim)?;
+    let room = matching_stack_room(sim, &held, sim.bag_items.get(&slot)?)?;
     let dest = sim.bag_items.get_mut(&slot)?;
-    let moved = held.stack_count.min(matching_stack_room(&held, dest)?);
+    let moved = held.stack_count.min(room);
     dest.stack_count += moved;
     let exhausted = moved == held.stack_count;
     if exhausted {
@@ -281,8 +282,12 @@ fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> 
 }
 
 /// INFERRED: available space for matching fungible payloads within the catalog limit.
-pub(crate) fn matching_stack_room(incoming: &BagItem, dest: &BagItem) -> Option<i32> {
-    let limit = crate::items::get_item(incoming.item_id)?.stackable as i32;
+pub(crate) fn matching_stack_room(
+    sim: &SimState,
+    incoming: &BagItem,
+    dest: &BagItem,
+) -> Option<i32> {
+    let limit = sim.item_info(incoming.item_id)?.stackable as i32;
     if limit <= 1 || !stack_payloads_match(incoming, dest) {
         return None;
     }
@@ -312,8 +317,12 @@ pub(crate) fn return_bag_cursor_to_source(sim: &mut SimState) -> Result<Option<i
         return Ok(None);
     };
     let source = (bag, slot);
+    let room = sim
+        .bag_items
+        .get(&source)
+        .map(|item| matching_stack_room(sim, &held, item));
     if let Some(item) = sim.bag_items.get_mut(&source) {
-        if !matching_stack_room(&held, item).is_some_and(|room| room >= held.stack_count) {
+        if !room.flatten().is_some_and(|room| room >= held.stack_count) {
             return Err(());
         }
         item.stack_count += held.stack_count;

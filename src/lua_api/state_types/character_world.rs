@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::items::ItemOverrides;
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
@@ -85,9 +86,13 @@ pub struct CharacterStats {
 impl CharacterStats {
     /// Compute stats from base class stats + equipped item levels.
     /// Uses a simplified model: each equipped piece contributes stats proportional to ilvl.
-    pub fn compute(equipped_items: &HashMap<i32, EquippedItem>, class_index: i32) -> Self {
+    pub fn compute(
+        equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
+        class_index: i32,
+    ) -> Self {
         let mut stats = Self::base_stats();
-        let total_ilvl = Self::total_equipped_ilvl(equipped_items);
+        let total_ilvl = Self::total_equipped_ilvl(equipped_items, overrides);
         Self::apply_primary_stats(&mut stats, class_index, total_ilvl);
         Self::apply_secondary_and_armor(&mut stats, equipped_items, total_ilvl);
         stats
@@ -100,10 +105,11 @@ impl CharacterStats {
     pub fn recompute_preserving_defense_inputs(
         &mut self,
         equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
         class_index: i32,
     ) {
         let carried = DefenseInputs::from_stats(&*self);
-        *self = Self::compute(equipped_items, class_index);
+        *self = Self::compute(equipped_items, overrides, class_index);
         carried.apply_to(&mut *self);
     }
 
@@ -122,10 +128,13 @@ impl CharacterStats {
         }
     }
 
-    fn total_equipped_ilvl(equipped_items: &HashMap<i32, EquippedItem>) -> f64 {
+    fn total_equipped_ilvl(
+        equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
+    ) -> f64 {
         equipped_items
             .values()
-            .filter_map(|e| crate::items::get_item(e.item_id))
+            .filter_map(|e| overrides.item_info(e.item_id))
             .map(|item| item.item_level as f64)
             .sum()
     }
@@ -508,7 +517,7 @@ impl PlayerState {
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {
         let equipped_items = default_equipped_items();
-        let stats = CharacterStats::compute(&equipped_items, 2);
+        let stats = CharacterStats::compute(&equipped_items, &ItemOverrides::default(), 2);
         Self {
             present: true,
             health: 100_000,

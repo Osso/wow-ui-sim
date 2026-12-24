@@ -18,11 +18,11 @@
 //! not established.
 
 use crate::c_api::tooltip_getter_args::{optional_unsigned, signed, unsigned};
-use crate::items::{self, ItemInfo};
+use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, format_global_numeric, tooltip_for_item_context,
 };
-use crate::lua_api::methods::table_set;
+use crate::lua_api::methods::{borrow_state, table_set};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -44,7 +44,7 @@ fn get_item_key(state: &mut LuaState) -> LuaResult<u32> {
     // no suffix record set is modelled (see the module note).
     let _suffix = signed(state, 3)?;
     let required_level = optional_unsigned(state, 4)?.unwrap_or(0);
-    let Some(catalog_item) = items::get_item(item_id) else {
+    let Some(catalog_item) = borrow_state(state)?.item_info(item_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     let item = item_with_working_level(catalog_item, level);

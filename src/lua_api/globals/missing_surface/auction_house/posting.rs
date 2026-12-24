@@ -24,8 +24,8 @@ const TIME_LEFT_BAND_VERY_LONG: i32 = 4;
 /// 15% of vendor-sell × quantity × duration band, rounded down to copper.
 /// Matches the live client's posted-deposit formula closely enough for
 /// the sell-frame to display consistent numbers.
-fn deposit_for(item_id: u32, duration: i32, quantity: i32) -> i64 {
-    let Some(item) = items::get_item(item_id) else {
+fn deposit_for(sim: &SimState, item_id: u32, duration: i32, quantity: i32) -> i64 {
+    let Some(item) = sim.item_info(item_id) else {
         return 0;
     };
     let sell_price = item.sell_price as i64;
@@ -128,8 +128,8 @@ fn settle_owned_auction_post(
     };
     sim.player.money -= ctx.deposit;
     sim.auction_posted_items.insert(auction_id, item);
-    sim.auction_owned
-        .push(build_owned_auction_row(auction_id, ctx));
+    let row = build_owned_auction_row(sim, auction_id, ctx);
+    sim.auction_owned.push(row);
     index_owned_listing(sim, auction_id, ctx);
     sim.auction_sell_quote = None;
     true
@@ -174,8 +174,13 @@ fn take_posted_quantity(sim: &mut SimState, source: (i32, i32), quantity: i32) -
     })
 }
 
-fn build_owned_auction_row(auction_id: i32, ctx: &PostListingContext) -> OwnedAuction {
-    let item_level = items::get_item(ctx.item_id)
+fn build_owned_auction_row(
+    sim: &SimState,
+    auction_id: i32,
+    ctx: &PostListingContext,
+) -> OwnedAuction {
+    let item_level = sim
+        .item_info(ctx.item_id)
         .map(|item| item.item_level as i32)
         .unwrap_or(0);
     OwnedAuction {
@@ -223,7 +228,7 @@ fn post_listing(state: &mut LuaState, kind: AuctionSellQuoteKind) -> LuaResult<(
         quantity,
         bid_amount,
         buyout_amount,
-        deposit: deposit_for(item_id, duration, quantity),
+        deposit: deposit_for(&*borrow_state(state)?, item_id, duration, quantity),
     };
     finalize_owned_auction_post(state, (bag, slot), &ctx)
 }
@@ -271,7 +276,7 @@ fn c_auction_house_calculate_item_deposit(state: &mut LuaState) -> LuaResult<u32
         state.push(Val::Nil);
         return Ok(1);
     };
-    let deposit = deposit_for(item_id, duration, quantity);
+    let deposit = deposit_for(&*borrow_state(state)?, item_id, duration, quantity);
     state.push(Val::Num(deposit as f64));
     Ok(1)
 }
@@ -280,7 +285,7 @@ fn c_auction_house_calculate_commodity_deposit(state: &mut LuaState) -> LuaResul
     let item_id = i32::from_stack(state, 1)?;
     let duration = i32::from_stack(state, 2)?;
     let quantity = i32::from_stack(state, 3)?;
-    let deposit = deposit_for(item_id as u32, duration, quantity);
+    let deposit = deposit_for(&*borrow_state(state)?, item_id as u32, duration, quantity);
     state.push(Val::Num(deposit as f64));
     Ok(1)
 }

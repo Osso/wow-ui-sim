@@ -271,7 +271,7 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
         let items: std::collections::BTreeMap<_, _> = set.item_ids.iter().collect();
         let names = items
             .values()
-            .filter_map(|&&item_id| crate::items::get_item(item_id))
+            .filter_map(|&&item_id| sim.item_info(item_id))
             .map(|item| item.name.to_string());
         std::iter::once(name)
             .chain(names)

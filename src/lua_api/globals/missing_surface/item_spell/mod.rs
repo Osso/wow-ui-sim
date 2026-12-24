@@ -9,7 +9,3 @@ use rilua::vm::state::LuaState;
 pub(super) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::item_spell::register_item_and_spell_surfaces(state)
 }
-
-pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
-    crate::c_api::item_spell::item_link_for_id(item_id)
-}

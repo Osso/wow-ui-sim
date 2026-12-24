@@ -1,4 +1,4 @@
-use crate::items;
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -81,7 +81,8 @@ fn find_owned_socket(state: &LuaState, query: &str, socket: usize) -> LuaResult<
     let mut equipment: Vec<_> = sim.player.equipped_items.iter().collect();
     equipment.sort_unstable_by_key(|(slot, _)| *slot);
     for (_, item) in equipment {
-        if items::get_item(item.item_id)
+        if sim
+            .item_info(item.item_id)
             .is_some_and(|info| info.name.to_lowercase().starts_with(&query))
         {
             return Ok(Socket {
@@ -93,7 +94,8 @@ fn find_owned_socket(state: &LuaState, query: &str, socket: usize) -> LuaResult<
     let mut bags: Vec<_> = sim.bag_items.iter().collect();
     bags.sort_unstable_by_key(|(slot, _)| *slot);
     for (_, item) in bags {
-        if items::get_item(item.item_id)
+        if sim
+            .item_info(item.item_id)
             .is_some_and(|info| info.name.to_lowercase().starts_with(&query))
         {
             return Ok(item
@@ -184,13 +186,15 @@ fn gem_ids_are_available_from_each_socket_even_before_item_data_loads() {
         .unwrap();
 }
 
-pub(crate) fn lookup_gem(id: u32) -> Option<(&'static str, u8)> {
-    let gems = sim_data::gem_items::GEMS;
-    if let Ok(index) = gems.binary_search_by_key(&id, |gem| gem.0) {
-        let (_, name, quality) = gems[index];
-        return Some((name, quality));
+/// Gems without an item row on the client still have a name in the gem table.
+pub(crate) fn lookup_gem(sim: &SimState, id: u32) -> Option<(&'static str, u8)> {
+    if let Some(item) = sim.item_info(id) {
+        return Some((item.name, item.quality));
     }
-    items::get_item(id).map(|item| (item.name, item.quality))
+    let gems = sim_data::gem_items::GEMS;
+    let index = gems.binary_search_by_key(&id, |gem| gem.0).ok()?;
+    let (_, name, quality) = gems[index];
+    Some((name, quality))
 }
 
 fn gem_link(id: u32, name: &str, quality: u8, bonuses: &[u32], level: i32, spec: u32) -> String {
@@ -241,7 +245,8 @@ pub(super) fn get_item_gem(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         find_owned_socket(state, &query, index)?
     };
-    let Some((name, quality)) = lookup_gem(socket.id) else {
+    let gem = lookup_gem(&*borrow_state(state)?, socket.id);
+    let Some((name, quality)) = gem else {
         return Ok(0);
     };
     let (level, spec) = {

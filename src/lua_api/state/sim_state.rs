@@ -387,7 +387,7 @@ pub struct SimState {
     /// Host-only call inputs for the simulator's q4 inset access test seam.
     pub clamp_inset_access_input: crate::widget::ClampInsetAccessInput,
     /// Explicit host-supplied item metadata, taking precedence over the generated catalog.
-    pub item_overrides: HashMap<u32, crate::items::ItemInfo>,
+    pub item_overrides: crate::items::ItemOverrides,
     /// Item IDs whose failed `GetItemInfo` lookup has its event.
     pub missing_items: std::collections::HashSet<u32>,
     /// Failed lookups whose event waits for the next timer boundary.

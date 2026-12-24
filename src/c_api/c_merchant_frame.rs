@@ -77,7 +77,7 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|slot| sim.merchant_offer_costs.get(&slot).copied());
         (item_id, costs)
     };
-    let Some(item) = crate::items::get_item(item_id) else {
+    let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return Ok(0);
     };
     let info = create_table_with_capacity(state, 11);

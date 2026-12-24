@@ -232,7 +232,7 @@ fn can_use_item(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let allowed = {
         let sim = borrow_state(state)?;
-        crate::items::get_item(id).is_some_and(|item| {
+        sim.item_info(id).is_some_and(|item| {
             sim.player.present
                 && i32::from(item.required_level) <= sim.player.level
                 && sim

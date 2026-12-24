@@ -215,7 +215,7 @@ fn hyperlink(state: &mut LuaState) -> LuaResult<u32> {
         };
         captured.or_else(|| {
             slot.item_id(&sim)
-                .and_then(super::item_spell::item_link_for_id)
+                .and_then(|id| super::item_spell::item_link_for_id(&sim, id))
         })
     };
     let Some(link) = link else { return Ok(0) };

@@ -178,7 +178,7 @@ fn plan_trade_returns(sim: &SimState, trade: &TradeState) -> Option<BTreeMap<(i3
                 plan.insert(offer.source, offer.item.clone());
             }
             Some(previous) => {
-                if let Some(restored) = rejoin_split_stack(previous, &offer.item) {
+                if let Some(restored) = rejoin_split_stack(sim, previous, &offer.item) {
                     plan.insert(offer.source, restored);
                 } else {
                     displaced.push(offer.item.clone());
@@ -205,7 +205,7 @@ fn free_slots_for_plan(
     (free.len() == needed).then_some(free)
 }
 
-fn rejoin_split_stack(original: &BagItem, offered: &BagItem) -> Option<BagItem> {
+fn rejoin_split_stack(sim: &SimState, original: &BagItem, offered: &BagItem) -> Option<BagItem> {
     if offered.owned_identity.is_some()
         || original.item_id != offered.item_id
         || original.hyperlink != offered.hyperlink
@@ -215,7 +215,7 @@ fn rejoin_split_stack(original: &BagItem, offered: &BagItem) -> Option<BagItem> 
         return None;
     }
     let count = original.stack_count.checked_add(offered.stack_count)?;
-    let maximum = items::get_item(original.item_id)?.stackable;
+    let maximum = sim.item_info(original.item_id)?.stackable;
     if u32::try_from(count).ok()? > maximum {
         return None;
     }
@@ -398,7 +398,9 @@ fn push_empty_trade_item_info(state: &mut LuaState, owner: &TradeItemOwner) {
 }
 
 fn push_trade_item_info(state: &mut LuaState, item_id: u32, count: i32, owner: &TradeItemOwner) {
-    let item = items::get_item(item_id);
+    let item = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.item_info(item_id));
     let name = item.map(|item| item.name).unwrap_or("Unknown Item");
     let texture = item_icon_file_id(item);
     let quality = item.map(|item| item.quality).unwrap_or(1);
@@ -435,8 +437,11 @@ fn get_trade_target_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_trade_item_link(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult<u32> {
-    let link = trade_slot_item(state, &owner)
-        .and_then(|(id, _)| crate::c_api::item_spell::item_link_for_id(id));
+    let item = trade_slot_item(state, &owner);
+    let link = item.and_then(|(id, _)| {
+        let sim = borrow_state(state).ok()?;
+        crate::c_api::item_spell::item_link_for_id(&sim, id)
+    });
     match link {
         Some(link) => {
             let link = create_string(state, &link);

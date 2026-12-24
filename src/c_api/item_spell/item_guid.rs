@@ -72,7 +72,7 @@ fn get_item_link_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     let link = resolved_guid(state)?.and_then(|(bag, slot, item_id)| {
         let sim = borrow_state(state).ok()?;
         let supplied = sim.bag_items.get(&(bag, slot))?.hyperlink.clone();
-        supplied.or_else(|| item_link_for_id(item_id))
+        supplied.or_else(|| item_link_for_id(&sim, item_id))
     });
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);

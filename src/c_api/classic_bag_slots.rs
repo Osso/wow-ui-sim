@@ -5,7 +5,6 @@
 use crate::c_api::container_inventory::read_cursor_bag_item;
 use crate::c_api::item_upgrade_eligibility::discard_cursor;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -25,10 +24,11 @@ pub(crate) fn bag_capacity(item_id: u32) -> Option<i32> {
 }
 
 /// The keyring takes keys only; items without a catalog row pass.
-pub(crate) fn accepts_item(bag: i32, item_id: u32) -> bool {
+pub(crate) fn accepts_item(sim: &SimState, bag: i32, item_id: u32) -> bool {
     layout().is_none()
         || bag != KEYRING_CONTAINER
-        || items::get_item(item_id)
+        || sim
+            .item_info(item_id)
             .and_then(|item| item.item_class)
             .is_none_or(|class| class == KEY_ITEM_CLASS)
 }
@@ -93,7 +93,7 @@ fn take_bag(sim: &mut SimState, bag: i32) -> Option<BagItem> {
 }
 
 fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
-    let name = items::get_item(item.item_id).map(|row| row.name.to_owned());
+    let name = sim.item_info(item.item_id).map(|row| row.name.to_owned());
     if let Some(info) = sim.bag_info.get_mut(&bag) {
         info.num_slots = bag_capacity(item.item_id).unwrap_or(0);
         info.item_id = Some(item.item_id);

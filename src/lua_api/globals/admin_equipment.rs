@@ -196,13 +196,19 @@ fn update_equipped_item(
 /// Other profiles keep the plain `compute` replacement.
 fn recompute_stats(st: &mut crate::lua_api::state::SimState) {
     #[cfg(feature = "client-wowforever")]
-    st.player
-        .stats
-        .recompute_preserving_defense_inputs(&st.player.equipped_items, st.player.class_index);
+    st.player.stats.recompute_preserving_defense_inputs(
+        &st.player.equipped_items,
+        &st.item_overrides,
+        st.player.class_index,
+    );
     #[cfg(not(feature = "client-wowforever"))]
     {
         use crate::lua_api::state_types::CharacterStats;
-        st.player.stats = CharacterStats::compute(&st.player.equipped_items, st.player.class_index);
+        st.player.stats = CharacterStats::compute(
+            &st.player.equipped_items,
+            &st.item_overrides,
+            st.player.class_index,
+        );
     }
 }
 

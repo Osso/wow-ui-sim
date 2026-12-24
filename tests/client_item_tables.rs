@@ -210,3 +210,97 @@ fn an_item_of_the_host_wins_over_the_table_and_the_detailed_rows() {
         .unwrap();
     }
 }
+
+/// Copper Bar under another name, for the readers of one value.
+fn supply_host_item(env: &WowLuaEnv, id: u32) {
+    let supplied = wow_ui_sim::items::ItemInfo {
+        name: "Host Item",
+        quality: 4,
+        item_level: 321,
+        icon_file_data_id: 135_000,
+        socket_types: [7, 0, 0],
+        ..wow_ui_sim::items::get_item(2840).unwrap().clone()
+    };
+    env.state().borrow_mut().item_overrides.insert(id, supplied);
+}
+
+#[test]
+fn the_queries_of_one_value_read_the_item_of_the_host() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_host_item(&env, 25);
+    env.exec(
+        r#"
+        assert(C_Item.GetItemNameByID(25) == "Host Item")
+        assert(C_Item.GetItemIconByID(25) == 135000)
+        assert(C_Item.GetItemQualityByID(25) == 4)
+        assert(C_Item.GetDetailedItemLevelInfo(25) == 321)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn the_item_tooltip_reads_the_item_of_the_host() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_host_item(&env, 25);
+    let title: String = env
+        .eval("return C_TooltipInfo.GetItemByID(25).lines[1].leftText")
+        .unwrap();
+    assert_eq!(title, "Host Item");
+}
+
+#[test]
+fn the_auction_house_reads_the_item_of_the_host() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_host_item(&env, 25);
+    let row = wow_ui_sim::lua_api::state::AuctionBrowseResult {
+        auction_id: Some(1),
+        item_id: 25,
+        item_level: 321,
+        min_price: 100,
+        total_quantity: 1,
+        contains_owner_item: false,
+    };
+    env.state().borrow_mut().auction_browse_results = vec![row];
+    let modern = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
+    let query = if modern {
+        "return C_AuctionHouse.GetItemKeyInfo(C_AuctionHouse.MakeItemKey(25, 321)).itemName"
+    } else {
+        "return (GetAuctionItemInfo('list', 1))"
+    };
+    let name: String = env.eval(query).unwrap();
+    assert_eq!(name, "Host Item");
+}
+
+/// The bare environment has no `ShowItemSocketingFrame` of the Blizzard UI.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+#[test]
+fn the_socket_panel_reads_the_items_of_the_host() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_host_item(&env, 2933);
+    supply_host_item(&env, 2840);
+    env.exec("A_Admin.EquipItem(11, 2933)").unwrap();
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    let ring = sim.player.equipped_items.get_mut(&11).unwrap();
+    ring.gem_ids = [2840, 0, 0];
+    drop(sim);
+    env.exec(
+        r#"
+        ShowItemSocketingFrame = ShowItemSocketingFrame or function() end
+        SocketInventoryItem(11)
+        local sockets = GetSocketItemInfo and _G or C_ItemSocketInfo
+        assert(sockets.GetSocketItemInfo() == "Host Item")
+        assert(sockets.GetExistingSocketInfo(1) == "Host Item")
+        "#,
+    )
+    .unwrap();
+}

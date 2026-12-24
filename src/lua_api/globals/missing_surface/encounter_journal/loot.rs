@@ -153,11 +153,13 @@ pub(super) fn ej_is_loot_list_out_of_date(state: &mut LuaState) -> LuaResult<u32
 
 fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Val {
     let table = create_table(state);
-    let item = items::get_item(item_id);
+    let item = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.item_info(item_id));
     let name_str = item.map(|i| i.name).unwrap_or("");
     let icon_id = loot_icon_file_data_id(item) as f64;
     let quality_color = loot_quality_color_code(item);
-    let link_str = item_link(item_id);
+    let link_str = item_link(item_id, item);
 
     let name = create_string(state, name_str);
     let item_quality = create_string(state, quality_color);
@@ -237,13 +239,11 @@ fn item_quality_color_code(quality: u8) -> &'static str {
         .unwrap_or("ffffffff")
 }
 
-fn item_link(item_id: u32) -> String {
+fn item_link(item_id: u32, item: Option<&items::ItemInfo>) -> String {
     if item_id == 0 {
         return String::new();
     }
-    let name = items::get_item(item_id)
-        .map(|i| i.name)
-        .unwrap_or("Unknown");
+    let name = item.map_or("Unknown", |item| item.name);
     format!("|cffffffff|Hitem:{item_id}|h[{name}]|h|r")
 }
 
@@ -258,7 +258,7 @@ fn selected_loot(state: &LuaState) -> LuaResult<Vec<&'static data::Loot>> {
     let sim = borrow_state(state)?;
     let journal = &sim.encounter_journal;
     let mut loot = available_loot(journal);
-    loot.retain(|row| matches_loot_slot(row.item_id, journal.slot_filter));
+    loot.retain(|row| matches_loot_slot(&sim, row.item_id, journal.slot_filter));
     Ok(loot)
 }
 

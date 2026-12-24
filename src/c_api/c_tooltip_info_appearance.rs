@@ -34,7 +34,7 @@ fn get_item_by_appearance(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item_id) = item_id else {
         return Ok(0);
     };
-    let Some(item) = crate::items::get_item(item_id) else {
+    let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     let tooltip = tooltip_for_item_context(state, item_id, Some(item));
@@ -45,13 +45,14 @@ fn get_item_by_appearance(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "retail-12-0-5")]
 fn get_item_by_appearance(state: &mut LuaState) -> LuaResult<u32> {
     let source_id = val_to_i32(unwrap_secret(state, stack_val(state, 1))?, 1)?;
-    let source = {
+    let item = {
         let sim = borrow_state(state)?;
         crate::c_api::c_transmog_collection::read_source_info(&sim, i64::from(source_id))
+            .and_then(|source| {
+                crate::c_api::item_spell::parse_prefixed_id(&source.item_link, "item")
+            })
+            .and_then(|id| Some((id, sim.item_info(id)?)))
     };
-    let item = source
-        .and_then(|source| crate::c_api::item_spell::parse_prefixed_id(&source.item_link, "item"))
-        .and_then(|id| crate::items::get_item(id).map(|item| (id, item)));
     let Some((id, item)) = item else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };

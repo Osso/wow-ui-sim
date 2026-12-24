@@ -2,7 +2,6 @@
 
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -430,7 +429,7 @@ fn get_guild_bank_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item) = guild_bank_item(state, tab, slot)? else {
         return push_empty_guild_bank_item(state);
     };
-    let item_info = items::get_item(item.item_id);
+    let item_info = borrow_state(state)?.item_info(item.item_id);
     let texture = item_info
         .map(|info| info.icon_file_data_id)
         .filter(|texture| *texture != 0)
@@ -479,8 +478,12 @@ fn guild_bank_item(state: &LuaState, tab: i32, slot: i32) -> LuaResult<Option<Ba
 fn get_guild_bank_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let tab = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    let link = guild_bank_item(state, tab, slot)?
-        .and_then(|item| crate::c_api::item_spell::item_link_for_id(item.item_id));
+    let link = {
+        let sim = borrow_state(state)?;
+        sim.guild_bank_items
+            .get(&(tab, slot))
+            .and_then(|item| crate::c_api::item_spell::item_link_for_id(&sim, item.item_id))
+    };
     match link {
         Some(link) => {
             let link = create_string(state, &link);

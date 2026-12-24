@@ -28,7 +28,7 @@ fn get_socketed_relic(state: &mut LuaState) -> LuaResult<u32> {
     };
     let player_level = player_level(state)?;
     let item = descriptor
-        .resolve(player_level)
+        .resolve(&*borrow_state(state)?, player_level)
         .map_err(|error| rilua::runtime_error(format!("{API_NAME}: {error}")))?;
     let Some(item) = item else {
         return emulated_missing_tooltip();

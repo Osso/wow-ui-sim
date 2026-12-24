@@ -1,7 +1,6 @@
 //! Legacy merchant affordability query backed by host-supplied offer and inventory state.
 
 use crate::c_api::parse_numeric_string;
-use crate::items;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::stack_val;
@@ -92,7 +91,7 @@ fn merchant_offer_affordability(state: &mut LuaState, index: i32) -> LuaResult<O
 fn offer_slot_context(sim: &SimState, index: i32) -> Option<(u32, u32)> {
     let slot = visible_offer_slot(sim, index)?;
     let &item_id = sim.merchant_items.get(slot)?;
-    if item_id == 0 || !sim.player.present || items::get_item(item_id).is_none() {
+    if item_id == 0 || !sim.player.present || sim.item_info(item_id).is_none() {
         return None;
     }
     u32::try_from(slot).ok().map(|slot_key| (slot_key, item_id))
@@ -121,7 +120,7 @@ fn is_offer_affordable(sim: &SimState, costs: &MerchantCostRecord) -> bool {
 }
 
 fn has_required_item_count(sim: &SimState, item_id: u32, required: u32) -> bool {
-    if item_id == 0 || items::get_item(item_id).is_none() {
+    if item_id == 0 || sim.item_info(item_id).is_none() {
         return true;
     }
     let available = sim

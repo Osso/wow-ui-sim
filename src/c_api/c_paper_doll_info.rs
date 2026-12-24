@@ -304,7 +304,7 @@ fn offhand_has_shield(state: &mut LuaState) -> LuaResult<u32> {
         .player
         .equipped_items
         .get(&OFFHAND_SLOT)
-        .and_then(|item| crate::items::get_item(item.item_id));
+        .and_then(|item| sim.item_info(item.item_id));
     let has_shield = sim.player.present
         && offhand.is_some_and(|item| {
             item.item_class == Some(ARMOR_CLASS) && item.item_subclass == Some(SHIELD_SUBCLASS)
@@ -317,14 +317,12 @@ fn offhand_has_shield(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "client-wrath"))]
 fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {
     const WEAPON_INVENTORY_TYPES: [u8; 4] = [13, 17, 21, 22];
-    let item_id = borrow_state(state)?
-        .player
-        .equipped_items
-        .get(&OFFHAND_SLOT)
-        .map(|item| item.item_id);
-    let is_weapon = item_id
-        .and_then(crate::items::get_item)
+    let sim = borrow_state(state)?;
+    let offhand = sim.player.equipped_items.get(&OFFHAND_SLOT);
+    let is_weapon = offhand
+        .and_then(|item| sim.item_info(item.item_id))
         .is_some_and(|item| WEAPON_INVENTORY_TYPES.contains(&item.inventory_type));
+    drop(sim);
     state.push(Val::Bool(is_weapon));
     Ok(1)
 }

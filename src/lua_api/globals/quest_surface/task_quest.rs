@@ -175,13 +175,13 @@ fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Opt
     let Some((_, owned)) = owned else {
         return (None, item_id);
     };
-    let Some(item) = crate::items::get_item(item_id) else {
+    let Some(item) = sim.item_info(item_id) else {
         return (None, item_id);
     };
     let link = owned
         .hyperlink
         .clone()
-        .or_else(|| crate::c_api::item_spell::item_link_for_id(item_id));
+        .or_else(|| crate::c_api::item_spell::item_link_for_id(sim, item_id));
     (link, item.icon_file_data_id)
 }
 

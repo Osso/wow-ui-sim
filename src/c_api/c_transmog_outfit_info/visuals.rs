@@ -25,8 +25,10 @@ fn can_item_transmog_appearance(state: &mut LuaState) -> LuaResult<u32> {
             "itemLoc requires an ItemLocation table",
         ));
     }
-    let item = super::super::item_spell::location_item(state, location)
-        .and_then(|(id, _)| crate::items::get_item(id));
+    let located = super::super::item_spell::location_item(state, location);
+    let sim = borrow_state(state)?;
+    let item = located.and_then(|(id, _)| sim.item_info(id));
+    drop(sim);
     // INFERRED eligibility subset: item existence, transmoggable inventory type
     // and uncommon-or-better quality. Soulbinding/class/race/form restrictions
     // need inputs the item database does not expose; no native parity is claimed.

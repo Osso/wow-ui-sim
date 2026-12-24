@@ -26,7 +26,7 @@ fn merchant_item_matches_filter(sim: &SimState, item_id: u32) -> bool {
         FILTER_SPEC1..=FILTER_SPEC4 => {
             item_matches_spec(sim, item_id, (sim.merchant_filter - FILTER_SPEC1) as usize)
         }
-        FILTER_BOE => crate::items::get_item(item_id).is_none_or(|item| item.bonding == 2),
+        FILTER_BOE => sim.item_info(item_id).is_none_or(|item| item.bonding == 2),
         _ => true,
     }
 }

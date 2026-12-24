@@ -107,7 +107,7 @@ fn click_socket_button(state: &mut LuaState) -> LuaResult<u32> {
     if !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
         return Ok(0);
     }
-    let proposal = panel::item_info(state, gem);
+    let proposal = panel::item_info(state, gem)?;
     table_set(state, proposal, "sourceBag", Val::Num(bag.into()));
     table_set(state, proposal, "sourceSlot", Val::Num(slot.into()));
     let proposals = table_get(state, root, "newSockets");
@@ -254,7 +254,7 @@ fn publish_target(state: &mut LuaState, root: Val, target: Target) -> LuaResult<
         Target::Bag(bag, slot) => panel::selected_item(state, bag, slot)?,
     };
     if let Some((_, rows)) = selected {
-        panel::publish_socket_rows(state, root, &rows);
+        panel::publish_socket_rows(state, root, &rows)?;
     }
     Ok(())
 }

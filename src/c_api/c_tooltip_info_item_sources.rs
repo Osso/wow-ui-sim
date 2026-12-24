@@ -134,7 +134,7 @@ fn item_id_from_entry(entry: &QuestLogEntry, selector: &str, index: usize) -> Op
 }
 
 fn publish_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    let Some(item) = crate::items::get_item(item_id) else {
+    let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     let tooltip = tooltip_for_item_context(state, item_id, Some(item));

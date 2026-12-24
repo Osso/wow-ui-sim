@@ -4,6 +4,7 @@
 //! This module fixes the split where admin helpers mutate `SimState`, but the
 //! public query globals still read static Lua bootstrap defaults.
 
+use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_unit_event_callbacks;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{
@@ -12,7 +13,6 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
 use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use crate::{c_api::item_spell::item_link_for_id, items};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -314,7 +314,7 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> {
     let item = match slot {
-        LootSlot::Item(item) => items::get_item(item.item_id),
+        LootSlot::Item(item) => borrow_state(state)?.item_info(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
         LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
@@ -346,15 +346,15 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let link = borrow_state(state)?
-        .loot_slot_at(index)
-        .and_then(|slot| match slot {
-            LootSlot::Item(item) => item
-                .hyperlink
-                .clone()
-                .or_else(|| item_link_for_id(item.item_id)),
-            LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
-        });
+    let sim = borrow_state(state)?;
+    let link = sim.loot_slot_at(index).and_then(|slot| match slot {
+        LootSlot::Item(item) => item
+            .hyperlink
+            .clone()
+            .or_else(|| item_link_for_id(&sim, item.item_id)),
+        LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
+    });
+    drop(sim);
     match link {
         Some(link) => {
             let link = create_string(state, &link);

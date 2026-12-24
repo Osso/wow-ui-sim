@@ -45,7 +45,7 @@ fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
         .bag_items
         .get(&(bag, slot))
         .filter(|item| item.stack_count > 0)
-        .and_then(|item| crate::items::get_item(item.item_id))
+        .and_then(|item| sim.item_info(item.item_id))
         .is_some_and(|item| item.sell_price > 0);
     if sellable {
         crate::lua_api::globals::real::cursor_presentation::display_vendor_hover(state)?;
@@ -128,7 +128,7 @@ fn bag_icon(sim: &SimState, bag: i32) -> Val {
         .and_then(|slot| sim.player.equipped_items.get(&slot))
         .map(|item| item.item_id)
         .or(info.item_id)
-        .and_then(crate::items::get_item)
+        .and_then(|id| sim.item_info(id))
         .map_or(Val::Nil, |item| Val::Num(f64::from(item.icon_file_data_id)))
 }
 

@@ -205,7 +205,7 @@ fn collection_action_texture(
                 .find(|set| set.id == *id)
                 .map(|set| set.icon.clone());
         }
-        CollectionAction::Item(id) => crate::items::icon_for_item(*id)?,
+        CollectionAction::Item(id) => sim.item_icon(*id)?,
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
         CollectionAction::Mount { mount_id, .. } => {
             sim.world

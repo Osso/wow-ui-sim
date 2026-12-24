@@ -1,7 +1,6 @@
 //! Wrath inventory candidates for the original paper-doll flyout.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items;
 use crate::lua_api::methods::{borrow_state, table_set_num};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -16,7 +15,9 @@ const FINGER_INVENTORY_TYPE: u8 = 11;
 
 fn is_ring_candidate(sim: &SimState, item_id: u32) -> bool {
     sim.equippable_items.contains(&item_id)
-        && items::get_item(item_id).is_some_and(|item| item.inventory_type == FINGER_INVENTORY_TYPE)
+        && sim
+            .item_info(item_id)
+            .is_some_and(|item| item.inventory_type == FINGER_INVENTORY_TYPE)
 }
 
 fn ring_candidates(sim: &SimState) -> Vec<(i32, u32)> {

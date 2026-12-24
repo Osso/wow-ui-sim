@@ -389,7 +389,7 @@ macro_rules! build_empty_sim_state {
             quest_portrait_state: None,
             tooltips: $collections.tooltips,
             clamp_inset_access_input: Default::default(),
-            item_overrides: ::std::collections::HashMap::new(),
+            item_overrides: Default::default(),
             missing_items: Default::default(),
             missing_item_replies: Vec::new(),
             item_level_color_condition_23: None,
@@ -2110,11 +2110,24 @@ impl Default for SimState {
 }
 
 impl SimState {
-    /// Resolve supplied item metadata before the generated catalog.
-    pub fn item_info(&self, item_id: u32) -> Option<&crate::items::ItemInfo> {
+    /// The item lookup of all readers; see `ItemOverrides::item_info`.
+    pub fn item_info(&self, item_id: u32) -> Option<&'static crate::items::ItemInfo> {
+        self.item_overrides.item_info(item_id)
+    }
+
+    /// The icon of an item; `None` without a row or an icon.
+    pub(crate) fn item_icon(&self, item_id: u32) -> Option<u32> {
+        self.item_info(item_id)
+            .map(|item| item.icon_file_data_id)
+            .filter(|&icon| icon != 0)
+    }
+
+    /// Like `item_info`, but an `Item` row is sufficient.
+    pub(crate) fn item_kind(&self, item_id: u32) -> Option<crate::items::ItemKind> {
         self.item_overrides
-            .get(&item_id)
-            .or_else(|| crate::items::get_item(item_id))
+            .get(item_id)
+            .map(crate::items::detailed_item_kind)
+            .or_else(|| crate::items::item_kind(item_id))
     }
 
     /// Allocate the next opaque timer id for this environment.

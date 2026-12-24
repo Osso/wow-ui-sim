@@ -118,7 +118,7 @@ fn ordinary_item_display_quantity(sim: &SimState, slot: u32) -> Option<u32> {
     let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {
         return None;
     };
-    let item = crate::items::get_item(*id)?;
+    let item = sim.item_info(*id)?;
     if item.stackable <= 1 {
         return None;
     }
