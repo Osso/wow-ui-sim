@@ -402,7 +402,7 @@ fn register_c_item_inventory_queries(
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
     } else if ACTIVE != ClientProfile::Wrath {
-        register_classic_bind_confirmation(state, table_ref)?;
+        register_classic_use_confirmations(state, table_ref)?;
     }
     if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;
@@ -565,18 +565,22 @@ fn register_c_item_retail_inventory_query_group_three(
     Ok(())
 }
 
-/// Mists, Era and Anniversary ItemDocumentation.lua:48. The bind-on-use dialog
-/// (GameDialogDefs.lua:1357) calls it. Wrath documents no `C_Item`.
-fn register_classic_bind_confirmation(
+/// Mists, Era and Anniversary ItemDocumentation.lua:48 and :52. The bind-on-use
+/// and no-refund dialogs (GameDialogDefs.lua:1357, :1381) call them. Wrath
+/// documents no `C_Item`.
+fn register_classic_use_confirmations(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "ConfirmBindOnUse",
-        super::item_use_confirm::confirm_on_use,
-    )
+    for name in ["ConfirmBindOnUse", "ConfirmNoRefundOnUse"] {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            name,
+            super::item_use_confirm::confirm_on_use,
+        )?;
+    }
+    Ok(())
 }
 
 /// ItemDocumentation.lua:80, :84, :88, :199, :209 and :1703; Forever declares

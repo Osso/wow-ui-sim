@@ -12,7 +12,7 @@ The ordinary path tests four prompts in this order: `USE_BIND_CONFIRM`, `CONFIRM
 
 `ConfirmBindOnUse`, `ConfirmOnUse` and `ConfirmNoRefundOnUse` read no arguments. If the pending item resolves to a container slot, the confirmed use enters the same request model and bypasses the four prompts. After dispatch returns, the pending item is cleared, also on a lookup miss or a refusal. VERIFIED (WM44-C, WM68). The item-122284 token prompt, target reselection and restriction notifications are not modeled.
 
-Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse` (ItemDocumentation.lua:48) with the same behavior; the Accept button of their `USE_BIND` popup calls it. Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`; its global `ConfirmBindOnUse` (FrameXML/StaticPopup.lua:1566) is not published.
+Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse` and `C_Item.ConfirmNoRefundOnUse` (ItemDocumentation.lua:48, :52) with the same behavior; the Accept buttons of their `USE_BIND` and `USE_NO_REFUND_CONFIRM` popups call them. The pending item comes from `C_Item.UseItemByName` with the supplied prompt inputs; a right click on a bag item asks no use prompt. Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`; its global `ConfirmBindOnUse` (FrameXML/StaticPopup.lua:1566) is not published.
 
 ## EndBoundTradeable
 
