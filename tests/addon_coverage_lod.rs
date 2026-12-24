@@ -21,6 +21,10 @@ use wow_ui_sim::xml::{
 
 const KNOWN_LOAD_ON_DEMAND_RUNTIME_ERRORS: &[(&str, usize)] = &[
     ("Blizzard_AzeriteEssenceUI", 6),
+    // Its OnLoad calls OptionsList_ClearSelection, which no file of these clients defines. No
+    // stock file calls KeyBindingFrame_LoadUI, the only loader of this addon.
+    #[cfg(classic_client_api)]
+    ("Blizzard_BindingUI", 1),
     ("Blizzard_BoostTutorial", 8),
     ("Blizzard_EncounterJournal", 1),
     ("Blizzard_EventTrace", 4),
