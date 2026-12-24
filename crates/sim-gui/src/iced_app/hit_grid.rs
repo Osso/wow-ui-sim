@@ -20,7 +20,7 @@ pub struct HitGrid {
     cells: Vec<Vec<u64>>,
     /// Rectangle for each hittable frame, keyed by frame ID.
     rects: FxHashMap<u64, Rectangle>,
-    /// Current render-bucket ranks, including frames not currently hittable.
+    /// Current mouse-list ranks, including frames not currently hittable.
     keys: FxHashMap<u64, HitOrderKey>,
     cols: usize,
     rows: usize,
@@ -29,7 +29,7 @@ pub struct HitGrid {
 impl HitGrid {
     /// Build a grid from the sorted hittable list.
     ///
-    /// `hittable` must be sorted lowest-render-rank-first (same order as
+    /// `hittable` must be sorted lowest-mouse-rank-first (same order as
     /// `build_hittable_rects` produces), so reverse iteration yields the
     /// topmost frame.
     pub fn new(hittable: Vec<(u64, Rectangle, HitOrderKey)>, screen_w: f32, screen_h: f32) -> Self {
@@ -70,9 +70,9 @@ impl HitGrid {
     }
 
     /// Refresh ranks once per update batch without rebuilding spatial cells.
-    /// Frames no longer present in the render order are removed from hit testing.
-    pub fn update_render_order(&mut self, strata_buckets: &[Vec<u64>]) {
-        let next_keys: FxHashMap<_, _> = strata_buckets
+    /// Frames no longer present in the mouse list are removed from hit testing.
+    pub fn update_render_order(&mut self, mouse_buckets: &[Vec<u64>]) {
+        let next_keys: FxHashMap<_, _> = mouse_buckets
             .iter()
             .flatten()
             .enumerate()

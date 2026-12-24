@@ -10,6 +10,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] Outside a group, strata, then raised value, then frame level, then layer and sublevel decide, across frame subtrees. A higher level is above a lower one wherever the two frames are in the tree.
 - [ ] A Cooldown's swipe and bling have the key of an `ARTWORK` 0 texture and are above it, its edge is in `OVERLAY` 0 and its countdown text is a FontString in `OVERLAY`. Against the regions of a frame at the same level (`useParentLevel`) the parts mix by these keys.
 - [ ] Mouse input goes to the topmost eligible frame under the pointer. A parent above its child takes it.
+- [ ] Mouse order compares strata, raised value and frame level, with the key of a group root against frames outside the group, and ignores draw layers. At a full tie the deeper frame wins (simulator choice), then the frame that entered the mouse list first. A frame enters at creation, at show and when it becomes mouse-enabled.
 - [ ] A group is below the regions of other frames with its strata, raised value and level.
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.

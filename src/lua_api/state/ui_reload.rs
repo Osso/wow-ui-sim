@@ -68,6 +68,7 @@ impl SimState {
         self.quest_portrait_state = None;
         self.visible_on_update_cache = None;
         self.strata_buckets = None;
+        self.mouse_buckets = None;
         self.raise_counter = 0;
         self.pending_hit_grid_changes.clear();
         self.pending_texture_preloads.clear();

@@ -309,9 +309,7 @@ pub fn set_toplevel(state: &Rc<RefCell<SimState>>, frame_id: u64, toplevel: bool
 /// Set enableMouse directly.
 pub fn enable_mouse(state: &Rc<RefCell<SimState>>, frame_id: u64, enable: bool) {
     let mut s = state.borrow_mut();
-    if let Some(frame) = s.widgets.get_mut(frame_id) {
-        frame.set_mouse_enabled(enable);
-    }
+    s.change_hit_grid_input(frame_id, |frame| frame.set_mouse_enabled(enable));
 }
 
 /// Set hit rect insets directly.
@@ -561,9 +559,9 @@ pub(crate) fn apply_xml_enable_mouse_motion(
             .find_map(|entry| entry.frame.enable_mouse_motion)
     });
     let Some(enabled) = enabled else { return };
-    if let Some(frame) = state.borrow_mut().widgets.get_mut(frame_id) {
-        frame.mouse_motion_enabled = enabled;
-    }
+    state
+        .borrow_mut()
+        .change_hit_grid_input(frame_id, |frame| frame.mouse_motion_enabled = enabled);
 }
 
 /// An XML wheel script enables wheel input by default. Explicit opt-out leaves

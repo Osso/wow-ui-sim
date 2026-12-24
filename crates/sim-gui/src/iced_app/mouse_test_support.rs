@@ -1,7 +1,6 @@
 use super::*;
 use crate::iced_app::app::AppInit;
-use crate::iced_app::hit_grid::HitGrid;
-use crate::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
+use crate::iced_app::update_helpers::build_hit_grid;
 use iced::Size;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -45,13 +44,7 @@ pub(super) fn rebuild_hittable_cache(app: &App) {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
-    let strata_buckets = state
-        .get_strata_buckets()
-        .expect("visible strata buckets should exist")
-        .clone();
-    let collected = collect_hittable_frames(&state.widgets, &strata_buckets);
-    let hittable = build_hittable_rects(&collected, &state.widgets);
-    let grid = HitGrid::new(hittable, 800.0, 600.0);
+    let grid = build_hit_grid(&mut state, 800.0, 600.0);
     *app.cached_hittable.borrow_mut() = Some(grid);
 }
 

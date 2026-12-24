@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::iced_app::update_helpers::build_hit_grid;
     use crate::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
     use iced::Point;
     use rustc_hash::FxHashSet;
@@ -383,13 +384,7 @@ mod tests {
         let env = app.env.borrow();
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        let strata_buckets = state
-            .get_strata_buckets()
-            .expect("visible strata buckets should exist")
-            .clone();
-        let collected = collect_hittable_frames(&state.widgets, &strata_buckets);
-        let hittable = build_hittable_rects(&collected, &state.widgets);
-        let grid = super::super::hit_grid::HitGrid::new(hittable, size.width, size.height);
+        let grid = build_hit_grid(&mut state, size.width, size.height);
         *app.cached_hittable.borrow_mut() = Some(grid);
     }
 

@@ -18,15 +18,27 @@ where
     Some(merged)
 }
 
-/// Apply one batch using the same order consumed by the renderer.
+/// The hit grid of the current mouse list.
+pub(super) fn build_hit_grid(
+    state: &mut wow_ui_sim::lua_api::SimState,
+    width: f32,
+    height: f32,
+) -> super::hit_grid::HitGrid {
+    let (widgets, buckets) = state.mouse_order();
+    let collected = super::frame_collect::collect_hittable_frames(widgets, buckets);
+    let hittable = super::strata_emit::build_hittable_rects(&collected, widgets);
+    super::hit_grid::HitGrid::new(hittable, width, height)
+}
+
+/// Apply one batch using the order of the mouse list.
 pub(super) fn apply_hit_grid_batch(
     grid: &mut super::hit_grid::HitGrid,
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    strata_buckets: &[Vec<u64>],
+    mouse_buckets: &[Vec<u64>],
     geometry_roots: impl IntoIterator<Item = u64>,
     visibility_changes: &[(u64, bool)],
 ) {
-    grid.update_render_order(strata_buckets);
+    grid.update_render_order(mouse_buckets);
     let mut offsets = wow_ui_sim::layout::ScrollOffsetCache::default();
     let visibility_roots = visibility_changes.iter().map(|&(root, _)| root);
     for id in collect_touched_subtrees(registry, geometry_roots.into_iter().chain(visibility_roots))

@@ -370,7 +370,7 @@ sublevel. The order at fully equal keys is a simulator choice.
 
 ### Hit-Test Building (`frame_collect.rs` lines 156-190)
 
-`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit ordering consumes flattened render-bucket rank rather than reconstructing raw strata/level order, so grouped descendants cannot steal input through an independent panel. The rank persists through coalesced Hide→Show and is invalidated when reparenting changes owner groups.
+`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit order is the rank in `SimState::mouse_order()`, a second sorted list next to the draw buckets (`src/lua_api/state_render_order.rs`): the same group keys without draw layers, so grouped descendants cannot take input through an independent panel. At a full tie the deeper frame wins (simulator choice), then the earlier `Frame::mouse_entry`. Both lists are cached and invalidated together.
 
 ### Query (`view/hit_testing.rs`)
 

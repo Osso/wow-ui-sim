@@ -298,6 +298,9 @@ pub struct FrameCold {
     /// Monotonic same-layer region ordering. Texture source updates can bump
     /// this without changing widget identity or creation-time parentage.
     pub region_order: u64,
+    /// Place in the mouse list: at a full tie the earlier entry takes input. Set
+    /// at creation, when the frame is shown and when it enters the hit grid.
+    pub mouse_entry: u64,
     /// Parent-controlled disabled region layers.
     pub disabled_draw_layers: BTreeSet<DrawLayer>,
     /// Tile texture horizontally.

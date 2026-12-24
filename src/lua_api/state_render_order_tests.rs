@@ -1,4 +1,4 @@
-use super::{build_buckets, merge_into_buckets};
+use super::{Order, build_buckets, merge_into_buckets};
 use crate::widget::{DrawLayer, Frame, FrameStrata, WidgetRegistry, WidgetType};
 
 fn add(
@@ -31,7 +31,7 @@ fn region(widgets: &mut WidgetRegistry, id: u64, parent: u64, layer: DrawLayer) 
 }
 
 fn medium(widgets: &WidgetRegistry, listed: &[u64]) -> Vec<u64> {
-    build_buckets(widgets, listed.to_vec()).swap_remove(FrameStrata::Medium.as_index())
+    build_buckets(widgets, listed.to_vec(), Order::Draw).swap_remove(FrameStrata::Medium.as_index())
 }
 
 #[test]
@@ -107,6 +107,19 @@ fn a_member_of_another_strata_stays_in_the_bucket_of_its_group() {
 }
 
 #[test]
+fn mouse_ties_go_to_the_deeper_frame_then_to_the_earlier_entry() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    frame(&mut widgets, 3, None, 1);
+    frame(&mut widgets, 4, Some(3), 1);
+    widgets.get_mut(2).unwrap().mouse_entry = 1;
+    widgets.get_mut(3).unwrap().mouse_entry = 2;
+
+    let list = build_buckets(&widgets, vec![2, 3, 4], Order::Mouse);
+    assert_eq!(list[FrameStrata::Medium.as_index()], [3, 2, 4]);
+}
+
+#[test]
 fn merged_ids_take_the_places_of_a_full_build() {
     let mut widgets = WidgetRegistry::default();
     frame(&mut widgets, 2, None, 1);
@@ -116,10 +129,10 @@ fn merged_ids_take_the_places_of_a_full_build() {
     frame(&mut widgets, 6, Some(4), 2);
     let all = vec![2, 3, 4, 5, 6];
 
-    let mut buckets = build_buckets(&widgets, vec![2, 3]);
-    merge_into_buckets(&widgets, &mut buckets, vec![6, 4, 5]);
+    let mut buckets = build_buckets(&widgets, vec![2, 3], Order::Draw);
+    merge_into_buckets(&widgets, &mut buckets, vec![6, 4, 5], Order::Draw);
 
-    assert_eq!(buckets, build_buckets(&widgets, all));
+    assert_eq!(buckets, build_buckets(&widgets, all, Order::Draw));
 }
 
 #[test]

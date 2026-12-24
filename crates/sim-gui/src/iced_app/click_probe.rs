@@ -5,10 +5,8 @@ use std::time::Instant;
 use iced::Size;
 
 use super::app::{INIT_DEBUG, INIT_ENV, INIT_EXEC_LUA, INIT_SAVED_VARS};
-use super::frame_collect::collect_hittable_frames;
-use super::hit_grid::HitGrid;
 use super::state::CanvasMessage;
-use super::strata_emit::build_hittable_rects;
+use super::update_helpers::build_hit_grid;
 use super::{App, DebugOptions, Message};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::texture::UI_SCALE;
@@ -199,12 +197,6 @@ fn rebuild_hittable_cache(app: &App, screen_size: Size) {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
-    let strata_buckets = state
-        .get_strata_buckets()
-        .expect("visible strata buckets should exist")
-        .clone();
-    let collected = collect_hittable_frames(&state.widgets, &strata_buckets);
-    let hittable = build_hittable_rects(&collected, &state.widgets);
-    let grid = HitGrid::new(hittable, screen_size.width, screen_size.height);
+    let grid = build_hit_grid(&mut state, screen_size.width, screen_size.height);
     *app.cached_hittable.borrow_mut() = Some(grid);
 }

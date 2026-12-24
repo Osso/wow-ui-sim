@@ -3,12 +3,12 @@
 use rustc_hash::FxHashSet;
 
 use super::state::SimState;
-use crate::widget::{FrameIdCache, is_strata_root_boundary};
+use crate::widget::{FrameIdCache, WidgetRegistry, is_strata_root_boundary, next_region_order};
 #[path = "state_render_order.rs"]
 mod state_render_order;
 #[path = "state_render_trace.rs"]
 mod state_render_trace;
-use state_render_order::{build_buckets, merge_into_buckets};
+use state_render_order::{Order, build_buckets, merge_into_buckets};
 use state_render_trace::should_trace_strata_invalidations;
 
 impl SimState {
@@ -24,11 +24,31 @@ impl SimState {
             self.ensure_layout_rects();
         }
         if self.strata_buckets.is_none() {
-            let all = self.widgets.iter_frames_in_insertion_order();
-            let listed = self.listed_ids(all.map(|(id, _)| id));
-            self.strata_buckets = Some(build_buckets(&self.widgets, listed));
+            self.strata_buckets = Some(self.sorted_buckets(Order::Draw));
         }
         self.strata_buckets.as_ref()
+    }
+
+    /// The registry and its mouse list: the listed ids per strata in the order in
+    /// which they take input, bottom first.
+    pub fn mouse_order(&mut self) -> (&WidgetRegistry, &[Vec<u64>]) {
+        if self.widgets.has_pending_layout_work() {
+            self.ensure_layout_rects();
+        }
+        if self.mouse_buckets.is_none() {
+            self.mouse_buckets = Some(self.sorted_buckets(Order::Mouse));
+        }
+        let buckets = self
+            .mouse_buckets
+            .as_deref()
+            .expect("mouse list built above");
+        (&self.widgets, buckets)
+    }
+
+    fn sorted_buckets(&self, order: Order) -> Vec<Vec<u64>> {
+        let all = self.widgets.iter_frames_in_insertion_order();
+        let listed = self.listed_ids(all.map(|(id, _)| id));
+        build_buckets(&self.widgets, listed, order)
     }
 
     /// Shown frames and regions of `ids`. Alpha is filtered later while emitting
@@ -513,6 +533,9 @@ impl SimState {
             );
         }
         self.widgets.propagate_effective_alpha(id, parent_eff);
+        if visible {
+            self.enter_mouse_list(id);
+        }
         self.refresh_subtree_in_buckets(id);
         self.pending_hit_grid_changes.push((id, visible));
         self.note_display_change_for_pointer(id);
@@ -534,18 +557,39 @@ impl SimState {
         }
     }
 
-    /// Show and hide change which ids of the subtree are listed, not their keys.
-    fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
-        let Some(mut buckets) = self.strata_buckets.take() else {
-            return;
-        };
+    /// A shown subtree goes to the end of the mouse list and keeps its order.
+    fn enter_mouse_list(&mut self, root_id: u64) {
         let subtree = self.subtree_ids(root_id);
-        for bucket in &mut buckets {
-            bucket.retain(|id| !subtree.contains(id));
+        let mut entries: Vec<_> = (subtree.into_iter())
+            .filter_map(|id| Some((self.widgets.get(id)?.mouse_entry, id)))
+            .collect();
+        entries.sort_unstable();
+        for (_, id) in entries {
+            if let Some(frame) = self.widgets.get_mut(id) {
+                frame.mouse_entry = next_region_order();
+            }
         }
-        let listed = self.listed_ids(subtree.into_iter());
-        merge_into_buckets(&self.widgets, &mut buckets, listed);
-        self.strata_buckets = Some(buckets);
+    }
+
+    /// Put the subtree at its places again. Show, hide and a new mouse entry
+    /// change which of its ids are listed and their mouse ties, no other keys.
+    pub(super) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
+        if self.strata_buckets.is_none() && self.mouse_buckets.is_none() {
+            return;
+        }
+        let subtree = self.subtree_ids(root_id);
+        let listed = self.listed_ids(subtree.iter().copied());
+        let orders = [
+            (Order::Draw, &mut self.strata_buckets),
+            (Order::Mouse, &mut self.mouse_buckets),
+        ];
+        for (order, buckets) in orders {
+            let Some(buckets) = buckets else { continue };
+            for bucket in buckets.iter_mut() {
+                bucket.retain(|id| !subtree.contains(id));
+            }
+            merge_into_buckets(&self.widgets, buckets, listed.clone(), order);
+        }
     }
 
     fn subtree_ids(&self, root_id: u64) -> FxHashSet<u64> {
@@ -560,7 +604,7 @@ impl SimState {
         subtree
     }
 
-    /// Invalidate strata buckets so they rebuild on next access.
+    /// Invalidate draw and mouse buckets so they rebuild on next access.
     /// Used after changes of a draw key: raise, level, strata, parent, layer, group.
     #[track_caller]
     pub(crate) fn invalidate_strata_buckets(&mut self) {
@@ -574,6 +618,7 @@ impl SimState {
             );
         }
         self.strata_buckets = None;
+        self.mouse_buckets = None;
     }
 
     pub(super) fn toplevel_ancestors(

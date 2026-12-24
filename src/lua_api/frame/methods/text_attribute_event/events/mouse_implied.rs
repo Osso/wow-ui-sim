@@ -10,16 +10,7 @@ pub(super) fn imply_mouse_enabled_for_mouse_handler(
     if !script_implies_enable_mouse(handler_name) {
         return Ok(());
     }
-    let mut sim = borrow_state_mut(state)?;
-    let Some(frame) = sim.widgets.get_mut(frame_id) else {
-        return Ok(());
-    };
-    if frame.mouse_enabled && frame.mouse_motion_enabled {
-        return Ok(());
-    }
-
-    frame.set_mouse_enabled(true);
-    sim.queue_hit_grid_eligibility_change(frame_id);
+    borrow_state_mut(state)?.change_hit_grid_input(frame_id, |frame| frame.set_mouse_enabled(true));
     Ok(())
 }
 

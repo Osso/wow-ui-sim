@@ -19,15 +19,15 @@ pub const HIT_TEST_EXCLUDED: &[&str] = &[
 static HIT_TEST_EXCLUDED_NAMES: LazyLock<FxHashSet<&'static str>> =
     LazyLock::new(|| HIT_TEST_EXCLUDED.iter().copied().collect());
 
-/// Frame position in the flattened, low-to-high render buckets.
+/// Frame position in the flattened, low-to-high mouse list.
 pub type HitOrderKey = usize;
 
 /// Result of collecting frames for hit testing.
 ///
 /// Rects are in unscaled WoW coordinates (caller applies UI_SCALE).
 pub struct CollectedFrames {
-    /// Frames eligible for hit testing with their render-order key, sorted
-    /// by the renderer's bucket order (low to high).
+    /// Frames eligible for hit testing with their mouse-list key, sorted
+    /// from the bottom of the list to the top.
     pub hittable: Vec<(u64, HitOrderKey, wow_ui_sim::LayoutRect)>,
 }
 
@@ -148,9 +148,9 @@ pub fn intra_strata_sort_key(
 /// frames still receive mouse events.
 pub fn collect_hittable_frames(
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    strata_buckets: &[Vec<u64>],
+    mouse_buckets: &[Vec<u64>],
 ) -> CollectedFrames {
-    let hittable = strata_buckets
+    let hittable = mouse_buckets
         .iter()
         .flatten()
         .enumerate()

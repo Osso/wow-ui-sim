@@ -433,6 +433,7 @@ macro_rules! build_empty_sim_state {
             pending_scroll_range_updates: HashSet::new(),
             visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
+            mouse_buckets: None,
             raise_counter: 0,
             pending_hit_grid_changes: $collections.pending_hit_grid_changes,
             pending_texture_preloads: $collections.pending_texture_preloads,

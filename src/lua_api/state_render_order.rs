@@ -1,5 +1,5 @@
-//! Draw order of the listed ids: one sort key per id (clean-room answers 204 B
-//! and 208).
+//! Draw and mouse order of the listed ids: one sort key per id and order
+//! (clean-room answers 204 B and 208).
 //!
 //! The key is the group entry of each enclosing render group, outermost first,
 //! then the entry of the id. The first entry names the strata of the bucket.
@@ -30,7 +30,16 @@ const fn region_layer(layer: DrawLayer) -> u8 {
     layer as u8 + FILL_LAYER
 }
 
-/// Fields are in comparison order. Region order and id break full ties (SIM).
+/// Both orders compare strata, raised value and level. Draw then compares layer,
+/// sublevel and creation. Mouse knows no layers: the deeper frame is on top
+/// (SIM), then the frame that entered the mouse list first.
+#[derive(Clone, Copy)]
+pub(super) enum Order {
+    Draw,
+    Mouse,
+}
+
+/// Fields are in comparison order. `tie` and id break full ties.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct Entry {
     strata: usize,
@@ -38,21 +47,8 @@ struct Entry {
     level: i32,
     layer: u8,
     sublevel: i32,
-    region_order: u64,
+    tie: u64,
     id: u64,
-}
-
-/// `owner` gives strata, raised value and level: the parent for a region.
-fn entry(owner: &Frame, item: &Frame, (layer, sublevel): (u8, i32)) -> Entry {
-    Entry {
-        strata: owner.frame_strata.as_index(),
-        raised: owner.raised,
-        level: owner.frame_level,
-        layer,
-        sublevel,
-        region_order: item.region_order,
-        id: item.id,
-    }
 }
 
 fn region_rank(region: &Frame) -> (u8, i32) {
@@ -79,15 +75,35 @@ type DrawKey = Vec<Entry>;
 
 struct DrawKeys<'a> {
     widgets: &'a WidgetRegistry,
-    /// Group entries of a frame and of its ancestors, outermost first.
-    group_paths: FxHashMap<u64, DrawKey>,
+    order: Order,
+    /// Group entries of a frame and of its ancestors, outermost first, and the
+    /// number of those ancestors.
+    group_paths: FxHashMap<u64, (DrawKey, u8)>,
 }
 
 impl<'a> DrawKeys<'a> {
-    fn new(widgets: &'a WidgetRegistry) -> Self {
+    fn new(widgets: &'a WidgetRegistry, order: Order) -> Self {
         Self {
             widgets,
+            order,
             group_paths: FxHashMap::default(),
+        }
+    }
+
+    /// `owner` gives strata, raised value and level: the parent for a region.
+    fn entry(&self, owner: &Frame, item: &Frame, rank: (u8, i32), depth: u8) -> Entry {
+        let ((layer, sublevel), tie) = match self.order {
+            Order::Draw => (rank, item.region_order),
+            Order::Mouse => ((depth, 0), u64::MAX - item.mouse_entry),
+        };
+        Entry {
+            strata: owner.frame_strata.as_index(),
+            raised: owner.raised,
+            level: owner.frame_level,
+            layer,
+            sublevel,
+            tie,
+            id: item.id,
         }
     }
 
@@ -102,23 +118,27 @@ impl<'a> DrawKeys<'a> {
         } else {
             slot_rank(item)
         };
-        let mut key = self.group_path(owner);
-        key.push(entry(owner, item, rank));
+        let (mut key, depth) = self.group_path(owner);
+        let depth = depth.saturating_add(u8::from(owner.id != item.id));
+        key.push(self.entry(owner, item, rank, depth));
         Some(key)
     }
 
-    fn group_path(&mut self, frame: &Frame) -> DrawKey {
-        if let Some(path) = self.group_paths.get(&frame.id) {
-            return path.clone();
+    fn group_path(&mut self, frame: &Frame) -> (DrawKey, u8) {
+        if let Some(cached) = self.group_paths.get(&frame.id) {
+            return cached.clone();
         }
         let widgets = self.widgets;
         let parent = frame.parent_id.and_then(|id| widgets.get(id));
-        let mut path = parent.map_or_else(Vec::new, |parent| self.group_path(parent));
+        let (mut path, depth) = parent.map_or_else(Default::default, |parent| {
+            let (path, depth) = self.group_path(parent);
+            (path, depth.saturating_add(1))
+        });
         if starts_render_group(frame, parent) {
-            path.push(entry(frame, frame, (GROUP_LAYER, 0)));
+            path.push(self.entry(frame, frame, (GROUP_LAYER, 0), depth));
         }
-        self.group_paths.insert(frame.id, path.clone());
-        path
+        self.group_paths.insert(frame.id, (path.clone(), depth));
+        (path, depth)
     }
 
     fn sorted(&mut self, ids: Vec<u64>) -> Vec<(DrawKey, u64)> {
@@ -132,9 +152,13 @@ impl<'a> DrawKeys<'a> {
 }
 
 /// Sort the listed ids into one bucket per strata.
-pub(super) fn build_buckets(widgets: &WidgetRegistry, listed: Vec<u64>) -> Vec<Vec<u64>> {
+pub(super) fn build_buckets(
+    widgets: &WidgetRegistry,
+    listed: Vec<u64>,
+    order: Order,
+) -> Vec<Vec<u64>> {
     let mut buckets = vec![Vec::new(); FrameStrata::COUNT];
-    for (key, id) in DrawKeys::new(widgets).sorted(listed) {
+    for (key, id) in DrawKeys::new(widgets, order).sorted(listed) {
         buckets[key[0].strata].push(id);
     }
     buckets
@@ -146,8 +170,9 @@ pub(super) fn merge_into_buckets(
     widgets: &WidgetRegistry,
     buckets: &mut [Vec<u64>],
     added: Vec<u64>,
+    order: Order,
 ) {
-    let mut keys = DrawKeys::new(widgets);
+    let mut keys = DrawKeys::new(widgets, order);
     let added = keys.sorted(added);
     for (strata, bucket) in buckets.iter_mut().enumerate() {
         let mut merged = Vec::new();

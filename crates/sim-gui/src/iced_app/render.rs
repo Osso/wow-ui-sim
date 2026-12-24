@@ -12,10 +12,8 @@ use wow_ui_sim::render::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimi
 
 use super::Message;
 use super::app::App;
-use super::frame_collect::collect_hittable_frames;
 use super::state::CanvasMessage;
-use super::strata_emit::build_hittable_rects;
-use super::update_helpers::apply_hit_grid_batch;
+use super::update_helpers::{apply_hit_grid_batch, build_hit_grid};
 
 #[path = "render_draw_frame.rs"]
 mod draw_frame;
@@ -468,11 +466,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        let strata_buckets = state
-            .get_strata_buckets()
-            .expect("hit-grid initialization requires render buckets")
-            .clone();
-        self.rebuild_hit_grid_if_needed(&state, &strata_buckets, size);
+        self.rebuild_hit_grid_if_needed(&mut state, size);
     }
 
     /// Emit quads for dirty strata into the cache.
@@ -531,15 +525,16 @@ impl App {
         let hit_roots = state.widgets.drain_hit_grid_dirty();
         let changes = std::mem::take(&mut state.pending_hit_grid_changes);
         if let Some(grid) = self.cached_hittable.borrow_mut().as_mut() {
+            let (widgets, mouse_buckets) = state.mouse_order();
             apply_hit_grid_batch(
                 grid,
-                &state.widgets,
-                &strata_buckets,
+                widgets,
+                mouse_buckets,
                 hit_roots.into_iter().chain(layout_roots),
                 &changes,
             );
         }
-        self.rebuild_hit_grid_if_needed(&state, &strata_buckets, size);
+        self.rebuild_hit_grid_if_needed(&mut state, size);
         state.strata_buckets = Some(strata_buckets);
     }
 
@@ -565,19 +560,12 @@ impl App {
         (state.strata_buckets.take().unwrap(), layout_roots)
     }
 
-    fn rebuild_hit_grid_if_needed(
-        &self,
-        state: &wow_ui_sim::lua_api::SimState,
-        buckets: &[Vec<u64>],
-        size: Size,
-    ) {
+    fn rebuild_hit_grid_if_needed(&self, state: &mut wow_ui_sim::lua_api::SimState, size: Size) {
         if self.cached_hittable.borrow().is_some() {
             return;
         }
         let t = std::time::Instant::now();
-        let collected = collect_hittable_frames(&state.widgets, buckets);
-        let hittable = build_hittable_rects(&collected, &state.widgets);
-        let grid = super::hit_grid::HitGrid::new(hittable, size.width, size.height);
+        let grid = build_hit_grid(state, size.width, size.height);
         *self.cached_hittable.borrow_mut() = Some(grid);
         let dur = t.elapsed();
         if dur.as_millis() > 5 {
