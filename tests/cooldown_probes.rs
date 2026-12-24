@@ -651,9 +651,10 @@ fn get_action_cooldown_duration_reads_active_slot_and_runtime_clock() {
 #[test]
 fn get_action_cooldown_duration_ignores_the_global_cooldown_on_request() {
     let env = env();
+    env.exec("A_Admin.SetManualClock(1000)").unwrap();
     {
         let mut state = env.state().borrow_mut();
-        let now = state.start_time.elapsed().as_secs_f64();
+        let now = state.clock_elapsed().as_secs_f64();
         state.action_bars.insert(1, 12345);
         state.spell_cooldowns.clear();
         state.gcd = Some((now, 30.0));
