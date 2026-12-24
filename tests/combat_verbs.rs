@@ -520,6 +520,68 @@ fn the_unit_argument_selects_the_recipient_of_the_cast() {
 }
 
 #[test]
+fn a_cast_on_the_pet_goes_on_only_if_the_pet_exists() {
+    let env = env_with_enemy();
+    env.state().borrow_mut().pet.icon = None;
+    env.exec(
+        r#"
+        assert(not UnitExists("pet") and not UnitExists("mouseover"))
+        CastSpellByID(19750, "pet")
+        CastSpellByID(19750, "mouseover")
+        assert(eventNames() == "FAILED,FAILED", eventNames())
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    env.exec(&format!(
+        r#"
+        assert(UnitExists("pet"))
+        local health = UnitHealth("target")
+        CastSpellByID(85673, "pet")
+        local sent = castEvents[3]
+        assert(sent.name == "SENT" and sent[{SENT_TARGET}] == UnitName("pet"), eventNames())
+        assert(castEvents[4].name == "SUCCEEDED" and UnitHealth("target") == health)
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn a_cast_on_the_target_of_the_target_uses_its_guid() {
+    let env = env_with_enemy();
+    let player: String = env.eval(r#"return UnitGUID("player")"#).unwrap();
+    env.state()
+        .borrow_mut()
+        .unit_target_guids
+        .insert("target".into(), player);
+    env.exec(
+        r#"
+        assert(UnitExists("targettarget"))
+        A_Admin.SetPlayerHealth(50000, 200000)
+        CastSpellByID(85673, "targettarget")
+        assert(eventNames() == "SENT,SUCCEEDED" and UnitHealth("player") == 70000, eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn use_action_casts_on_its_unit_argument() {
+    let env = env_with_enemy();
+    env.state().borrow_mut().action_bars.insert(1, 19750);
+    env.exec(&format!(
+        r#"
+        UseAction(1, "party1")
+        assert(castEvents[1].name == "SENT" and castEvents[1][{SENT_TARGET}] == UnitName("party1"))
+        assert(SpellStopCasting())
+        UseAction(1, "party9")
+        assert(castEvents[#castEvents].name == "FAILED", eventNames())
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
 fn a_unit_argument_without_a_unit_is_a_bad_target() {
     let env = env_with_enemy();
     env.exec(

@@ -70,6 +70,38 @@ pub(crate) fn resolve_unit_snapshot(
     }
 }
 
+/// The unit of a cast. It is present exactly when `UnitExists` is true for the token.
+/// `assumed_enemy` is the hostility of a unit for which the simulator has only a GUID.
+pub(crate) fn cast_target_for_unit(
+    sim: &SimState,
+    token: &str,
+    assumed_enemy: bool,
+) -> Option<TargetInfo> {
+    if !super::group_queries::unit_exists_in_state(sim, token) {
+        return None;
+    }
+    if let Some(unit) = resolve_unit_snapshot(sim, token) {
+        return Some(unit);
+    }
+    let guid = super::unit_misc::existing_guid_for_unit(sim, token)
+        .unwrap_or_else(|| super::unit_misc::guid_for_unit(sim, token));
+    target_snapshot_for_guid(sim, &guid).or_else(|| {
+        let is_enemy = match token {
+            "pet" | "vehicle" | "npc" | "questnpc" => false,
+            other => sim.arena_opponents.contains_key(other) || assumed_enemy,
+        };
+        Some(TargetInfo {
+            unit_id: token.to_string(),
+            is_player: false,
+            is_enemy,
+            guid,
+            health: 1,
+            health_max: 1,
+            ..player_target_info(sim)
+        })
+    })
+}
+
 fn player_target_info(st: &crate::lua_api::state::SimState) -> TargetInfo {
     TargetInfo {
         unit_id: "player".to_string(),

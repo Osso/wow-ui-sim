@@ -35,8 +35,11 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] INFERRED: a cast that the player stops, or that fails, gives the global cooldown back
   before its end events, so that a callback can cast again.
 - [ ] The unit argument of `CastSpellByID`, `CastSpellByName` and `CastSpell` selects the
-  recipient of the cast and the name in SENT; the current target does not count. INFERRED: a
-  unit that does not exist gives FAILED, but a spell that needs no target unit is cast.
+  recipient of the cast and the name in SENT; the current target does not count. The unit exists
+  for the cast exactly when `UnitExists` is true, and SENT has its `UnitName`. INFERRED: a unit
+  that does not exist gives FAILED, but a spell that needs no target unit is cast.
+- [ ] `UseAction` obeys its unit argument. `C_SpellBook.CastSpellBookItem` obeys `targetSelf`
+  (`SpellBookDocumentation.lua`): the player is the recipient.
 - [ ] A cast during a channel ends the channel: SENT, `UNIT_SPELLCAST_CHANNEL_STOP`, START. The
   place of SENT is a best guess (UNKNOWN, clean room answer 117, item 4).
 - [ ] An interrupted cast sends `UNIT_SPELLCAST_INTERRUPTED`, then STOP, both with its own GUID
@@ -119,9 +122,9 @@ events.
 - [ ] Range: only a supplied range fact refuses, on the clients that have this input (not Mists,
   Era and Anniversary).
 - [ ] Some native refusals bypass the events or have no GUID (VERIFIED, clean room answer 119).
-- [ ] The unit argument knows the player, target, focus, group and simulator enemy units. A cast
-  on another unit (pet, `targettarget`, mouseover, arena) gives FAILED. `UseAction` and
-  `CastSpellBookItem` ignore their unit argument.
+- [ ] No model for mouseover, boss and nameplate units: `UnitExists` is false, so a cast on them
+  gives FAILED. The pet, a vehicle, an NPC and an arena opponent have no health here: a cast on
+  them sends its events and changes no health.
 - [ ] `A_Admin.SetCasting`, a specialization change, crafting and Auto Attack still replace a
   running cast.
 - [ ] No `UNIT_SPELLCAST_SENT`: pet spells, crafting, specialization changes, `A_Admin` casts

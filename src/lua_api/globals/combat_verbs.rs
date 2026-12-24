@@ -18,7 +18,7 @@
 //! - `SpellCanTargetItemID()` — false until item-targeting cursor exists
 //! - `SpellStopTargeting()`   — cancels Forever's pending pet move-to command;
 //!   spell-targeting cursors remain unmodeled
-//! - `UseAction(slot)`        — cast/execute the spell in an action bar slot
+//! - `UseAction(slot [, unit])` — cast/execute the spell in an action bar slot
 //! - `ActionButtonDown(id)` / `ActionButtonUp(id)` — main bar key dispatch
 //! - `MultiActionButtonDown(barName, id)` / `MultiActionButtonUp(...)` —
 //!   multi-bar key dispatch into the bar's `actionButtons` table
@@ -286,31 +286,38 @@ fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) {
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
 }
 
-/// Cast on the unit of the token, not on the current target. INFERRED: a unit that does not exist
-/// is a bad target, and a spell that needs no target unit is cast anyway.
+/// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
+/// is false is a bad target, and a spell that needs no target unit is cast anyway.
 pub(crate) fn execute_spell_on_unit(
     state: &mut LuaState,
     spell_id: u32,
     token: &str,
 ) -> LuaResult<()> {
-    let target = {
-        let sim = borrow_state(state)?;
-        super::targeting_verbs::resolve_unit_snapshot(&sim, token)
-    };
-    if target.is_none() && game_data::spell_target_type(spell_id) != SpellTargetType::SelfOnly {
+    let token = super::unit_misc::normalize_unit_token(token);
+    let target_type = game_data::spell_target_type(spell_id);
+    let target = super::targeting_verbs::cast_target_for_unit(
+        &borrow_state(state)?,
+        &token,
+        target_type == SpellTargetType::Harmful,
+    );
+    let Some(mut target) = target else {
+        if target_type == SpellTargetType::SelfOnly {
+            return execute_spell(state, spell_id, None);
+        }
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
-    }
-    execute_spell(state, spell_id, target.as_ref())
+    };
+    target.name = super::group_queries::unit_name_for(state, &token)?;
+    execute_spell(state, spell_id, Some(&target))
 }
 
-/// Cast with the optional unit argument at the stack index.
-fn execute_spell_with_unit_argument(
+/// Cast on the unit, or on the current target without a unit.
+fn execute_spell_on_optional_unit(
     state: &mut LuaState,
     spell_id: u32,
-    index: i32,
+    unit: Option<&str>,
 ) -> LuaResult<()> {
-    match Option::<String>::from_stack(state, index)? {
-        Some(unit) if !unit.is_empty() => execute_spell_on_unit(state, spell_id, &unit),
+    match unit {
+        Some(unit) if !unit.is_empty() => execute_spell_on_unit(state, spell_id, unit),
         _ => execute_spell_by_id(state, spell_id),
     }
 }
@@ -573,18 +580,19 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
     let Some(slot) = read_action_slot(state, button) else {
         return Ok(false);
     };
-    dispatch_action_slot(state, slot, None)
+    dispatch_action_slot(state, slot, None, None)
 }
 
 fn dispatch_action_slot(
     state: &mut LuaState,
     slot: u32,
+    unit: Option<&str>,
     mouse_button: Option<String>,
 ) -> LuaResult<bool> {
     if dispatch_placed_macro(state, slot, mouse_button)? {
         return Ok(true);
     }
-    dispatch_nonmacro_action_slot(state, slot)
+    dispatch_nonmacro_action_slot(state, slot, unit)
 }
 
 // INFERRED (R88h234 on Retail, all clients): use the existing macro-body executor. The tooltip is independent.
@@ -605,7 +613,11 @@ fn dispatch_placed_macro(
     Ok(true)
 }
 
-fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+fn dispatch_nonmacro_action_slot(
+    state: &mut LuaState,
+    slot: u32,
+    unit: Option<&str>,
+) -> LuaResult<bool> {
     use crate::lua_api::state_types::CollectionAction;
     let (collection, spell_id) = {
         let sim = borrow_state(state)?;
@@ -631,7 +643,7 @@ fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<b
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
-    execute_spell_by_id(state, spell_id)?;
+    execute_spell_on_optional_unit(state, spell_id, unit)?;
     Ok(true)
 }
 
@@ -662,7 +674,8 @@ pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
-    execute_spell_with_unit_argument(state, spell_id, 2)?;
+    let unit = Option::<String>::from_stack(state, 2)?;
+    execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
     Ok(0)
 }
 
@@ -695,7 +708,8 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
 
-    execute_spell_with_unit_argument(state, first_arg, 2)?;
+    let unit = Option::<String>::from_stack(state, 2)?;
+    execute_spell_on_optional_unit(state, first_arg, unit.as_deref())?;
     Ok(0)
 }
 
@@ -734,7 +748,8 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
-        execute_spell_with_unit_argument(state, spell_id, 2)?;
+        let unit = Option::<String>::from_stack(state, 2)?;
+        execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
     } else if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }
@@ -817,8 +832,9 @@ fn use_action(state: &mut LuaState) -> LuaResult<u32> {
         crate::logging::eprintln_elapsed("[spellcast] UseAction ignored reason=missing_slot");
         return Ok(0);
     };
+    let unit = super::real::macro_mutations::stack_string(state, 2);
     let mouse_button = super::real::macro_mutations::stack_string(state, 3);
-    dispatch_action_slot(state, slot, mouse_button)?;
+    dispatch_action_slot(state, slot, unit.as_deref(), mouse_button)?;
     Ok(0)
 }
 
