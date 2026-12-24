@@ -129,3 +129,27 @@ fn account_and_character_macros_stop_at_the_vendor_limits() {
     );
     assert_no_lua_errors(&env);
 }
+
+#[test]
+fn icon_count_is_the_list_of_the_macro_window() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.macro_icons.loose_spells = vec![Some("loose_spell".into())];
+        sim.macro_icons.loose_items = vec![Some("loose_item".into())];
+        sim.macro_icons.spells = vec![135_907];
+        sim.macro_icons.items = vec![134_400, 134_414];
+    }
+
+    run(
+        &env,
+        r#"
+        assert(C_Macro.GetNumIcons() == 5, tostring(C_Macro.GetNumIcons()))
+        local provider = CreateFromMixins(IconDataProviderMixin)
+        provider:Init(IconDataProviderExtraType.None, false)
+        assert(provider:GetNumIcons() == C_Macro.GetNumIcons() + 1, "plus the question mark")
+        provider:Release()
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}

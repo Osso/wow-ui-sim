@@ -77,9 +77,12 @@ pub(crate) fn register_classic(state: &mut LuaState) -> LuaResult<()> {
         "SetMacroExecuteLineCallback",
         line_callback::set,
     )?;
+    icon_count::register(state, namespace)?;
     readers::register(state, namespace)
 }
 
+#[cfg(classic_client_api)]
+mod icon_count;
 #[cfg(not(feature = "client-wrath"))]
 mod readers;
 
