@@ -84,7 +84,10 @@ fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
         debug.setobjecttaint(transfer, 'CooldownTransferProbe')
         transfer()
     "#).unwrap();
-    assert_eq!(cooldown_timing(&env, "CooldownTransferProbe"), (13.0, 14.0, 14000.0, 3.0));
+    assert_eq!(
+        cooldown_timing(&env, "CooldownTransferProbe"),
+        (13.0, 14.0, 14000.0, 3.0)
+    );
 }
 
 fn cooldown_timing(env: &WowLuaEnv, name: &str) -> (f64, f64, f64, f64) {
@@ -156,15 +159,16 @@ fn cooldown_set_cooldown_stores_timing_and_defaults_rate() {
 }
 
 #[test]
-fn cooldown_set_duration_preserves_start_and_defaults_rate() {
+fn cooldown_set_duration_starts_now_and_defaults_rate() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
+        A_Admin.SetManualClock(100)
         DirectDuration = CreateFrame("Cooldown", "DirectDuration")
         DirectDuration:SetCooldown(12.5, 6.25, 2.5)
         DirectDuration:SetCooldownDuration(4.75, 1.5)
         local start, duration = DirectDuration:GetCooldownTimes()
-        assert(start == 12500 and duration == 4750)
+        assert(start == 100000 and duration == 4750)
         assert(DirectDuration:GetCooldownDuration() == 7125)
         assert(DirectDuration:GetCooldownDisplayDuration() == 4750)
         "#,
@@ -172,13 +176,13 @@ fn cooldown_set_duration_preserves_start_and_defaults_rate() {
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectDuration"),
-        (12.5, 4.75, 4750.0, 1.5)
+        (100.0, 4.75, 4750.0, 1.5)
     );
-    env.exec("DirectDuration:SetCooldownDuration(2.25)")
+    env.exec("DirectDuration:SetCooldownDuration(2.25); DirectDuration:SetCooldownDuration(0)")
         .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectDuration"),
-        (12.5, 2.25, 2250.0, 1.0)
+        (100.0, 2.25, 2250.0, 1.0)
     );
 }
 

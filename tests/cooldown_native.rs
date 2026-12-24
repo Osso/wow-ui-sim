@@ -1,0 +1,150 @@
+//! Native show, hide and expiry rules of a Cooldown, verified for Mists and
+//! Retail and inferred for PTR, Forever, Era and Anniversary. Wrath keeps its
+//! exception: its Lua shows and hides the widget.
+#![cfg(not(feature = "client-wrath"))]
+
+use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const SETUP: &str = r#"
+    A_Admin.SetManualClock(100)
+    log = {}
+    function watch(cooldown)
+        cooldown:SetScript("OnShow", function() table.insert(log, "show") end)
+        cooldown:SetScript("OnHide", function() table.insert(log, "hide") end)
+        cooldown:SetScript("OnCooldownDone", function() table.insert(log, "done") end)
+        return cooldown
+    end
+    function events()
+        local result = table.concat(log, " ")
+        log = {}
+        return result
+    end
+    function hidden_cooldown()
+        local cooldown = CreateFrame("Cooldown", nil, UIParent)
+        cooldown:Hide()
+        return watch(cooldown)
+    end
+    function times(cooldown)
+        local start, duration = cooldown:GetCooldownTimes()
+        return start .. " " .. duration
+    end
+"#;
+
+fn run(code: &str) {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(SETUP).unwrap();
+    env.exec(code).unwrap();
+}
+
+#[test]
+fn set_cooldown_shows_in_the_call_also_when_the_time_is_over() {
+    run(r#"
+        local cooldown = hidden_cooldown()
+        cooldown:SetCooldown(50, 10)
+        assert(cooldown:IsShown() and events() == "show")
+        A_Admin.AdvanceTime(0.1)
+        local seen = events()
+        assert(not cooldown:IsShown() and seen == "done hide", seen)
+    "#);
+}
+
+#[test]
+fn a_start_of_zero_and_a_duration_setter_of_zero_do_nothing() {
+    run(r#"
+        local cooldown = hidden_cooldown()
+        cooldown:SetCooldown(0, 10)
+        cooldown:SetCooldownDuration(0)
+        assert(not cooldown:IsShown() and events() == "")
+        assert(times(cooldown) == "0 0", times(cooldown))
+        cooldown:SetCooldown(100, 10)
+        cooldown:SetCooldown(0, 5)
+        cooldown:SetCooldownDuration(0)
+        assert(times(cooldown) == "100000 10000", times(cooldown))
+    "#);
+}
+
+#[test]
+fn zero_duration_hides_at_the_next_update_and_clear_hides_in_the_call() {
+    run(r#"
+        local cooldown = hidden_cooldown()
+        cooldown:SetCooldown(100, 10)
+        events()
+        cooldown:SetCooldown(100, 0)
+        assert(times(cooldown) == "0 0", times(cooldown))
+        assert(cooldown:IsShown() and events() == "")
+        A_Admin.AdvanceTime(0.1)
+        local seen = events()
+        assert(not cooldown:IsShown() and seen == "hide", seen)
+        cooldown:SetCooldown(GetTime(), 10)
+        events()
+        cooldown:Clear()
+        assert(not cooldown:IsShown() and events() == "hide")
+        A_Admin.AdvanceTime(20)
+        assert(events() == "")
+    "#);
+}
+
+#[test]
+fn a_done_handler_that_restarts_keeps_the_widget_shown() {
+    run(r#"
+        local cooldown = hidden_cooldown()
+        local done = 0
+        cooldown:SetScript("OnCooldownDone", function(self)
+            done = done + 1
+            if done == 1 then self:SetCooldown(GetTime(), 5) end
+        end)
+        cooldown:SetCooldown(GetTime(), 2)
+        events()
+        A_Admin.AdvanceTime(3)
+        assert(done == 1 and cooldown:IsShown() and events() == "")
+        A_Admin.AdvanceTime(6)
+        assert(done == 2 and not cooldown:IsShown() and events() == "hide")
+    "#);
+}
+
+#[test]
+fn a_cooldown_under_a_hidden_parent_does_not_expire() {
+    run(r#"
+        local parent = CreateFrame("Frame", nil, UIParent)
+        local cooldown = watch(CreateFrame("Cooldown", nil, parent))
+        cooldown:SetCooldown(GetTime(), 2)
+        parent:Hide()
+        events()
+        A_Admin.AdvanceTime(3)
+        assert(events() == "")
+        parent:Show()
+        events()
+        A_Admin.AdvanceTime(0.1)
+        local seen = events()
+        assert(seen == "done hide", seen)
+    "#);
+}
+
+/// Consumers: `CooldownFrame_Set` and `CooldownFrameTemplate` of
+/// `Blizzard_FrameXMLUtil`, which the action buttons use.
+#[test]
+fn vendor_cooldown_frame_shows_and_hides_after_its_bling() {
+    with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
+        env.exec(
+            r#"
+            A_Admin.SetManualClock(100)
+            local button = CreateFrame("Button", nil, UIParent)
+            local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+            local done = 0
+            cooldown:SetScript("OnCooldownDone", function() done = done + 1 end)
+            assert(not cooldown:IsShown())
+            CooldownFrame_Set(cooldown, GetTime(), 1.5, 1)
+            assert(cooldown:IsShown())
+            A_Admin.AdvanceTime(1.6)
+            assert(done == 1 and cooldown:IsShown(), "shown while the bling runs")
+            A_Admin.AdvanceTime(1.1)
+            assert(done == 1 and not cooldown:IsShown(), "hidden after the bling")
+            CooldownFrame_Set(cooldown, GetTime(), 30, 1)
+            CooldownFrame_Set(cooldown, 0, 0, 0)
+            assert(done == 1 and not cooldown:IsShown())
+            "#,
+        )
+        .unwrap();
+    });
+}
