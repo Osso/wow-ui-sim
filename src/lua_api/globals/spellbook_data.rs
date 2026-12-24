@@ -149,6 +149,14 @@ mod retail;
 #[cfg(feature = "client-wowforever")]
 mod forever;
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod class_book;
+
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
@@ -228,8 +236,26 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
             MINING_LINE,
         ]);
     }
-    let _ = sim;
-    SKILL_LINES
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    {
+        class_book::player_book(sim)
+    }
+    // Retail, PTR and the Forever paladin.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
+    {
+        let _ = sim;
+        SKILL_LINES
+    }
 }
 
 /// Active spells of the class tab that the player knows.
@@ -385,16 +411,6 @@ pub fn get_spell_at_slot(
 /// Get the slot index offset for a skill line (0-based, for UI itemIndexOffset).
 pub fn skill_line_offset(index: i32) -> i32 {
     line_offset(SKILL_LINES, index)
-}
-
-/// Check if a spell ID is known (exists in any non-offspec skill line).
-pub fn is_spell_known(spell_id: u32) -> bool {
-    is_known_in_catalogue(SKILL_LINES, spell_id)
-}
-
-/// Find a spell ID by name (case-insensitive).
-pub fn find_spell_by_name(name: &str) -> Option<u32> {
-    find_catalogue_spell(SKILL_LINES, name)
 }
 
 /// Find the spellbook slot for a given spell ID.

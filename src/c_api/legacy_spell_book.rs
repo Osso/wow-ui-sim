@@ -64,7 +64,7 @@ fn get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
         return pet_spell_book::book_items::name(state);
     }
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -84,11 +84,12 @@ fn get_spell_book_item_info(state: &mut LuaState) -> LuaResult<u32> {
         return pet_spell_book::book_items::info(state);
     }
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
 
+    // UNKNOWN: what makes an item `FUTURESPELL` natively.
     let slot_type = create_string(state, "SPELL");
     state.push(slot_type);
     state.push(Val::Num(entry.spell_id as f64));
@@ -100,7 +101,7 @@ fn get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         return pet_spell_book::book_items::texture(state);
     }
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -116,8 +117,10 @@ fn is_passive_spell(state: &mut LuaState) -> LuaResult<u32> {
         return pet_spell_book::book_items::is_passive(state);
     }
     let first_arg = i32::from_stack(state, 1)?;
-    let spell_id = legacy_spell_id_from_arg(first_arg, has_book_type_arg(state));
-    let is_passive = spell_id.and_then(passive_spellbook_entry).unwrap_or(false);
+    let spell_id = legacy_spell_id_from_arg(state, first_arg);
+    let is_passive = spell_id
+        .and_then(|id| spellbook_entry(state, id))
+        .is_some_and(|(_, entry, _)| entry.is_passive);
     state.push(Val::Bool(is_passive));
     Ok(1)
 }
@@ -125,7 +128,7 @@ fn is_passive_spell(state: &mut LuaState) -> LuaResult<u32> {
 /// `IsTalentSpell(slot, bookType)`, `Mists/SpellBookFrame.lua:366`. A pet spell is no talent.
 fn is_talent_spell(state: &mut LuaState) -> LuaResult<u32> {
     let is_talent = !pet_spell_book::is_pet_book(state, 2)
-        && legacy_spell_id_from_arg(i32::from_stack(state, 1)?, has_book_type_arg(state))
+        && legacy_spell_id_from_arg(state, i32::from_stack(state, 1)?)
             .is_some_and(super::mists_talents::is_talent_spell);
     state.push(Val::Bool(is_talent));
     Ok(1)
@@ -136,8 +139,8 @@ fn get_specs_for_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let first_arg = i32::from_stack(state, 1)?;
-    let spell_id = legacy_spell_id_from_arg(first_arg, has_book_type_arg(state));
-    let Some(skill_line) = spell_id.and_then(spell_skill_line) else {
+    let spell_id = legacy_spell_id_from_arg(state, first_arg);
+    let Some((_, _, skill_line)) = spell_id.and_then(|id| spellbook_entry(state, id)) else {
         return Ok(0);
     };
     if skill_line.spec_id.is_none() && skill_line.off_spec_id.is_none() {
@@ -169,7 +172,7 @@ fn get_spell_book_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         return get_pet_spell_cooldown(state);
     }
     let slot = i32::from_stack(state, 1)?;
-    if spellbook_data::get_spell_at_slot(slot).is_none() {
+    if spellbook_data::player_slot(state, slot).is_none() {
         state.push(Val::Nil);
         return Ok(1);
     }
@@ -181,23 +184,16 @@ fn get_spell_book_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-fn legacy_spell_id_from_arg(first_arg: i32, has_book_type_arg: bool) -> Option<u32> {
-    if has_book_type_arg {
-        return spellbook_data::get_spell_at_slot(first_arg).map(|(_, entry, _)| entry.spell_id);
+/// With a book type the argument is a slot, else a spell ID.
+fn legacy_spell_id_from_arg(state: &LuaState, first_arg: i32) -> Option<u32> {
+    if !matches!(stack_val(state, 2), Val::Nil) {
+        return spellbook_data::player_slot(state, first_arg).map(|(_, entry, _)| entry.spell_id);
     }
     u32::try_from(first_arg).ok()
 }
 
-fn has_book_type_arg(state: &LuaState) -> bool {
-    !matches!(stack_val(state, 2), Val::Nil)
-}
-
-fn passive_spellbook_entry(spell_id: u32) -> Option<bool> {
-    let (slot, _) = spellbook_data::find_spell_slot(spell_id)?;
-    spellbook_data::get_spell_at_slot(slot).map(|(_, entry, _)| entry.is_passive)
-}
-
-fn spell_skill_line(spell_id: u32) -> Option<&'static spellbook_data::SkillLineData> {
-    let (slot, _) = spellbook_data::find_spell_slot(spell_id)?;
-    spellbook_data::get_spell_at_slot(slot).map(|(_, _, skill_line)| skill_line)
+fn spellbook_entry(state: &LuaState, spell_id: u32) -> Option<spellbook_data::SpellbookSlot> {
+    let lines = spellbook_data::catalogue_for_lua(state);
+    let (slot, _) = spellbook_data::find_catalogue_slot(lines, spell_id)?;
+    spellbook_data::slot_at(lines, slot)
 }
