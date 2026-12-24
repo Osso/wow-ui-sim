@@ -1,10 +1,13 @@
 //! The cooldowns that a cast starts. See `docs/specs/spell-recovery.md`.
 
+use crate::c_api::charge_state::{read_charge_state, spend_charge};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::SpellCooldownState;
-use crate::spell_recovery::{
-    category_cooldown, charge_recovery, hasted_global_cooldown_ms, own_cooldown_ms,
-};
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::spell_recovery::{category_cooldown, hasted_global_cooldown_ms, own_cooldown_ms};
+use rilua::LuaResult;
+use rilua::vm::state::LuaState;
 
 pub(super) fn start_global_cooldown(sim: &mut SimState, spell_id: u32) {
     let haste = sim.player.stats.haste_pct();
@@ -18,7 +21,7 @@ pub(super) fn start_global_cooldown(sim: &mut SimState, spell_id: u32) {
 /// all spells of the category.
 /// Gives false if the spell has no cooldown.
 pub(crate) fn start_spell_cooldowns(sim: &mut SimState, spell_id: u32) -> bool {
-    let spends_charge = start_charge_recovery(sim, spell_id);
+    let spends_charge = spend_charge(sim, spell_id);
     let own = own_cooldown_ms(spell_id);
     if own > 0 {
         start_cooldown(sim, spell_id, own);
@@ -32,26 +35,20 @@ pub(crate) fn start_spell_cooldowns(sim: &mut SimState, spell_id: u32) -> bool {
     true
 }
 
-/// Spend a charge. The charges come back one after the other.
-fn start_charge_recovery(sim: &mut SimState, spell_id: u32) -> bool {
-    let Some(charges) = charge_recovery(spell_id) else {
-        return false;
-    };
-    let now = sim.clock_elapsed().as_secs_f64();
-    let all_spent = now + f64::from(charges.max_charges) * charges.seconds;
-    let full = sim
-        .spell_charges_full_at
-        .entry(charges.category)
-        .or_insert(now);
-    *full = (full.max(now) + charges.seconds).min(all_spent);
-    true
+/// INFERRED: `SPELL_UPDATE_CHARGES` follows `SPELL_UPDATE_COOLDOWN` after a cast.
+pub(crate) fn publish_spent_charge(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let has_charges = read_charge_state(&borrow_state(state)?, Some(spell_id)).is_some();
+    if has_charges {
+        publish_charges(state);
+    }
+    Ok(())
 }
 
-/// Give all charges of the spell back.
-pub(crate) fn restore_charges(sim: &mut SimState, spell_id: u32) {
-    if let Some(charges) = charge_recovery(spell_id) {
-        sim.spell_charges_full_at.remove(&charges.category);
-    }
+/// The action button draws the count on the first event and the recovery on the second. INFERRED:
+/// both are sent when a charge is spent and when one comes back.
+pub(crate) fn publish_charges(state: &mut LuaState) {
+    fire_named_event_state(state, "SPELL_UPDATE_CHARGES", &[]);
+    fire_named_event_state(state, "ACTIONBAR_UPDATE_COOLDOWN", &[]);
 }
 
 /// A running cooldown that ends later stays.

@@ -251,7 +251,7 @@ fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) -> LuaResu
         recovery::start_spell_cooldowns(&mut sim, spell_id);
     }
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
-    Ok(())
+    recovery::publish_spent_charge(state, spell_id)
 }
 
 /// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`

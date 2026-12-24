@@ -1,5 +1,7 @@
 //! Cast completion, healing, and spec change logic.
 
+use crate::c_api::charge_state::store_recovered_charges;
+use crate::lua_api::globals::combat_verbs::recovery;
 use rilua::{LuaApiMut, Val};
 
 #[cfg(all(test, feature = "player-cast-durations"))]
@@ -125,12 +127,20 @@ fn start_channel_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
 /// INFERRED: the cooldown of a spell with a cast time starts when the cast is complete (clean room
 /// answer 147, item 6).
 fn start_cooldowns_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
-    let started = crate::lua_api::globals::combat_verbs::recovery::start_spell_cooldowns(
-        &mut env.state().borrow_mut(),
-        spell_id,
-    );
+    let started = recovery::start_spell_cooldowns(&mut env.state().borrow_mut(), spell_id);
     if started && let Err(error) = env.fire_event("SPELL_UPDATE_COOLDOWN") {
         tracing::error!(%error, spell_id, "failed to publish the cooldown after the cast");
+    }
+    let mut lua = env.rilua_mut();
+    if let Err(error) = recovery::publish_spent_charge(lua.state_mut(), spell_id) {
+        tracing::error!(%error, spell_id, "failed to publish the charge after the cast");
+    }
+}
+
+fn publish_recovered_charges(env: &crate::lua_api::WowLuaEnv) {
+    let recovered = store_recovered_charges(&mut env.state().borrow_mut());
+    if recovered {
+        recovery::publish_charges(env.rilua_mut().state_mut());
     }
 }
 
@@ -145,6 +155,7 @@ pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         apply_spec_change(env.state(), env);
     }
+    publish_recovered_charges(env);
     start_queued_cast(env);
 }
 

@@ -86,6 +86,14 @@ pub fn charge_recovery(spell_id: u32) -> Option<ChargeRecovery> {
     })
 }
 
+/// The spells that share the charges of the spell, with the spell itself.
+pub fn charge_category_spells(spell_id: u32) -> impl Iterator<Item = u32> {
+    let category = charge_recovery(spell_id).map(|charges| charges.category);
+    ROWS.iter()
+        .filter(move |row| category == Some(row.6.0))
+        .map(|row| row.0)
+}
+
 /// The values of `GetSpellBaseCooldown`: the greater of the own time and the category time, also
 /// without a category (VERIFIED, clean room answer 147, item 3), then the global cooldown.
 pub fn base_cooldown_ms(spell_id: u32) -> (u32, u32) {

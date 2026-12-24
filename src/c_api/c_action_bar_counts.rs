@@ -1,7 +1,7 @@
 //! Retail 12.0.5 action counts over explicit slot inputs and existing charges.
 //! Selection, strict domains and empty/zero privacy policies are inferred.
 
-use super::charge_state::{cooldowns_are_restricted, read_charge_input};
+use super::charge_state::{cooldowns_are_restricted, read_charge_state};
 use super::helpers::parse_replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -95,10 +95,9 @@ fn read_count_snapshot(state: &LuaState, slot: u32) -> LuaResult<(Option<u32>, O
     let display_quantity = if spell_id.is_none() {
         ordinary_item_display_quantity(&sim, slot)
     } else {
-        match read_charge_input(&sim, spell_id) {
-            Some(charge) => Some(charge.current_charges),
-            None => use_quantity,
-        }
+        read_charge_state(&sim, spell_id)
+            .and_then(|charge| charge.displayed_count())
+            .or(use_quantity)
     };
     Ok((
         use_quantity,

@@ -26,14 +26,9 @@ fn is_obstructed(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> 
 /// The seconds until the global cooldown and the cooldown of the spell are over.
 pub(super) fn remaining_cooldown(sim: &SimState, spell_id: u32) -> f64 {
     let now = sim.clock_elapsed().as_secs_f64();
-    let has_charge = sim
-        .spell_charges
-        .get(&spell_id)
-        .is_some_and(|charges| charges.current_charges > 0);
-    let own = running_spell_cooldown(sim, spell_id, now).filter(|_| !has_charge);
     global_cooldown_of(sim, spell_id)
         .into_iter()
-        .chain(own)
+        .chain(running_spell_cooldown(sim, spell_id, now))
         .map(|(start, duration)| start + duration - now)
         .fold(0.0, f64::max)
 }

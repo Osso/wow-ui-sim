@@ -490,7 +490,20 @@ fn register_legacy_spell_globals(state: &mut LuaState) -> LuaResult<()> {
         "GetSpellTexture",
         legacy_get_spell_texture,
     )?;
+    #[cfg(feature = "client-mists")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetSpellCharges",
+        legacy_get_spell_charges,
+    )?;
     Ok(())
+}
+
+#[cfg(feature = "client-mists")]
+fn legacy_get_spell_charges(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = read_spell_identifier(state)?;
+    super::charge_state::push_legacy_charges(state, spell_id)
 }
 
 /// Supplied item records only: see the bounded PTR I4 shape contract.
@@ -1087,7 +1100,8 @@ fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     {
         let known = {
             let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some() || sim.spell_charges.contains_key(&spell_id)
+            spells::get_spell(spell_id).is_some()
+                || super::charge_state::read_charge_state(&sim, Some(spell_id)).is_some()
         };
         if !known {
             return Ok(0);

@@ -1,6 +1,8 @@
 //! Cooldowns, charges, the cast queue and the costs of the client tables.
 //! See `docs/specs/spell-recovery.md`.
 
+#[cfg(not(feature = "client-wrath"))]
+use wow_ui_sim::c_api::charge_state::SpellChargeState;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::cast_completion::tick_casting;
 
@@ -223,6 +225,208 @@ fn the_base_cooldown_has_no_haste() {
         local cooldown, global = GetSpellBaseCooldown(642)
         assert(cooldown == 300000 and global == 1500, tostring(cooldown))
         assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
+    "#,
+    );
+}
+
+/// A spell with two charges on action 17, and the recovery of one charge in seconds: Crusader
+/// Strike, or Conflagrate on Mists.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const TWO_CHARGES: (u32, f64) = if cfg!(feature = "client-mists") {
+    (17962, 12.0)
+} else {
+    (35395, 6.0)
+};
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const CHARGE_HELPERS: &str = r#"
+    updates = 0
+    local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("SPELL_UPDATE_CHARGES")
+    watcher:SetScript("OnEvent", function()
+        updates = updates + 1
+        seen = C_Spell.GetSpellCharges(SPELL).currentCharges
+    end)
+    function expectCharges(count, start)
+        for _, info in ipairs({C_Spell.GetSpellCharges(SPELL), C_ActionBar.GetActionCharges(17)}) do
+            assert(info.currentCharges == count and info.maxCharges == 2, info.currentCharges)
+            near(info.cooldownStartTime, start)
+            near(info.cooldownDuration, SECONDS)
+            assert(info.chargeModRate == 1)
+        end
+        assert(C_ActionBar.GetActionDisplayCount(17) == tostring(count))
+    end
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+fn caster_with_two_charges() -> WowLuaEnv {
+    let env = caster(0);
+    let (spell, seconds) = TWO_CHARGES;
+    env.state().borrow_mut().action_bars.insert(17, spell);
+    run(&env, &format!("SPELL, SECONDS = {spell}, {seconds}"));
+    run(&env, CHARGE_HELPERS);
+    env
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn casts_spend_the_displayed_charges_until_the_cast_is_refused() {
+    let env = caster_with_two_charges();
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        expectCharges(2, 0)
+        CastSpellByID(SPELL)
+        expectCharges(1, 1000)
+        assert(updates == 1 and seen == 1, "the event follows the new count")
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        expectCharges(0, 1000)
+        assert(updates == 2 and seen == 0)
+        local start, duration = cooldownOf(SPELL)
+        near(start, 1000)
+        near(duration, SECONDS)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        assert(failed == 1 and updates == 2, "no charge is left")
+        expectCharges(0, 1000)
+    "#,
+    );
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn charges_come_back_one_after_the_other_with_an_event() {
+    let env = caster_with_two_charges();
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(SPELL)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        updates = 0
+        A_Admin.AdvanceTime(SECONDS - 1.9)
+        expectCharges(1, 1000 + SECONDS)
+    "#,
+    );
+    tick_casting(&env);
+    tick_casting(&env);
+    run(
+        &env,
+        r#"
+        assert(updates == 1 and seen == 1, "one event for one charge")
+        A_Admin.AdvanceTime(SECONDS)
+        expectCharges(2, 0)
+    "#,
+    );
+    tick_casting(&env);
+    run(&env, "assert(updates == 2 and seen == 2)");
+}
+
+/// Judgment. The button of a spell with a maximum of 1 has no number.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_single_charge_is_spent_without_a_number_on_the_button() {
+    let env = caster(0);
+    env.state().borrow_mut().action_bars.insert(17, 275779);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(275779)
+        local info = C_Spell.GetSpellCharges(275779)
+        assert(info.currentCharges == 0 and info.maxCharges == 1)
+        near(info.cooldownStartTime, 1000)
+        assert(C_ActionBar.GetActionDisplayCount(17) == "")
+    "#,
+    );
+}
+
+/// Conflagrate and its Fire and Brimstone form have the same charge category.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_spells_of_a_charge_category_share_the_charges() {
+    let env = caster(0);
+    run(
+        &env,
+        r#"
+        CastSpellByID(17962)
+        assert(C_Spell.GetSpellCharges(108685).currentCharges == 1)
+        local current, maximum, start, duration, rate = GetSpellCharges(108685)
+        assert(current == 1 and maximum == 2 and rate == 1)
+        near(start, 1000)
+        near(duration, 12)
+    "#,
+    );
+}
+
+/// No table gives Divine Shield charges.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_spell_without_a_charge_category_has_no_charges() {
+    let env = caster(0);
+    run(
+        &env,
+        r#"
+        local updates = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("SPELL_UPDATE_CHARGES")
+        watcher:SetScript("OnEvent", function() updates = updates + 1 end)
+        assert(C_Spell.GetSpellCharges(642) == nil)
+        CastSpellByID(642)
+        assert(C_Spell.GetSpellCharges(642) == nil and updates == 0)
+    "#,
+    );
+}
+
+/// The host gives Divine Shield charges. The cast and the time change them.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_cast_spends_a_supplied_charge() {
+    let env = caster(0);
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        SpellChargeState {
+            current_charges: 2,
+            max_charges: 3,
+            recharge_start: 990.0,
+            recharge_duration: 20.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    run(
+        &env,
+        r#"
+        CastSpellByID(642)
+        local info = C_Spell.GetSpellCharges(642)
+        assert(info.currentCharges == 1 and info.maxCharges == 3)
+        near(info.cooldownStartTime, 990)
+        A_Admin.AdvanceTime(15)
+        info = C_Spell.GetSpellCharges(642)
+        assert(info.currentCharges == 2)
+        near(info.cooldownStartTime, 1010)
     "#,
     );
 }

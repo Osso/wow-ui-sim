@@ -11,7 +11,7 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 - [x] Public `Debug + Clone + Copy + PartialEq + Eq` `ActionUseCountInfo { spell_id:u32, count:u32 }` and `SimState.action_use_counts:HashMap<u32,ActionUseCountInfo>` are gated by `retail-12-0-5`; the map is slot-keyed and empty by default. **Inferred simulator width/domain policy**, not a native cap or populated inventory.
 - [x] Match stored `spell_id` to the slot's current `action_bars` binding. Distinct slots17→19750/count7 and19→642/count2 remain independent, even when both bind the same spell. No hidden inventory links, fake production counts, acquisition, catalog, or consumption.
 - [x] **Inferred absence policy:** no assignment, missing record or stale identity yields use NUM0. Display with no source yields STRING`""`; explicit count0 yields `"0"`, distinct from absence. Unknown positive slots follow the same policy, without pruning stale host records.
-- [x] **Inferred charge classification/priority:** mapped spell's existing typed `SpellChargeState.current_charges` supplies display quantity only when `max_charges>0`; otherwise use matched explicit count. Preserve existing valid-charge read semantics, including zero current charges and ignored max0 entries. Charges never supply use counts. Explicit current3/max5 plus host use7 yields use7/display`"3"`.
+- [x] **Inferred charge classification/priority:** mapped spell's existing typed `SpellChargeState.current_charges` supplies display quantity only when `max_charges>1` (a maximum of 1 shows no number); otherwise use matched explicit count. Preserve existing valid-charge read semantics, including zero current charges and ignored max0 entries. Charges never supply use counts. Explicit current3/max5 plus host use7 yields use7/display`"3"`.
 - [x] Mapping swaps and clears, count replacement/removal, charge replacement/clear and restriction-flag updates are immediately visible. Swap slot17 to642 invalidates old count without mutation; supplying count9 for642 yields use9/display`"9"` when no charges. Slot19 remains unchanged.
 - [x] Reads, scalar/root replacement and aliases leave bindings, counts and charges unchanged; environments remain isolated. Return exactly ONE scalar, never a table, nil or multi-value DTO.
 
@@ -51,7 +51,7 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 - `src/lua_api/state.rs`: empty epoch125 initializer.
 - `src/lua_api/globals/action_bar_api.rs`: epoch125 imports replace the two existing callback names; local display-nil/use0 callbacks are inverse-gated for earlier epochs/Forever. Other methods remain unchanged.
 - `src/lua_api/globals/action_bar_api/registration.rs`: unchanged existing callback entries.
-- `src/c_api/charge_state.rs`: existing typed charge model/restriction predicate; only `read_charge_input` visibility becomes crate-visible. Its body and semantics are unchanged.
+- `src/c_api/charge_state.rs`: existing typed charge model/restriction predicate; `read_charge_state` gives the charges, see [spell recovery](spell-recovery.md).
 - `src/c_api/c_action_bar_counts.rs`: first-class getters authenticate original VM inputs, validate strict domains, snapshot matching slot use counts/current spell charges/restriction under one immutable borrow, format concrete u32 quantities and immediately root typed host-secret or public scalar results. No new state, acquisition, consumption, pruning, classification catalog or alternate publication.
 
 ## Tests asserting this spec

@@ -26,6 +26,17 @@ Item numbers are those of clean room answer 147.
 - [ ] A cast spends a charge of its charge category, and the charges come back one after the other.
   VERIFIED on Retail (item 5): when all charges are spent, the cooldown query gives the recovery of
   the next charge, also if the maximum is 1.
+- [ ] `C_Spell.GetSpellCharges`, `C_ActionBar.GetActionCharges`, `GetSpellBookItemCharges`, the charge
+  durations, `GetRecipeCooldown`, the display counts and, on Mists, the global `GetSpellCharges` read
+  the same charges as the cooldown query and the refusal. A state in `SimState.spell_charges` that
+  the host supplies is the start of the model: casts spend it and time gives it back.
+- [ ] INFERRED: a spell of a charge category always gives charge information, also with a maximum of
+  1. With all charges, the start is 0 and the duration is that of one recovery. A spell without a
+  charge category gives nothing.
+- [ ] INFERRED: the action button shows no number for a maximum of 1. VERIFIED on Retail for
+  `C_Spell.GetSpellDisplayCount`.
+- [ ] INFERRED: `SPELL_UPDATE_CHARGES`, then `ACTIONBAR_UPDATE_COOLDOWN`, are sent after the
+  `SPELL_UPDATE_COOLDOWN` of a cast that spends a charge, and when a charge comes back.
 - [ ] A cast whose cooldown ends inside `SpellQueueWindow` waits for the end; an earlier cast is
   refused. VERIFIED: the cast checks of Retail and Mists consider the window (item 1). INFERRED: only
   the last cast waits, it sends its events when it starts, and the other clients do the same.
@@ -54,7 +65,10 @@ Item numbers are those of clean room answer 147.
 ## Known gaps
 
 - [ ] The simulator has no base mana. `PowerCostPct` uses the maximum mana.
-- [ ] `GetSpellCharges` gives only supplied charges. It does not show the charges that casts spend.
+- [ ] A cast that spends no charge does not send `ACTIONBAR_UPDATE_COOLDOWN`, so the action button
+  does not show its cooldown until another update.
+- [ ] `tick_casting` finds the charges that came back. `A_Admin.AdvanceTime` alone sends no event.
+- [ ] Era and Anniversary do not have the global `GetSpellCharges`.
 - [ ] A cast during another cast does not wait; it gives `UNIT_SPELLCAST_FAILED_QUIET`.
 - [ ] Haste does not change the global cooldown on Wrath, Era and Anniversary; those clients are
   UNKNOWN.

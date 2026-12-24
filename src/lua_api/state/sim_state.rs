@@ -1144,9 +1144,8 @@ pub struct SimState {
     pub next_cast_id: u32,
     pub gcd: Option<(f64, f64)>,
     pub spell_cooldowns: HashMap<u32, SpellCooldownState>,
+    /// Charges that casts spent or the host supplied. Read them with `read_charge_state`.
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
-    /// By charge category: the time at which all charges that casts spent are back.
-    pub spell_charges_full_at: HashMap<u32, f64>,
     /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
     pub queued_cast: Option<(u32, Option<TargetInfo>)>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
