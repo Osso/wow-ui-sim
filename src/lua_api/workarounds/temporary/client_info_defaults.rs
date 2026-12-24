@@ -17,8 +17,9 @@ pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = {
     }
 };
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
+/// Wrath has no display export; the other clients answer from their own records.
+#[cfg(feature = "client-wrath")]
+const WRATH_EXPANSION_DISPLAY_LUA: &str = r#"
 if GetExpansionDisplayInfo == nil then
   function GetExpansionDisplayInfo(_expansionLevel, _desiredReleaseType)
     return {
@@ -34,7 +35,10 @@ if GetExpansionDisplayInfo == nil then
     }
   end
 end
+"#;
 
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
 if GetUpgradeExpansionLevel == nil then
   function GetUpgradeExpansionLevel()
     return 80
@@ -198,6 +202,8 @@ fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(&code)?;
     lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
     lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
+    #[cfg(feature = "client-wrath")]
+    lua.exec(WRATH_EXPANSION_DISPLAY_LUA)?;
     Ok(())
 }
 

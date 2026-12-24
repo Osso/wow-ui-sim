@@ -1,0 +1,14 @@
+{
+  "build": "5.5.4.70268",
+  "interface": 50504,
+  "tables": {
+    "UIExpansionDisplayInfo": {
+      "source": "https://wago.tools/db2/UIExpansionDisplayInfo/csv?build=5.5.4.70268",
+      "sha256": "b150d5d39f4bafaabc675d74831d09267e5fc4cb7f9d2c8564dbf5dd6bbd4f4b",
+      "rows": 13
+    }
+  },
+  "banner_names": "UiTextureAtlasElement.csv",
+  "regenerate": "python3 tools/gen_expansion_display.py",
+  "provenance_scope": "Build-specific Wago export; independent local-CASC equality is not established."
+}

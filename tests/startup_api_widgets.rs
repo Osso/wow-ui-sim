@@ -467,6 +467,34 @@ fn client_expansion_level() -> f64 {
     }
 }
 
+/// (level, release type, logo) of records in the export of each client.
+fn client_display_logos() -> &'static [(u32, u32, i32)] {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => &[(0, 1, 538639), (11, 1, 7242277)],
+        ClientProfile::WowForever => &[(0, 1, 8205333)],
+        ClientProfile::Mists => &[(0, 1, 4527367), (4, 1, 7229969), (4, 2, 7118960)],
+        ClientProfile::Era | ClientProfile::Anniversary => &[(0, 1, 4527367), (0, 2, 4527368)],
+        ClientProfile::Wrath => &[],
+    }
+}
+
+#[test]
+fn expansion_display_logo_comes_from_the_client_export() {
+    let env = env();
+    for &(level, release, logo) in client_display_logos() {
+        let call = format!("return GetExpansionDisplayInfo({level}, {release}).logo");
+        assert_eq!(env.eval::<i32>(&call).unwrap(), logo, "{call}");
+    }
+    if let Some(&(level, _, logo)) = client_display_logos().first() {
+        // The omitted release type is 1; an absent level has no record.
+        let call = format!("return GetExpansionDisplayInfo({level}).logo");
+        assert_eq!(env.eval::<i32>(&call).unwrap(), logo, "{call}");
+        env.exec("assert(GetExpansionDisplayInfo(99) == nil)")
+            .unwrap();
+    }
+}
+
 const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
             local detailedStatus = select(2, UnitDetailedThreatSituation("player", "target"))
             return UnitTrialBankedLevels("player"),

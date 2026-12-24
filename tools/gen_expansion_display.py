@@ -15,14 +15,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # Locale is the source of the display expansion level in src/client_profile.rs.
 MAINLINE_TABLES = ["Locale", "UIExpansionDisplayInfo", "UIExpansionDisplayInfoIcon"]
+# Classic exports: Wago has no icon table, and `Locale` has no display level.
+CLASSIC_TABLES = ["UIExpansionDisplayInfo"]
 # Export: interface version and the tables that the provenance file records.
 EXPORTS = {
     "wowforever-1.60.1.70707": (16001, MAINLINE_TABLES),
     "retail-12.1.5.70783": (120105, [*MAINLINE_TABLES, "UiTextureKit"]),
     "ptr-12.1.7.70493": (120107, [*MAINLINE_TABLES, "UiTextureKit"]),
+    "mists-5.5.4.70268": (50504, CLASSIC_TABLES),
+    "era-1.15.9.70003": (11509, CLASSIC_TABLES),
 }
 # INFERRED: the unnamed column is the release type. The Forever row holds 1, the
-# default of the native argument (clean-room answer 141).
+# default of the native argument (clean-room answer 141); the Classic exports hold
+# 1 and 2, the values of `Enum.ReleaseType`.
 RELEASE_TYPE = "Field_12_0_0_63854_004"
 
 
@@ -97,7 +102,8 @@ def generate(export, interface, source_tables):
     directory = ROOT / "data/db2" / export
     atlases = names(directory, "UiTextureAtlasElement", "Name")
     kits = names(directory, "UiTextureKit", "KitPrefix") if "UiTextureKit" in source_tables else {}
-    icons = read(directory, "UIExpansionDisplayInfoIcon")
+    icon_table = "UIExpansionDisplayInfoIcon"
+    icons = read(directory, icon_table) if icon_table in source_tables else []
     records = [record(row, icons, atlases, kits) for row in read(directory, "UIExpansionDisplayInfo")]
     write_json(directory / "expansion-display-records.json", records)
     write_json(
