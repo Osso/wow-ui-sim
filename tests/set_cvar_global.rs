@@ -25,7 +25,12 @@ fn patch_12_0_7_named_defaults_are_published_on_forever() {
         .expect("Forever publishes the pinned built-in defaults");
 }
 
-#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
+// The Classic clients have five of them: tests/classic_native_cvars.rs.
+#[cfg(not(any(
+    feature = "retail-12-0-7",
+    feature = "client-wowforever",
+    classic_client_api
+)))]
 #[test]
 fn patch_12_0_7_named_defaults_are_absent_before_publication() {
     env()

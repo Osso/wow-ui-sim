@@ -1,6 +1,5 @@
 //! CVar information combines live simulator values with profile-pinned native flags.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::table_security::is_secret_value;
@@ -9,10 +8,7 @@ use rilua::{LuaResult, Val, runtime_error};
 use sim_data_profile::cvar_profile::CVARS;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if CVARS.is_empty() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_CVar")?;
