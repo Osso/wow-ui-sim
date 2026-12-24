@@ -738,12 +738,12 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn is_spellbook_book_type(book_type: &str) -> bool {
+pub(super) fn is_spellbook_book_type(book_type: &str) -> bool {
     matches!(book_type, "spell" | "professions")
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
+pub(super) fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     return super::real::classic_spellbook::spell_in_slot(state, slot);
     #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]

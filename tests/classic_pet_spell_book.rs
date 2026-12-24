@@ -7,7 +7,7 @@ use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-mists")]
 use wow_ui_sim::lua_api::state::PetActionSlot;
-use wow_ui_sim::lua_api::state::ShapeshiftForm;
+use wow_ui_sim::lua_api::state::{ShapeshiftForm, SpellCooldownState};
 
 #[cfg(feature = "client-mists")]
 const ROWS: &str = r#"
@@ -280,4 +280,37 @@ fn a_pet_spell_in_an_action_slot_has_the_autocast_of_the_pet_bar() {
     )
     .unwrap();
     assert!(env.state().borrow().pet_actions[0].auto_cast_enabled);
+}
+
+/// The spellbook button calls `GetSpellCooldown(slot, bookType)`.
+#[test]
+fn the_cooldown_of_a_book_slot_is_the_one_of_its_spell() {
+    let env = classic_env();
+    let (slot, spell_id): (i32, i32) = env
+        .eval(
+            r#"
+            for slot = 1, 200 do
+                local kind, id = GetSpellBookItemInfo(slot, BOOKTYPE_SPELL)
+                if kind == 'SPELL' and id > 200 then return slot, id end
+            end
+            "#,
+        )
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let start = sim.clock_elapsed().as_secs_f64();
+        sim.spell_cooldowns.clear();
+        for (id, duration) in [(spell_id, 30.0), (slot, 60.0)] {
+            sim.spell_cooldowns
+                .insert(id as u32, SpellCooldownState { start, duration });
+        }
+    }
+    let durations: (f64, f64, f64) = env
+        .eval(&format!(
+            "return (select(2, GetSpellCooldown({slot}, BOOKTYPE_SPELL))), \
+             (select(2, GetSpellCooldown({spell_id}))), \
+             (select(2, GetSpellCooldown(100000, BOOKTYPE_SPELL)))"
+        ))
+        .unwrap();
+    assert_eq!(durations, (30.0, 30.0, 0.0));
 }
