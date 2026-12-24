@@ -1,6 +1,6 @@
 //! Supplied voice-service login state for the loaded Blizzard voice-toggle consumer.
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::table_security::unwrap_secret;
@@ -8,17 +8,20 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !publishes_login_state() {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
-    table_set_rust_fn_static(state, namespace, "IsLoggedIn", query_logged_in)?;
     table_set_rust_fn_static(
         state,
         namespace,
         "CanPlayerUseVoiceChat",
         query_can_use_voice_chat,
     )?;
+    if !publishes_login_state() {
+        return Ok(());
+    }
+    table_set_rust_fn_static(state, namespace, "IsLoggedIn", query_logged_in)?;
     table_set_rust_fn_static(
         state,
         namespace,
