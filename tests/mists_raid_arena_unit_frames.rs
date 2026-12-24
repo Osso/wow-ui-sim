@@ -22,7 +22,7 @@ fn mists_raid_unit_frames_emit_filtered_textures() {
             A_Admin.SetPartyMember(i, "Raider" .. i, ((i - 1) % 11) + 1, 90)
         end
         LoadAddOn("Blizzard_RaidUI")
-        RaidParentFrame:Show()
+        ShowUIPanel(RaidParentFrame)
         RaidParentFrame_SetView(1)
         RaidFrame:Show()
         RaidGroupFrame_Update()

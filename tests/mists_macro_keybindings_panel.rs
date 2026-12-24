@@ -61,9 +61,12 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
                 error("modified click did not round trip")
             end
 
-            SettingsPanel:OpenToCategory(KEY_BINDINGS)
-            if SettingsPanel == nil or SettingsPanel:IsShown() ~= true then
-                error("SettingsPanel keybindings category did not open")
+            SettingsPanel:OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+            if SettingsPanel:IsShown() ~= true then
+                error("SettingsPanel did not open")
+            end
+            if SettingsPanel:GetCurrentCategory():GetID() ~= Settings.KEYBINDINGS_CATEGORY_ID then
+                error("SettingsPanel did not select the keybindings category")
             end
             "#,
             "lua-errors",
