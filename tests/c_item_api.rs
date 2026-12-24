@@ -63,30 +63,39 @@ const SAVED_EQUIPMENT_TRANSFER: &str = r#"
 "#;
 
 #[test]
-fn equipment_set_unsupplied_locks_respect_profile_contract() {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+fn equipment_set_without_supplied_locks_is_not_locked() {
     let env = support::env();
-    let result = env.eval::<bool>(
-        "C_EquipmentSet.CreateEquipmentSet('Default Gear', ''); \
-         local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear'); \
-         return C_EquipmentSet.EquipmentSetContainsLockedItems(setID)",
-    );
-    match ACTIVE {
-        ClientProfile::Retail
-        | ClientProfile::Ptr
-        | ClientProfile::WowForever
-        | ClientProfile::Mists => {
-            let message = result.unwrap_err().to_string();
-            assert!(
-                message.contains("native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems")
-            );
-            assert!(message.contains("no supplied lock observation"));
-        }
-        ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => {
-            assert!(
-                !result.unwrap(),
-                "excluded profiles retain their legacy default"
-            );
-        }
-    }
+    let locked: bool = env
+        .eval(
+            "C_EquipmentSet.CreateEquipmentSet('Default Gear', ''); \
+             local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear'); \
+             return C_EquipmentSet.EquipmentSetContainsLockedItems(setID)",
+        )
+        .unwrap();
+    assert!(!locked);
+}
+
+/// VERIFIED on Mists (clean room request 118); INFERRED on the other clients.
+#[test]
+fn equipment_set_is_locked_while_an_item_is_on_the_cursor_or_in_the_mail() {
+    let env = support::env();
+    env.exec(
+        r#"
+        local container = GetContainerItemID and PickupContainerItem and _G or C_Container
+        A_Admin.ClearBags()
+        C_EquipmentSet.CreateEquipmentSet('Default Gear', '')
+        local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear')
+        local function isLocked() return C_EquipmentSet.EquipmentSetContainsLockedItems(setID) end
+        PickupInventoryItem(1)
+        container.PickupContainerItem(0, 1)
+        assert(container.GetContainerItemID(0, 1) == 211993 and isLocked() == false, 'in the bag')
+        container.PickupContainerItem(0, 1)
+        assert(isLocked() == true, 'on the cursor')
+        ClickSendMailItemButton(1)
+        assert(HasSendMailItem(1) and isLocked() == true, 'in the mail')
+        ClearSendMail()
+        assert(isLocked() == false, 'mail cleared')
+        "#,
+    )
+    .unwrap();
 }

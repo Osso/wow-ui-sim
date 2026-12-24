@@ -26,6 +26,9 @@ Mists has no class trainer list: its characters learn class spells by level.
   level, rank, skill line, icon and text. Trainer spells are the rows with
   `AcquireMethod` 0 of the class skill lines, up to the level cap of the client
   (`DEFAULT_MAX_PLAYER_LEVEL`: Era and Anniversary 60, Wrath 80).
+- VERIFIED: the tables hold helper spells with the name and rank of a class
+  spell. INFERRED: of such spells the trainer teaches the one with a
+  `SpellPower` cost, so each rank is in the list once.
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted

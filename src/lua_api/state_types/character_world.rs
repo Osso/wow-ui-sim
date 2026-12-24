@@ -796,11 +796,6 @@ pub struct WorldState {
     pub pending_raid_difficulty: Option<(i32, bool)>,
     #[cfg(feature = "client-wowforever")]
     pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     pub instance_reset_requests: u64,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
@@ -1256,7 +1251,7 @@ pub struct EquipmentSet {
 pub struct EquipmentManagerState {
     pub sets: Vec<EquipmentSet>,
     /// Explicit item-ID observations, shared by saved copies of the same ID.
-    /// Absence is unknown, not an implicit unlocked observation.
+    /// Without an observation the lock state comes from the inventory models.
     pub item_lock_observations: HashMap<u32, bool>,
     /// Next id handed out by `CreateEquipmentSet`. Starts at 1.
     pub next_id: i32,

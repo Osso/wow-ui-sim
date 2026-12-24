@@ -29,6 +29,8 @@ pub struct Window {
     pub name_filter: String,
     pub levels: (u32, u32),
     pub makeable_only: bool,
+    /// Hide the recipes that no longer raise the skill.
+    pub skill_ups_only: bool,
 }
 
 #[derive(Debug, Default)]

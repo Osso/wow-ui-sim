@@ -1,8 +1,8 @@
 //! Actions of the Wrath unit right-click menus whose arguments or returns differ from the
 //! shared surface.
 
-use super::{flag, flag_argument, system_line};
-use crate::lua_api::globals::channel_verbs::publish_chat_list_message;
+use super::{flag, flag_argument};
+use crate::lua_api::globals::channel_verbs::{publish_chat_list_message, publish_system_line};
 use crate::lua_api::globals::group_queries::relationships::is_group_assistant;
 use crate::lua_api::globals::real::loot_method::select_loot_method;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -109,7 +109,7 @@ pub(super) fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() {
         return Ok(0);
     }
-    system_line(state, "ERR_INVITE_PLAYER_S", &name)?;
+    publish_system_line(state, "ERR_INVITE_PLAYER_S", Some(&name))?;
     Ok(0)
 }
 

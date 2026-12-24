@@ -2,6 +2,10 @@
 
 The Mists Appearances tab loads its vendor files and uses 5.5.4 rows ([investigation](investigations/appearances-wardrobe-api.md#mists)).
 
+## [2026-12-23] fix | Equipment-set locks without admin input
+
+[Equipment-set locks](systems/equipment-set-locks.md) derive from the cursor, mail draft, trade offer and slot locks. The `native-unknown:` errors for missing observations and unknown sets are gone.
+
 ## [2026-12-23] fix | Default Edit Mode places with a saved layout
 
 Updated [EditMode Layout](investigations/editmode-layout.md#default-places-after-a-restart-with-a-saved-layout-2026-12-23): the simulator no longer replaces `GetDefaultAnchor`.

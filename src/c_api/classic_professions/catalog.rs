@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use crate::items::ItemInfo;
+
 #[cfg(feature = "client-anniversary")]
 const TABLE: &str = include_str!("../../../data/professions/anniversary.tsv");
 #[cfg(feature = "client-era")]
@@ -20,6 +22,7 @@ pub struct Item {
     pub item_level: u32,
     pub inventory_type: u32,
     pub subclass: &'static str,
+    pub info: ItemInfo,
 }
 
 pub struct Recipe {
@@ -66,6 +69,10 @@ pub fn item(item_id: u32) -> Option<&'static Item> {
     catalog().items.get(&item_id)
 }
 
+pub fn item_ids() -> impl Iterator<Item = u32> {
+    catalog().items.keys().copied()
+}
+
 pub fn recipes(skill_line: u32) -> impl Iterator<Item = &'static Recipe> {
     catalog()
         .recipes
@@ -97,15 +104,51 @@ fn parse(table: &'static str) -> Catalog {
 }
 
 fn parse_item(fields: &mut std::str::Split<'static, char>) -> Item {
+    let id = number(text(fields));
+    let name = text(fields);
+    let icon = number(text(fields));
+    let quality = number(text(fields));
+    let item_level = number(text(fields));
+    let inventory_type = number(text(fields));
+    let subclass = text(fields);
+    let info = ItemInfo {
+        name,
+        quality: small(quality),
+        item_level: small(item_level),
+        inventory_type: small(inventory_type),
+        icon_file_data_id: icon,
+        required_level: small(number(text(fields))),
+        sell_price: number(text(fields)),
+        stackable: number(text(fields)),
+        bonding: small(number(text(fields))),
+        item_class: Some(small(number(text(fields)))),
+        item_subclass: Some(small(number(text(fields)))),
+        flags_0: None,
+        flags_1: None,
+        flags_3: None,
+        expansion_id: 0,
+        stat_percent_editor: [0; 10],
+        stat_modifier_bonus_stat: [-1; 10],
+        artifact_id: 0,
+        socket_types: [0; 3],
+        gem_properties: 0,
+    };
     Item {
-        id: number(text(fields)),
-        name: text(fields),
-        icon: number(text(fields)),
-        quality: number(text(fields)),
-        item_level: number(text(fields)),
-        inventory_type: number(text(fields)),
-        subclass: text(fields),
+        id,
+        name,
+        icon,
+        quality,
+        item_level,
+        inventory_type,
+        subclass,
+        info,
     }
+}
+
+fn small<T: TryFrom<u32>>(value: u32) -> T {
+    T::try_from(value)
+        .ok()
+        .expect("generated table number in range")
 }
 
 fn parse_recipe(fields: &mut std::str::Split<'static, char>, from_trainer: bool) -> Recipe {

@@ -330,7 +330,20 @@ fn unit_max_health_modifier_value(stats: UnitStats) -> f64 {
 }
 
 pub(crate) fn secondary_power_max(power_type: i32) -> i32 {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     match power_type {
+        // `MAX_COMBO_POINTS = 5` (Classic/TargetFrame.lua:1, Wrath TargetFrame.lua:1);
+        // `ComboFrame.xml` has five points.
+        4 if matches!(
+            ACTIVE,
+            ClientProfile::Wrath
+                | ClientProfile::Mists
+                | ClientProfile::Era
+                | ClientProfile::Anniversary
+        ) =>
+        {
+            5
+        }
         4 => 7,
         5 => 6,
         9 => 5,

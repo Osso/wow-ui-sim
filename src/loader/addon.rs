@@ -1078,14 +1078,21 @@ fn addon_file_context<'a>(
     }
 }
 
+/// The binding file of the active client in `Blizzard_FrameXML`. Wrath has its own FrameXML loader.
+fn profile_binding_file() -> Option<&'static str> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => Some("Bindings_Standard.xml"),
+        ClientProfile::WowForever => Some("Bindings_Camelot.xml"),
+        ClientProfile::Mists => Some("Bindings_Mists.xml"),
+        ClientProfile::Era | ClientProfile::Anniversary => Some("Bindings_Vanilla.xml"),
+        ClientProfile::Wrath => None,
+    }
+}
+
 fn load_modified_click_defaults(env: &LoaderEnv<'_>, toc: &TocFile, result: &mut LoadResult) {
-    use crate::client_profile::ClientProfile;
-    let filename = match crate::client_profile::ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => "Bindings_Standard.xml",
-        ClientProfile::WowForever => "Bindings_Camelot.xml",
-        ClientProfile::Mists => "Bindings_Mists.xml",
-        ClientProfile::Era | ClientProfile::Anniversary => "Bindings_Vanilla.xml",
-        ClientProfile::Wrath => return,
+    let Some(filename) = profile_binding_file() else {
+        return;
     };
     let path = toc.addon_dir.join(filename);
     let ui = match crate::xml::parse_xml_file(&path) {
@@ -1159,10 +1166,11 @@ fn load_profile_game_bindings(
     result: &mut LoadResult,
 ) {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let filename = match ACTIVE {
-        ClientProfile::Retail => "Bindings_Standard.xml",
-        ClientProfile::WowForever => "Bindings_Camelot.xml",
-        _ => return,
+    if ACTIVE == ClientProfile::Ptr {
+        return;
+    }
+    let Some(filename) = profile_binding_file() else {
+        return;
     };
     let path = toc.addon_dir.join(filename);
     if let Err(error) = load_xml_file(env, &path, ctx, &mut result.timing, &mut result.warnings) {
@@ -1280,10 +1288,17 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
         return false;
     }
 
-    // PTR PrivateAurasUI declares SharedXMLGame as a dependency. Its Mainline
-    // tooltip registers an accessor from TooltipDataHandler.lua in secureenv.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
-        && folder_name == "Blizzard_SharedXMLGame"
+    // PrivateAurasUI declares SharedXMLGame as a dependency. The PTR tooltip registers
+    // an accessor from TooltipDataHandler.lua in secureenv; the Classic
+    // Blizzard_PrivateAurasUI.lua:386 reads CompactRaidGroupTypeEnum there.
+    if folder_name == "Blizzard_SharedXMLGame"
+        && matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::Mists
+                | crate::client_profile::ClientProfile::Era
+                | crate::client_profile::ClientProfile::Anniversary
+        )
     {
         return true;
     }

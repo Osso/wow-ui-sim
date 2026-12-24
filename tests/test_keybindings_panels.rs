@@ -211,6 +211,11 @@ fn find_visible_spellbook_icon_in_item(registry: &WidgetRegistry, item_id: u64) 
 
 // ── S → PlayerSpellsUtil.ToggleSpellBookFrame() ─────────────────────────
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn keybind_s_opens_spellbook() {
     test_timeout! {
@@ -247,7 +252,11 @@ fn keybind_s_opens_spellbook() {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_s_renders_spellbook_item_icon_quads_on_first_open() {
     test_timeout! {
@@ -286,7 +295,11 @@ fn keybind_s_renders_spellbook_item_icon_quads_on_first_open() {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_s_keeps_spellbook_backgrounds_below_icons_after_initial_bucket_build() {
     test_timeout! {
@@ -396,7 +409,11 @@ fn native_action_button_binding_tracks_down_and_up() {
 
 // ── N → PlayerSpellsUtil.ToggleClassTalentFrame() ───────────────────────
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_n_opens_talents() {
     test_timeout! {
@@ -795,7 +812,7 @@ fn keybind_o_dispatches_toggle_friends_frame() {
         if is_wrath() {
             common::panel_fixtures::clear_recorded_lua_errors(&env);
         }
-        if !is_wrath() {
+        if !common::is_classic_ui_profile() {
             env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_FriendsFrame"))"#)
                 .expect("modern FriendsFrame addon should load");
         }

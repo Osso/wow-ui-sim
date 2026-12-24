@@ -124,7 +124,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = register_admin_encounter_services(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::c_frame_manager::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     let builder = super::real::game_message_info::register_admin(builder)?;
     let admin_val = builder.build();
 

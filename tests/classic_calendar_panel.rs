@@ -153,6 +153,7 @@ fn wrath_calendar_creates_an_event_from_the_day_menu() {
         assert(CalendarEventGetCalendarType() == "PLAYER")
         assert(CalendarEventGetNumInvites() == 1)
         CalendarCreateEventTitleEdit:SetText("Raid night")
+        CalendarCreateEventTitleEdit_OnTextChanged(CalendarCreateEventTitleEdit)
         CalendarEventSetType(CALENDAR_EVENTTYPE_PVP)
         assert(CalendarCanAddEvent())
         CalendarCreateEventCreateButton:Click()

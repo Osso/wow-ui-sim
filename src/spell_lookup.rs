@@ -16,6 +16,19 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     (7328, spell("Redemption", 135955, 5)),
     (20484, spell("Rebirth", 136080, 5)),
     (20707, spell("Soulstone", 136210, 5)),
+    // Mists 5.5.4.71089 SpellName/Spell/SpellMisc/SpellEffect rows: the pet's basic attack.
+    #[cfg(feature = "client-mists")]
+    (
+        16827,
+        SpellInfo {
+            name: "Claw",
+            subtext: "Basic Attack",
+            icon_file_data_id: 132140,
+            school_mask: 1,
+            implicit_target: 6,
+            attributes_9: Some(0),
+        },
+    ),
     // Native wowf 1.60.1.70685 SpellName/Spell/SpellMisc/SpellEffect rows,
     // using DifficultyID=0 and EffectIndex=0 for addon name-keyed lookups.
     #[cfg(feature = "client-wowforever")]

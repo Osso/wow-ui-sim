@@ -67,7 +67,7 @@ fn spellbook_corner_flipbook_frame_index(env: &wow_ui_sim::lua_api::WowLuaEnv) -
         .expect("SpellBook corner flipbook frame probe should return")
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn spellbook_corner_flipbook_plays_and_rewinds() {
     test_timeout! {

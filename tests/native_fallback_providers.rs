@@ -61,7 +61,16 @@ fn raid_difficulty_queries_follow_two_supplied_instances() {
         )
         .expect("difficulty queries should follow supplied instances");
 
-    assert_eq!(values, (14, 3, 16, 3));
+    // The classic clients read only the selection, which an instance does not change:
+    // `docs/specs/classic-difficulty.md`.
+    let expected = if cfg!(feature = "client-mists") {
+        (4, 0, 4, 0)
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        (0, 0, 0, 0)
+    } else {
+        (14, 3, 16, 3)
+    };
+    assert_eq!(values, expected);
 }
 
 #[test]

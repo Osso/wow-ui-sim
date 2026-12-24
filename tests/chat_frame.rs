@@ -751,13 +751,16 @@ fn test_chat_window_docked_state_round_trips_through_info(env: &WowLuaEnv) {
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+/// The combat log starts docked, and the dock shows its tab: `FCF_DockFrame` ->
+/// `FCF_DockUpdate` -> `FCFDock_UpdateTabs` (Wrath `FloatingChatFrame.lua:1466-1500,2085`;
+/// `Classic/FloatingChatFrame.lua:1295-1329,1879`).
 #[test]
 fn test_chat_frame2_starts_disabled() {
     let env = setup_env();
     let state: (bool, bool, bool) = env
         .eval(CHAT_FRAME2_STARTUP_STATE_LUA)
         .expect("ChatFrame2 startup state eval failed");
-    assert_eq!(state, (false, false, false));
+    assert_eq!(state, (false, false, true));
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

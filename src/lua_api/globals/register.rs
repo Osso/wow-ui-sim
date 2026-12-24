@@ -104,6 +104,12 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::real::classic_difficulty::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     super::real::chat_type_index::register_all(lua)?;
@@ -339,11 +345,18 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     {
         super::real::guild_invites::register_all(lua)?;
         super::real::guild_membership::register_all(lua)?;
-        super::real::merchant_repair::register_all(lua)?;
         super::real::death_release::register_all(lua)?;
     }
     #[cfg(any(
         feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
+    super::real::merchant_repair::register_all(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::game_message_info::register(lua)?;
+    #[cfg(any(
+        feature = "client-retail",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]
@@ -551,8 +564,15 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
+            | crate::client_profile::ClientProfile::Wrath
     ) {
         super::real::legacy_guild_selection::register_all(lua)?;
+    }
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+    ) {
         crate::lua_api::workarounds::register_classic_startup_defaults(lua)?;
     }
     super::real::xp_honor_rest::register_all(lua)?;

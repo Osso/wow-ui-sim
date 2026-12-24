@@ -59,9 +59,12 @@ fn statistics_tab_lists_names_without_values() {
         .exec(
             r#"
             ToggleAchievementFrame(true)
-            local first = GetStatisticsCategoryList()[1]
-            local name, parent = GetCategoryInfo(first)
-            assert(name == "Character" and parent == -1)
+            local first
+            for _, id in ipairs(GetStatisticsCategoryList()) do
+                local name, parent = GetCategoryInfo(id)
+                if parent == -1 then first = first or name end
+            end
+            assert(first == "Character", first)
             AchievementFrameCategories_SelectButton(AchievementFrameCategoriesContainerButton2)
             assert(AchievementFrameStatsContainerButton2:GetText() ~= "", "statistic name")
             assert(AchievementFrameStatsContainerButton2Value:GetText() == "--", "no value")

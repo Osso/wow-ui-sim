@@ -22,13 +22,17 @@ pub fn load_selected_game_ui_with(
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let addons = wow_ui_sim::loader::discover_blizzard_addons_for_screen(&ui, screen);
     env.exec(inputs).unwrap();
+    crate::common::load_profile_framexml(&env);
+    // Wrath has the frames of `Blizzard_FrameXML` in that separate tree.
+    let separate_framexml = wow_ui_sim::client_profile::blizzard_ui_framexml_toc().is_some();
     for (name, toc) in &addons {
         wow_ui_sim::loader::load_addon(&env.loader_env(), toc)
             .unwrap_or_else(|error| panic!("{name}: {error}"));
     }
     for required in required_addons {
         assert!(
-            addons.iter().any(|(name, _)| name.as_str() == *required),
+            addons.iter().any(|(name, _)| name.as_str() == *required)
+                || (separate_framexml && *required == "Blizzard_FrameXML"),
             "{required} must be selected"
         );
     }

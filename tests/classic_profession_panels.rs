@@ -90,6 +90,20 @@ fn assert_no_lua_errors(env: &WowLuaEnv) {
     assert!(errors.is_empty(), "{errors:?}");
 }
 
+/// `GetItemInfo` knows the items of the client's own profession table.
+#[test]
+fn profession_items_have_item_info() {
+    let env = WowLuaEnv::new().unwrap();
+    run(
+        &env,
+        r#"
+        local name, _, quality, level, required, _, _, stack, slot, _, price = GetItemInfo(2589)
+        assert(name == "Linen Cloth" and quality == 1 and level == 5 and required == 0, name)
+        assert(stack == 20 and slot == "" and price == 13, tostring(price))
+        "#,
+    );
+}
+
 #[test]
 fn blacksmithing_lists_the_known_recipes_under_subclass_headers() {
     let env = open_window(BLACKSMITHING_SPELL, &[]);

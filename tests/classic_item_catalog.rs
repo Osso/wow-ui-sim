@@ -15,6 +15,18 @@ fn env() -> WowLuaEnv {
 #[test]
 fn auction_subclasses_skip_hidden_rows_and_follow_auction_order() {
     let env = env();
+    // Quiver rows 0 and 1 and the other projectile rows are obsolete and hidden. Mists
+    // hides every row of both classes; Classic/Blizzard_AuctionData.lua:453-465 shows
+    // the two categories only up to Wrath.
+    let (quivers, projectiles) = if cfg!(feature = "client-mists") {
+        ("", "")
+    } else {
+        ("Quiver|Ammo Pouch", "Arrow|Bullet")
+    };
+    env.exec(&format!(
+        "QUIVERS, PROJECTILES = '{quivers}', '{projectiles}'"
+    ))
+    .unwrap();
     env.exec(
         r#"
         local function names(class)
@@ -24,10 +36,15 @@ fn auction_subclasses_skip_hidden_rows_and_follow_auction_order() {
             end
             return table.concat(result, "|")
         end
-        -- Quiver: rows 0 and 1 are obsolete and hidden.
-        assert(names(11) == "Quiver|Ammo Pouch", names(11))
-        -- Projectile: only arrows and bullets are listed.
-        assert(names(6) == "Arrow|Bullet", names(6))
+        assert(names(11) == QUIVERS, names(11))
+        assert(names(6) == PROJECTILES, names(6))
+        for class = 0, 17 do
+            local listed = C_AuctionHouse.GetAuctionItemSubClasses(class)
+            assert(table.concat(listed, ",") == table.concat({ GetAuctionItemSubClasses(class) }, ","), class)
+            for _, id in ipairs(listed) do
+                assert(C_Item.GetItemSubClassInfo(class, id), class .. "/" .. id)
+            end
+        end
         assert(GetItemClassInfo(7) == "Trade Goods")
         assert(C_Item.GetItemSubClassInfo(2, 7) == "One-Handed Swords")
         assert(C_Item.GetItemSubClassInfo(99, 0) == nil)

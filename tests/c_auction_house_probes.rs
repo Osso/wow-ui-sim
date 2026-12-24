@@ -13,6 +13,12 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// Mists, Era and Anniversary have their own rows; `classic_item_catalog` tests them.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn get_auction_item_sub_classes_returns_standard_ranges() {
     let env = env();
@@ -32,6 +38,11 @@ fn get_auction_item_sub_classes_returns_standard_ranges() {
     assert_eq!(unknown_count, 0, "unknown class ids yield empty arrays");
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn get_auction_item_sub_classes_returns_zero_based_ids() {
     let env = env();

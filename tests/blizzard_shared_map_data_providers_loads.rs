@@ -1076,6 +1076,12 @@ fn is_addon_loaded_transitions_false_to_true_after_explicit_load() {
 }
 }
 
+// These clients have no MapPinTags.lua.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn map_pin_tags_enum_published_with_six_canonical_keys() {
     let env = load_map_data_providers_closure();

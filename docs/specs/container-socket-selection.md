@@ -8,6 +8,8 @@ Contract for the original Retail panel consumer.
 
 - [x] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; native description socket rows are UNKNOWN.
 
+- [ ] INFERRED: a gem proposed with `ClickSocketButton` sends `SOCKET_INFO_UPDATE`; `Blizzard_ItemSocketingUI` enables its apply button only from that event. Not on Wrath, which has [its own contract](wrath-item-socketing.md).
+
 ## Implementation inventory
 
 - `src/c_api/container_socketing.rs`, `src/lua_api/globals/missing_surface/item_socket_info.rs`.
@@ -15,6 +17,7 @@ Contract for the original Retail panel consumer.
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_12.rs`.
+- `tests/item_socket_info.rs`: the event of a proposed gem.
 - `tests/ui_fix_70.rs`: two upgraded copies opened from original backpack buttons.
 
 ## Known gaps (current cycle)

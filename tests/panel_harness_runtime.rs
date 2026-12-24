@@ -243,6 +243,11 @@ fn achievement_addon_reports_runtime_load_reason() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn achievement_error_handling_load_matches_raw_load_addon() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
@@ -501,7 +506,7 @@ fn compact_unit_frame_runtime_template_keeps_over_heal_absorb_glow_child() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn deprecated_arena_match_frame_keeps_over_heal_absorb_glow_named_from_ancestor() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -940,7 +945,12 @@ fn mount_filter_events_follow_displayed_list_changes() {
 }
 
 // Wrath loads MailFrame from FrameXML; there is no Blizzard_MailFrame addon.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn mail_frame_runtime_load_skips_glue_only_dependency() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

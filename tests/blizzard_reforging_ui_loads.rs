@@ -157,6 +157,11 @@ fn toc_lists_bootstrap_and_three_files_in_classic_subdirectory() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn is_game_type_restricted_returns_true_for_classic_only_addon() {
     if reforging_ui_absent_from_active_cache() {
@@ -211,16 +216,16 @@ fn classic_subdirectory_holds_bootstrap_lua_xml_and_localization() {
         .filter_map(|e| e.file_name().into_string().ok())
         .collect();
     entries.sort();
-    assert_eq!(
-        entries,
-        vec![
-            "Blizzard_ReforgingUI.lua".to_string(),
-            "Blizzard_ReforgingUI.xml".to_string(),
-            "Blizzard_ReforgingUI_Bootstrap.lua".to_string(),
-            "Localization.lua".to_string(),
-        ],
-        "Retail 12.1.0.69497 ships the classic bootstrap beside the Lua, XML, and localization files"
-    );
+    let mut expected = vec![
+        "Blizzard_ReforgingUI.lua",
+        "Blizzard_ReforgingUI.xml",
+        "Localization.lua",
+    ];
+    if !crate::common::is_classic_ui_profile() {
+        // Retail 12.1.0.69497 ships the classic bootstrap beside the other files.
+        expected.insert(2, "Blizzard_ReforgingUI_Bootstrap.lua");
+    }
+    assert_eq!(entries, expected);
 }
 }
 

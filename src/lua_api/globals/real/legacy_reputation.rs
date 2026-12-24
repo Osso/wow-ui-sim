@@ -176,11 +176,16 @@ fn push_recorded_faction(state: &mut LuaState, faction: &FactionEntry) -> u32 {
     push_row(state, &row)
 }
 
+/// The "Inactive" header has no faction record: standing 1 and an empty bar.
+/// VERIFIED on Mists 5.5.4 (clean room request 102), INFERRED on Wrath.
+const INACTIVE_HEADER_STANDING: i32 = 1;
+
 fn inactive_header(sim: &SimState) -> FactionEntry {
     FactionEntry {
         name: get_global_string("FACTION_INACTIVE")
             .expect("classic global string")
             .into(),
+        standing: INACTIVE_HEADER_STANDING,
         is_header: true,
         is_collapsed: sim.wrath_legacy.inactive_header_collapsed,
         ..FactionEntry::default()

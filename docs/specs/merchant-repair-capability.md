@@ -4,6 +4,7 @@ Forever exposes `CanMerchantRepair` from `src/lua_api/globals/real/merchant_repa
 
 ## What it must do
 
+- [ ] Publish `CanMerchantRepair` on Mists, Era and Anniversary too, over the same state (`Blizzard_UIPanels_Game/TBC/MerchantFrame.lua:792`, `Vanilla/MerchantFrame.lua:744`).
 - [x] Return exactly one boolean: `merchant_frame_open && merchant_repair_capable`. Closed merchants and open nonrepair merchants return false; a configured repair-capable open merchant returns true.
 - [x] Default the distinct capability to false, an inferred simulator scenario rather than a native observed default. Opening a merchant does not imply repair capability.
 - [x] Preserve existing merchant inventory, `CanMerchant`, open/close behavior, and environment independence. Closing the merchant makes the query false without changing the configured capability.

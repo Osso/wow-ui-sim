@@ -515,9 +515,11 @@ fn auto_loot_clears_all() {
             "#,
         )
         .unwrap();
+    // Wrath has no count without an item: `MailFrame.lua:171,356` test it for nil.
     let legacy_header = !cfg!(any(
         feature = "retail-12-1-5",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     ));
     assert_eq!((money, item_count), (0, legacy_header.then_some(0)));
 }

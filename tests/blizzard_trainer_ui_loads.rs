@@ -357,6 +357,11 @@ fn explicit_load_registers_ui_panel_windows_entry(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn bootstrap_registers_trainer_interaction() {
     let raw = std::fs::read_to_string(

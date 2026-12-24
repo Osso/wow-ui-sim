@@ -1571,9 +1571,17 @@ fn test_addon_startup_time_and_difficulty_globals_exist() {
     assert_eq!(server_time_ty, "function");
     assert!(server_time > 1_700_000_000.0);
     assert_eq!(raid_difficulty_ty, "function");
-    assert_eq!(raid_difficulty_id, 14);
+    // Classic rows and clean room answer 112: `docs/specs/classic-difficulty.md`.
+    let (raid, legacy_raid) = if cfg!(feature = "client-mists") {
+        (4, 0)
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        (0, 0)
+    } else {
+        (14, 3)
+    };
+    assert_eq!(raid_difficulty_id, raid);
     assert_eq!(legacy_raid_difficulty_ty, "function");
-    assert_eq!(legacy_raid_difficulty_id, 3);
+    assert_eq!(legacy_raid_difficulty_id, legacy_raid);
 }
 
 retail_namespace_fixture! {

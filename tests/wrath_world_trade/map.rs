@@ -40,3 +40,25 @@ fn quest_area_gives_an_icon_on_its_zone_map() {
         "#,
     );
 }
+
+#[test]
+fn a_drawn_quest_area_names_its_quest_under_the_cursor() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetZone("Elwynn Forest", 12)
+        ToggleFrame(WorldMapFrame)
+        local _, x, y = QuestPOIGetIconInfo(80001)
+        WorldMapBlobFrame:DrawQuestBlob(80001, true)
+        local row, objectives = WorldMapBlobFrame:UpdateMouseOverTooltip(x, y)
+        assert(select(9, GetQuestLogTitle(row)) == 80001, "quest log row")
+        assert(objectives == GetNumQuestLeaderBoards(row), "objectives")
+        WorldMapQuestPOI_SetTooltip(nil, row, objectives)
+        assert(WorldMapTooltipTextLeft1:GetText() == GetQuestLogTitle(row), "tooltip title")
+        assert(WorldMapBlobFrame:UpdateMouseOverTooltip(0, 0) == nil, "outside the area")
+        WorldMapBlobFrame:DrawQuestBlob(80001, false)
+        assert(WorldMapBlobFrame:UpdateMouseOverTooltip(x, y) == nil, "removed area")
+        "#,
+    );
+}

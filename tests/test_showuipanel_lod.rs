@@ -131,7 +131,7 @@ fn seed_macro_consumer_rows(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 fn show_mail_frame_loads_and_populates_inbox_rows() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
             // Proves native MAIL_SHOW consumption, not the admin producer's event bridge.
             env.exec(r#"
                 A_Admin.ClearInbox()
@@ -139,7 +139,11 @@ fn show_mail_frame_loads_and_populates_inbox_rows() {
                 A_Admin.AddMail("Jaina", "Arcane Invoice", "The Kirin Tor still expects payment.")
             "#).expect("supplied inbox fixture");
             common::panel_fixtures::clear_recorded_lua_errors(&env);
-            env.fire_event("MAIL_SHOW").expect("dispatch native mail interaction event");
+            if cfg!(feature = "client-wrath") {
+                env.fire_event("MAIL_SHOW").expect("dispatch native mail interaction event");
+            } else {
+                env.exec("A_Admin.OpenMailbox()").expect("open the mail interaction");
+            }
             let errors = common::panel_fixtures::recorded_lua_errors(&env);
             assert!(errors.is_empty(), "native MAIL_SHOW errors: {errors:?}");
             env.exec(include_str!("fixtures/wrath_f03/mail.lua"))
@@ -448,7 +452,8 @@ fn encounter_timeline_loads_and_populates_track_view_event_frames() {
     }
 }
 
-post_wrath_ui_fixture! {
+// The Classic clients ship Blizzard_DamageMeter with AllowLoadGameType: standard.
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn damage_meter_loads_and_populates_primary_session_window() {
     test_timeout! {
@@ -839,7 +844,7 @@ fn professions_frame_loads_and_populates_specialization_tab() {
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 const PROFESSIONS_FRAME_PAGES_LUA: &str = r#"
     if not ProfessionsFrame then return "professions_frame_missing" end

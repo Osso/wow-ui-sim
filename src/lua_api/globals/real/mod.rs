@@ -31,6 +31,12 @@ pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_difficulty;
 #[cfg(classic_client_api)]
 pub(crate) mod classic_merchant;
 #[cfg(any(
@@ -79,7 +85,12 @@ pub(crate) mod dangerous_scripts;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod death_release;
 pub(crate) mod debug_environment;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod difficulty_info;
 #[cfg(local_channel_api)]
 pub(crate) mod display_channels;
@@ -102,7 +113,11 @@ pub(crate) mod forever_difficulty_info;
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod game_message_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;
