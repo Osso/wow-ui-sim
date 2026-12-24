@@ -23,6 +23,9 @@ pub(super) fn set_pvp_enabled(state: &mut LuaState) -> LuaResult<u32> {
         sim.player.pvp_enabled = enabled;
         std::mem::replace(&mut sim.player.pvp_actual, enabled) != enabled
     };
+    if enabled {
+        crate::c_api::c_pvp::pvp_flag::supply_timer(state, false, 0)?;
+    }
     if cfg!(feature = "client-wowforever") && changed {
         dispatch_event_now(state, "UPDATE_FACTION", &[])?;
         let unit = rilua::Val::Str(state.gc.intern_string(b"player"));

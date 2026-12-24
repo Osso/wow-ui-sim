@@ -78,6 +78,13 @@ fn the_pvp_flag_goes_away_when_the_countdown_ends() {
         assert(not UnitIsPVP('player') and not IsPVPTimerRunning() and GetPVPTimer() == 301000)
         watcher:UnregisterAllEvents()
 
+        toggle()
+        toggle()
+        A_Admin.SetPvPEnabled(true)
+        assert(not IsPVPTimerRunning() and GetPVPTimer() == 301000)
+        A_Admin.AdvanceTime(301)
+        assert(UnitIsPVP('player') and GetPVPDesired(), 'a supplied choice stops the countdown')
+
         A_Admin.SetPVPTimer(true, 5000)
         assert(GetPVPTimer() == 999 and IsPVPTimerRunning(), 'the flag, not the time')
         A_Admin.SetPlayerPresent(false)
