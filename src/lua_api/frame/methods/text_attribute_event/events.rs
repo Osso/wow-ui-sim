@@ -453,15 +453,24 @@ fn script_supported_for_widget(
             return is_animation_script_handler(handler_name);
         }
     }
-    supports_mists_movie_script(object_type_name, handler_name)
+    supports_object_type_script(object_type_name, handler_name)
         || is_widget_agnostic_script_handler(handler_name)
         || is_widget_specific_script_handler(widget_type, object_type_name, handler_name)
 }
 
-fn supports_mists_movie_script(object_type_name: Option<&str>, handler_name: &str) -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
-        && object_type_name == Some("MovieFrame")
-        && handler_name == "OnMovieFinished"
+/// Handlers of one named frame type that shares its `WidgetType` with others
+/// (wowless `uiobjects.yaml`; the subtitle tags are from vendor `UI.xsd`).
+fn supports_object_type_script(object_type_name: Option<&str>, handler_name: &str) -> bool {
+    match handler_name {
+        "OnButtonUpdate" | "OnError" | "OnExternalLink" => {
+            matches!(object_type_name, Some("Browser" | "Checkout"))
+        }
+        "OnRequestNewSize" => object_type_name == Some("Checkout"),
+        "OnMovieFinished" | "OnMovieShowSubtitle" | "OnMovieHideSubtitle" => {
+            object_type_name == Some("MovieFrame")
+        }
+        _ => false,
+    }
 }
 
 fn is_animation_group_object_type(object_type_name: &str) -> bool {
@@ -526,10 +535,11 @@ fn is_widget_specific_script_handler(
         | "OnEditFocusGained"
         | "OnEditFocusLost"
         | "OnInputLanguageChanged"
+        | "OnCharComposition"
         | "OnCursorChanged" => widget_type == WidgetType::EditBox,
         "OnCooldownDone" => matches!(widget_type, WidgetType::Cooldown),
         "OnValueChanged" => matches!(widget_type, WidgetType::Slider | WidgetType::StatusBar),
-        "OnMinMaxChanged" => widget_type == WidgetType::Slider,
+        "OnMinMaxChanged" => matches!(widget_type, WidgetType::Slider | WidgetType::StatusBar),
         "OnVerticalScroll" | "OnHorizontalScroll" | "OnScrollRangeChanged" => {
             matches!(widget_type, WidgetType::ScrollFrame | WidgetType::EditBox)
         }
@@ -542,8 +552,10 @@ fn is_widget_specific_script_handler(
         | "OnTooltipSetSpell"
         | "OnTooltipSetItem"
         | "OnTooltipSetUnit"
+        | "OnTooltipSetAchievement"
+        | "OnTooltipSetEquipmentSet"
         | "OnTooltipSetFramestack" => widget_type == WidgetType::GameTooltip,
-        "OnModelLoaded" | "OnModelCleared" | "OnDressModel" => {
+        "OnModelLoaded" | "OnModelCleared" | "OnDressModel" | "OnAnimStarted" | "OnPanFinished" => {
             supports_model_script_handler(widget_type, object_type_name)
         }
         _ => false,

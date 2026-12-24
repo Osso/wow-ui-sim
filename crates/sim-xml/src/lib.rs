@@ -39,7 +39,7 @@ pub use types_support::{
     AbsDimensionXml, AbsValueXml, AnchorXml, AnchorsXml, AnimationsXml, AttributeXml,
     AttributesXml, BackdropValueXml, BackdropXml, BindingXml, ColorXml, FontRefXml, GradientXml,
     InsetsXml, KeyValueXml, KeyValuesXml, MixinXml, MixinsXml, ModifiedClickXml, OffsetXml,
-    ResizeBoundsXml, ScriptBodyXml, ScriptsXml, ScrollChildXml, SizeXml,
+    ResizeBoundsXml, ScriptBodyXml, ScriptsXml, ScrollChildXml, SizeXml, handler_signature,
 };
 
 #[cfg(test)]
