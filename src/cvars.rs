@@ -420,7 +420,11 @@ fn parse_default_cvars() -> (
         feature = "retail-12-1-0"
     ))
 ))]
-const CLASSIC_ABSENT_CVARS: &[&str] = &["showingamenavigation", "empowertapcontrols"];
+const CLASSIC_ABSENT_CVARS: &[&str] = &[
+    "showingamenavigation",
+    "empowertapcontrols",
+    "actionbuttonusekeyheldspell",
+];
 
 /// Classic GlobalStrings have no name for these settings, and the Settings code
 /// skips a row whose CVar is absent. INFERRED: the classic clients lack them.
