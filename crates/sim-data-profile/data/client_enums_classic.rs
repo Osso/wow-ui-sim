@@ -1485,7 +1485,7 @@ pub static ENUMS: &[crate::EnumTable<i64>] = &[
     ("ZoneControlModeMeta", &[("MinValue", 0), ("MaxValue", 3), ("NumValues", 4)]),
     ("ZoneControlState", &[("State1", 0), ("State2", 1)]),
     ("ZoneControlStateMeta", &[("MinValue", 0), ("MaxValue", 1), ("NumValues", 2)]),
-    // wowless data/products/{wow_classic,wow_classic_era,wow_anniversary}/enums.yaml
+    // wowless data/products/{wow_classic,wow_classic_era}/enums.yaml
     ("AccountStateFlags", &[("None", 0), ("LoadFailed", 1), ("InPetCombat", 2), ("AccountUpgradeComplete", 4), ("TokenEligCheckComplete", 8)]),
     ("AccountStateFlagsMeta", &[("MinValue", 0), ("NumValues", 5), ("MaxValue", 8)]),
     ("AccountStateLoadedFlagsMeta", &[("MaxValue", -2147483648), ("MinValue", 0), ("NumValues", 48)]),
