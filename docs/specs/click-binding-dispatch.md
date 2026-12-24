@@ -9,7 +9,7 @@ Clean-room answers 125 and 127 (Retail 70688, Mists 70631) VERIFY the edge, miss
 - [ ] The optional mouse button of both `SetBindingClick` functions defaults to `LeftButton`.
 - [ ] Key down and key up click the button only when `RegisterForClicks` includes that edge, for any mouse button. Without a registration the button clicks on release. The mouse, unlike a binding, also needs the registered mouse button.
 - [ ] `PreClick`, `OnClick` and `PostClick` receive the button, the mouse button and `down`; a `CheckButton` toggles. `SecureActionButton_OnClick` (`SecureTemplates.lua:805`) selects the edge it acts on.
-- [ ] A hidden button clicks. A disabled button does not click or toggle.
+- [ ] A hidden button clicks. A disabled button does not click or toggle. Direct `CheckButton:Click()` differs: it toggles a disabled CheckButton and runs no `OnClick`.
 - [ ] The release clicks the target of the press, also when the binding changed while the key was held.
 - [ ] A focused EditBox that accepts the key keeps it from the binding.
 - [ ] An operating-system repeat of a held key runs no binding, normal or `CLICK` (INFERRED, clean-room answer 127). Scripts, text input and cursor movement still repeat. The GUI reads the repeat flag of the key event.

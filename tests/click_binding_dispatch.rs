@@ -255,3 +255,15 @@ fn a_repeat_still_types_and_moves_the_cursor_in_an_edit_box() {
         .unwrap();
     assert_eq!(typed, ("aa".to_string(), 1));
 }
+
+/// `Click()` differs from a key binding: it toggles before the enabled check.
+#[test]
+fn click_on_a_disabled_checkbutton_toggles_it_without_on_click() {
+    let env = env_with_button("CheckButton");
+    env.exec("BoundButton:Disable(); BoundButton:Click()")
+        .unwrap();
+
+    let checked: bool = env.eval("return BoundButton:GetChecked()").unwrap();
+    assert!(checked);
+    assert_eq!(take_clicks(&env), "");
+}
