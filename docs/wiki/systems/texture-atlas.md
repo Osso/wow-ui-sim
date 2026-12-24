@@ -26,13 +26,7 @@ pub struct AtlasInfo {
 }
 ```
 
-`get_atlas_info(name)` resolution order:
-1. Exact match (case-insensitive, strip/add `-2x` suffix)
-2. Size-suffixed fallback: `coin-copper` → try `-16x16`, `-20x20`, `-32x32`, `-48x48`, `-64x64`
-3. Underscore suffix: try `_2x` then `_1x`
-4. Spelling corrections (e.g., Blizzard typo `divider` → `devider`)
-
-`is_2x_fallback` halves reported dimensions: `width() = info.width / 2`.
+`get_atlas_info(name)` finds element names only; see [atlas lookup](../../texture-atlas-system.md#atlas-lookup-srcatlasrs).
 
 ## Nine-Slice Atlas Kits
 
@@ -42,7 +36,7 @@ Auto-detected by probing `{kit}-nineslice-cornertopleft`. If found, `get_nine_sl
 - Edges: `_{kit}-nineslice-edge{top,bottom}`, `!{kit}-nineslice-edge{left,right}` (note prefix variations)
 - Center: `{kit}-nineslice-center` (optional)
 
-`SetAtlas()` prefers nine-slice kits over 2x fallbacks. Kit names stored in `frame.nine_slice_atlas` trigger `emit_nine_slice_atlas()` rendering (4 corners + tiled top/bottom edges + tiled left/right edges + optional center fill).
+`SetAtlas()` prefers nine-slice kits over a single atlas. Kit names stored in `frame.nine_slice_atlas` trigger `emit_nine_slice_atlas()` rendering (4 corners + tiled top/bottom edges + tiled left/right edges + optional center fill).
 
 ## Texture Coordinate System
 
