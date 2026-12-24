@@ -80,9 +80,13 @@ mod tests {
         let mut keybindings = Keybindings::default();
         keybindings.declare_command("TARGETPARTYMEMBER1");
         // Wrath runs only a command that has a body.
-        keybindings
-            .bodies
-            .insert("TARGETPARTYMEMBER1".into(), "TargetUnit('party1')".into());
+        keybindings.bodies.insert(
+            "TARGETPARTYMEMBER1".into(),
+            crate::lua_api::sim_substates::BindingBody {
+                function: rilua::Val::Nil,
+                run_on_up: false,
+            },
+        );
         let entries = parse_bindings_cache("bind F1 NONE\nbind F2 TARGETPARTYMEMBER1\n");
 
         apply_bindings_cache(&mut keybindings, &entries);
