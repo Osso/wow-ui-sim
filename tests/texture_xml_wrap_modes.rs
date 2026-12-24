@@ -1,0 +1,63 @@
+//! Wrap modes of XML textures (issue #89): TexCoords outside 0..1, then
+//! `hWrapMode`/`vWrapMode`, then `horizTile`/`vertTile`, then CLAMP.
+
+use wow_ui_sim::loader::load_addon;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::widget::WrapMode::{self, *};
+
+const XML: &str = r#"<Ui>
+    <Texture name="XmlWrapInherited" virtual="true">
+        <TexCoords left="0" right="2" top="0" bottom="1"/>
+    </Texture>
+    <Frame name="XmlWrapFrame" parent="UIParent">
+        <Size x="32" y="32"/>
+        <Layers>
+            <Layer level="ARTWORK">
+                <Texture name="XmlWrapStated" file="Interface\Buttons\WHITE8X8" hWrapMode="MIRROR"/>
+                <Texture name="XmlWrapCoords" file="Interface\Buttons\WHITE8X8" hWrapMode="CLAMPTOBLACK">
+                    <TexCoords left="0" right="1" top="-1" bottom="1"/>
+                </Texture>
+                <Texture name="XmlWrapTiled" file="Interface\Buttons\WHITE8X8" vertTile="true"/>
+                <Texture name="XmlWrapAtlas" atlas="common-button-tertiary-normal" vWrapMode="MIRROR"/>
+                <Texture name="XmlWrapOwnFile" inherits="XmlWrapInherited" file="Interface\Buttons\WHITE8X8"/>
+                <MaskTexture name="XmlWrapSourceless" hWrapMode="CLAMPTOBLACKADDITIVE"/>
+            </Layer>
+        </Layers>
+    </Frame>
+    <Button name="XmlWrapButton" parent="UIParent">
+        <Size x="32" y="32"/>
+        <NormalTexture name="XmlWrapNormal" file="Interface\Buttons\WHITE8X8" hWrapMode="REPEAT"/>
+    </Button>
+</Ui>"#;
+
+fn load() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let toc = dir.path().join("XmlWrap.toc");
+    std::fs::write(&toc, "## Title: XmlWrap\nXmlWrap.xml\n").unwrap();
+    std::fs::write(dir.path().join("XmlWrap.xml"), XML).unwrap();
+    load_addon(&env.loader_env(), &toc).expect("addon loads");
+    env
+}
+
+fn modes(env: &WowLuaEnv, name: &str) -> [WrapMode; 2] {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).expect(name);
+    state.widgets.get(id).unwrap().wrap_modes
+}
+
+#[test]
+fn xml_textures_take_their_wrap_modes() {
+    let env = load();
+    for (name, expected) in [
+        ("XmlWrapStated", [Mirror, Clamp]),
+        ("XmlWrapCoords", [ClampToBlack, Repeat]),
+        ("XmlWrapTiled", [Clamp, Repeat]),
+        ("XmlWrapAtlas", [Clamp, Mirror]),
+        ("XmlWrapOwnFile", [Repeat, Clamp]),
+        ("XmlWrapSourceless", [ClampToBlackAdditive, Clamp]),
+        ("XmlWrapNormal", [Repeat, Clamp]),
+    ] {
+        assert_eq!(modes(&env, name), expected, "{name}");
+    }
+}

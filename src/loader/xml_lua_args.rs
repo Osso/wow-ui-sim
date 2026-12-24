@@ -58,6 +58,13 @@ impl XmlLuaArgs {
         self.bind_native_function("__publishRegion", regions::publish_region_for_xml)
     }
 
+    pub fn bind_xml_wrap_modes(&mut self) -> String {
+        self.bind_native_function(
+            "__setXmlWrapModes",
+            crate::lua_api::frame::methods::set_wrap_modes_for_xml,
+        )
+    }
+
     pub fn bind_unresolved_mask_warning(&mut self) -> String {
         self.bind_native_function(
             "__warnUnresolvedMask",

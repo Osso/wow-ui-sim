@@ -10,7 +10,7 @@ use super::helpers_anim::generate_animation_group_code;
 use super::stack_taint::{with_loader_source, with_slot_source};
 use super::xml_color::lua_channels;
 use super::xml_lua_args::XmlLuaArgs;
-use super::xml_texture::texture_color_method;
+use super::xml_texture::{texture_color_method, wrap_mode_suffix};
 
 /// Apply animation groups from the frame and its inherited templates.
 pub(crate) fn apply_animation_groups(
@@ -448,15 +448,17 @@ fn append_texture_source_properties(
 ) {
     if let Some(file) = &texture.file {
         code.push_str(&format!(
-            "            {var_name}:SetTexture(\"{}\")\n",
-            escape_lua_string(file)
+            "            {var_name}:SetTexture(\"{}\"{})\n",
+            escape_lua_string(file),
+            wrap_mode_suffix(texture, "")
         ));
     }
     if let Some(atlas) = &texture.atlas {
         let use_atlas_size = texture.use_atlas_size.unwrap_or(default_atlas_size);
         code.push_str(&format!(
-            "            {var_name}:SetAtlas(\"{}\", {use_atlas_size})\n",
-            escape_lua_string(atlas)
+            "            {var_name}:SetAtlas(\"{}\", {use_atlas_size}{})\n",
+            escape_lua_string(atlas),
+            wrap_mode_suffix(texture, "nil, nil, ")
         ));
     }
     if let Some(scale) = texture.scale {

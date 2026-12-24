@@ -614,6 +614,19 @@ fn texture_assignment_changed(
         || frame.atlas_tex_coords.is_some()
 }
 
+/// XML wrap attributes of a texture that no `SetTexture` or `SetAtlas` of its
+/// declaration takes. Only the stated axes change.
+pub(crate) fn set_wrap_modes_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let modes = [2, 3].map(|index| wrap_mode_arg(state, index));
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
+        for (current, given) in frame.wrap_modes.iter_mut().zip(modes) {
+            *current = given.unwrap_or(*current);
+        }
+    }
+    Ok(0)
+}
+
 /// NEAREST in any case. LINEAR, TRILINEAR and unknown names draw linear.
 fn nearest_filter_arg(state: &LuaState, index: i32) -> bool {
     val_to_string(state, stack_val(state, index))

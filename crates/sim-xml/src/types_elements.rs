@@ -187,6 +187,38 @@ impl TextureXml {
                 .as_deref()
                 .is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"))
     }
+
+    /// The wrap mode that the XML states per axis. TexCoords outside 0..1 select
+    /// REPEAT over `hWrapMode`/`vWrapMode`, which win over the tile attribute.
+    pub fn xml_wrap_modes(&self) -> [Option<&str>; 2] {
+        let coords = self.tex_coords.as_ref();
+        [
+            axis_wrap_mode(
+                coords.is_some_and(|c| leaves_unit_range([c.left, c.right])),
+                self.h_wrap_mode.as_deref(),
+                self.horiz_tile,
+            ),
+            axis_wrap_mode(
+                coords.is_some_and(|c| leaves_unit_range([c.top, c.bottom])),
+                self.v_wrap_mode.as_deref(),
+                self.vert_tile,
+            ),
+        ]
+    }
+}
+
+fn leaves_unit_range(coords: [Option<f32>; 2]) -> bool {
+    coords
+        .into_iter()
+        .flatten()
+        .any(|value| !(0.0..=1.0).contains(&value))
+}
+
+fn axis_wrap_mode(beyond: bool, wrap: Option<&str>, tile: Option<bool>) -> Option<&str> {
+    if beyond {
+        return Some("REPEAT");
+    }
+    wrap.or((tile == Some(true)).then_some("REPEAT"))
 }
 
 /// TexCoords element with left/right/top/bottom UV coordinates.

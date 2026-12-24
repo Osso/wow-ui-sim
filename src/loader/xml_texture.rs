@@ -12,13 +12,44 @@ use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
 
+/// The text that follows the source argument of `SetTexture` or `SetAtlas` when
+/// the XML states wrap modes. `skipped` holds the arguments before them.
+pub(super) fn wrap_mode_suffix(texture: &crate::xml::TextureXml, skipped: &str) -> String {
+    wrap_mode_arguments(texture).map_or_else(String::new, |modes| format!(", {skipped}{modes}"))
+}
+
+/// The Lua arguments `horizontal, vertical` of the XML wrap modes.
+pub(super) fn wrap_mode_arguments(texture: &crate::xml::TextureXml) -> Option<String> {
+    let modes = texture.xml_wrap_modes();
+    modes.iter().any(Option::is_some).then(|| {
+        modes
+            .map(|mode| {
+                mode.map_or_else(|| "nil".into(), |m| format!("\"{}\"", escape_lua_string(m)))
+            })
+            .join(", ")
+    })
+}
+
+/// Wrap modes of a texture whose declaration has no file and no atlas.
+fn emit_sourceless_wrap_code(texture: &crate::xml::TextureXml, args: &mut XmlLuaArgs) -> String {
+    if texture.file.is_some() || texture.atlas.is_some() {
+        return String::new();
+    }
+    let Some(modes) = wrap_mode_arguments(texture) else {
+        return String::new();
+    };
+    let set = args.bind_xml_wrap_modes();
+    format!("\n        {set}(tex, {modes})\n        ")
+}
+
 fn emit_file_code(texture: &crate::xml::TextureXml) -> String {
     if let Some(file) = &texture.file {
         return format!(
             r#"
-        tex:SetTexture("{}")
+        tex:SetTexture("{}"{})
         "#,
-            escape_lua_string(file)
+            escape_lua_string(file),
+            wrap_mode_suffix(texture, "")
         );
     }
     String::new()
@@ -31,10 +62,11 @@ fn emit_atlas_code(texture: &crate::xml::TextureXml, is_mask: bool) -> String {
             .unwrap_or_else(|| is_mask || unsized_texture_has_free_axis(texture));
         return format!(
             r#"
-        tex:SetAtlas("{}", {})
+        tex:SetAtlas("{}", {}{})
         "#,
             escape_lua_string(atlas),
-            use_atlas_size
+            use_atlas_size,
+            wrap_mode_suffix(texture, "nil, nil, ")
         );
     }
     String::new()
@@ -349,6 +381,7 @@ pub(super) fn build_texture_lua(
         args,
     );
     append_texture_properties(&mut code, texture, is_mask, is_line);
+    code.push_str(&emit_sourceless_wrap_code(texture, args));
     if is_line {
         append_line_anchors(&mut code, texture, subst_parent_name, args);
     } else {
