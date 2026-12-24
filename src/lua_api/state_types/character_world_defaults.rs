@@ -245,9 +245,15 @@ fn apply_forever_battlegrounds(ws: &mut WorldState) {
 }
 
 fn default_world_pvp_areas() -> Vec<WorldPvpBattlegroundInfo> {
+    // Mists: the rows of `BattlemasterList`, so that the battleground list finds its zones.
+    let (wintergrasp, tol_barad) = if cfg!(feature = "client-mists") {
+        (1089, 1116)
+    } else {
+        (571, 607)
+    };
     vec![
         WorldPvpBattlegroundInfo {
-            bg_id: 571,
+            bg_id: wintergrasp,
             can_enter: true,
             can_queue: true,
             is_active: true,
@@ -257,7 +263,7 @@ fn default_world_pvp_areas() -> Vec<WorldPvpBattlegroundInfo> {
             start_time: 900,
         },
         WorldPvpBattlegroundInfo {
-            bg_id: 607,
+            bg_id: tol_barad,
             can_enter: false,
             can_queue: false,
             is_active: false,

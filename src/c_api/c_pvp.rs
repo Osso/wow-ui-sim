@@ -43,8 +43,6 @@ mod brawl_info;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub use brawl_info::{PvpBrawlInfo, SpecialEventBrawlInfo};
 
-#[cfg(modern_retail_api)]
-mod battleground_rows;
 pub mod catalog;
 use crate::c_api::ensure_namespace;
 use crate::lua_bridge::table_set_rust_fn_static;

@@ -1,0 +1,14 @@
+/// A listed `BattlemasterList` row with the first map of `BattlemasterListXMap`.
+pub struct BattlegroundRow {
+    pub id: u32,
+    pub map_id: u32,
+    pub name: &'static str,
+    pub game_type: &'static str,
+    pub max_players: u32,
+    /// File ID; zero when the table has none.
+    pub icon: u32,
+    /// `PlayerCondition` ID; zero when the row has none. Not evaluated.
+    pub player_condition: u32,
+    /// Lowest and highest level of each bracket that can enter.
+    pub entry_levels: &'static [(i32, i32)],
+}

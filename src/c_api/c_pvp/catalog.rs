@@ -9,6 +9,11 @@ use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_data_profile::battleground_row::BattlegroundRow;
+use sim_data_profile::battlegrounds::BATTLEGROUNDS;
+
+/// `BattlemasterList` row of the random queue. Only Mists and Wrath list it.
+const RANDOM_BATTLEGROUND: u32 = 32;
 
 #[derive(Debug, Clone, Default)]
 pub struct BattlegroundInfo {
@@ -25,17 +30,33 @@ pub struct BattlegroundInfo {
     pub is_holiday: bool,
     pub is_random: bool,
     pub can_enter: bool,
-    /// Lowest and highest player level that can enter; `None` has no limit.
-    pub level_range: Option<(i32, i32)>,
+    /// Lowest and highest level of each bracket that can enter; `None` has no limit.
+    pub entry_levels: Option<&'static [(i32, i32)]>,
     pub is_training_ground: bool,
 }
 
 impl BattlegroundInfo {
-    /// The row for a player of this level. INFERRED: `canEnter` follows the level range.
+    fn from_table(row: &BattlegroundRow) -> Self {
+        Self {
+            name: row.name.into(),
+            icon: Some(row.icon),
+            game_type: row.game_type.into(),
+            max_players: row.max_players,
+            battleground_id: Some(row.id),
+            map_id: Some(row.map_id),
+            entry_levels: Some(row.entry_levels),
+            is_random: row.id == RANDOM_BATTLEGROUND,
+            can_enter: true,
+            ..Default::default()
+        }
+    }
+
     fn for_level(mut self, level: i32) -> Self {
-        self.can_enter &= self
-            .level_range
-            .is_none_or(|(low, high)| (low..=high).contains(&level));
+        self.can_enter &= self.entry_levels.is_none_or(|brackets| {
+            brackets
+                .iter()
+                .any(|&(low, high)| (low..=high).contains(&level))
+        });
         self
     }
 }
@@ -54,7 +75,7 @@ pub struct HonorRewardInfo {
 pub struct PvpCatalog {
     /// Host-supplied reward rows keyed by honor level; empty by default.
     pub honor_rewards: BTreeMap<i32, HonorRewardInfo>,
-    /// The source of `GetNumBattlegroundTypes` and `C_PvP.GetBattlegroundInfo`.
+    /// The source of `GetNumBattlegroundTypes` and both forms of `GetBattlegroundInfo`.
     pub battlegrounds: Vec<BattlegroundInfo>,
     pub skirmishes: BTreeMap<i32, SkirmishInfo>,
     pub training_enabled: bool,
@@ -70,10 +91,17 @@ pub struct PvpCatalog {
 impl PvpCatalog {
     pub(crate) fn shipped() -> Self {
         Self {
-            #[cfg(modern_retail_api)]
-            battlegrounds: super::battleground_rows::shipped_battlegrounds(),
+            battlegrounds: BATTLEGROUNDS
+                .iter()
+                .map(BattlegroundInfo::from_table)
+                .collect(),
             ..Default::default()
         }
+    }
+
+    /// The list row (from zero) as a player of this level sees it.
+    pub(crate) fn battleground(&self, row: usize, level: i32) -> Option<BattlegroundInfo> {
+        Some(self.battlegrounds.get(row)?.clone().for_level(level))
     }
 }
 
@@ -246,9 +274,7 @@ fn battleground_info(state: &mut LuaState) -> LuaResult<u32> {
     let record = if index >= 0 {
         let sim = borrow_state(state)?;
         sim.pvp_catalog
-            .battlegrounds
-            .get(index as usize)
-            .map(|row| row.clone().for_level(sim.player.level))
+            .battleground(index as usize, sim.player.level)
     } else {
         None
     };

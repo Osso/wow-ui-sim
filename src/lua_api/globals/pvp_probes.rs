@@ -14,18 +14,21 @@
 //! - `GetHolidayBGInfo()`       — seeded random BG info table.
 //! - `GetRandomBGInfo()`        — random BG table; default row when unseeded.
 //! - `GetRandomEpicBGInfo()`    — random epic BG table; default row when unseeded.
-//! - `GetNumBattlegroundTypes()` — battleground catalog rows; seeded world/specific rows on the older clients.
-//! - `GetBattlegroundInfo(idx)`  — legacy row tuple for Mists HonorFrame.
+//! - `GetNumBattlegroundTypes()` — rows of the battleground catalog.
+//! - `GetBattlegroundInfo(idx)`  — the same rows as a tuple on the older clients.
 //! - `GetLocklistMap(idx)`      — mutable locklist slot lookup.
 //! - `GetLocklistMapName(idx)`  — locklist slot name lookup.
 //! - `SetLocklistMap(mapID)`    — append if absent.
 //! - `ClearLocklistMap(mapID)`  — remove matching entries.
 //! - Classic honor stat globals — read from `PvpHonorState`.
 
+#[cfg(not(modern_retail_api))]
+use crate::c_api::c_pvp::catalog::BattlegroundInfo;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
-use crate::lua_api::state_types::{PvpHonorState, RandomBGInfo};
+use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::{PvpHonorState, RandomBGInfo, WorldPvpBattlegroundInfo};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -222,14 +225,20 @@ pub(super) fn is_sub_zone_pvp(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Mists: the vendor panel passes the index of the battleground list.
+#[cfg(feature = "client-mists")]
+fn world_pvp_area(sim: &SimState, row: usize) -> Option<&WorldPvpBattlegroundInfo> {
+    world_area_of_battleground(sim, row)
+}
+#[cfg(not(feature = "client-mists"))]
+fn world_pvp_area(sim: &SimState, row: usize) -> Option<&WorldPvpBattlegroundInfo> {
+    sim.world.world_pvp_areas.get(row)
+}
+
 pub(super) fn get_world_pvp_area_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
-    let Some(area) = borrow_state(state)?
-        .world
-        .world_pvp_areas
-        .get(index.saturating_sub(1) as usize)
-        .cloned()
-    else {
+    let row = index.saturating_sub(1) as usize;
+    let Some(area) = world_pvp_area(&borrow_state(state)?, row).cloned() else {
         return Ok(0);
     };
     let table = create_table(state);
@@ -287,238 +296,62 @@ fn push_random_bg_info(state: &mut LuaState, info: RandomBGInfo) -> LuaResult<u3
 }
 
 fn get_num_battleground_types(state: &mut LuaState) -> LuaResult<u32> {
-    let row_count = battleground_count(&borrow_state(state)?);
+    let row_count = borrow_state(state)?.pvp_catalog.battlegrounds.len();
     state.push(Val::Num(row_count as f64));
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
-fn battleground_count(sim: &crate::lua_api::state::SimState) -> usize {
-    sim.pvp_catalog.battlegrounds.len()
-}
-#[cfg(not(modern_retail_api))]
-use legacy_battleground::battleground_count;
-
 /// `GetBattlegroundInfo` of the clients that do not have `C_PvP.GetBattlegroundInfo`.
 #[cfg(not(modern_retail_api))]
-mod legacy_battleground {
-    use super::*;
-    struct SpecificBattlegroundInfo {
-        name: &'static str,
-        bg_id: i32,
-        map_id: i32,
-        max_players: i32,
-        game_type: &'static str,
-        icon_texture: &'static str,
-    }
-
-    const WARSONG_GULCH: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Warsong Gulch",
-        bg_id: 2,
-        map_id: 489,
-        max_players: 10,
-        game_type: "Capture the Flag",
-        icon_texture: "Interface\\Icons\\Achievement_BG_winWSG",
+fn get_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
+    let index = stack_i32(state, 1).unwrap_or(0);
+    let Some(row) = usize::try_from(index).ok().and_then(|i| i.checked_sub(1)) else {
+        return Ok(0);
     };
-    const ARATHI_BASIN: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Arathi Basin",
-        bg_id: 3,
-        map_id: 529,
-        max_players: 15,
-        game_type: "Resource Race",
-        icon_texture: "Interface\\Icons\\Achievement_BG_winAB",
-    };
-    const EYE_OF_THE_STORM: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Eye of the Storm",
-        bg_id: 7,
-        map_id: 566,
-        max_players: 15,
-        game_type: "Capture and Hold",
-        icon_texture: "Interface\\Icons\\Achievement_BG_winEOS",
-    };
-    const SILVERSHARD_MINES: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Silvershard Mines",
-        bg_id: 14,
-        map_id: 727,
-        max_players: 10,
-        game_type: "Payload Race",
-        icon_texture: "Interface\\Icons\\Achievement_BG_KillFlagCarriers_grabFlag_CapIt",
-    };
-    const ALTERAC_VALLEY: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Alterac Valley",
-        bg_id: 1,
-        map_id: 30,
-        max_players: 40,
-        game_type: "War Game",
-        icon_texture: "Interface\\Icons\\Achievement_BG_winAV",
-    };
-    const STRAND_OF_THE_ANCIENTS: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Strand of the Ancients",
-        bg_id: 9,
-        map_id: 607,
-        max_players: 15,
-        game_type: "Siege",
-        icon_texture: "Interface\\Icons\\Achievement_BG_winSOA",
-    };
-    const ISLE_OF_CONQUEST: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Isle of Conquest",
-        bg_id: 30,
-        map_id: 628,
-        max_players: 40,
-        game_type: "Siege",
-        icon_texture: "Interface\\Icons\\Achievement_BG_winIOC",
-    };
-
-    /// Vanilla: the battlegrounds of the 1.15.9 `LFGDungeons` table.
-    const SPECIFIC_BATTLEGROUND_ROWS: &[SpecificBattlegroundInfo] = match ACTIVE {
-        ClientProfile::Era | ClientProfile::Anniversary => {
-            &[ALTERAC_VALLEY, WARSONG_GULCH, ARATHI_BASIN]
-        }
-        ClientProfile::Wrath => &[
-            WARSONG_GULCH,
-            ARATHI_BASIN,
-            EYE_OF_THE_STORM,
-            ALTERAC_VALLEY,
-            STRAND_OF_THE_ANCIENTS,
-            ISLE_OF_CONQUEST,
-        ],
-        _ => &[
-            WARSONG_GULCH,
-            ARATHI_BASIN,
-            EYE_OF_THE_STORM,
-            SILVERSHARD_MINES,
-        ],
-    };
-
-    pub(super) fn battleground_count(sim: &crate::lua_api::state::SimState) -> usize {
-        sim.world.world_pvp_areas.len() + SPECIFIC_BATTLEGROUND_ROWS.len()
-    }
-
-    /// Name of the row that `GetBattlegroundInfo(index)` returns.
-    #[cfg(feature = "client-wrath")]
-    pub(crate) fn battleground_type_name(
-        world: &crate::lua_api::state_types::WorldState,
-        index: usize,
-    ) -> Option<String> {
-        let row = index.checked_sub(1)?;
-        if let Some(area) = world.world_pvp_areas.get(row) {
-            return Some(area.name.clone());
-        }
-        SPECIFIC_BATTLEGROUND_ROWS
-            .get(row - world.world_pvp_areas.len())
-            .map(|row| row.name.to_string())
-    }
-
-    pub(super) fn get_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
-        let index = stack_i32(state, 1).unwrap_or(0);
-        if index <= 0 {
-            return Ok(0);
-        }
-        let row_index = (index - 1) as usize;
-
-        let world_rows = borrow_state(state)?.world.world_pvp_areas.len();
-        if row_index < world_rows {
-            push_world_battleground_info(state, row_index)
-        } else {
-            let specific_index = row_index - world_rows;
-            let Some(row) = SPECIFIC_BATTLEGROUND_ROWS.get(specific_index) else {
-                return Ok(0);
-            };
-            push_specific_battleground_info(state, row)
-        }
-    }
-
-    fn push_world_battleground_info(state: &mut LuaState, row_index: usize) -> LuaResult<u32> {
-        let Some(area) = borrow_state(state)?
-            .world
-            .world_pvp_areas
-            .get(row_index)
-            .cloned()
-        else {
+    let (record, is_world_area) = {
+        let sim = borrow_state(state)?;
+        let Some(record) = sim.pvp_catalog.battleground(row, sim.player.level) else {
             return Ok(0);
         };
-        push_battleground_info(
-            state,
-            BattlegroundInfoValues {
-                name: &area.name,
-                can_enter: area.can_enter,
-                is_holiday: false,
-                is_random: false,
-                bg_id: area.bg_id,
-                description: "Outdoor PvP zone",
-                map_id: area.bg_id,
-                max_players: 40,
-                game_type: "World PvP",
-                icon_texture: DEFAULT_BATTLEGROUND_ICON,
-                has_controlling_holiday: 1,
-            },
-        )
-    }
+        let is_world_area = world_area_of_battleground(&sim, row).is_some();
+        (record, is_world_area)
+    };
+    push_battleground_info(state, &record, is_world_area)
+}
 
-    fn push_specific_battleground_info(
-        state: &mut LuaState,
-        row: &SpecificBattlegroundInfo,
-    ) -> LuaResult<u32> {
-        push_battleground_info(
-            state,
-            BattlegroundInfoValues {
-                name: row.name,
-                can_enter: true,
-                is_holiday: false,
-                is_random: false,
-                bg_id: row.bg_id,
-                description: row.game_type,
-                map_id: row.map_id,
-                max_players: row.max_players,
-                game_type: row.game_type,
-                icon_texture: row.icon_texture,
-                has_controlling_holiday: 0,
-            },
-        )
-    }
+#[cfg(not(modern_retail_api))]
+fn push_battleground_info(
+    state: &mut LuaState,
+    record: &BattlegroundInfo,
+    is_world_area: bool,
+) -> LuaResult<u32> {
+    let number = |value: Option<u32>| value.map_or(Val::Nil, |v| Val::Num(f64::from(v)));
+    let name = create_string(state, &record.name);
+    state.push(name);
+    state.push(Val::Bool(record.can_enter));
+    state.push(Val::Bool(record.is_holiday));
+    state.push(Val::Bool(record.is_random));
+    state.push(number(record.battleground_id));
+    let description = create_string(state, &record.map_description);
+    state.push(description);
+    state.push(number(record.map_id));
+    state.push(Val::Num(f64::from(record.max_players)));
+    let game_type = create_string(state, &record.game_type);
+    state.push(game_type);
+    state.push(number(record.icon.filter(|&icon| icon != 0)));
+    state.push(Val::Nil);
+    state.push(Val::Nil);
+    state.push(Val::Num(if is_world_area { 1.0 } else { 0.0 }));
+    Ok(13)
+}
 
-    const DEFAULT_BATTLEGROUND_ICON: &str = "Interface\\PVPFrame\\RandomPVPIcon";
-
-    struct BattlegroundInfoValues<'a> {
-        name: &'a str,
-        can_enter: bool,
-        is_holiday: bool,
-        is_random: bool,
-        bg_id: i32,
-        description: &'a str,
-        map_id: i32,
-        max_players: i32,
-        game_type: &'a str,
-        icon_texture: &'a str,
-        has_controlling_holiday: i32,
-    }
-
-    fn push_battleground_info(
-        state: &mut LuaState,
-        values: BattlegroundInfoValues<'_>,
-    ) -> LuaResult<u32> {
-        let name = create_string(state, values.name);
-        state.push(name);
-        state.push(Val::Bool(values.can_enter));
-        state.push(Val::Bool(values.is_holiday));
-        state.push(Val::Bool(values.is_random));
-        state.push(Val::Num(values.bg_id as f64));
-        let description = create_string(state, values.description);
-        state.push(description);
-        state.push(Val::Num(values.map_id as f64));
-        state.push(Val::Num(values.max_players as f64));
-        let game_type = create_string(state, values.game_type);
-        state.push(game_type);
-        let icon_texture = create_string(state, values.icon_texture);
-        state.push(icon_texture);
-        state.push(Val::Nil);
-        state.push(Val::Nil);
-        state.push(Val::Num(values.has_controlling_holiday as f64));
-        Ok(13)
-    }
-} // legacy_battleground
-#[cfg(feature = "client-wrath")]
-pub(crate) use legacy_battleground::battleground_type_name;
+/// The outdoor PvP zone of a list row (from zero).
+#[cfg(not(modern_retail_api))]
+fn world_area_of_battleground(sim: &SimState, row: usize) -> Option<&WorldPvpBattlegroundInfo> {
+    let id = sim.pvp_catalog.battlegrounds.get(row)?.battleground_id?;
+    let areas = &sim.world.world_pvp_areas;
+    areas.iter().find(|area| area.bg_id == id as i32)
+}
 
 fn request_battleground_instance_info(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
@@ -641,11 +474,7 @@ fn register_honor_stat_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_battleground_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumBattlegroundTypes", get_num_battleground_types)?;
     #[cfg(not(modern_retail_api))]
-    LuaApiMut::register_function(
-        lua,
-        "GetBattlegroundInfo",
-        legacy_battleground::get_battleground_info,
-    )?;
+    LuaApiMut::register_function(lua, "GetBattlegroundInfo", get_battleground_info)?;
     LuaApiMut::register_function(
         lua,
         "RequestBattlegroundInstanceInfo",

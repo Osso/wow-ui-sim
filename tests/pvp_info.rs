@@ -6,40 +6,18 @@ use wow_ui_sim::lua_api::WowLuaEnv;
     feature = "client-wowforever"
 )))]
 const SEEDED_BATTLEGROUNDS_SCRIPT: &str = r#"
-    local worldOne = C_PvP.GetWorldPVPAreaInfo(1)
+    local worldOne = C_PvP.GetWorldPVPAreaInfo(WINTERGRASP_INDEX)
     if not worldOne or worldOne.name ~= "Wintergrasp" or worldOne.canEnter ~= true or worldOne.canQueue ~= true or worldOne.isActive ~= true or worldOne.minLevel ~= 80 or worldOne.startTime ~= 900 then
         return "wrong_world_area_one"
     end
 
-    local worldTwo = C_PvP.GetWorldPVPAreaInfo(2)
+    local worldTwo = C_PvP.GetWorldPVPAreaInfo(TOL_BARAD_INDEX)
     if not worldTwo or worldTwo.name ~= "Tol Barad" or worldTwo.canQueue ~= false or worldTwo.isActive ~= false then
         return "wrong_world_area_two"
     end
 
     if C_PvP.GetWorldPVPAreaInfo(99) ~= nil then
         return "unexpected_world_area"
-    end
-
-    if GetNumBattlegroundTypes() < 5 then
-        return "missing_battleground_rows"
-    end
-
-    -- The legacy tuple is absent on modern retail; its existing assertions
-    -- remain active on profiles retaining the global.
-    if GetBattlegroundInfo ~= nil then
-    local name, canEnter, isHoliday, isRandom, bgID, description, mapID, maxPlayers, gameType, iconTexture, _, _, hasControllingHoliday = GetBattlegroundInfo(1)
-    if name ~= "Wintergrasp" or canEnter ~= true or isRandom ~= false or bgID ~= 571 or mapID ~= 571 or maxPlayers ~= 40 or hasControllingHoliday ~= 1 then
-        return "wrong_world_battleground_row"
-    end
-
-    name, canEnter, isHoliday, isRandom, bgID, description, mapID, maxPlayers, gameType, iconTexture, _, _, hasControllingHoliday = GetBattlegroundInfo(3)
-    if name ~= "Warsong Gulch" or canEnter ~= true or isRandom ~= false or bgID ~= 2 or mapID ~= 489 or maxPlayers ~= 10 or hasControllingHoliday ~= 0 then
-        return "wrong_specific_battleground_row"
-    end
-
-    if GetBattlegroundInfo(99) ~= nil then
-        return "unexpected_battleground_row"
-    end
     end
 
     local holiday = C_PvP.GetHolidayBGInfo()
@@ -101,23 +79,28 @@ fn assert_script_ok(script: &str) {
 )))]
 #[test]
 fn pvp_info_methods_use_seeded_world() {
-    assert_script_ok(SEEDED_BATTLEGROUNDS_SCRIPT);
+    // Mists: the index of the battleground list, as in the vendor panel.
+    let (wintergrasp, tol_barad) = if cfg!(feature = "client-mists") {
+        ("8", "11")
+    } else {
+        ("1", "2")
+    };
+    assert_script_ok(
+        &SEEDED_BATTLEGROUNDS_SCRIPT
+            .replace("WINTERGRASP_INDEX", wintergrasp)
+            .replace("TOL_BARAD_INDEX", tol_barad),
+    );
 }
 
-/// `LFGDungeons` of 1.15.9 has these three battlegrounds; the Vanilla world has
+/// No `BattlemasterList` row of 1.15.9 has the list flag. The Vanilla world has
 /// no outdoor PvP zone with a queue and no random or holiday queue.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
-fn vanilla_clients_have_only_the_three_vanilla_battlegrounds() {
+fn vanilla_clients_list_no_battleground() {
     assert_script_ok(
         r#"
-        local names = {}
-        for index = 1, GetNumBattlegroundTypes() do
-            names[index] = GetBattlegroundInfo(index)
-        end
-        local list = table.concat(names, ',')
-        if list ~= 'Alterac Valley,Warsong Gulch,Arathi Basin' then return list end
-        if GetBattlegroundInfo(4) ~= nil then return 'fourth battleground' end
+        if GetNumBattlegroundTypes() ~= 0 then return 'listed battleground' end
+        if GetBattlegroundInfo(1) ~= nil then return 'battleground row' end
         if C_PvP.GetWorldPVPAreaInfo(1) ~= nil then return 'world area' end
         if C_PvP.GetRandomBGInfo() ~= nil then return 'random battleground' end
         if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
@@ -126,7 +109,7 @@ fn vanilla_clients_have_only_the_three_vanilla_battlegrounds() {
     );
 }
 
-/// `BattlemasterList` of 1.60.1.70707: rows with a map of this build, and the two random queues.
+/// `BattlemasterList` of 1.60.1.70707: the listed rows, and the two random queues.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_battlegrounds_follow_its_battlemaster_list() {
@@ -139,7 +122,7 @@ fn forever_battlegrounds_follow_its_battlemaster_list() {
         end
         if GetBattlegroundInfo ~= nil then return 'global of the older clients' end
         local list = table.concat(rows, ',')
-        if list ~= 'Alterac Valley:1:30:40,Warsong Gulch:2:489:10,Arathi Basin:3:529:15,Darkspear Islands:1157:2997:15' then return list end
+        if list ~= 'Warsong Gulch:2:489:10,Arathi Basin:3:529:15,Darkspear Islands:1157:2997:15' then return list end
         local random, epic = C_PvP.GetRandomBGInfo(), C_PvP.GetRandomEpicBGInfo()
         if random.bgID ~= 32 or random.minLevel ~= 10 or random.maxLevel ~= 60 then return 'random queue' end
         if epic.bgID ~= 901 or epic.minLevel ~= 10 or epic.maxLevel ~= 60 then return 'epic queue' end
@@ -151,32 +134,96 @@ fn forever_battlegrounds_follow_its_battlemaster_list() {
     );
 }
 
-/// `BattlemasterList` of 12.1.5.70783 and 12.1.7.70493. The player has level 70.
-#[cfg(feature = "retail-12-1-5")]
+/// The list at two player levels. `-` marks a row that the player cannot enter.
+/// Mists: Isle of Conquest (30) starts at level 71, but its first bracket at 75.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
-fn retail_battlegrounds_follow_the_battlemaster_list() {
+fn battlegrounds_follow_the_listed_rows_and_level_brackets() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = env();
-    let rows = || -> String {
+    let rows_at = |level| -> String {
+        env.state().borrow_mut().player.level = level;
         env.eval(
             r#"
+            local function read(index)
+                if GetBattlegroundInfo then
+                    local _, canEnter, _, _, id = GetBattlegroundInfo(index)
+                    return id, canEnter
+                end
+                local info = C_PvP.GetBattlegroundInfo(index)
+                return info.battlegroundID, info.canEnter
+            end
             local rows = {}
             for index = 1, GetNumBattlegroundTypes() do
-                local info = C_PvP.GetBattlegroundInfo(index)
-                rows[index] = info.battlegroundID..(info.canEnter and '' or '-')
+                local id, canEnter = read(index)
+                rows[index] = id..(canEnter and '' or '-')
             end
             return table.concat(rows, ' ')
             "#,
         )
         .unwrap()
     };
-    assert_eq!(
-        rows(),
-        "1 7 30 108 120 699 708 894 1014 1017 1018 1020 1037 1110- 1141-"
+    let expected = match ACTIVE {
+        ClientProfile::WowForever => [(29, "2 3 1157-"), (30, "2 3 1157")],
+        ClientProfile::Wrath => [(70, "2 3 1 7 9- 30- 32"), (71, "2 3 1 7 9 30 32")],
+        ClientProfile::Mists => [
+            (74, "32 2 3 7 1 9 30- 1089 108- 120- 1116- 699- 708- 754-"),
+            (90, "32 2 3 7 1 9 30 1089 108 120 1116 699 708 754"),
+        ],
+        _ => [
+            (
+                70,
+                "1014 1018 1 7 30 120 1017 1020 108 708 699 894 1037 1110- 1141-",
+            ),
+            (
+                90,
+                "1014 1018 1 7 30 120 1017 1020 108 708 699 894 1037 1110 1141",
+            ),
+        ],
+    };
+    for (level, rows) in expected {
+        assert_eq!(rows_at(level), rows, "level {level}");
+    }
+}
+
+/// The first index is 1. An index outside the list returns one `nil`.
+#[cfg(modern_retail_api)]
+#[test]
+fn battleground_info_takes_a_one_based_index() {
+    assert_script_ok(
+        r#"
+        local count = GetNumBattlegroundTypes()
+        for index = 1, count do
+            if type(C_PvP.GetBattlegroundInfo(index)) ~= 'table' then return 'row ' .. index end
+        end
+        for _, index in ipairs({0, count + 1}) do
+            if select('#', C_PvP.GetBattlegroundInfo(index)) ~= 1 then return 'result count' end
+            if C_PvP.GetBattlegroundInfo(index) ~= nil then return 'row outside the list' end
+        end
+        local ok, message = pcall(C_PvP.GetBattlegroundInfo)
+        local usage = 'Usage: local battlegroundInfo = C_PvP.GetBattlegroundInfo(battlegroundIndex)'
+        if ok or not message:find(usage, 1, true) then return 'usage error' end
+        return 'ok'
+        "#,
     );
-    env.state().borrow_mut().player.level = 90;
-    assert_eq!(
-        rows(),
-        "1 7 30 108 120 699 708 894 1014 1017 1018 1020 1037 1110 1141"
+}
+
+/// Fields of the older tuple: a battleground, the random row and an outdoor zone.
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_battleground_tuple_marks_random_and_outdoor_rows() {
+    assert_script_ok(
+        r#"
+        local name, _, _, isRandom, id, _, mapID, maxPlayers, gameType, icon, _, _, outdoor = GetBattlegroundInfo(2)
+        if name ~= 'Warsong Gulch' or isRandom or id ~= 2 or mapID ~= 489 or maxPlayers ~= 10 then return 'row' end
+        if gameType ~= 'Capture the Flag' or icon ~= 136365 or outdoor ~= 0 then return 'row details' end
+        if not select(4, GetBattlegroundInfo(1)) then return 'random row' end
+        name, _, _, _, id, _, _, _, _, icon, _, _, outdoor = GetBattlegroundInfo(8)
+        if name ~= 'Wintergrasp' or id ~= 1089 or icon ~= nil or outdoor ~= 1 then return 'outdoor row' end
+        if C_PvP.GetWorldPVPAreaInfo(2) ~= nil then return 'zone of a battleground' end
+        if GetBattlegroundInfo(0) ~= nil or GetBattlegroundInfo(15) ~= nil then return 'outside the list' end
+        return 'ok'
+        "#,
     );
 }
 

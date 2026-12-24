@@ -182,9 +182,9 @@ fn original_specific_list_shows_the_battlegrounds_for_the_player_level(env: &Wow
         end
     "#).unwrap();
     let read = || env.eval::<(i32, String, String)>("return SPECIFIC_ROWS()").unwrap();
-    assert_eq!(read(), (13, "Alterac Valley".into(), "Deepwind Gorge".into()));
+    assert_eq!(read(), (13, "Warsong Gulch".into(), "Deepwind Gorge".into()));
     env.state().borrow_mut().player.level = 90;
-    assert_eq!(read(), (15, "Alterac Valley".into(), "Slayer's Rise".into()));
+    assert_eq!(read(), (15, "Warsong Gulch".into(), "Slayer's Rise".into()));
 }
 }
 

@@ -1,30 +1,47 @@
-# Battleground list of Retail, PTR and Forever
+# Battleground list
 
-`GetNumBattlegroundTypes` and `C_PvP.GetBattlegroundInfo` read one list.
+`GetNumBattlegroundTypes`, `C_PvP.GetBattlegroundInfo` (Retail, PTR, Forever) and the global `GetBattlegroundInfo` (the other clients) read one list for each client.
 
 ## What it must do
 
-- [ ] The count of `GetNumBattlegroundTypes` is the number of rows that `C_PvP.GetBattlegroundInfo` returns. The next index returns `nil`.
-- [ ] Retail and PTR: 15 rows of `BattlemasterList`, those with flag 16. INFERRED: the flag means "listed as a battleground"; it leaves out brawls, rated, test and training rows and the old Warsong Gulch and Arathi Basin.
-- [ ] Forever: the four rows whose map is in its `Map` table. Flag 16 is not set on Alterac Valley there, so the flag rule would give three rows.
-- [ ] `canEnter` is true when the player level is in the level range of the row (INFERRED).
+- [ ] The list has the `BattlemasterList` rows with flag `0x10`, and no other test. VERIFIED in the native code of Retail, Forever and Mists. The other clients use the same rule (INFERRED).
+- [ ] The order is the minimum level, then the ID. Mists puts 32, 1082, 1083 and 1084 first. VERIFIED for Retail, Forever and Mists; INFERRED for Wrath.
+- [ ] `C_PvP.GetBattlegroundInfo` takes an index from 1. Index 0 returns one `nil`, and a missing argument gives the usage error (VERIFIED). The index after the count returns one `nil` (INFERRED).
+
+| Client | Rows |
+|---|---|
+| Retail, PTR | 15 |
+| Forever | 3: Warsong Gulch, Arathi Basin, Darkspear Islands |
+| Mists | 14, with the random row first and the outdoor zones Wintergrasp and Tol Barad |
+| Wrath | 7, with the random row last |
+| Era, Anniversary | 0: no row has the flag |
+
+- [ ] `canEnter` is true when a `PVPDifficulty` bracket of the first `BattlemasterListXMap` map contains the player level. A map without brackets uses the level range of the row. Mists also tests the bounds of the row that are not zero.
 - [ ] The specific list of the Retail PvP panel shows the rows that the player can enter: 13 at level 70, 15 at level 90.
-- [ ] Forever does not have the global `GetBattlegroundInfo`. It is not in the captured list of that client.
+- [ ] Mists: `C_PvP.GetWorldPVPAreaInfo` takes the index of this list, as the vendor panel does. A row with such a zone returns 1 as the last value of `GetBattlegroundInfo` (INFERRED).
+- [ ] `isRandom` is true for row 32 (INFERRED).
+- [ ] Forever does not have the global `GetBattlegroundInfo` (INFERRED: it is not in the native table of globals).
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/battleground_rows.rs` — the rows.
-- `src/c_api/c_pvp/catalog.rs` — `PvpCatalog::battlegrounds`, the list; a host can replace it.
-- `src/lua_api/globals/pvp_probes.rs` — `GetNumBattlegroundTypes`, and the older global for the other clients.
+- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/battlegrounds_<client>.rs`: the listed rows in order, with the brackets. Each file names its build and the sha256 of its tables.
+- `src/c_api/c_pvp/catalog.rs` has `PvpCatalog::battlegrounds`, the list; a host can replace it.
+- `src/lua_api/globals/pvp_probes.rs` has the globals.
 
 ## Limits
 
-- Source: `https://wago.tools/db2/BattlemasterList/csv?build=12.1.5.70783` (sha256 `a2b75a601fc64d1fcb73402772ab4b2258e7bac875b789e235ff033985e73677`) and `BattlemasterListXMap` (sha256 `37933dd02d8c691a7b86bd415be1537e09e2d3274d69bfc17b8a684ec0a8262a`). The exports of 12.1.7.70493 are equal. Forever: see [Vanilla group-finder catalog](vanilla-lfg-catalog.md).
-- UNKNOWN: the native order (here by ID), and whether the native list also has the random rows 32 and 901.
-- `lfgDungeonID` and `mapDescription` have no source and stay empty. The descriptions are empty in the Retail table; the Forever table has some, which are not used.
+- **Conditions are not evaluated.** The native code also evaluates the `PlayerCondition` of a row. Here only the level decides for these rows:
+  - Forever: 2, 3 and 1157. The conditions are not in the `PlayerCondition` export.
+  - Mists: 1, 2, 3, 30, 108, 120, 699, 708 and 754 test a server world state. The conditions of 1089 and 1116 are not in the export.
+  - Wrath: 1, 2, 3 and 30 test a server world state.
+  - Retail and PTR: no row has a condition.
+- Forever and Mists have one more native test, on runtime setting 10. Its meaning is UNKNOWN.
+- UNKNOWN: rows that a hotfix changes.
+- The Wrath build has no `BattlemasterListXMap` export; the map is `MapID_0` of the row.
+- `lfgDungeonID` and `mapDescription` have no source and stay empty.
 - Training Grounds stay disabled, without rows.
-- `C_PvP.GetRandomBGInfo`, `GetRandomEpicBGInfo` and `GetHolidayBGInfo` of Retail and PTR keep their example values.
+- `C_PvP.GetRandomBGInfo`, `GetRandomEpicBGInfo` and `GetHolidayBGInfo` do not read this list. Except on Forever, they keep their example values.
 
 ## Tests
 
-`tests/pvp_info.rs`, `tests/p1200_rest_catalogs.rs`, `tests/battlefield_lfg_probes.rs`, `tests/blizzard_pvp_state_consumers.rs`.
+`tests/pvp_info.rs`, `tests/p1200_rest_catalogs.rs`, `tests/battlefield_lfg_probes.rs`, `tests/blizzard_pvp_state_consumers.rs`, `tests/mists_pvp_ui_panel.rs`, `tests/wrath_social_frame.rs`.
