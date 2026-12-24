@@ -40,9 +40,7 @@ The native client only sends a swap or a purchase request and waits for the serv
 
 ## Not modeled
 
-On Wrath, Era and Anniversary, a swap that leaves the current slot empty dismisses the summoned pet, so `UnitExists("pet")` is false and the pet events fire (INFERRED).
-
-Swapping a stabled pet with the current one does not change the summoned pet: the stable records have no health, power, abilities or creature family for it. The stock window then shows the old pet's `UnitName("pet")` and level (Wrath `PetStable.lua:127-134`, `Classic/PetStable.lua:131-133,168-170` on Era and Anniversary). Mists keeps the summoned pet in both cases.
+A swap that moves a pet into or out of the current slot dismisses the summoned pet, so `UnitExists("pet")` is false and the pet events fire (INFERRED). The stable records hold no health, power, spells or action bar to summon the new pet from. A drop on the pet's own slot keeps it. On Mists the first active slot stands for the summoned pet (INFERRED).
 
 ## Tests
 

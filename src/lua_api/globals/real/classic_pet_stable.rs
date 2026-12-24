@@ -299,15 +299,11 @@ fn swap_pets_and_selection(sim: &mut SimState, origin: u32, destination: u32) {
     }
 }
 
-/// Ends a swap. One that leaves the current slot empty has stabled the summoned pet, so
-/// the unit "pet" leaves (INFERRED). Mists has five active slots and no record of which
-/// one is summoned, so its pet stays.
+/// Ends a swap. One that moves a pet into or out of the current slot dismisses the summoned
+/// pet: the stable records hold no health, power, spells or action bar to summon the new
+/// one from (INFERRED). On Mists the first active slot stands for the summoned pet (INFERRED).
 fn finish_swap(state: &mut LuaState, origin: u32, destination: u32) -> LuaResult<()> {
-    let has_current_slot = !cfg!(feature = "client-mists");
-    if has_current_slot
-        && [origin, destination].contains(&CURRENT_PET)
-        && pet_in(state, CURRENT_PET)?.is_none()
-    {
+    if origin != destination && [origin, destination].contains(&CURRENT_PET) {
         change::dismiss_pet(state)?;
     }
     dispatch_event_now(state, "PET_STABLE_UPDATE", &[])
@@ -414,7 +410,7 @@ fn set_pet_slot(state: &mut LuaState) -> LuaResult<u32> {
     };
     if usable {
         swap_pets_and_selection(&mut *borrow_state_mut(state)?, origin, destination);
-        dispatch_event_now(state, "PET_STABLE_UPDATE", &[])?;
+        finish_swap(state, origin, destination)?;
     }
     Ok(0)
 }

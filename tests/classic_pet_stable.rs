@@ -178,6 +178,30 @@ fn rename_and_abandon_reach_the_current_stable_record() {
     );
 }
 
+#[test]
+fn swapping_in_a_stabled_pet_dismisses_the_summoned_pet() {
+    let stabled = if ACTIVE.is_vanilla_client() { 2 } else { 6 };
+    let env = open_stable(stabled);
+    run(
+        &env,
+        &format!(
+            r#"
+            local move = SetPetSlot or function(origin, destination)
+                PickupStablePet(origin)
+                ClickStablePet(destination)
+            end
+            A_Admin.SetPet({{ icon = "icon", name = "Fang", level = 42, healthMax = 100 }})
+            PickupStablePet(1)
+            ClickStablePet(1)
+            assert(UnitExists("pet"), "a drop on its own slot moves nothing")
+            move({stabled}, 1)
+            assert(select(2, GetStablePetInfo(1)) == "Shadow")
+            assert(not UnitExists("pet"), "the old pet is not out")
+            "#
+        ),
+    );
+}
+
 /// Return shapes of clean-room answer 197, on a stable with pets in slots 1 and `stabled`.
 #[test]
 fn stable_functions_return_the_native_shapes() {
