@@ -539,3 +539,113 @@ fn scale_factors_of_successive_orders_multiply() {
         }
     }
 }
+
+/// Two Translations of `owner.Icon`: 10 right in order 1, 20 up in order 2.
+fn two_order_translation(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        first = group:CreateAnimation('Translation')
+        second = group:CreateAnimation('Translation')
+        for order, animation in ipairs({ first, second }) do
+            animation:SetChildKey('Icon')
+            animation:SetOrder(order)
+            animation:SetDuration(1)
+        end
+        first:SetOffset(10, 0)
+        second:SetOffset(0, 20)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 136): reverse play starts at the highest order with every
+/// stored progress 1; a lower order applies nothing while order 2 plays back.
+#[test]
+fn reverse_play_unwinds_from_the_highest_order() {
+    let env = new_env();
+    let icon = frame_rect(&env, "A1Icon");
+    two_order_translation(&env);
+    env.exec(
+        r#"
+        group:Play(true)
+        near(first:GetProgress(), 1)
+        near(second:GetProgress(), 1)
+        "#,
+    )
+    .unwrap();
+    assert_shift(&env, "A1Icon", icon, 0.0, 20.0);
+    for (tick, dx, dy) in [(0.5, 0.0, 10.0), (1.0, 5.0, 0.0), (1.0, 0.0, 0.0)] {
+        env.fire_on_update(tick).unwrap();
+        assert_shift(&env, "A1Icon", icon, dx, dy);
+    }
+}
+
+/// VERIFIED (clean-room 136): an order that reverse play has not reached writes
+/// no alpha.
+#[test]
+fn reverse_alpha_of_a_lower_order_does_not_apply() {
+    let env = new_env();
+    env.exec(
+        r#"
+        for order, key in ipairs({ 'Icon', 'Other' }) do
+            local fade = group:CreateAnimation('Alpha')
+            fade:SetChildKey(key)
+            fade:SetOrder(order)
+            fade:SetDuration(1)
+            fade:SetFromAlpha(0.2)
+            fade:SetToAlpha(0.6)
+        end
+        group:Play(true)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 1); near(owner.Other:GetAlpha(), 0.4)")
+        .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.4); near(owner.Other:GetAlpha(), 0.2)")
+        .unwrap();
+}
+
+fn line_length_factor(env: &WowLuaEnv) -> f32 {
+    let state = env.state().borrow();
+    let owner = state.widgets.get_id_by_name("A1Owner").unwrap();
+    let line = state.widgets.get(owner).unwrap().children_keys["Line"];
+    state.widgets.get(line).unwrap().line_presentation.scale[0]
+}
+
+/// VERIFIED (clean-room 136): `REPEAT` sets all orders back in each cycle and the
+/// time that is left goes into the new one; Translation and Line animations draw.
+#[test]
+fn repeat_sets_all_orders_back_and_keeps_drawing() {
+    let env = new_env();
+    let icon = frame_rect(&env, "A1Icon");
+    two_order_translation(&env);
+    env.exec(
+        r#"
+        owner.Line = owner:CreateLine()
+        owner.Line:SetStartPoint('CENTER', owner)
+        owner.Line:SetEndPoint('TOPRIGHT', owner)
+        local grow = group:CreateAnimation('LineScale')
+        grow:SetChildKey('Line')
+        grow:SetDuration(1)
+        grow:SetScaleFrom(1, 1)
+        grow:SetScaleTo(3, 1)
+        group:SetLooping('REPEAT')
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    for (tick, dx, dy, length) in [(0.5, 5.0, 0.0, 2.0), (1.0, 10.0, 10.0, 3.0)] {
+        env.fire_on_update(tick).unwrap();
+        assert_shift(&env, "A1Icon", icon, dx, dy);
+        assert!((line_length_factor(&env) - length).abs() < 0.0001);
+    }
+    env.fire_on_update(0.75).unwrap();
+    env.exec("near(first:GetProgress(), 0.25); near(second:GetProgress(), 0)")
+        .unwrap();
+    assert_shift(&env, "A1Icon", icon, 2.5, 0.0);
+    assert!((line_length_factor(&env) - 1.5).abs() < 0.0001);
+    env.exec("group:Stop()").unwrap();
+    assert_shift(&env, "A1Icon", icon, 0.0, 0.0);
+}

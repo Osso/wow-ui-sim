@@ -15,9 +15,12 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] The offset is applied in one drawing step for every region type, its button highlight included. Masks move with their own frames.
 - [ ] UNKNOWN: whether the clip rect of a translating frame with `SetClipsChildren` moves with it. Here it does.
 - [ ] A region that no animation moves costs one emptiness check of the animation table per drawn region and per clipping ancestor.
-- [ ] **Stage policy:** one positive-duration, order-1 Translation on a target in a NONE-looping group draws the target moved by the interpolated displacement (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner and siblings unmoved. Pause freezes, Stop/natural finish/hidden-owner stop draw the layout again. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets.
+- [ ] **Stage policy:** a positive-duration Translation draws the target moved by the interpolated displacement (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner and siblings unmoved. Pause freezes, Stop/natural finish/hidden-owner stop draw the layout again. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets.
 - [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
 - [ ] INFERRED: translation offsets of successive orders and of several groups add.
+- [ ] VERIFIED (clean-room 136): fresh reverse play starts at the highest order with every stored progress 1. While an order plays back, the higher orders apply at progress 0 and the lower orders apply nothing, alpha included.
+- [ ] VERIFIED (clean-room 136): each `REPEAT` cycle sets the order, timers, progress and status of all orders back, forward to the start and reverse to the end. The elapsed time that is left goes into the new cycle. No start values are written for orders not yet reached.
+- [ ] Looping groups draw, `Line` animations included. INFERRED: the backward leg of `BOUNCE` applies orders as reverse play does. UNKNOWN: the frame shown at a cycle boundary.
 
 `Scale` and `LineScale` factors (VERIFIED, clean-room 140, Retail 70688 and Mists 70631):
 
@@ -114,4 +117,4 @@ Historical tests/passive scaffold: `680a35a1e`; producer: `269ed6f17`. The indep
 
 ## Out of scope
 
-Native defaults/coercion/errors/security/aliasing, full supported-profile certification, native coordinate conversion, multi-animation/group composition, ordered translation accumulation, loop/reverse geometry proof, zero-duration behavior, callback ordering, SetTarget-family redesign, LineTranslation/LineScale (see [line geometry](line-geometry.md)), GPU/quads, and vendor changes. Neutral new field defaults (zero offset/angle, identity scale pairs, CENTER origin) are implementation initialization, not native-contract assertions. Existing Path behavior must remain unchanged; its tests are preservation controls, not new A1 credit.
+Native defaults/coercion/errors/security/aliasing, full supported-profile certification, native coordinate conversion, multi-animation/group composition, ordered translation accumulation, zero-duration behavior, callback ordering, SetTarget-family redesign, LineTranslation/LineScale (see [line geometry](line-geometry.md)), GPU/quads, and vendor changes. Neutral new field defaults (zero offset/angle, identity scale pairs, CENTER origin) are implementation initialization, not native-contract assertions. Existing Path behavior must remain unchanged; its tests are preservation controls, not new A1 credit.

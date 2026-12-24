@@ -129,23 +129,32 @@ pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
     (group.elapsed - order_start(group, order)).max(0.0)
 }
 
-/// Animations whose order has begun, earlier orders first.
+/// Animations that apply to their targets, in the order of playback.
 ///
-/// VERIFIED (clean-room 132): a later order applies nothing while an earlier one
-/// plays, and finished orders keep their final values.
+/// VERIFIED (clean-room 132): in forward play a later order applies nothing
+/// while an earlier one plays, and finished orders keep their final values.
+/// VERIFIED (clean-room 136): reverse play starts at the highest order; the
+/// higher orders apply at progress 0, and a lower order applies nothing.
 pub(super) fn started_animations(group: &AnimGroupState) -> Vec<&AnimState> {
     let mut started: Vec<&AnimState> = group
         .animations
         .iter()
         .filter(|animation| has_started(group, animation))
         .collect();
-    started.sort_by_key(|animation| animation.order);
+    // The order that plays comes last: its changes are the current ones.
+    match group.reverse {
+        true => started.sort_by_key(|animation| std::cmp::Reverse(animation.order)),
+        false => started.sort_by_key(|animation| animation.order),
+    }
     started
 }
 
-/// Reverse play is not covered by the finding: there every order applies.
+/// Whether playback has reached the order of the animation.
 pub(super) fn has_started(group: &AnimGroupState, animation: &AnimState) -> bool {
-    group.reverse || group.elapsed >= order_start(group, animation.order)
+    match group.reverse {
+        true => group.elapsed <= order_start(group, animation.order.saturating_add(1)),
+        false => group.elapsed >= order_start(group, animation.order),
+    }
 }
 
 /// Group time at which animations of this order begin.

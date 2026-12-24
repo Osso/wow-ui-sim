@@ -7,7 +7,7 @@ use super::line_runtime::{
 use super::resolve_anim_target_id;
 use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
 use crate::lua_api::SimState;
-use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, LoopType};
+use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
 use crate::widget::{PivotChange, PivotTransform, RegionTransform};
 
 /// Write what the group draws differently. A stopped or finished group draws
@@ -25,7 +25,7 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
         reset_group_line_presentation(sim, group_id);
         return;
     }
-    if !group.playing || group.looping != LoopType::None {
+    if !group.playing {
         return;
     }
     write_group_line_presentation(sim, group_id);

@@ -83,7 +83,3 @@ found.
 ## Known gaps (current cycle)
 
 The renderer applies only the first mask of a region, line or texture.
-
-## Out of scope
-
-- `LineScale`, `LineTranslation`, `Scale` and `Translation` in looping groups.
