@@ -1,21 +1,21 @@
 # Duration core
 
-Clock-driven duration state for the existing Lua table proxy in `src/lua_api/globals/lua_duration_object.rs`. Formulas and the bounded secret-duration policy below are simulator choices, not confirmed native WoW semantics.
+Clock-driven duration state for the existing Lua table proxy in `src/lua_api/globals/lua_duration_object.rs`. Stored timing, the rate and the getter formulas follow [clean-room answer 222](#rate-and-endpoint-formulas). Its other formulas and the bounded secret-duration policy below are simulator choices, not confirmed native WoW semantics.
 
 ## What it must do
 
 - [x] Preserve table-proxy identity, hidden metatable, method names, and current profile publication; instances hold independent timing state.
-- [x] Configure start/base-duration/rate with `SetTimeFromStart`; configure the equivalent interval from its end with `SetTimeFromEnd`; configure an unmodified interval with `SetTimeSpan`.
+- [x] Configure start, duration and rate with `SetTimeFromStart`; configure end, duration and rate with `SetTimeFromEnd`; configure a rate 1 interval with `SetTimeSpan`. No value is scaled when stored.
 - [x] Query endpoints, total, elapsed, remaining, rate, and zero/activity status consistently while a bound manual clock advances or rewinds.
 - [x] Use simulator elapsed time (the `GetTime` time source) for an unbound clock and `C_DurationUtil.GetCurrentTime`.
 - [x] Reset timing/rate without changing the selected clock; `SetToDefaults` also clears that clock binding.
-- [x] Reject tested nonfinite endpoints/durations, negative durations, reversed spans, and zero rates before changing timing state. Additional overflow/nonfinite-rate rejection is implemented but not separately proven.
+- [x] Reject tested nonfinite endpoints/durations, negative durations, reversed spans, and negative rates before changing timing state. A rate of 0 is stored. Additional overflow/nonfinite-rate rejection is implemented but not separately proven.
 
 - [x] Return elapsed/remaining fractions from the same timing state, with clock-boundary clamping, rewind, and modifier validation. Focused proof passed 7/7 on retail 12.0.0 (reused matching hashes), 12.0.5, and 12.0.7; see `/tmp/verify-duration-percent-ledger.json`.
 
 ### Copy and assignment
 
-- [x] `Copy` returns one independent duration with the source's configured start, base duration, and rate; later timing changes on either object do not affect the other.
+- [x] `Copy` returns one independent duration with the source's configured endpoint (start or end), duration, and rate; later timing changes on either object do not affect the other.
 - [x] `Assign(other)` transfers configured timing into the existing receiver and returns no values; self-assignment leaves state unchanged.
 - [x] Copy the optional clock reference, not the clock object. Clock advancement is shared; rebinding either duration is independent. An unbound source clears the receiver's previous clock binding.
 - [x] Preserve receiver identity and custom fields during assignment. Reject missing or non-duration sources before changing receiver state.
@@ -29,7 +29,7 @@ Forever's cached `LuaDurationObjectAPIDocumentation.lua` declares the three timi
 The following choices are **informed simulator guesses**, not native-verified lifecycle or output semantics:
 
 - [x] Timing setters accept authenticated rilua wrappers through `unwrap_secret`; arbitrary userdata still fails numeric validation. A wrapped nil optional rate means the ordinary default rate of one. All arguments validate before timing changes.
-- [x] Any wrapped timing argument makes all three stored timing slots secret. Slots `-1`, `-2`, and `-3` contain VM-owned wrappers, never plaintext plus a public flag; `rawget` therefore does not disclose their numeric payloads. `HasSecretValues` derives its non-secret boolean from these wrappers.
+- [x] Any wrapped timing argument makes all three stored timing slots secret. Slots `-1`, `-2`, and `-3` contain VM-owned wrappers, never plaintext plus a public flag (slot `-4` is a plain boolean: the object holds its end, not its start); `rawget` therefore does not disclose their numeric payloads. `HasSecretValues` derives its non-secret boolean from these wrappers.
 - [x] Secret configuration persists through ordinary timing reconfiguration, `Reset`, and assignment from a plain source. Only `SetToDefaults` clears it through the duration-method surface. Reset retains the selected clock; defaults clears it.
 - [x] `Copy` can copy opaque wrapped slot values and the clock reference without unwrapping, including from a tainted caller. `Assign` requires an untainted caller when either source or destination contains secret timing, and retains existing destination secrecy.
 - [x] Timing getters, including zero/activity predicates, reject tainted callers for secret-configured durations. Untainted callers receive ordinary computed values after authenticated unwrapping. No plaintext query cache bypasses this check. `GetClock` retains its ordinary clock-reference behavior; it does not read timing payloads.
@@ -39,15 +39,37 @@ The following choices are **informed simulator guesses**, not native-verified li
 
 This policy does not claim native secret-return tagging. Widget and text-binding handoffs must preserve the access boundary separately; a successful core setter is not proof of complete aura rendering. Numeric-slot write immutability and general VM secret arithmetic remain outside this slice.
 
-### Chosen formulas — native-unverified
+### Rate and endpoint formulas
 
-Store start `s`, base duration `D >= 0`, and finite rate `r > 0`. Real span `T = D / r`; end `e = s + T`. `SetTimeFromEnd(e,D,r)` derives `s=e-D/r`. `SetTimeSpan(s,e)` stores `D=e-s`, `r=1`.
+Source: clean-room answer 222. Builds: R = Retail 12.1.5.70688, P = PTR 12.1.7.70668, F = Forever 1.60.1.70707, M = Mists 5.5.4.70631. V = VERIFIED, I = INFERRED.
 
-`RealTime=0` (default) returns total `T`, elapsed `clamp(now-s,0,T)`, remaining `T-elapsed`. `BaseTime=1` multiplies these duration results by `r`. Endpoint queries remain clock coordinates regardless of modifier. Unknown duration-query modifiers error; native modifier/coercion behavior is unverified.
+The object holds the duration `D >= 0`, the rate `r >= 0` and one endpoint: the start `s` (`SetTimeFromStart`, `SetTimeSpan`) or the end `e` (`SetTimeFromEnd`, `C_UnitAuras.GetAuraDuration`).
 
-Percentage queries return dimensionless fractions in `[0,1]`: `GetElapsedPercent` is elapsed divided by `T`, and `GetRemainingPercent` is remaining divided by `T`. For `T==0`, remaining is zero; elapsed is one on Retail 12.0.5+ and zero on earlier profiles. The 12.0.5 choice interprets the retained source's “fully elapsed” rule; direct zero-span RED at `eac08bda3` precedes the correction, and batch7 core/charge GREEN is observed; independent final acceptance remains pending. Omitted/nil, `RealTime`, and `BaseTime` give the same fractions because numerator and denominator share the time scale; invalid modifiers and invalid bound clocks still error. Division uses real-time quantities before scaling. Fraction scale, clamping, zero-span results, validation, and rewind behavior are simulator policies, not native conformance claims.
+| Rule | R | P | F | M |
+| --- | --- | --- | --- | --- |
+| `SetTimeFromStart` stores `s`, `D`, `r` undivided | V | V engine setter, I Lua arguments | as P | as P |
+| Omitted or nil rate is 1 | V | I | I | I |
+| Rate 0 is stored, `GetModRate` returns 0, time calculations use 1 | V | I | I | I |
+| `GetAuraDuration` builds from the end | V | V | V | V |
+| Table formulas below | V | V | V | V |
+| Getters take the modifier; default `RealTime` | V | I | I | I |
+| Modifier values `RealTime=0`, `BaseTime=1` | V | I | I | I |
+| Start of an end-set object stops at 0 | V | V | V | V: no limit |
 
-`IsZero` means configured `D==0`, not expiration. Zero durations report false for `HasStarted` and `IsActive`. Retail 12.0.5+ reports `HasExpired=true` regardless of start/clock; earlier profiles retain false. Mapping the source's “fully elapsed” rule to expired and elapsed fraction one is an explicit simulator inference; direct zero-span RED at `eac08bda3` precedes the correction, and batch7 core/charge GREEN is observed; independent final acceptance remains pending. For nonzero durations, `HasStarted` means `now>=s`; `HasExpired` means `now>=e`; `IsActive` means `s<=now<e`. Before start, elapsed is zero and remaining is the full interval. After end, elapsed is the full interval and remaining is zero. Clock rewind reverses these observations without modifying configured timing.
+- `RealTime` total is `D`. `BaseTime` total is `D / r` (`D` for `r == 0`).
+- Start set: start `s`, end `s + total`.
+- End set: start `e - total`, end `e`. On R, P and F a start below 0 is 0, and then end = total.
+- `remaining = 0` when `now >= end`, else `min(total, end - now)`. `elapsed = total - remaining`.
+- Fractions are `elapsed / total` and `remaining / total`. For total 0, elapsed is 1 and remaining is 0 on R, P, F and M (V); Wrath, Era and Anniversary keep elapsed 0 (simulator choice).
+- Example, `SetTimeFromStart(now, 20, 2)` read at `now + 5`: total 20 | 10, end `now + 20` | `now + 10`, remaining 15 | 5, elapsed 5 | 5, elapsed fraction 0.25 | 0.5 (`RealTime` | `BaseTime`).
+
+Not from answer 222 (simulator choices):
+
+- Wrath, Era and Anniversary follow M for the start limit.
+- Negative rates are unknown and are rejected.
+- `SetTimeSpan(s,e)` stores `D = e - s`, `r = 1`. Times are not quantized to milliseconds.
+- `IsZero` means `D == 0`. `HasStarted` (`now >= start`), `HasExpired` (`now >= end`) and `IsActive` use `RealTime` for each modifier. Zero durations report false for `HasStarted` and `IsActive`; `HasExpired` is true on Retail 12.0.5+ (from “fully elapsed”) and false on earlier profiles.
+- Unknown modifiers and invalid bound clocks error. Clock rewind changes later observations without changing configured timing.
 
 `Reset` produces `s=0,D=0,r=1` and retains the clock. `SetToDefaults` additionally selects the default simulator clock. Manual clocks now store finite time in host-owned userdata with only the five declared methods; lowercase `time` reads nil and is plain per-instance storage per clean-room answer (2026-12-17). `GetTime` returns one number; Set/Advance/Rewind/Reset return no values. Reset selects zero, not the optional initial timestamp. Fractional independent clock state and live duration reads are modeled. Cached declarations may postdate 12.0.7.
 
@@ -83,7 +105,7 @@ Future native probes: use all three real factories with a manual duration of bas
 
 ## Tests asserting this spec
 
-- `tests/duration_core.rs`: manual progression/rewind, rate modifiers, end/span configuration, reset, atomic validation, default time source, independent instances; percentage boundary/rewind, zero-span, invalid modifier, invalid clock, and seven Copy/Assign simulator-policy cases.
+- `tests/duration_core.rs`: answer 222 numbers, end-set objects and their start limit, rate 0, manual progression/rewind, rate modifiers, end/span configuration, reset, atomic validation, default time source, independent instances; percentage boundary/rewind, zero-span, invalid modifier, invalid clock, and seven Copy/Assign simulator-policy cases.
 - `tests/duration_numeric_formatters.rs`: four default-profile cases cover all three actual formatter objects, concrete total/elapsed/remaining values, modifiers, secret provenance/caller guards, receiver/contract validation, captured numeric printf, trusted core getter dispatch despite Lua overrides, and unchanged state after errors. A fifth native-backend case covers opaque curve input and retained callback taint; it was feature-disabled in the earlier four-case proof; batch7 executes all five with PASS.
 - Existing `tests/cooldown_widget.rs` and duration-text-binding tests: bounded consumer regression checks; these do not establish native core formulas.
 
@@ -99,7 +121,9 @@ Batch5 compiled `e0a46d691` supersedes the prior primitive-text/raw-93 boundary:
 
 ## Known gaps (current cycle)
 
-- [ ] Native rate/modifier, endpoint, zero-state, reset, validation, and clock-binding semantics require real-client evidence.
+- [ ] Native negative-rate, activity-predicate, reset, validation, and clock-binding semantics have no evidence.
+- [ ] An end-set object whose start is limited to 0 reports end = total, later than the configured end. Answer 222 does not say whether native keeps the configured end.
+- [ ] Text bindings test expiry with `RealTime`, so with `BaseTime` the text can show 0 before expiry, or expiry text while `BaseTime` remaining is above 0.
 - [x] **INFERRED (Retail, R88h192; R88h207 pending):** `SetCooldownFromDurationObject` transfers timing from a genuine duration object with secret contents to the widget without invoking Lua getters or altering caller taint. The cooldown timing readout stays restricted, including when a secret zero preserves current timing. Ordinary Lua duration-proxy dispatch and the Forever secret caller guard do not change. The Retail declaration is `FrameAPICooldownDocumentation.lua:308–316`; its argument annotation does not describe access to fields inside a duration object.
 - [ ] The PTR protected-function and forbidden-object boundaries remain unproven.
 - [ ] Existing `test_patch_12_1_duration_binding_reference_lifetime_and_identity` expects a table from the separate duration-text-binding factory and fails with `type`; the core preserves its own table identity. Existing AuraContainer binding integration fails with `expected forbidden object reference`. These are separate consumer boundaries; this slice establishes no cause beyond their observed failures.
