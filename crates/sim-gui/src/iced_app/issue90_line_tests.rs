@@ -496,6 +496,29 @@ fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
     );
 }
 
+/// VERIFIED (clean-room 136): the top edge is on the left looking from start to
+/// end, so `TOPLEFT` keeps the left edge of a line that goes up and the right
+/// edge of a line that goes down.
+#[test]
+fn issue90_line_scale_top_side_of_vertical_lines() {
+    for (ends, expected) in [
+        ([-90, -50], [115.0, 150.0, 135.0, 190.0]),
+        ([-50, -90], [105.0, 150.0, 125.0, 190.0]),
+    ] {
+        let [from, to] = ends;
+        let vertical = format!(
+            r#"
+            Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, {from})
+            Owner.Fill:SetEndPoint("TOPLEFT", Owner, 20, {to})
+            "#
+        );
+        assert_close(
+            &half_scaled_bounds(&vertical, (1.0, 3.0), r#""TOPLEFT", 0, 0"#),
+            &expected,
+        );
+    }
+}
+
 /// Ends of the drawn stroke: the midpoints of its two short sides.
 fn drawn_ends(env: &WowLuaEnv) -> [f32; 4] {
     let vertices = drawn(&build_batch(env), 0.25);

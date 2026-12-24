@@ -111,8 +111,8 @@ pub(super) fn scale_at(animation: &AnimState, progress: f64) -> [f32; 2] {
 
 /// VERIFIED (clean-room 132): `LEFT` is the start point and `RIGHT` the end,
 /// for every direction of the line; `CENTER` is the midpoint. `TOP` and `BOTTOM`
-/// origins keep an edge of the stroke. INFERRED: the top edge is on the left of
-/// the direction from start to end.
+/// origins keep an edge of the stroke. VERIFIED (clean-room 136): the top edge
+/// is on the left of the direction from start to end.
 fn pivot_fraction(origin_point: &str) -> [f32; 2] {
     let along = if origin_point.ends_with("LEFT") {
         0.0

@@ -29,8 +29,10 @@ found.
 - [ ] VERIFIED (clean-room 132): a `LEFT` origin is the start point, also for a
   line from right to left, `RIGHT` the end point, `CENTER` (default) the
   midpoint. `TOPLEFT` and `BOTTOMLEFT` are opposite corners at the start; they
-  differ from `LEFT` only when the thickness scales. INFERRED: the top edge is on
-  the left of the direction from start to end.
+  differ from `LEFT` only when the thickness scales.
+- [ ] VERIFIED (clean-room 136): the top edge is on the left looking from start
+  to end, for every direction: a line that goes right has it up, left down, up
+  left, down right.
 - [ ] VERIFIED (clean-room 132, 136): origin offsets act along the axes of the
   line, without the offset unit conversion of `SetOffset` and without a scale.
   One unit is 1280 unscaled UI units.
