@@ -15,6 +15,7 @@ pub fn emit() {
     emit_collections_api();
     emit_local_channel_api();
     emit_client_map_tables();
+    emit_trade_skill_ui_api();
     if std::env::var_os("CARGO_FEATURE_RETAIL_12_1_5").is_some()
         || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
     {
@@ -85,5 +86,19 @@ fn emit_local_channel_api() {
         if std::env::var_os(variable).is_some() {
             println!("cargo:rustc-cfg=local_channel_api");
         }
+    }
+}
+
+/// Every client except Era and Anniversary publishes the recipe queries of
+/// `C_TradeSkillUI`; those two have only the four functions of 1.15.9.
+fn emit_trade_skill_ui_api() {
+    println!("cargo:rustc-check-cfg=cfg(trade_skill_ui_api)");
+    let vanilla = ["CLIENT_ERA", "CLIENT_ANNIVERSARY"].map(|feature| {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        std::env::var_os(variable).is_some()
+    });
+    if !vanilla.contains(&true) {
+        println!("cargo:rustc-cfg=trade_skill_ui_api");
     }
 }

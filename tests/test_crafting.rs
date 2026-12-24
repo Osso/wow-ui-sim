@@ -25,6 +25,7 @@ local function count_item(item_id)
 end
 "#;
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn selected_profession_round_trips_through_admin_and_c_trade_skill_ui() {
     let env = env();
@@ -47,6 +48,7 @@ fn selected_profession_round_trips_through_admin_and_c_trade_skill_ui() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
     let env = env();
@@ -75,6 +77,7 @@ fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn is_recipe_craftable_returns_false_when_reagents_missing() {
     let env = env();
@@ -89,6 +92,7 @@ fn is_recipe_craftable_returns_false_when_reagents_missing() {
     assert!(!result, "IsRecipeCraftable should be false with empty bags");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn is_recipe_craftable_returns_true_when_all_reagents_present() {
     let env = env();
@@ -109,6 +113,7 @@ fn is_recipe_craftable_returns_true_when_all_reagents_present() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn is_recipe_craftable_handles_count_arg() {
     let env = env();
@@ -130,6 +135,7 @@ fn is_recipe_craftable_handles_count_arg() {
     assert_eq!(result, "ok", "IsRecipeCraftable with count arg: {result}");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_consumes_reagents_and_adds_output() {
     let env = env();
@@ -162,6 +168,7 @@ fn craft_recipe_consumes_reagents_and_adds_output() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_respects_modeled_backpack_capacity_without_invalid_overflow_slots() {
     use wow_ui_sim::c_api::bag_info::BagInfo;
@@ -201,6 +208,7 @@ fn craft_recipe_respects_modeled_backpack_capacity_without_invalid_overflow_slot
     assert!(!sim.bag_items.keys().any(|(_, slot)| *slot < 1));
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
     let env = env();
@@ -241,6 +249,7 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
     assert_eq!(result, "Entombed Seraph's Casque:100001");
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_uses_profession_cast_duration() {
     let env = env();
@@ -269,6 +278,7 @@ fn craft_recipe_uses_profession_cast_duration() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_fires_bag_update_events() {
     let env = env();
@@ -305,6 +315,7 @@ fn craft_recipe_fires_bag_update_events() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn get_remaining_recasts_returns_zero_for_normal_recipes() {
     // The Blizzard ProfessionsCrafting.lua ValidateControls path does
@@ -318,6 +329,7 @@ fn get_remaining_recasts_returns_zero_for_normal_recipes() {
     assert_eq!(result, 0.0);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_with_count_consumes_proportionally() {
     let env = env();
@@ -349,6 +361,7 @@ fn craft_recipe_with_count_consumes_proportionally() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn craft_recipe_returns_false_and_no_op_when_reagents_missing() {
     let env = env();
@@ -450,6 +463,7 @@ fn set_reagent_count_collapses_duplicate_slots_into_one() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn seed_reagents_for_recipe_makes_it_craftable_at_count_one() {
     let env = env();
@@ -476,6 +490,7 @@ fn seed_reagents_for_recipe_makes_it_craftable_at_count_one() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn seed_reagents_for_recipe_supports_count_arg() {
     let env = env();
@@ -501,6 +516,7 @@ fn seed_reagents_for_recipe_supports_count_arg() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn get_dependent_reagents_returns_empty_table_for_unknown_reagent() {
     // Regression: GetDependentReagents used to be unregistered, so callers
@@ -525,6 +541,7 @@ fn get_dependent_reagents_returns_empty_table_for_unknown_reagent() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn get_dependent_reagents_handles_nil_or_malformed_input() {
     let env = env();
@@ -564,6 +581,7 @@ fn seed_reagents_for_unknown_recipe_returns_false() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn abandon_skill_removes_profession_from_get_professions() {
     let env = env();
@@ -627,6 +645,7 @@ fn relearn_profession_round_trip() {
     );
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn abandon_skill_clears_selection_when_selected_unlearned() {
     let env = env();

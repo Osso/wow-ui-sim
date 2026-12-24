@@ -34,6 +34,21 @@ use rilua::{LuaResult, Val};
 
 type NamespaceMethod = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
+/// The functions of the 1.15.9 `TradeSkillUIDocumentation.lua`; `c_trade_skill_quality`
+/// registers the fourth, `GetItemReagentQualityInfo`.
+const VANILLA_TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
+    (
+        "GetTradeSkillDisplayName",
+        c_trade_skill_ui_get_trade_skill_display_name,
+    ),
+    (
+        "GetTradeSkillTexture",
+        c_trade_skill_ui_get_trade_skill_texture,
+    ),
+    // No model of the guild profession roster on these clients.
+    ("IsGuildTradeSkillsEnabled", stub_false),
+];
+
 const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
     (
         "GetAllProfessionTradeSkillLines",
@@ -184,7 +199,12 @@ const CRAFTING_ORDER_METHODS: &[NamespaceMethod] = &[
 
 pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
-    register_namespace_methods(state, table_ref, TRADE_SKILL_METHODS)?;
+    let methods = if crate::client_profile::ACTIVE.is_vanilla_client() {
+        VANILLA_TRADE_SKILL_METHODS
+    } else {
+        TRADE_SKILL_METHODS
+    };
+    register_namespace_methods(state, table_ref, methods)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_legacy_trade_skill_globals(state)?;
     Ok(())
