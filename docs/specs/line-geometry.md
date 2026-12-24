@@ -94,6 +94,8 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
+- `crates/sim-gui/src/iced_app/line_scale_clip_tests.rs` (from PR #91): clip of a
+  line, its texture mapping, rebuilds that reuse quads, and the layout rect.
 
 ## Known gaps (current cycle)
 

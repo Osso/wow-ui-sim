@@ -24,6 +24,8 @@ mod issue89_render_tests;
 
 #[cfg(all(test, feature = "gui"))]
 mod issue90_line_tests;
+#[cfg(all(test, feature = "gui"))]
+mod line_scale_clip_tests;
 
 // GUI-only submodules
 #[cfg(feature = "gui")]
