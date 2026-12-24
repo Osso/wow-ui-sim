@@ -28,6 +28,8 @@ pub struct CraftingState {
     /// SetProfessionChildSkillLineID` is called or the player opens
     /// a trainer.
     pub selected_profession_id: Option<i32>,
+    /// The lines that `SetProfessionChildSkillLineID` selected, by the profession.
+    pub saved_child_lines: HashMap<i32, i32>,
     /// Base skill line of the active trade-skill session, independent of the selected child.
     pub active_base_profession_id: Option<i32>,
     /// Supplied Retail selection context; when present, ignore the base skill-line match.

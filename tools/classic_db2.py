@@ -30,6 +30,7 @@ MAINLINE_BUILDS = {
 TREE_CLIENTS = ("era", "anniversary", "wrath")
 
 CATEGORY_HAS_PROGRESS_BAR = 1
+MINING = 186
 
 csv.field_size_limit(10**8)
 
@@ -66,10 +67,21 @@ class Tables:
         return lines
 
 
-def category_rows(tables, category_ids):
-    """`C` rows of the trade skill categories and their parents: ID, parent, order, name.
+def profession_categories(tables, skill_line):
+    """IDs of all categories below the root categories of a profession."""
+    rows = tables.by_id("TradeSkillCategory")
 
-    A category with a progress bar (bit 1 of `Flags`) has a last column: its skill line.
+    def root(row):
+        parent = int(row["ParentTradeSkillCategoryID"])
+        return root(rows[parent]) if parent else row
+
+    return [category for category, row in rows.items() if int(root(row)["SkillLineID"]) == skill_line]
+
+
+def category_rows(tables, category_ids):
+    """`C` rows of the trade skill categories and their parents.
+
+    Columns: ID, parent, order, name, skill line, progress bar (bit 1 of `Flags`: 1 or 0).
     Era, Anniversary and Wrath have no category table; their recipes have the category 0.
     """
     wanted = set()
@@ -80,8 +92,7 @@ def category_rows(tables, category_ids):
     for category in sorted(wanted):
         row = tables.by_id("TradeSkillCategory")[category]
         fields = [category, row["ParentTradeSkillCategoryID"], row["OrderIndex"], row["Name_lang"]]
-        if int(row["Flags"]) & CATEGORY_HAS_PROGRESS_BAR:
-            fields.append(row["SkillLineID"])
+        fields += [row["SkillLineID"], int(row["Flags"]) & CATEGORY_HAS_PROGRESS_BAR]
         yield "\t".join(["C", *map(str, fields)])
 
 

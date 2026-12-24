@@ -9,8 +9,8 @@ An `R` row is a recipe: spell ID, name, trade skill category, yellow rank, grey
 rank, skill-ups, output item, output quantity, `item:count` reagents, skill line of
 the skill-up (0: the line of the ability). The reagents
 are those of the spell, then the basic reagent slots in slot order. An item with
-quality tiers is the lowest tier. A `C` row is a category of a recipe or a parent
-of it: ID, parent, order, name, and the skill line of its progress bar if it has one.
+quality tiers is the lowest tier. A `C` row is a category of a recipe, a parent of it,
+or a category of Mining: ID, parent, order, name, skill line, progress bar (1 or 0).
 """
 
 import hashlib
@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-from classic_db2 import Tables, category_rows
+from classic_db2 import MINING, Tables, category_rows, profession_categories
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
 CLIENTS = ("retail", "ptr")
@@ -127,7 +127,9 @@ class Recipes:
 def generate(client, cache):
     tables = Tables(client, cache)
     recipes = Recipes(tables)
-    categories = list(category_rows(tables, map(recipes.category, RECIPES)))
+    category_ids = [recipes.category(spell) for spell in RECIPES]
+    category_ids += profession_categories(tables, MINING)
+    categories = list(category_rows(tables, category_ids))
     rows = categories + [recipes.row(spell) for spell in RECIPES]
     text = "\n".join(rows) + "\n"
     (OUTPUT / f"{client}.tsv").write_text(text)

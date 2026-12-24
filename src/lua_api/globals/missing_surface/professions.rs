@@ -8,7 +8,7 @@ mod professions_tracking;
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::crafting_execution::{craft_recipe, recipe_is_craftable};
 use crate::lua_api::globals::profession_data::skill_lines::{
-    ProfessionLine, SELECTS_CHILD_LINES, find_line, newest_known_child,
+    ProfessionLine, find_line, opened_child, ranked_child,
 };
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{
@@ -120,6 +120,7 @@ pub(crate) fn abandon_profession_impl(state: &mut LuaState, skill_line_id: i32) 
     if sim.crafting.active_base_profession_id == Some(skill_line_id) {
         sim.crafting.active_base_profession_id = None;
     }
+    sim.crafting.saved_child_lines.remove(&skill_line_id);
     let selected = sim.crafting.selected_profession_id.and_then(find_line);
     if selected.is_some_and(|line| line.base.skill_line_id == skill_line_id) {
         sim.crafting.selected_profession_id = None;
@@ -169,23 +170,17 @@ pub(crate) fn open_trade_skill_for_skill_line(
     Ok(true)
 }
 
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.2): to open the active profession again
+/// does not change the selected line.
 fn start_session(crafting: &mut CraftingState, base: &'static profession_data::ProfessionInfo) {
-    crafting.selected_profession_id = Some(opened_line(crafting, base));
-    crafting.active_base_profession_id = Some(base.skill_line_id);
-}
-
-/// INFERRED: Retail keeps the selected line of the same profession, else it takes the newest line
-/// that the character knows.
-fn opened_line(crafting: &CraftingState, base: &'static profession_data::ProfessionInfo) -> i32 {
-    if !SELECTS_CHILD_LINES {
-        return base.skill_line_id;
+    let is_active = crafting.active_base_profession_id == Some(base.skill_line_id);
+    let selected = crafting.selected_profession_id.and_then(find_line);
+    if is_active && selected.is_some_and(|line| line.base.skill_line_id == base.skill_line_id) {
+        return;
     }
-    crafting
-        .selected_profession_id
-        .and_then(find_line)
-        .filter(|line| line.parent().is_some() && line.base.skill_line_id == base.skill_line_id)
-        .or_else(|| newest_known_child(crafting, base))
-        .map_or(base.skill_line_id, |line| line.id)
+    let line = opened_child(crafting, base).map_or(base.skill_line_id, |line| line.id);
+    crafting.selected_profession_id = Some(line);
+    crafting.active_base_profession_id = Some(base.skill_line_id);
 }
 
 /// Mists opens the TradeSkillFrame also for a profession without recipes here.
@@ -359,7 +354,7 @@ fn dependent_reagent_table(
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
     let category_ids = selected_profession(state)
-        .map(profession_data::get_top_level_category_ids)
+        .map(|line| profession_data::get_top_level_category_ids(line.base))
         .unwrap_or_default();
     for category_id in &category_ids {
         state.push(Val::Num(*category_id as f64));
@@ -480,7 +475,7 @@ fn get_profession_info_global(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    push_global_profession_info(state, profession);
+    push_global_profession_info(state, profession)?;
     Ok(11)
 }
 
@@ -492,10 +487,17 @@ fn visible_global_profession(
     (!is_profession_unlearned(state, profession.skill_line_id)).then_some(profession)
 }
 
-fn push_global_profession_info(state: &mut LuaState, profession: &profession_data::ProfessionInfo) {
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.1): the ranks and the last name are of the
+/// selected line, the seventh value is the profession. The last name is INFERRED on the Classic
+/// clients, which have no lines for expansions.
+fn push_global_profession_info(
+    state: &mut LuaState,
+    profession: &'static profession_data::ProfessionInfo,
+) -> LuaResult<()> {
     let name = create_string(state, profession.name);
     let icon = create_string(state, profession_icon_path(profession.profession_id));
-    let skill_line_name = create_string(state, profession.name);
+    let child = ranked_child(&borrow_state(state)?.crafting, profession);
+    let skill_line_name = create_string(state, child.map_or(profession.name, |line| line.name));
     let rank = skill_rank(state, profession.skill_line_id);
     let catalogue = spellbook_data::catalogue_for_lua(state);
     let (spell_offset, num_spells) = profession_spellbook_position(catalogue, profession.name);
@@ -511,6 +513,7 @@ fn push_global_profession_info(state: &mut LuaState, profession: &profession_dat
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     state.push(skill_line_name);
+    Ok(())
 }
 
 fn c_trade_skill_ui_get_num_recipes(state: &mut LuaState) -> LuaResult<u32> {
@@ -762,8 +765,12 @@ fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_trade_skill_ui_set_profession_child_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
-    if find_line(skill_line_id).is_some() {
-        borrow_state_mut(state)?.crafting.selected_profession_id = Some(skill_line_id);
+    if let Some(line) = find_line(skill_line_id) {
+        let mut sim = borrow_state_mut(state)?;
+        let crafting = &mut sim.crafting;
+        crafting.selected_profession_id = Some(skill_line_id);
+        let profession = line.base.skill_line_id;
+        crafting.saved_child_lines.insert(profession, skill_line_id);
     }
     Ok(0)
 }

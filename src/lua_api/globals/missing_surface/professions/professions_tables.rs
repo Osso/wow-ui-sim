@@ -120,23 +120,19 @@ pub(super) fn category_table(
     table
 }
 
-/// The rank bar of a category. VERIFIED: the flag and the skill line are in `TradeSkillCategory`.
-/// INFERRED: the bar starts at 0, and a category without a bar has no values.
+/// The rank bar of a category. VERIFIED on Retail and Forever (clean-room answer 159, A.5): the flag
+/// and the skill line are in `TradeSkillCategory`, and a category without a bar writes no values.
+/// The start rank 0 is simulator state; it is not part of the other two values.
 fn set_category_progress(
     state: &mut LuaState,
     table: Val,
     category: &profession_data::RecipeCategory,
 ) {
-    set_bool_field(
-        state,
-        table,
-        "hasProgressBar",
-        category.progress_line.is_some(),
-    );
-    let Some(line) = category.progress_line else {
+    set_bool_field(state, table, "hasProgressBar", category.has_progress_bar);
+    if !category.has_progress_bar {
         return;
-    };
-    let rank = skill_rank(state, line);
+    }
+    let rank = skill_rank(state, category.skill_line);
     for (key, value) in [
         ("skillLineCurrentLevel", rank.current),
         ("skillLineMaxLevel", rank.maximum),

@@ -9,7 +9,7 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::professions::profession_info_table;
 use crate::lua_api::globals::profession_data;
-use crate::lua_api::globals::profession_data::skill_lines::{SELECTS_CHILD_LINES, find_line};
+use crate::lua_api::globals::profession_data::skill_lines::find_line;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -77,21 +77,16 @@ fn open_recipe(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if open_trade_skill_for_skill_line(state, skill_line)? {
-        let line = opened_recipe_line(id).unwrap_or(skill_line);
-        dispatch_event_now(
-            state,
-            "OPEN_RECIPE_RESPONSE",
-            &[id, skill_line, line].map(|number| Val::Num(f64::from(number))),
-        )?;
+        let Some((profession, expansion)) = profession_data::opened_recipe_lines(id) else {
+            return Ok(0);
+        };
+        let arguments = [id, profession, expansion].map(|number| Val::Num(f64::from(number)));
+        dispatch_event_now(state, "OPEN_RECIPE_RESPONSE", &arguments)?;
+        // INFERRED: a list update follows the response. The original window keeps a response for
+        // another line until this event (Blizzard_ProfessionsFrame.lua, "Defer handling").
+        dispatch_event_now(state, "TRADE_SKILL_LIST_UPDATE", &[])?;
     }
     Ok(0)
-}
-
-/// The line that the window must select for the recipe. INFERRED: Forever keeps the profession,
-/// because its window opens with the profession.
-fn opened_recipe_line(recipe_id: i32) -> Option<i32> {
-    let line = profession_data::get_line_for_recipe(recipe_id)?;
-    SELECTS_CHILD_LINES.then_some(line.id)
 }
 
 fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {

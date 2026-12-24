@@ -2,18 +2,15 @@
 //!
 //! Every profession query reads its rank with `line_rank`. See `docs/specs/client-item-tables.md`.
 
-use super::{PROFESSIONS, ProfessionInfo};
+use super::{PROFESSIONS, ProfessionInfo, is_primary_category_line};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state_types::crafting::CraftingState;
 use sim_data::profession_spec_reminders::SKILL_LINES;
 
-/// INFERRED: these clients open a profession with the line of one expansion. The Forever window
-/// shows the base line.
-pub const SELECTS_CHILD_LINES: bool = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-
-/// (line, base line, name) of the `SkillLine` table of Forever, build 1.60.1.70707.
-const FOREVER_CHILD_LINES: [(i32, i32, &str); 2] =
-    [(2938, 164, "Blacksmithing"), (2946, 186, "Mining")];
+/// (line, base line, `ParentTierIndex`, name) of the `SkillLine` table of Forever, build
+/// 1.60.1.70707.
+const FOREVER_CHILD_LINES: [(i32, i32, i32, &str); 2] =
+    [(2938, 164, 4, "Blacksmithing"), (2946, 186, 4, "Mining")];
 
 /// A profession, or its line for one expansion.
 #[derive(Clone, Copy)]
@@ -21,6 +18,8 @@ pub struct ProfessionLine {
     pub base: &'static ProfessionInfo,
     pub id: i32,
     pub name: &'static str,
+    /// `SkillLine.ParentTierIndex`: 0 for a profession, higher for a newer expansion.
+    pub tier: i32,
 }
 
 impl ProfessionLine {
@@ -29,6 +28,7 @@ impl ProfessionLine {
             base,
             id: base.skill_line_id,
             name: base.name,
+            tier: 0,
         }
     }
 
@@ -54,18 +54,23 @@ impl ProfessionLine {
 
 /// The lines of the expansions, newest first. Empty on a client with one line for a profession.
 pub fn child_lines(base: &'static ProfessionInfo) -> Vec<ProfessionLine> {
-    let line = |id, name| ProfessionLine { base, id, name };
+    let line = |id, tier, name| ProfessionLine {
+        base,
+        id,
+        name,
+        tier,
+    };
     let parent = base.skill_line_id;
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => SKILL_LINES
             .iter()
             .filter(|row| row.parent_id as i32 == parent)
-            .map(|row| line(row.id as i32, row.name))
+            .map(|row| line(row.id as i32, row.parent_tier_index, row.name))
             .collect(),
         ClientProfile::WowForever => FOREVER_CHILD_LINES
             .iter()
             .filter(|row| row.1 == parent)
-            .map(|row| line(row.0, row.2))
+            .map(|row| line(row.0, row.2, row.3))
             .collect(),
         _ => Vec::new(),
     }
@@ -139,22 +144,60 @@ fn own_rank(crafting: &CraftingState, id: i32) -> LineRank {
         })
 }
 
-/// The newest line of an expansion that the character has learned.
-pub fn newest_known_child(
+/// The line that gives a profession its rank and its last name in `GetProfessionInfo`.
+///
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.1): the first line with a rank stays,
+/// unless its tier is less than the tier of the profession. This is not a search for the newest
+/// line. INFERRED: the native order of the lines is the order of `child_lines`, newest first.
+pub fn ranked_child(
     crafting: &CraftingState,
     base: &'static ProfessionInfo,
 ) -> Option<ProfessionLine> {
-    let mut lines = child_lines(base).into_iter();
-    lines.find(|line| own_rank(crafting, line.id).current > 0)
+    let profession_tier = ProfessionLine::of_base(base).tier;
+    known_child_lines(crafting, base).reduce(|kept, line| {
+        if kept.tier < profession_tier {
+            line
+        } else {
+            kept
+        }
+    })
 }
 
-/// The rank of the character in a line. INFERRED: a profession with lines for expansions has the
-/// rank of the newest one that the character knows.
+fn known_child_lines(
+    crafting: &CraftingState,
+    base: &'static ProfessionInfo,
+) -> impl Iterator<Item = ProfessionLine> {
+    let lines = child_lines(base).into_iter();
+    lines.filter(move |line| own_rank(crafting, line.id).current > 0)
+}
+
+/// The line of a profession that is opened, or `None` for the profession itself.
+///
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.2): the candidates are the skill lines
+/// of the primary categories with a tier above 0. The saved line wins if it is a candidate, else the
+/// first line with the highest tier. INFERRED: a line without a rank is no candidate.
+pub fn opened_child(
+    crafting: &CraftingState,
+    base: &'static ProfessionInfo,
+) -> Option<ProfessionLine> {
+    let candidates: Vec<ProfessionLine> = known_child_lines(crafting, base)
+        .filter(|line| line.tier > 0 && is_primary_category_line(line.id))
+        .collect();
+    let saved = crafting.saved_child_lines.get(&base.skill_line_id);
+    let saved = candidates.iter().find(|line| Some(&line.id) == saved);
+    saved.copied().or_else(|| {
+        candidates
+            .into_iter()
+            .reduce(|kept, line| if line.tier > kept.tier { line } else { kept })
+    })
+}
+
+/// The rank of the character in a line. A profession has the rank of its `ranked_child`.
 pub fn line_rank(crafting: &CraftingState, id: i32) -> LineRank {
     let child = PROFESSIONS
         .iter()
         .find(|base| base.skill_line_id == id)
-        .and_then(|base| newest_known_child(crafting, base));
+        .and_then(|base| ranked_child(crafting, base));
     own_rank(crafting, child.map_or(id, |line| line.id))
 }
 
@@ -176,7 +219,7 @@ mod tests {
     }
 
     #[test]
-    fn a_profession_follows_its_newest_known_line() {
+    fn a_profession_follows_its_first_line_with_a_rank() {
         let mut crafting = CraftingState::default();
         let lines = child_lines(&PROFESSIONS[0]);
         let [newest, older, ..] = lines.as_slice() else {
