@@ -9,7 +9,7 @@ use wow_ui_sim::render::glyph::{
 };
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{BlendMode, QuadBatch};
-use wow_ui_sim::widget::{Affine2, TextJustify, WidgetType};
+use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
 use super::masking::{
     apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
@@ -624,9 +624,13 @@ fn apply_region_masks(
     if !maskable || !drawn || frame.widget.mask_textures.is_empty() {
         return;
     }
-    match mask_transform(frame.registry, &frame.widget.mask_textures) {
-        Some(mask_map) => apply_animated_mask(batch, frame, mask_map, vert_before),
-        None => apply_still_mask(batch, frame, map, vert_before),
+    // INFERRED: every mask of the region cuts it, and their coverages multiply.
+    let masks = frame.widget.mask_textures.iter().take(MASK_TEXTURE_LIMIT);
+    for mask in masks.copied().enumerate() {
+        match mask_transform(frame.registry, mask.1) {
+            Some(mask_map) => apply_animated_mask(batch, frame, mask, mask_map, vert_before),
+            None => apply_still_mask(batch, frame, map, mask, vert_before),
+        }
     }
 }
 
@@ -634,14 +638,15 @@ fn apply_still_mask(
     batch: &mut QuadBatch,
     frame: &FrameQuadEmit<'_>,
     map: Option<&Affine2>,
+    (slot, mask_id): (usize, u64),
     vert_before: usize,
 ) {
-    let (masks, registry) = (&frame.widget.mask_textures, frame.registry);
-    if draws_deformed(frame.widget, map) {
-        apply_mask_to_deformed_texture(batch, vert_before, masks, registry);
+    let registry = frame.registry;
+    if slot > 0 || draws_deformed(frame.widget, map) {
+        apply_mask_to_deformed_texture(batch, vert_before, (slot, mask_id), registry);
     } else {
         let bounds = map.map_or(frame.bounds, |map| transformed_bounds(map, frame.bounds));
-        apply_mask_texture(batch, vert_before, bounds, masks, registry);
+        apply_mask_texture(batch, vert_before, bounds, &[mask_id], registry);
     }
 }
 
@@ -650,6 +655,7 @@ fn apply_still_mask(
 fn apply_animated_mask(
     batch: &mut QuadBatch,
     frame: &FrameQuadEmit<'_>,
+    mask: (usize, u64),
     mask_map: Affine2,
     vert_before: usize,
 ) {
@@ -657,9 +663,8 @@ fn apply_animated_mask(
         hide_region_quads(batch, vert_before);
         return;
     };
-    let (masks, registry) = (&frame.widget.mask_textures, frame.registry);
     transform_vertices(&mut batch.vertices[vert_before..], &inverse);
-    apply_mask_to_deformed_texture(batch, vert_before, masks, registry);
+    apply_mask_to_deformed_texture(batch, vert_before, mask, frame.registry);
     transform_vertices(&mut batch.vertices[vert_before..], &mask_map);
 }
 

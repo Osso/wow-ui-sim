@@ -10,7 +10,7 @@ use crate::lua_api::methods::{
     create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
-use crate::widget::{AnchorPoint, Frame, WidgetRegistry};
+use crate::widget::{AnchorPoint, Frame, MASK_TEXTURE_LIMIT, WidgetRegistry};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -654,9 +654,6 @@ pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     }
     Ok(0)
 }
-
-/// VERIFIED (clean-room 132): the ordinary limit of masks on a region.
-const MASK_TEXTURE_LIMIT: usize = 3;
 
 /// VERIFIED (clean-room 136): an add beyond the limit is a Lua error. The count
 /// is checked first, so it also errors for a mask that the region has.

@@ -274,7 +274,7 @@ fn emit_line_vertices(
     tex_index: i32,
     blend_mode: BlendMode,
 ) {
-    use wow_ui_sim::render::shader::QuadVertex;
+    use wow_ui_sim::render::shader::{EXTRA_MASKS, QuadVertex};
 
     let base = batch.vertices.len() as u32;
     let flags = blend_mode as u32;
@@ -288,6 +288,8 @@ fn emit_line_vertices(
             local_uv: uvs[i],
             mask_tex_index: -1,
             mask_tex_coords: [0.0, 0.0],
+            extra_mask_tex_index: [-1; EXTRA_MASKS],
+            extra_mask_tex_coords: [[0.0; 2]; EXTRA_MASKS],
         });
     }
     // TL(0)-BL(1)-BR(2) and TL(0)-BR(2)-TR(3)

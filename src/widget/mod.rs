@@ -24,8 +24,8 @@ pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation
 pub use font_properties::FontProperties;
 pub use frame::{
     AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
-    LineAnchor, LinePresentation, MinimapBlobLayerStyle, MinimapBlobRingStyle, TextJustify,
-    TextOutline,
+    LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle, MinimapBlobRingStyle,
+    TextJustify, TextOutline,
 };
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};

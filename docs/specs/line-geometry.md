@@ -61,6 +61,8 @@ found.
   fourth `AddMaskTexture` is the Lua error `Texture already has the maximum
   number of mask textures (3)`. The count is checked before a duplicate.
 - [ ] UNKNOWN: a fourth mask from XML `MaskedTextures`; the simulator stores it.
+- [ ] INFERRED: the renderer applies each of the three masks of a line or texture,
+  and their coverages multiply. A fourth stored mask does not cut.
 
 ## How it works
 
@@ -75,11 +77,8 @@ found.
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
   `quad_builders_clipping.rs`: the triangle clip.
+- `crates/sim-gui/src/iced_app/masking.rs`, `src/render/shader/quad.wgsl`: masks.
 
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
-
-## Known gaps (current cycle)
-
-The renderer applies only the first mask of a region, line or texture.

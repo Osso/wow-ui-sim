@@ -2,6 +2,7 @@
 
 use super::quad::TextureRequestHandle;
 use super::{QuadBatch, WowUiPipeline};
+use crate::widget::MASK_TEXTURE_LIMIT;
 use iced::Rectangle;
 use iced::widget::shader::{self, Viewport};
 use std::collections::{HashMap, HashSet};
@@ -617,76 +618,54 @@ fn resolve_mask_requests(
 ) {
     for request in requests {
         if let Some(entry) = resolved_texture_entry(atlas, &request.path) {
-            apply_resolved_mask_entry(
-                request_vertices(request, vertices),
-                entry,
-                request.use_uv_inset,
-            );
+            apply_resolved_mask_entry(request_vertices(request, vertices), entry, request);
         }
     }
 }
 
+/// Point the pending mask of the request's slot at its atlas entry.
 fn apply_resolved_mask_entry(
     vertices: &mut [crate::render::QuadVertex],
     entry: ResolvedTextureEntry,
-    use_uv_inset: bool,
+    request: &crate::render::TextureRequest,
 ) {
-    match entry {
-        ResolvedTextureEntry::Rgba(entry) => apply_rgba_mask_entry(vertices, &entry, use_uv_inset),
-        ResolvedTextureEntry::Bc(entry) => apply_bc_mask_entry(vertices, &entry),
+    for vertex in vertices.iter_mut() {
+        let (tex_index, uv) = vertex.mask_mut(request.mask_slot);
+        if *tex_index != -2 {
+            continue;
+        }
+        (*tex_index, *uv) = match entry {
+            ResolvedTextureEntry::Rgba(entry) => (
+                entry.tex_index(),
+                remap_rgba_mask_uv(*uv, &entry, request.use_uv_inset),
+            ),
+            ResolvedTextureEntry::Bc(entry) => (entry.tex_index(), remap_bc_mask_uv(*uv, &entry)),
+        };
     }
 }
 
-fn apply_rgba_mask_entry(
-    vertices: &mut [crate::render::QuadVertex],
+fn remap_rgba_mask_uv(
+    [u, v]: [f32; 2],
     entry: &crate::render::shader::atlas::TextureEntry,
     use_uv_inset: bool,
-) {
-    let tex_idx = entry.tex_index();
-    for vertex in vertices.iter_mut() {
-        if vertex.mask_tex_index == -2 {
-            vertex.mask_tex_index = tex_idx;
-            vertex.mask_tex_coords[0] = remap_entry_uv(
-                vertex.mask_tex_coords[0],
-                UvRemap::entry_axis(entry.uv_x, entry.uv_width, entry.original_width, entry.tier)
-                    .with_inset(use_uv_inset),
-            );
-            vertex.mask_tex_coords[1] = remap_entry_uv(
-                vertex.mask_tex_coords[1],
-                UvRemap::entry_axis(
-                    entry.uv_y,
-                    entry.uv_height,
-                    entry.original_height,
-                    entry.tier,
-                )
-                .with_inset(use_uv_inset),
-            );
-        }
-    }
+) -> [f32; 2] {
+    let axis = |base, span, size| {
+        UvRemap::entry_axis(base, span, size, entry.tier).with_inset(use_uv_inset)
+    };
+    [
+        remap_entry_uv(u, axis(entry.uv_x, entry.uv_width, entry.original_width)),
+        remap_entry_uv(v, axis(entry.uv_y, entry.uv_height, entry.original_height)),
+    ]
 }
 
-fn apply_bc_mask_entry(
-    vertices: &mut [crate::render::QuadVertex],
+fn remap_bc_mask_uv(
+    [u, v]: [f32; 2],
     entry: &crate::render::shader::atlas::BcTextureEntry,
-) {
-    let tex_idx = entry.tex_index();
-    for vertex in vertices.iter_mut() {
-        if vertex.mask_tex_index == -2 {
-            vertex.mask_tex_index = tex_idx;
-            vertex.mask_tex_coords[0] = remap_bc_entry_uv(
-                vertex.mask_tex_coords[0],
-                entry.uv_x,
-                entry.uv_width,
-                entry.original_width,
-            );
-            vertex.mask_tex_coords[1] = remap_bc_entry_uv(
-                vertex.mask_tex_coords[1],
-                entry.uv_y,
-                entry.uv_height,
-                entry.original_height,
-            );
-        }
-    }
+) -> [f32; 2] {
+    [
+        remap_bc_entry_uv(u, entry.uv_x, entry.uv_width, entry.original_width),
+        remap_bc_entry_uv(v, entry.uv_y, entry.uv_height, entry.original_height),
+    ]
 }
 
 #[derive(Clone, Copy)]
@@ -758,8 +737,11 @@ fn clear_pending_and_scale(vertices: &mut [crate::render::QuadVertex], scale: f3
             // Pending textures must remain invisible even in modes that ignore alpha.
             vertex.flags &= !0xff;
         }
-        if vertex.mask_tex_index == -2 {
-            vertex.mask_tex_index = -1;
+        for slot in 0..MASK_TEXTURE_LIMIT {
+            let (mask_tex_index, _) = vertex.mask_mut(slot);
+            if *mask_tex_index == -2 {
+                *mask_tex_index = -1;
+            }
         }
         vertex.position[0] *= scale;
         vertex.position[1] *= scale;
