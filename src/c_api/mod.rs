@@ -862,10 +862,10 @@ pub(crate) mod c_tts_settings;
 pub(crate) mod helpers;
 mod secure_publication;
 mod secure_publication_data;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) use helpers::bad_argument;
 #[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]
 pub(crate) use helpers::read_untainted_signed32_argument;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use helpers::{allocate_lua_value_from_json, bad_argument};
 pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use helpers::{
