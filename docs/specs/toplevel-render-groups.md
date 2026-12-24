@@ -19,6 +19,9 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [x] Keep the real SpellBook paper above the reproduced BetterBlizzFrames HIGH no-portrait overlay while preserving both frames' raw state.
 - [ ] XML `flattenRenderLayers` and `frameBuffer` set the same state as `SetFlattensRenderLayers` and `SetIsFrameBuffer`; each makes a render group. The instance value wins over the last value in the template chain, so `false` overrides an inherited `true`. Wrath ignores both attributes, which its schema does not declare.
 
+- [ ] For `toplevel`, `flattenRenderLayers` and `frameBuffer`, the last applied explicit value wins: templates of a list from left to right, each after its bases, then the node; an explicit `false` removes an inherited `true`. XML frames, `CreateFrame` with a template and child frames of templates follow this. A base that two templates of one list share applies once, with the first (simulator limit).
+- [ ] An applied `protected="true"` stays; a later `false` does not remove it. Whether native `protected` needs a permission check of the declaring file is unknown and not modeled.
+
 ## How it works
 
 - [Rendering pipeline](../rendering-pipeline.md)

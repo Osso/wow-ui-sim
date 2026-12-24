@@ -1,4 +1,5 @@
-//! `flattenRenderLayers` and `frameBuffer` XML attributes make render groups.
+//! `flattenRenderLayers` and `frameBuffer` XML attributes make render groups;
+//! `toplevel` and `protected` take their value from templates in the same way.
 //! Contract: docs/specs/toplevel-render-groups.md
 
 use wow_ui_sim::loader::load_addon;
@@ -127,6 +128,47 @@ fn templates_give_the_attributes_and_false_overrides_true() {
         "#,
     )
     .expect("attribute inheritance");
+}
+
+#[test]
+fn toplevel_takes_the_last_applied_value_and_protected_stays() {
+    let env = WowLuaEnv::new().expect("environment");
+    load_xml(
+        &env,
+        r#"<Frame name="TLBase" virtual="true" toplevel="true" protected="true"/>
+<Frame name="TLSilent" virtual="true" inherits="TLBase"/>
+<Frame name="TLNo" virtual="true" inherits="TLSilent" toplevel="false" protected="false"/>
+<Frame name="TLOn" virtual="true" toplevel="true"/>
+<Frame name="TLOff" virtual="true" toplevel="false"/>
+<Frame name="TLHolder" virtual="true">
+  <Frames><Frame parentKey="Child" toplevel="true"/></Frames>
+</Frame>
+<Frame name="TLXmlInherited" parent="UIParent" inherits="TLSilent"/>
+<Frame name="TLXmlOverride" parent="UIParent" inherits="TLBase" toplevel="false"/>
+<Frame name="TLXmlOffLast" parent="UIParent" inherits="TLOn, TLOff"/>
+<Frame name="TLXmlOnLast" parent="UIParent" inherits="TLOff, TLOn"/>"#,
+    );
+    env.exec(
+        r#"
+        local function check(frame, toplevel, label)
+            assert(frame:IsToplevel() == toplevel, label)
+        end
+        local function create(template)
+            return CreateFrame('Frame', nil, UIParent, template)
+        end
+        check(TLXmlInherited, true, 'XML inherited')
+        check(TLXmlOverride, false, 'XML instance false')
+        check(TLXmlOffLast, false, 'XML list, false last')
+        check(TLXmlOnLast, true, 'XML list, true last')
+        check(create('TLSilent'), true, 'Lua inherited')
+        check(create('TLNo'), false, 'Lua template false')
+        check(create('TLOn, TLOff'), false, 'Lua list, false last')
+        check(create('TLOff, TLOn'), true, 'Lua list, true last')
+        check(create('TLHolder').Child, true, 'template child')
+        assert(create('TLNo'):IsProtected(), 'a later false keeps protected')
+        "#,
+    )
+    .expect("toplevel and protected inheritance");
 }
 
 #[cfg(feature = "client-wrath")]

@@ -446,23 +446,15 @@ pub fn apply_xml_hidden(
     }
 }
 
-/// Resolve and apply toplevel from template chain + instance XML.
+/// Apply `toplevel`: the last applied explicit value wins, `false` included.
 pub fn apply_xml_toplevel(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let toplevel = frame.toplevel.or_else(|| {
-        if inherits.is_empty() {
-            return None;
-        }
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|e| e.frame.toplevel)
-    });
-    if toplevel == Some(true) {
-        set_toplevel(state, frame_id, true);
+    if let Some(toplevel) = resolve_xml_flag(frame, inherits, |xml| xml.toplevel) {
+        set_toplevel(state, frame_id, toplevel);
     }
 }
 
@@ -911,24 +903,19 @@ pub fn apply_xml_set_all_points(
     }
 }
 
-/// Resolve and apply protected from template chain + instance XML.
+/// Apply `protected`: an applied `true` stays, a later `false` does not remove it.
 pub fn apply_xml_protected(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let protected = frame.protected.or_else(|| {
-        if inherits.is_empty() {
-            return None;
-        }
-        crate::xml::get_template_chain(inherits)
-            .iter()
-            .find_map(|e| e.frame.protected)
-    });
-    if protected == Some(true)
-        && let Some(f) = state.borrow_mut().widgets.get_mut_visual(frame_id)
-    {
+    let protected = frame.protected == Some(true)
+        || (!inherits.is_empty()
+            && crate::xml::get_template_chain(inherits)
+                .iter()
+                .any(|entry| entry.frame.protected == Some(true)));
+    if protected && let Some(f) = state.borrow_mut().widgets.get_mut_visual(frame_id) {
         f.is_protected = true;
     }
 }
