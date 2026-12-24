@@ -753,3 +753,23 @@ fn max_lines_lays_out_the_lines_that_start_inside_the_height() {
     .unwrap();
     assert_eq!(glyphs(&env, "Owner"), natural, "two anchors");
 }
+
+// Answer 214 is strict: line 3 starts at 2 x 14 = 28, so a height of 28 does
+// not lay it out. A 7 pt font at text scale 2 gives the same lines.
+#[test]
+fn a_line_that_starts_at_the_height_is_not_laid_out() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(TWO_LINES).unwrap();
+    env.exec(r#"Text:SetMaxLines(3); Text:SetText("H\nH\nH")"#)
+        .unwrap();
+    let scaled = r#"Text:SetFont("Fonts\\FRIZQT__.TTF", 7, ""); Text:SetTextScale(2)"#;
+    for setup in ["", scaled] {
+        env.exec(setup).unwrap();
+        for (height, lines) in [(28.0, 2), (28.5, 3)] {
+            env.exec(&format!("Text:SetHeight({height})")).unwrap();
+            let quads = glyphs(&env, "Owner").len() / 4;
+            assert_eq!(quads, lines, "height {height}, {setup}");
+        }
+    }
+}
