@@ -15,9 +15,8 @@
 //! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
 //!   the coordinates of its ancestor `topMapID`; four zeros without a chain of
 //!   rects between them, nothing for an unknown map. `c_map/map_rects.rs` has the
-//!   rules of both. Wrath reads supplied rects; all other
-//!   profiles take them from UiMapAssignment rows (`c_map/assignments.rs`)
-//!   (`c_map/seeded_rects.rs`).
+//!   rules of both. Wrath reads supplied rects (`c_map/seeded_rects.rs`); all other
+//!   profiles take them from UiMapAssignment rows (`c_map/assignments.rs`).
 //! - `C_Map.GetMapChildrenInfo(uiMapID, mapType?, allDescendants?)`
 //!   — returns children in the map list and, on Retail, children from UiMap parent
 //!   links as `UiMapDetails` tables. `mapType` filters by the UIMapType
@@ -695,6 +694,7 @@ fn push_map_details_table(state: &mut LuaState, map: &MapData) -> Val {
     table_set_static(state, t, "flags", Val::Num(map.flags as f64));
     t
 }
+
 /// The client's UiMap row of a map that `SimState.maps` does not list. Only Retail and
 /// PTR use the shared table this way.
 fn ui_map_table_entry(ui_map_id: i32) -> Option<&'static crate::ui_maps::UiMapInfo> {
