@@ -297,6 +297,7 @@ impl App {
         let clicks_on_down = self.frame_clicks_on_edge(frame_id, "LeftButton", true);
         let env = self.env.borrow();
         let button_val = env.lua_string("LeftButton");
+        env.state().borrow_mut().raise_frame(frame_id);
         if self.frame_mouse_on_edge(frame_id, "LeftButton", true) {
             let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
         }
@@ -540,6 +541,7 @@ impl App {
         {
             let env = self.env.borrow();
             let button_val = env.lua_string("RightButton");
+            env.state().borrow_mut().raise_frame(frame_id);
             if self.frame_mouse_on_edge(frame_id, "RightButton", true) {
                 let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
             }

@@ -598,11 +598,9 @@ fn split_font_regions(
 
 fn sort_child_frames(frames: &mut [u64], widgets: &WidgetRegistry) {
     frames.sort_by(|&a, &b| match (widgets.get(a), widgets.get(b)) {
-        (Some(frame_a), Some(frame_b)) => (frame_a.frame_level, frame_a.raise_order, a).cmp(&(
-            frame_b.frame_level,
-            frame_b.raise_order,
-            b,
-        )),
+        (Some(frame_a), Some(frame_b)) => {
+            (frame_a.frame_level, frame_a.raised, a).cmp(&(frame_b.frame_level, frame_b.raised, b))
+        }
         _ => a.cmp(&b),
     });
 }

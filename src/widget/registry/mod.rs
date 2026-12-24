@@ -459,9 +459,47 @@ impl WidgetRegistry {
         };
         if new_link {
             self.copy_window_movement_context(child_id, Some(parent_id));
+            self.inherit_raised(child_id, Some(parent_id));
         }
         self.propagate_effective_alpha(child_id, parent_eff_alpha);
         self.propagate_effective_scale(child_id, parent_eff_scale);
+    }
+
+    /// SIM (clean-room question 210): a frame and its same-strata subtree take
+    /// the raised value of a new parent. `SetParent` and construction use this.
+    pub(crate) fn inherit_raised(&mut self, child_id: u64, parent_id: Option<u64>) {
+        let value = parent_id
+            .and_then(|id| self.widgets.get(&id))
+            .map_or(0, |parent| parent.raised);
+        self.spread_raised(child_id, value);
+    }
+
+    /// Write `value` to `root` and, downward, to each child with the strata of its
+    /// parent (answer 208, section 5). Returns whether a value changed.
+    pub(crate) fn spread_raised(&mut self, root: u64, value: u64) -> bool {
+        let mut changed = false;
+        let mut queue = vec![root];
+        while let Some(id) = queue.pop() {
+            let Some(frame) = self.widgets.get(&id) else {
+                continue;
+            };
+            let strata = frame.frame_strata;
+            queue.extend(frame.children.iter().copied().filter(|child| {
+                self.widgets
+                    .get(child)
+                    .is_some_and(|child| child.frame_strata == strata)
+            }));
+            if frame.raised != value
+                && let Some(frame) = self.widgets.get_mut(&id)
+            {
+                frame.raised = value;
+                changed = true;
+            }
+        }
+        if changed {
+            self.mark_visual_dirty(root);
+        }
+        changed
     }
 
     fn reparent_child_if_needed(&mut self, parent_id: u64, child_id: u64) {

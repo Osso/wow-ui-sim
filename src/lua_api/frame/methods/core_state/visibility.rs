@@ -256,6 +256,10 @@ fn fire_visibility_handler_recursive(
     handler_name: &str,
 ) -> LuaResult<()> {
     fire_children_visibility_handlers(state, frame_id, handler_name)?;
+    // Answer 208: the children show, then a toplevel frame raises, then OnShow.
+    if handler_name == "OnShow" {
+        borrow_state_mut(state)?.raise_shown_toplevel(frame_id);
+    }
     fire_visibility_bindings(state, frame_id, handler_name)
 }
 

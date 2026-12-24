@@ -171,6 +171,8 @@ pub(super) fn apply_sizing(
     if let Some(frame) = state.widgets.get_mut_visual(drag_id) {
         frame.set_size(new_width, new_height);
     }
+    // A size change also raises the frame that a held resize changes.
+    state.raise_frame(drag_id);
 
     let Some(sizing_point) = sizing_point else {
         state.widgets.mark_rect_dirty(drag_id);

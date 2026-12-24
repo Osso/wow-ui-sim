@@ -693,6 +693,7 @@ impl WowLuaEnv {
         }
 
         let button_val = self.lua_string("LeftButton");
+        self.state.borrow_mut().raise_frame(frame_id);
         self.fire_script_handler(frame_id, "OnMouseDown", vec![button_val])?;
         self.fire_script_handler(frame_id, "OnClick", vec![button_val, Val::Bool(false)])?;
         self.fire_script_handler(frame_id, "OnMouseUp", vec![button_val, Val::Bool(true)])?;

@@ -64,6 +64,7 @@ pub(crate) mod spellcast_events;
 pub mod state;
 mod state_defaults;
 mod state_hit_grid;
+mod state_raise;
 pub(crate) mod state_render;
 pub(crate) mod state_types;
 pub(crate) mod string_format;

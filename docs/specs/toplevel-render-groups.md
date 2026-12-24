@@ -8,8 +8,9 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 - [x] Preserve independent HIGH, DIALOG, plain TOOLTIP and UIParent-parented GameTooltip controls above MEDIUM panels. Tooltip ownership is not parenting or raised-level inheritance.
 - [x] Retain local strata, frame-level and region order inside an owner group; emit its visible members once after child hide/show changes.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
-- [x] Keep newly enabled top-level frames at raised level zero. Hide/Show and explicit Raise on a shown top-level frame advance the existing monotonic order; descendants share the active ancestor's value.
-- [x] Preserve raw strata/levels and ordinary non-top-level Raise/Lower behavior, including raised level zero.
+- [ ] Every frame has a raised value; a new frame and a newly toplevel frame have zero. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
+- [ ] A raise goes down through same-strata children and skips a child of another strata with its subtree. `SetParent` copies the parent's value, zero without parent. Simulator choice until clean-room answer 210: the copy goes down the same-strata subtree and construction with a parent copies too.
+- [ ] On show, children show first, then the toplevel frame raises, then `OnShow` runs. A visible frame does not raise again. `GetRaisedFrameLevel` returns the value of the nearest toplevel frame.
 - [x] Keep the real SpellBook paper above the reproduced BetterBlizzFrames HIGH no-portrait overlay while preserving both frames' raw state.
 - [ ] XML `flattenRenderLayers` and `frameBuffer` set the same state as `SetFlattensRenderLayers` and `SetIsFrameBuffer`; each makes a render group. The instance value wins over the last value in the template chain, so `false` overrides an inherited `true`. Wrath ignores both attributes, which its schema does not declare.
 
@@ -20,7 +21,8 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 
 ## Implementation inventory
 
-- `src/lua_api/state_render.rs` — raw buckets, top-level ownership, visibility and raised transitions.
+- `src/lua_api/state_render.rs` — raw buckets, top-level ownership and visibility.
+- `src/lua_api/state_raise.rs` — raise operation and raised value; `widget/registry` copies it.
 - `src/lua_api/state_render_groups.rs` — assemble owner-strata groups while retaining their local ordering.
 - `src/lua_api/frame/methods/misc/frame_level.rs` — parent-derived GetRaisedFrameLevel.
 - `src/iced_app/frame_collect.rs`, `hit_grid.rs`, `update_helpers.rs`, `update_runtime.rs` — flattened render-bucket rank drives hit order.
@@ -29,6 +31,7 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 ## Tests asserting this spec
 
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
+- `tests/raised_value.rs` — raise target, strata skip, no-op, `Lower`, `SetParent` copy and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
 - `src/lua_api/state_render_tests.rs` — existing active show-order, nested selection and ordinary Raise boundaries.
@@ -47,4 +50,4 @@ Private actual-addon/SavedVariables proof `/tmp/pi-layering-fixed-fullscene.webp
 
 ## Out of scope
 
-No global promotion across independent strata, raw strata overrides, vendor/addon changes, or new counter state. Existing nested active-owner selection and Lower behavior are preserved; the probe does not establish new policies for those cases. Fixed-strata getter discrepancies are not changed by this slice.
+No global promotion across independent strata, raw strata overrides, or vendor/addon changes. Existing nested active-owner selection and Lower behavior are preserved; the probe does not establish new policies for those cases. Fixed-strata getter discrepancies are not changed by this slice.

@@ -69,8 +69,7 @@ impl SimState {
         self.visible_on_update_cache = None;
         self.strata_buckets = None;
         self.strata_tree_buckets = None;
-        self.active_toplevel_show_orders.clear();
-        self.next_toplevel_show_order = 0;
+        self.raise_counter = 0;
         self.pending_hit_grid_changes.clear();
         self.pending_texture_preloads.clear();
         self.action_ui_buttons.clear();

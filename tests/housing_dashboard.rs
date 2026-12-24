@@ -69,9 +69,10 @@ fn test_children_at_point_by_z_order(
         .collect();
     child_ids.sort_by_key(|cid| {
         let f = widgets.get(*cid);
-        let level = f.map(|f| f.frame_level + f.raise_order).unwrap_or(0);
+        let raised = f.map(|f| f.raised).unwrap_or(0);
+        let level = f.map(|f| f.frame_level).unwrap_or(0);
         let strata = f.map(|f| f.frame_strata as i32).unwrap_or(0);
-        (strata, level, *cid)
+        (strata, raised, level, *cid)
     });
     child_ids.reverse();
     child_ids
@@ -534,13 +535,12 @@ fn plot_pin_is_hit_testable_at_screen_position() {
                     .take(8)
                     .map(|(id, _, r)| {
                         let f = state.widgets.get(*id);
-                        let raise = f.map(|f| f.raise_order).unwrap_or(0);
+                        let raised = f.map(|f| f.raised).unwrap_or(0);
                         let level = f.map(|f| f.frame_level).unwrap_or(0);
                         let strata = f.map(|f| f.frame_strata);
                         let name = f.and_then(|f| f.name.clone());
                         format!(
-                            "id={id} name={name:?} strata={strata:?} level={level} raise={raise} effective={} rect={r:?}",
-                            level + raise
+                            "id={id} name={name:?} strata={strata:?} level={level} raised={raised} rect={r:?}"
                         )
                     })
                     .collect();
@@ -583,14 +583,14 @@ fn plot_pin_is_hit_testable_at_screen_position() {
                 while let Some(id) = cur {
                     let Some(frame) = state.widgets.get(id) else { break };
                     chain.push(format!(
-                        "id={id} name={:?} type={:?} mouse={} alpha={} strata={:?} level={} raise={} rect={:?}",
+                        "id={id} name={:?} type={:?} mouse={} alpha={} strata={:?} level={} raised={} rect={:?}",
                         frame.name,
                         frame.widget_type,
                         frame.mouse_enabled,
                         frame.effective_alpha,
                         frame.frame_strata,
                         frame.frame_level,
-                        frame.raise_order,
+                        frame.raised,
                         frame.layout_rect,
                     ));
                     cur = frame.parent_id;

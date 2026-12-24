@@ -160,7 +160,7 @@ impl SimState {
         bucket: &mut Vec<u64>,
         raised_cache: &mut ToplevelOwnerCache,
     ) {
-        if self.active_toplevel_show_orders.is_empty() {
+        if self.raise_counter == 0 {
             return;
         }
         let (regular_ids, mut segments) =
@@ -204,7 +204,7 @@ impl SimState {
         cache: &mut ToplevelOwnerCache,
         raised_only: bool,
     ) -> Option<(u64, u64)> {
-        if raised_only && self.active_toplevel_show_orders.is_empty() {
+        if raised_only && self.raise_counter == 0 {
             return None;
         }
         if let Some(owner) = cache.owners.get(id) {
@@ -234,11 +234,7 @@ impl SimState {
             if is_strata_root_boundary(frame) {
                 return None;
             }
-            let order = self
-                .active_toplevel_show_orders
-                .get(&frame_id)
-                .copied()
-                .unwrap_or(0);
+            let order = frame.raised;
             if Self::is_eligible_toplevel_owner(frame, order, raised_only) {
                 return Some((frame_id, order));
             }
@@ -327,7 +323,7 @@ impl SimState {
             let fb = self.widgets.get(b);
             match (fa, fb) {
                 (Some(fa), Some(fb)) => {
-                    (fa.frame_level, fa.raise_order, a).cmp(&(fb.frame_level, fb.raise_order, b))
+                    (fa.frame_level, fa.raised, a).cmp(&(fb.frame_level, fb.raised, b))
                 }
                 _ => a.cmp(&b),
             }
@@ -715,25 +711,18 @@ impl SimState {
             .extend(ids.into_iter().map(|id| (id, true)));
     }
 
-    /// Set whether a shown frame participates in top-level show ordering.
+    /// Set whether a frame is toplevel. This does not raise a shown frame, and a
+    /// frame that stops being toplevel keeps its raised value (SIM).
     pub fn set_frame_toplevel(&mut self, id: u64, toplevel: bool) {
         let Some(frame) = self.widgets.get_mut(id) else {
             return;
         };
-        let was_toplevel = frame.toplevel;
-        frame.toplevel = toplevel;
-
-        // Enabling the flag does not raise an already-shown frame. Native
-        // created controls retain zero until Hide/Show or explicit Raise.
-        let order_changed = if toplevel {
-            false
-        } else {
-            self.active_toplevel_show_orders.remove(&id).is_some()
-        };
-        if was_toplevel != toplevel || order_changed {
-            self.pending_hit_grid_changes.push((id, true));
-            self.invalidate_strata_buckets();
+        if frame.toplevel == toplevel {
+            return;
         }
+        frame.toplevel = toplevel;
+        self.pending_hit_grid_changes.push((id, true));
+        self.invalidate_strata_buckets();
     }
 
     /// Set a frame's visibility and eagerly propagate effective_alpha.
@@ -770,7 +759,11 @@ impl SimState {
         if was_displayed == visible {
             return;
         }
-        let toplevel_order_changed = self.update_toplevel_show_order(id, visible);
+        // The OnShow walk raises again after the children (answer 208, section 5).
+        // Show paths without a walk (tooltip, dropdown list) end here.
+        if visible && self.widgets.is_ancestor_visible(id) {
+            self.raise_shown_toplevel(id);
+        }
         self.update_on_update_cache(id, visible);
         // Propagate effective_alpha: look up parent's effective_alpha.
         let parent_eff = self
@@ -788,7 +781,7 @@ impl SimState {
         }
         self.widgets.propagate_effective_alpha(id, parent_eff);
         if visible {
-            self.update_buckets_after_show(id, toplevel_order_changed);
+            self.update_buckets_after_show(id);
         }
         self.pending_hit_grid_changes.push((id, visible));
         self.note_display_change_for_pointer(id);
@@ -810,11 +803,10 @@ impl SimState {
         }
     }
 
-    fn update_buckets_after_show(&mut self, id: u64, toplevel_order_changed: bool) {
+    fn update_buckets_after_show(&mut self, id: u64) {
         // A grouped subtree spans local strata. A same-strata splice
         // cannot rebuild its complete owner-anchored segment.
-        if toplevel_order_changed
-            || self.toplevel_ancestors(id).next().is_some()
+        if self.toplevel_ancestors(id).next().is_some()
             || (!self.try_repair_strata_buckets(id) && !self.try_append_tooltip_root_after_show(id))
         {
             self.invalidate_strata_buckets();
@@ -834,27 +826,6 @@ impl SimState {
         if self.toplevel_ancestors(id).next().is_some() || !self.try_repair_strata_buckets(id) {
             self.invalidate_strata_buckets();
         }
-    }
-
-    fn update_toplevel_show_order(&mut self, id: u64, visible: bool) -> bool {
-        let is_toplevel = self.widgets.get(id).is_some_and(|frame| frame.toplevel);
-        if !is_toplevel {
-            return false;
-        }
-        if visible {
-            self.assign_next_toplevel_show_order(id);
-            return true;
-        }
-        self.active_toplevel_show_orders.remove(&id).is_some()
-    }
-
-    fn assign_next_toplevel_show_order(&mut self, id: u64) {
-        self.next_toplevel_show_order = self
-            .next_toplevel_show_order
-            .checked_add(1)
-            .expect("top-level show order overflow");
-        self.active_toplevel_show_orders
-            .insert(id, self.next_toplevel_show_order);
     }
 
     fn try_repair_strata_buckets(&mut self, changed_id: u64) -> bool {
@@ -998,110 +969,15 @@ impl SimState {
         frame.frame_strata
     }
 
-    fn toplevel_ancestors(&self, id: u64) -> impl Iterator<Item = &crate::widget::Frame> {
+    pub(super) fn toplevel_ancestors(
+        &self,
+        id: u64,
+    ) -> impl Iterator<Item = &crate::widget::Frame> {
         std::iter::successors(self.widgets.get(id), |frame| {
             frame.parent_id.and_then(|parent| self.widgets.get(parent))
         })
         .take_while(|frame| !is_strata_root_boundary(frame))
         .filter(|frame| frame.toplevel)
-    }
-
-    /// Raised level belongs to the active top-level ancestor, not tooltip owner.
-    pub(crate) fn raised_frame_level(&self, id: u64) -> u64 {
-        self.toplevel_ancestors(id)
-            .find_map(|frame| self.active_toplevel_show_orders.get(&frame.id).copied())
-            .unwrap_or(0)
-    }
-
-    /// Raise within the existing raw level, or advance a shown top-level group.
-    /// Neither operation changes the frame's raw strata or frame level.
-    pub fn raise_frame(&mut self, id: u64) {
-        let (parent_id, strata, level, raised_group) = match self.widgets.get(id) {
-            Some(f) => (
-                f.parent_id,
-                f.frame_strata,
-                f.frame_level,
-                f.toplevel && f.visible,
-            ),
-            None => return,
-        };
-        if raised_group {
-            self.assign_next_toplevel_show_order(id);
-        }
-        let sibling_max_order = self
-            .sibling_raise_order_range(id, parent_id, strata, level)
-            .1;
-        if let Some(f) = self.widgets.get_mut_visual(id) {
-            f.raise_order = sibling_max_order.saturating_add(1);
-        }
-        // raise_order is part of the hit-grid render-order key.
-        self.pending_hit_grid_changes.push((id, true));
-        // Re-sort the affected subtree in strata buckets.
-        if self.strata_buckets.is_some() {
-            self.invalidate_strata_buckets();
-        }
-    }
-
-    /// Lower a frame below same-level siblings in the same strata.
-    ///
-    /// Mirrors `Raise()` by adjusting only the same-level tie-breaker.
-    pub fn lower_frame(&mut self, id: u64) {
-        let (parent_id, strata, level, current_order) = match self.widgets.get(id) {
-            Some(f) => (f.parent_id, f.frame_strata, f.frame_level, f.raise_order),
-            None => return,
-        };
-        let min_order = self
-            .sibling_raise_order_range(id, parent_id, strata, level)
-            .0;
-        if current_order < min_order {
-            return; // Already at bottom
-        }
-        if let Some(f) = self.widgets.get_mut_visual(id) {
-            f.raise_order = min_order.saturating_sub(1);
-        }
-        // raise_order is part of the hit-grid render-order key.
-        self.pending_hit_grid_changes.push((id, true));
-        if self.strata_buckets.is_some() {
-            self.invalidate_strata_buckets();
-        }
-    }
-
-    /// Return (min, max) raise order among same-level siblings.
-    fn sibling_raise_order_range(
-        &self,
-        id: u64,
-        parent_id: Option<u64>,
-        strata: crate::widget::FrameStrata,
-        level: i32,
-    ) -> (i32, i32) {
-        let sibling_ids: Vec<u64> = if let Some(pid) = parent_id {
-            self.widgets
-                .get(pid)
-                .map(|p| p.children.clone())
-                .unwrap_or_default()
-        } else {
-            // Root frames: all frames with no parent
-            self.widgets
-                .iter_ids()
-                .filter(|&fid| {
-                    self.widgets
-                        .get(fid)
-                        .map(|f| f.parent_id.is_none())
-                        .unwrap_or(false)
-                })
-                .collect()
-        };
-        let levels: Vec<i32> = sibling_ids
-            .iter()
-            .filter(|&&sid| sid != id)
-            .filter_map(|&sid| self.widgets.get(sid))
-            .filter(|f| f.frame_strata == strata)
-            .filter(|f| f.frame_level == level)
-            .map(|f| f.raise_order)
-            .collect();
-        let min = levels.iter().copied().min().unwrap_or(0);
-        let max = levels.iter().copied().max().unwrap_or(0);
-        (min, max)
     }
 
     fn update_on_update_cache(&mut self, id: u64, visible: bool) {

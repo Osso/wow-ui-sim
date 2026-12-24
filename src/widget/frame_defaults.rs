@@ -42,7 +42,7 @@ macro_rules! frame_defaults {
             registered_events: HashSet::new(),
             registered_unit_events: HashMap::new(),
             frame_level: 0,
-            raise_order: 0,
+            raised: 0,
             has_fixed_frame_level: false,
             frame_level_offset: None,
             uses_parent_level: false,

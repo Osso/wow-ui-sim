@@ -25,10 +25,9 @@ pub struct Frame {
     pub frame_strata: FrameStrata,
     /// Frame level (draw order within strata).
     pub frame_level: i32,
-    /// Raise/Lower ordering within the raw `frame_level`.
-    /// Retail does not let Raise()/Lower() jump across different frame levels,
-    /// so render and hit sorting use this only as a same-level tie-breaker.
-    pub raise_order: i32,
+    /// Raised value: sorts before `frame_level`. Written by the raise operation
+    /// (`SimState::raise_frame`) and copied from a new parent.
+    pub raised: u64,
     /// Whether frame level was explicitly set (not inherited from parent).
     pub has_fixed_frame_level: bool,
     /// Optional level offset from parent (from XML frameLevel attribute).

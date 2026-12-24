@@ -94,7 +94,7 @@ fn count_subtree_frames(registry: &wow_ui_sim::widget::WidgetRegistry, root_id: 
 }
 
 /// Sort key type for frame rendering order within a strata bucket.
-pub type IntraStrataKey = (i32, i32, u64, u8, i32, i32, u8, u64);
+pub type IntraStrataKey = (i32, u64, u64, u8, i32, i32, u8, u64);
 
 /// Intra-strata sort key for rendering order within the same frame strata.
 ///
@@ -103,9 +103,7 @@ pub type IntraStrataKey = (i32, i32, u64, u8, i32, i32, u8, u64);
 /// their parent via `parent_id`, ensuring all regions of a frame render
 /// immediately after that frame (before any higher-level content).
 ///
-/// Non-regions sort by raw `frame_level`, then `raise_order` as a same-level
-/// tie-breaker. Retail does not expose or apply Raise()/Lower() as a way to
-/// cross raw frame levels in the simple sibling probes.
+/// Non-regions sort by raw `frame_level`, then raised value.
 /// Regions follow the same parent ordering within the same parent draw
 /// layer so later-created overlays do not get buried under earlier background
 /// textures. FontStrings (type_flag=1) render above Textures (type_flag=0) in
@@ -119,14 +117,10 @@ pub fn intra_strata_sort_key(
         f.widget_type,
         WidgetType::Texture | WidgetType::FontString | WidgetType::Line
     ) {
-        let (parent_frame_level, parent_raise_order, parent_id) = f
+        let (parent_frame_level, parent_raised, parent_id) = f
             .parent_id
-            .and_then(|pid| {
-                registry
-                    .get(pid)
-                    .map(|p| (p.frame_level, p.raise_order, pid))
-            })
-            .unwrap_or((f.frame_level, f.raise_order, id));
+            .and_then(|pid| registry.get(pid).map(|p| (p.frame_level, p.raised, pid)))
+            .unwrap_or((f.frame_level, f.raised, id));
         let type_flag = if f.widget_type == WidgetType::FontString {
             1u8
         } else {
@@ -134,7 +128,7 @@ pub fn intra_strata_sort_key(
         };
         (
             parent_frame_level,
-            parent_raise_order,
+            parent_raised,
             parent_id,
             1,
             f.draw_layer as i32,
@@ -143,7 +137,7 @@ pub fn intra_strata_sort_key(
             id,
         )
     } else {
-        (f.frame_level, f.raise_order, id, 0, 0, 0, 0, 0)
+        (f.frame_level, f.raised, id, 0, 0, 0, 0, 0)
     }
 }
 

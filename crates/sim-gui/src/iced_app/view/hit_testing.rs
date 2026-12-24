@@ -405,8 +405,8 @@ fn rect_contains_screen_point(rect: Option<wow_ui_sim::LayoutRect>, pos: iced::P
 fn hit_sort_key(
     frame: &wow_ui_sim::widget::Frame,
     id: u64,
-) -> (wow_ui_sim::widget::FrameStrata, i32, i32, u64) {
-    (frame.frame_strata, frame.frame_level, frame.raise_order, id)
+) -> (wow_ui_sim::widget::FrameStrata, u64, i32, u64) {
+    (frame.frame_strata, frame.raised, frame.frame_level, id)
 }
 
 fn frame_has_mouse_button_action(

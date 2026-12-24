@@ -32,6 +32,7 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
     if !same_parent {
         widgets.copy_window_movement_context(child_id, new_parent_id);
         recalculate_strata_level(widgets, child_id);
+        widgets.inherit_raised(child_id, new_parent_id);
     }
 
     let parent_eff_alpha = parent_props.map(|(_, _, alpha, _)| alpha).unwrap_or(1.0);
