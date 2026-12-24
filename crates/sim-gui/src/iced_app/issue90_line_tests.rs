@@ -635,7 +635,7 @@ fn issue90_line_getters_keep_set_values_and_finish_restores() {
 }
 
 /// `Near(expected, ...)`: the results are these numbers, no more and no fewer.
-const NEAR: &str = r#"
+const NEAR: &str = r##"
     function Near(expected, ...)
         local count = select("#", ...)
         assert(count == #expected, "result count " .. count)
@@ -644,7 +644,7 @@ const NEAR: &str = r#"
             assert(math.abs(actual - value) < 0.01, i .. ": " .. actual .. " != " .. value)
         end
     end
-"#;
+"##;
 
 /// The ends are offsets from the anchor TOPLEFT at (100, 100). The line's
 /// parent has scale 2.
