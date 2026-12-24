@@ -26,11 +26,11 @@ fn add_community_dialog_follows_the_allowed_club_types() {
     let env = load_game_ui();
     env.exec(
         r#"
-        CommunitiesAddDialog:Show()
+        CommunitiesAddDialog:SetAttribute("setshown", true)
         assert(CommunitiesAddDialog.CreateBattleNetGroupButton:IsEnabled())
-        CommunitiesAddDialog:Hide()
+        CommunitiesAddDialog:SetAttribute("setshown", false)
         A_Admin.SetClubTypeAllowed(Enum.ClubType.BattleNet, false)
-        CommunitiesAddDialog:Show()
+        CommunitiesAddDialog:SetAttribute("setshown", true)
         assert(not CommunitiesAddDialog.CreateBattleNetGroupButton:IsEnabled())
         "#,
     )
