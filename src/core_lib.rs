@@ -71,6 +71,7 @@ pub mod lua_server;
 #[cfg(not(unix))]
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
+mod macro_icon_catalog;
 pub use sim_data::manifest_interface_data;
 #[cfg(not(feature = "client-wrath"))]
 mod client_map_tables;
