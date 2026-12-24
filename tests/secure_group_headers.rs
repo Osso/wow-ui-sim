@@ -38,6 +38,8 @@ fn secure_raid_group_header_spawns_raid_unit_children() {
         let units: String = env.eval(
             r#"
             A_Admin.SetPartySize(7)
+            -- The header finds the unit of a row by its name (SecureTemplates.lua:884).
+            for index = 1, 7 do A_Admin.SetPartyMember(index, "Member" .. index, 1, 80) end
             local header = CreateFrame("Frame", "TestRaidHeader", UIParent, "SecureGroupHeaderTemplate")
             header:SetAttribute("showRaid", true)
             header:SetAttribute("template", "SecureUnitButtonTemplate")
