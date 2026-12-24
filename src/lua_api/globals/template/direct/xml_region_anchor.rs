@@ -13,7 +13,7 @@ use rilua::{LuaResult, Val};
 pub(crate) fn relative_key_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let region = frame_id_from_stack(state, 1)?;
     let key = String::from_stack(state, 2)?;
-    let target = relative_key_target(&borrow_state(state)?, region, &key);
+    let target = relative_key_target(&*borrow_state(state)?, region, &key);
     let target = match target {
         Ok(id) => frame_ref(state, id)?,
         Err(reason) => dropped_anchor(state, region, &reason)?,
@@ -36,6 +36,6 @@ pub(crate) fn relative_frame_for_xml(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn dropped_anchor(state: &LuaState, region: u64, reason: &str) -> LuaResult<Val> {
-    warn_anchor_binding_failure(&mut borrow_state_mut(state)?, region, reason);
+    warn_anchor_binding_failure(&mut *borrow_state_mut(state)?, region, reason);
     Ok(Val::Nil)
 }

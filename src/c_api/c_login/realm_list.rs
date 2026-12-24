@@ -71,7 +71,7 @@ fn clear_realm_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn names_realm(state: &LuaState, index: usize, id: f64) -> bool {
+fn names_realm(state: &LuaState, index: i32, id: f64) -> bool {
     matches!(stack_val(state, index), Val::Num(value) if value == id)
 }
 

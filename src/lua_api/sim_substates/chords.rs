@@ -95,7 +95,7 @@ impl BindingChord {
         }
     }
 
-    fn text(&self, subset: u8, name: impl Fn(usize) -> &'static str) -> String {
+    fn text<'a>(&'a self, subset: u8, name: impl Fn(usize) -> &'a str) -> String {
         (0..3)
             .filter(|&index| subset & RANKS[index] != 0)
             .map(name)

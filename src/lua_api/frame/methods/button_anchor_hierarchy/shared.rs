@@ -70,7 +70,7 @@ pub(super) fn required_region_id_by_name(
     if let Some(id) = region_id_by_name(state, frame_id, name) {
         return Ok(id);
     }
-    let label = region_label(&borrow_state(state)?, frame_id);
+    let label = region_label(&*borrow_state(state)?, frame_id);
     Err(runtime_error(format!(
         "{label}:{method}(): Couldn't find region named '{name}'"
     )))
