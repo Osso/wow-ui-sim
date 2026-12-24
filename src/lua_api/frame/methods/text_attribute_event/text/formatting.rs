@@ -16,6 +16,7 @@ use crate::lua_api::methods::{
     table_get_static, table_set, table_set_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::render::font::same_font_file;
 use crate::render::indented_wrap::drawn_line_count;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
@@ -451,7 +452,10 @@ fn apply_font_args(
     size: Option<f32>,
     flags: Option<String>,
 ) -> bool {
-    let font = font.filter(|f| frame.font.as_deref() != Some(f.as_str()));
+    let font = font.filter(|new| {
+        let current = frame.font.as_deref();
+        !current.is_some_and(|current| same_font_file(current, new))
+    });
     let size = size.filter(|&s| frame.font_size != s);
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);

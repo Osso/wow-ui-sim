@@ -976,7 +976,12 @@ fn register_font_aliases(
     }
 }
 
-/// Normalize a WoW font path to uppercase with forward slashes for map lookup.
+/// Whether two WoW font paths name one file: case and slashes do not count.
+pub(crate) fn same_font_file(a: &str, b: &str) -> bool {
+    normalize_wow_path(a) == normalize_wow_path(b)
+}
+
+/// Normalize a WoW font path to uppercase with backslashes for map lookup.
 fn normalize_wow_path(path: &str) -> String {
     path.replace('/', "\\").to_uppercase()
 }

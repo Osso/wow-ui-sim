@@ -9,6 +9,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::render::font::same_font_file;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -801,11 +802,10 @@ fn font_object_measurement_change(
 }
 
 fn font_object_changes_resource(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
-    fields
-        .font
-        .as_ref()
-        .is_some_and(|font| frame.font.as_deref() != Some(font.as_str()))
-        || fields.font_size.is_some_and(|size| frame.font_size != size)
+    fields.font.as_deref().is_some_and(|font| {
+        let current = frame.font.as_deref();
+        !current.is_some_and(|current| same_font_file(current, font))
+    }) || fields.font_size.is_some_and(|size| frame.font_size != size)
         || fields
             .font_flags
             .is_some_and(|flags| frame.font_flags != flags)

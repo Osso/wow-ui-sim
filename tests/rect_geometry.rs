@@ -1113,3 +1113,21 @@ fn zero_size_single_point_frame_and_child_rects_are_invalid() {
     assert_eq!(target_rect_values, 0.0);
     assert_eq!(child_rect_values, 0.0);
 }
+
+// Case and slashes of the font path select the same file.
+#[test]
+fn another_spelling_of_the_font_path_keeps_the_rect_valid() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Text:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+        Text:SetText('Delve')
+        Text:GetScaledRect()
+        assert(Text:IsRectValid())
+        Text:SetFont('fonts/frizqt__.ttf', 12, '')
+        assert(Text:IsRectValid(), 'another spelling invalidated the rectangle')
+        assert(Text:GetFont() == 'Fonts\\FRIZQT__.TTF', (Text:GetFont()))
+    "#,
+        )
+        .unwrap();
+}
