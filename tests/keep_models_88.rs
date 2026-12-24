@@ -109,8 +109,10 @@ fn merchant_filtered_index_agrees_for_extended_cost() {
         local tooltip = C_TooltipInfo.GetMerchantItem(1)
         assert(tooltip ~= nil and tooltip.lines ~= nil)
         local found = false
+        local name = C_Item.GetItemNameByID(19168)
+        assert(type(name) == "string" and name ~= "" and name ~= C_Item.GetItemNameByID(6948))
         for _, line in ipairs(tooltip.lines) do
-            if line.leftText and tostring(line.leftText):find("Teebu", 1, true) then
+            if line.leftText and tostring(line.leftText):find(name, 1, true) then
                 found = true
             end
         end
