@@ -296,8 +296,10 @@ fn a_bag_click_asks_the_first_use_prompt_that_applies() {
         sim.item_equip.inputs.insert(63, refundable);
     }
     env.exec(WATCH_USE).expect("listener");
+    clear_recorded_lua_errors(&env);
     env.exec("C_Container.UseContainerItem(0, 1)")
         .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
     let seen: String = env.eval("return table.concat(seen, ';')").expect("events");
     let (events, uses) = if cfg!(feature = "client-wrath") {
         ("", 1)
