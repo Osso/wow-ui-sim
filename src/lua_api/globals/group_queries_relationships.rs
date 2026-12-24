@@ -145,15 +145,9 @@ pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     };
     #[cfg(feature = "client-wowforever")]
     let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_actual;
-    // The Wrath player frame shows the flag that `SetPVP` controls.
-    #[cfg(feature = "client-wrath")]
+    // The older player frames show the flag that `SetPVP` controls.
+    #[cfg(not(modern_retail_api))]
     let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_enabled;
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let is_pvp = false;
     state.push(Val::Bool(is_pvp));
     finish_identity_restricted(state, &[&unit], 1)
 }

@@ -9,6 +9,8 @@ pub mod battlefield_vehicles;
 mod battleground_enlistment;
 pub mod match_observations;
 mod outdoor_wait_state;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod pvp_flag;
 mod rated_rewards;
 mod rated_season;
 #[cfg(any(
@@ -121,6 +123,8 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
         rated_rewards::register_rated_queues(state, ns)?;
     }
     register_match_observations(state, ns)?;
+    #[cfg(classic_client_api)]
+    pvp_flag::register(state, ns)?;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }

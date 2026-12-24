@@ -49,7 +49,10 @@ fn is_in_active_world_pvp(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_pvp_desired(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     let desired = borrow_state(state)?.player.pvp_enabled;
+    #[cfg(not(modern_retail_api))]
+    let desired = crate::c_api::c_pvp::pvp_flag::is_desired(&*borrow_state(state)?);
     state.push(Val::Bool(desired));
     Ok(1)
 }

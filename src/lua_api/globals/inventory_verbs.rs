@@ -928,14 +928,13 @@ fn register_inventory_transfers(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_auto_equip(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Retail and Forever PlayerScriptDocumentation.lua:38.
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(
-            lua,
-            "AutoEquipCursorItem",
-            crate::c_api::container_inventory::auto_equip_cursor_item,
-        )?;
-    }
+    // Retail and Forever PlayerScriptDocumentation.lua:38; Mists :37. The Wrath paper doll
+    // calls it too (FrameXML/PaperDollFrame.lua:151).
+    LuaApiMut::register_function(
+        lua,
+        "AutoEquipCursorItem",
+        crate::c_api::container_inventory::auto_equip_cursor_item,
+    )?;
     Ok(())
 }
 

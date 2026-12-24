@@ -125,12 +125,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsActiveBattlefieldArena", is_active_battlefield_arena)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Wrath
-    ) {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Ptr {
         LuaApiMut::register_function(lua, "IsPVPTimerRunning", is_pvp_timer_running)?;
         if matches!(LuaApiMut::get_global_val(lua, "GetPVPTimer"), Val::Nil) {
             LuaApiMut::register_function(lua, "GetPVPTimer", get_pvp_timer)?;
