@@ -93,9 +93,8 @@ pub(super) fn write_group_vertex_color_sample(sim: &mut crate::lua_api::SimState
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
-    let updates: Vec<_> = group
-        .animations
-        .iter()
+    let updates: Vec<_> = started_animations(group)
+        .into_iter()
         .filter_map(|animation| resolve_vertex_color_update(sim, group, animation))
         .collect();
     for (target_id, [r, g, b, a]) in updates {
@@ -128,6 +127,25 @@ fn resolve_vertex_color_update(
 
 pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
     (group.elapsed - order_start(group, order)).max(0.0)
+}
+
+/// Animations whose order has begun, earlier orders first.
+///
+/// VERIFIED (clean-room 132): a later order applies nothing while an earlier one
+/// plays, and finished orders keep their final values.
+pub(super) fn started_animations(group: &AnimGroupState) -> Vec<&AnimState> {
+    let mut started: Vec<&AnimState> = group
+        .animations
+        .iter()
+        .filter(|animation| has_started(group, animation))
+        .collect();
+    started.sort_by_key(|animation| animation.order);
+    started
+}
+
+/// Reverse play is not covered by the finding: there every order applies.
+pub(super) fn has_started(group: &AnimGroupState, animation: &AnimState) -> bool {
+    group.reverse || group.elapsed >= order_start(group, animation.order)
 }
 
 /// Group time at which animations of this order begin.

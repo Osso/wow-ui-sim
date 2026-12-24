@@ -335,3 +335,97 @@ fn translation_moves_up_at_the_effective_scale_of_each_region() {
     assert_shift(&env, "A1Icon", before[1], 2.5, 5.0);
     assert_shift(&env, "A1Big", before[2], 10.0, 20.0);
 }
+
+/// VERIFIED (clean-room 132): a later order applies nothing while an earlier one
+/// plays, and a finished order keeps its final values.
+#[test]
+fn translation_orders_add_up() {
+    let env = new_env();
+    env.exec(
+        r#"
+        local first = group:CreateAnimation('Translation')
+        first:SetOffset(10, 0)
+        first:SetDuration(1)
+        local second = group:CreateAnimation('Translation')
+        second:SetOrder(2)
+        second:SetOffset(0, 20)
+        second:SetDuration(1)
+        "#,
+    )
+    .unwrap();
+    let owner = frame_rect(&env, "A1Owner");
+    env.exec("group:Play()").unwrap();
+    env.fire_on_update(0.5).unwrap();
+    assert_shift(&env, "A1Owner", owner, 5.0, 0.0);
+    env.fire_on_update(1.0).unwrap();
+    assert_shift(&env, "A1Owner", owner, 10.0, 10.0);
+}
+
+#[test]
+fn finished_alpha_order_keeps_its_final_value() {
+    let env = new_env();
+    env.exec(
+        r#"
+        for index, key in ipairs({'Icon', 'Other'}) do
+            local fade = group:CreateAnimation('Alpha')
+            fade:SetOrder(index)
+            fade:SetChildKey(key)
+            fade:SetFromAlpha(1)
+            fade:SetToAlpha(0.2)
+            fade:SetDuration(1)
+        end
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.6); near(owner.Other:GetAlpha(), 1)")
+        .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("near(owner.Icon:GetAlpha(), 0.2); near(owner.Other:GetAlpha(), 0.6)")
+        .unwrap();
+}
+
+#[test]
+fn later_color_and_flipbook_orders_wait_for_their_turn() {
+    let env = new_env();
+    env.exec(
+        r#"
+        owner.Icon:SetTexCoord(0, 1, 0, 1)
+        local wait = group:CreateAnimation('Animation')
+        wait:SetDuration(1)
+        local color = group:CreateAnimation('VertexColor')
+        color:SetStartColor({ r = 1, g = 0, b = 0, a = 1 })
+        color:SetEndColor({ r = 0, g = 0, b = 1, a = 1 })
+        local book = group:CreateAnimation('FlipBook')
+        book:SetFlipBookRows(2)
+        book:SetFlipBookColumns(2)
+        book:SetFlipBookFrames(4)
+        for _, animation in ipairs({ color, book }) do
+            animation:SetOrder(2)
+            animation:SetChildKey('Icon')
+            animation:SetDuration(1)
+        end
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local r, g, b = owner.Icon:GetVertexColor()
+        near(r, 1); near(g, 1); near(b, 1)
+        local left, top, _, _, _, _, right, bottom = owner.Icon:GetTexCoord()
+        pair(left, top, 0, 0); pair(right, bottom, 1, 1)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec(
+        r#"
+        local left, top, _, _, _, _, right, bottom = owner.Icon:GetTexCoord()
+        pair(left, top, 0, 0.5); pair(right, bottom, 0.5, 1)
+        "#,
+    )
+    .unwrap();
+}

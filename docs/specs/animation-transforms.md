@@ -12,6 +12,8 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] Normal addon XML loading applies `offsetX/Y`, `scaleX/Y`, `fromScaleX/Y`, `toScaleX/Y`, `degrees` and `<Origin point x y>` through the same public state. No synthetic `fromScale`/`toScale` scalar XML aliases are introduced.
 - [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): positive `Translation` y moves up. Both offsets use the effective scale of the affected region, its own scale included. A frame passes the translation to its regions and children.
 - [ ] **Stage policy:** one positive-duration, order-1 Translation on a target in a NONE-looping group adds interpolated displacement to its pre-play presentation offset (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner/sibling rectangles and target dimensions unchanged. Pause freezes, resume preserves baseline, Stop/natural finish/hidden-owner stop restore baseline, and replay snapshots changed baseline. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets. No native restoration claim.
+- [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
+- [ ] INFERRED: translation offsets of successive orders add.
 - [ ] Simulator limit: translation is part of the computed rect. A descendant anchored outside its translated ancestor does not move, and a region anchored to a translated region moves with it.
 
 ## How it works

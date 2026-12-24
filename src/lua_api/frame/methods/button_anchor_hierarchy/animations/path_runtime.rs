@@ -2,7 +2,7 @@
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
 use super::line_runtime::{reset_group_line_presentation, write_group_line_presentation};
 use super::resolve_anim_target_id;
-use super::vertex_color::{animation_progress, elapsed_within_order};
+use super::vertex_color::{animation_progress, elapsed_within_order, has_started};
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, LoopType};
 
@@ -26,25 +26,40 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
     apply_motion_offsets(sim, group_id, updates);
 }
 
-/// Target, current offset and displacement of each Translation and Path.
+/// Target, current offset and summed displacement of the Translation and Path
+/// animations. A target without a started animation has no displacement.
 fn collect_motion_updates(sim: &SimState, group_id: u64) -> Vec<(u64, [f32; 2], [f32; 2])> {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return Vec::new();
     };
-    group
-        .animations
-        .iter()
-        .filter_map(|animation| {
-            let displacement = match animation.anim_type {
-                AnimationType::Translation => interpolate_translation(animation, group)?,
-                _ => interpolate_path(animation)?,
-            };
-            let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
-            let frame = sim.widgets.get(target_id)?;
+    let mut updates: Vec<(u64, [f32; 2], [f32; 2])> = Vec::new();
+    for animation in &group.animations {
+        let Some(displacement) = motion_displacement(animation, group) else {
+            continue;
+        };
+        let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
+        let Some(frame) = target.and_then(|id| sim.widgets.get(id)) else {
+            continue;
+        };
+        let index = updates.iter().position(|(id, ..)| *id == frame.id);
+        let index = index.unwrap_or_else(|| {
             let baseline = [frame.anim_offset_x, frame.anim_offset_y];
-            Some((target_id, baseline, displacement))
-        })
-        .collect()
+            updates.push((frame.id, baseline, [0.0; 2]));
+            updates.len() - 1
+        });
+        if has_started(group, animation) {
+            let sum = &mut updates[index].2;
+            *sum = [sum[0] + displacement[0], sum[1] + displacement[1]];
+        }
+    }
+    updates
+}
+
+fn motion_displacement(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
+    match animation.anim_type {
+        AnimationType::Translation => interpolate_translation(animation, group),
+        _ => interpolate_path(animation),
+    }
 }
 
 fn apply_motion_offsets(
