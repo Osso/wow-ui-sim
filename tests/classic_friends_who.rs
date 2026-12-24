@@ -38,6 +38,43 @@ fn an_online_battle_net_friend_shows_its_product_icon() {
     assert_no_lua_errors(&env);
 }
 
+/// The window lists the two default Battle.net friends and the character friends.
+#[test]
+fn the_friends_window_lists_both_kinds_of_friends() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        ToggleFriendsFrame(1)
+        FriendsList_Update(true)
+        function friendRows()
+            local names, bnet = {}, 0
+            for _, row in ipairs(FriendsFrameFriendsScrollFrame.buttons) do
+                if row:IsShown() and row.buttonType == FRIENDS_BUTTON_TYPE_WOW then
+                    table.insert(names, (row.name:GetText():match('^[^,]+')))
+                elseif row:IsShown() and row.buttonType == FRIENDS_BUTTON_TYPE_BNET then
+                    bnet = bnet + 1
+                end
+            end
+            return table.concat(names, ','), bnet
+        end
+        local names, bnet = friendRows()
+        assert(names == 'Arthax,Sylvara,Durotan' and bnet == 2, names..' '..bnet)
+        "#,
+    )
+    .unwrap();
+    env.exec("A_Admin.SetManualClock(100) C_FriendList.AddFriend('Varian')")
+        .unwrap();
+    env.exec("A_Admin.AdvanceTime(.1)").unwrap();
+    env.exec(
+        r#"
+        local names, bnet = friendRows()
+        assert(names:find('Varian', 1, true) and bnet == 2, names..' '..bnet)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 const WHO_HELPERS: &str = r#"
 function whoNames()
     local names = {}
