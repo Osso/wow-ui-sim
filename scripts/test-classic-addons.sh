@@ -218,10 +218,13 @@ run_addon() {
 
     local out="$OUT_DIR/$name${out_suffix}-lua-errors.json"
     echo "  → running lua-errors → $out"
-    if ! env "${saved_vars_env[@]}" timeout 120 \
-            "$WOW_SIM_BIN" lua-errors > "$out" 2>/dev/null; then
+    # Status 1 means that the capture lists errors; the baseline diff below judges them.
+    local status=0
+    env "${saved_vars_env[@]}" timeout 120 \
+        "$WOW_SIM_BIN" lua-errors > "$out" 2>/dev/null || status=$?
+    if [ "$status" -gt 1 ] || ! jq -e 'type == "array"' "$out" > /dev/null; then
         teardown
-        echo "  ✗ wow-sim exited nonzero — possible crash"
+        echo "  ✗ wow-sim exited with status $status — possible crash"
         return 1
     fi
 

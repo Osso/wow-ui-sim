@@ -246,19 +246,19 @@ run_wow_sim() {
 
 fail_if_runtime_log_error() {
     local label="$1" stderr_file="$2" stdout_file="$3"
-    if grep -qE 'Lua error|\[exec-lua\] error|\[TexMgr\] Load error' "$stderr_file" "$stdout_file"; then
+    # The stock errors of the committed baseline are not errors of the panel.
+    if cat "$stderr_file" "$stdout_file" \
+        | grep -vF -f <(jq -r '.[].message | split("\n")[0]' "$REPO_ROOT/docs/baselines/mists-lua-errors.json") \
+        | grep -E 'Lua error|\[exec-lua\] error|\[TexMgr\] Load error' >&2; then
         echo "ERROR: $label emitted runtime log errors" >&2
         return 1
     fi
 }
 
 verify_lua_errors_json() {
-    local panel="$1" json_file="$2"
-    local count
-    count="$(jq 'length' "$json_file")"
-    if [ "$count" != "0" ]; then
-        echo "ERROR: $panel produced $count lua-errors" >&2
-        jq '.' "$json_file" >&2
+    local panel="$1" status="$2" json_file="$3"
+    if ! "$REPO_ROOT/scripts/check-mists-lua-errors.sh" "$status" "$json_file"; then
+        echo "ERROR: $panel produced lua-errors outside the baseline" >&2
         return 1
     fi
 }
@@ -352,6 +352,7 @@ run_panel() {
     local lua_file="$panel_dir/open.lua"
     local json_file="$panel_dir/lua-errors.json"
     local lua_stderr="$panel_dir/lua-errors.stderr"
+    local lua_status=0
     local dump_file="$panel_dir/dump-tree.txt"
     local dump_stderr="$panel_dir/dump-tree.stderr"
     local screenshot_base="$panel_dir/screenshot"
@@ -364,9 +365,9 @@ run_panel() {
 
     echo "=== $slug: $panel ==="
     run_wow_sim "${SIM_ADDON_ARGS[@]}" "${SIM_SAVED_VAR_ARGS[@]}" --exec-lua "@$lua_file" lua-errors \
-        > "$json_file" 2> "$lua_stderr"
+        > "$json_file" 2> "$lua_stderr" || lua_status=$?
     fail_if_runtime_log_error "$panel lua-errors" "$lua_stderr" "$json_file"
-    verify_lua_errors_json "$panel" "$json_file"
+    verify_lua_errors_json "$panel" "$lua_status" "$json_file"
 
     run_wow_sim "${SIM_ADDON_ARGS[@]}" "${SIM_SAVED_VAR_ARGS[@]}" --exec-lua "@$lua_file" dump-tree --filter-key "$root" \
         > "$dump_file" 2> "$dump_stderr"
