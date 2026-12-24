@@ -6,7 +6,7 @@ mod countdown_formatter;
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 
 use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::core_state;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
@@ -25,8 +25,9 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-// R88h198: these native setters show an active timer and hide the child on Clear.
-const UPDATE_COOLDOWN_VISIBILITY: bool = ACTIVE.shares_retail_12_api();
+// R88h198: these native setters show an active timer and hide the child on Clear. Wrath shows and
+// hides the widget in Lua. See `docs/specs/toy-cooldown-visibility.md`.
+const UPDATE_COOLDOWN_VISIBILITY: bool = !matches!(ACTIVE, ClientProfile::Wrath);
 
 #[cfg(feature = "retail-12-0-5")]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
