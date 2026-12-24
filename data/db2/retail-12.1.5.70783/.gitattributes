@@ -1,0 +1,4 @@
+# Preserve the source hash and line endings inside quoted CSV fields.
+UiTextureAtlas*.csv -text
+Locale.csv -text
+UIExpansionDisplayInfo*.csv -text

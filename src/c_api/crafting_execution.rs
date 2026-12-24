@@ -1,7 +1,7 @@
 //! Crafting inventory transactions and result production for C_TradeSkillUI.
 
 use super::{crafting_input, crafting_plan, crafting_tables};
-use crate::items;
+use crate::lua_api::SimState;
 use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -132,11 +132,11 @@ fn craft_plan(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResult<Opt
     }
     Ok(Some(CraftPlan {
         recipe_id,
-        cast_name: crafted_item_name(recipe).into(),
+        cast_name: crafted_item_name(&sim, recipe).into(),
         reagents,
         output_item_id: recipe.output_item_id,
-        output_count: count,
-        hyperlink: super::item_spell::item_link_for_id(recipe.output_item_id)
+        output_count: count.saturating_mul(recipe.output_quantity),
+        hyperlink: super::item_spell::item_link_for_id(&sim, recipe.output_item_id)
             .ok_or_else(|| rilua::runtime_error("crafted output item catalog data unavailable"))?,
     }))
 }
@@ -166,8 +166,8 @@ fn start_crafting_cast(state: &mut LuaState, plan: &CraftPlan) {
     crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, plan.recipe_id as u32);
 }
 
-fn crafted_item_name(recipe: &profession_data::RecipeEntry) -> &'static str {
-    items::get_item(recipe.output_item_id)
+fn crafted_item_name(sim: &SimState, recipe: &profession_data::RecipeEntry) -> &'static str {
+    sim.item_info(recipe.output_item_id)
         .map(|item| item.name)
         .unwrap_or(recipe.name)
 }

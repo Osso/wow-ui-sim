@@ -3,9 +3,10 @@
 use super::rows::{self, LegacyRow};
 use super::{number_arg, push_string, string_arg};
 use crate::c_api::item_spell::classic_item_catalog;
+use crate::c_api::item_spell::item_link_for_id;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items::{self, ItemInfo};
-use crate::lua_api::globals::missing_surface::item_link_for_id;
+use crate::items::ItemInfo;
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
@@ -115,7 +116,7 @@ fn get_auction_item_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Pushes `name, texture, count, quality, canUse` and returns the required level.
 fn push_item_fields(state: &mut LuaState, row: &LegacyRow, player_level: i32) -> f64 {
-    let item = row.item();
+    let item = row.item;
     push_item_name(state, item, row.item_id);
     state.push(Val::Num(f64::from(item_icon(item))));
     state.push(Val::Num(f64::from(row.quantity)));
@@ -181,7 +182,11 @@ fn get_auction_item_time_left(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_auction_item_link(state: &mut LuaState) -> LuaResult<u32> {
-    let link = argument_row(state)?.and_then(|row| item_link_for_id(row.item_id as u32));
+    let row = argument_row(state)?;
+    let link = row.and_then(|row| {
+        let sim = borrow_state(state).ok()?;
+        item_link_for_id(&sim, row.item_id as u32)
+    });
     match link {
         Some(link) => push_string(state, &link),
         None => state.push(Val::Nil),
@@ -226,7 +231,7 @@ fn get_auction_sell_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(sell_item) = borrow_state(state)?.auction_sell_item.clone() else {
         return Ok(push_empty_sell_item(state));
     };
-    let item = items::get_item(sell_item.item_id);
+    let item = borrow_state(state)?.item_info(sell_item.item_id);
     let count = f64::from(sell_item.stack_count);
     let sell_price = item.map_or(0.0, |item| f64::from(item.sell_price));
     push_item_name(state, item, sell_item.item_id as i32);
@@ -273,8 +278,8 @@ pub(super) fn duration_hours(duration: i64) -> i64 {
     }
 }
 
-pub(super) fn sell_price(item_id: u32) -> u32 {
-    items::get_item(item_id).map_or(0, |item| item.sell_price)
+pub(super) fn sell_price(sim: &SimState, item_id: u32) -> u32 {
+    sim.item_info(item_id).map_or(0, |item| item.sell_price)
 }
 
 /// The deposit of one stack. VERIFIED on Mists:
@@ -291,10 +296,11 @@ pub(super) fn stack_deposit(duration: i64, sell_price: u32, count: i64) -> i64 {
 
 fn push_deposit(state: &mut LuaState, count: i64, stacks: i64) -> LuaResult<u32> {
     let duration = number_arg(state, 1).unwrap_or(1).clamp(1, 3);
-    let vendor_price = borrow_state(state)?
-        .auction_sell_item
-        .as_ref()
-        .map_or(0, |item| sell_price(item.item_id));
+    let vendor_price = {
+        let sim = borrow_state(state)?;
+        let item = sim.auction_sell_item.as_ref();
+        item.map_or(0, |item| sell_price(&sim, item.item_id))
+    };
     let deposit = stack_deposit(duration, vendor_price, count).saturating_mul(stacks.max(0));
     state.push(Val::Num(deposit as f64));
     Ok(1)

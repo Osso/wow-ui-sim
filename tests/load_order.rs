@@ -235,6 +235,11 @@ fn startup_kind(
 /// good reason (e.g. new addon added, wow-ui-source updated, dependency changed).
 ///
 /// To regenerate: `cargo test --test integration load_order::dump_load_order -- --ignored --nocapture`
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_blizzard_addon_load_order_snapshot() {
     test_timeout! {

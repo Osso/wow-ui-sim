@@ -13,9 +13,9 @@ fn c_tooltip_info_trade_skill_item_routes_recipe_outputs_and_reagents() {
     ): (String, String, String, String, String, String) = env
         .eval(
             r#"
-            local result = C_TooltipInfo.GetTradeSkillItem(100005)
-            local reagent = C_TooltipInfo.GetTradeSkillItem(100005, 1)
-            local recipeReagent = C_TooltipInfo.GetRecipeReagentItem(100005, 1)
+            local result = C_TooltipInfo.GetTradeSkillItem(2662)
+            local reagent = C_TooltipInfo.GetTradeSkillItem(2662, 1)
+            local recipeReagent = C_TooltipInfo.GetRecipeReagentItem(2662, 1)
             return result.lines[1].leftText,
                    result.lines[2].leftText,
                    reagent.lines[1].leftText,
@@ -34,8 +34,8 @@ fn c_tooltip_info_trade_skill_item_routes_recipe_outputs_and_reagents() {
     ): (String, String, String, String) = env
         .eval(
             r#"
-            local baselineResult = C_TooltipInfo.GetItemByID(229181)
-            local baselineReagent = C_TooltipInfo.GetItemByID(210934)
+            local baselineResult = C_TooltipInfo.GetItemByID(2852)
+            local baselineReagent = C_TooltipInfo.GetItemByID(2840)
             return baselineResult.lines[1].leftText,
                    baselineResult.lines[2].leftText,
                    baselineReagent.lines[1].leftText,
@@ -55,7 +55,7 @@ fn c_tooltip_info_trade_skill_item_routes_recipe_outputs_and_reagents() {
 #[test]
 fn game_tooltip_set_trade_skill_item_populates_item_lines() {
     let env = WowLuaEnv::new().expect("should create WowLuaEnv");
-    env.exec("GameTooltip:SetTradeSkillItem(100005)").unwrap();
+    env.exec("GameTooltip:SetTradeSkillItem(2662)").unwrap();
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -63,6 +63,7 @@ fn game_tooltip_set_trade_skill_item_populates_item_lines() {
         .tooltips
         .get(&gt_id)
         .expect("tooltip data should exist");
-    assert_eq!(tooltip.lines[0].left_text, "Ordained Forge Maul");
-    assert_eq!(tooltip.lines[1].left_text, "Item Level 610");
+    assert_eq!(tooltip.lines[0].left_text, "Copper Chain Pants");
+    let level = wow_ui_sim::items::get_item(2852).unwrap().item_level;
+    assert_eq!(tooltip.lines[1].left_text, format!("Item Level {level}"));
 }

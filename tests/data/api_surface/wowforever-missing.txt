@@ -455,7 +455,6 @@ DoesCurrentLocaleSellExpansionLevels # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetEventTime # not-yet
-GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
 GetScriptBucketThrottleLimits # not-yet

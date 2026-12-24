@@ -43,8 +43,7 @@ fn cvars_that_retail_lacks_have_their_captured_default() {
 fn each_client_has_its_own_values() {
     let (large_numbers, target_castbar, classic_guild) = match ACTIVE {
         ClientProfile::Mists => ("1", "1", "0"),
-        ClientProfile::Era => ("0", "0", "1"),
-        _ => ("0", "1", "1"),
+        _ => ("0", "0", "1"),
     };
     assert_defaults(&[
         ("breakUpLargeNumbers", large_numbers),

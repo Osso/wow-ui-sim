@@ -2,9 +2,11 @@
 //!
 //! Bag payloads retain links and durability. Equipment enchants and gems are outside this transfer model.
 
+use crate::c_api::c_challenge_mode::KeystoneLocation;
 use crate::c_api::classic_bag_slots;
 use crate::c_api::container_actions::{ContainerUseRequest, EquippedUseRequest};
 use crate::c_api::item_location::{ItemSlot, location_number};
+use crate::c_api::item_spell::item_equip::is_selected_for_mail;
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
@@ -67,6 +69,9 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
     if super::scenario_observations::mount_equipment::locked_at_source(sim, source) {
         return None;
     }
+    if is_selected_for_mail(sim, ItemSlot::Bag(source.0, source.1)) {
+        return None;
+    }
     let item = sim.bag_items.get_mut(&source)?;
     if amount <= 0 || amount >= item.stack_count {
         return None;
@@ -94,6 +99,10 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (read_use_argument(state, 1), read_use_argument(state, 2)) else {
         return Ok(0);
     };
+    // INFERRED: an item in the outgoing letter cannot be used, sold or banked.
+    if is_selected_for_mail(&*borrow_state(state)?, ItemSlot::Bag(bag, slot)) {
+        return Ok(0);
+    }
     if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
         return Ok(0);
     }
@@ -185,8 +194,15 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
+    if is_selected_for_mail(&*borrow_state(state)?, ItemSlot::Bag(bag, slot)) {
+        return Ok(0);
+    }
+    super::c_challenge_mode::lift_cursor_keystone(state)?;
     #[cfg(feature = "retail-12-1-5")]
-    if retail_pickup_locked(state, bag, slot)? {
+    if super::scenario_observations::mount_equipment::locked_at_source(
+        &*borrow_state(state)?,
+        (bag, slot),
+    ) {
         return Ok(0);
     }
     #[cfg(feature = "client-wowforever")]
@@ -203,14 +219,6 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
-    let sim = crate::lua_api::methods::borrow_state(state)?;
-    let mail = super::item_spell::item_equip::is_selected_for_mail(&sim, ItemSlot::Bag(bag, slot));
-    let mount = super::scenario_observations::mount_equipment::locked_at_source(&sim, (bag, slot));
-    Ok(mail || mount)
-}
-
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
     if checkout_held_offer(state, Destination::BagSlot(bag, slot))? {
         return Ok(());
@@ -221,7 +229,7 @@ fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()>
     }
     let (dropping, displaced) = swap_bag_slot_and_cursor(&mut *borrow_state_mut(state)?, bag, slot);
     if let Some(item) = displaced {
-        cursor_model::place_bag_item(state, item, bag, slot)?;
+        place_displaced_item(state, item, CursorItemOrigin::Bag { bag, slot })?;
     } else if dropping {
         cursor_model::clear(state)?;
     } else {
@@ -231,9 +239,34 @@ fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()>
     classic_bag_slots::publish_slot_change(state, bag, slot)
 }
 
+/// INFERRED: a displaced item belongs in the bag slot that the dropped item left.
+/// Without that free slot it keeps the slot that it was displaced from.
+fn place_displaced_item(
+    state: &mut LuaState,
+    item: BagItem,
+    displaced_from: CursorItemOrigin,
+) -> LuaResult<()> {
+    let origin = {
+        let mut sim = borrow_state_mut(state)?;
+        let origin = freed_bag_slot(&sim, &item).unwrap_or(displaced_from);
+        item_upgrade_eligibility::set_cursor_origin(&mut sim, origin);
+        origin
+    };
+    cursor_model::place_owned_item(state, item, origin)
+}
+
+fn freed_bag_slot(sim: &SimState, item: &BagItem) -> Option<CursorItemOrigin> {
+    let (origin, _) = super::cursor_return::extracted_item(sim)?;
+    let CursorItemOrigin::Bag { bag, slot } = origin else {
+        return None;
+    };
+    let free = !sim.bag_items.contains_key(&(bag, slot));
+    (free && classic_bag_slots::accepts_item(sim, bag, item.item_id)).then_some(origin)
+}
+
 fn refuses_held_item(sim: &SimState, bag: i32) -> bool {
     read_cursor_bag_item(sim)
-        .is_some_and(|held| !classic_bag_slots::accepts_item(bag, held.item_id))
+        .is_some_and(|held| !classic_bag_slots::accepts_item(sim, bag, held.item_id))
 }
 
 // INFERRED: identical fungible payloads merge within the catalog stack limit.
@@ -253,8 +286,9 @@ fn try_merge_bag_stack(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<b
 
 fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> {
     let held = read_cursor_bag_item(sim)?;
+    let room = matching_stack_room(sim, &held, sim.bag_items.get(&slot)?)?;
     let dest = sim.bag_items.get_mut(&slot)?;
-    let moved = held.stack_count.min(matching_stack_room(&held, dest)?);
+    let moved = held.stack_count.min(room);
     dest.stack_count += moved;
     let exhausted = moved == held.stack_count;
     if exhausted {
@@ -266,8 +300,12 @@ fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> 
 }
 
 /// INFERRED: available space for matching fungible payloads within the catalog limit.
-pub(crate) fn matching_stack_room(incoming: &BagItem, dest: &BagItem) -> Option<i32> {
-    let limit = crate::items::get_item(incoming.item_id)?.stackable as i32;
+pub(crate) fn matching_stack_room(
+    sim: &SimState,
+    incoming: &BagItem,
+    dest: &BagItem,
+) -> Option<i32> {
+    let limit = sim.item_info(incoming.item_id)?.stackable as i32;
     if limit <= 1 || !stack_payloads_match(incoming, dest) {
         return None;
     }
@@ -281,31 +319,6 @@ fn stack_payloads_match(a: &BagItem, b: &BagItem) -> bool {
         && a.hyperlink == b.hyperlink
         && a.durability == b.durability
         && a.applied_transmog == b.applied_transmog
-}
-
-/// INFERRED (R88h237 pending): return the held units to their source if they fit.
-/// A staged pickup has no bag details and leaves the original record in place.
-#[cfg(feature = "retail-12-1-5")]
-pub(crate) fn return_bag_cursor_to_source(sim: &mut SimState) -> Result<Option<i32>, ()> {
-    let Some(details) = sim.cursor_storage.bag_details.as_ref() else {
-        return Ok(None);
-    };
-    let CursorItemOrigin::Bag { bag, slot } = details.origin else {
-        return Ok(None);
-    };
-    let Some(held) = read_cursor_bag_item(sim) else {
-        return Ok(None);
-    };
-    let source = (bag, slot);
-    if let Some(item) = sim.bag_items.get_mut(&source) {
-        if !matching_stack_room(&held, item).is_some_and(|room| room >= held.stack_count) {
-            return Err(());
-        }
-        item.stack_count += held.stack_count;
-    } else {
-        swap_bag_slot_and_cursor(sim, bag, slot);
-    }
-    Ok(Some(bag))
 }
 
 pub(crate) fn restore_cursor_to_empty_bag_slot(
@@ -323,7 +336,11 @@ pub(crate) fn restore_cursor_to_empty_bag_slot(
     Ok(true)
 }
 
-fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, Option<BagItem>) {
+pub(super) fn swap_bag_slot_and_cursor(
+    sim: &mut SimState,
+    bag: i32,
+    slot: i32,
+) -> (bool, Option<BagItem>) {
     let held = read_cursor_bag_item(sim);
     let dropping = held.is_some();
     item_upgrade_eligibility::swap_with_cursor(sim, ItemSlot::Bag(bag, slot));
@@ -345,8 +362,13 @@ pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Opti
     read_cursor_bag_item(sim)
 }
 
-/// The held item that the player owns. A merchant offer is not owned before it is bought.
+/// The held item that a drop may store. A merchant offer still belongs to the
+/// merchant, and a staged item or a removed keystone is still in its slot, so a drop
+/// would double them.
 pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
+    if sim.item_equip.staged.is_some() {
+        return None;
+    }
     let CursorInfo::Item {
         item_id,
         stack_count,
@@ -357,8 +379,16 @@ pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
     else {
         return None;
     };
-    if matches!(origin, CursorItemOrigin::Merchant { .. }) {
-        return None;
+    // While an attach announces itself, the letter already owns the item in its slot.
+    match *origin {
+        CursorItemOrigin::Merchant { .. } => return None,
+        CursorItemOrigin::Bag { bag, slot }
+            if is_selected_for_mail(sim, ItemSlot::Bag(bag, slot))
+                || sim.keystone.cursor_location == Some(KeystoneLocation::Bag(bag, slot)) =>
+        {
+            return None;
+        }
+        _ => {}
     }
     let details = sim
         .cursor_storage
@@ -415,36 +445,6 @@ fn container_inventory_pickup(state: &mut LuaState, inventory_slot: i32) -> LuaR
     Ok(holds_bag.is_some())
 }
 
-/// `ClearCursor` puts a held bag, and any held item of the classic clients, back
-/// where it came from. Returns whether the cursor keeps the item because that place
-/// is taken.
-pub(crate) fn return_cursor_item(state: &mut LuaState) -> LuaResult<bool> {
-    let origin = match &borrow_state(state)?.cursor_item {
-        Some(CursorInfo::Item { origin, .. }) => *origin,
-        _ => return Ok(false),
-    };
-    match origin {
-        CursorItemOrigin::Bag { bag, slot } if classic_bag_layout::layout().is_some() => {
-            return_to_bag_slot(state, bag, slot)
-        }
-        CursorItemOrigin::Equipped { slot } => {
-            let is_bag_slot = classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot);
-            Ok(is_bag_slot.is_some() && !classic_bag_slots::return_held_bag(state, slot)?)
-        }
-        _ => Ok(false),
-    }
-}
-
-fn return_to_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
-    if restore_cursor_to_empty_bag_slot(state, bag, slot)? {
-        classic_bag_slots::publish_slot_change(state, bag, slot)?;
-        return Ok(false);
-    }
-    try_merge_bag_stack(state, bag, slot)?;
-    Ok(read_cursor_bag_item(&*borrow_state(state)?).is_some())
-}
-
-/// VERIFIED (answer 130): only an own item. A merchant offer stays on the cursor.
 pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
@@ -473,13 +473,17 @@ pub(crate) fn auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Outer None means no equipment write; inner None means an empty resulting cursor.
-fn swap_equipped_item_from_cursor(
+pub(super) fn swap_equipped_item_from_cursor(
     sim: &mut SimState,
     slot: i32,
     allow_pickup: bool,
 ) -> Option<Option<BagItem>> {
     let held = read_cursor_bag_item(sim);
     if held.is_none() && !(allow_pickup && sim.player.equipped_items.contains_key(&slot)) {
+        return None;
+    }
+    // An equipment slot holds one item, so it cannot take a stack without a loss.
+    if held.as_ref().is_some_and(|held| held.stack_count > 1) {
         return None;
     }
     item_upgrade_eligibility::swap_with_cursor(sim, ItemSlot::Equipment(slot));
@@ -506,11 +510,15 @@ fn publish_equipment_swap(
 ) -> LuaResult<()> {
     let Some(displaced) = next else { return Ok(()) };
     if let Some(item) = displaced {
-        cursor_model::place_owned_item(state, item, CursorItemOrigin::Equipped { slot })?;
+        place_displaced_item(state, item, CursorItemOrigin::Equipped { slot })?;
     } else {
         cursor_model::clear(state)?;
     }
-    // INFERRED (R88h247): refresh the Retail alert after the inventory and cursor agree.
+    publish_inventory_alerts(state)
+}
+
+/// INFERRED (R88h247): refresh the Retail alert after the inventory and cursor agree.
+pub(super) fn publish_inventory_alerts(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.uses_retail_model() {
         use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
         dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;

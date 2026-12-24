@@ -180,7 +180,8 @@ fn forever_keystone_selection_preserves_bag_and_projects_two_maps() {
     for (slot, item, map, selector, level, affix) in
         [(3, 180653, 2, 960, 2, 6), (4, 158923, 56, 961, 4, 7)]
     {
-        let mut metadata = wow_ui_sim::items::get_item(item).unwrap().clone();
+        // Forever has no keystone, so the test supplies both.
+        let mut metadata = wow_ui_sim::items::get_item(6948).unwrap().clone();
         metadata.item_class = Some(5);
         metadata.item_subclass = Some(1);
         env.state()
@@ -210,6 +211,7 @@ fn forever_keystone_selection_preserves_bag_and_projects_two_maps() {
             C_Container.PickupContainerItem(0,{slot})
             C_ChallengeMode.SlotKeystone()
             assert(C_ChallengeMode.RemoveKeystone())
+            ClearCursor()
             assert(select('#',C_ChallengeMode.GetSlottedKeystoneInfo()) == 0)
         "#)).unwrap();
         assert!(env.state().borrow().keystone.receptacle_guid.is_none());

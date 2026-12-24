@@ -6,6 +6,10 @@ The Mists Appearances tab loads its vendor files and uses 5.5.4 rows ([investiga
 
 Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#test-loop-experiments--2026-12-23) what was kept, and why another memory allocator, a shared small-test environment and bootstrap bytecode were rejected.
 
+## [2026-12-23] fix | Equipment-set locks without admin input
+
+[Equipment-set locks](systems/equipment-set-locks.md) derive from the cursor, mail draft, trade offer and slot locks. The `native-unknown:` errors for missing observations and unknown sets are gone.
+
 ## [2026-12-23] fix | Default Edit Mode places with a saved layout
 
 Updated [EditMode Layout](investigations/editmode-layout.md#default-places-after-a-restart-with-a-saved-layout-2026-12-23): the simulator no longer replaces `GetDefaultAnchor`.

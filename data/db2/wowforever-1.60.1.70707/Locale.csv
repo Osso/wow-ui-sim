@@ -1,0 +1,13 @@
+Name_lang,ID,WowLocale,FontFileDataID,ClientDisplayExpansion,Secondary,Cfg_regionsID
+English,1,0,615960,0,0,1
+Korean,2,1,615966,0,0,2
+French,4,2,615960,0,0,3
+German,5,3,615960,0,0,3
+"Simplified Chinese",6,4,615974,0,0,5
+"European Spanish",7,6,615960,0,0,3
+"Traditional Chinese",8,5,615963,0,0,4
+English,9,0,0,0,1,3
+"LatAm Spanish",12,7,615960,0,0,1
+Russian,13,8,615967,0,0,3
+"Brazilian Portuguese",14,10,615960,0,0,1
+"European Portuguese",16,10,0,0,1,3

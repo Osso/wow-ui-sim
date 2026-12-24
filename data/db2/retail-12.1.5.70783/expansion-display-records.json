@@ -1,0 +1,282 @@
+[
+  {
+    "expansionLevel": 6,
+    "releaseType": 1,
+    "info": {
+      "logo": 1725879,
+      "banner": "services-yellowarrow",
+      "features": [
+        {
+          "icon": 1260827,
+          "text": "Master the new Demon Hunter Class"
+        },
+        {
+          "icon": 1064187,
+          "text": "Battle to level 110 on the Broken Isles"
+        }
+      ],
+      "highResBackgroundID": 1396280,
+      "lowResBackgroundID": 1396283,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 71535,
+      "glueMusicSoundKit": 56353,
+      "glueCreditsSoundKit": 56354
+    }
+  },
+  {
+    "expansionLevel": 0,
+    "releaseType": 1,
+    "info": {
+      "logo": 538639,
+      "banner": "GarrMission_MissionIcon-Blacksmithing",
+      "features": [
+        {
+          "icon": 236669,
+          "text": "Embark on thousands of additional quests!"
+        },
+        {
+          "icon": 1033586,
+          "text": "Battle to Level 80"
+        },
+        {
+          "icon": 1064187,
+          "text": "Unlock ten expansions, including The War Within"
+        }
+      ],
+      "highResBackgroundID": 131970,
+      "lowResBackgroundID": 131970,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 9902,
+      "glueMusicSoundKit": 47598,
+      "glueCreditsSoundKit": 10763
+    }
+  },
+  {
+    "expansionLevel": 5,
+    "releaseType": 1,
+    "info": {
+      "logo": 937277,
+      "banner": "GarrMission_MissionIcon-Exploration",
+      "features": [
+        {
+          "icon": 236669,
+          "text": "Embark on thousands of additional quests!"
+        },
+        {
+          "icon": 1033987,
+          "text": "Battle to Level 100 on the world of Draenor"
+        },
+        {
+          "icon": 1033989,
+          "text": "Build and upgrade your garrison"
+        }
+      ],
+      "highResBackgroundID": 1067592,
+      "lowResBackgroundID": 1067658,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 47544,
+      "glueMusicSoundKit": 40169,
+      "glueCreditsSoundKit": 34020
+    }
+  },
+  {
+    "expansionLevel": 7,
+    "releaseType": 1,
+    "info": {
+      "logo": 1847992,
+      "banner": "",
+      "features": [
+        {
+          "icon": 413576,
+          "text": "Recruit Allied Races"
+        },
+        {
+          "icon": 1064187,
+          "text": "Battle to level 120 on Kul Tiras and Zandalar"
+        },
+        {
+          "icon": 1033988,
+          "text": "Boost a character to level 110"
+        }
+      ],
+      "highResBackgroundID": 2021650,
+      "lowResBackgroundID": 2177268,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 113894,
+      "glueMusicSoundKit": 113559,
+      "glueCreditsSoundKit": 113560
+    }
+  },
+  {
+    "expansionLevel": 1,
+    "releaseType": 1,
+    "info": {
+      "logo": 131194,
+      "banner": "BonusChest-Smoke-Uncommon",
+      "features": [],
+      "highResBackgroundID": 131982,
+      "lowResBackgroundID": 131970,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 9902,
+      "glueMusicSoundKit": 47598,
+      "glueCreditsSoundKit": 10804
+    }
+  },
+  {
+    "expansionLevel": 2,
+    "releaseType": 1,
+    "info": {
+      "logo": 235510,
+      "banner": "GarrMission_ClassIcon-Hunter",
+      "features": [],
+      "highResBackgroundID": 236122,
+      "lowResBackgroundID": 131970,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 9902,
+      "glueMusicSoundKit": 12765,
+      "glueCreditsSoundKit": 13822
+    }
+  },
+  {
+    "expansionLevel": 3,
+    "releaseType": 1,
+    "info": {
+      "logo": 321206,
+      "banner": "GarrMission_CheckGlow",
+      "features": [],
+      "highResBackgroundID": 466614,
+      "lowResBackgroundID": 653518,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 9902,
+      "glueMusicSoundKit": 23640,
+      "glueCreditsSoundKit": 23812
+    }
+  },
+  {
+    "expansionLevel": 4,
+    "releaseType": 1,
+    "info": {
+      "logo": 571576,
+      "banner": "GarrMission_MissionIcon-Combat",
+      "features": [],
+      "highResBackgroundID": 631713,
+      "lowResBackgroundID": 467804,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 9902,
+      "glueMusicSoundKit": 28509,
+      "glueCreditsSoundKit": 32015
+    }
+  },
+  {
+    "expansionLevel": 8,
+    "releaseType": 1,
+    "info": {
+      "logo": 3522861,
+      "banner": "auctionhouse-icon-socket",
+      "features": [
+        {
+          "icon": 236567,
+          "text": "Battle to level 60 in the Shadowlands"
+        },
+        {
+          "icon": 3726261,
+          "text": "Join a Covenant and wield their power"
+        },
+        {
+          "icon": 3257863,
+          "text": "Ascend Torghast, Tower of the Damned"
+        }
+      ],
+      "highResBackgroundID": 3846560,
+      "lowResBackgroundID": 3846562,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 170714,
+      "glueMusicSoundKit": 170711,
+      "glueCreditsSoundKit": 170713
+    }
+  },
+  {
+    "expansionLevel": 9,
+    "releaseType": 1,
+    "info": {
+      "logo": 4547767,
+      "banner": "LevelUp-Shadow-Lower",
+      "features": [
+        {
+          "icon": 1064187,
+          "text": "Battle to level 70 in the Dragon Isles"
+        },
+        {
+          "icon": 4696175,
+          "text": "Master the new Dracthyr Evoker class"
+        },
+        {
+          "icon": 4640496,
+          "text": "Experience the thrill of Dragonriding"
+        }
+      ],
+      "highResBackgroundID": 4684877,
+      "lowResBackgroundID": 4684882,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 213962,
+      "glueMusicSoundKit": 213963,
+      "glueCreditsSoundKit": 213965
+    }
+  },
+  {
+    "expansionLevel": 10,
+    "releaseType": 1,
+    "info": {
+      "logo": 5705453,
+      "banner": "plunderstorm-glues-logo-backglow",
+      "features": [
+        {
+          "icon": 1064187,
+          "text": "Begin the Worldsoul Saga adventure"
+        },
+        {
+          "icon": 135981,
+          "text": "Battle to Level 80 as you gain powerful new Hero Talents"
+        },
+        {
+          "icon": 1786405,
+          "text": "Explore Delves with your NPC companion"
+        }
+      ],
+      "highResBackgroundID": 6051108,
+      "lowResBackgroundID": 6075269,
+      "textureKit": "thewarwithin",
+      "glueAmbianceSoundKit": 257886,
+      "glueMusicSoundKit": 262929,
+      "glueCreditsSoundKit": 320048
+    }
+  },
+  {
+    "expansionLevel": 11,
+    "releaseType": 1,
+    "info": {
+      "logo": 7242277,
+      "banner": "plunderstorm-glues-logo-backglow",
+      "features": [
+        {
+          "icon": 1778229,
+          "text": "Continue the story of the Worldsoul Saga"
+        },
+        {
+          "icon": 6025441,
+          "text": "Explore and conquer new delves, dungeons, and raids"
+        },
+        {
+          "icon": 7252953,
+          "text": "Get the keys to your Home and collect decor to make it your own"
+        }
+      ],
+      "highResBackgroundID": 7550640,
+      "lowResBackgroundID": 7673144,
+      "textureKit": "midnight",
+      "glueAmbianceSoundKit": 315290,
+      "glueMusicSoundKit": 325423,
+      "glueCreditsSoundKit": 320049
+    }
+  }
+]

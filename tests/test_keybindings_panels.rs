@@ -211,6 +211,11 @@ fn find_visible_spellbook_icon_in_item(registry: &WidgetRegistry, item_id: u64) 
 
 // ── S → PlayerSpellsUtil.ToggleSpellBookFrame() ─────────────────────────
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn keybind_s_opens_spellbook() {
     test_timeout! {
@@ -247,7 +252,11 @@ fn keybind_s_opens_spellbook() {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_s_renders_spellbook_item_icon_quads_on_first_open() {
     test_timeout! {
@@ -286,7 +295,11 @@ fn keybind_s_renders_spellbook_item_icon_quads_on_first_open() {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_s_keeps_spellbook_backgrounds_below_icons_after_initial_bucket_build() {
     test_timeout! {
@@ -396,7 +409,11 @@ fn native_action_button_binding_tracks_down_and_up() {
 
 // ── N → PlayerSpellsUtil.ToggleClassTalentFrame() ───────────────────────
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn keybind_n_opens_talents() {
     test_timeout! {
@@ -469,6 +486,7 @@ fn hidden_talent_dialogs_do_not_emit_quads_after_opening_talents() {
 
 // Forever Bindings_Camelot.xml has no TOGGLEACHIEVEMENT binding;
 // the Retail binding under test is in Bindings_Standard.xml:1251.
+vanilla_absent_panel_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn keybind_a_opens_achievements() {
@@ -481,8 +499,9 @@ fn keybind_a_opens_achievements() {
         );
     }
 }
+}
 
-// ── L → PVEFrame_ToggleFrame() ──────────────────────────────────────────
+// ── L → PVEFrame_ToggleFrame(), on Era and Anniversary ToggleLFGParentFrame() ──────────────────────────────────────────
 
 group_finder_ui_fixture! {
 #[test]
@@ -497,6 +516,23 @@ fn keybind_l_opens_group_finder() {
             assert_native_binding_caller(&env, 695);
             assert!(frame_is_shown(&env, "LFDParentFrame"), "native dungeon finder should open");
             close_wrath_panel(&env, "L", "LFDParentFrame");
+            return;
+        }
+        if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            // Vanilla/UIParent.lua:1705-1709 loads the addon only for the Vanilla style. Its
+            // Bindings.xml gives TOGGLEGROUPFINDER the body ToggleLFGParentFrame().
+            env.exec(
+                r#"
+                A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Vanilla)
+                SetLookingForGroupUIAvailable(C_LFGInfo.IsGroupFinderEnabled())
+                "#,
+            )
+            .expect("load the vanilla group finder");
+            assert!(!frame_is_shown(&env, "LFGParentFrame"), "group finder starts closed");
+            env.send_key_press("L", None).expect("L keybind failed");
+            assert!(frame_is_shown(&env, "LFGParentFrame"), "L should open the group finder");
+            env.send_key_press("L", None).expect("L keybind failed");
+            assert!(!frame_is_shown(&env, "LFGParentFrame"), "L should close the group finder");
             return;
         }
         env.exec(
@@ -538,6 +574,7 @@ fn keybind_l_opens_group_finder() {
 
 post_wrath_ui_fixture! {
 group_finder_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
     test_timeout! {
@@ -550,6 +587,7 @@ fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
             "#
         ).expect("Raid Finder group button path should not raise Lua errors");
     }
+}
 }
 }
 
@@ -795,7 +833,7 @@ fn keybind_o_dispatches_toggle_friends_frame() {
         if is_wrath() {
             common::panel_fixtures::clear_recorded_lua_errors(&env);
         }
-        if !is_wrath() {
+        if !common::is_classic_ui_profile() {
             env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_FriendsFrame"))"#)
                 .expect("modern FriendsFrame addon should load");
         }

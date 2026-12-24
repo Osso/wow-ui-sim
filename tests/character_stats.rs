@@ -51,9 +51,15 @@ fn test_unit_stat_stamina_high_with_gear() {
     let sta: f64 = env
         .eval("local b, e = UnitStat('player', 3); return b")
         .unwrap();
+    // The Forever character wears an outfit of level 20; the base value is 350.
+    let expected = if cfg!(feature = "client-wowforever") {
+        500.0
+    } else {
+        1000.0
+    };
     assert!(
-        sta > 1000.0,
-        "stamina={sta}, expected > 1000 with full gear"
+        sta > expected,
+        "stamina={sta}, expected > {expected} with full gear"
     );
 }
 
@@ -247,7 +253,7 @@ fn test_paper_doll_combat_stat_helpers_return_safe_numbers() {
 fn test_unequip_reduces_stats() {
     let env = env();
     let before: f64 = env.eval("return UnitStat('player', 1)").unwrap();
-    env.exec("A_Admin.UnequipItem(1)").unwrap(); // Remove helm
+    env.exec("A_Admin.UnequipItem(5)").unwrap(); // Remove the chest armor
     let after: f64 = env.eval("return UnitStat('player', 1)").unwrap();
     assert!(
         after < before,
@@ -260,7 +266,7 @@ fn test_equip_increases_stats() {
     let env = env();
     env.exec("A_Admin.UnequipItem(1)").unwrap();
     let before: f64 = env.eval("return UnitStat('player', 1)").unwrap();
-    env.exec("A_Admin.EquipItem(1, 211993)").unwrap(); // Re-equip helm
+    env.exec("A_Admin.EquipItem(1, 12640)").unwrap(); // Re-equip helm
     let after: f64 = env.eval("return UnitStat('player', 1)").unwrap();
     assert!(
         after > before,
@@ -277,7 +283,7 @@ fn test_stats_drop_to_base_with_no_gear() {
     let env = env();
     // Unequip all slots
     env.exec(
-        "for _, slot in ipairs({1,2,3,5,6,7,8,9,10,11,12,13,14,15,16}) do \
+        "for slot = 1, 19 do \
              A_Admin.UnequipItem(slot) \
          end",
     )
@@ -310,10 +316,38 @@ fn unit_stat_primary_values_are_integral_with_gear() {
 #[path = "tooltip_full_env_helpers.rs"]
 mod paper_doll_env_helpers;
 
-#[cfg(not(feature = "client-wrath"))]
+// Cata/PaperDollFrame.lua of Mists shows the stats in fixed category rows.
+#[cfg(feature = "client-mists")]
+#[test]
+fn paper_doll_attribute_rows_show_whole_stats() {
+    let env = paper_doll_env_helpers::load_full_env_without_post_load();
+    env.exec(
+        r#"
+        ToggleCharacter('PaperDollFrame')
+        for row, stat in pairs({ [1] = LE_UNIT_STAT_STRENGTH, [3] = LE_UNIT_STAT_STAMINA }) do
+            local text = _G['CharacterStatsPaneCategory2Stat' .. row .. 'StatText']:GetText()
+            assert(tonumber(text) == UnitStat('player', stat), text)
+            assert(text:match('^%d+$'), text)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn paper_doll_primary_stat_pane_shows_no_fraction() {
     let env = paper_doll_env_helpers::load_full_env_without_post_load();
+    if cfg!(feature = "client-wowforever") {
+        // The outfit of level 20 gives no stat above 999.
+        env.exec("for slot = 1, 15 do A_Admin.EquipItem(slot, 17193) end")
+            .unwrap();
+    }
     let shown: String = env
         .eval(
             r#"

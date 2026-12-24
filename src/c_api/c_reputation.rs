@@ -12,7 +12,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 /// Mists fixture policy; native account-wide reputation behavior is unknown.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    vanilla_client_api
+)))]
 pub(crate) fn fixture_account_wide_default() -> bool {
     crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists
 }
@@ -111,6 +115,9 @@ pub(crate) fn is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32>
             .reputation
             .faction(number as i32)
             .is_some_and(|row| row.is_account_wide)
+    } else if cfg!(vanilla_client_api) {
+        // INFERRED: the Vanilla clients have no account-wide reputation.
+        false
     } else {
         let root = table_get_static(state, Val::Table(state.global), "__wow_reputation_state");
         let rows = table_get_static(state, root, "factions");

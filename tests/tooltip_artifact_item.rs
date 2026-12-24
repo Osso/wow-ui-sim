@@ -32,8 +32,8 @@ tooltip_selection_getters_fixture! {
     fn tooltip_artifact_item_original_accessor_reads_viewed_artifact() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         // The artifact need not be equipped or in a bag: the panel view is the source.
-        env.exec("A_Admin.EquipItem(16, 231268)").unwrap();
-        for (item_id, name) in [(128872, "The Dreadblades"), (128934, "Shield of the Sea Queen")] {
+        env.exec("A_Admin.EquipItem(16, 19019)").unwrap();
+        for (item_id, name) in [(19168, "Blackguard"), (17193, "Sulfuron Hammer")] {
             env.state().borrow_mut().viewed_artifact.info =
                 Some(viewed_artifact(item_id, name));
             env.exec(&format!(
@@ -57,7 +57,7 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.EquipItem(16, 231268)
+            A_Admin.EquipItem(16, 19019)
             assert(select('#', C_TooltipInfo.GetArtifactItem()) == 0,
                 'no viewed artifact must take the missing route')
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')

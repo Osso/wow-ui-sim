@@ -6,7 +6,6 @@ use super::rows::{self, LegacyRow};
 use super::{BIDDER_LIST_UPDATE, ITEM_LIST_UPDATE, OWNED_LIST_UPDATE, number_arg, string_arg};
 use crate::c_api::container_inventory::read_cursor_bag_item;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -88,7 +87,7 @@ fn create_listings(sim: &mut SimState, request: &PostRequest) -> Option<bool> {
     let available = i64::from(item.stack_count.max(1));
     let size = request.stack_size.clamp(1, available);
     let stacks = request.num_stacks.clamp(1, available / size);
-    let deposit = stack_deposit(request.duration, sell_price(item.item_id), size);
+    let deposit = stack_deposit(request.duration, sell_price(sim, item.item_id), size);
     if !pay(sim, deposit.saturating_mul(stacks)) {
         return Some(false);
     }
@@ -114,10 +113,11 @@ fn stack_of(item: &BagItem, count: i32, keep_identity: bool) -> BagItem {
 
 fn add_listing(sim: &mut SimState, request: &PostRequest, item: BagItem, deposit: i64) {
     let auction_id = next_auction_id(sim);
+    let item_level = item_level(sim, item.item_id);
     sim.auction_owned.push(OwnedAuction {
         auction_id,
         item_id: item.item_id as i32,
-        item_level: item_level(item.item_id),
+        item_level,
         quantity: item.stack_count,
         bid_amount: 0,
         buyout_amount: request.buyout,
@@ -146,8 +146,9 @@ fn next_auction_id(sim: &SimState) -> i32 {
     i32::try_from(highest + 1).unwrap_or(i32::MAX)
 }
 
-fn item_level(item_id: u32) -> i32 {
-    items::get_item(item_id).map_or(0, |item| i32::from(item.item_level))
+fn item_level(sim: &SimState, item_id: u32) -> i32 {
+    sim.item_info(item_id)
+        .map_or(0, |item| i32::from(item.item_level))
 }
 
 fn pay(sim: &mut SimState, amount: i64) -> bool {
@@ -239,18 +240,15 @@ fn buy_out(sim: &mut SimState, list: &str, row: &LegacyRow) {
     sim.auction_bids
         .retain(|bid| i64::from(bid.auction_id) != row.auction_id);
     sim.auction_index.remove(&row.auction_id);
-    mail_item(
-        sim,
-        "Auction won",
-        auction_attachment(row.item_id as u32, row.quantity),
-    );
+    let attachment = auction_attachment(sim, row.item_id as u32, row.quantity);
+    mail_item(sim, "Auction won", attachment);
 }
 
 fn record_bid(sim: &mut SimState, row: &LegacyRow, amount: i64) {
     let bid = BidAuction {
         auction_id: row.auction_id as i32,
         item_id: row.item_id,
-        item_level: item_level(row.item_id as u32),
+        item_level: item_level(sim, row.item_id as u32),
         quantity: row.quantity,
         bid_amount: amount,
         buyout_amount: row.buyout,
@@ -271,11 +269,13 @@ fn record_bid(sim: &mut SimState, row: &LegacyRow, amount: i64) {
     }
 }
 
-fn auction_attachment(item_id: u32, count: i32) -> MailAttachment {
+fn auction_attachment(sim: &SimState, item_id: u32, count: i32) -> MailAttachment {
     MailAttachment {
         item_id,
         count,
-        quality: items::get_item(item_id).map_or(0, |item| i32::from(item.quality)),
+        quality: sim
+            .item_info(item_id)
+            .map_or(0, |item| i32::from(item.quality)),
         owned_item: None,
     }
 }
@@ -325,9 +325,9 @@ fn withdraw_listing(sim: &mut SimState, index: i64) -> bool {
     let removed = sim.auction_owned.remove(row.source);
     sim.auction_index.remove(&row.auction_id);
     let posted = sim.auction_posted_items.remove(&removed.auction_id);
-    let mut attachment = auction_attachment(row.item_id as u32, row.quantity);
+    let mut attachment = auction_attachment(sim, row.item_id as u32, row.quantity);
     if let Some(item) = posted {
-        attachment = auction_attachment(item.item_id, item.stack_count);
+        attachment = auction_attachment(sim, item.item_id, item.stack_count);
         attachment.owned_item = Some(item);
     }
     mail_item(sim, "Auction cancelled", attachment);

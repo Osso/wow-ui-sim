@@ -35,10 +35,10 @@ fn seed_quest_items(env: &WowLuaEnv) -> (i32, i32) {
     let mut dialog = sim.quest_log_entries.entries[0].clone();
     dialog.quest_id = dialog_id;
     dialog.reward_items = vec![reward_item(6948, "Dialog reward")];
-    dialog.reward_choices = vec![reward_item(229181, "Dialog choice")];
+    dialog.reward_choices = vec![reward_item(17193, "Dialog choice")];
     let mut log = sim.quest_log_entries.entries[1].clone();
     log.quest_id = log_id;
-    log.reward_items = vec![reward_item(229181, "Quest-log reward")];
+    log.reward_items = vec![reward_item(17193, "Quest-log reward")];
     log.reward_choices = vec![reward_item(6948, "Quest-log choice")];
     sim.quest_log_entries.entries = vec![dialog, log];
     sim.quest_log = vec![dialog_id as u32, log_id as u32];
@@ -96,9 +96,9 @@ fn quest_info_reward_hover_uses_dialog_and_quest_log_items() {
     };
     let (dialog_id, log_id) = seed_quest_items(&env);
     assert_quest_item_hover(&env, false, "reward", 6948);
-    assert_quest_item_hover(&env, false, "choice", 229181);
+    assert_quest_item_hover(&env, false, "choice", 17193);
     env.state().borrow_mut().selected_quest_log_id = Some(log_id as u32);
-    assert_quest_item_hover(&env, true, "reward", 229181);
+    assert_quest_item_hover(&env, true, "reward", 17193);
     assert_quest_item_hover(&env, true, "choice", 6948);
     assert_ne!(dialog_id, log_id);
 }
@@ -116,7 +116,7 @@ fn bank_item(item_id: u32) -> BagItem {
 
 fn seed_guild_bank_items(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    for (slot, item_id) in [(17, 6948), (18, 229181)] {
+    for (slot, item_id) in [(17, 6948), (18, 17193)] {
         state.guild_bank_items.insert((1, slot), bank_item(item_id));
     }
 }
@@ -137,7 +137,7 @@ const GUILD_BANK_ITEM_HOVER_LUA: &str = r###"
     assert(data and data.type == Enum.TooltipDataType.Item, 'guild-bank tooltip is an item')
     assert(data.lines[1].leftText == expected.lines[1].leftText, 'guild-bank tooltip uses the first slot item')
     button:SetID(18)
-    expected = C_TooltipInfo.GetItemByID(229181)
+    expected = C_TooltipInfo.GetItemByID(17193)
     GuildBankItemButtonMixin.OnEnter(button)
     data = GameTooltip:GetPrimaryTooltipData()
     assert(data.lines[1].leftText == expected.lines[1].leftText, 'guild-bank hover selects the second slot item')

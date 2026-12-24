@@ -2,12 +2,13 @@
 //!
 //! See `docs/specs/classic-professions.md`.
 
-pub mod catalog;
 pub mod list;
 pub mod trainer;
 
 use crate::c_api::crafting_execution::{add_output_item, consume_item_stacks, free_bag0_slot};
 use crate::c_api::item_count::is_carried_container;
+pub use crate::c_api::profession_catalog as catalog;
+use crate::lua_api::globals::profession_data::RelativeDifficulty;
 use crate::lua_api::state::SimState;
 use catalog::Recipe;
 use std::collections::{BTreeSet, HashMap};
@@ -70,15 +71,7 @@ impl ClassicProfessionState {
 
 /// Orange, yellow, green or grey at the given skill rank.
 pub fn difficulty(recipe: &Recipe, rank: u32) -> &'static str {
-    if rank >= recipe.grey {
-        "trivial"
-    } else if rank >= (recipe.yellow + recipe.grey) / 2 {
-        "easy"
-    } else if rank >= recipe.yellow {
-        "medium"
-    } else {
-        "optimal"
-    }
+    RelativeDifficulty::at_rank(recipe.yellow as i32, recipe.grey as i32, rank as i32).token()
 }
 
 pub fn item_count(sim: &SimState, item_id: u32) -> u32 {

@@ -1,0 +1,30 @@
+{
+  "build": "5.5.4.70268",
+  "generator": "tools/gen_zone_position_grid.py",
+  "sources": {
+    "Map": {
+      "url": "https://wago.tools/db2/Map/csv?build=5.5.4.70268",
+      "sha256": "9927599136a7d70b5bcacb05e0d6a72701753bdd67582db46aaa9f60225d14a4"
+    },
+    "grid 804940": {
+      "url": "https://wago.tools/api/casc/804940?version=5.5.4.70268",
+      "sha256": "77b34ea1004fc62bd7839d4061442ea92b6a9b2b06d66a7540e4a791d930cbae"
+    },
+    "grid 804935": {
+      "url": "https://wago.tools/api/casc/804935?version=5.5.4.70268",
+      "sha256": "9d27db8e16b32226c66a3634e13d6072242a07d91795f0985fef7f8ab1d69d74"
+    },
+    "grid 804943": {
+      "url": "https://wago.tools/api/casc/804943?version=5.5.4.70268",
+      "sha256": "f610cfaf4706f1a90e4ea497a7d7efd457a237fb84b1448848211420b55f4441"
+    },
+    "grid 804939": {
+      "url": "https://wago.tools/api/casc/804939?version=5.5.4.70268",
+      "sha256": "e3ad2880af0c06f35c47511a298a63814eedf8e2cf9bfc03abff2b4b65f4dd1b"
+    },
+    "AreaTable": {
+      "url": "https://wago.tools/db2/AreaTable/csv?build=5.5.4.70268",
+      "sha256": "6d4c2746f0bd5b49aa5b7635b60707b00f8de31f7fad57cd59c008dcd1adda80"
+    }
+  }
+}

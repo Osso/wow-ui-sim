@@ -13,17 +13,20 @@ A `P` row is a profession: skill line ID and name. An `I` row is an item: ID,
 name, icon, quality, item level, inventory type, subclass name, required level,
 sell price, stack size, binding, class ID, subclass ID. An `R` row is a recipe: spell ID, skill line, yellow rank, grey rank, name, icon, created item
 (0 for an enchantment), minimum made, maximum made, spell focus, tool item IDs,
-`item:count` reagents, description. A `T` row is a recipe that the trainer
-teaches, with the fields of an `R` row.
+`item:count` reagents, description, trade skill category, skill-ups. A `T` row is
+a recipe that the trainer teaches, with the fields of an `R` row. A `C` row is a
+category of the known Blacksmithing recipes or a parent of it: ID, parent, order,
+name.
 """
 
 import sys
 from pathlib import Path
 
-from classic_db2 import BUILDS, SpellText, Tables
+from classic_db2 import BUILDS, SpellText, Tables, category_rows
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
-SKILL_LINES = (164, 333)
+BLACKSMITHING = 164
+SKILL_LINES = (BLACKSMITHING, 333)
 SKILL_RANK = 80
 MAX_TRIVIAL_LOW = 100
 TRAINER_TRIVIAL_LOW = 130
@@ -119,6 +122,8 @@ class Recipes:
             ",".join(str(tool) for tool in self.tools(spell)),
             ",".join(f"{item}:{count}" for item, count in self.reagent_list(spell)),
             self.text.description(spell),
+            ability["TradeSkillCategoryID"],
+            ability["NumSkillUps"],
         ]
         return "\t".join([kind, *map(str, fields)])
 
@@ -181,6 +186,10 @@ def generate(client, cache):
     item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
     body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_LINES]
     body += item_rows(tables, item_ids)
+    body += category_rows(
+        tables,
+        (int(row["TradeSkillCategoryID"]) for row in known if int(row["SkillLine"]) == BLACKSMITHING),
+    )
     body += [recipes.row("R", row) for row in known]
     body += [recipes.row("T", row) for row in trainable]
     header = tables.header("Profession recipes of the simulated character and its trainer")
@@ -190,5 +199,5 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
-    for name in BUILDS:
+    for name in (*BUILDS, "wowforever"):
         generate(name, sys.argv[1])

@@ -418,9 +418,15 @@ fn finish_bindings_and_saved_variables(
     saved_vars_mgr: Option<&mut SavedVariablesManager>,
     result: &mut LoadResult,
 ) {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && folder_name == "Blizzard_PingUI"
-    {
+    use crate::client_profile::ClientProfile;
+    if matches!(
+        (crate::client_profile::ACTIVE, folder_name),
+        (ClientProfile::WowForever, "Blizzard_PingUI")
+            | (
+                ClientProfile::Era | ClientProfile::Anniversary,
+                "Blizzard_GroupFinder_VanillaStyle"
+            )
+    ) {
         load_conventional_bindings(env, toc, ctx, result);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
@@ -1078,14 +1084,21 @@ fn addon_file_context<'a>(
     }
 }
 
+/// The binding file of the active client in `Blizzard_FrameXML`. Wrath has its own FrameXML loader.
+fn profile_binding_file() -> Option<&'static str> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => Some("Bindings_Standard.xml"),
+        ClientProfile::WowForever => Some("Bindings_Camelot.xml"),
+        ClientProfile::Mists => Some("Bindings_Mists.xml"),
+        ClientProfile::Era | ClientProfile::Anniversary => Some("Bindings_Vanilla.xml"),
+        ClientProfile::Wrath => None,
+    }
+}
+
 fn load_modified_click_defaults(env: &LoaderEnv<'_>, toc: &TocFile, result: &mut LoadResult) {
-    use crate::client_profile::ClientProfile;
-    let filename = match crate::client_profile::ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => "Bindings_Standard.xml",
-        ClientProfile::WowForever => "Bindings_Camelot.xml",
-        ClientProfile::Mists => "Bindings_Mists.xml",
-        ClientProfile::Era | ClientProfile::Anniversary => "Bindings_Vanilla.xml",
-        ClientProfile::Wrath => return,
+    let Some(filename) = profile_binding_file() else {
+        return;
     };
     let path = toc.addon_dir.join(filename);
     let ui = match crate::xml::parse_xml_file(&path) {
@@ -1159,10 +1172,11 @@ fn load_profile_game_bindings(
     result: &mut LoadResult,
 ) {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let filename = match ACTIVE {
-        ClientProfile::Retail => "Bindings_Standard.xml",
-        ClientProfile::WowForever => "Bindings_Camelot.xml",
-        _ => return,
+    if ACTIVE == ClientProfile::Ptr {
+        return;
+    }
+    let Some(filename) = profile_binding_file() else {
+        return;
     };
     let path = toc.addon_dir.join(filename);
     if let Err(error) = load_xml_file(env, &path, ctx, &mut result.timing, &mut result.warnings) {

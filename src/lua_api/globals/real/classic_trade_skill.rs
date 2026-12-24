@@ -1,4 +1,4 @@
-//! Trade skill globals of the Vanilla, TBC and Wrath `TradeSkillFrame`.
+//! Trade skill globals of the `TradeSkillFrame` of the Classic clients.
 
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_checked, push_number, push_optional, push_text,
@@ -10,7 +10,6 @@ use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(not(feature = "client-era"))]
 use crate::{lua_api::methods::val_to_string, lua_bridge::stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -42,16 +41,12 @@ const ACTIONS: &[Global] = &[
     ("ExpandTradeSkillSubClass", expand_header),
 ];
 
-/// TBC and Wrath add descriptions and the name and level filters.
-#[cfg(not(feature = "client-era"))]
-const LATER: &[Global] = &[
+/// The Era and Anniversary clients have these too, but their frame does not call them.
+const DETAILS: &[Global] = &[
     ("GetTradeSkillDescription", get_description),
     ("SetTradeSkillItemNameFilter", set_name_filter),
     ("SetTradeSkillItemLevelFilter", set_level_filter),
 ];
-
-#[cfg(feature = "client-era")]
-const LATER: &[Global] = &[];
 
 /// Wrath and Mists add the link of the whole list and the filter checkboxes.
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
@@ -81,7 +76,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         QUERIES,
         ACTIONS,
         super::classic_trade_skill_filters::GLOBALS,
-        LATER,
+        DETAILS,
         LINKS,
         FILTER_MENU,
     ];
@@ -346,7 +341,6 @@ fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(not(feature = "client-era"))]
 fn get_description(state: &mut LuaState) -> LuaResult<u32> {
     let text = recipe_argument(state)?
         .filter(|recipe| !recipe.description.is_empty())
@@ -354,7 +348,6 @@ fn get_description(state: &mut LuaState) -> LuaResult<u32> {
     push_optional(state, text)
 }
 
-#[cfg(not(feature = "client-era"))]
 fn set_name_filter(state: &mut LuaState) -> LuaResult<u32> {
     let filter = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     {
@@ -369,7 +362,6 @@ fn set_name_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(not(feature = "client-era"))]
 fn set_level_filter(state: &mut LuaState) -> LuaResult<u32> {
     let levels = (
         int_arg(state, 1).max(0) as u32,

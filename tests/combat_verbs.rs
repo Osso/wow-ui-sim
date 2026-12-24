@@ -421,13 +421,14 @@ fn env_with_enemy() -> WowLuaEnv {
 #[test]
 fn a_cast_during_the_global_cooldown_is_refused() {
     let env = env_with_enemy();
+    // Moonfire has the global cooldown and no other cooldown on every client.
     env.exec(
         r#"
-        CastSpellByID(35395)
-        CastSpellByID(35395)
+        CastSpellByID(8921)
+        CastSpellByID(8921)
         assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
         A_Admin.AdvanceTime(2)
-        CastSpellByID(35395)
+        CastSpellByID(8921)
         assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED", eventNames())
         "#,
     )
@@ -450,20 +451,122 @@ fn a_cast_during_the_cooldown_of_its_spell_is_refused() {
     .unwrap();
 }
 
-/// Holy Light costs 7 percent of the maximum mana.
+/// Divine Shield has no cast time and no target unit.
 #[test]
-fn a_cast_without_enough_mana_is_refused() {
+fn an_instant_spell_on_the_player_starts_the_global_cooldown_and_waits_for_it() {
     let env = env_with_enemy();
     env.exec(
         r#"
-        A_Admin.SetPlayerPower(699, 10000, 0)
-        CastSpellByID(82326)
-        assert(eventNames() == "FAILED", eventNames())
-        A_Admin.SetPlayerPower(700, 10000, 0)
-        CastSpellByID(82326)
-        assert(castEvents[2].name == "SENT", eventNames())
+        CastSpellByID(642)
+        CastSpellByID(8921)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(301)
+        CastSpellByID(8921)
+        CastSpellByID(642)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED,FAILED", eventNames())
         "#,
     )
+    .unwrap();
+}
+
+/// Shield of the Righteous. The ID is another spell on Wrath.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn a_spell_without_the_global_cooldown_neither_starts_it_nor_waits() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(53600)
+        CastSpellByID(8921)
+        A_Admin.AdvanceTime(1.4)
+        CastSpellByID(8921)
+        assert(eventNames() == "SENT,SUCCEEDED,SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(1)
+        CastSpellByID(8921)
+        CastSpellByID(53600)
+        assert(eventNames():sub(-29) == "SENT,SUCCEEDED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// Earth Shock and Flame Shock.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn a_cast_puts_the_spells_of_its_category_on_cooldown() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(8042)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(8050)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(5)
+        CastSpellByID(8050)
+        assert(castEvents[4].name == "SENT", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// A healing spell of the client, and its cost with 10000 maximum mana.
+const HEAL_COST: (u32, i32) = if cfg!(feature = "client-wrath") {
+    (19750, 700)
+} else if cfg!(feature = "client-mists") {
+    (19750, 3780)
+} else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    (82326, 700)
+} else {
+    (19750, 35)
+};
+
+#[test]
+fn a_cast_without_enough_mana_is_refused() {
+    let (spell, cost) = HEAL_COST;
+    let env = env_with_enemy();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetPlayerPower({cost} - 1, 10000, 0)
+        CastSpellByID({spell})
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.SetPlayerPower({cost}, 10000, 0)
+        CastSpellByID({spell})
+        assert(castEvents[2].name == "SENT", eventNames())
+        "#
+    ))
+    .unwrap();
+}
+
+/// Slam. The tables hold ten units for each point of rage.
+#[test]
+fn a_cast_without_enough_rage_is_refused() {
+    let rage = if cfg!(feature = "client-mists") {
+        25
+    } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        20
+    } else {
+        15
+    };
+    let env = env_with_enemy();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetPlayerPower({rage} - 1, 100, 1)
+        CastSpellByID(1464)
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.SetPlayerPower({rage}, 100, 1)
+        CastSpellByID(1464)
+        assert(castEvents[2].name == "SENT", eventNames())
+        "#
+    ))
     .unwrap();
 }
 

@@ -183,7 +183,7 @@ fn test_get_inventory_item_texture_bag_slots() {
         .unwrap();
     }
     let has_tex: bool = env
-        .eval(r#"return GetInventoryItemTexture("player", 1) ~= nil"#)
+        .eval(r#"return GetInventoryItemTexture("player", 16) ~= nil"#)
         .unwrap();
     assert!(has_tex, "Equipped slot should return a texture");
     let is_nil: bool = env
@@ -200,7 +200,7 @@ fn test_get_inventory_item_link_empty_slot() {
         .unwrap();
     assert!(is_nil, "Empty slot should return nil");
     let has_link: bool = env
-        .eval(r#"return GetInventoryItemLink("player", 1) ~= nil"#)
+        .eval(r#"return GetInventoryItemLink("player", 16) ~= nil"#)
         .unwrap();
     assert!(has_link, "Equipped slot should return a link");
 }

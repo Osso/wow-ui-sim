@@ -15,7 +15,7 @@ local function expect(condition, message)
     end
 end
 
-local itemID = 210935
+local itemID = 14342
 local itemLevel = 70
 local key = C_AuctionHouse.MakeItemKey(itemID, itemLevel)
 

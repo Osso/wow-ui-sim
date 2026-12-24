@@ -36,9 +36,11 @@ fn item_at_arguments(state: &LuaState, entry: &QuestLogEntry) -> Option<QuestRew
 }
 
 fn push_link(state: &mut LuaState, item: Option<QuestRewardItem>) -> LuaResult<u32> {
-    let link = item
-        .and_then(|item| item.item_id)
-        .and_then(crate::c_api::item_spell::item_link_for_id);
+    let link = {
+        let sim = borrow_state(state)?;
+        item.and_then(|item| item.item_id)
+            .and_then(|id| crate::c_api::item_spell::item_link_for_id(&sim, id))
+    };
     let Some(link) = link else { return Ok(0) };
     push_text(state, &link);
     Ok(1)

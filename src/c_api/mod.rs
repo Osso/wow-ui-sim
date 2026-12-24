@@ -592,6 +592,8 @@ pub mod store_vas_model;
 pub(crate) mod target_spell;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod trait_currency_reset;
+#[cfg(vanilla_client_api)]
+pub(crate) mod vanilla_reputation;
 // The pinned TransmogItemsDocumentation.lua declares this model on Mists, Era,
 // Anniversary and Forever, in addition to the Retail API epochs.
 #[cfg(any(
@@ -734,6 +736,7 @@ pub mod charge_state;
 pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
+pub(crate) mod cursor_return;
 pub(crate) mod duration_clock;
 pub(crate) mod duration_text_binding;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -818,6 +821,8 @@ pub(crate) mod private_aura_callbacks;
 pub mod private_aura_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod private_aura_sounds;
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+pub mod profession_catalog;
 pub(crate) mod ptr_edit_mode_enums;
 pub(crate) mod seconds_formatter;
 #[cfg(feature = "base-spell-relationships")]
@@ -827,6 +832,8 @@ pub mod timed_signal_map;
 pub(crate) mod tooltip_getter_args;
 #[cfg(feature = "retail-12-0-5")]
 pub mod tooltip_item_context;
+#[cfg(all(test, any(feature = "client-era", feature = "client-anniversary")))]
+mod vanilla_tables_tests;
 #[cfg(feature = "retail-12-0-5")]
 pub use tooltip_item_context::ItemTooltipContext;
 pub mod weapon_enchants;
@@ -855,10 +862,10 @@ pub(crate) mod c_tts_settings;
 pub(crate) mod helpers;
 mod secure_publication;
 mod secure_publication_data;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) use helpers::bad_argument;
 #[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]
 pub(crate) use helpers::read_untainted_signed32_argument;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use helpers::{allocate_lua_value_from_json, bad_argument};
 pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use helpers::{

@@ -116,7 +116,7 @@ fn get_quest_pois_fills_legacy_output_table() {
         .unwrap();
     assert!(count > 0, "legacy quest POI table should be populated");
     assert_eq!(first_id, 80000);
-    assert_eq!(first_map_id, 2248);
+    assert_eq!(first_map_id, 37, "Elwynn Forest, the start map");
 }
 
 #[test]

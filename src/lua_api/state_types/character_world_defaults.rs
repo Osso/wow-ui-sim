@@ -16,15 +16,38 @@ struct GuildEventSeed {
     hour: i32,
 }
 
-/// Build the sim's seeded default `WorldState` — Stormwind zone,
+struct StartZone {
+    zone_name: &'static str,
+    /// `AreaTable` ID.
+    zone_id: i32,
+    sub_zone_name: &'static str,
+}
+
+/// The zone of `DEFAULT_PLAYER_MAP_ID` where the client has that map.
+const START_ZONE: StartZone = if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
+    StartZone {
+        zone_name: "Elwynn Forest",
+        zone_id: 12,
+        sub_zone_name: "Goldshire",
+    }
+} else {
+    StartZone {
+        zone_name: "Stormwind City",
+        zone_id: 1519,
+        sub_zone_name: "Trade District",
+    }
+};
+
+/// Build the sim's seeded default `WorldState` — the start zone,
 /// "Heroes of Azeroth" guild (except Wrath), populated collections. `WorldState::default`
 /// still returns a fully zero/empty state (the derived `Default`); this
 /// function is what `SimState::Default` reaches for.
 pub fn seeded_world_state() -> WorldState {
+    let start = START_ZONE;
     let mut ws = WorldState {
-        zone_name: "Stormwind City".into(),
-        zone_id: 1519,
-        sub_zone_name: "Trade District".into(),
+        zone_name: start.zone_name.into(),
+        zone_id: start.zone_id,
+        sub_zone_name: start.sub_zone_name.into(),
         instance_type: "none".into(),
         instance_difficulty_name: String::new(),
         guild_name: Some("Heroes of Azeroth".into()),
@@ -39,12 +62,14 @@ pub fn seeded_world_state() -> WorldState {
         guild_events: default_guild_events(),
         pvp_type: "contested".into(),
         guild_can_speak_in_chat: true,
-        world_pvp_areas: default_world_pvp_areas(),
-        holiday_bg_info: Some(default_holiday_bg_info()),
-        random_bg_info: Some(default_random_bg_info()),
-        random_epic_bg_info: Some(default_random_epic_bg_info()),
         ..WorldState::default()
     };
+    // The Vanilla world has no outdoor PvP zone with a queue and no random, holiday or epic queue.
+    match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => apply_forever_battlegrounds(&mut ws),
+        client if !client.is_vanilla_client() => apply_later_battleground_defaults(&mut ws),
+        _ => {}
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         // Native initialized cache, no membership, and no received rank rights.
         ws.guild_info_text.clear();
@@ -199,10 +224,36 @@ fn default_guild_challenges() -> Vec<GuildChallenge> {
     ]
 }
 
+fn apply_later_battleground_defaults(ws: &mut WorldState) {
+    ws.world_pvp_areas = default_world_pvp_areas();
+    ws.holiday_bg_info = Some(default_holiday_bg_info());
+    ws.random_bg_info = Some(default_random_bg_info());
+    ws.random_epic_bg_info = Some(default_random_epic_bg_info());
+}
+
+/// Rows 32 and 901 of `BattlemasterList` 1.60.1.70707. No outdoor PvP zone of the later
+/// games is in its `Map` table, and the current holiday is not known. INFERRED: the epic
+/// queue is closed, because `BattlemasterListXMap` gives it no map.
+fn apply_forever_battlegrounds(ws: &mut WorldState) {
+    let queue = |bg_id, name: &str, can_queue| RandomBGInfo {
+        max_level: 60,
+        can_queue,
+        ..default_bg_info(bg_id, 0, name)
+    };
+    ws.random_bg_info = Some(queue(32, "Random Battleground", true));
+    ws.random_epic_bg_info = Some(queue(901, "Random Epic Battleground", false));
+}
+
 fn default_world_pvp_areas() -> Vec<WorldPvpBattlegroundInfo> {
+    // Mists: the rows of `BattlemasterList`, so that the battleground list finds its zones.
+    let (wintergrasp, tol_barad) = if cfg!(feature = "client-mists") {
+        (1089, 1116)
+    } else {
+        (571, 607)
+    };
     vec![
         WorldPvpBattlegroundInfo {
-            bg_id: 571,
+            bg_id: wintergrasp,
             can_enter: true,
             can_queue: true,
             is_active: true,
@@ -212,7 +263,7 @@ fn default_world_pvp_areas() -> Vec<WorldPvpBattlegroundInfo> {
             start_time: 900,
         },
         WorldPvpBattlegroundInfo {
-            bg_id: 607,
+            bg_id: tol_barad,
             can_enter: false,
             can_queue: false,
             is_active: false,

@@ -27,7 +27,7 @@ pub(crate) fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
             .filter(|&item_id| item_id != 0 && held != Some(item_id))
     };
     let Some(item_id) = picked else {
-        cursor_model::clear(state)?;
+        crate::c_api::cursor_return::return_then(state, cursor_model::clear)?;
         return Ok(0);
     };
     let cursor = CursorInfo::Item {

@@ -10,6 +10,7 @@ pub(super) struct Catalog {
     pub(super) categories: &'static [(i32, &'static str, i32)],
     /// ID, category, name, order.
     pub(super) groups: &'static [(u32, i32, &'static str, i32)],
+    pub(super) dungeons: &'static [DungeonRow],
 }
 
 pub(super) struct ActivityRow {
@@ -25,6 +26,15 @@ pub(super) struct ActivityRow {
     pub(super) order: i32,
     pub(super) display_type: i32,
     pub(super) difficulty: i32,
+}
+
+/// Row of the client table `LFGDungeons`.
+pub(super) struct DungeonRow {
+    pub(super) id: i32,
+    pub(super) name: &'static str,
+    pub(super) type_id: i32,
+    pub(super) min_level: i32,
+    pub(super) max_level: i32,
 }
 
 pub(super) fn active() -> Option<&'static Catalog> {
@@ -50,9 +60,33 @@ impl Catalog {
             .collect()
     }
 
+    pub(super) fn dungeon_infos(&self) -> Vec<LfdDungeonInfo> {
+        self.dungeons.iter().map(dungeon_info).collect()
+    }
+
     pub(super) fn activity_infos(&self) -> Vec<LfgActivityInfo> {
         self.activities.iter().map(activity_info).collect()
     }
+}
+
+/// The table gives no group size, texture or random queue.
+/// INFERRED: the recommended level is the maximum level.
+fn dungeon_info(row: &DungeonRow) -> LfdDungeonInfo {
+    LfdDungeonInfo::from(LfdDungeonSeed {
+        dungeon_id: row.id,
+        name: row.name,
+        type_id: row.type_id,
+        subtype_id: 0,
+        min_level: row.min_level,
+        max_level: row.max_level,
+        rec_level: row.max_level,
+        max_players: 0,
+        expansion_level: 0,
+        texture_filename: "",
+        description: "",
+        is_random: false,
+        is_follower_dungeon: false,
+    })
 }
 
 // INFERRED: categories other than Battlegrounds use the modeled PvE filter.

@@ -798,7 +798,6 @@ GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
 GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
-GetSpellBaseCooldown # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet
@@ -943,7 +942,6 @@ SpellCanTargetGarrisonFollower # not-yet
 SpellCanTargetGarrisonFollowerAbility # not-yet
 SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
-SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet

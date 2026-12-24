@@ -6,22 +6,19 @@
 //! - `C_Map.GetMapArtID(uiMapID)` — returns the art ID from generated
 //!   map-art data for known maps, or nothing for an unknown map.
 //! - `C_Map.GetMapInfo(uiMapID)` — returns a `UiMapDetails`-shaped
-//!   table for seeded maps and unseeded Retail UiMap records. Unknown
-//!   Retail IDs return nothing; other profiles retain generic details for
-//!   positive unseeded IDs.
-//! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY)`
-//!   — resolves a normalized point on a parent map back to the leaf
-//!   zone whose `child_rects` entry contains the point. Returns
-//!   nothing when the parent is unknown, the point falls outside
-//!   every rect, or the matched child id is missing from
-//!   `SimState.maps`.
-//! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — projects the rect
-//!   of `uiMapID` onto `topMapID`'s coordinate space by composing
-//!   each `rect_on_parent` along the parent chain. Returns nothing
-//!   when `topMapID` is not an ancestor or any link in the chain
-//!   lacks a seeded `rect_on_parent`.
+//!   table for listed maps and all Retail UiMap records. Unknown
+//!   IDs return nothing on Retail, Forever, Era and Anniversary (INFERRED);
+//!   other profiles retain generic details for other positive IDs.
+//! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY[, ignoreZoneMapPositionData])`
+//!   — the map at a normalized point of a map, or nothing. The fourth argument skips the
+//!   zone position data that Era, Anniversary and Forever have.
+//! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
+//!   the coordinates of its ancestor `topMapID`; four zeros without a chain of
+//!   rects between them, nothing for an unknown map. `c_map/map_rects.rs` has the
+//!   rules of both. Wrath reads supplied rects (`c_map/seeded_rects.rs`); all other
+//!   profiles take them from UiMapAssignment rows (`c_map/assignments.rs`).
 //! - `C_Map.GetMapChildrenInfo(uiMapID, mapType?, allDescendants?)`
-//!   — returns seeded children and, on Retail, children from UiMap parent
+//!   — returns children in the map list and, on Retail, children from UiMap parent
 //!   links as `UiMapDetails` tables. `mapType` filters by the UIMapType
 //!   enum; `allDescendants` recursively walks the subtree. Unknown maps
 //!   return nothing; known maps with no matching children return an empty array.
@@ -35,7 +32,7 @@
 //! - `C_Map.GetBestMapForUnit` and `C_Map.GetFallbackWorldMapID` read
 //!   the simulator quest-log selection on Retail and Forever, defaulting
 //!   to the initial player map. Native equivalence is not established.
-//! - `C_Map.MapHasArt(uiMapID)` — Retail/Forever art-record presence; legacy profiles retain their prior behavior.
+//! - `C_Map.MapHasArt(uiMapID)` — whether a known map has an art record.
 //! - `C_Map.OpenWorldMap(uiMapID?)` — dispatches the original world map open event.
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
@@ -45,7 +42,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
     table_get, table_set, table_set_static, val_to_string,
 };
-use crate::lua_api::state::MapData;
+use crate::lua_api::state::{MapData, MapRect};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 #[cfg(feature = "retail-12-1-0")]
@@ -59,19 +56,31 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(not(feature = "client-wrath"))]
+mod assignment_choice;
+#[cfg(not(feature = "client-wrath"))]
+mod assignments;
+#[cfg(not(feature = "client-wrath"))]
+use assignments as rect_source;
 #[cfg(feature = "client-wowforever")]
-mod forever_position;
-#[cfg(feature = "client-wowforever")]
-pub use forever_position::PlayerWorldPosition;
-#[cfg(feature = "client-wowforever")]
-pub(crate) use forever_position::first_assigned_world_map_id;
+pub(crate) use assignments::first_assigned_world_map_id;
 pub(crate) mod highlights;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod levels;
+mod map_rects;
+#[cfg(client_map_tables)]
+mod player_position;
+#[cfg(client_map_tables)]
+pub use player_position::PlayerWorldPosition;
 mod quest_log_selection;
+#[cfg(feature = "client-wrath")]
+#[path = "c_map/seeded_rects.rs"]
+mod rect_source;
 mod user_waypoint;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
+#[cfg(not(feature = "client-wrath"))]
+mod zone_grid;
 
 type LuaTableRef = GcRef<Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
@@ -279,13 +288,24 @@ fn c_map_open_world_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforever") {
-    1436
+    1436 // Westfall
+} else if crate::client_profile::ACTIVE.is_vanilla_client() {
+    1429 // Elwynn Forest
+} else if cfg!(feature = "client-mists") {
+    37 // Elwynn Forest
 } else {
-    2248
+    2248 // Isle of Dorn
 };
+
+/// Start position on the default map. In Elwynn Forest: Goldshire (INFERRED from the example quests).
+pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) =
+    if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
+        (0.42, 0.65)
+    } else {
+        (0.5, 0.5)
+    };
 const DEFAULT_MAP_ART_BACKGROUND_ATLAS: &str = "AdventureMap_TileBg";
 const MAP_DETAILS_HASH_FIELDS: usize = 5;
-const MAX_GENERIC_UI_MAP_ID: i32 = 10_000;
 
 fn c_map_get_map_art_background_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
@@ -590,9 +610,6 @@ fn c_map_get_map_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(map) => push_map_details_table(state, &map),
         None => match ui_map_table_entry(ui_map_id) {
             Some(info) => push_ui_map_table_details(state, ui_map_id, info),
-            None if should_return_generic_map_info(ui_map_id) => {
-                push_generic_map_details_table(state, ui_map_id)
-            }
             None => return Ok(0),
         },
     };
@@ -608,7 +625,6 @@ const UI_MAP_FLAG_DO_NOT_SHOW_ON_NAVBAR: i32 = 0x80000;
 /// INFERRED (R-request pending): a known map is valid when its UiMap flags
 /// do not carry `DoNotShowOnNavbar` and it is a continent or zone or carries
 /// `ForceOnNavbar` (Forever `MapConstantsDocumentation.lua:55,59`).
-/// Placeholder generic map info is not map data, so unknown maps are invalid.
 fn c_map_is_map_valid_for_nav_bar_dropdown(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let valid = map_info_source(&borrow_state(state)?.maps, ui_map_id)
@@ -625,105 +641,49 @@ fn is_nav_bar_dropdown_map(map_type: i32, flags: i32) -> bool {
         || matches!(map_type, UI_MAP_TYPE_CONTINENT | UI_MAP_TYPE_ZONE)
 }
 
-fn should_return_generic_map_info(ui_map_id: i32) -> bool {
-    !crate::client_profile::ACTIVE.uses_retail_model()
-        && (1..=MAX_GENERIC_UI_MAP_ID).contains(&ui_map_id)
-}
-
 fn c_map_get_map_info_at_position(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let normalized_x = f64::from_stack(state, 2)?;
     let normalized_y = f64::from_stack(state, 3)?;
+    let ignore_zone_data = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
     let resolved = {
         let sim = borrow_state(state)?;
-        let parent = sim.maps.get(&ui_map_id);
-        let child_id = parent
-            .and_then(|map| find_child_at_point(&map.child_rects, normalized_x, normalized_y));
-        child_id.and_then(|id| sim.maps.get(&id).cloned())
+        let point = (normalized_x, normalized_y);
+        map_rects::map_at(&sim, ui_map_id, point, ignore_zone_data)
+            .and_then(|found| map_info_source(&sim.maps, found))
     };
-    let Some(child) = resolved else {
+    let Some(found) = resolved else {
         return Ok(0);
     };
-    let details = push_map_details_table(state, &child);
+    let details = found.push_details(state);
     state.push(details);
     Ok(1)
 }
 
-fn find_child_at_point(
-    rects: &[crate::lua_api::state::MapChildRect],
-    x: f64,
-    y: f64,
-) -> Option<i32> {
-    rects
-        .iter()
-        .find(|rect| x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)
-        .map(|rect| rect.map_id)
-}
-
-const MAP_RECT_MAX_DEPTH: usize = 16;
+/// Result for two known maps without a complete chain of rectangles between them.
+const NO_MAP_RECT: MapRect = MapRect {
+    left: 0.0,
+    right: 0.0,
+    top: 0.0,
+    bottom: 0.0,
+};
 
 fn c_map_get_map_rect_on_map(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let top_map_id = i32::from_stack(state, 2)?;
     let rect = {
         let sim = borrow_state(state)?;
-        compose_rect_up_chain(&sim.maps, ui_map_id, top_map_id)
-    };
-    let Some(rect) = rect else {
-        return Ok(0);
+        let known = |id| map_info_source(&sim.maps, id).is_some();
+        if !known(ui_map_id) || !known(top_map_id) {
+            return Ok(0);
+        }
+        map_rects::map_rect_on_map(&sim, ui_map_id, top_map_id).unwrap_or(NO_MAP_RECT)
     };
     state.push(Val::Num(rect.left));
     state.push(Val::Num(rect.right));
     state.push(Val::Num(rect.top));
     state.push(Val::Num(rect.bottom));
     Ok(4)
-}
-
-/// Walk parent links from `ui_map_id` up to `top_map_id`, composing
-/// each `rect_on_parent` so the returned rect describes `ui_map_id`'s
-/// footprint inside `top_map_id`'s coordinate space. Identity rect is
-/// returned when `ui_map_id == top_map_id`. Returns `None` when the
-/// chain misses `top_map_id`, exceeds `MAP_RECT_MAX_DEPTH`, or hits a
-/// link without a seeded `rect_on_parent`.
-fn compose_rect_up_chain(
-    maps: &std::collections::HashMap<i32, crate::lua_api::state::MapData>,
-    ui_map_id: i32,
-    top_map_id: i32,
-) -> Option<crate::lua_api::state::MapRect> {
-    let mut rect = crate::lua_api::state::MapRect {
-        left: 0.0,
-        right: 1.0,
-        top: 0.0,
-        bottom: 1.0,
-    };
-    let mut current = ui_map_id;
-    for _ in 0..MAP_RECT_MAX_DEPTH {
-        if current == top_map_id {
-            return Some(rect);
-        }
-        let map = maps.get(&current)?;
-        let parent_rect = map.rect_on_parent?;
-        rect = compose_rect_in_parent(parent_rect, rect);
-        current = map.parent_map_id;
-    }
-    None
-}
-
-/// Project an inner rect (in `current`'s normalized space) into the
-/// parent's normalized space, given the placement of `current` inside
-/// the parent (`parent_rect`).
-fn compose_rect_in_parent(
-    parent_rect: crate::lua_api::state::MapRect,
-    inner: crate::lua_api::state::MapRect,
-) -> crate::lua_api::state::MapRect {
-    let span_x = parent_rect.right - parent_rect.left;
-    let span_y = parent_rect.bottom - parent_rect.top;
-    crate::lua_api::state::MapRect {
-        left: parent_rect.left + inner.left * span_x,
-        right: parent_rect.left + inner.right * span_x,
-        top: parent_rect.top + inner.top * span_y,
-        bottom: parent_rect.top + inner.bottom * span_y,
-    }
 }
 
 fn push_map_details_table(state: &mut LuaState, map: &MapData) -> Val {
@@ -737,9 +697,8 @@ fn push_map_details_table(state: &mut LuaState, map: &MapData) -> Val {
     t
 }
 
-/// The client's UiMap row for a map the hand seeds do not carry. Seeded maps
-/// win because they also carry rects and children; this table only knows
-/// name, type, parent and flags, which is what `GetMapInfo` reports.
+/// The client's UiMap row of a map that `SimState.maps` does not list. Only Retail and
+/// PTR use the shared table this way.
 fn ui_map_table_entry(ui_map_id: i32) -> Option<&'static crate::ui_maps::UiMapInfo> {
     if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
@@ -881,17 +840,6 @@ fn push_ui_map_table_details(
     table_set_static(state, t, "mapType", Val::Num(info.map_type as f64));
     table_set_static(state, t, "parentMapID", Val::Num(info.parent_map_id as f64));
     table_set_static(state, t, "flags", Val::Num(info.flags as f64));
-    t
-}
-
-fn push_generic_map_details_table(state: &mut LuaState, ui_map_id: i32) -> Val {
-    let t = create_table_with_capacity(state, MAP_DETAILS_HASH_FIELDS);
-    let name = create_string(state, &format!("Map {ui_map_id}"));
-    table_set_static(state, t, "mapID", Val::Num(ui_map_id as f64));
-    table_set_static(state, t, "name", name);
-    table_set_static(state, t, "mapType", Val::Num(3.0));
-    table_set_static(state, t, "parentMapID", Val::Num(0.0));
-    table_set_static(state, t, "flags", Val::Num(0.0));
     t
 }
 
@@ -1326,12 +1274,12 @@ fn unit_position_on_map(
         .map(|input| input.position)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(client_map_tables)]
 fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
-    forever_position::player_position_on_map(sim, ui_map_id)
+    player_position::player_position_on_map(sim, ui_map_id)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(client_map_tables))]
 fn player_position_on_map(sim: &crate::lua_api::SimState, _ui_map_id: i32) -> Option<(f64, f64)> {
     Some(sim.player_map_position)
 }
@@ -1348,9 +1296,9 @@ fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn best_map_for_player(state: &LuaState) -> LuaResult<f64> {
     let sim = borrow_state(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(client_map_tables)]
     let default = sim.player_world_position.ui_map;
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(client_map_tables))]
     let default = DEFAULT_PLAYER_MAP_ID;
     Ok(sim.quest_log_selected_map_id.unwrap_or(f64::from(default)))
 }
@@ -1367,14 +1315,11 @@ fn c_map_get_fallback_world_map_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_map_map_has_art(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
-    let has_art = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        u32::try_from(ui_map_id)
+    let has_art = map_info_source(&borrow_state(state)?.maps, ui_map_id).is_some()
+        && u32::try_from(ui_map_id)
             .ok()
             .and_then(crate::map_art::get_map_art)
-            .is_some_and(|record| record.art_id != 0)
-    } else {
-        ui_map_id > 0
-    };
+            .is_some_and(|record| record.art_id != 0);
     state.push(Val::Bool(has_art));
     Ok(1)
 }

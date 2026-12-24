@@ -29,8 +29,8 @@ fn tooltip_weekly_reward_original_hover_reads_stored_descriptor() {
         r#"
         A_Admin.SetWeeklyRewardsReady(true)
         A_Admin.SetWeeklyRewardEntry('0x0020000000000001',
-            'item:1728:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0')
-        A_Admin.SetWeeklyRewardEntry(42, 'item:127830:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0::0')
+            'item:19168:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0')
+        A_Admin.SetWeeklyRewardEntry(42, 'item:17193:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0::0')
         local button = CreateFrame('Frame', nil, UIParent)
         Mixin(button, WeeklyRewardActivityItemMixin)
         button.displayedItemDBID = '0x0020000000000001'
@@ -38,13 +38,13 @@ fn tooltip_weekly_reward_original_hover_reads_stored_descriptor() {
         local info = GameTooltip:GetPrimaryTooltipInfo()
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(info and info.getterName == 'GetWeeklyReward', 'weekly-reward accessor missing')
-        assert(data and data.id == 1728, 'large lossless key must select its own entry')
+        assert(data and data.id == 19168, 'large lossless key must select its own entry')
         assert(data.lines[2].leftText == 'Item Level {level}', 'stored descriptor must reach the level line')
         assert(GameTooltip:GetLeftLine(2):GetText() == 'Item Level {level}')
         button.displayedItemDBID = 42
         button:OnEnter()
         data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 127830, 'numeric key selects the other entry')
+        assert(data and data.id == 17193, 'numeric key selects the other entry')
         "#,
     ))
     .unwrap();

@@ -4,8 +4,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn patch_8_1_5_toy_fanfare_tracks_collection_transitions() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::collection_rows::supply_toys(&env);
     env.exec(r#"
-        local id = 13379
+        local id = 18639
         A_Admin.UncollectToy(id)
         assert(C_ToyBoxInfo.NeedsFanfare(id) == false)
         assert(C_ToyBoxInfo.NeedsFanfare(999999) == false)

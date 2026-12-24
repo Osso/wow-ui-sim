@@ -164,7 +164,9 @@ pub(crate) fn show_repair_cursor(state: &mut LuaState) -> LuaResult<u32> {
         sim.merchant_frame_open && sim.merchant_repair_capable
     };
     if can_repair {
-        cursor_model::clear(state)?;
+        if !crate::c_api::cursor_return::return_then(state, cursor_model::clear)? {
+            return Ok(0);
+        }
         borrow_state_mut(state)?.cursor_storage.presentation_base = REPAIR;
         display(state, REPAIR)?;
     }

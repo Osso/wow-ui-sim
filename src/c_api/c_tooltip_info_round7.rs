@@ -5,7 +5,7 @@ use crate::c_api::c_tooltip_info_hyperlink::parse::KeystoneLink;
 use crate::c_api::item_spell::item_guid_for_bag_slot;
 use crate::c_api::tooltip_getter_args;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items::{self, ItemInfo};
+use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
     build_unresolved_conversion_item_tooltip, format_global_text, global_text, item_quality_color,
@@ -205,7 +205,7 @@ fn conversion_item_interaction_tooltip(
 
 fn item_interaction_source_is_owned(state: &LuaState, input: &ItemInteractionTooltipInput) -> bool {
     if let Some(item_id) = input.selected_item_id {
-        return items::get_item(item_id).is_some();
+        return borrow_state(state).is_ok_and(|sim| sim.item_info(item_id).is_some());
     }
     input
         .selected_item_guid
@@ -1071,7 +1071,7 @@ fn item_for_owned_guid(state: &LuaState, guid: &str) -> Option<(u32, &'static It
     {
         return None;
     }
-    Some((item_id, items::get_item(item_id)?))
+    Some((item_id, sim.item_info(item_id)?))
 }
 
 fn no_values() -> LuaResult<u32> {

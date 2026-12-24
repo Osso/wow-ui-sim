@@ -205,7 +205,8 @@ fn customer_orders_original_list_refreshes_after_cancellation() {
             ShowProfessionsCustomerOrdersFrame()
             for _, ability in ipairs({52333, 52334}) do
                 C_CraftingOrders.PlaceNewOrder({skillLineAbilityID=ability, orderType=0, orderDuration=0, tipAmount=10,
-                    customerNotes='', reagentInfos={{reagent={itemID=238528},quantity=1},{reagent={itemID=237366},quantity=2}}, craftingReagentItems={}})
+                    customerNotes='', reagentInfos={{reagent={itemID=238528},quantity=1},{reagent={itemID=237366},quantity=2},
+                    {reagent={itemID=238204},quantity=5}}, craftingReagentItems={}})
             end
             local frame=ProfessionsCustomerOrdersFrame
             frame.OrdersTab:Click()

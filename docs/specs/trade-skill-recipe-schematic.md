@@ -13,7 +13,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/profession_data.rs` — static modeled recipes.
+- `src/lua_api/globals/profession_data.rs` and `profession_data/` — the recipes of each client.
 - `src/lua_api/globals/missing_surface/professions.rs` — schematic query entry point.
 - `src/lua_api/globals/missing_surface/professions/professions_tables.rs` — schematic value construction.
 

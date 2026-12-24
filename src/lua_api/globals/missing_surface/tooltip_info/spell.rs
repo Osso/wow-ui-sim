@@ -459,7 +459,8 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
     {
         return build_collected_toy_tooltip(state, item_id, &name);
     }
-    let tooltip = if crate::items::get_item(item_id).is_some() {
+    let known = borrow_state(state).is_ok_and(|sim| sim.item_info(item_id).is_some());
+    let tooltip = if known {
         let item = tooltip_for_item_id(state, item_id);
         // The Retail item request already includes the use description.
         if ACTIVE.uses_retail_model() {

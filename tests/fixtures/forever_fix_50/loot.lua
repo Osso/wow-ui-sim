@@ -1,4 +1,4 @@
-local rolls = {[77] = {1728, 3000}, [78] = {2840, 7000}}
+local rolls = {[77] = {19168, 3000}, [78] = {2840, 7000}}
 local function start(roll, duration)
     local item = rolls[roll][1]
     local name, link, quality, level, _, _, _, _, _, icon = GetItemInfo(item)

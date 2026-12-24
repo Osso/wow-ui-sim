@@ -258,7 +258,8 @@ fn c_trade_skill_ui_get_base_profession_info(state: &mut LuaState) -> LuaResult<
 
 fn c_trade_skill_ui_get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let table = category_table(state, profession_data::get_category(category_id));
+    let supplied = Val::from_stack(state, 2).unwrap_or(Val::Nil);
+    let table = category_table(state, profession_data::get_category(category_id), supplied);
     state.push(table);
     Ok(1)
 }
@@ -331,7 +332,7 @@ fn dependent_reagent_table(
 }
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
-    let category_ids = profession_data::get_category_ids();
+    let category_ids = profession_data::get_top_level_category_ids();
     for category_id in &category_ids {
         state.push(Val::Num(*category_id as f64));
     }
@@ -571,7 +572,8 @@ fn c_trade_skill_ui_get_recipe_output_item_data(state: &mut LuaState) -> LuaResu
     if let Some(recipe) = recipe {
         let link = item_link_value(state, recipe.output_item_id).unwrap_or(Val::Nil);
         table_set(state, table, "hyperlink", link);
-        set_number_field(state, table, "icon", item_icon(recipe.output_item_id));
+        let icon = item_icon(state, recipe.output_item_id);
+        set_number_field(state, table, "icon", icon);
         if recipe.output_item_id == 0 {
             table_set(state, table, "itemID", Val::Nil);
         } else {

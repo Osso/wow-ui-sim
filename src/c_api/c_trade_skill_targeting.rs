@@ -266,7 +266,7 @@ fn carried_targets(state: &LuaState, ids: &[i32]) -> LuaResult<Vec<TargetItem>> 
             link: item
                 .hyperlink
                 .clone()
-                .or_else(|| item_link_for_id(item.item_id)),
+                .or_else(|| item_link_for_id(&sim, item.item_id)),
         })
         .collect())
 }

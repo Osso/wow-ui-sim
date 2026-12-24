@@ -196,6 +196,26 @@ fn a_ten_second_spell_is_not_instant() {
     );
 }
 
+fn cooldown_seconds(env: &WowLuaEnv, spell: u32) -> Option<f64> {
+    let sim = env.state().borrow();
+    sim.spell_cooldowns.get(&spell).map(|state| state.duration)
+}
+
+#[test]
+fn the_cooldown_of_hearthstone_starts_when_its_cast_is_complete() {
+    let env = caster();
+    let seconds = if cfg!(any(feature = "client-wrath", feature = "client-mists")) {
+        1800.0
+    } else {
+        3600.0
+    };
+    run(&env, "CastSpellByID(8690)");
+    assert_eq!(cooldown_seconds(&env, 8690), None);
+    run(&env, "A_Admin.AdvanceTime(11)");
+    tick_casting(&env);
+    assert_eq!(cooldown_seconds(&env, 8690), Some(seconds));
+}
+
 #[cfg(not(feature = "client-mists"))]
 #[test]
 fn a_spell_name_with_a_rank_casts_that_rank() {

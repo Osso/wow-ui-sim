@@ -271,7 +271,7 @@ fn update_browse_after_buyout(sim: &mut SimState, key: ItemSearchKey) {
 fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i64) {
     let id = sim.player.next_mail_id;
     sim.player.next_mail_id = id.saturating_add(1);
-    let quality = crate::items::get_item(item_id).map_or(0, |item| item.quality as i32);
+    let quality = sim.item_info(item_id).map_or(0, |item| item.quality as i32);
     let mut mail = crate::lua_api::globals::admin::build_mail(
         id,
         "Auction House".into(),

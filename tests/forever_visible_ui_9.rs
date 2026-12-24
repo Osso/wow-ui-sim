@@ -96,19 +96,19 @@ const BANK: &str = r#"
     A_Admin.SetPurchasedBankTabData(character, {{ID=bag,name='Character',icon=134400,depositFlags=0,
         tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
     A_Admin.SetBankAccess(character,'{"maximumTabs":3}')
-    A_Admin.AddBagItem(bag,2,1728,1)
+    A_Admin.AddBagItem(bag,2,19168,1)
     A_Admin.AddBagItem(bag,3,2840,8)
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Banker)
     OpenBackpack(); tick()
     assert(BankFrame:IsVisible() and BankFrame:GetActiveBankType() == character)
-    for i, item in ipairs({{1728,1},{2840,8}}) do
+    for i, item in ipairs({{19168,1},{2840,8}}) do
         local button = assert(BankFrame.BankPanel:FindItemButtonByBankTabAndContainerSlotID(bag,i+1))
         assert(button:IsVisible())
         button:Click('RightButton'); tick()
         stack(0,i,item[1],item[2])
         assert(not C_Container.GetContainerItemID(bag,i+1))
     end
-    for i, item in ipairs({{1728,1},{2840,8}}) do
+    for i, item in ipairs({{19168,1},{2840,8}}) do
         bagButton(0,i):Click('RightButton'); tick()
         stack(bag,i,item[1],item[2])
         assert(not C_Container.GetContainerItemID(0,i))
@@ -323,7 +323,7 @@ fn original_auction_cancel_removes_two_supplied_rows() {
 
 const AUCTION_CANCEL: &str = r#"
     A_Admin.ClearOwnedAuctions()
-    A_Admin.AddOwnedAuction(901,1728,29,1,0,2500,0,2,1800)
+    A_Admin.AddOwnedAuction(901,19168,29,1,0,2500,0,2,1800)
     A_Admin.AddOwnedAuction(902,2852,5,1,0,5000,0,2,2400)
     ShowAuctionHouseFrame(); tick()
     AuctionHouseFrame.AuctionsTab:Click(); tick()
@@ -479,7 +479,7 @@ fn original_bag_drag_places_item_action_and_preserves_stack() {
 
 const ITEM_DRAG: &str = r#"
     A_Admin.ClearBags()
-    for _, id in ipairs({6948,1728}) do
+    for _, id in ipairs({6948,19168}) do
         A_Admin.AddBagItem(0,5,id,1); OpenBackpack(); tick()
         local item = bagButton(0,5)
         item:GetScript('OnDragStart')(item,'LeftButton')

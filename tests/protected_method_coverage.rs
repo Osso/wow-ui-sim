@@ -255,7 +255,8 @@ protected_input_test!(
     "EnableGamePadStick",
     "IsGamePadStickEnabled"
 );
-// Published by core_state/mod.rs for these clients only.
+// wowless data/products/{wow,wowt,wowxptr,wowf}/uiobjects.yaml list the method; the lists of
+// wow_classic, wow_classic_era and wow_anniversary do not.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 protected_input_test!(
     protected_input_round_layout,

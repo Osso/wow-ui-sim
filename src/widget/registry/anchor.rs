@@ -5,6 +5,7 @@ use std::collections::{HashMap, VecDeque};
 use rustc_hash::FxHashSet;
 
 use super::WidgetRegistry;
+use crate::widget::AnchorPoint;
 use crate::widget::clamp_geometry::{
     COORDINATE_ROOT, COORDINATE_ROOT_PROPAGATION, uses_retail_clamp_producers,
 };
@@ -328,6 +329,25 @@ impl WidgetRegistry {
             }
         }
         self.remove_anchor_dependent_from_target(target_id, frame_id);
+    }
+
+    /// Call before `point` of `frame_id` changes: drop its reverse dependency,
+    /// unless another point of the frame still uses the same target.
+    pub fn release_anchor_point_dependency(&mut self, frame_id: u64, point: AnchorPoint) {
+        let Some(frame) = self.widgets.get(&frame_id) else {
+            return;
+        };
+        let changing = frame.anchors.iter().find(|anchor| anchor.point == point);
+        let Some(target) = changing.and_then(|anchor| anchor.relative_to_id) else {
+            return;
+        };
+        let shared = frame
+            .anchors
+            .iter()
+            .any(|anchor| anchor.point != point && anchor.relative_to_id == Some(target));
+        if !shared {
+            self.remove_anchor_dependent(target as u64, frame_id);
+        }
     }
 
     fn remove_anchor_dependent_from_target(&mut self, target_id: u64, frame_id: u64) {

@@ -1,0 +1,14 @@
+{
+  "build": "1.60.1.70707",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_catalog.py",
+  "csv_sha256": {
+    "Item": "8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539",
+    "ItemAppearance": "f4ac5075a8dfffe00b7967ca63d1232d684f625cfceba3a98f5dedbe183a0940",
+    "ItemModifiedAppearance": "3f3b34a98371d73f3e02ad420cd8091f279800dc9b5a8a005ce77701ea8d8c79",
+    "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359"
+  },
+  "records": 19267,
+  "item_row_only": 12715,
+  "sha256": "3989bfed0d7f1ee57aaffb345b9d33cb80eff15f1789875e690cbf7d7d83a11a"
+}

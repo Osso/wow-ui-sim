@@ -126,11 +126,10 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
     },
 ];
 
-/// The original game has no world quests.
-pub static WORLD_QUESTS: &[WorldQuest] = if ACTIVE.has_vanilla_world() {
-    &[]
-} else {
+pub static WORLD_QUESTS: &[WorldQuest] = if ACTIVE.ships_world_quests() {
     AUTHORED_WORLD_QUESTS
+} else {
+    &[]
 };
 
 const AUTHORED_WORLD_QUESTS: &[WorldQuest] = &[

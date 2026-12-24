@@ -42,13 +42,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 ///
 /// Sources:
 /// - `src/lua_api/globals/c_quest_api.rs`: quest_id fields in QUEST_LOG
-/// - `crates/sim-data/data/quest_poi_blobs.rs`: quest_id fields in POI blob data
+/// - `src/quest_poi_blobs.rs`: quest_id fields in POI blob data
 fn collect_required_quest_ids() -> Result<BTreeSet<u32>, Box<dyn std::error::Error>> {
     let mut ids = BTreeSet::new();
 
     for path in &[
         "src/lua_api/globals/c_quest_api.rs",
-        "crates/sim-data/data/quest_poi_blobs.rs",
+        "src/quest_poi_blobs.rs",
     ] {
         let src = std::fs::read_to_string(path)?;
         for line in src.lines() {

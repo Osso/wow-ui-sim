@@ -6,18 +6,20 @@
 
 /// `GetClassicExpansionLevel` and its two comparisons. Classic clients report
 /// their own expansion (Wrath 2, Mists 4, Era and Anniversary 0: the loaded data
-/// is 1.15.9 Vanilla). The Retail family keeps 10: no source gives its value.
+/// is 1.15.9 Vanilla). Forever 0: same source as `GetExpansionLevel` (clean-room
+/// request 139). Retail and PTR keep 10: no source gives their value.
 pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = {
     let profile = crate::client_profile::ACTIVE;
-    if profile.shares_retail_12_api() {
+    if profile.uses_retail_model() {
         10.0
     } else {
         profile.current_expansion_level() as f64
     }
 };
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
+/// Wrath has no display export; the other clients answer from their own records.
+#[cfg(feature = "client-wrath")]
+const WRATH_EXPANSION_DISPLAY_LUA: &str = r#"
 if GetExpansionDisplayInfo == nil then
   function GetExpansionDisplayInfo(_expansionLevel, _desiredReleaseType)
     return {
@@ -33,7 +35,10 @@ if GetExpansionDisplayInfo == nil then
     }
   end
 end
+"#;
 
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
 if GetUpgradeExpansionLevel == nil then
   function GetUpgradeExpansionLevel()
     return 80
@@ -115,7 +120,7 @@ end
 
 if GetAccountExpansionLevel == nil then
   function GetAccountExpansionLevel()
-    return GetClientDisplayExpansionLevel()
+    return __WOW_EXPANSION_LEVEL__
   end
 end
 
@@ -191,6 +196,8 @@ fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(&code)?;
     lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
     lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
+    #[cfg(feature = "client-wrath")]
+    lua.exec(WRATH_EXPANSION_DISPLAY_LUA)?;
     Ok(())
 }
 
@@ -241,7 +248,7 @@ mod tests {
                 if primaryGraphicsApi ~= __GRAPHICS_PRIMARY__ or fallbackGraphicsApi ~= __GRAPHICS_SECONDARY__ then return "graphics_api" end
                 if not pcall(RequestTimePlayed) then return "time_played" end
                 if GetClientDisplayExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "client_expansion" end
-                if GetAccountExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "account_expansion" end
+                if GetAccountExpansionLevel() ~= __EXPANSION__ then return "account_expansion" end
                 if GetMaxPlayerLevel() ~= __PLAYER_CAP__ then return "max_player_level" end
                 if GetMaxLevelForExpansionLevel(0) ~= 60 then return "max_level" end
                 if GetMaxLevelForPlayerExpansion() ~= GetMaxPlayerLevel() then return "player_max_level" end
@@ -249,8 +256,6 @@ mod tests {
                 if NoPlayTime() ~= false then return "no_play_time" end
                 if GetBillingTimeRested() ~= 0 then return "billing_rested" end
                 if GetReleaseTimeRemaining() ~= 0 then return "release_time" end
-                local info = GetExpansionDisplayInfo(10)
-                if type(info) ~= "table" or info.textureKit ~= "" or type(info.features) ~= "table" then return "display_info" end
                 if GetFileStreamingStatus() ~= 0 or GetBackgroundLoadingStatus() ~= 0 then return "streaming_status" end
                 if GetWebTicket() ~= nil then return "web_ticket" end
                 return "ok"
@@ -269,7 +274,11 @@ mod tests {
     fn expected_player_cap() -> &'static str {
         if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
             "90"
-        } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        } else if cfg!(any(
+            feature = "client-era",
+            feature = "client-anniversary",
+            feature = "client-wowforever"
+        )) {
             "60"
         } else {
             "80"

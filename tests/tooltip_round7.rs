@@ -92,11 +92,21 @@ tooltip_selection_getters_fixture! {
         env
     }
 
+    /// Only Retail and PTR have an item with fixed sockets, so the test supplies two.
+    fn supply_two_sockets(env: &WowLuaEnv) {
+        let row = wow_ui_sim::items::get_item(19168).expect("every client has Blackguard");
+        let item = wow_ui_sim::items::ItemInfo {
+            socket_types: [8, 9, 0],
+            ..row.clone()
+        };
+        env.state().borrow_mut().item_overrides.insert(19168, item);
+    }
+
     fn publish_secret(env: &WowLuaEnv) {
         let loader = env.loader_env();
         let mut lua = loader.rilua_mut();
         rilua::table_security::register_table_security(&mut lua).unwrap();
-        let secret = rilua::table_security::wrap_host_secret_number(lua.state_mut(), 128910.0);
+        let secret = rilua::table_security::wrap_host_secret_number(lua.state_mut(), 19168.0);
         lua.state_mut().push(secret);
         lua.set_global_val("R7Secret", secret).unwrap();
         lua.state_mut().pop();
@@ -245,11 +255,11 @@ tooltip_selection_getters_fixture! {
         }
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(r#"
-            A_Admin.AddBagItem(0, 3, 1728, 1)
-            A_Admin.AddBagItem(1, 2, 231268, 1)
+            A_Admin.AddBagItem(0, 3, 19168, 1)
+            A_Admin.AddBagItem(1, 2, 19019, 1)
             for _, case in ipairs({
-                {0, 3, 1728, 40, "Teebu's Blazing Longsword"},
-                {1, 2, 231268, 80, 'Blastfurious Machete'},
+                {0, 3, 19168, 40, "Blackguard"},
+                {1, 2, 19019, 80, 'Thunderfury, Blessed Blade of the Windseeker'},
             }) do
                 local guid = C_Item.GetItemGUID({bagID=case[1], slotIndex=case[2]})
                 GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
@@ -271,7 +281,7 @@ tooltip_selection_getters_fixture! {
                     '#', C_TooltipInfo.GetRuneforgeResultItem(guid, 40))
                 assert(result_count == 0, reason)
             end
-            assert_runeforge_miss('Item-0-4-1728', 'GUID must resolve, not item id alone')
+            assert_runeforge_miss('Item-0-4-19168', 'GUID must resolve, not item id alone')
             assert_runeforge_miss('garbage', 'unparseable GUID is a miss')
             assert_runeforge_miss('Opaque-123', 'unresolved alias is a miss')
             assert_runeforge_miss(123, 'numeric GUID conversion reaches miss')
@@ -282,6 +292,7 @@ tooltip_selection_getters_fixture! {
     fn tooltip_round7_item_num_sockets_checks_secret_input_without_guessing_output_policy() {
         let env = env_with_profile();
         publish_secret(&env);
+        supply_two_sockets(&env);
         env.exec(r#"
             local function tainted()
                 local ok, message = pcall(C_Item.GetItemNumSockets, R7Secret)
@@ -289,7 +300,7 @@ tooltip_selection_getters_fixture! {
                     'Secret values are only allowed during untainted execution for this argument.',
                     1, true)
                 assert(not ok and has_secret_error, tostring(message))
-                assert(C_Item.GetItemNumSockets(128910) == 2, 'plain input still works')
+                assert(C_Item.GetItemNumSockets(19168) == 2, 'plain input still works')
             end
             debug.setobjecttaint(tainted, 'Round7Probe')
             tainted()

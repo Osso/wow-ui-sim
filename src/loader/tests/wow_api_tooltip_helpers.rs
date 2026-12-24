@@ -149,11 +149,11 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
     local checks = {
         tooltipShapeOk(C_TooltipInfo.GetTraitEntry(entryID, 1), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetAction(1), Enum.TooltipDataType.Spell, false),
-        tooltipShapeOk(C_TooltipInfo.GetItemByID(211992), Enum.TooltipDataType.Item, false),
+        tooltipShapeOk(C_TooltipInfo.GetItemByID(2852), Enum.TooltipDataType.Item, false),
         tooltipShapeOk(C_TooltipInfo.GetItemByGUID(C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 })), Enum.TooltipDataType.Item, false),
         tooltipShapeOk(C_TooltipInfo.GetOwnedItemByID(6948), Enum.TooltipDataType.Item, false),
-        tooltipShapeOk(C_TooltipInfo.GetRecipeResultItem(100005, {}, nil, nil, nil), Enum.TooltipDataType.Item, false),
-        tooltipShapeOk(C_TooltipInfo.GetRecipeResultItemForOrder(100005, {}, 1, nil, nil), Enum.TooltipDataType.Item, false),
+        tooltipShapeOk(C_TooltipInfo.GetRecipeResultItem(2662, {}, nil, nil, nil), Enum.TooltipDataType.Item, false),
+        tooltipShapeOk(C_TooltipInfo.GetRecipeResultItemForOrder(2662, {}, 1, nil, nil), Enum.TooltipDataType.Item, false),
         tooltipShapeOk(C_TooltipInfo.GetMinimapMouseover(), Enum.TooltipDataType.MinimapMouseover, false),
         tooltipShapeOk((function()
             C_ItemUpgrade.SetItemUpgradeFromLocation({ bagID = 0, slotIndex = 1 })
@@ -168,7 +168,7 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
         tooltipShapeOk(C_TooltipInfo.GetUnitDebuffByAuraInstanceID("player", 1, "HARMFUL"), Enum.TooltipDataType.UnitAura, true),
         tooltipShapeOk(C_TooltipInfo.GetUnitAura("player", 1, "HELPFUL"), Enum.TooltipDataType.UnitAura, false),
         tooltipShapeOk(C_TooltipInfo.GetUnitAuraByAuraInstanceID("player", 1), Enum.TooltipDataType.UnitAura, false),
-        tooltipShapeOk(C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:211992:0:0:0:0:0:0:0:0:0|h[Entombed Seraph's Greaves]|h|r"), Enum.TooltipDataType.Item, false),
+        tooltipShapeOk(C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r"), Enum.TooltipDataType.Item, false),
         tooltipShapeOk(C_TooltipInfo.GetHyperlink(GetSpellLink(19750)), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetWorldCursor(), Enum.TooltipDataType.Spell, false),
         tooltipShapeOk(C_TooltipInfo.GetWorldLootObject("player"), Enum.TooltipDataType.Spell, false),

@@ -733,16 +733,16 @@ pub struct MailAttachment {
 }
 
 impl MailAttachment {
-    pub(crate) fn link(&self) -> Option<String> {
+    pub(crate) fn link(&self, sim: &crate::lua_api::SimState) -> Option<String> {
         use crate::c_api::item_spell::{container_item_link, item_link_for_id};
         match &self.owned_item {
-            Some(item) => container_item_link(item),
-            None => item_link_for_id(self.item_id),
+            Some(item) => container_item_link(sim, item),
+            None => item_link_for_id(sim, self.item_id),
         }
     }
 }
 
-/// An outgoing draft owns the held item until it is sent or picked back up.
+/// Copy of an attached item. The item itself stays locked in its bag slot until it is sent.
 #[derive(Debug, Clone)]
 pub struct MailDraftAttachment {
     pub item: BagItem,

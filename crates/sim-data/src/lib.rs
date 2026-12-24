@@ -75,8 +75,6 @@ pub mod profession_rows;
 pub mod profession_item_overrides;
 #[path = "../data/profession_spec_reminders.rs"]
 pub mod profession_spec_reminders;
-#[path = "../data/quest_poi_blobs.rs"]
-pub mod quest_poi_blobs;
 #[path = "../data/quest_ui_map.rs"]
 pub mod quest_ui_map;
 #[path = "../data/spec_display_spells.rs"]
@@ -89,8 +87,6 @@ pub mod spell_descriptions;
 pub mod spell_effects;
 #[path = "../data/spell_name_overrides_retail.rs"]
 pub mod spell_name_overrides_retail;
-#[path = "../data/spell_power.rs"]
-pub mod spell_power;
 #[path = "../data/spells.rs"]
 pub mod spells;
 #[path = "../data/traits.rs"]

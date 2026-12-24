@@ -6,8 +6,7 @@
 //! them into the A_Admin TableBuilder chain.
 
 use super::admin::{build_mail, opt_string_stack};
-use crate::items;
-use crate::lua_api::methods::{borrow_state_mut, table_get};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_api::state_types::{MailAttachment, MailStationery, MailStationeryTexture};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -111,7 +110,9 @@ fn parse_mail_item(state: &mut LuaState, entry: Val) -> Option<MailAttachment> {
     };
     let quality = match table_get(state, entry, "quality") {
         Val::Num(value) if value >= 0.0 => value as i32,
-        _ => items::get_item(item_id)
+        _ => borrow_state(state)
+            .ok()
+            .and_then(|sim| sim.item_info(item_id))
             .map(|item| item.quality as i32)
             .unwrap_or(1),
     };

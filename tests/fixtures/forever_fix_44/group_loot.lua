@@ -4,7 +4,7 @@ local function start(roll, item)
     A_Admin.StartLootRoll(roll, 60000, name, tostring(texture), quality, level, link)
     return link
 end
-local links = {[77] = start(77, 1728), [78] = start(78, 2840)}
+local links = {[77] = start(77, 19168), [78] = start(78, 2840)}
 local function card(roll)
     return find(function(f) return f.rollID == roll and f.LootButtonContainer and f.Timer end)
 end

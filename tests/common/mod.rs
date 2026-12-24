@@ -12,6 +12,7 @@ pub mod auction_fixtures;
 pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
+pub mod collection_rows;
 mod event_helpers;
 pub mod event_log;
 pub mod game_menu_fixture;
@@ -378,6 +379,22 @@ pub fn load_profile_framexml(env: &WowLuaEnv) {
     }
 }
 
+/// Load the client's restricted environment. The `SecureHandler*` and state
+/// driver globals exist only through these vendor files.
+#[cfg(not(feature = "client-wrath"))]
+pub fn restricted_addon_env() -> WowLuaEnv {
+    let roots = ["Blizzard_RestrictedAddOnEnvironment"];
+    blizzard_addon_harness::build_blizzard_addon_closure_env(&blizzard_ui_dir(), &roots, &[]).0
+}
+
+/// Wrath loads these files from FrameXML.
+#[cfg(feature = "client-wrath")]
+pub fn restricted_addon_env() -> WowLuaEnv {
+    let env = blizzard_addon_harness::new_blizzard_addon_env(&blizzard_ui_dir());
+    load_profile_framexml(&env);
+    env
+}
+
 /// Explicit Forever scenario: the player has no outfits. Camelot's spellbook
 /// creates a transmog category (Camelot/SpellBook/Blizzard_SpellBookFrame.lua:138+).
 /// Transmog is unavailable in this scenario, explicitly supplied as required by
@@ -612,6 +629,15 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
     ) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
+    }
+}
+
+/// The seeded Forever player is at the level cap, where the XP bar is hidden
+/// (GameRulesUtil.lua:134-140). Tests of that bar need a player below the cap.
+pub fn supply_levelling_forever_player(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
+    if ACTIVE == ClientProfile::WowForever {
+        env.state().borrow_mut().player.level = DEFAULT_MAX_PLAYER_LEVEL - 1;
     }
 }
 

@@ -1,5 +1,6 @@
 use super::ensure_namespace;
 use super::item_spell::parse_prefixed_id;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, create_table, registry_table_or_create, table_get, table_set, val_to_string,
 };
@@ -250,6 +251,8 @@ fn c_item_socket_info_click_socket_button(state: &mut LuaState) -> LuaResult<u32
         if matches!(table_get(state, proposal, "isBound"), Val::Bool(true)) {
             table_set(state, socket_state, "hasBoundGemProposed", Val::Bool(true));
         }
+        // INFERRED: Blizzard_ItemSocketingUI enables its apply button only from this event.
+        dispatch_event_now(state, "SOCKET_INFO_UPDATE", &[])?;
     }
 
     state.push(Val::Bool(true));

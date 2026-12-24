@@ -17,3 +17,19 @@ INFERRED from Mists 5.5.4 (clean room requests 102 and 104), on all three client
 - `IsFactionInactive` returns one boolean.
 
 Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tests/faction_probes.rs`.
+
+## Era and Anniversary
+
+`SimState.factions` is the one reputation model: the legacy globals, `C_Reputation`, the merchant reputation requirement and the watch bar use it. These clients have no Lua reputation state.
+
+- `C_Reputation` has `GetGuildFactionData`, `GetWatchedFactionData`, `IsAccountWideReputation`, `RequestFactionParagonPreloadRewardData` and the paragon and major faction queries (VERIFIED: wowless `wow_classic_era` and `wow_anniversary` have these members).
+- `GetWatchedFactionData` returns the watched row, else nil. While no faction is watched the watch bar is hidden.
+- `IsAccountWideReputation` returns false (INFERRED).
+- `GetGuildFactionData` returns nil outside a guild; in a guild faction 1168, reaction 8, value 1000 of 0 to 1000 (INFERRED).
+- The clients have no `SetWatchedFaction` and `GetWatchedFactionInfo` globals (VERIFIED: wowless).
+
+The game scenario gives the default character the factions of client build 1.15.9.70576 (`data/factions/era.tsv`, VERIFIED IDs, headers, names, descriptions and base reputations): the side header of the race, "Steamwheedle Cartel", then `FACTION_OTHER`, each with its factions by name. These are simulator choices: the factions listed, the order, each standing as the base reputation for race and class, and no watched faction. At war follows faction flag 2. War cannot be toggled on a header, with flag 16 or below Unfriendly (INFERRED).
+
+Tests: `tests/classic_reputation_pane.rs`.
+
+Not modeled: reputation gain (`CHAT_MSG_COMBAT_FACTION_CHANGE`), `CollapseAllFactionHeaders` and `ExpandAllFactionHeaders`.

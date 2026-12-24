@@ -18,7 +18,8 @@ fn get_merchant_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some((_, item_id, record)) = offer(&*borrow_state(state)?, index) else {
         return Ok(0);
     };
-    let Some(item) = crate::items::get_item(item_id) else {
+    let item = borrow_state(state)?.item_info(item_id);
+    let Some(item) = item else {
         return Ok(0);
     };
     let name = create_string(state, item.name);

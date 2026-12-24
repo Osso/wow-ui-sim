@@ -237,11 +237,11 @@ fn auction_sell_accepts_items_dragged_from_distinct_bag_slots() {
 }
 
 const SELL_DRAGS: &str = r#"
-    A_Admin.AddBagItem(0,1,1728,1)
+    A_Admin.AddBagItem(0,1,19168,1)
     A_Admin.AddBagItem(0,2,2840,8)
     ShowAuctionHouseFrame()
     AuctionHouseFrameSellTab:Click()
-    for slot, item in ipairs({1728,2840}) do
+    for slot, item in ipairs({19168,2840}) do
         local source = AuctionHouseFrame.ItemSellFrame
         C_Container.PickupContainerItem(0,slot)
         local drag = assert(source.Overlay:GetScript('OnReceiveDrag'), 'original sell basket drag script')
@@ -284,7 +284,7 @@ const AUCTION_PRICE: &str = r#"
     A_Admin.SetManualClock(100)
     A_Admin.ClearAuctionBrowseResults()
     A_Admin.AddAuctionBrowseResult(6948,1,2500,4,false,7001)
-    A_Admin.AddAuctionBrowseResult(1728,1,9000000,1,true,7002)
+    A_Admin.AddAuctionBrowseResult(19168,1,9000000,1,true,7002)
     A_Admin.AddAuctionBrowseResult(2840,1,12500,12,false,7003)
     ShowAuctionHouseFrame()
     AuctionHouseFrame.SearchBar.SearchButton:Click()

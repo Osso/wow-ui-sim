@@ -28,7 +28,7 @@ fn get_socketed_relic(state: &mut LuaState) -> LuaResult<u32> {
     };
     let player_level = player_level(state)?;
     let item = descriptor
-        .resolve(player_level)
+        .resolve(&*borrow_state(state)?, player_level)
         .map_err(|error| rilua::runtime_error(format!("{API_NAME}: {error}")))?;
     let Some(item) = item else {
         return emulated_missing_tooltip();
@@ -77,7 +77,7 @@ fn select_socket(state: &LuaState, slot: i64) -> LuaResult<Option<ItemDescriptor
     let Ok(artifact_item_id) = u32::try_from(info.item_id) else {
         return Ok(None);
     };
-    let Some(artifact) = crate::items::get_item(artifact_item_id) else {
+    let Some(artifact) = model.item_info(artifact_item_id) else {
         return Ok(None);
     };
     if artifact.artifact_id == 0 {

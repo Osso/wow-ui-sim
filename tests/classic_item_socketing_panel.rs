@@ -12,6 +12,9 @@ mod bounded_process;
 #[path = "common/wow_sim_binary.rs"]
 mod wow_sim_binary;
 
+#[path = "common/wrath_full_ui.rs"]
+mod wrath_full_ui;
+
 /// `Blizzard_ItemSocketingUI.xml:271-275` removes the tooltip backdrop in `OnLoad`.
 #[test]
 fn wrath_item_socketing_loads_opens_and_closes() {
@@ -37,37 +40,38 @@ fn wrath_item_socketing_loads_opens_and_closes() {
     lua_error_output::assert_no_lua_errors("wrath item socketing", &output);
 }
 
-/// `Blizzard_ItemSocketingUI.xml:134-149` places the held gem and `:414` accepts it.
+/// `Blizzard_ItemSocketingUI.xml:134-149` places the held gem and `:414` accepts it. The
+/// simulator has no Wrath item with sockets, so the test supplies a prismatic one.
 #[test]
 fn wrath_item_socketing_places_and_accepts_a_gem() {
-    let output = bounded_process::output(
-        90,
-        Command::new(wow_sim_binary::path()).args([
-            "--no-addons",
-            "--no-saved-vars",
-            "--exec-lua",
-            r#"
-            A_Admin.EquipItem(11, 249920) -- one prismatic socket
-            A_Admin.AddBagItem(0, 1, 23095) -- Bold Blood Garnet
-            SocketInventoryItem(11)
-            assert(ItemSocketingFrame:IsShown(), "panel did not open")
-            assert(GetNumSockets() == 1 and GetSocketTypes(1) == "Socket")
-            assert(GetExistingSocketInfo(1) == nil)
-            PickupContainerItem(0, 1)
-            ItemSocketingSocket1:Click()
-            assert(GetNewSocketInfo(1) == "Bold Blood Garnet", tostring(GetNewSocketInfo(1)))
-            assert(GetContainerItemID(0, 1) == 23095, "gem left the bag early")
-            ItemSocketingSocketButton:Click()
-            assert(GetExistingSocketInfo(1) == "Bold Blood Garnet")
-            assert(GetNewSocketInfo(1) == nil)
-            assert(GetContainerItemID(0, 1) == nil, "gem was not used")
-            ItemSocketingCloseButton:Click()
-            assert(not ItemSocketingFrame:IsShown())
-            "#,
-            "lua-errors",
-        ]),
+    let env = wrath_full_ui::load_original_wrath_startup();
+    let ring = wow_ui_sim::items::ItemInfo {
+        socket_types: [7, 0, 0],
+        ..wow_ui_sim::items::get_item(2933).unwrap().clone()
+    };
+    env.state().borrow_mut().item_overrides.insert(2933, ring);
+    env.state().borrow_mut().lua_errors.clear();
+    env.exec(
+        r#"
+        A_Admin.EquipItem(11, 2933)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 23095) -- Bold Blood Garnet
+        SocketInventoryItem(11)
+        assert(ItemSocketingFrame:IsShown(), "panel did not open")
+        assert(GetNumSockets() == 1 and GetSocketTypes(1) == "Socket")
+        assert(GetExistingSocketInfo(1) == nil)
+        PickupContainerItem(0, 1)
+        ItemSocketingSocket1:Click()
+        assert(GetNewSocketInfo(1) == "Bold Blood Garnet", tostring(GetNewSocketInfo(1)))
+        assert(GetContainerItemID(0, 1) == 23095, "gem left the bag early")
+        ItemSocketingSocketButton:Click()
+        assert(GetExistingSocketInfo(1) == "Bold Blood Garnet")
+        assert(GetNewSocketInfo(1) == nil)
+        assert(GetContainerItemID(0, 1) == nil, "gem was not used")
+        ItemSocketingCloseButton:Click()
+        assert(not ItemSocketingFrame:IsShown())
+        "#,
     )
-    .expect("failed to run wow-sim");
-
-    lua_error_output::assert_no_lua_errors("wrath gem socketing", &output);
+    .unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty());
 }

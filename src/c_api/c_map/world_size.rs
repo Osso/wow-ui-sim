@@ -36,7 +36,7 @@ fn span(min: [f32; 2], max: [f32; 2]) -> Point {
 
 #[cfg(feature = "client-wowforever")]
 fn pinned_size(map_id: i32) -> Point {
-    choose_size(super::forever_position::assignment_sizes(map_id))
+    choose_size(super::assignments::assignment_sizes(map_id))
 }
 
 // INFERRED field mapping from R88h139; the numerator clamp and cross-axis span pairing

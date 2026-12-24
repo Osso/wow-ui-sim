@@ -5,10 +5,8 @@
 const TABLE: &str = include_str!("../data/channel_times/wrath.tsv");
 #[cfg(feature = "client-mists")]
 const TABLE: &str = include_str!("../data/channel_times/mists.tsv");
-#[cfg(feature = "client-era")]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 const TABLE: &str = include_str!("../data/channel_times/era.tsv");
-#[cfg(feature = "client-anniversary")]
-const TABLE: &str = include_str!("../data/channel_times/anniversary.tsv");
 /// Retail, PTR and Forever have no table: only `A_Admin` starts a channel there.
 #[cfg(any(
     feature = "client-retail",

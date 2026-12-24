@@ -6,7 +6,7 @@ use common::auction_fixtures::{load_ui_for_model, with_model};
 use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 
 const ROOT: &str = "Blizzard_AuctionHouseUI";
-const AQIRITE_ID: i32 = 210934;
+const MOONCLOTH_ID: i32 = 14342;
 const PURCHASE_BAG: i32 = 4;
 const PURCHASE_SLOT: i32 = 0;
 const SETUP_AND_START_LUA: &str = r#"
@@ -18,7 +18,7 @@ local function expect(condition, message)
     end
 end
 
-local itemID = 210934
+local itemID = 14342
 
 A_Admin.ClearAuctionCommoditySearchResults()
 A_Admin.ClearBags()
@@ -53,7 +53,7 @@ local function expect(condition, message)
     end
 end
 
-local itemID = 210934
+local itemID = 14342
 local succeededCount = 0
 local succeededPayload = nil
 local listener = CreateFrame("Frame")
@@ -116,7 +116,7 @@ fn assert_cheapest_first_quote(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         .commodity_purchase_quote
         .as_ref()
         .expect("StartCommoditiesPurchase should write a quote");
-    assert_eq!(quote.item_id, AQIRITE_ID);
+    assert_eq!(quote.item_id, MOONCLOTH_ID);
     assert_eq!(quote.quantity, 5);
     assert_eq!(quote.total_price, 700, "3 at 100 plus 2 at 200");
 }
@@ -130,7 +130,7 @@ fn assert_post_purchase_state(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 
     let bucket = state
         .auction_commodity_searches
-        .get(&AQIRITE_ID)
+        .get(&MOONCLOTH_ID)
         .expect("commodity bucket should remain after partial drain");
     assert_eq!(bucket.entries.len(), 2);
     assert_eq!(bucket.entries[0].unit_price, 200);
@@ -142,6 +142,6 @@ fn assert_post_purchase_state(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         .bag_items
         .get(&(PURCHASE_BAG, PURCHASE_SLOT))
         .expect("purchase should land in deterministic bag slot");
-    assert_eq!(slot.item_id, AQIRITE_ID as u32);
+    assert_eq!(slot.item_id, MOONCLOTH_ID as u32);
     assert_eq!(slot.stack_count, 5);
 }

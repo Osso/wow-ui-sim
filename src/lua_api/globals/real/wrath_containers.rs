@@ -5,7 +5,7 @@ use crate::c_api::item_spell::{
     c_container_id_to_inventory_id, container_bag_item, container_item_link, container_item_look,
     is_container_slot_locked,
 };
-use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -27,9 +27,13 @@ fn get_container_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item) = container_bag_item(state, bag, slot)? else {
         return Ok(0);
     };
-    let (icon, quality) = container_item_look(item.item_id);
+    let ((icon, quality), link) = {
+        let sim = borrow_state(state)?;
+        let link = container_item_link(&sim, &item);
+        (container_item_look(&sim, item.item_id), link)
+    };
     let locked = is_container_slot_locked(state, bag, slot)?;
-    let link = match container_item_link(&item) {
+    let link = match link {
         Some(link) => create_string(state, &link),
         None => Val::Nil,
     };

@@ -9,12 +9,15 @@ use sim_data_profile::wardrobe::{SOURCES, WardrobeSource};
 
 /// Name and quality of the item behind a source. The wardrobe rows come from the
 /// client's own item table; the shared catalog holds Retail rows.
-pub(crate) fn identity(appearance: &TransmogAppearance) -> Option<(&'static str, i32)> {
+pub(crate) fn identity(
+    sim: &SimState,
+    appearance: &TransmogAppearance,
+) -> Option<(&'static str, i32)> {
     #[cfg(any(modern_retail_api, feature = "client-mists"))]
     if let Some(row) = source(appearance) {
         return Some((row.name, row.quality));
     }
-    let item = crate::items::get_item(appearance.item_id as u32)?;
+    let item = sim.item_info(appearance.item_id as u32)?;
     Some((item.name, i32::from(item.quality)))
 }
 

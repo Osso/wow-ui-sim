@@ -80,7 +80,7 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
     let has_full_item_tooltip_colors: bool = env
         .eval(
             r#"
-            local tooltip = C_TooltipInfo.GetItemByID(229181)
+            local tooltip = C_TooltipInfo.GetItemByID(18404)
             if not tooltip or tooltip.type ~= Enum.TooltipDataType.Item or not tooltip.lines then
                 return false
             end
@@ -88,7 +88,7 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
             local nameLine = tooltip.lines[1]
             if not nameLine
                 or nameLine.type ~= Enum.TooltipDataLineType.ItemName
-                or nameLine.leftText ~= "Ordained Forge Maul"
+                or nameLine.leftText ~= "Onyxia Tooth Pendant"
                 or type(nameLine.leftColor) ~= "table"
             then
                 return false
@@ -142,8 +142,8 @@ fn test_c_tooltip_info_get_item_by_id_returns_item_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
     assert_item_tooltip_has_name_level_and_slot(
         &env,
-        "C_TooltipInfo.GetItemByID(211992)",
-        "Entombed Seraph's Greaves",
+        "C_TooltipInfo.GetItemByID(2852)",
+        "Copper Chain Pants",
         "Legs",
         "C_TooltipInfo.GetItemByID should expose item, item-level, and equip-slot lines",
     );
@@ -154,8 +154,9 @@ fn test_c_tooltip_info_get_item_by_id_includes_stat_lines_for_gear() {
     let env = WowLuaEnv::new().unwrap();
     // R80 Q2: ordinary stat amounts are supplied, not derived from ItemSparse percentages.
     use crate::c_api::item_tooltip::{ItemTooltipInput, ItemTooltipStat};
+    let item_level = crate::items::get_item(2852).unwrap().item_level;
     env.state().borrow_mut().item_tooltip_inputs.insert(
-        (211995, 571),
+        (2852, item_level),
         ItemTooltipInput {
             stats: vec![
                 ItemTooltipStat {
@@ -173,7 +174,7 @@ fn test_c_tooltip_info_get_item_by_id_includes_stat_lines_for_gear() {
     let has_colored_stat_lines: bool = env
         .eval(
             r#"
-            local tooltip = C_TooltipInfo.GetItemByID(211995)
+            local tooltip = C_TooltipInfo.GetItemByID(2852)
             if not tooltip or tooltip.type ~= Enum.TooltipDataType.Item or not tooltip.lines then
                 return false
             end
@@ -283,9 +284,10 @@ fn test_c_tooltip_info_get_recipe_result_item_returns_output_item_tooltip() {
     let has_real_tooltip: bool = env
         .eval(
             r#"
-            local tooltip = C_TooltipInfo.GetRecipeResultItem(100005, {}, nil, nil, nil)
-            local orderTooltip = C_TooltipInfo.GetRecipeResultItemForOrder(100005, {}, 1, nil, nil)
-            local emptyTooltip = C_TooltipInfo.GetRecipeResultItem(100006, {}, nil, nil, nil)
+            local tooltip = C_TooltipInfo.GetRecipeResultItem(2662, {}, nil, nil, nil)
+            local orderTooltip = C_TooltipInfo.GetRecipeResultItemForOrder(2662, {}, 1, nil, nil)
+            -- No client has a recipe 1.
+            local emptyTooltip = C_TooltipInfo.GetRecipeResultItem(1, {}, nil, nil, nil)
             if not tooltip or not orderTooltip or not emptyTooltip then
                 return false
             end
@@ -299,9 +301,9 @@ fn test_c_tooltip_info_get_recipe_result_item_returns_output_item_tooltip() {
                 and emptyTooltip.type == Enum.TooltipDataType.Item
                 and nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
-                and nameLine.leftText == "Ordained Forge Maul"
+                and nameLine.leftText == "Copper Chain Pants"
                 and orderNameLine
-                and orderNameLine.leftText == "Ordained Forge Maul"
+                and orderNameLine.leftText == "Copper Chain Pants"
                 and emptyLine == nil
             "#,
         )
@@ -326,9 +328,9 @@ fn test_c_tooltip_info_get_minimap_mouseover_returns_zone_and_subzone_lines() {
             local zoneLine = tooltip.lines[1]
             local subZoneLine = tooltip.lines[2]
             return zoneLine
-                and zoneLine.leftText == "Stormwind City"
+                and zoneLine.leftText == GetZoneText()
                 and subZoneLine
-                and subZoneLine.leftText == "Trade District"
+                and subZoneLine.leftText == GetSubZoneText()
             "#,
         )
         .unwrap();
@@ -398,7 +400,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
     let has_real_tooltip: bool = env
         .eval(
             r#"
-            local itemTooltip = C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:211992:0:0:0:0:0:0:0:0:0|h[Entombed Seraph's Greaves]|h|r")
+            local itemTooltip = C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r")
             local spellTooltip = C_TooltipInfo.GetHyperlink(GetSpellLink(19750))
             if not itemTooltip or not spellTooltip then
                 return false
@@ -419,10 +421,10 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
                 and spellTooltip.type == Enum.TooltipDataType.Spell
                 and itemNameLine
                 and itemNameLine.type == Enum.TooltipDataLineType.ItemName
-                and itemNameLine.leftText == "Entombed Seraph's Greaves"
+                and itemNameLine.leftText == "Copper Chain Pants"
                 and itemLevelLine
                 and itemLevelLine.type == Enum.TooltipDataLineType.ItemLevel
-                and itemLevelLine.leftText == "Item Level 571"
+                and itemLevelLine.leftText == "Item Level " .. select(4, C_Item.GetItemInfo(2852))
                 and spellNameLine
                 and spellNameLine.type == Enum.TooltipDataLineType.SpellName
                 and spellNameLine.leftText == "Flash of Light"

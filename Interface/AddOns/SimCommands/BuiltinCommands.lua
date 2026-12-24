@@ -49,7 +49,7 @@ local function ResolveProfessionSkillLineID(professionEnumID, fallbackSkillLineI
     return fallbackSkillLineID
 end
 
-local function OpenProfessionPanel(professionName, professionEnumID, fallbackSkillLineID)
+local function OpenProfessionPanel(professionName, professionEnumID, fallbackSkillLineID, spellID)
     local skillLineID = ResolveProfessionSkillLineID(professionEnumID, fallbackSkillLineID)
     if not skillLineID then
         print("[SimCommands] Could not resolve " .. professionName .. " skill line ID.")
@@ -66,13 +66,14 @@ local function OpenProfessionPanel(professionName, professionEnumID, fallbackSki
         return
     end
 
-    print("[SimCommands] Profession UI API unavailable.")
+    -- Era and Anniversary open the window with the profession spell only.
+    CastSpellByID(spellID)
 end
 
 local BLACKSMITHING_PROFESSION_ENUM_ID = (Enum and Enum.Profession and Enum.Profession.Blacksmithing) or 1
 
 SimCommands:Register("Open Blacksmithing", "Open the Blacksmithing profession panel", function()
-    OpenProfessionPanel("Blacksmithing", BLACKSMITHING_PROFESSION_ENUM_ID, 164)
+    OpenProfessionPanel("Blacksmithing", BLACKSMITHING_PROFESSION_ENUM_ID, 164, 2018)
 end, "UI Panels", { WOW_PROJECT_CLASSIC = { "GetTradeSkillSelectionIndex" } })
 
 SimCommands:Register("Add Gold", "Add gold to player (enter amount in gold)", function()
@@ -104,7 +105,14 @@ local GEAR_PRESETS = {
     },
 }
 
-for _, preset in ipairs(GEAR_PRESETS) do
+local function clientHasItems(items)
+    for _, itemId in pairs(items) do
+        if not C_Item.GetItemInfoInstant(itemId) then return false end
+    end
+    return true
+end
+
+local function registerGearPreset(preset)
     SimCommands:Register("Equip: " .. preset.name, preset.description, function()
         -- Clear all slots first
         for slot = 1, 19 do
@@ -115,6 +123,12 @@ for _, preset in ipairs(GEAR_PRESETS) do
             A_Admin.EquipItem(slot, itemId)
         end
     end, "Player State")
+end
+
+for _, preset in ipairs(GEAR_PRESETS) do
+    if clientHasItems(preset.items) then
+        registerGearPreset(preset)
+    end
 end
 
 SimCommands:Register("Join Guild", "Join a guild (prompts for name)", function()

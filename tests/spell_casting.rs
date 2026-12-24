@@ -672,7 +672,7 @@ fn self_only_spell_succeeds_with_no_target() {
         let env = WowLuaEnv::new().expect("create env");
         // Divine Shield (self-only) should cast regardless of target
         env.exec("CastSpellByID(642)").expect("CastSpellByID");
-        // Divine Shield is instant and off-GCD, verify it succeeded via cooldown
+        // Divine Shield is instant, verify it succeeded via cooldown
         let on_cd: bool = env
             .eval("local info = C_Spell.GetSpellCooldown(642); return info.duration > 0")
             .unwrap();
@@ -712,7 +712,8 @@ fn paladin_aura_spell_replaces_previous_paladin_aura() {
         env.exec("A_Admin.ClearBuffs()").expect("clear seeded buffs");
 
         env.exec("CastSpellByID(465)").expect("cast Devotion Aura");
-        env.exec("CastSpellByID(32223)").expect("cast Crusader Aura");
+        // Devotion Aura started the global cooldown.
+        env.exec("A_Admin.SetGCD(0); CastSpellByID(32223)").expect("cast Crusader Aura");
 
         let (devotion_present, crusader_name, helpful_count): (bool, Option<String>, i32) = env
             .eval(

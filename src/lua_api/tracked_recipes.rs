@@ -94,43 +94,43 @@ mod tests {
 
         assert!(tracked.normal.is_empty());
         assert!(tracked.recrafting.is_empty());
-        assert!(!tracked.contains(100001, false));
-        assert!(!tracked.contains(100001, true));
+        assert!(!tracked.contains(450221, false));
+        assert!(!tracked.contains(450221, true));
     }
 
     #[test]
     fn tracked_recipes_keep_normal_and_recrafting_buckets_separate() {
         let mut tracked = TrackedRecipes::default();
 
-        assert!(tracked.set(100001, true, false));
-        assert!(tracked.set(100001, true, true));
-        assert!(tracked.set(100002, true, true));
+        assert!(tracked.set(450221, true, false));
+        assert!(tracked.set(450221, true, true));
+        assert!(tracked.set(450224, true, true));
 
-        assert_eq!(tracked.list(false), &[100001]);
-        assert_eq!(tracked.list(true), &[100001, 100002]);
-        assert!(tracked.contains(100001, false));
-        assert!(tracked.contains(100001, true));
-        assert!(tracked.contains(100002, true));
-        assert!(!tracked.contains(100002, false));
+        assert_eq!(tracked.list(false), &[450221]);
+        assert_eq!(tracked.list(true), &[450221, 450224]);
+        assert!(tracked.contains(450221, false));
+        assert!(tracked.contains(450221, true));
+        assert!(tracked.contains(450224, true));
+        assert!(!tracked.contains(450224, false));
 
-        assert!(tracked.set(100001, false, false));
+        assert!(tracked.set(450221, false, false));
         assert!(tracked.list(false).is_empty());
-        assert_eq!(tracked.list(true), &[100001, 100002]);
-        assert!(!tracked.contains(100001, false));
-        assert!(tracked.contains(100001, true));
+        assert_eq!(tracked.list(true), &[450221, 450224]);
+        assert!(!tracked.contains(450221, false));
+        assert!(tracked.contains(450221, true));
     }
 
     #[test]
     fn tracked_recipes_set_is_idempotent_per_bucket() {
         let mut tracked = TrackedRecipes::default();
 
-        assert!(tracked.set(100005, true, false));
-        assert!(!tracked.set(100005, true, false));
-        assert!(tracked.set(100005, true, true));
-        assert!(tracked.set(100005, false, true));
-        assert!(!tracked.set(100005, false, true));
-        assert!(tracked.set(100005, false, false));
-        assert!(!tracked.contains(100005, true));
-        assert!(!tracked.contains(100005, false));
+        assert!(tracked.set(450231, true, false));
+        assert!(!tracked.set(450231, true, false));
+        assert!(tracked.set(450231, true, true));
+        assert!(tracked.set(450231, false, true));
+        assert!(!tracked.set(450231, false, true));
+        assert!(tracked.set(450231, false, false));
+        assert!(!tracked.contains(450231, true));
+        assert!(!tracked.contains(450231, false));
     }
 }

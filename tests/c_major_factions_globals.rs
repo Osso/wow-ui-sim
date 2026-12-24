@@ -1,15 +1,14 @@
 //! Integration tests for the `C_MajorFactions` Renown surface
 //! (`src/c_api/c_major_factions.rs`) plus the `C_Reputation.IsMajorFaction`
-//! and `C_Reputation.IsAccountWideReputation` lookups added to
-//! `src/lua_api/globals/faction_probes.rs`.
+//! and `C_Reputation.IsAccountWideReputation` lookups.
 
 use wow_ui_sim::lua_api::{MajorFactionData, RenownLevelInfo, WowLuaEnv};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn original_major_faction_list_excludes_each_supplied_hidden_faction() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
@@ -379,26 +378,6 @@ fn is_account_wide_reputation_is_false_by_default() {
     assert!(!result);
 }
 
-/// Retail and Forever read the host-fed reputation rows instead (8fd3fd2819);
-/// see `is_account_wide_reputation_reads_supplied_rows`.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn is_account_wide_reputation_reads_state_set() {
-    let env = WowLuaEnv::new().expect("env");
-    env.state()
-        .borrow_mut()
-        .account_wide_reputation_factions
-        .insert(2507);
-    let listed: bool = env
-        .eval("return C_Reputation.IsAccountWideReputation(2507)")
-        .unwrap();
-    let unlisted: bool = env
-        .eval("return C_Reputation.IsAccountWideReputation(2511)")
-        .unwrap();
-    assert!(listed);
-    assert!(!unlisted);
-}
-
 #[test]
 fn reputation_bar_helper_uses_renown_max_level() {
     let env = WowLuaEnv::new().expect("env");
@@ -417,7 +396,7 @@ fn reputation_bar_helper_uses_renown_max_level() {
     assert!((max_level - 10.0).abs() < 1e-6);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const ACCOUNT_WIDE_ROWS_LUA: &str = r#"
     A_Admin.SetReputationFactions({
         { factionID = 2507, name = "Dragonscale Expedition", reaction = 5,
@@ -434,7 +413,7 @@ const ACCOUNT_WIDE_ROWS_LUA: &str = r#"
 
 /// Retail and Forever classify account-wide reputation from the supplied
 /// FactionData row (R88f.A.74: missing rows return false).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn is_account_wide_reputation_reads_supplied_rows() {
     let env = WowLuaEnv::new().expect("env");
@@ -481,7 +460,7 @@ const VISIBLE_TOASTS: &str = r#"
     assert(TopBannerMgr.currentBanner.frame == MajorFactionsRenownToast)
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn toast_reward(
     id: i64,
     order: i32,
@@ -509,7 +488,7 @@ fn toast_reward(
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn original_renown_toast_preserves_reward_order() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
@@ -576,7 +555,7 @@ const JOURNEY_REWARD_CARDS: &str = r#"
     assert(cards['Amani Spoils Unlocked'] == false)
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn original_major_faction_unlock_toast_distinguishes_missing_color() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
@@ -611,7 +590,7 @@ fn original_major_faction_unlock_toast_distinguishes_missing_color() {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn sample_faction_with_color(id: i64, argb: u32) -> MajorFactionData {
     let mut row = sample_faction(id);
     row.faction_font_color = Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor {
@@ -621,7 +600,7 @@ fn sample_faction_with_color(id: i64, argb: u32) -> MajorFactionData {
     row
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const FACTION_COLOR_TOASTS: &str = r#"
     local unlock, renown = MajorFactionUnlockToast, MajorFactionsRenownToast
     local function check(rgb, expected)

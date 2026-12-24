@@ -12,9 +12,9 @@ import re
 import urllib.request
 from pathlib import Path
 
+# The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
     "era": "1.15.9.70576",
-    "anniversary": "2.5.6.70577",
     "wrath": "3.4.3.53788",
     "mists": "5.5.4.70268",
 }
@@ -33,7 +33,7 @@ MAINLINE_BUILDS = {
 }
 
 # Clients with the talent trees and class trainers of Vanilla to Wrath.
-TREE_CLIENTS = ("era", "anniversary", "wrath")
+TREE_CLIENTS = ("era", "wrath")
 
 csv.field_size_limit(10**8)
 
@@ -68,6 +68,22 @@ class Tables:
         lines = [f"# {title}", f"# Client build {self.build}, https://wago.tools/db2"]
         lines += [f"# {name} sha256 {digest}" for name, digest in sorted(self.used.items())]
         return lines
+
+
+def category_rows(tables, category_ids):
+    """`C` rows of the trade skill categories and their parents: ID, parent, order, name.
+
+    Era, Anniversary and Wrath have no category table; their recipes have the category 0.
+    """
+    wanted = set()
+    for category in category_ids:
+        while category and category not in wanted:
+            wanted.add(category)
+            category = int(tables.by_id("TradeSkillCategory")[category]["ParentTradeSkillCategoryID"])
+    for category in sorted(wanted):
+        row = tables.by_id("TradeSkillCategory")[category]
+        fields = (category, row["ParentTradeSkillCategoryID"], row["OrderIndex"], row["Name_lang"])
+        yield "\t".join(["C", *map(str, fields)])
 
 
 OPERATORS = {
@@ -152,6 +168,11 @@ class SpellText:
         effect = self.effects.get((spell, index))
         if effect is None:
             return None
+        # Era, Anniversary and Mists have both columns; there the F column is empty.
+        if "EffectBasePoints" not in effect:
+            base = float(effect["EffectBasePointsF"])
+            spread = abs(base) * float(effect["Variance"]) / 2
+            return (base - spread, base + spread)
         base = float(effect["EffectBasePoints"])
         die = float(effect["EffectDieSides"])
         return (base + min(die, 1), base + die)

@@ -6,17 +6,17 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const EQUIPPED_ITEM_PROBE: &str = r#"
-    A_Admin.EquipItem(1, 211993)
-    assert(C_Item.IsEquippedItem(211993) == true)
-    assert(C_Item.IsEquippedItem('item:211993') == true)
-    assert(C_Item.IsEquippedItem(231268) == false)
+    A_Admin.EquipItem(1, 12640)
+    assert(C_Item.IsEquippedItem(12640) == true)
+    assert(C_Item.IsEquippedItem('item:12640') == true)
+    assert(C_Item.IsEquippedItem(19019) == false)
     assert(C_Item.IsEquippedItem(0) == false)
-    A_Admin.EquipItem(16, 231268)
-    assert(C_Item.IsEquippedItem(231268) == true)
-    A_Admin.EquipItem(1, 221125)
-    assert(C_Item.IsEquippedItem(211993) == false)
-    assert(C_Item.IsEquippedItem(221125) == true)
-    assert(select('#', C_Item.IsEquippedItem(221125)) == 1)
+    A_Admin.EquipItem(16, 19019)
+    assert(C_Item.IsEquippedItem(19019) == true)
+    A_Admin.EquipItem(1, 12633)
+    assert(C_Item.IsEquippedItem(12640) == false)
+    assert(C_Item.IsEquippedItem(12633) == true)
+    assert(select('#', C_Item.IsEquippedItem(12633)) == 1)
 "#;
 
 #[test]

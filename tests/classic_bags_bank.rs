@@ -16,9 +16,9 @@ use wow_ui_sim::screen::ScreenKind;
 
 /// Traveler's Backpack, a 16 slot bag with icon 133633.
 const SPARE_BAG: u32 = 4500;
-/// The item catalog's only item of class 13 (key).
+/// A key that Era, Anniversary and Wrath have.
 #[cfg(not(feature = "client-mists"))]
-const KEY: u32 = 228996;
+const KEY: u32 = 2719;
 
 /// Wrath `GetTexture` gives the path of a file.
 const ICONS: &str = if cfg!(feature = "client-wrath") {
@@ -256,11 +256,11 @@ fn a_key_goes_into_the_keyring_and_shows_there() {
         assert(GetContainerItemID(0, 1) == 6948)
         click(slotButton(0, 6))
         click(KeyRingButton)
-        assert(GetContainerItemID(-2, 1) == 228996 and not CursorHasItem())
+        assert(GetContainerItemID(-2, 1) == 2719 and not CursorHasItem())
         assert(HasKey())
         click(KeyRingButton)
-        assert(icon(slotButton(-2, 1)) == KEY_ICON, "key icon")
-        assert(hoverName(slotButton(-2, 1)) == "Relic of Crystal Connections")
+        assert(icon(slotButton(-2, 1)) == 134238, "key icon")
+        assert(hoverName(slotButton(-2, 1)) == "Small Brass Key")
     "#,
     );
 }

@@ -7,9 +7,10 @@
 
 mod unit_status;
 
+use crate::lua_api::SimState;
 use crate::lua_api::globals::admin::opt_string_stack;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get, val_to_string};
 use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -60,7 +61,7 @@ pub(super) fn start_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
     let roll_time = f64::from_stack(state, 2)?;
     let started_at = crate::lua_api::methods::borrow_state(state)?.clock_now();
-    let info = build_loot_roll_info(state, roll_id, roll_time, started_at);
+    let info = build_loot_roll_info(state, roll_id, roll_time, started_at)?;
     borrow_state_mut(state)?
         .world
         .loot_rolls
@@ -80,11 +81,12 @@ fn build_loot_roll_info(
     roll_id: i32,
     roll_time: f64,
     started_at: std::time::Instant,
-) -> LootRollInfo {
+) -> LuaResult<LootRollInfo> {
     let mut seed = RollSeed::from_stack(state, roll_id);
-    seed.fill_from_catalog(catalog_id_for_roll(&seed, roll_id));
+    let catalog_id = catalog_id_for_roll(&seed, roll_id);
+    seed.fill_from_catalog(&*borrow_state(state)?, catalog_id);
     let options = crate::lua_bridge::stack_val(state, 8);
-    LootRollInfo {
+    Ok(LootRollInfo {
         roll_id,
         started_at,
         roll_time,
@@ -100,7 +102,7 @@ fn build_loot_roll_info(
         item_level: seed.item_level,
         item_link: seed.item_link,
         descriptor: seed.descriptor,
-    }
+    })
 }
 
 struct RollSeed {
@@ -132,8 +134,8 @@ impl RollSeed {
 
     // ui-fix-81: the two-argument admin form names the item by roll ID;
     // fill catalog fields so OnShow keeps the frame (VERIFIED R88h270).
-    fn fill_from_catalog(&mut self, catalog_id: Option<u32>) {
-        let Some(item) = catalog_id.and_then(crate::items::get_item) else {
+    fn fill_from_catalog(&mut self, sim: &SimState, catalog_id: Option<u32>) {
+        let Some(item) = catalog_id.and_then(|id| sim.item_info(id)) else {
             return;
         };
         self.name.get_or_insert_with(|| item.name.to_string());
@@ -149,7 +151,8 @@ impl RollSeed {
         if self.item_link.is_empty()
             && let Some(id) = catalog_id
         {
-            self.item_link = crate::c_api::item_spell::item_link_for_id(id).unwrap_or_default();
+            self.item_link =
+                crate::c_api::item_spell::item_link_for_id(sim, id).unwrap_or_default();
             self.descriptor =
                 crate::c_api::item_descriptor::parse_bounded_item_link(&self.item_link)
                     .map(|parsed| parsed.descriptor);

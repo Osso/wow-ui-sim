@@ -4,7 +4,9 @@
 //! loaded Blizzard constants. Native value parity is INFERRED R88g9 unless a
 //! source comment states otherwise.
 
-use crate::client_profile::{CLIENT_DISPLAY_EXPANSION_LEVEL, SIMULATOR_LOCALE};
+use crate::client_profile::{
+    ACTIVE, CLIENT_DISPLAY_EXPANSION_LEVEL, ClientProfile, SIMULATOR_LOCALE,
+};
 use crate::lua_api::methods::{create_string, table_get};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -36,6 +38,8 @@ fn register_expansion_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetExpansionLevel", get_expansion_level)?;
     #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "GetServerExpansionLevel", get_server_expansion_level)?;
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "GetMaximumExpansionLevel", get_maximum_expansion_level)?;
     LuaApiMut::register_function(
         lua,
         "GetClientDisplayExpansionLevel",
@@ -83,9 +87,14 @@ fn get_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "retail-12-1-5")]
 fn get_server_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: the default server runs the pinned Retail expansion, regardless of ownership.
-    state.push(Val::Num(f64::from(
-        crate::client_profile::ACTIVE.current_expansion_level(),
-    )));
+    state.push(Val::Num(f64::from(ACTIVE.current_expansion_level())));
+    Ok(1)
+}
+
+/// Forever: zero at client start; a server can raise it (clean-room request 139).
+#[cfg(feature = "client-wowforever")]
+fn get_maximum_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(f64::from(ACTIVE.current_expansion_level())));
     Ok(1)
 }
 
@@ -104,14 +113,16 @@ fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
+    // Simulator choice: unless supplied, the logged-in account owns the highest
+    // expansion of the client, whatever level the client shows.
     let account_level = crate::lua_api::methods::borrow_state(state)?.account_expansion_level;
-    Ok(account_level.unwrap_or(CLIENT_DISPLAY_EXPANSION_LEVEL as i32))
+    Ok(account_level.unwrap_or(ACTIVE.current_expansion_level()))
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_upgrade_expansion(state: &mut LuaState) -> LuaResult<u32> {
-    // INFERRED: compare ownership with the advertised expansion. Native offer gates are unknown.
-    let can_upgrade = account_expansion_level(state)? < CLIENT_DISPLAY_EXPANSION_LEVEL as i32;
+    // INFERRED: compare ownership with the current expansion. Native offer gates are unknown.
+    let can_upgrade = account_expansion_level(state)? < ACTIVE.current_expansion_level();
     state.push(Val::Bool(can_upgrade));
     Ok(1)
 }
@@ -133,7 +144,9 @@ fn get_max_level_for_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_max_level_for_player_expansion(state: &mut LuaState) -> LuaResult<u32> {
-    let max_level = max_level_for_expansion(state, CLIENT_DISPLAY_EXPANSION_LEVEL as i32);
+    // INFERRED: the player plays the expansion that the client runs. Forever can
+    // override this to 70 for a runtime object of unknown meaning; not modelled.
+    let max_level = max_level_for_expansion(state, ACTIVE.current_expansion_level());
     state.push(Val::Num(max_level));
     Ok(1)
 }
@@ -193,10 +206,16 @@ fn max_level_for_expansion(state: &mut LuaState, expansion_level: i32) -> f64 {
 }
 
 fn pinned_expansion_level_cap(expansion_level: i32) -> Option<f64> {
-    crate::client_profile::EXPANSION_LEVEL_CAPS
+    let cap = crate::client_profile::EXPANSION_LEVEL_CAPS
         .iter()
         .find(|(level, _)| *level == expansion_level)
-        .map(|(_, cap)| f64::from(*cap))
+        .map(|(_, cap)| f64::from(*cap));
+    // Forever has no level outside its table; other clients use the global cap.
+    if ACTIVE == ClientProfile::WowForever {
+        Some(cap.unwrap_or(0.0))
+    } else {
+        cap
+    }
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

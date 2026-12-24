@@ -6,15 +6,65 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
-/// Player map: Westfall on Forever.
-pub const HOME_MAP: i32 = if FOREVER { 1436 } else { 2248 };
-/// Elwynn Forest on Forever.
-pub const TASK_MAP: i32 = if FOREVER { 1429 } else { 2025 };
-const TASK_MAP_B: i32 = if FOREVER { 1426 } else { 2024 };
-const TASK_MAP_C: i32 = if FOREVER { 1433 } else { 2023 };
-const TASK_MAP_D: i32 = if FOREVER { 1411 } else { 2022 };
-const TASK_MAP_E: i32 = if FOREVER { 1432 } else { 2215 };
-const TASK_MAP_F: i32 = if FOREVER { 1431 } else { 2214 };
+const MISTS: bool = cfg!(feature = "client-mists");
+const VANILLA: bool = wow_ui_sim::client_profile::ACTIVE.is_vanilla_client();
+/// Forever, Era and Anniversary have their own map list with the original zones.
+const ORIGINAL_ZONES: bool = FOREVER || VANILLA;
+/// Player map: Westfall on Forever, Elwynn Forest on Era, Anniversary and Mists.
+pub const HOME_MAP: i32 = if FOREVER {
+    1436
+} else if VANILLA {
+    1429
+} else if MISTS {
+    37
+} else {
+    2248
+};
+/// The other one of these two zones.
+pub const TASK_MAP: i32 = if FOREVER {
+    1429
+} else if VANILLA {
+    1436
+} else if MISTS {
+    52
+} else {
+    2025
+};
+pub const TASK_MAP_B: i32 = if ORIGINAL_ZONES {
+    1426
+} else if MISTS {
+    27
+} else {
+    2024
+};
+pub const TASK_MAP_C: i32 = if ORIGINAL_ZONES {
+    1433
+} else if MISTS {
+    49
+} else {
+    2023
+};
+const TASK_MAP_D: i32 = if ORIGINAL_ZONES {
+    1411
+} else if MISTS {
+    1
+} else {
+    2022
+};
+const TASK_MAP_E: i32 = if ORIGINAL_ZONES {
+    1432
+} else if MISTS {
+    48
+} else {
+    2215
+};
+const TASK_MAP_F: i32 = if ORIGINAL_ZONES {
+    1431
+} else if MISTS {
+    47
+} else {
+    2214
+};
 
 #[cfg(feature = "client-wowforever")]
 pub fn new_env() -> WowLuaEnv {
@@ -23,9 +73,9 @@ pub fn new_env() -> WowLuaEnv {
     env
 }
 
-/// Clients with the original game world ship no world quests; the others seed the same rows.
-pub fn supply_to_vanilla_world(env: &WowLuaEnv) {
-    if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
+/// The clients that ship world quests seed the same rows.
+pub fn supply_where_no_world_quests_ship(env: &WowLuaEnv) {
+    if !wow_ui_sim::client_profile::ACTIVE.ships_world_quests() {
         supply(env);
     }
 }

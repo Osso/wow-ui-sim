@@ -2,6 +2,18 @@
 //!
 //! Provides static profession info and Blacksmithing recipes for the crafting panel UI.
 
+use std::sync::LazyLock;
+
+#[cfg_attr(
+    any(feature = "client-retail", feature = "client-ptr"),
+    path = "profession_data/retail_recipes.rs"
+)]
+#[cfg_attr(
+    not(any(feature = "client-retail", feature = "client-ptr")),
+    path = "profession_data/catalog_recipes.rs"
+)]
+mod client_recipes;
+
 /// A profession known by the player.
 pub struct ProfessionInfo {
     pub profession_id: i32,
@@ -29,6 +41,7 @@ pub struct RecipeCategory {
 /// reagent is allocated — e.g. a Crest's required Spark of Omens. The
 /// crafting form refuses to craft when any dependent is missing
 /// (`ProfessionsRecipeTransactionMixin:HasMissingDependentReagents`).
+#[derive(Clone)]
 pub struct ReagentSlot {
     pub item_id: u32,
     pub quantity: i32,
@@ -36,17 +49,23 @@ pub struct ReagentSlot {
 }
 
 /// A crafting recipe.
+#[derive(Clone)]
 pub struct RecipeEntry {
     pub recipe_id: i32,
     pub name: &'static str,
     pub learned: bool,
     pub craftable: bool,
-    pub difficulty: i32,
+    /// Skill rank at which the recipe turns yellow.
+    pub yellow_rank: i32,
+    /// Skill rank at which the recipe turns grey.
+    pub grey_rank: i32,
+    pub skill_ups: i32,
+    /// Row of `TradeSkillCategory`; zero without one.
     pub category_id: i32,
     pub item_level: i32,
     pub output_item_id: u32,
     pub output_quantity: i32,
-    pub reagents: &'static [ReagentSlot],
+    pub reagents: Vec<ReagentSlot>,
 }
 
 pub static PROFESSIONS: &[ProfessionInfo] = &[
@@ -74,415 +93,98 @@ pub static PROFESSIONS: &[ProfessionInfo] = &[
     },
 ];
 
-const fn recipe_category(category_id: i32, name: &'static str, ui_order: i32) -> RecipeCategory {
+/// The trade skill categories of the listed recipes and their parents, by ID.
+/// Empty on Era, Anniversary and Wrath: these clients have no category table.
+pub static RECIPE_CATEGORIES: LazyLock<Vec<RecipeCategory>> = LazyLock::new(|| {
+    let rows = client_recipes::TABLE.lines();
+    rows.filter_map(|row| row.strip_prefix("C\t"))
+        .map(parse_category)
+        .collect()
+});
+
+fn parse_category(row: &'static str) -> RecipeCategory {
+    let columns: Vec<&'static str> = row.split('\t').collect();
+    let &[id, parent, order, name] = columns.as_slice() else {
+        panic!("generated category row: {row}");
+    };
+    let number = |value: &str| value.parse().expect("generated category number");
     RecipeCategory {
-        category_id,
+        category_id: number(id),
         name,
-        parent_category_id: 0,
-        ui_order,
+        parent_category_id: number(parent),
+        ui_order: number(order),
     }
 }
 
-pub static RECIPE_CATEGORIES: &[RecipeCategory] = &[
-    recipe_category(101, "Classic Blacksmithing", 1),
-    recipe_category(102, "Outland Blacksmithing", 2),
-    recipe_category(103, "Northrend Blacksmithing", 3),
-    recipe_category(104, "Cataclysm Blacksmithing", 4),
-    recipe_category(105, "Pandaria Blacksmithing", 5),
-    recipe_category(106, "Draenor Blacksmithing", 6),
-    recipe_category(107, "Legion Blacksmithing", 7),
-    recipe_category(108, "Kul Tiran Blacksmithing", 8),
-    recipe_category(109, "Shadowlands Blacksmithing", 9),
-    recipe_category(110, "Dragon Isles Blacksmithing", 10),
-    recipe_category(111, "Khaz Algar Blacksmithing", 11),
-    recipe_category(112, "Midnight Blacksmithing", 12),
-    recipe_category(1, "Armor", 20),
-    recipe_category(2, "Weapons", 21),
-    recipe_category(3, "Reagents", 22),
-    recipe_category(4, "Miscellaneous", 23),
-];
+/// `Enum.TradeskillRelativeDifficulty`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RelativeDifficulty {
+    Optimal = 0,
+    Medium = 1,
+    Easy = 2,
+    Trivial = 3,
+}
 
-const fn wago_blacksmithing_recipe(
-    recipe_id: i32,
-    name: &'static str,
-    category_id: i32,
-    output_item_id: u32,
-    output_quantity: i32,
-    reagents: &'static [ReagentSlot],
-) -> RecipeEntry {
-    RecipeEntry {
-        recipe_id,
-        name,
-        learned: true,
-        craftable: true,
-        difficulty: 1,
-        category_id,
-        item_level: 1,
-        output_item_id,
-        output_quantity,
-        reagents,
+impl RelativeDifficulty {
+    /// The color of a recipe at a skill rank.
+    ///
+    /// VERIFIED on Retail (clean-room answer 150, item 1): the ranks are
+    /// `TrivialSkillLineRankLow` and `TrivialSkillLineRankHigh`. INFERRED on the other clients.
+    pub fn at_rank(yellow: i32, grey: i32, rank: i32) -> Self {
+        let yellow = if yellow == 0 {
+            (grey - 25).max(0)
+        } else {
+            yellow
+        };
+        if rank >= grey {
+            Self::Trivial
+        } else if rank >= (yellow + grey) / 2 {
+            Self::Easy
+        } else if rank >= yellow {
+            Self::Medium
+        } else {
+            Self::Optimal
+        }
+    }
+
+    /// The name in the trade skill and craft APIs of the Classic clients.
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Optimal => "optimal",
+            Self::Medium => "medium",
+            Self::Easy => "easy",
+            Self::Trivial => "trivial",
+        }
     }
 }
 
-const fn reagent(item_id: u32, quantity: i32) -> ReagentSlot {
-    ReagentSlot {
-        item_id,
-        quantity,
-        dependent_reagents: &[],
+impl RecipeEntry {
+    /// The native client uses the rank of the skill line of the ability (clean-room answer 150,
+    /// item 4). The simulator has one rank for the recipes of all expansions.
+    pub fn relative_difficulty(&self) -> RelativeDifficulty {
+        let rank = get_profession_for_recipe(self.recipe_id).map_or(0, |skill| skill.skill_level);
+        RelativeDifficulty::at_rank(self.yellow_rank, self.grey_rank, rank)
+    }
+
+    /// VERIFIED on Retail (clean-room answer 150, item 3): only the rank of the skill line
+    /// counts, not the difficulty and not whether the recipe is learned.
+    pub fn can_skill_up(&self) -> bool {
+        get_profession_for_recipe(self.recipe_id)
+            .is_some_and(|skill| skill.skill_level > 0 && skill.skill_level < skill.max_skill_level)
+    }
+
+    /// The skill points of one craft, at most 1 below the difficulty Optimal (item 3).
+    pub fn num_skill_ups(&self) -> i32 {
+        match self.relative_difficulty() {
+            RelativeDifficulty::Optimal => self.skill_ups,
+            _ => self.skill_ups.min(1),
+        }
     }
 }
 
-static ROUGH_SHARPENING_STONE_REAGENTS: &[ReagentSlot] = &[reagent(2835, 1)];
-static COPPER_CHAIN_PANTS_REAGENTS: &[ReagentSlot] = &[reagent(2840, 4)];
-static FEL_IRON_PLATE_GLOVES_REAGENTS: &[ReagentSlot] = &[reagent(23445, 4)];
-static FEL_IRON_PLATE_BELT_REAGENTS: &[ReagentSlot] = &[reagent(23445, 4)];
-static COBALT_LEGPLATES_REAGENTS: &[ReagentSlot] = &[reagent(36916, 5)];
-static COBALT_BELT_REAGENTS: &[ReagentSlot] = &[reagent(36916, 4)];
-static FOLDED_OBSIDIUM_REAGENTS: &[ReagentSlot] = &[reagent(54849, 2)];
-static HARDENED_OBSIDIUM_BRACERS_REAGENTS: &[ReagentSlot] = &[reagent(65365, 3), reagent(18567, 1)];
-static SPIRITGUARD_HELM_REAGENTS: &[ReagentSlot] = &[reagent(72096, 12)];
-static SPIRITGUARD_SHOULDERS_REAGENTS: &[ReagentSlot] = &[reagent(72096, 7)];
-static TRUESTEEL_INGOT_REAGENTS: &[ReagentSlot] = &[reagent(109119, 20), reagent(109118, 10)];
-static SMOLDERING_HELM_REAGENTS: &[ReagentSlot] = &[reagent(109118, 60)];
-static LEYSTONE_ARMGUARDS_REAGENTS: &[ReagentSlot] = &[reagent(123918, 18)];
-static LEYSTONE_WAISTGUARD_REAGENTS: &[ReagentSlot] = &[reagent(123918, 24)];
-static MONEL_HARDENED_HOOFPLATES_REAGENTS: &[ReagentSlot] =
-    &[reagent(152512, 25), reagent(160298, 2)];
-static MONEL_HARDENED_STIRRUPS_REAGENTS: &[ReagentSlot] =
-    &[reagent(152512, 25), reagent(160298, 2)];
-static SHADOWGHAST_INGOT_REAGENTS: &[ReagentSlot] = &[
-    reagent(171829, 1),
-    reagent(171832, 1),
-    reagent(171831, 1),
-    reagent(171830, 1),
-    reagent(180733, 4),
-];
-static CEREMONIOUS_BREASTPLATE_REAGENTS: &[ReagentSlot] =
-    &[reagent(171828, 12), reagent(180733, 2)];
-static PRIMAL_MOLTEN_WEAPON_REAGENTS: &[ReagentSlot] = &[reagent(189541, 17)];
-static ALGARI_COMPETITOR_BREASTPLATE_REAGENTS: &[ReagentSlot] = &[reagent(222426, 6)];
-static ALGARI_COMPETITOR_SABATONS_REAGENTS: &[ReagentSlot] = &[reagent(222426, 4)];
-static SUN_BLESSED_TOOL_REAGENTS: &[ReagentSlot] = &[reagent(238528, 1), reagent(237366, 2)];
-
-static HELM_REAGENTS: &[ReagentSlot] = &[reagent(210934, 12), reagent(210937, 2)];
-static CHEST_REAGENTS: &[ReagentSlot] = &[reagent(210934, 16), reagent(210937, 3)];
-static GAUNTLETS_REAGENTS: &[ReagentSlot] = &[reagent(210934, 8), reagent(210937, 2)];
-static GREAVES_REAGENTS: &[ReagentSlot] = &[reagent(210934, 14), reagent(210937, 2)];
-static GREATSWORD_REAGENTS: &[ReagentSlot] =
-    &[reagent(210934, 20), reagent(210937, 4), reagent(210935, 2)];
-static MACE_REAGENTS: &[ReagentSlot] = &[reagent(210934, 10), reagent(210937, 2)];
-static INGOT_REAGENTS: &[ReagentSlot] = &[reagent(210930, 3)];
-static AQIRITE_INGOT_REAGENTS: &[ReagentSlot] = &[reagent(210931, 3)];
-static SPIKE_REAGENTS: &[ReagentSlot] = &[reagent(210934, 6), reagent(210937, 1)];
-static CHAIN_REAGENTS: &[ReagentSlot] = &[reagent(210934, 8), reagent(210937, 1)];
-
-pub static BLACKSMITHING_RECIPES: &[RecipeEntry] = &[
-    wago_blacksmithing_recipe(
-        2660,
-        "Rough Sharpening Stone",
-        101,
-        2862,
-        1,
-        ROUGH_SHARPENING_STONE_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        2662,
-        "Copper Chain Pants",
-        101,
-        2852,
-        1,
-        COPPER_CHAIN_PANTS_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        29545,
-        "Fel Iron Plate Gloves",
-        102,
-        23482,
-        1,
-        FEL_IRON_PLATE_GLOVES_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        29547,
-        "Fel Iron Plate Belt",
-        102,
-        23484,
-        1,
-        FEL_IRON_PLATE_BELT_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        52567,
-        "Cobalt Legplates",
-        103,
-        39086,
-        1,
-        COBALT_LEGPLATES_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(52568, "Cobalt Belt", 103, 39087, 1, COBALT_BELT_REAGENTS),
-    wago_blacksmithing_recipe(
-        76178,
-        "Folded Obsidium",
-        104,
-        65365,
-        1,
-        FOLDED_OBSIDIUM_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        76179,
-        "Hardened Obsidium Bracers",
-        104,
-        54850,
-        1,
-        HARDENED_OBSIDIUM_BRACERS_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        122568,
-        "Spiritguard Helm",
-        105,
-        80811,
-        1,
-        SPIRITGUARD_HELM_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        122569,
-        "Spiritguard Shoulders",
-        105,
-        82896,
-        1,
-        SPIRITGUARD_SHOULDERS_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        171690,
-        "Truesteel Ingot",
-        106,
-        108257,
-        1,
-        TRUESTEEL_INGOT_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        171691,
-        "Smoldering Helm",
-        106,
-        116426,
-        1,
-        SMOLDERING_HELM_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        182928,
-        "Leystone Armguards",
-        107,
-        123898,
-        1,
-        LEYSTONE_ARMGUARDS_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        182929,
-        "Leystone Waistguard",
-        107,
-        123897,
-        1,
-        LEYSTONE_WAISTGUARD_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        253110,
-        "Monel-Hardened Hoofplates",
-        108,
-        152812,
-        1,
-        MONEL_HARDENED_HOOFPLATES_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        253112,
-        "Monel-Hardened Stirrups",
-        108,
-        152813,
-        1,
-        MONEL_HARDENED_STIRRUPS_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        307611,
-        "Shadowghast Ingot",
-        109,
-        171428,
-        2,
-        SHADOWGHAST_INGOT_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        307663,
-        "Ceremonious Breastplate",
-        109,
-        171374,
-        1,
-        CEREMONIOUS_BREASTPLATE_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        365729,
-        "Primal Molten Warglaive",
-        110,
-        190508,
-        1,
-        PRIMAL_MOLTEN_WEAPON_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        365730,
-        "Primal Molten Shortblade",
-        110,
-        190505,
-        1,
-        PRIMAL_MOLTEN_WEAPON_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        438914,
-        "Algari Competitor's Plate Breastplate",
-        111,
-        217143,
-        1,
-        ALGARI_COMPETITOR_BREASTPLATE_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        438915,
-        "Algari Competitor's Plate Sabatons",
-        111,
-        217144,
-        1,
-        ALGARI_COMPETITOR_SABATONS_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        1229598,
-        "Sun-Blessed Blacksmith's Hammer",
-        112,
-        238018,
-        1,
-        SUN_BLESSED_TOOL_REAGENTS,
-    ),
-    wago_blacksmithing_recipe(
-        1229599,
-        "Sun-Blessed Leatherworker's Knife",
-        112,
-        238017,
-        1,
-        SUN_BLESSED_TOOL_REAGENTS,
-    ),
-    RecipeEntry {
-        recipe_id: 100001,
-        name: "Khaz Algar Helm",
-        learned: true,
-        craftable: true,
-        difficulty: 3,
-        category_id: 1,
-        item_level: 590,
-        output_item_id: 211993,
-        output_quantity: 1,
-        reagents: HELM_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100002,
-        name: "Khaz Algar Breastplate",
-        learned: true,
-        craftable: true,
-        difficulty: 3,
-        category_id: 1,
-        item_level: 590,
-        output_item_id: 211996,
-        output_quantity: 1,
-        reagents: CHEST_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100003,
-        name: "Khaz Algar Gauntlets",
-        learned: true,
-        craftable: true,
-        difficulty: 2,
-        category_id: 1,
-        item_level: 580,
-        output_item_id: 211994,
-        output_quantity: 1,
-        reagents: GAUNTLETS_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100004,
-        name: "Khaz Algar Greaves",
-        learned: true,
-        craftable: true,
-        difficulty: 3,
-        category_id: 1,
-        item_level: 590,
-        output_item_id: 211992,
-        output_quantity: 1,
-        reagents: GREAVES_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100005,
-        name: "Greatsword of Radiant Dawn",
-        learned: true,
-        craftable: true,
-        difficulty: 4,
-        category_id: 2,
-        item_level: 610,
-        output_item_id: 229181,
-        output_quantity: 1,
-        reagents: GREATSWORD_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100006,
-        name: "Khaz Algar Mace",
-        learned: true,
-        craftable: true,
-        difficulty: 2,
-        category_id: 2,
-        item_level: 580,
-        output_item_id: 0,
-        output_quantity: 1,
-        reagents: MACE_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100007,
-        name: "Khaz Algar Ingot",
-        learned: true,
-        craftable: true,
-        difficulty: 1,
-        category_id: 3,
-        item_level: 1,
-        output_item_id: 210934,
-        output_quantity: 1,
-        reagents: INGOT_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100008,
-        name: "Aqirite Ingot",
-        learned: true,
-        craftable: true,
-        difficulty: 2,
-        category_id: 3,
-        item_level: 1,
-        output_item_id: 210935,
-        output_quantity: 1,
-        reagents: AQIRITE_INGOT_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100009,
-        name: "Khaz Algar Shield Spike",
-        learned: true,
-        craftable: true,
-        difficulty: 2,
-        category_id: 4,
-        item_level: 1,
-        output_item_id: 0,
-        output_quantity: 1,
-        reagents: SPIKE_REAGENTS,
-    },
-    RecipeEntry {
-        recipe_id: 100010,
-        name: "Khaz Algar Weapon Chain",
-        learned: true,
-        craftable: true,
-        difficulty: 2,
-        category_id: 4,
-        item_level: 1,
-        output_item_id: 0,
-        output_quantity: 1,
-        reagents: CHAIN_REAGENTS,
-    },
-];
+/// The recipes of the active client.
+pub static BLACKSMITHING_RECIPES: LazyLock<Vec<RecipeEntry>> =
+    LazyLock::new(client_recipes::recipes);
 
 pub fn get_profession(profession_id: i32) -> Option<&'static ProfessionInfo> {
     PROFESSIONS
@@ -536,11 +238,17 @@ pub fn get_filtered_recipe_ids() -> Vec<i32> {
         .collect()
 }
 
-pub fn get_category_ids() -> Vec<i32> {
-    RECIPE_CATEGORIES
+/// The categories without a parent, by order, then by name.
+///
+/// VERIFIED on Retail (clean-room answer 150, item 5). UNKNOWN: the native comparison of names;
+/// this one compares bytes.
+pub fn get_top_level_category_ids() -> Vec<i32> {
+    let mut roots: Vec<&RecipeCategory> = RECIPE_CATEGORIES
         .iter()
-        .map(|category| category.category_id)
-        .collect()
+        .filter(|category| category.parent_category_id == 0)
+        .collect();
+    roots.sort_by_key(|category| (category.ui_order, category.name));
+    roots.iter().map(|category| category.category_id).collect()
 }
 
 pub fn get_category(category_id: i32) -> Option<&'static RecipeCategory> {
@@ -562,4 +270,17 @@ pub fn find_reagent_dependents(item_id: u32) -> &'static [ReagentSlot] {
         .find(|slot| slot.item_id == item_id)
         .map(|slot| slot.dependent_reagents)
         .unwrap_or(&[])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RelativeDifficulty::{self, Easy, Medium, Optimal, Trivial};
+
+    #[test]
+    fn a_low_rank_of_zero_is_25_below_the_high_rank() {
+        let colors =
+            [74, 75, 86, 87, 99, 100].map(|rank| RelativeDifficulty::at_rank(0, 100, rank));
+        assert_eq!(colors, [Optimal, Medium, Medium, Easy, Easy, Trivial]);
+        assert_eq!(RelativeDifficulty::at_rank(0, 20, 0), Medium);
+    }
 }

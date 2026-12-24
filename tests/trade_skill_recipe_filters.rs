@@ -37,11 +37,11 @@ prefork_full_ui_case! {
         .eval(
             r#"
             Professions.SetDefaultFilters(true)
-            C_TradeSkillUI.SetRecipeCategoryFilter(3, true)
+            C_TradeSkillUI.SetRecipeCategoryFilter(2019, true)
             local withoutIngots = #C_TradeSkillUI.GetFilteredRecipeIDs()
             local changed = Professions.IsUsingDefaultFilters(true)
             C_TradeSkillUI.ClearRecipeCategoryFilter()
-            C_TradeSkillUI.SetRecipeItemLevelFilter(590, 610)
+            C_TradeSkillUI.SetRecipeItemLevelFilter(570, 580)
             local ids = C_TradeSkillUI.GetFilteredRecipeIDs()
             C_TradeSkillUI.SetRecipeItemLevelFilter(0, 0)
             return withoutIngots .. " " .. tostring(changed) .. " "
@@ -49,7 +49,7 @@ prefork_full_ui_case! {
             "#,
         )
         .unwrap();
-    assert_eq!(result, "32 false 100001,100002,100004,100005 34");
+    assert_eq!(result, "32 false 438914,438915,450224,450221,450228,450220,450231,450234 34");
     }
 }
 

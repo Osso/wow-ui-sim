@@ -715,9 +715,10 @@ fn register_priority_highlight(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
-    // TargetScriptDocumentation.lua:167–179 (Retail), :178–190 (Forever).
-    if ACTIVE.shares_retail_12_api() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // TargetScriptDocumentation.lua:167–179 (Retail), :178–190 (Forever). On Mists, Era and
+    // Anniversary the TARGETNEARESTENEMY body of the client's binding file calls both.
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(
             state,
             globals,

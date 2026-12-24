@@ -1,0 +1,137 @@
+[
+  {
+    "expansionLevel": 6,
+    "releaseType": 1,
+    "info": {
+      "logo": 1725879,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 0,
+    "releaseType": 1,
+    "info": {
+      "logo": 4527367,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 131970,
+      "lowResBackgroundID": 131970,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 5,
+    "releaseType": 1,
+    "info": {
+      "logo": 937277,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 7,
+    "releaseType": 1,
+    "info": {
+      "logo": 1847992,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 0,
+    "releaseType": 2,
+    "info": {
+      "logo": 4527368,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 131970,
+      "lowResBackgroundID": 131970,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 1,
+    "releaseType": 1,
+    "info": {
+      "logo": 4527365,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 1,
+    "releaseType": 2,
+    "info": {
+      "logo": 4527366,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 2,
+    "releaseType": 1,
+    "info": {
+      "logo": 4527369,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  },
+  {
+    "expansionLevel": 2,
+    "releaseType": 2,
+    "info": {
+      "logo": 4544489,
+      "banner": "",
+      "features": [],
+      "highResBackgroundID": 0,
+      "lowResBackgroundID": 0,
+      "textureKit": "",
+      "glueAmbianceSoundKit": null,
+      "glueMusicSoundKit": null,
+      "glueCreditsSoundKit": null
+    }
+  }
+]

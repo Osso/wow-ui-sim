@@ -1,4 +1,5 @@
 //! Authored simulator turn-in model, not native quest/reward parity.
+use crate::quest_scenario::TASK_MAP;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 // Missing publication leaves state untouched so baseline reaches a real Rust
@@ -148,9 +149,8 @@ fn selected_completed_turn_in_commits_before_original_listener_and_cannot_repeat
 #[test]
 fn selected_world_turn_in_removes_task_map_time_and_world_log_projections() {
     let env = WowLuaEnv::new().unwrap();
-    crate::quest_scenario::supply_to_vanilla_world(&env);
-    #[cfg(not(feature = "client-wowforever"))]
-    env.exec("TEST_TASK_MAP_A=2025").unwrap();
+    crate::quest_scenario::supply_where_no_world_quests_ship(&env);
+    env.exec(&format!("TEST_TASK_MAP_A={TASK_MAP}")).unwrap();
     supply_completion(&env, 90001);
     env.exec("QuestMapLogTitleButton_OnClick(90001)").unwrap();
     let before: (bool, bool, bool) = env
@@ -214,7 +214,7 @@ fn selected_world_turn_in_removes_task_map_time_and_world_log_projections() {
             .unwrap()
             .clone();
         second.quest_id = 90002;
-        second.map_id = Some(if cfg!(feature = "client-wowforever") { 1429 } else { 2025 });
+        second.map_id = Some(TASK_MAP);
         second.is_complete = true;
         state.quest_log_entries.entries.push(second);
     }
@@ -232,7 +232,7 @@ fn selected_world_turn_in_removes_task_map_time_and_world_log_projections() {
         assert_eq!(alias_count, 0);
     }
     let independent = WowLuaEnv::new().unwrap();
-    crate::quest_scenario::supply_to_vanilla_world(&independent);
+    crate::quest_scenario::supply_where_no_world_quests_ship(&independent);
     let available: bool = independent
         .eval("return C_TaskQuest.IsActive(90001)")
         .unwrap();
@@ -316,7 +316,7 @@ fn turn_in_invalid_incomplete_and_failed_selection_is_inert() {
 #[test]
 fn turn_in_clears_matching_pending_and_gossip_rows_preserving_unrelated_offer() {
     let env = WowLuaEnv::new().unwrap();
-    crate::quest_scenario::supply_to_vanilla_world(&env);
+    crate::quest_scenario::supply_where_no_world_quests_ship(&env);
     env.exec("A_Admin.OpenMultiQuestNpc(); SelectActiveQuest(1)")
         .unwrap();
     let selected: i32 = env.eval("return GetQuestID()").unwrap();

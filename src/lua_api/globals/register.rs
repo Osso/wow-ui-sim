@@ -96,6 +96,8 @@ fn register_bootstrap_client_globals(
     super::real::build_info::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::expansion_display::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::global_text::register_all(lua)?;
     #[cfg(any(
@@ -104,6 +106,12 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::real::classic_difficulty::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     super::real::chat_type_index::register_all(lua)?;
@@ -541,6 +549,8 @@ fn register_action_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::shapeshift::register_all(lua)?;
     super::real::pet_bar::register_all(lua)?;
     super::real::spell_autocast::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::spell_base_cooldown::register_all(lua)?;
     crate::c_api::pet_orders::register_all(lua)?;
     super::real::vehicle_possession::register_all(lua)?;
     super::real::glyph_state::register_all(lua)?;

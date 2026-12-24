@@ -35,7 +35,7 @@ pub(super) fn get_merchant_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some((item_id, record)) = offer_at(state, index)? else {
         return Ok(0);
     };
-    let Some(item) = crate::items::get_item(item_id) else {
+    let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return Ok(0);
     };
     let name = create_string(state, item.name);
@@ -89,11 +89,14 @@ pub(super) fn get_merchant_item_cost_item(state: &mut LuaState) -> LuaResult<u32
     let Some((item_id, count)) = cost else {
         return Ok(0);
     };
-    let icon = crate::items::get_item(item_id).map_or(0, |item| item.icon_file_data_id);
+    let (icon, link) = {
+        let sim = borrow_state(state)?;
+        let link = crate::c_api::item_spell::item_link_for_id(&sim, item_id);
+        (sim.item_icon(item_id).unwrap_or(0), link)
+    };
     state.push(Val::Num(f64::from(icon)));
     state.push(Val::Num(f64::from(count)));
-    let link = crate::c_api::item_spell::item_link_for_id(item_id)
-        .map_or(Val::Nil, |link| create_string(state, &link));
+    let link = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(link);
     Ok(3)
 }

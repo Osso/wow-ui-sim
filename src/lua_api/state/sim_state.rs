@@ -386,7 +386,11 @@ pub struct SimState {
     /// Host-only call inputs for the simulator's q4 inset access test seam.
     pub clamp_inset_access_input: crate::widget::ClampInsetAccessInput,
     /// Explicit host-supplied item metadata, taking precedence over the generated catalog.
-    pub item_overrides: HashMap<u32, crate::items::ItemInfo>,
+    pub item_overrides: crate::items::ItemOverrides,
+    /// Item IDs whose failed `GetItemInfo` lookup has its event.
+    pub missing_items: std::collections::HashSet<u32>,
+    /// Failed lookups whose event waits for the next timer boundary.
+    pub missing_item_replies: Vec<u32>,
     /// UNKNOWN live R88l.1 condition outcomes; absent inputs select no color override.
     pub item_level_color_condition_23: Option<bool>,
     pub item_level_color_condition_24: Option<bool>,
@@ -679,7 +683,6 @@ pub struct SimState {
     pub recent_allies: crate::c_api::c_recent_allies::RecentAlliesInput,
     /// Most recent visual and category collected during this simulator session.
     pub latest_transmog_appearance: Option<(i32, i32)>,
-    pub account_wide_reputation_factions: HashSet<i64>,
     pub reputation: crate::c_api::reputation_model::ReputationModel,
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1145,9 +1148,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
-    pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
-    /// The current UI environment has installed the untainted secure state template.
-    pub(crate) secure_state_dispatch_ready: bool,
     pub rot_damage_level: usize,
     pub fps: f32,
     pub start_time: Instant,
@@ -1157,6 +1157,10 @@ pub struct SimState {
     pub gcd: Option<(f64, f64)>,
     pub spell_cooldowns: HashMap<u32, SpellCooldownState>,
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
+    /// By charge category: the time at which all charges that casts spent are back.
+    pub spell_charges_full_at: HashMap<u32, f64>,
+    /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
+    pub queued_cast: Option<(u32, Option<TargetInfo>)>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1850,9 +1854,9 @@ pub struct SimState {
     pub resurrection_blocked: bool,
     pub chat_bubbles: Vec<ChatBubble>,
     pub summon_request: SummonRequestState,
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(client_map_tables))]
     pub player_map_position: (f64, f64),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(client_map_tables)]
     pub player_world_position: crate::c_api::c_map::PlayerWorldPosition,
     pub factions: Vec<FactionEntry>,
     pub selected_faction_index: i32,

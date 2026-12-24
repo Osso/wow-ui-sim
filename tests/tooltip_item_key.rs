@@ -7,6 +7,12 @@ mod tooltip_full_env_helpers;
 
 tooltip_selection_getters_fixture! {
     const LINE_TYPE_REQUIREMENT: f64 = 5.0;
+    /// Item level and required level of item 19168.
+    const BLACKGUARD_LEVELS: (u32, u32) = if cfg!(feature = "client-wowforever") {
+        (70, 60)
+    } else {
+        (29, 25)
+    };
 
     fn requirement_line(env: &wow_ui_sim::lua_api::WowLuaEnv, key: &str) -> (f64, f64) {
         env.eval(&format!(
@@ -29,24 +35,26 @@ tooltip_selection_getters_fixture! {
         env.exec(
             r#"
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetItemKey(1728, 40, 0, 0)
+            GameTooltip:SetItemKey(19168, 40, 0, 0)
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local data = GameTooltip:GetPrimaryTooltipData()
             assert(info and info.getterName == 'GetItemKey', 'item-key accessor missing')
-            assert(data and data.type == Enum.TooltipDataType.Item and data.id == 1728)
+            assert(data and data.type == Enum.TooltipDataType.Item and data.id == 19168)
             assert(data.overrideItemLevel == 40, 'nonzero level must publish the override')
-            assert(data.lines[1].leftText == "Teebu's Blazing Longsword")
+            assert(data.lines[1].leftText == "Blackguard")
             assert(data.lines[2].leftText == 'Item Level 40', 'level override must reach the level line')
             assert(GameTooltip:GetLeftLine(2):GetText() == 'Item Level 40')
 
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetItemKey(1728, 0, 0, 0)
+            GameTooltip:SetItemKey(19168, 0, 0, 0)
             local plain = GameTooltip:GetPrimaryTooltipData()
-            assert(plain.id == 1728 and plain.overrideItemLevel == nil, 'zero level keeps the normal calculation')
-            assert(plain.lines[2].leftText == 'Item Level 29')
+            assert(plain.id == 19168 and plain.overrideItemLevel == nil, 'zero level keeps the normal calculation')
+            baseLevelText = plain.lines[2].leftText
             "#,
         )
         .unwrap();
+        let base: String = env.eval("return baseLevelText").unwrap();
+        assert_eq!(base, format!("Item Level {}", BLACKGUARD_LEVELS.0));
     }
 
     #[test]
@@ -54,10 +62,10 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            local data = C_TooltipInfo.GetItemKey(1728, 5000, 0, 0)
+            local data = C_TooltipInfo.GetItemKey(19168, 5000, 0, 0)
             assert(data.overrideItemLevel == 5000, 'published override keeps the supplied value')
             assert(data.lines[2].leftText == 'Item Level 1300', 'working level is bounded to 1300')
-            local low = C_TooltipInfo.GetItemKey(1728, 1, 0, 0)
+            local low = C_TooltipInfo.GetItemKey(19168, 1, 0, 0)
             assert(low.overrideItemLevel == 1 and low.lines[2].leftText == 'Item Level 1')
             "#,
         )
@@ -67,11 +75,12 @@ tooltip_selection_getters_fixture! {
     #[test]
     fn tooltip_item_key_required_level_combines_with_the_item_requirement() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-        assert_eq!(requirement_line(&env, "1728, 0, 0, 80"), (80.0, 80.0));
-        assert_eq!(requirement_line(&env, "1728, 0, 0, 20"), (25.0, 25.0));
-        assert_eq!(requirement_line(&env, "1728, 0, 0, 0"), (0.0, 0.0));
-        assert_eq!(requirement_line(&env, "221125, 0, 0, 0"), (0.0, 0.0));
-        assert_eq!(requirement_line(&env, "221125, 0, 0, 90"), (90.0, 90.0));
+        assert_eq!(requirement_line(&env, "19168, 0, 0, 80"), (80.0, 80.0));
+        let required = f64::from(BLACKGUARD_LEVELS.1);
+        assert_eq!(requirement_line(&env, "19168, 0, 0, 20"), (required, required));
+        assert_eq!(requirement_line(&env, "19168, 0, 0, 0"), (0.0, 0.0));
+        assert_eq!(requirement_line(&env, "12633, 0, 0, 0"), (0.0, 0.0));
+        assert_eq!(requirement_line(&env, "12633, 0, 0, 90"), (90.0, 90.0));
     }
 
     #[test]
@@ -79,8 +88,8 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            local data = C_TooltipInfo.GetItemKey(1728, 0, 1234, 0)
-            assert(data.lines[1].leftText == "Teebu's Blazing Longsword",
+            local data = C_TooltipInfo.GetItemKey(19168, 0, 1234, 0)
+            assert(data.lines[1].leftText == "Blackguard",
                 'no suffix record is modelled, so the base name is published')
             assert(data.itemSuffix == nil)
             assert(select('#', C_TooltipInfo.GetItemKey(999999, 0, 0, 0)) == 0,

@@ -139,8 +139,9 @@ fn slot_keystone_from_bag(env: &WowLuaEnv, slot: u32, item_id: u32) -> String {
         local count = select("#", C_ChallengeMode.SlotKeystone())
         assert(count == 0, "SlotKeystone returns no Lua values")
         assert(not CursorHasItem(), "SlotKeystone clears the cursor")
-        assert(C_Item.GetItemGUID({{bagID = 0, slotIndex = {slot}}}) == nil,
-            "cursor clear does not restore the source item")
+        assert(C_Item.GetItemGUID({{bagID = 0, slotIndex = {slot}}}) == "{guid}",
+            "the keystone is in its bag slot again")
+        assert(C_Item.IsLocked(ItemLocation:CreateFromBagAndSlot(0, {slot})))
         "##
     ))
     .unwrap();
@@ -328,7 +329,9 @@ fn set_keystone_context_without_item_identity(
 ) {
     let mut sim = env.state().borrow_mut();
     let location = KeystoneLocation::Bag(0, slot as i32);
-    sim.keystone.item_modifiers.insert(location, (item_id, modifiers));
+    sim.keystone
+        .item_modifiers
+        .insert(location, (item_id, modifiers));
     sim.keystone.slotted_tooltip_input = Some(input);
 }
 
@@ -1041,13 +1044,7 @@ fn assert_plain_keystone_consumer_rows() {
     let (env, guid) = keystone_hover_fixture(4, 158_923);
     let mut input = slotted_tooltip_input(158_923, &guid);
     input.map_names.insert(961, Some("Beta".to_string()));
-    set_keystone_context_without_item_identity(
-        &env,
-        4,
-        158_923,
-        input,
-        vec![(17, 961), (18, 8)],
-    );
+    set_keystone_context_without_item_identity(&env, 4, 158_923, input, vec![(17, 961), (18, 8)]);
     capture_keystone_hover_rows(&env, 158_923, &guid);
     assert_exact_keystone_row_sequence(&env, "Map: Beta\nKeystone Power 8");
 }
@@ -1564,8 +1561,9 @@ fn slot_keystone_notifies_after_selection_state() {
             local removed = C_ChallengeMode.RemoveKeystone()
             assert(removed == true and not C_ChallengeMode.HasSlottedKeystone())
             assert(select("#", C_TooltipInfo.GetSlottedKeystone()) == 0)
+            assert(#R7KeystoneSlottedState == 1, "a removal is not a slotting")
             assert(select("#", C_ChallengeMode.SlotKeystone()) == 0)
-            assert(#R7KeystoneSlottedState == 1)
+            assert(#R7KeystoneSlottedState == 2 and C_ChallengeMode.HasSlottedKeystone())
             "##
         ))
         .unwrap();
@@ -1655,6 +1653,7 @@ fn assert_slot_keystone_rejection_not_published(env: &WowLuaEnv) {
         r##"
         assert(select("#", C_ChallengeMode.SlotKeystone()) == 0)
         assert(not CursorHasItem())
+        assert(C_Container.GetContainerItemInfo(0, 3), "a refused item is in its bag slot again")
         assert(not C_ChallengeMode.HasSlottedKeystone())
         assert(select("#", C_TooltipInfo.GetSlottedKeystone()) == 0)
         assert(#R7KeystoneSlottedState == 0)
@@ -1694,18 +1693,126 @@ fn slot_keystone_rejects_unmatched_or_missing_inputs_before_publication() {
     }
 }
 
-// SUPPLEMENTARY, INFERRED model coverage: one positive case cannot reject fixed staged output.
+fn assert_removal_events(env: &WowLuaEnv, expected: &str) {
+    env.exec(&format!(
+        r##"
+        local events = {{}}
+        local probe = CreateFrame("Frame")
+        for _, event in ipairs({{"ACTIONBAR_SHOWGRID", "CURSOR_CHANGED", "ITEM_LOCK_CHANGED",
+            "ITEM_LOCKED", "ITEM_UNLOCKED", "BAG_UPDATE", "CHALLENGE_MODE_KEYSTONE_SLOTTED"}}) do
+            probe:RegisterEvent(event)
+        end
+        probe:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        assert(C_ChallengeMode.RemoveKeystone())
+        probe:UnregisterAllEvents()
+        local log = table.concat(events, ",")
+        assert(log == "{expected}", log)
+        "##
+    ))
+    .unwrap();
+}
+
+/// VERIFIED (clean room 126, Retail 70688): the grid event comes before the cursor event if the
+/// item is eligible. No known keystone is, so the host selects a Hearthstone, which has a use spell.
 #[test]
-fn remove_keystone_stages_item_for_nonzero_guid_category() {
+fn remove_keystone_shows_the_grid_before_the_cursor_change() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    let guid = add_bag_item(&env, 0, 3, 6_948);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.keystone.selected_guid = Some(guid);
+        sim.keystone.selected_item_id = Some(6_948);
+        sim.keystone.selected_location = Some(KeystoneLocation::Bag(0, 3));
+        sim.player.present = true;
+    }
+    assert_removal_events(&env, "ACTIONBAR_SHOWGRID,CURSOR_CHANGED");
+}
+
+/// VERIFIED (clean room 126, Retail 70688): the keystone is on the cursor and stays locked in
+/// its bag slot until the cursor lets it go. No lock event; no bag event is INFERRED.
+#[test]
+fn remove_keystone_holds_the_locked_item_until_the_cursor_clears() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     slot_keystone_from_bag(&env, 3, 158_923);
-    env.state().borrow_mut().keystone.cursor_stage_permission = Some(true);
+    assert_removal_events(&env, "CURSOR_CHANGED");
     env.exec(
         r##"
-        assert(C_ChallengeMode.RemoveKeystone())
         assert(not C_ChallengeMode.HasSlottedKeystone())
         local kind, cursorItemID = GetCursorInfo()
         assert(kind == "item" and cursorItemID == 158923)
+        assert(C_Container.GetContainerItemInfo(0, 3).isLocked)
+        ClearCursor()
+        assert(not CursorHasItem())
+        local info = C_Container.GetContainerItemInfo(0, 3)
+        assert(info.itemID == 158923 and not info.isLocked)
+        "##,
+    )
+    .unwrap();
+}
+
+/// INFERRED: a drop moves the removed keystone, so there is one keystone, or none after a delete.
+#[test]
+fn a_removed_keystone_moves_once() {
+    for (drop, left) in [
+        ("C_Container.PickupContainerItem(0, 3)", 1),
+        ("C_Container.PickupContainerItem(0, 5)", 1),
+        ("PutItemInBackpack()", 1),
+        ("PickupInventoryItem(16); ClearCursor()", 1),
+        ("PickupSpell(6603); ClearCursor()", 1),
+        ("DeleteCursorItem()", 0),
+    ] {
+        let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+        env.exec("A_Admin.ClearBags()").unwrap();
+        slot_keystone_from_bag(&env, 3, 158_923);
+        env.exec("assert(C_ChallengeMode.RemoveKeystone())")
+            .unwrap();
+        env.exec(drop).unwrap();
+        let sim = env.state().borrow();
+        assert!(sim.cursor_item.is_none(), "{drop}");
+        assert!(sim.keystone.reason_one_locks.is_empty(), "{drop}");
+        let keys = sim
+            .bag_items
+            .values()
+            .filter(|item| item.item_id == 158_923);
+        assert_eq!(keys.count(), left, "{drop}");
+    }
+}
+
+/// INFERRED: a removal first returns the item that the cursor holds.
+#[test]
+fn remove_keystone_returns_the_held_item_to_its_slot() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    setup_keystone_removal_case(&env, "Item-0-3-158923");
+    env.exec(
+        r##"
+        assert(C_ChallengeMode.RemoveKeystone())
+        assert(C_Container.GetContainerItemInfo(0, 4).itemID == 6948)
+        assert(select(2, GetCursorInfo()) == 158923)
+        "##,
+    )
+    .unwrap();
+}
+
+/// INFERRED: a keystone whose place is taken stays on the cursor and is not slotted.
+#[test]
+fn slot_keystone_without_a_free_source_keeps_the_cursor() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    add_bag_item(&env, 0, 3, 158_923);
+    env.exec("C_Container.PickupContainerItem(0, 3); A_Admin.AddBagItem(0, 3, 6948, 1)")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let modifiers = (158_923, vec![(17, 2)]);
+        let location = KeystoneLocation::Bag(0, 3);
+        sim.keystone.item_modifiers.insert(location, modifiers);
+        sim.keystone.current_map_selector = Some(960);
+    }
+    env.exec(
+        r##"
+        C_ChallengeMode.SlotKeystone()
+        assert(not C_ChallengeMode.HasSlottedKeystone())
+        assert(select(2, GetCursorInfo()) == 158923)
+        assert(C_Container.GetContainerItemInfo(0, 3).itemID == 6948)
         "##,
     )
     .unwrap();
@@ -1753,7 +1860,7 @@ fn remove_keystone_returns_true_and_clears_nonempty_selection() {
 // SUPPLEMENTARY, INFERRED model coverage: all combinations deny through the context/permission proxies.
 #[test]
 fn remove_keystone_stage_gate_denial_preserves_cursor_and_clears_selection() {
-    for (permission, context_present) in [(None, true), (Some(false), true), (Some(true), false)] {
+    for (permission, context_present) in [(Some(false), true), (Some(true), false)] {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r##"

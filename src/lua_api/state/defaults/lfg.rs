@@ -602,6 +602,9 @@ const LFR_DUNGEON_SEEDS: [LfdDungeonSeed; 2] = [
 ];
 
 pub(in crate::lua_api::state) fn default_lfd_dungeons() -> Vec<LfdDungeonInfo> {
+    if let Some(catalog) = catalog::active() {
+        return catalog.dungeon_infos();
+    }
     random_dungeon_rows()
         .into_iter()
         .chain(

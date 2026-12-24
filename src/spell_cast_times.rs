@@ -12,10 +12,8 @@ static CAST_TIMES: &[(u32, i32)] = include!("../data/cast_times/wowforever.rs");
 static CAST_TIMES: &[(u32, i32)] = include!("../data/cast_times/wrath.rs");
 #[cfg(feature = "client-mists")]
 static CAST_TIMES: &[(u32, i32)] = include!("../data/cast_times/mists.rs");
-#[cfg(feature = "client-era")]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 static CAST_TIMES: &[(u32, i32)] = include!("../data/cast_times/era.rs");
-#[cfg(feature = "client-anniversary")]
-static CAST_TIMES: &[(u32, i32)] = include!("../data/cast_times/anniversary.rs");
 
 /// The cast time of `spell_id`; 0 for a spell without a table row.
 pub fn cast_time_ms(spell_id: u32) -> i32 {

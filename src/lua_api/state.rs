@@ -388,7 +388,9 @@ macro_rules! build_empty_sim_state {
             quest_portrait_state: None,
             tooltips: $collections.tooltips,
             clamp_inset_access_input: Default::default(),
-            item_overrides: ::std::collections::HashMap::new(),
+            item_overrides: Default::default(),
+            missing_items: Default::default(),
+            missing_item_replies: Vec::new(),
             item_level_color_condition_23: None,
             item_level_color_condition_24: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -585,7 +587,6 @@ macro_rules! build_empty_sim_state {
             major_faction_renown_rewards: HashMap::new(),
             recent_allies: crate::c_api::c_recent_allies::RecentAlliesInput::default(),
             latest_transmog_appearance: None,
-            account_wide_reputation_factions: HashSet::new(),
             reputation: Default::default(),
             perks_activities: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -884,7 +885,7 @@ macro_rules! build_empty_sim_state {
             recipe_quality_inputs: Default::default(),
             recipe_source_text: Default::default(),
             crafted_item_quality: Default::default(),
-            pvp_catalog: Default::default(),
+            pvp_catalog: crate::c_api::c_pvp::catalog::PvpCatalog::shipped(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             prey_inputs: Default::default(),
             button_header_inputs: Default::default(),
@@ -931,8 +932,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
-            secure_attribute_drivers: $collections.secure_attribute_drivers,
-            secure_state_dispatch_ready: false,
             rot_damage_level: $runtime.rot_damage_level,
             fps: $runtime.fps,
             start_time: $runtime.start_time,
@@ -942,6 +941,8 @@ macro_rules! build_empty_sim_state {
             gcd: $runtime.gcd,
             spell_cooldowns: $collections.spell_cooldowns,
             spell_charges: ::std::collections::HashMap::new(),
+            spell_charges_full_at: ::std::collections::HashMap::new(),
+            queued_cast: None,
             ranged_auto_attack_spell_id: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             deadly_debuff_info: HashMap::new(),
@@ -1505,12 +1506,13 @@ macro_rules! build_empty_sim_state {
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),
             summon_request: SummonRequestState::default(),
-            #[cfg(not(feature = "client-wowforever"))]
-            player_map_position: (0.5, 0.5),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(not(client_map_tables))]
+            player_map_position: crate::c_api::c_map::DEFAULT_PLAYER_MAP_POSITION,
+            #[cfg(client_map_tables)]
             player_world_position: crate::c_api::c_map::PlayerWorldPosition::from_map_position(
-                crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID, (0.5, 0.5),
-            ).expect("Forever initial map has a world assignment"),
+                crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID,
+                crate::c_api::c_map::DEFAULT_PLAYER_MAP_POSITION,
+            ).expect("the default map has a world assignment"),
             factions: Vec::new(),
             selected_faction_index: 0,
             watched_faction_index: 0,
@@ -1721,14 +1723,14 @@ pub use super::state_types::{
     CursorItemOrigin, DeathRecapEntry, DeathRecapEventInfo, EquipmentManagerState, EquipmentSet,
     EquippedItem, GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember,
     GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildNewsRow,
-    GuildRank, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo,
-    LegacyAuctionCategory, LegacyAuctionQuery, LegacyAuctionSort, LegacyAuctionState,
-    LfdDungeonInfo, LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication,
-    LfgBootProposal, LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup,
-    LoadDiagnosticAttribution, LoadDiagnostics, LootHistoryState, LootRollEligibility,
-    LootRollInfo, LootRollTexture, LootSlot, LuaErrorRecord, MacroInfo, MapChildRect, MapData,
-    MapRect, MirrorTimer, MissingRequirement, MissingRequirementKind, MovementState,
-    MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRatingMapSummary,
+    GuildRank, HeirloomData, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults,
+    KillingBlowInfo, LegacyAuctionCategory, LegacyAuctionQuery, LegacyAuctionSort,
+    LegacyAuctionState, LfdDungeonInfo, LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter,
+    LfgApplication, LfgBootProposal, LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward,
+    LfgTooltipRewardGroup, LoadDiagnosticAttribution, LoadDiagnostics, LootHistoryState,
+    LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot, LuaErrorRecord, MacroInfo,
+    MapChildRect, MapData, MapRect, MirrorTimer, MissingRequirement, MissingRequirementKind,
+    MovementState, MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRatingMapSummary,
     MythicPlusRatingSummary, MythicPlusRun, MythicPlusState, MythicPlusWeeklyBest, NilSymbolAccess,
     NilSymbolEnvironment, NilSymbolObservation, NilSymbolObservationKind, OwnedAuction,
     OwnedKeystone, PendingTimer, PetJournalOwnedFlags, PlayerChoiceInfo,
@@ -1837,7 +1839,6 @@ struct EmptyStateCollections {
     addon_base_paths: Vec<PathBuf>,
     spell_cooldowns: HashMap<u32, SpellCooldownState>,
     action_ui_buttons: Vec<(u64, u32)>,
-    secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     party_members: Vec<PartyMember>,
     bag_items: HashMap<(i32, i32), BagItem>,
     tracked_recipes: TrackedRecipes,
@@ -2088,11 +2089,24 @@ impl Default for SimState {
 }
 
 impl SimState {
-    /// Resolve supplied item metadata before the generated catalog.
-    pub fn item_info(&self, item_id: u32) -> Option<&crate::items::ItemInfo> {
+    /// The item lookup of all readers; see `ItemOverrides::item_info`.
+    pub fn item_info(&self, item_id: u32) -> Option<&'static crate::items::ItemInfo> {
+        self.item_overrides.item_info(item_id)
+    }
+
+    /// The icon of an item; `None` without a row or an icon.
+    pub(crate) fn item_icon(&self, item_id: u32) -> Option<u32> {
+        self.item_info(item_id)
+            .map(|item| item.icon_file_data_id)
+            .filter(|&icon| icon != 0)
+    }
+
+    /// Like `item_info`, but an `Item` row is sufficient.
+    pub(crate) fn item_kind(&self, item_id: u32) -> Option<crate::items::ItemKind> {
         self.item_overrides
-            .get(&item_id)
-            .or_else(|| crate::items::get_item(item_id))
+            .get(item_id)
+            .map(crate::items::detailed_item_kind)
+            .or_else(|| crate::items::item_kind(item_id))
     }
 
     /// Allocate the next opaque timer id for this environment.

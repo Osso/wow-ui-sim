@@ -12,6 +12,7 @@ use crate::c_api::c_action_bar::{
 use crate::c_api::c_action_bar_counts::{get_action_display_count, get_action_use_count};
 #[cfg(feature = "retail-12-0-5")]
 use crate::c_api::c_action_bar_loss_of_control::get_action_loss_of_control_cooldown_info;
+use crate::c_api::cooldown_duration;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::lua_duration_object::new_duration_object_value;
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -614,7 +615,8 @@ pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, 
     let mut best_start = 0.0_f64;
     let mut best_end = 0.0_f64;
 
-    if let Some((gcd_start, gcd_duration)) = state.gcd {
+    let global = cooldown_duration::global_cooldown_of(state, spell_id);
+    if let Some((gcd_start, gcd_duration)) = global {
         let gcd_end = gcd_start + gcd_duration;
         if gcd_end > now {
             best_start = gcd_start;
@@ -622,12 +624,12 @@ pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, 
         }
     }
 
-    if let Some(cooldown) = state.spell_cooldowns.get(&spell_id) {
-        let cooldown_end = cooldown.start + cooldown.duration;
-        if cooldown_end > now && cooldown_end > best_end {
-            best_start = cooldown.start;
-            best_end = cooldown_end;
-        }
+    let own = cooldown_duration::running_spell_cooldown(state, spell_id, now);
+    if let Some((start, duration)) = own
+        && start + duration > best_end
+    {
+        best_start = start;
+        best_end = start + duration;
     }
 
     if best_end > now {

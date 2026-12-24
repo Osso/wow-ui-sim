@@ -77,7 +77,7 @@ fn import_producer_bag_snapshot(root: &std::path::Path, env: &WowLuaEnv) {
 const BAG_ROUNDTRIP_SETUP: &str = r#"
         A_Admin.AddBagItem(1, 1, 6948, 9)
         A_Admin.AddBagItem(-1, 1, 6948, 2)
-        HeaderItemBeforeBagImport = GetInventoryItemID('player', 1)
+        HeaderItemBeforeBagImport = GetInventoryItemID('player', 16)
         BagImportEvents = {}
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('BAG_UPDATE')
@@ -101,7 +101,7 @@ const BAG_ROUNDTRIP_ASSERTIONS: &str = r#"
         assert(bagSlot == CAPTURE_BAG_FIRST_SLOT)
         assert(GetInventoryItemID('player', C_Container.ContainerIDToInventoryID(1)) == 200000)
         assert(GetInventoryItemLink('player', C_Container.ContainerIDToInventoryID(1)) == 'item:200000')
-        assert(GetInventoryItemID('player', 1) == HeaderItemBeforeBagImport)
+        assert(GetInventoryItemID('player', 16) == HeaderItemBeforeBagImport)
         assert(C_Container.GetContainerItemInfo(1, 1) == nil)
         assert(C_Container.GetContainerItemInfo(0, 1).itemID == 6948)
         assert(C_Container.GetContainerItemInfo(5, 30).itemID == 190315)

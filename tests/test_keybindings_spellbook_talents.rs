@@ -297,6 +297,59 @@ fn specialization_escape_after_talent_micro_button_and_tab_click_closes_panel() 
     }
 }
 
+// Bindings_Mists.xml and Bindings_Vanilla.xml of Blizzard_FrameXML:
+// TOGGLESPELLBOOK, TOGGLETALENTS, TOGGLESOCIAL and TARGETNEARESTENEMY.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn default_keys_run_the_bodies_of_the_classic_binding_file() {
+    test_timeout! {
+        let env = setup_specialization_escape_env();
+        for (key, panel) in [
+            ("S", "SpellBookFrame"),
+            ("N", "PlayerTalentFrame"),
+            ("O", "FriendsFrame"),
+        ] {
+            for shown in [true, false] {
+                env.send_key_press(key, None).expect("press panel key");
+                let state: bool = env
+                    .eval(&format!("return {panel}:IsShown()"))
+                    .expect("read panel state");
+                assert_eq!(state, shown, "{key} toggles {panel}");
+            }
+        }
+        env.send_key_down("TAB", None).expect("press the target key");
+        assert!(env.state().borrow().target_priority_highlight.active);
+        env.send_key_up("TAB");
+        assert!(!env.state().borrow().target_priority_highlight.active);
+        let state = env.state().borrow();
+        assert!(state.lua_errors.is_empty(), "Lua errors: {:?}", state.lua_errors);
+    }
+}
+
+// Bindings_Vanilla.xml:1193 opens HonorFrame; the body in Bindings_TBC.xml opens PVPFrame.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn honor_key_action_runs_the_vanilla_body() {
+    test_timeout! {
+        let env = setup_specialization_escape_env();
+        let panel: String = env
+            .eval(
+                r#"
+                local opened
+                ToggleCharacter = function(name) opened = name end
+                RunBinding("TOGGLECHARACTER4")
+                return opened
+                "#,
+            )
+            .expect("run the honor binding");
+        assert_eq!(panel, "HonorFrame");
+    }
+}
+
 // Camelot/Blizzard_PlayerSpellsFrame.lua:58-63 hides the top-level tabs;
 // Mainline/MainMenuBarMicroButtons.xml:130 supplies the separate talent button.
 #[cfg(feature = "client-wowforever")]
@@ -341,11 +394,7 @@ fn assert_camelot_specialization_closed_until_enabled(env: &wow_ui_sim::lua_api:
 }
 
 // Era and Anniversary have no specialization panel.
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(not(feature = "client-wrath"))]
 fn setup_specialization_escape_env() -> common::LockedEnv {
     common::lock_env(|| {
         use wow_ui_sim::screen::ScreenKind;
@@ -355,7 +404,11 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
         let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("synced UI source");
         env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
         env.gc_stop();
-        if cfg!(feature = "client-mists") {
+        if cfg!(any(
+            feature = "client-mists",
+            feature = "client-era",
+            feature = "client-anniversary"
+        )) {
             // UIParentPanelManager is a LoadWith follower there; panels need it before their turn.
             common::load_game_startup_inventory(&env);
         } else {
@@ -372,11 +425,7 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
     })
 }
 
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(not(feature = "client-wrath"))]
 fn load_ordered_specialization_addons(env: &wow_ui_sim::lua_api::WowLuaEnv, ui: &std::path::Path) {
     use wow_ui_sim::loader::{
         StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
@@ -431,7 +480,7 @@ fn assert_specialization_escape_closes_panel(env: &wow_ui_sim::lua_api::WowLuaEn
 
 // ── S → Spellbook panel opens without errors ─────────────────────────────
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn keybind_s_opens_spellbook_no_errors() {
     test_timeout! {
@@ -455,7 +504,7 @@ fn keybind_s_opens_spellbook_no_errors() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn keybind_s_opens_spellbook_tab_on_first_press() {
     test_timeout! {
@@ -495,7 +544,12 @@ fn keybind_s_opens_spellbook_tab_on_first_press() {
 }
 
 // Wrath has no PlayerSpellsUtil; test_keybindings_panels::keybind_s_opens_spellbook covers its S key.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn keybind_s_is_a_single_thin_dispatch_to_toggle_spellbook_frame() {
     test_timeout! {
@@ -556,7 +610,12 @@ fn keybind_s_is_a_single_thin_dispatch_to_toggle_spellbook_frame() {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
     test_timeout! {
@@ -629,7 +688,7 @@ fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn keybind_s_toggles_spellbook_closed_on_second_press() {
     test_timeout! {
@@ -743,7 +802,7 @@ fn spellbook_panel_spell_tooltip_has_lines_after_tab_switch_and_closes_without_e
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn spellbook_first_visible_item_icon_matches_spellbook_texture() {
     test_timeout! {
@@ -805,7 +864,7 @@ fn spellbook_first_visible_item_icon_matches_spellbook_texture() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn spellbook_paging_label_is_formatted_on_first_open() {
     test_timeout! {
@@ -857,7 +916,7 @@ fn spellbook_paging_label_is_formatted_on_first_open() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn talent_panel_switches_spec_tabs_and_closes_without_errors() {
     test_timeout! {
@@ -884,7 +943,7 @@ fn talent_panel_switches_spec_tabs_and_closes_without_errors() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn talent_panel_has_at_least_one_visible_talent_node_frame() {
     test_timeout! {

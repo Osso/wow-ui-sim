@@ -22,7 +22,6 @@ PRODUCTS = (
     ("wowforever", "wowf", REVISION),
     ("mists", "wow_classic", REVISION),
     ("era", "wow_classic_era", REVISION),
-    ("anniversary", "wow_anniversary", REVISION),
 )
 FLAG_BITS = {"account": 1, "character": 2, "locked": 4, "secure": 8, "readonly": 16}
 

@@ -31,6 +31,12 @@ pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) mod classic_difficulty;
 #[cfg(classic_client_api)]
 pub(crate) mod classic_merchant;
 #[cfg(any(
@@ -79,7 +85,12 @@ pub(crate) mod dangerous_scripts;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod death_release;
 pub(crate) mod debug_environment;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod difficulty_info;
 #[cfg(local_channel_api)]
 pub(crate) mod display_channels;
@@ -93,6 +104,8 @@ pub(crate) mod essence;
     feature = "retail-12-0-0"
 ))]
 pub mod event_callbacks;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod expansion_display;
 pub(crate) mod fast_string_sub;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod file_ids;
@@ -414,6 +427,8 @@ pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
 pub(crate) mod spell_autocast;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod spell_base_cooldown;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
 #[cfg(feature = "client-wrath")]

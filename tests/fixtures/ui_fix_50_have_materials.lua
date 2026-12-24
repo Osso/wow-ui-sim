@@ -16,10 +16,7 @@ local page = ProfessionsFrame.CraftingPage
 local list = page.RecipeList
 assert(page:IsVisible() and list.FilterDropdown:IsVisible())
 local function visible(name)
-    for _, row in list.ScrollBox:EnumerateFrames() do
-        if row:IsVisible() and row.Label and row.Label:GetText() == name then return true end
-    end
-    return false
+    return #recipeListRows(name) > 0
 end
 local function contains(id)
     for _, candidate in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs()) do

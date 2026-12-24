@@ -74,7 +74,7 @@ assert(first.lines[1].leftText ~= second.lines[1].leftText,
 const RUNEFORGE_ASSERTIONS: &str = r#"
 for _, case in ipairs({
     {'Item-0-1-6948', 6948, 52},
-    {'Item-0-2-1728', 1728, 61},
+    {'Item-0-2-19168', 19168, 61},
 }) do
     local direct = C_TooltipInfo.GetRuneforgeResultItem(case[1], case[3])
     assert(direct and direct.id == case[2] and direct.overrideItemLevel == case[3],
@@ -163,7 +163,7 @@ fn supplied_milestone(slot: i32, essence_id: i32) -> AzeriteEssenceMilestoneInfo
 
 fn seed_runeforge_items(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    for (slot, item_id) in [(1, 6948), (2, 1728)] {
+    for (slot, item_id) in [(1, 6948), (2, 19168)] {
         state.bag_items.insert(
             (0, slot),
             BagItem {

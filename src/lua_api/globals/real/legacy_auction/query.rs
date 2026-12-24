@@ -24,7 +24,7 @@ pub(super) const GLOBALS: &[(&str, RustFn)] = &[
 
 /// Whether the browse query accepts the row.
 pub(super) fn matches(request: &LegacyAuctionQuery, player_level: i32, row: &LegacyRow) -> bool {
-    let item = row.item();
+    let item = row.item;
     let name = item.map_or("", |item| item.name).to_lowercase();
     let text = request.text.to_lowercase();
     let name_matches = if request.exact_match && !text.is_empty() {
@@ -43,7 +43,7 @@ pub(super) fn matches(request: &LegacyAuctionQuery, player_level: i32, row: &Leg
 }
 
 fn in_category(category: LegacyAuctionCategory, row: &LegacyRow) -> bool {
-    let Some(item) = row.item() else {
+    let Some(item) = row.item else {
         return false;
     };
     item.item_class == Some(category.class_id)

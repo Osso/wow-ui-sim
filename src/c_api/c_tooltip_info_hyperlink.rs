@@ -4,7 +4,6 @@ pub(crate) mod catalog;
 pub mod inputs;
 pub mod parse;
 
-use crate::items;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, tooltip_for_currency, tooltip_for_item_context_with_sell_price,
     tooltip_for_item_hyperlink, tooltip_for_link_spell,
@@ -105,7 +104,7 @@ fn keystone_hyperlink_tooltip(state: &mut LuaState, link: &KeystoneLink) -> LuaR
         return Ok(None);
     }
     // VERIFIED R88aw: mode zero, with preview clear. Preserve common item rows.
-    let item = items::get_item(link.item_id);
+    let item = borrow_state(state)?.item_info(link.item_id);
     let tooltip = tooltip_for_item_context_with_sell_price(state, link.item_id, item);
     if let Some(item) = item {
         super::c_tooltip_info_round7::append_linked_keystone_rows(state, tooltip, item, link)?;

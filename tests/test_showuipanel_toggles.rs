@@ -146,7 +146,7 @@ fn show_ui_panel_displaces_previous_occupant() {
 fn player_spells_panel_replaces_character_frame() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
             env.exec(r#"
                 ShowUIPanel(CharacterFrame)
                 assert(CharacterFrame:IsShown())
@@ -181,7 +181,7 @@ fn player_spells_panel_replaces_character_frame() {
 fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
             env.exec(r#"
                 ToggleSpellBook(BOOKTYPE_SPELL)
                 assert(SpellBookFrame:IsShown() and SpellBookFrame.bookType == BOOKTYPE_SPELL)
@@ -220,6 +220,11 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
     }
 }
 
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn toggle_player_spells_frame_opens_and_closes_talent_panel() {
     test_timeout! {
@@ -601,6 +606,7 @@ fn collections_mount_list_count_matches_displayed_mount_count() {
 }
 }
 
+vanilla_absent_panel_fixture! {
 #[test]
 fn toggle_achievement_frame_opens_and_closes_achievement_panel() {
     test_timeout! {
@@ -615,6 +621,7 @@ fn toggle_achievement_frame_opens_and_closes_achievement_panel() {
 
         assert_achievement_panel_toggles(&env);
     }
+}
 }
 
 fn assert_achievement_toggle_loads_on_forever(env: &WowLuaEnv) {
@@ -672,6 +679,7 @@ fn achievement_panel_toggle_result(env: &WowLuaEnv) -> String {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn toggle_encounter_journal_opens_and_closes_panel() {
     test_timeout! {
@@ -714,6 +722,7 @@ fn toggle_encounter_journal_opens_and_closes_panel() {
             "ToggleEncounterJournal() should open and close the encounter journal panel: {result}"
         );
     }
+}
 }
 }
 
@@ -820,15 +829,14 @@ fn open_trade_skill_opens_blacksmithing_panel() {
         } else {
             "ProfessionsFrame"
         };
+        // The 1.15.9 clients have no OpenTradeSkill; the profession spell opens the window.
+        let open = if cfg!(trade_skill_ui_api) {
+            "assert(C_TradeSkillUI.OpenTradeSkill(164) == true)"
+        } else {
+            "CastSpellByID(2018)"
+        };
         let script = r#"
-            if not C_TradeSkillUI or not C_TradeSkillUI.OpenTradeSkill then
-                return "missing_open_trade_skill"
-            end
-
-            local opened = C_TradeSkillUI.OpenTradeSkill(164)
-            if opened ~= true then
-                return "opened=" .. tostring(opened)
-            end
+            OPEN
 
             if not FRAME or not FRAME:IsShown() then
                 return "frame_not_shown"
@@ -836,12 +844,13 @@ fn open_trade_skill_opens_blacksmithing_panel() {
 
             return "ok"
         "#
-        .replace("FRAME", frame);
+        .replace("FRAME", frame)
+        .replace("OPEN", open);
         let result: String = env.eval(&script).unwrap();
         assert_eq!(
             result,
             "ok",
-            "C_TradeSkillUI.OpenTradeSkill(164) should open {frame}: {result}"
+            "{open} should open {frame}: {result}"
         );
     }
 }
@@ -928,6 +937,11 @@ fn toggle_guild_frame_opens_and_closes_communities_panel() {
 
 // Forever Blizzard_GroupFinder.toc:10 excludes camelot.
 group_finder_ui_fixture! {
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn toggle_lfd_parent_frame_opens_and_closes_group_finder_panel() {
     test_timeout! {
@@ -1144,13 +1158,17 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
             return;
         }
 
+        common::panel_fixtures::clear_recorded_lua_errors(&env);
         let result: String = env.eval(r#"
             A_Admin.ClearInbox()
             A_Admin.AddMail("Thrall", "Unread Orders", "Meet me in Orgrimmar.")
 
-            local loaded, reason = C_AddOns.LoadAddOn("Blizzard_MailFrame")
-            if not loaded then
-                return "mail_load_failed:" .. tostring(reason)
+            -- Mists, Era and Anniversary: MailFrame is part of Blizzard_UIPanels_Game.
+            if not MailFrame then
+                local loaded, reason = C_AddOns.LoadAddOn("Blizzard_MailFrame")
+                if not loaded then
+                    return "mail_load_failed:" .. tostring(reason)
+                end
             end
 
             if not A_Admin.OpenMailbox or not A_Admin.CloseMailbox then
@@ -1177,6 +1195,8 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
             "ok",
             "A_Admin mailbox interaction should open and close the mail panel: {result}"
         );
+        let errors = common::panel_fixtures::recorded_lua_errors(&env);
+        assert!(errors.is_empty(), "mailbox interaction errors: {errors:?}");
     }
 }
 
@@ -1315,7 +1335,7 @@ fn assert_housing_dashboard_empty_state(env: &WowLuaEnv) {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn housing_dashboard_loads_and_opens_panel() {
     test_timeout! {
@@ -1474,6 +1494,7 @@ fn set_journal_collection_counts(
     toys: usize,
     appearances: usize,
 ) {
+    crate::common::collection_rows::supply_toys(env);
     let mut state = env.state().borrow_mut();
     for (index, mount) in state.world.mounts.iter_mut().enumerate() {
         mount.is_collected = index < mounts;

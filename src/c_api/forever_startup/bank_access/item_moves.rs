@@ -175,6 +175,6 @@ fn recipe_uses_item(id: u32) -> bool {
     use crate::lua_api::globals::profession_data::BLACKSMITHING_RECIPES;
     BLACKSMITHING_RECIPES
         .iter()
-        .flat_map(|recipe| recipe.reagents)
+        .flat_map(|recipe| &recipe.reagents)
         .any(|reagent| reagent.item_id == id)
 }

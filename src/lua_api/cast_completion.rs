@@ -122,14 +122,36 @@ fn start_channel_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     }
 }
 
+/// INFERRED: the cooldown of a spell with a cast time starts when the cast is complete (clean room
+/// answer 147, item 6).
+fn start_cooldowns_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
+    let started = crate::lua_api::globals::combat_verbs::recovery::start_spell_cooldowns(
+        &mut env.state().borrow_mut(),
+        spell_id,
+    );
+    if started && let Err(error) = env.fire_event("SPELL_UPDATE_COOLDOWN") {
+        tracing::error!(%error, spell_id, "failed to publish the cooldown after the cast");
+    }
+}
+
 /// Advance the modeled cast lifecycle. GUI and headless callers share this
 /// producer; callers may tick before the deadline without completing a cast.
 pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
     if let Some(cast) = take_completed_cast(env.state()) {
         fire_cast_complete_events(env, cast.cast_id, cast.spell_id);
         start_channel_after_cast(env, cast.spell_id);
+        start_cooldowns_after_cast(env, cast.spell_id);
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         apply_spec_change(env.state(), env);
+    }
+    start_queued_cast(env);
+}
+
+fn start_queued_cast(env: &crate::lua_api::WowLuaEnv) {
+    let mut lua = env.rilua_mut();
+    let result = crate::lua_api::globals::combat_verbs::run_queued_cast(lua.state_mut());
+    if let Err(error) = result {
+        tracing::error!(%error, "failed to start the queued cast");
     }
 }

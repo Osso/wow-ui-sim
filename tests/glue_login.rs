@@ -9,6 +9,8 @@ use iced::Point;
 use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "client-wowforever")]
+use wow_ui_sim::lua_api::globals::real::glue_state::GlueAudioRequest;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::settle_headless_startup;
 
@@ -151,6 +153,36 @@ fn mists_client_display_expansion_level_returns_four() {
         let env = common::lock_env(|| WowLuaEnv::new().unwrap());
         let level: i32 = env.eval("return GetClientDisplayExpansionLevel()").unwrap();
         assert_eq!(level, 4, "R88ao verifies the Mists display expansion level");
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_LOGIN_BACKGROUND: &str = r#"
+    local file
+    hooksecurefunc(LoginBackgroundModel, "SetModel", function(_, value) file = value end)
+    SetLoginScreenModel(LoginBackgroundModel)
+    return file
+"#;
+
+// Forever 1.60.1.70707 UIExpansionDisplayInfo, level 0: what the login screen uses.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_login_screen_uses_the_display_record_assets() {
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::Login);
+        let logo: i32 = env.eval("return AccountLogin.UI.GameLogo:GetTexture()").unwrap();
+        assert_eq!(logo, 8205333);
+        let background: i32 = env.eval(FOREVER_LOGIN_BACKGROUND).unwrap();
+        assert_eq!(background, 7955575);
+        let requests = env.state().borrow().glue_state.audio.requests.clone();
+        assert!(
+            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartMusic { kit: 47598, .. })),
+            "{requests:?}"
+        );
+        assert!(
+            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartAmbience { kit: 9902, .. })),
+            "{requests:?}"
+        );
     }
 }
 
@@ -443,26 +475,39 @@ fn click_password_editbox_and_assert_focus(env: &WowLuaEnv, password_hit: u64) {
     );
 }
 
-// INFERRED (R88am, Mists Classic 5.5.4.70631 applied to cached
-// 5.5.4.70268): the original consumer hides cached-login rows after a zero-return query.
-#[cfg(feature = "client-mists")]
-fn assert_mists_cached_login_rows_hidden(env: &WowLuaEnv) {
-    let row_visible: bool = env
-        .eval(
-            r#"
-            local container = AccountLogin.UI.CachedLoginFrameContainer
-            local row = CreateFrame("Frame", nil, container, "CachedLoginFrameTemplate")
-            container.Frames = { row }
-            row:Show()
-            CachedLoginFrameContainer_Update(container)
-            for _, cachedRow in ipairs(container.Frames) do
-                if cachedRow:IsShown() then return true end
-            end
-            return false
-        "#,
-        )
-        .expect("Classic cached-login consumer should hide rows without credentials");
-    assert!(!row_visible, "Classic Login must hide cached-account rows");
+// INFERRED (R88am, Mists Classic 5.5.4.70631; Era and Anniversary have the same
+// AccountLogin.lua): the original consumer hides cached-login rows after a zero-return query.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_cached_login_consumer_hides_rows_and_query_is_glue_only() {
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::Login);
+        let row_visible: bool = env
+            .eval(
+                r#"
+                local container = AccountLogin.UI.CachedLoginFrameContainer
+                local row = CreateFrame("Frame", nil, container, "CachedLoginFrameTemplate")
+                container.Frames = { row }
+                row:Show()
+                CachedLoginFrameContainer_Update(container)
+                for _, cachedRow in ipairs(container.Frames) do
+                    if cachedRow:IsShown() then return true end
+                end
+                return false
+                "#,
+            )
+            .expect("Classic cached-login consumer should hide rows without credentials");
+        assert!(!row_visible, "Classic Login must hide cached-account rows");
+        env.set_screen_mode(ScreenKind::Game);
+        let absent: bool = env
+            .eval("return C_Login.GetCachedCredentials == nil")
+            .unwrap();
+        assert!(absent, "GetCachedCredentials must be Glue-only");
+    }
 }
 
 #[cfg(feature = "client-mists")]
@@ -492,10 +537,6 @@ fn assert_mists_glue_api_scopes(env: &WowLuaEnv) {
 
 #[cfg(feature = "client-mists")]
 fn assert_mists_game_api_scopes(env: &WowLuaEnv) {
-    let absent: bool = env
-        .eval("return C_Login.GetCachedCredentials == nil")
-        .unwrap();
-    assert!(absent, "GetCachedCredentials must be Glue-only");
     let cursor_globals_absent: bool = env
         .eval("return HideCursor == nil and ShowCursor == nil")
         .unwrap();
@@ -514,11 +555,10 @@ fn assert_mists_game_api_scopes(env: &WowLuaEnv) {
 
 #[cfg(feature = "client-mists")]
 #[test]
-fn mists_classic_cached_login_consumer_hides_rows_and_checks_api_scopes() {
+fn mists_cursor_and_cinematic_globals_follow_the_screen() {
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::Login);
         assert_mists_glue_api_scopes(&env);
-        assert_mists_cached_login_rows_hidden(&env);
         env.set_screen_mode(ScreenKind::Game);
         assert_mists_game_api_scopes(&env);
     }

@@ -143,7 +143,11 @@ fn header_without_record(row: ReputationFaction) -> ReputationFaction {
 
 // VERIFIED field shape: ReputationInfoDocumentation.lua FactionData on
 // both pins, and R88f.A.59/A.60/A.73 on Retail 12.1.5.70688.
-fn publish_row(state: &mut LuaState, row: ReputationFaction, watched: Option<i32>) -> Val {
+pub(crate) fn publish_row(
+    state: &mut LuaState,
+    row: ReputationFaction,
+    watched: Option<i32>,
+) -> Val {
     let row = if is_header_without_record(&row) {
         header_without_record(row)
     } else {
@@ -439,7 +443,7 @@ fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Reward preloading is outside this model.
-fn request_reward(_state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn request_reward(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 

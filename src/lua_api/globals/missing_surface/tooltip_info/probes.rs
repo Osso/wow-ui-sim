@@ -311,7 +311,7 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
         .iter()
         .find(|(_, item)| item.item_id == item_id)
         .map(|(&slot, _)| slot);
-    let known = crate::items::get_item(item_id).is_some();
+    let known = sim.item_info(item_id).is_some();
     drop(sim);
     Ok(match (bag, equipped, known) {
         (Some((bag, slot)), _, _) => tooltip_for_bag_item(state, bag, slot),
@@ -1099,7 +1099,9 @@ fn explicit_retail_macro_tooltip(state: &mut LuaState, body: &str) -> Option<Val
     #[cfg(feature = "retail-12-1-5")]
     {
         let name = macro_tooltip_directive(body)?;
-        let id = crate::c_api::item_spell::item_id_by_name(name)? as u32;
+        // INFERRED: the name search of `GetItemInfo`, which finds only items of the player.
+        let id =
+            crate::c_api::item_spell::owned_item_id_by_name(&*borrow_state(state).ok()?, name)?;
         return Some(tooltip_for_item_id(state, id));
     }
     #[cfg(not(feature = "retail-12-1-5"))]

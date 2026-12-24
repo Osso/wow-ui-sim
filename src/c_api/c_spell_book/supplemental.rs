@@ -4,7 +4,7 @@
 
 use super::{catalog_entry, catalog_spell_id};
 use crate::c_api::helpers::set_table_array;
-use crate::c_api::spell_affordability::{applicable_costs, can_pay, power_pool};
+use crate::c_api::spell_affordability::{applicable_costs, min_cost_points, power_pool};
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::state::SimState;
@@ -175,6 +175,8 @@ fn is_usable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn insufficient_power(sim: &SimState, spell_id: u32) -> bool {
-    applicable_costs(sim, spell_id)
-        .any(|cost| !can_pay(power_pool(sim, cost.power_type).unwrap_or((0, 0)), cost))
+    applicable_costs(sim, spell_id).any(|cost| {
+        let current = power_pool(sim, cost.power_type).map_or(0, |(current, _)| current);
+        current < min_cost_points(sim, cost)
+    })
 }

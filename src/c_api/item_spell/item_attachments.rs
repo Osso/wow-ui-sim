@@ -2,7 +2,7 @@
 //! See `docs/specs/item-attachments.md`.
 
 #[cfg(feature = "client-wrath")]
-use super::c_item::{DEFAULT_LINK_FIELDS, item_link_for_id, item_link_payload};
+use super::c_item::{DEFAULT_LINK_FIELDS, item_link_payload};
 #[cfg(feature = "client-wrath")]
 use super::gem_link_field::field_from_gem_item;
 use super::gem_link_field::gem_item_from_field;
@@ -43,8 +43,14 @@ pub(crate) fn equipped_from_bag_item(item: &BagItem) -> EquippedItem {
 
 /// Write a gem item into the link of a worn or container item.
 #[cfg(feature = "client-wrath")]
-pub(crate) fn set_link_gem(item_id: u32, link: &mut Option<String>, socket: usize, gem: u32) {
-    let own = link.take().or_else(|| item_link_for_id(item_id));
+pub(crate) fn set_link_gem(
+    item_id: u32,
+    catalog_link: Option<String>,
+    link: &mut Option<String>,
+    socket: usize,
+    gem: u32,
+) {
+    let own = link.take().or(catalog_link);
     // An item without a catalog row has no name, but it keeps its gems.
     let own = own.unwrap_or_else(|| {
         let payload = item_link_payload(item_id, &DEFAULT_LINK_FIELDS);

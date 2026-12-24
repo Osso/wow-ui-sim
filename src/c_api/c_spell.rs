@@ -38,7 +38,7 @@ pub(crate) mod presentation;
 
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
-use crate::c_api::spell_affordability::spell_power_min_cost;
+use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
@@ -562,11 +562,13 @@ fn get_last_category_cooldown_source(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// The time before the end of a cooldown in which a cast waits for it, in milliseconds.
+pub(crate) fn spell_queue_window_ms(sim: &crate::lua_api::SimState) -> Option<f64> {
+    sim.cvars.get("SpellQueueWindow")?.parse().ok()
+}
+
 fn get_spell_queue_window(state: &mut LuaState) -> LuaResult<u32> {
-    let queue_window = borrow_state(state)?
-        .cvars
-        .get("SpellQueueWindow")
-        .and_then(|value| value.parse::<f64>().ok());
+    let queue_window = spell_queue_window_ms(&*borrow_state(state)?);
     state.push(queue_window.map_or(Val::Nil, Val::Num));
     Ok(1)
 }
@@ -720,72 +722,52 @@ fn has_book_type_arg(state: &LuaState) -> bool {
     !matches!(stack_val(state, 2), Val::Nil)
 }
 
-fn build_spell_power_cost_info(
+fn spell_power_cost_table(
     state: &mut LuaState,
     cost: &crate::spell_power::SpellPowerCost,
-    player_power_max: f32,
-) -> Option<Val> {
-    let Val::Table(info) = create_table(state) else {
-        return None;
-    };
-
-    let min_cost = spell_power_min_cost(player_power_max, cost);
-    let total_cost = min_cost + cost.optional_cost.max(0);
-    let power_name = create_string(state, crate::spell_power::power_type_name(cost.power_type));
-
-    table_set_static(
-        state,
-        Val::Table(info),
-        "type",
-        Val::Num(cost.power_type as f64),
-    );
-    table_set_static(state, Val::Table(info), "name", power_name);
-    table_set_static(state, Val::Table(info), "cost", Val::Num(total_cost as f64));
-    for &(name, value) in &[
-        ("minCost", min_cost as f64),
-        ("costPercent", cost.cost_pct as f64),
-        ("costPerSec", cost.cost_per_sec as f64),
-        ("requiredAuraID", cost.required_aura_id as f64),
+    (min_cost, total_cost): (i32, i32),
+) -> Val {
+    let info = create_table(state);
+    let name = create_string(state, crate::spell_power::power_type_name(cost.power_type));
+    table_set_static(state, info, "name", name);
+    for (field, value) in [
+        ("type", f64::from(cost.power_type)),
+        ("cost", f64::from(total_cost)),
+        ("minCost", f64::from(min_cost)),
+        ("costPercent", f64::from(cost.cost_pct)),
+        ("costPerSec", f64::from(cost.cost_per_sec)),
+        ("requiredAuraID", f64::from(cost.required_aura_id)),
     ] {
-        table_set_static(state, Val::Table(info), name, Val::Num(value));
+        table_set_static(state, info, field, Val::Num(value));
     }
-    table_set_static(
-        state,
-        Val::Table(info),
-        "hasRequiredAura",
-        Val::Bool(cost.required_aura_id == 0),
-    );
-
-    Some(Val::Table(info))
+    let needs_no_aura = Val::Bool(cost.required_aura_id == 0);
+    table_set_static(state, info, "hasRequiredAura", needs_no_aura);
+    info
 }
 
-fn spell_power_costs_table(state: &mut LuaState, spell_id: u32) -> Option<Val> {
-    let costs = crate::spell_power::get_spell_power(spell_id)?;
-    if costs.is_empty() {
-        return None;
-    }
-
-    let player_power_max = borrow_state(state).ok()?.player.power_max.max(0) as f32;
-    let Val::Table(power_costs) = create_table(state) else {
-        return None;
+/// The list of `GetSpellPowerCost` and `GetSpellBookItemPowerCost`, or nil without a cost.
+pub(super) fn spell_power_costs_value(state: &mut LuaState, spell_id: u32) -> LuaResult<Val> {
+    let Some(costs) = crate::spell_power::get_spell_power(spell_id) else {
+        return Ok(Val::Nil);
     };
-
+    let list = create_table(state);
     for (index, cost) in costs.iter().enumerate() {
-        let Some(info) = build_spell_power_cost_info(state, cost, player_power_max) else {
-            continue;
+        let points = {
+            let sim = borrow_state(state)?;
+            (min_cost_points(&sim, cost), total_cost_points(&sim, cost))
         };
-        table_set_num(state, power_costs, (index + 1) as f64, info);
+        let info = spell_power_cost_table(state, cost, points);
+        if let Val::Table(list) = list {
+            table_set_num(state, list, (index + 1) as f64, info);
+        }
     }
-
-    Some(Val::Table(power_costs))
+    Ok(list)
 }
 
 fn get_spell_power_cost(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    match spell_power_costs_table(state, spell_id) {
-        Some(power_costs) => state.push(power_costs),
-        None => state.push(Val::Nil),
-    }
+    let costs = spell_power_costs_value(state, spell_id)?;
+    state.push(costs);
     Ok(1)
 }
 

@@ -89,9 +89,12 @@ fn open_recipe(state: &mut LuaState) -> LuaResult<u32> {
 
 fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {
     let value = crate::lua_bridge::stack_val(state, 1);
-    let skill_line = super::item_spell::parse_item_id_key(state, value)
-        .and_then(crate::items::get_item)
+    let item_id = super::item_spell::parse_item_id_key(state, value);
+    let sim = borrow_state(state)?;
+    let skill_line = item_id
+        .and_then(|id| sim.item_info(id))
         .and_then(profession_gear_skill_line);
+    drop(sim);
     state.push(skill_line.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }

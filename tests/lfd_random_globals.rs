@@ -5,6 +5,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().unwrap()
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_num_random_dungeons() {
     let env = env();
@@ -20,6 +21,7 @@ fn get_num_random_dungeons() {
     assert_eq!(result, "ok", "GetNumRandomDungeons: {result}");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_lfg_random_dungeon_info() {
     let env = env();
@@ -37,6 +39,7 @@ fn get_lfg_random_dungeon_info() {
     assert_eq!(result, "ok", "GetLFGRandomDungeonInfo(1): {result}");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn raid_finder_dungeon_globals_return_seeded_lfr_rows() {
     let env = env();
@@ -87,6 +90,7 @@ fn scenario_finder_globals_are_inert_without_scenario_data() {
     );
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn get_random_dungeon_best_choice() {
     let env = env();
@@ -102,6 +106,7 @@ fn get_random_dungeon_best_choice() {
     assert_eq!(result, "ok", "GetRandomDungeonBestChoice: {result}");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn dungeon_appears_in_random_lfd_reports_lfd_category_for_seeded_dungeons() {
     let env = env();
@@ -156,6 +161,7 @@ fn unit_has_lfg_random_cooldown_is_registered_and_defaults_false() {
     assert_eq!(result, "ok", "UnitHasLFGRandomCooldown: {result}");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn c_lfg_info_is_follower_dungeon() {
     let env = env();
@@ -244,6 +250,7 @@ fn lfg_construct_declined_message_does_not_error() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn is_lfg_dungeon_joinable_in_range() {
     let env = env();
@@ -263,6 +270,7 @@ fn is_lfg_dungeon_joinable_in_range() {
     assert_eq!(result, "ok", "IsLFGDungeonJoinable(1205): {result}");
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn is_lfg_dungeon_joinable_out_of_range() {
     let env = env();
@@ -308,26 +316,29 @@ fn get_lfg_dungeon_num_encounters() {
     )) {
         use wow_ui_sim::lua_api::state::LfgProposalEncounter;
         env.state().borrow_mut().lfg_proposal_encounters.insert(
-            1203,
+            ENCOUNTER_ID,
             vec![LfgProposalEncounter {
                 name: "Supplied encounter".into(),
                 killed: false,
             }],
         );
     }
-    let result: String = env.eval(LFG_ENCOUNTERS).unwrap();
+    let result: String = env
+        .eval(&LFG_ENCOUNTERS.replace("ENCOUNTER_ID", &ENCOUNTER_ID.to_string()))
+        .unwrap();
     assert_eq!(result, "ok", "GetLFGDungeonNumEncounters: {result}");
 }
 
+const ENCOUNTER_ID: i32 = if cfg!(client_map_tables) { 39 } else { 1203 };
 const LFG_ENCOUNTERS: &str = r#"
-            local n, c = GetLFGDungeonNumEncounters(1203)
+            local n, c = GetLFGDungeonNumEncounters(ENCOUNTER_ID)
             if type(n) ~= "number" then return "num_type=" .. type(n) end
             if n < 1 then return "count=" .. n end
             if c ~= 0 then return "completed=" .. c end
-            local bossName, _, isKilled = GetLFGDungeonEncounterInfo(1203, 1)
+            local bossName, _, isKilled = GetLFGDungeonEncounterInfo(ENCOUNTER_ID, 1)
             if type(bossName) ~= "string" or bossName == "" then return "boss=" .. tostring(bossName) end
             if isKilled ~= false then return "killed=" .. tostring(isKilled) end
-            if GetLFGDungeonEncounterInfo(1203, 99) ~= nil then return "unexpected_boss" end
+            if GetLFGDungeonEncounterInfo(ENCOUNTER_ID, 99) ~= nil then return "unexpected_boss" end
             local n2, c2 = GetLFGDungeonNumEncounters(9999)
             if n2 ~= 0 then return "unknown_count=" .. n2 end
             return "ok"
@@ -354,4 +365,51 @@ fn seeded_friends_and_group_finder_rows_stay_within_the_level_cap() {
         let highest = highest.expect("seeded rows");
         assert!(highest <= DEFAULT_MAX_PLAYER_LEVEL, "{rows}: {highest}");
     }
+}
+
+/// Rows of the client table `LFGDungeons`; the Forever types differ from Era.
+#[cfg(client_map_tables)]
+#[test]
+fn vanilla_dungeon_rows_come_from_the_client_table() {
+    let forever = cfg!(feature = "client-wowforever");
+    let rows = [
+        (1, "Wailing Caverns", 1, 15, 28),
+        (39, "Stratholme", 1, 56, 60),
+        (47, "Molten Core", 2, 60, 60),
+        (53, "Warsong Gulch", 5, 10, 60),
+    ];
+    let env = env();
+    for (id, name, era_type, min_level, max_level) in rows {
+        let dungeon_type = if forever && era_type < 5 { 0 } else { era_type };
+        let actual: (String, i32, i32, i32) = env
+            .eval(&format!(
+                "local name, kind, _, low, high = GetLFGDungeonInfo({id}); return name, kind, low, high"
+            ))
+            .unwrap();
+        assert_eq!(actual, (name.into(), dungeon_type, min_level, max_level));
+    }
+    let count = env.state().borrow().lfd_dungeons.len();
+    assert_eq!(count, if forever { 71 } else { 67 });
+    let dalaran: Option<String> = env.eval("return (GetLFGDungeonInfo(3271))").unwrap();
+    assert_eq!(dalaran.as_deref(), forever.then_some("City of Dalaran"));
+}
+
+/// The table has no random queue, raid finder, follower or later dungeon.
+#[cfg(client_map_tables)]
+#[test]
+fn vanilla_dungeon_rows_have_no_later_queue() {
+    env()
+        .exec(
+            r#"
+            assert(GetLFGDungeonInfo(1203) == nil and GetLFGDungeonInfo(999) == nil)
+            assert(GetNumRandomDungeons() == 0 and GetRandomDungeonBestChoice() == nil)
+            assert(GetNumRFDungeons() == 0)
+            assert(DungeonAppearsInRandomLFD(39) == nil)
+            assert(not C_LFGInfo.IsLFGFollowerDungeon(39))
+            A_Admin.SetPlayerLevel(20)
+            assert(select(2, IsLFGDungeonJoinable(1)) == true)
+            assert(select(2, IsLFGDungeonJoinable(39)) == false)
+            "#,
+        )
+        .unwrap();
 }

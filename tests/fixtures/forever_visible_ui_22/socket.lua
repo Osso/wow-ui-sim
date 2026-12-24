@@ -1,6 +1,11 @@
 local function tick() A_Admin.AdvanceTime(.4) end
-for _,case in ipairs({{11,249920,'CharacterFinger0Slot','Eye of Midnight'},
-                      {2,250247,'CharacterNeckSlot','Amulet of the Abyssal Hymn'}}) do
+-- `auditForever` is a local of the Forever test. Its two items have a supplied socket.
+local cases = auditForever and {{11,2933,'CharacterFinger0Slot','Seal of Wrynn'},
+                                {2,18404,'CharacterNeckSlot','Onyxia Tooth Pendant'}}
+    or {{11,249920,'CharacterFinger0Slot','Eye of Midnight'},
+        {2,250247,'CharacterNeckSlot','Amulet of the Abyssal Hymn'}}
+local plainNeck = auditForever and 17111 or 268291
+for _,case in ipairs(cases) do
     local slot,id,button,name=unpack(case)
     A_Admin.EquipItem(slot,id); tick()
     if not CharacterFrame:IsVisible() then ToggleCharacter('PaperDollFrame'); tick() end
@@ -17,9 +22,9 @@ for _,case in ipairs({{11,249920,'CharacterFinger0Slot','Eye of Midnight'},
     assert(sockets[1]:IsVisible() and not sockets[2]:IsVisible())
     HideUIPanel(ItemSocketingFrame); tick()
 end
-A_Admin.EquipItem(2,268291); tick()
+A_Admin.EquipItem(2,plainNeck); tick()
 if not CharacterFrame:IsVisible() then ToggleCharacter('PaperDollFrame'); tick() end
-assert(CharacterNeckSlot:IsVisible() and C_Item.GetItemNumSockets(268291)==0)
+assert(CharacterNeckSlot:IsVisible() and C_Item.GetItemNumSockets(plainNeck)==0)
 A_Admin.SetShiftKeyDown(true); CharacterNeckSlot:Click('RightButton')
 A_Admin.SetShiftKeyDown(false); tick()
 assert(not ItemSocketingFrame:IsVisible(), 'non-socketed item opened a socket panel')

@@ -13,7 +13,7 @@ use crate::c_api::tooltip_getter_args;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_cost_currency;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
 use crate::lua_api::methods::borrow_state;
-use crate::lua_api::state::MerchantCostRecord;
+use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::gc::arena::GcRef;
@@ -79,23 +79,21 @@ fn get_merchant_cost_item(state: &mut LuaState) -> LuaResult<u32> {
 /// slot through the filtered visible row, matching the list and affordability;
 /// other profiles keep the base raw-index behavior.
 fn select_cost(state: &LuaState, slot: usize, cost_index: usize) -> Option<MerchantCost> {
-    let record = {
-        let sim = borrow_state(state).ok()?;
-        let resolved = visible_cost_slot(&sim, slot)?;
-        let slot_key = u32::try_from(resolved).ok()?;
-        if !sim
-            .merchant_items
-            .get(resolved)
-            .is_some_and(|item_id| *item_id != 0)
-        {
-            return None;
-        }
-        sim.merchant_offer_costs.get(&slot_key).copied()?
-    };
-    selectable_costs(&record).nth(cost_index)
+    let sim = borrow_state(state).ok()?;
+    let resolved = visible_cost_slot(&sim, slot)?;
+    let slot_key = u32::try_from(resolved).ok()?;
+    if !sim
+        .merchant_items
+        .get(resolved)
+        .is_some_and(|item_id| *item_id != 0)
+    {
+        return None;
+    }
+    let record = sim.merchant_offer_costs.get(&slot_key)?;
+    selectable_costs(&sim, record).nth(cost_index)
 }
 
-fn visible_cost_slot(sim: &crate::lua_api::state::SimState, slot: usize) -> Option<usize> {
+fn visible_cost_slot(sim: &SimState, slot: usize) -> Option<usize> {
     let retail_or_forever = crate::client_profile::ACTIVE.shares_retail_12_api();
     if retail_or_forever {
         crate::lua_api::globals::real::merchant_filter::visible_merchant_item(sim, slot)
@@ -107,12 +105,15 @@ fn visible_cost_slot(sim: &crate::lua_api::state::SimState, slot: usize) -> Opti
 
 /// The record's item costs in record order, then its currency costs in record
 /// order (decomp Round 6 §2c).
-fn selectable_costs(record: &MerchantCostRecord) -> impl Iterator<Item = MerchantCost> + '_ {
+fn selectable_costs<'a>(
+    sim: &'a SimState,
+    record: &'a MerchantCostRecord,
+) -> impl Iterator<Item = MerchantCost> + 'a {
     let item_costs = record
         .item_costs
         .iter()
         .copied()
-        .filter_map(selectable_item_cost);
+        .filter_map(move |item_id| selectable_item_cost(sim, item_id));
     let currency_costs = record
         .currency_costs
         .iter()
@@ -124,11 +125,11 @@ fn selectable_costs(record: &MerchantCostRecord) -> impl Iterator<Item = Merchan
 
 /// Native item-cost skips: a zero identity, a failed sparse-item lookup, a
 /// missing item row, and the money class leave no ordinal for the entry.
-fn selectable_item_cost(item_id: u32) -> Option<MerchantCost> {
+fn selectable_item_cost(sim: &SimState, item_id: u32) -> Option<MerchantCost> {
     if item_id == 0 {
         return None;
     }
-    let item = crate::items::get_item(item_id)?;
+    let item = sim.item_info(item_id)?;
     let class = crate::c_api::item_spell::item_spec_derive::item_class(item_id)?;
     (class != MONEY_ITEM_CLASS).then_some(MerchantCost::Item(item_id, item))
 }

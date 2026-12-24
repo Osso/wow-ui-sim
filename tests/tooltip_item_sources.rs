@@ -122,8 +122,8 @@ fn tooltip_item_and_toy_payloads_retain_modeled_identity() {
         assert(item.id == 6948 and item.lines[1].leftText == "Hearthstone")
         local itemByLink = C_TooltipInfo.GetTooltipDataForItem("item:6948")
         assert(itemByLink.id == 6948)
-        local toy = C_TooltipInfo.GetToyByItemID(166779)
-        assert(toy.id == 166779 and toy.lines[1].leftText == "Transmorpher Beacon")
+        local toy = C_TooltipInfo.GetToyByItemID(18660)
+        assert(toy.id == 18660 and toy.lines[1].leftText == "World Enlarger")
         local mount = C_TooltipInfo.GetMountBySpellID(458)
         assert(mount.id == 458 and mount.lines[1].leftText == "Brown Horse")
         "#,
@@ -143,8 +143,8 @@ fn c_tooltip_info_item_source_aliases_delegate_to_existing_paths() {
             local viaItemId = C_TooltipInfo.GetItem(6948)
             local viaItemLink = C_TooltipInfo.GetTooltipDataForItem("item:6948")
 
-            local equipped = C_TooltipInfo.GetInventoryItem("player", 1)
-            local viaEquipmentLocation = C_TooltipInfo.GetItem({ equipmentSlotIndex = 1 })
+            local equipped = C_TooltipInfo.GetInventoryItem("player", 16)
+            local viaEquipmentLocation = C_TooltipInfo.GetItem({ equipmentSlotIndex = 16 })
 
             local spellBaseline = C_TooltipInfo.GetSpellByID(19750)
             local spellByLink = C_TooltipInfo.GetSpell(GetSpellLink(19750))
