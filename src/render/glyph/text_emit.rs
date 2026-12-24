@@ -199,6 +199,11 @@ pub struct PreparedBufferTextRequest<'a> {
     pub outline: crate::widget::TextOutline,
 }
 
+fn prepared_total_height(request: &PreparedBufferTextRequest<'_>) -> f32 {
+    let line_height = request.buffer.metrics().line_height;
+    shaped_text_total_height(request.buffer, None, 0, line_height, request.spacing)
+}
+
 /// Emit every prepared run without reshaping or limiting it to the viewport.
 /// The caller clips the emitted quads after full-content alignment.
 pub fn emit_prepared_buffer_text_quads(
@@ -215,13 +220,7 @@ pub fn emit_prepared_buffer_text_quads(
         request.spacing,
         glyph_atlas.raster_scale,
     );
-    let total_height = shaped_text_total_height(
-        request.buffer,
-        None,
-        0,
-        request.buffer.metrics().line_height,
-        request.spacing,
-    );
+    let total_height = prepared_total_height(&request);
     let pass = TextPassContext {
         runs: &runs,
         bounds: request.bounds,

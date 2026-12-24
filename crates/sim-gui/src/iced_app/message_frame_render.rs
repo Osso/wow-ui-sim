@@ -36,7 +36,6 @@ pub fn emit_message_frame_text(
     if data.messages.is_empty() || bounds.width <= 0.0 || bounds.height <= 0.0 {
         return;
     }
-
     let shown = visible_messages(&mut render.layouts(), f, data, bounds);
     for (msg_idx, y, height) in shown {
         let msg = &data.messages[msg_idx];

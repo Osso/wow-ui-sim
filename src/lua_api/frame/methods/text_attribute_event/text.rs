@@ -853,56 +853,75 @@ pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaRe
 }
 
 fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {
-    let (text, font, font_size) = frame_text_measurement(state, id);
-    let text_scale = frame_text_scale_value(state, id);
-    let (spacing, smooth_scaling) = borrow_state(state)
-        .expect("sim state should exist")
-        .widgets
-        .get(id)
-        .map(|frame| (frame.text_line_spacing, frame.font_string_smooth_scaling))
-        .unwrap_or((0.0, false));
-    let markup = frame_inline_icon_markup(state, id);
-    if text.is_empty() && markup.is_none() {
+    let measured = MeasuredText::of(state, id);
+    if measured.text.is_empty() && measured.markup.is_none() {
         return 0.0;
     }
     let wrap = wrap_before_text_scale(state, id, wrap_width);
-    if let Some(app) = state.app_data::<crate::lua_api::env::WowLuaAppData>()
-        && let Some(font_system) = app.font_system.as_ref()
-    {
-        let mut font_system = font_system.borrow_mut();
-        let height = match markup.as_deref() {
-            // Inline |T/|A icons: one line at least, lines raised to tall icons.
-            Some(markup) => font_system.measure_markup_height(
-                markup,
-                font.as_deref(),
-                font_size,
-                wrap,
-                spacing,
-                smooth_scaling,
-            ),
-            None => font_system.measure_text_height(
-                &text,
-                font.as_deref(),
-                font_size,
-                wrap,
-                spacing,
-                smooth_scaling,
-            ),
-        };
-        return height as f64 * text_scale;
+    let app = state.app_data::<crate::lua_api::env::WowLuaAppData>();
+    let height = match app.as_ref().and_then(|app| app.font_system.as_ref()) {
+        Some(fonts) => measured.shaped_height(&mut fonts.borrow_mut(), wrap),
+        None => measured.approximate_height(wrap.width),
+    };
+    height as f64 * frame_text_scale_value(state, id)
+}
+
+/// What the height of the text of a frame is measured from.
+struct MeasuredText {
+    text: String,
+    /// The text with its escapes, when it holds an inline icon.
+    markup: Option<String>,
+    font: Option<String>,
+    font_size: f32,
+    spacing: f32,
+    smooth_scaling: bool,
+}
+
+impl MeasuredText {
+    fn of(state: &LuaState, id: u64) -> Self {
+        let (text, font, font_size) = frame_text_measurement(state, id);
+        let (spacing, smooth_scaling) = borrow_state(state)
+            .expect("sim state should exist")
+            .widgets
+            .get(id)
+            .map(|frame| (frame.text_line_spacing, frame.font_string_smooth_scaling))
+            .unwrap_or((0.0, false));
+        Self {
+            text,
+            markup: frame_inline_icon_markup(state, id),
+            font,
+            font_size,
+            spacing,
+            smooth_scaling,
+        }
     }
-    let mut height = approximate_text_height(&text, font_size, wrap.width, spacing, smooth_scaling);
-    if let Some(markup) = markup
-        && let Some(line_height) =
-            crate::render::font::line_height_for_font_size(font_size, smooth_scaling)
-    {
-        let raised: f32 = crate::render::inline_markup::line_heights(&markup, line_height)
+
+    fn shaped_height(&self, fonts: &mut crate::render::font::WowFontSystem, wrap: Wrap) -> f32 {
+        let (font, size) = (self.font.as_deref(), self.font_size);
+        let (spacing, smooth) = (self.spacing, self.smooth_scaling);
+        // Inline |T/|A icons: one line at least, lines raised to tall icons.
+        match self.markup.as_deref() {
+            Some(markup) => fonts.measure_markup_height(markup, font, size, wrap, spacing, smooth),
+            None => fonts.measure_text_height(&self.text, font, size, wrap, spacing, smooth),
+        }
+    }
+
+    /// The height without a font system.
+    fn approximate_height(&self, width: Option<f32>) -> f32 {
+        let (size, smooth) = (self.font_size, self.smooth_scaling);
+        let height = approximate_text_height(&self.text, size, width, self.spacing, smooth);
+        let Some(markup) = &self.markup else {
+            return height;
+        };
+        let Some(line_height) = crate::render::font::line_height_for_font_size(size, smooth) else {
+            return height;
+        };
+        let raised: f32 = crate::render::inline_markup::line_heights(markup, line_height)
             .iter()
             .map(|line| line - line_height)
             .sum();
-        height = height.max(line_height) + raised;
+        height.max(line_height) + raised
     }
-    height as f64 * text_scale
 }
 
 /// The wrap of the text of `id` as laid out at its font size. Drawing lays out

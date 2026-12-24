@@ -769,17 +769,22 @@ impl Frame {
         frame.mouse_motion_enabled = mouse_enabled;
         frame.hyperlinks_enabled = widget_type == WidgetType::SimpleHTML;
         frame.clips_children = false;
-        if widget_type == WidgetType::GameTooltip {
-            frame.frame_strata = FrameStrata::Tooltip;
-            frame.has_fixed_frame_strata = true;
-        }
-        if widget_type == WidgetType::EditBox {
-            frame.initialize_editbox();
-        }
-        if widget_type == WidgetType::FontString {
-            frame.initialize_font_string();
-        }
+        frame.initialize_for_type();
         frame
+    }
+
+    /// The defaults that only one object type has.
+    fn initialize_for_type(&mut self) {
+        if self.widget_type == WidgetType::GameTooltip {
+            self.frame_strata = FrameStrata::Tooltip;
+            self.has_fixed_frame_strata = true;
+        }
+        if self.widget_type == WidgetType::EditBox {
+            self.initialize_editbox();
+        }
+        if self.widget_type == WidgetType::FontString {
+            self.initialize_font_string();
+        }
     }
 
     fn initialize_font_string(&mut self) {

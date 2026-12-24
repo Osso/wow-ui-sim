@@ -437,17 +437,7 @@ fn emit_text_segment_chunk(
         text_renderer.font_sys,
         text_renderer.glyph_atlas,
         wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-                text: chunk,
-                bounds,
-                font_path: f.font.as_deref(),
-                font_size,
-                word_wrap: false,
-                max_lines: 0,
-                spacing: 0.0,
-                smooth_scaling: f.font_string_smooth_scaling,
-                indent: 0.0,
-            },
+            shape: segment_chunk_shape(f, chunk, bounds, font_size),
             style: wow_ui_sim::render::glyph::TextStyle {
                 color,
                 justify_h: TextJustify::Left,
@@ -461,6 +451,26 @@ fn emit_text_segment_chunk(
         },
         GLYPH_ATLAS_TEX_INDEX,
     );
+}
+
+/// The layout of one unwrapped chunk of a color segment of `f`.
+fn segment_chunk_shape<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    chunk: &'a str,
+    bounds: Rectangle,
+    font_size: f32,
+) -> wow_ui_sim::render::glyph::TextLayoutCacheRequest<'a> {
+    wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+        text: chunk,
+        bounds,
+        font_path: f.font.as_deref(),
+        font_size,
+        word_wrap: false,
+        max_lines: 0,
+        spacing: 0.0,
+        smooth_scaling: f.font_string_smooth_scaling,
+        indent: 0.0,
+    }
 }
 
 fn text_chunks(text: &str) -> impl Iterator<Item = &str> {
