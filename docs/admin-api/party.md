@@ -25,7 +25,7 @@ Sets the number of active party members, resizing the party array.
 - **n** `number` -- Party size from `0` (solo) to `4`
 - **Affects:** `GetNumGroupMembers()`, `UnitExists("party1")` through `UnitExists("party4")`
 - **Fires:** `GROUP_ROSTER_UPDATE`
-- **Note:** When growing the party, new members are initialized with default values. When shrinking, excess members are removed.
+- **Note:** When growing the party, new members are initialized with default values and the name `Member` plus their slot number. When shrinking, excess members are removed.
 - **Example:**
 ```lua
 A_Admin.SetPartySize(0)     -- go solo
