@@ -64,6 +64,7 @@ fn accept_reports_the_log_row_and_the_quest_id() {
 
 /// `trackerShows(text)`: a visible text of the stock quest tracker has this substring.
 /// `drawTracker()` draws it as the stock log does after a change of the watches.
+/// `logShows(text)`: the same for the stock quest log.
 const TRACKER: &str = r#"
     local function shows(frame, text)
         if not frame:IsVisible() then return false end
@@ -76,11 +77,13 @@ const TRACKER: &str = r#"
         end
         return false
     end
+    function logShows(text)
+        return shows(QuestLogFrame, text)
+    end
     function trackerShows(text)
         return shows(WatchFrame or QuestWatchFrame, text)
     end
     function drawTracker()
-        AddQuestWatch(GetQuestLogIndexByID(80001))
         if WatchFrame then WatchFrame_Update() else QuestWatch_Update() end
     end
 "#;
@@ -124,7 +127,68 @@ fn the_tracker_drops_a_turned_in_quest() {
         "#,
     );
     env.process_timers().unwrap();
-    run(&env, "assert(not trackerShows('Defending the Gates'))");
+    run(
+        &env,
+        "assert(not trackerShows('Defending the Gates') and GetNumQuestWatches() == 1)",
+    );
+}
+
+#[test]
+fn a_collapsed_log_header_hides_its_quests_until_it_is_expanded() {
+    let env = tracker_env();
+    run(
+        &env,
+        r#"
+        ShowUIPanel(QuestLogFrame)
+        assert(logShows('Defending the Gates'))
+        QuestLog_SetSelection(1)
+        local rows, quests = GetNumQuestLogEntries()
+        assert(rows == 1 and quests == 2, rows)
+        assert(select(5, GetQuestLogTitle(1)) == true)
+        assert(not logShows('Defending the Gates'))
+        -- The watched quest stays in the tracker, at an index after the count.
+        drawTracker()
+        assert(trackerShows('Defending the Gates'))
+        assert(GetQuestSortIndex(GetQuestLogIndexByID(80001)) == 1)
+        QuestLog_SetSelection(1)
+        assert(GetNumQuestLogEntries() == 3 and logShows('Defending the Gates'))
+        CollapseQuestHeader(0)
+        assert(GetNumQuestLogEntries() == 1)
+        ExpandQuestHeader(0)
+        assert(GetNumQuestLogEntries() == 3)
+        "#,
+    );
+}
+
+#[test]
+fn a_removed_watch_leaves_the_tracker_until_it_is_added_again() {
+    let env = tracker_env();
+    run(
+        &env,
+        r#"
+        local changes = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_WATCH_LIST_CHANGED')
+        listener:SetScript('OnEvent', function(_, _, questID, added)
+            changes[#changes + 1] = questID .. ':' .. tostring(added)
+        end)
+        local row = GetQuestLogIndexByID(80001)
+        RemoveQuestWatch(row)
+        RemoveQuestWatch(row)
+        assert(not IsQuestWatched(row) and GetNumQuestWatches() == 1)
+        drawTracker()
+        assert(not trackerShows('Defending the Gates'))
+        AddQuestWatch(row)
+        AddQuestWatch(row)
+        assert(IsQuestWatched(row) and GetNumQuestWatches() == 2)
+        drawTracker()
+        assert(trackerShows('Defending the Gates'))
+        C_QuestLog.RemoveQuestWatch(80001)
+        C_QuestLog.AddQuestWatch(80001)
+        local seen = table.concat(changes, ' ')
+        assert(seen == '80001:false 80001:true 80001:false 80001:true', seen)
+        "#,
+    );
 }
 
 #[test]

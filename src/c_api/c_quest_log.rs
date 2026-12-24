@@ -361,6 +361,8 @@ fn get_info(state: &mut LuaState) -> LuaResult<u32> {
         QuestLogIndexKind::Header => {
             write_header_identity_fields(state, table, log_index);
             write_header_constant_fields(state, table);
+            let collapsed = borrow_state(state)?.quest_log_entries.quests_collapsed;
+            table_set(state, table, "isCollapsed", Val::Bool(collapsed));
         }
         QuestLogIndexKind::Quest(index) => write_quest_row(state, table, index, log_index)?,
     }

@@ -13,6 +13,8 @@ pub(crate) use handlers::push_reward_row;
 mod legacy_globals;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use legacy_globals::legacy_quest_green_range;
+#[cfg(classic_client_api)]
+mod classic_quest_watch;
 mod register;
 #[cfg(any(
     feature = "retail-12-1-5",

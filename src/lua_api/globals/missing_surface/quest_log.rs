@@ -296,8 +296,10 @@ pub(crate) fn get_num_quest_log_entries(state: &mut LuaState) -> LuaResult<u32> 
         let sim = borrow_state(state)?;
         let log = &sim.quest_log_entries;
         let quests = log.entries.len();
+        // A collapsed header keeps its own row; its quests stay after the count.
+        let shown = if log.quests_collapsed { 0 } else { quests };
         (
-            log.campaign_headers.visible_count() + quests + usize::from(quests > 0),
+            log.campaign_headers.visible_count() + shown + usize::from(quests > 0),
             quests,
         )
     };

@@ -32,10 +32,17 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
         "GetQuestIDForWorldQuestWatchIndex",
         crate::c_api::c_quest_log_watches::world_watch_id_at_index,
     ),
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
     ("AddQuestWatch", noop),
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-wowforever", classic_client_api)))]
     ("RemoveQuestWatch", noop),
+    #[cfg(classic_client_api)]
+    ("AddQuestWatch", super::classic_quest_watch::add_watch_by_id),
+    #[cfg(classic_client_api)]
+    (
+        "RemoveQuestWatch",
+        super::classic_quest_watch::remove_watch_by_id,
+    ),
     ("SortQuestWatches", noop),
     ("IsQuestFlaggedCompleted", return_false),
     ("IsComplete", return_false),
@@ -146,8 +153,11 @@ const POPUP_GLOBALS: &[(&str, SurfaceFn)] = &[
 ];
 
 pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
+    #[cfg(not(classic_client_api))]
     ("AddQuestWatch", noop),
+    #[cfg(not(classic_client_api))]
     ("CollapseQuestHeader", noop),
+    #[cfg(not(classic_client_api))]
     ("ExpandQuestHeader", noop),
     ("GetNumQuestLeaderBoards", get_num_quest_leaderboards),
     ("CanAbandonQuest", can_abandon_quest),
@@ -234,6 +244,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "QuestPOIGetQuestIDByVisibleIndex",
         quest_poi_get_quest_id_by_visible_index,
     ),
+    #[cfg(not(classic_client_api))]
     ("RemoveQuestWatch", noop),
     ("SelectQuestLogEntry", select_quest_log_entry),
     ("GetQuestLogCompletionText", get_quest_log_completion_text),
@@ -317,8 +328,8 @@ pub fn register_quest_classification_handler(state: &mut LuaState) -> LuaResult<
     Ok(())
 }
 
-fn register_legacy_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    for (name, func) in GLOBAL_QUEST_FUNCTIONS {
+fn register_all_of(lua: &mut rilua::Lua, table: &[(&str, SurfaceFn)]) -> crate::Result<()> {
+    for (name, func) in table {
         LuaApiMut::register_function(lua, name, *func)?;
     }
     Ok(())
@@ -330,13 +341,11 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_quest_dialog::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
-    for (name, func) in super::wrath_quest_log::LEGACY_READS {
-        LuaApiMut::register_function(lua, name, *func)?;
-    }
+    register_all_of(lua, super::wrath_quest_log::LEGACY_READS)?;
     #[cfg(feature = "client-wrath")]
-    for (name, func) in super::wrath_quest_watch::MANUAL_WATCH_FUNCTIONS {
-        LuaApiMut::register_function(lua, name, *func)?;
-    }
+    register_all_of(lua, super::wrath_quest_watch::MANUAL_WATCH_FUNCTIONS)?;
+    #[cfg(classic_client_api)]
+    register_all_of(lua, super::classic_quest_watch::GLOBALS)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Mists
@@ -353,7 +362,7 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    register_legacy_globals(lua)?;
+    register_all_of(lua, GLOBAL_QUEST_FUNCTIONS)?;
     register_classic_globals(lua)?;
     if crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         for (name, func) in POPUP_GLOBALS {

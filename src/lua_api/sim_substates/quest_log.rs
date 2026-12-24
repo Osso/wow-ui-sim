@@ -225,9 +225,12 @@ pub struct QuestLogState {
     /// selected inventory object. Native writer routes are not inferred.
     pub quest_special_item_inputs: crate::c_api::quest_special_item::QuestSpecialItemInputs,
     pub additional_highlights: HashMap<i32, crate::c_api::c_quest_log::QuestAdditionalHighlights>,
-    /// Build-12340 manual append order; IDs survive row reorder until log refresh.
-    #[cfg(feature = "client-wrath")]
+    /// Watched quests in the order of `AddQuestWatch`. Wrath (build 12340) keeps an
+    /// ID until log refresh; Mists, Era and Anniversary drop it with the quest.
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     pub manual_watch_ids: Vec<i32>,
+    /// The player collapsed the zone header of the Mists, Era or Anniversary log.
+    pub(crate) quests_collapsed: bool,
     pub objective_progress: HashMap<i32, QuestObjectiveProgress>,
     /// Explicit map pin item-drop tooltip rows, keyed by active quest ID.
     pub item_drop_tooltips: HashMap<i32, Vec<crate::c_api::quest_objectives::QuestObjective>>,
@@ -281,7 +284,13 @@ impl QuestLogState {
         self.background_materials.remove(&quest_id);
         self.readiness.remove_quest(quest_id);
         self.offer.major_faction_rewards.remove(&quest_id);
+        self.remove_classic_watch(quest_id);
         true
+    }
+
+    fn remove_classic_watch(&mut self, _quest_id: i32) {
+        #[cfg(classic_client_api)]
+        self.manual_watch_ids.retain(|id| *id != _quest_id);
     }
 
     /// Authored simulator transition, not native validation/reward behavior.
@@ -303,6 +312,7 @@ impl QuestLogState {
         self.readiness.remove_quest(quest_id);
         self.offer.major_faction_rewards.remove(&quest_id);
         self.completed_quest_ids.insert(quest_id);
+        self.remove_classic_watch(quest_id);
         true
     }
 
@@ -347,6 +357,9 @@ impl QuestLogState {
             entries,
             #[cfg(feature = "client-wrath")]
             reward_values: wrath_seed::reward_values(),
+            // Simulator policy: the character watches the quests it starts with.
+            #[cfg(classic_client_api)]
+            manual_watch_ids: vec![80_000, 80_001],
             quest_descriptions: seeded_descriptions(),
             objective_progress: crate::c_api::quest_objectives::seeded_progress(),
             objective_narratives: seeded_objective_narratives(),

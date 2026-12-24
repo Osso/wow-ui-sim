@@ -43,9 +43,17 @@ fn quest_id_at(state: &LuaState, log_index: i32) -> LuaResult<Option<i32>> {
 }
 
 /// Ordinary quests are watched in log order; world quests have their own watch list.
+#[cfg(not(classic_client_api))]
 fn watched_quests(log: &QuestLogState) -> impl Iterator<Item = i32> {
     let quests = log.entries.iter().filter(|quest| !quest.is_world_quest);
     quests.map(|quest| quest.quest_id)
+}
+
+/// Mists, Era and Anniversary watch the quests that `AddQuestWatch` names.
+#[cfg(classic_client_api)]
+fn watched_quests(log: &QuestLogState) -> impl Iterator<Item = i32> {
+    let listed = |id: &i32| log.entries.iter().any(|quest| quest.quest_id == *id);
+    log.manual_watch_ids.iter().copied().filter(listed)
 }
 
 fn watched_quest_id_at_index(state: &LuaState, index: i32) -> LuaResult<Option<i32>> {
@@ -67,7 +75,8 @@ fn watch_index_for_quest_id(state: &LuaState, quest_id: i32) -> LuaResult<Option
 fn is_watched_row(state: &LuaState, log_index: i32) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     let quest = quest_at_log_index(&sim.quest_log_entries, log_index);
-    Ok(quest.is_some_and(|quest| !quest.is_world_quest))
+    let Some(quest) = quest else { return Ok(false) };
+    Ok(watched_quests(&sim.quest_log_entries).any(|id| id == quest.quest_id))
 }
 
 fn log_index_for_quest(state: &LuaState, quest_id: i32) -> LuaResult<Option<i32>> {
@@ -202,9 +211,11 @@ pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
 fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle> {
     let title = log_row_title(log, index)?;
     let Some(quest) = quest_at_log_index(log, index) else {
+        let zone_header = index == log.campaign_headers.visible_count() as i32 + 1;
         return Some(LegacyQuestLogTitle {
             title,
             is_header: true,
+            is_collapsed: zone_header && log.quests_collapsed,
             ..LegacyQuestLogTitle::default()
         });
     };
@@ -516,6 +527,9 @@ pub fn get_quest_watch_index(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "client-wowforever"))]
 pub fn get_quest_sort_index(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(classic_client_api)]
+    return super::classic_quest_watch::get_quest_sort_index(state);
+    #[cfg(not(classic_client_api))]
     get_quest_watch_index(state)
 }
 
