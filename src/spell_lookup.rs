@@ -16,7 +16,7 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     (7328, spell("Redemption", 135955, 5)),
     (20484, spell("Rebirth", 136080, 5)),
     (20707, spell("Soulstone", 136210, 5)),
-    // Mists 5.5.4.71089 SpellName/Spell/SpellMisc/SpellEffect rows: the pet's basic attack.
+    // Mists 5.5.4.70268 SpellName/Spell/SpellMisc/SpellEffect rows: the pet's basic attack.
     #[cfg(feature = "client-mists")]
     (
         16827,

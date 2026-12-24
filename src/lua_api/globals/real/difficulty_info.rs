@@ -1,6 +1,6 @@
 //! `GetDifficultyInfo` and `IsLegacyDifficulty` over the `Difficulty` DB2 export of the
-//! active client: Retail 12.1.5.70961, Mists 5.5.4.71089, Era and Anniversary
-//! 1.15.9.70576.
+//! active client: Retail 12.1.5.70961, Mists 5.5.4.70268, Era and Anniversary
+//! 1.15.9.70003.
 //!
 //! Name, instance type, toggle difficulty and player counts are DB2 columns.
 //! INFERRED: R88g9 (native evidence pending): the bool returns read the
@@ -31,9 +31,9 @@ macro_rules! difficulty_csv {
 #[cfg(feature = "retail-12-1-5")]
 const DIFFICULTY_CSV: &str = difficulty_csv!("retail-12.1.5.70961");
 #[cfg(feature = "client-mists")]
-const DIFFICULTY_CSV: &str = difficulty_csv!("mists-5.5.4.71089");
+const DIFFICULTY_CSV: &str = difficulty_csv!("mists-5.5.4.70268");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const DIFFICULTY_CSV: &str = difficulty_csv!("era-1.15.9.70576");
+const DIFFICULTY_CSV: &str = difficulty_csv!("era-1.15.9.70003");
 
 const HEROIC_STYLE_LOCKOUTS: u32 = 0x01;
 #[cfg(not(feature = "retail-12-1-5"))]

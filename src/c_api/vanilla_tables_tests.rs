@@ -1,5 +1,5 @@
 //! Era and Anniversary are the same 1.15.9 client. This file runs unchanged under
-//! both; the values are rows of build 1.15.9.70576 that Burning Crusade changed.
+//! both; the values are rows of build 1.15.9.70003 that Burning Crusade changed.
 
 use super::classic_class_trainer::{self, SPELLS};
 use super::classic_professions::{ENCHANTING, catalog as professions};
