@@ -652,11 +652,27 @@ pub fn get_binding_key_for_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetBindingAction(key, checkOverride)`: only the boolean `true` as
+/// `checkOverride` includes override bindings.
 pub fn get_binding_action(state: &mut LuaState) -> LuaResult<u32> {
+    let check_override = matches!(stack_val(state, 2), Val::Bool(true));
+    push_action_of_key(state, check_override)
+}
+
+/// `C_KeyBindings.GetBindingByKey` reports the binding that the key runs.
+pub fn get_binding_by_key(state: &mut LuaState) -> LuaResult<u32> {
+    push_action_of_key(state, true)
+}
+
+fn push_action_of_key(state: &mut LuaState, check_override: bool) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let action = {
         let sim = borrow_state(state)?;
-        sim.keybindings.action_for_key(&key)
+        if check_override {
+            sim.keybindings.action_for_key(&key)
+        } else {
+            sim.keybindings.normal_action_for_key(&key)
+        }
     };
     create_string(state, &action).into_stack(state)
 }

@@ -173,13 +173,21 @@ fn override_shadows_base_for_get_binding_action() {
             SetBinding("SPACE", "JUMP")
             local before = GetBindingAction("SPACE")
             SetOverrideBinding(nil, false, "SPACE", "TOGGLEAUTORUN")
-            local after = GetBindingAction("SPACE")
+            local after = GetBindingAction("SPACE", true)
             return before, after
             "#,
         )
         .unwrap();
     assert_eq!(base_then, "JUMP");
     assert_eq!(override_then, "TOGGLEAUTORUN");
+
+    // Only the boolean `true` includes overrides.
+    for second in ["", ", false", ", 1", ", 'x'"] {
+        let normal: String = env
+            .eval(&format!("return GetBindingAction('SPACE'{second})"))
+            .unwrap();
+        assert_eq!(normal, "JUMP", "GetBindingAction(key{second})");
+    }
 }
 
 #[test]

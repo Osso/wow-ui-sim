@@ -1,7 +1,6 @@
 //! Override bindings: each owner frame has its own set, and `isPriority` ranks owners.
 //!
-//! The order between equal priorities and the `UPDATE_BINDINGS` rule are
-//! INFERRED; see `docs/specs/override-bindings.md`.
+//! See `docs/specs/override-bindings.md`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

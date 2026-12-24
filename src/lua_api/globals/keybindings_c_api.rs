@@ -5,7 +5,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-use super::{binding_row_actions, get_binding_action};
+use super::{binding_row_actions, get_binding_by_key};
 
 fn ensure_namespace_table(state: &mut LuaState, namespace: &'static str) -> GcRef<Table> {
     let key = state.gc.intern_string_static(namespace.as_bytes());
@@ -83,6 +83,6 @@ pub(super) fn register_c_keybindings_namespace(lua: &mut rilua::Lua) -> LuaResul
         "GetSearchTagsForAction",
         get_search_tags_for_action,
     )?;
-    table_set_rust_fn_static(lua.state_mut(), ns, "GetBindingByKey", get_binding_action)?;
+    table_set_rust_fn_static(lua.state_mut(), ns, "GetBindingByKey", get_binding_by_key)?;
     crate::c_api::turn_strafe::register(lua.state_mut(), ns)
 }

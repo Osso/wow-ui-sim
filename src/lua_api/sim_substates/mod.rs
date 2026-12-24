@@ -971,13 +971,18 @@ impl Keybindings {
         (first, second)
     }
 
-    /// Return the action bound to `key`, preferring an override. Empty
-    /// string when unbound — WoW returns `""` (not nil) for
-    /// `GetBindingAction`.
+    /// Return the action that `key` runs, preferring an override. Empty
+    /// string when unbound.
     pub fn action_for_key(&self, key: &str) -> String {
-        if let Some(entry) = self.override_for_key(key) {
-            return entry.action.clone();
+        match self.override_for_key(key) {
+            Some(entry) => entry.action.clone(),
+            None => self.normal_action_for_key(key),
         }
+    }
+
+    /// The binding of `key` without overrides. Empty string when unbound —
+    /// WoW returns `""` (not nil) for `GetBindingAction`.
+    pub fn normal_action_for_key(&self, key: &str) -> String {
         self.base
             .iter()
             .find(|(k, _)| k == key)
