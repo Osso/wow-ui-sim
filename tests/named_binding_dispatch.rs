@@ -148,3 +148,27 @@ fn unknown_macro_runs_nothing() {
 
     assert_eq!(casting(&env), None);
 }
+
+#[test]
+fn numeric_targets_are_stored_as_text() {
+    for (setter, action) in [
+        ("SetBindingSpell('F9', 123)", "SPELL 123"),
+        ("SetBindingItem('F9', 6948)", "ITEM 6948"),
+        ("SetBindingMacro('F9', 1)", "MACRO 1"),
+    ] {
+        let env = env();
+        env.exec(setter).expect("bind F9");
+
+        let bound: String = env.eval("return GetBindingAction('F9')").unwrap();
+        assert_eq!(bound, action, "{setter}");
+    }
+}
+
+#[test]
+fn numeric_macro_is_an_index_and_numeric_item_is_not_an_id() {
+    let env = press_bound("SetBindingMacro('F9', 1)");
+    assert_eq!(casting(&env).as_deref(), Some("Fireball"));
+
+    let env = press_bound("SetBindingItem('F9', 6948)");
+    assert_eq!(used(&env), vec![]);
+}

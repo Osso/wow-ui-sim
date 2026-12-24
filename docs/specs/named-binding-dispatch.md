@@ -9,6 +9,9 @@ A key bound to `SPELL <name>`, `ITEM <item>` or `MACRO <name or index>` runs tha
 - [ ] The target is the one bound at key down (INFERRED).
 - [ ] A spell runs through `CastSpellByName`. An item runs through `C_Item.UseItemByName`, or the global `UseItemByName` on the classic profiles. A macro body from `GetMacroInfo` runs through `C_Macro.RunMacroText`.
 - [ ] A missing macro runs nothing.
+- [ ] `SetBindingSpell/Item/Macro` accept a number and store its decimal text. The override forms take text only (UNKNOWN natively).
+- [ ] A macro target of digits is a macro index, 1 to 240.
+- [ ] A spell or item target of digits is a name, never an ID (INFERRED).
 
 ## Tests asserting this spec
 

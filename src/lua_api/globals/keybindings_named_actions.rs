@@ -26,12 +26,21 @@ pub(super) fn run_named_action(lua: &mut rilua::Lua, action: &str) {
     let state = lua.state_mut();
     let result = match kind {
         "SPELL" => call_with_text(state, "CastSpellByName", target),
-        "ITEM" => call_with_text(state, item_use_function(), target),
+        "ITEM" => use_item_by_name(state, target),
         _ => run_macro(state, target),
     };
     if let Err(error) = result {
         call_error_handler_state(state, &error.to_string());
     }
+}
+
+/// A binding names an item, so decimal text is never an item ID (INFERRED).
+/// `UseItemByName` itself would read it as one.
+fn use_item_by_name(state: &mut LuaState, name: &str) -> LuaResult<()> {
+    if name.parse::<f64>().is_ok() {
+        return Ok(());
+    }
+    call_with_text(state, item_use_function(), name)
 }
 
 /// The classic profiles publish item use only as a global.
