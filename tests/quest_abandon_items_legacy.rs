@@ -13,6 +13,7 @@ fn abandon_names_and_destroys_the_held_quest_items() {
     let env = WowLuaEnv::new().expect("create env");
     env.exec(
         r#"
+        A_Admin.ClearBags()
         A_Admin.SetQuestLogEntry(990001, 'Supplied Errand', false)
         A_Admin.SetQuestAbandonItems(990001, '[6948, 117]')
         SelectQuestLogEntry(GetQuestLogIndexByID(990001))
