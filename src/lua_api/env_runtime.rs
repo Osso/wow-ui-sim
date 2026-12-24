@@ -623,6 +623,7 @@ impl WowLuaEnv {
         crate::c_api::store_catalog_model::flush_purchase_list_notification(self)?;
         // INFERRED (answer 183): the native navigation update runs on each frame, so a new UI
         // gets its frame without a new target.
+        #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
         crate::c_api::c_navigation::update_navigation_frame(self.rilua_mut().state_mut())?;
         Ok(())
     }

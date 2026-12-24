@@ -187,9 +187,6 @@ end
 if IsActiveBattlefieldArena == nil then
     function IsActiveBattlefieldArena() return false end
 end
-if IsPVPTimerRunning == nil then
-    function IsPVPTimerRunning() return false end
-end
 if GetActiveLootRollIDs == nil then
     function GetActiveLootRollIDs() return {} end
 end
@@ -349,7 +346,6 @@ if indexedLanguageName ~= "Common" or indexedLanguageID ~= EXPECTED_DEFAULT_LANG
 if GetLanguageByIndex(2) ~= nil then return "missing_indexed_language" end
 if GetMaxBattlefieldID() ~= EXPECTED_MAX_BATTLEFIELD_ID then return "battlefield_id" end
 if IsActiveBattlefieldArena() ~= false then return "battlefield_arena" end
-if IsPVPTimerRunning() ~= false then return "pvp_timer" end
 if HasArtifactEquipped() ~= false then return "artifact" end
 if UnitExists("player") ~= true or UnitExists("target") ~= false then return "unit" end
 if EXPECTED_TOAST_OVERRIDE == "absent" then
@@ -551,7 +547,6 @@ return "ok"
                 if index == 2 then return "Orcish", 2 end
                 return nil
             end
-            function IsPVPTimerRunning() return true end
             function HasArtifactEquipped() return true end
             C_SocialRestrictions.IsChatDisabled = function() return true end
             C_Commentator.ExistingMember = 7
@@ -573,7 +568,6 @@ return "ok"
                 if GetNumLanguages() ~= 2 then return "overwrote_num_languages" end
                 local indexedLanguageName, indexedLanguageID = GetLanguageByIndex(2)
                 if indexedLanguageName ~= "Orcish" or indexedLanguageID ~= 2 then return "overwrote_indexed_language" end
-                if IsPVPTimerRunning() ~= true then return "overwrote_pvp_timer" end
                 if HasArtifactEquipped() ~= true then return "overwrote_artifact" end
                 if C_SocialRestrictions.IsChatDisabled() ~= true then return "overwrote_namespace_member" end
                 if C_Commentator.ExistingMember ~= 7 then return "lost_member" end
