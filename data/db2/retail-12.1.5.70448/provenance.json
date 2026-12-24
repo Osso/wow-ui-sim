@@ -6,7 +6,8 @@
     "UiTextureAtlas.csv": "https://wago.tools/db2/UiTextureAtlas/csv?build=12.1.5.70448",
     "UiTextureAtlasElement.csv": "https://wago.tools/db2/UiTextureAtlasElement/csv?build=12.1.5.70448",
     "UiTextureAtlasElementSliceData.csv": "https://wago.tools/db2/UiTextureAtlasElementSliceData/csv?build=12.1.5.70448",
-    "UiTextureAtlasMember.csv": "https://wago.tools/db2/UiTextureAtlasMember/csv?build=12.1.5.70448"
+    "UiTextureAtlasMember.csv": "https://wago.tools/db2/UiTextureAtlasMember/csv?build=12.1.5.70448",
+    "UiCanvas.csv": "https://wago.tools/db2/UiCanvas/csv?build=12.1.5.70448"
   },
   "listfile_source": "Subset of data/wow-ui-sim-listfile.csv and data/db2/retail-12.1.5.70575/listfile.csv",
   "sha256": {
@@ -15,7 +16,8 @@
     "UiTextureAtlasElement.csv": "d9f5c3b081f9b7773a0079e5d97f26fc2c26ee6b227172c140216035318ce072",
     "UiTextureAtlasElementSliceData.csv": "e9aaa23b82f9f2b61356d73764bf6162203309a40d2df2f1f9e53bd7301a9cf7",
     "UiTextureAtlasMember.csv": "7e63a711fb1b52013ca51f1727d6556207be60db17803d598b434f4547b91539",
-    "listfile.csv": "37f040aa5ca06829e525982e184b105ab02ed47eab89efe4120c74e7508da2a0"
+    "listfile.csv": "37f040aa5ca06829e525982e184b105ab02ed47eab89efe4120c74e7508da2a0",
+    "UiCanvas.csv": "22cc097b99e6ebdd44575a85bb5ed07c77a3820edc631e405e84a37ecda154dc"
   },
   "unmapped_fdids": [
     8116297,
