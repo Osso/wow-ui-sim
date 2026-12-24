@@ -64,6 +64,13 @@ the ends are separate from it.
 - [ ] VERIFIED (clean-room 157): the `relativeKey` walk starts at the Line and
   keeps the last region it resolved when a component is missing.
 
+Parent bounds.
+
+- [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
+  `GetBoundsRect` of the parent holds the layout rect of a shown line, without
+  the thickness, also with zero height or width. It holds the other valid shown
+  regions too. UNKNOWN: child frames and hidden regions; neither counts here.
+
 Mouse.
 
 - [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
@@ -142,6 +149,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
   what the Line animations change.
 - `crates/sim-gui/src/iced_app/hit_area.rs`: the pointer area of a line.
 - `src/lua_api/frame/methods/core_state/region.rs`: `IsMouseOver`.
+- `src/lua_api/frame/methods/misc/bounds.rs`: `GetBoundsRect`.
 - `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,

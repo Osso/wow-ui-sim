@@ -1142,3 +1142,25 @@ fn issue90_only_a_line_has_a_hit_rect_thickness() {
     )
     .unwrap();
 }
+
+/// VERIFIED (clean-room 154): the bounds of the parent hold the layout rect of a
+/// horizontal line, without its thickness.
+#[test]
+fn issue90_parent_bounds_include_a_horizontal_line() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -50)
+        "#,
+    );
+    // Screen: the line at x 140..540, y 200; its parent at x 502..522,
+    // y 374..394, with effective scale 2.
+    env.exec(
+        r#"
+        Near({ 70, 187, 200, 97 }, Line:GetParent():GetBoundsRect())
+        Line:Hide()
+        Near({ 251, 187, 10, 10 }, Line:GetParent():GetBoundsRect())
+        "#,
+    )
+    .unwrap();
+}
