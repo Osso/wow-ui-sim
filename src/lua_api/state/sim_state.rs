@@ -51,8 +51,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) scripted_animation_effects:
         Option<Vec<crate::c_api::scripted_animations::ScriptedAnimationEffect>>,
-    /// INFERRED (R88ee (native evidence pending)): active specialization system of Forever, Era
-    /// and Anniversary; TalentTab by default.
+    /// INFERRED: active specialization system of Forever, Era and Anniversary; TalentTab by default.
     #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
     pub specialization_system: u32,
     /// INFERRED receipt records supplied through behavioral notification consumers (R88fm).
