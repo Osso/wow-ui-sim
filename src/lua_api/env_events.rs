@@ -620,32 +620,50 @@ impl WowLuaEnv {
         handler_name: &str,
         extra_args: Vec<Val>,
     ) -> Result<Option<Val>> {
-        let addon_idx = self.handler_owner_addon(widget_id);
         let mut lua = self.lua.borrow_mut();
-        let handlers = {
-            let state = lua.state_mut();
-            crate::lua_api::script_helpers::get_scripts_for_dispatch(state, widget_id, handler_name)
-        };
+        let handlers = get_scripts_for_dispatch(lua.state_mut(), widget_id, handler_name);
         if handlers.is_empty() {
             return Ok(None);
         }
 
         let call_args = self.build_script_call_args(&mut lua, widget_id, extra_args)?;
+        // A handler can collect garbage: the Lua stack keeps the values of the next one alive.
+        let saved_top = lua.state().top;
+        let functions = handlers.iter().map(|entry| entry.handler);
+        for value in functions.chain(call_args.iter().copied()) {
+            lua.state_mut().push(value);
+        }
+        let returned =
+            self.call_script_bindings(&mut lua, widget_id, handler_name, &handlers, &call_args);
+        lua.state_mut().top = saved_top;
+        Ok(Some(returned))
+    }
+
+    /// Call each handler; the first result of the normal script.
+    fn call_script_bindings(
+        &self,
+        lua: &mut rilua::Lua,
+        widget_id: u64,
+        handler_name: &str,
+        handlers: &[ScriptDispatchHandler],
+        call_args: &[Val],
+    ) -> Val {
+        let addon_idx = self.handler_owner_addon(widget_id);
         let mut returned = Val::Nil;
         for handler in handlers {
             let result = self.call_widget_handler(
-                &mut lua,
+                lua,
                 widget_id,
                 addon_idx,
                 handler_name,
-                &handler,
-                &call_args,
+                handler,
+                call_args,
             );
             if handler.binding == ScriptBinding::Normal {
                 returned = result;
             }
         }
-        Ok(Some(returned))
+        returned
     }
 
     /// Check if a script handler is registered for a widget.
@@ -878,6 +896,41 @@ mod tests {
         env.fire_unit_aura_full_update(&format!("audit-unit-{}", 987654))
             .unwrap();
         env.exec("assert(auraDeliveries == 1)").unwrap();
+    }
+
+    #[test]
+    fn script_argument_survives_a_collection_in_the_precall_handler() {
+        use crate::lua_api::script_helpers::{ScriptBinding, set_script_binding};
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            scriptProbe = CreateFrame('Frame', 'ScriptGcProbe')
+            function scriptProbePrecall() collectgarbage('collect') end
+            -- A full expected key would itself root the interned string.
+            scriptProbe:SetScript('OnKeyDown', function(_, key)
+                seenPrefix, seenNumber = key:sub(1, 10), tonumber(key:sub(11))
+            end)
+        "#,
+        )
+        .unwrap();
+        let id = env
+            .state()
+            .borrow()
+            .widgets
+            .get_id_by_name("ScriptGcProbe")
+            .unwrap();
+        let precall: rilua::Val = env.eval("return scriptProbePrecall").unwrap();
+        set_script_binding(
+            env.rilua_mut().state_mut(),
+            id,
+            "OnKeyDown",
+            ScriptBinding::Precall,
+            precall,
+        );
+        let key = env.lua_string(&format!("audit-key-{}", 987654));
+        env.fire_script_handler(id, "OnKeyDown", vec![key]).unwrap();
+        env.exec("assert(seenPrefix == 'audit-key-' and seenNumber == 987654)")
+            .unwrap();
     }
 
     #[test]
