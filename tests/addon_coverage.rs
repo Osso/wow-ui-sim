@@ -232,12 +232,28 @@ fn load_panel_harness_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
         .collect()
 }
 
+/// Load-on-demand addons that no code of the active client can open.
+/// - `Blizzard_BindingUI` (Mists, Era, Anniversary): only `KeyBindingFrame_LoadUI` loads
+///   it (Blizzard_UIParent/Shared/UIParent.lua:285), and no file calls that function. The
+///   addon calls `OptionsList_ClearSelection`, which no file defines.
+/// - `Blizzard_EngravingUI` (Mists): only Blizzard_CharacterFrame/Vanilla/PaperDollFrame.lua:944
+///   loads it, and Blizzard_CharacterFrame.toc:18 restricts that file to `vanilla`.
+fn addons_the_client_never_opens() -> &'static [&'static str] {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Mists => &["Blizzard_BindingUI", "Blizzard_EngravingUI"],
+        ClientProfile::Era | ClientProfile::Anniversary => &["Blizzard_BindingUI"],
+        _ => &[],
+    }
+}
+
 fn force_load_game_addons() -> Vec<(String, PathBuf)> {
     discover_all_blizzard_addons(&blizzard_ui_dir())
         .into_iter()
-        .filter(|(_, path)| {
+        .filter(|(name, path)| {
             let toc = TocFile::from_file(path).expect("parse addon TOC");
-            toc.allows_screen(ScreenKind::Game)
+            !addons_the_client_never_opens().contains(&name.as_str())
+                && toc.allows_screen(ScreenKind::Game)
                 && toc.allows_text_locale()
                 && !toc.is_ptr_only()
                 && !toc.is_game_type_restricted()
