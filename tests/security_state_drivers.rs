@@ -206,11 +206,12 @@ fn state_snippets_need_the_state_template() {
 
 #[test]
 fn test_child_update_runs_matching_protected_child_snippet() {
-    let env = env();
+    let env = driver_env();
     let action: i32 = env
-        .eval(
+        .eval(&format!(
             r#"
-            local parent = CreateFrame("Frame", "ChildUpdateParent")
+            local parent = CreateFrame(
+                "Frame", "ChildUpdateParent", nil, "SecureHandlerBaseTemplate")
             local child = CreateFrame("Button", "ChildUpdateChild", parent)
             A_Admin.SetFrameProtected("ChildUpdateChild", true)
 
@@ -218,11 +219,11 @@ fn test_child_update_runs_matching_protected_child_snippet() {
                 "_childupdate-page",
                 "self:SetAttribute('action', (tonumber(message) or 1) * 12)"
             )
-            parent:ChildUpdate("page", 3)
+            SecureHandlerExecute(parent, [[ {CHILD_UPDATE_CALLER}:ChildUpdate("page", 3) ]])
 
             return child:GetAttribute("action")
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert_eq!(action, 36);
