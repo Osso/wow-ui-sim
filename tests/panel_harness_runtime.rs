@@ -245,6 +245,7 @@ fn achievement_addon_reports_runtime_load_reason() {
 }
 }
 
+vanilla_absent_panel_fixture! {
 #[test]
 fn achievement_error_handling_load_matches_raw_load_addon() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
@@ -261,26 +262,32 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
     ) {
         return;
     }
+    // Mists has no AddOnUtil.lua; its wrapper is Blizzard_UIParent/Shared/UIParent.lua:250.
+    let wrapper = if cfg!(feature = "client-mists") {
+        "UIParentLoadAddOn"
+    } else {
+        "LoadAddOnWithErrorHandling"
+    };
     let error_handling_env = WowLuaEnv::new().expect("Failed to create Lua environment");
     error_handling_env.set_screen_size(1024.0, 768.0);
     error_handling_env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&error_handling_env);
 
     let (error_handling_loaded, error_handling_is_loaded): (bool, bool) = error_handling_env
-        .eval(
+        .eval(&format!(
             r#"
-            return LoadAddOnWithErrorHandling("Blizzard_AchievementUI"), C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI")
-            "#,
-        )
+            return {wrapper}("Blizzard_AchievementUI"), C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI")
+            "#
+        ))
         .expect("load comparison should return");
 
     assert!(
         error_handling_loaded,
-        "LoadAddOnWithErrorHandling should succeed in a fresh panel harness"
+        "{wrapper} should succeed in a fresh panel harness"
     );
     assert!(
         error_handling_is_loaded,
-        "LoadAddOnWithErrorHandling should mark the addon loaded"
+        "{wrapper} should mark the addon loaded"
     );
 
     let raw_env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -299,6 +306,7 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
 
     assert!(raw_loaded, "raw C_AddOns.LoadAddOn should succeed");
     assert!(raw_is_loaded, "raw load should mark the addon loaded");
+}
 }
 
 #[cfg(feature = "client-retail")]
