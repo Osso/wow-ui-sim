@@ -11,7 +11,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE.uses_retail_model() {
-        return register_retail_token_sell(state);
+        register_retail_token_sell(state)?;
     }
     if !supports_token_ui() {
         return Ok(());
