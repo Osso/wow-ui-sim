@@ -26,9 +26,10 @@ fn assert_no_lua_errors(env: &WowLuaEnv) {
 /// Opens the equipment manager with one saved set and hooks the script.
 const SAVED_SET: &str = r#"
     A_Admin.EquipItem(1, 12640)
+    -- The ranged slot (18) is not part of the summary.
     Worn = 0
     for slot = 1, 19 do
-        if GetInventoryItemID("player", slot) then Worn = Worn + 1 end
+        if slot ~= 18 and GetInventoryItemID("player", slot) then Worn = Worn + 1 end
     end
     C_EquipmentSet.CreateEquipmentSet("Tank", 132089)
     SetID = C_EquipmentSet.GetEquipmentSetID("Tank")
@@ -66,16 +67,43 @@ fn hovering_a_saved_set_row_shows_its_summary() {
 }
 
 #[test]
-fn an_unknown_set_shows_nothing() {
+fn a_set_is_found_by_id_numeric_string_and_name() {
     let env = env();
+    run(&env, SAVED_SET);
     run(
         &env,
         r#"
-        local fired = 0
-        GameTooltip:HookScript("OnTooltipSetEquipmentSet", function() fired = fired + 1 end)
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        for _, argument in ipairs({ SetID, tostring(SetID), "Tank" }) do
+            GameTooltip:ClearLines()
+            GameTooltip:SetEquipmentSet(argument)
+            assert(GameTooltipTextLeft1:GetText() == "Tank", tostring(argument))
+        end
+        -- An unknown set keeps the old content and runs no script.
+        local lines, fired = GameTooltip:NumLines(), Fired
         GameTooltip:SetEquipmentSet(999)
-        assert(GameTooltip:NumLines() == 0 and fired == 0)
+        GameTooltip:SetEquipmentSet("tank")
+        assert(GameTooltip:NumLines() == lines and Fired == fired)
+        assert(not pcall(GameTooltip.SetEquipmentSet, GameTooltip, {}))
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// The saved head item is taken off and destroyed, so its slot is missing.
+#[test]
+fn a_saved_item_that_is_gone_is_a_missing_slot() {
+    let env = env();
+    run(&env, SAVED_SET);
+    env.state().borrow_mut().player.equipped_items.remove(&1);
+    run(
+        &env,
+        r#"
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetEquipmentSet(SetID)
+        assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, Worn))
+        local last = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]:GetText()
+        assert(last == format(ITEM_MISSING, HEADSLOT), tostring(last))
         "#,
     );
     assert_no_lua_errors(&env);
@@ -103,8 +131,11 @@ const PET_REQUIREMENT_HOVER: &str = r#"
     assert(GameTooltipTextLeft5:GetText() == description)
     assert(fired == 1, fired)
 
-    GameTooltip:SetAchievementByID("999999")
-    assert(GameTooltip:NumLines() == 0 and fired == 1)
+    local shown, message = pcall(GameTooltip.SetAchievementByID, GameTooltip, "999999")
+    assert(not shown and message:find("Achievement ID 999999 not found", 1, true), message)
+    GameTooltip:SetAchievementByID("none")
+    GameTooltip:SetAchievementByID()
+    assert(GameTooltip:NumLines() == 5 and fired == 1)
 "#;
 
 #[test]

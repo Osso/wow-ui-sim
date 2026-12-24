@@ -1,12 +1,12 @@
 //! Setters of the merchant and loot rows for the clients without Retail tooltip data.
 //! Each resolves the row to an item or a currency.
 
-use super::content::{populate_tooltip_from_method, show_item_tooltip};
+use super::content::{lua_number, replace_then_show};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::merchant_purchases::{Cost, costs, offer};
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::{LootSlot, SimState};
-use crate::lua_bridge::{FromStack, table_set_rust_fn};
+use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -31,15 +31,29 @@ pub(super) fn register(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
+/// A slot, index or ID argument. The methods return no value, and an empty or unknown row
+/// keeps the old content (Mists 5.5.4, clean room answer 195; INFERRED for the others).
+fn row_argument(state: &LuaState, position: i32) -> LuaResult<i64> {
+    lua_number(state, stack_val(state, position))
+        .map(|number| number as i64)
+        .ok_or_else(|| rilua::runtime_error("tooltip setter: a number is expected"))
+}
+
 /// Shows the item that `find` gives for the 1-based row in the first argument.
 fn show_row(state: &mut LuaState, find: fn(&SimState, i64) -> Option<u32>) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    let row = i64::from_stack(state, 2)?;
+    let row = row_argument(state, 2)?;
     let item_id = find(&*borrow_state(state)?, row);
     if let Some(item_id) = item_id {
-        show_item_tooltip(state, tooltip_id, Val::Num(f64::from(item_id)))?;
+        show_item(state, tooltip_id, item_id)?;
     }
     Ok(0)
+}
+
+fn show_item(state: &mut LuaState, tooltip_id: u64, item_id: u32) -> LuaResult<()> {
+    let args = [Val::Num(f64::from(item_id))];
+    let script = Some("OnTooltipSetItem");
+    replace_then_show(state, tooltip_id, "GetItemByID", &args, script)
 }
 
 /// Shows a currency as `C_TooltipInfo.GetCurrencyByID` of this client gives it.
@@ -51,8 +65,7 @@ fn show_currency(
 ) -> LuaResult<()> {
     let quantity = quantity.map_or(Val::Nil, |quantity| Val::Num(f64::from(quantity)));
     let args = [Val::Num(currency_id), quantity];
-    populate_tooltip_from_method(state, tooltip_id, "GetCurrencyByID", &args, None)?;
-    Ok(())
+    replace_then_show(state, tooltip_id, "GetCurrencyByID", &args, None)
 }
 
 fn position(row: i64) -> Option<usize> {
@@ -83,7 +96,7 @@ fn set_loot_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    let row = i64::from_stack(state, 2)?;
+    let row = row_argument(state, 2)?;
     let currency = loot_currency(&*borrow_state(state)?, row);
     if let Some((currency_id, quantity)) = currency {
         show_currency(state, tooltip_id, f64::from(currency_id), Some(quantity))?;
@@ -109,15 +122,15 @@ fn set_loot_roll_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `SetMerchantCostItem(row, ordinal)`: one part of the extended cost, in the ordinal
-/// order of `GetMerchantItemCostItem`.
+/// order of `GetMerchantItemCostItem`. The currency builder runs no `OnTooltipSetItem`.
 fn set_merchant_cost_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    let row = i64::from_stack(state, 2)?;
-    let ordinal = i64::from_stack(state, 3)?;
+    let row = row_argument(state, 2)?;
+    let ordinal = row_argument(state, 3)?;
     let cost = merchant_cost(&*borrow_state(state)?, row, ordinal);
     match cost {
         Some(Cost::Item(item_id, _)) => {
-            show_item_tooltip(state, tooltip_id, Val::Num(f64::from(item_id)))?;
+            show_item(state, tooltip_id, item_id)?;
         }
         Some(Cost::Currency(currency_id, _)) => {
             show_currency(state, tooltip_id, f64::from(currency_id), None)?;
