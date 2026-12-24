@@ -47,23 +47,29 @@ fn namespace_is_present() {
     assert_eq!(fn_type, "function");
 }
 
-#[test]
-fn returns_nil_when_cursor_is_empty() {
-    let env = WowLuaEnv::new().expect("env");
-    let kind: String = env.eval("return type(C_Cursor.GetCursorItem())").unwrap();
-    assert_eq!(kind, "nil");
+/// The documentation has `MayReturnNothing`; VERIFIED (answer 130) for a merchant offer.
+fn assert_returns_nothing(env: &WowLuaEnv) {
+    let count: i64 = env
+        .eval("return select('#', C_Cursor.GetCursorItem())")
+        .unwrap();
+    assert_eq!(count, 0);
 }
 
 #[test]
-fn returns_nil_for_non_item_payloads() {
+fn returns_nothing_when_cursor_is_empty() {
+    let env = WowLuaEnv::new().expect("env");
+    assert_returns_nothing(&env);
+}
+
+#[test]
+fn returns_nothing_for_non_item_payloads() {
     let env = WowLuaEnv::new().expect("env");
     env.state().borrow_mut().cursor_item = Some(CursorInfo::Spell { spell_id: 1234 });
-    let kind: String = env.eval("return type(C_Cursor.GetCursorItem())").unwrap();
-    assert_eq!(kind, "nil");
+    assert_returns_nothing(&env);
 }
 
 #[test]
-fn returns_nil_for_merchant_origin() {
+fn returns_nothing_for_merchant_origin() {
     let env = WowLuaEnv::new().expect("env");
     env.state().borrow_mut().cursor_item = Some(CursorInfo::Item {
         owned_identity: None,
@@ -72,12 +78,11 @@ fn returns_nil_for_merchant_origin() {
         origin: CursorItemOrigin::Merchant { index: 3 },
         applied_transmog: None,
     });
-    let kind: String = env.eval("return type(C_Cursor.GetCursorItem())").unwrap();
-    assert_eq!(kind, "nil");
+    assert_returns_nothing(&env);
 }
 
 #[test]
-fn returns_nil_for_unknown_origin() {
+fn returns_nothing_for_unknown_origin() {
     let env = WowLuaEnv::new().expect("env");
     env.state().borrow_mut().cursor_item = Some(CursorInfo::Item {
         owned_identity: None,
@@ -86,8 +91,7 @@ fn returns_nil_for_unknown_origin() {
         origin: CursorItemOrigin::Unknown,
         applied_transmog: None,
     });
-    let kind: String = env.eval("return type(C_Cursor.GetCursorItem())").unwrap();
-    assert_eq!(kind, "nil");
+    assert_returns_nothing(&env);
 }
 
 #[test]
