@@ -153,12 +153,14 @@ fn set_cooldown_xml_values(
     nearest_first: &[&crate::xml::FrameXml],
 ) {
     type Flag = fn(&crate::xml::FrameXml) -> Option<bool>;
+    // One `DerefMut` call: the fields are then borrowed one by one.
+    let cold = &mut **widget;
     let flags: [(&mut bool, Flag); 5] = [
-        (&mut widget.cooldown_draw_bling, |f| f.draw_bling),
-        (&mut widget.cooldown_draw_swipe, |f| f.draw_swipe),
-        (&mut widget.cooldown_draw_edge, |f| f.draw_edge),
-        (&mut widget.cooldown_reverse, |f| f.reverse),
-        (&mut widget.cooldown_hide_countdown, |f| {
+        (&mut cold.cooldown_draw_bling, |f| f.draw_bling),
+        (&mut cold.cooldown_draw_swipe, |f| f.draw_swipe),
+        (&mut cold.cooldown_draw_edge, |f| f.draw_edge),
+        (&mut cold.cooldown_reverse, |f| f.reverse),
+        (&mut cold.cooldown_hide_countdown, |f| {
             f.hide_countdown_numbers
         }),
     ];
