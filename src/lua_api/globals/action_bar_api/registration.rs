@@ -1,3 +1,7 @@
+use super::pet_actions::{
+    find_pet_action_buttons, get_pet_action_pet_bar_indices, has_pet_action_buttons,
+    has_pet_action_pet_bar_indices,
+};
 use super::*;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
@@ -23,6 +27,11 @@ const GENERAL_METHODS: &[ActionBarMethod] = &[
         "HasAssistedCombatActionButtons",
         has_assisted_combat_action_buttons,
     ),
+];
+
+const PET_ACTION_PRESENCE_METHODS: &[ActionBarMethod] = &[
+    ("HasPetActionButtons", has_pet_action_buttons),
+    ("HasPetActionPetBarIndices", has_pet_action_pet_bar_indices),
 ];
 
 const BASIC_SLOT_VALUE_METHODS: &[ActionBarMethod] = &[
@@ -194,7 +203,11 @@ fn register_pet_slot_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
         ),
         ("ToggleAutoCastPetAction", toggle_auto_cast_pet_action),
     ];
-    install_action_bar_methods(state, table_ref, &methods)
+    install_action_bar_methods(state, table_ref, &methods)?;
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        install_action_bar_methods(state, table_ref, PET_ACTION_PRESENCE_METHODS)?;
+    }
+    Ok(())
 }
 
 fn register_stateful_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {

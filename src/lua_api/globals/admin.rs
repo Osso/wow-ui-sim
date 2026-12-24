@@ -1202,6 +1202,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
             crate::c_api::action_macros::set_macro_action_slot,
         )?
         .set_function("SetPetActionSlot", set_pet_action_slot)?
+        .set_function("SetPetSpells", super::real::pet_spell_book::set_pet_spells)?
         .set_function("ClearActionSlot", clear_action_slot)?
         .set_function("ClearActionBars", clear_action_bars)?
         .set_function("AddBagItem", add_bag_item)?

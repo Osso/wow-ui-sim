@@ -19,6 +19,7 @@
 
 use crate::c_api::c_secrets::push_stat_number;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
+use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -48,7 +49,12 @@ fn push_cooldown_quad(state: &mut LuaState, start: f64, duration: f64) {
 /// `GetSpellCooldown(spellID)` — retail: `(start, duration, enable, modRate)`.
 #[cfg(not(feature = "retail-12-0-0"))]
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = stack_u32(state, 1).unwrap_or(0);
+    let spell_id = if pet_spell_book::is_pet_book(state, 2) {
+        pet_spell_book::slot_spell(state, 1)?.map(|spell| spell.spell_id)
+    } else {
+        stack_u32(state, 1)
+    }
+    .unwrap_or(0);
     let (start, duration) = {
         let sim = borrow_state(state)?;
         let now = sim.clock_elapsed().as_secs_f64();

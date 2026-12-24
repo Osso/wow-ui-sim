@@ -885,6 +885,14 @@ fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_catalogue_spell_identifier(state, "C_Spell.GetSpellSubtext")?;
+    let sim = borrow_state(state)?;
+    let pet_spell = spell_id.and_then(|id| sim.pet.spell(id)).cloned();
+    drop(sim);
+    if let Some(pet_spell) = pet_spell {
+        let subtext = create_string(state, &pet_spell.subtext);
+        state.push(subtext);
+        return Ok(1);
+    }
     let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };

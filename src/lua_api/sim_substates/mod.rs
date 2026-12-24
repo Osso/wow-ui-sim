@@ -292,9 +292,26 @@ pub struct PetVitals {
     pub power_type: i32,
 }
 
+/// One row of the pet spellbook. The host supplies the whole row, because the
+/// spell data of the simulator has no pet ability rows for each client.
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PetSpell {
+    pub spell_id: u32,
+    pub name: String,
+    #[serde(default)]
+    pub subtext: String,
+    /// File data ID.
+    pub icon: u32,
+    #[serde(default)]
+    pub passive: bool,
+}
+
 /// The one summoned combat pet of the player. It is present when `icon` is set.
 #[derive(Debug, Default, Clone)]
 pub struct PetState {
+    /// The pet spellbook in book order, passive spells included.
+    pub spells: Vec<PetSpell>,
     /// `None`: the unit "pet" shows the level, health and power of the player.
     pub vitals: Option<PetVitals>,
     /// Current commanded activity, including the resolved attack target GUID.
@@ -362,6 +379,10 @@ pub struct PetState {
 impl PetState {
     pub fn is_present(&self) -> bool {
         self.icon.is_some()
+    }
+
+    pub fn spell(&self, spell_id: u32) -> Option<&PetSpell> {
+        self.spells.iter().find(|spell| spell.spell_id == spell_id)
     }
 
     /// INFERRED: only a hunter pet gains experience or has happiness.

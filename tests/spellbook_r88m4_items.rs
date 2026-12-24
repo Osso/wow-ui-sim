@@ -48,7 +48,7 @@ fn autocast_missing_item_returns_zero_values() {
 
 fn assert_autocast_missing(env: &WowLuaEnv) {
     // No pet snapshot is supplied. Bank 1 is empty, not bank 0 or action slot 1.
-    assert!(env.state().borrow().pet_spells.is_empty());
+    assert!(env.state().borrow().pet.spells.is_empty());
     for args in ["0, 0", "4294967295, 0", "1, 1", "'0.9', '0.9'"] {
         env.exec(&format!(
             "assert(select('#', C_SpellBook.GetSpellBookItemAutoCast({args})) == 0)"

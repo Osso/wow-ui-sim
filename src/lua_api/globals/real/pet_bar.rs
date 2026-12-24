@@ -234,9 +234,16 @@ where
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
     };
-    let Some(zero_based) = slot_index_to_zero_based(index) else {
-        return Ok(0);
-    };
+    match slot_index_to_zero_based(index) {
+        Some(zero_based) => mutate_action_and_fire(state, zero_based, mutate),
+        None => Ok(0),
+    }
+}
+
+fn mutate_action_and_fire<F>(state: &mut LuaState, zero_based: usize, mutate: F) -> LuaResult<u32>
+where
+    F: FnOnce(&mut PetActionSlot) -> bool,
+{
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let Some(slot) = sim.pet_actions.get_mut(zero_based) else {
@@ -254,13 +261,21 @@ where
 /// slot and fires `PET_BAR_UPDATE`. Out-of-range / empty / passive slots
 /// are silent no-ops.
 fn cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    mutate_slot_and_fire(state, |slot| {
-        if !slot.has_action || slot.passive {
-            return false;
-        }
-        slot.is_active = !slot.is_active;
-        true
-    })
+    mutate_slot_and_fire(state, activate_action)
+}
+
+/// `CastPetAction` for a zero-based slot.
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn use_pet_action(state: &mut LuaState, zero_based: usize) -> LuaResult<u32> {
+    mutate_action_and_fire(state, zero_based, activate_action)
+}
+
+fn activate_action(slot: &mut PetActionSlot) -> bool {
+    if !slot.has_action || slot.passive {
+        return false;
+    }
+    slot.is_active = !slot.is_active;
+    true
 }
 
 /// `TogglePetAutocast(index)` — flips `auto_cast_enabled` if the slot
