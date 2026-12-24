@@ -1090,7 +1090,7 @@ fn get_mists_currency_list_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(display) = read_currency_list_display_info(state, &entry)? else {
         return Ok(0);
     };
-    let watched = mists_currency_is_watched(&borrow_state(state)?, &entry);
+    let watched = mists_currency_is_watched(&*borrow_state(state)?, &entry);
     let name = create_string(state, &display.name);
     let mut row = vec![
         name,
