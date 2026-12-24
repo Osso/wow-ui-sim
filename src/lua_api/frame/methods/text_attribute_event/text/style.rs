@@ -102,11 +102,7 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !is_simple_html_frame(state, id) {
         let enabled = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
-            frame.indented_word_wrap = enabled;
-            frame.own_font_property(FontProperties::INDENTED_WORD_WRAP);
-        }
+        store_indented_word_wrap(state, id, enabled)?;
         return Ok(0);
     }
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
@@ -115,6 +111,21 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let key = format!("__indented_word_wrap_{text_type}");
     table_set(state, fields, &key, Val::Bool(enabled));
     Ok(0)
+}
+
+fn store_indented_word_wrap(state: &mut LuaState, id: u64, enabled: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+        return Ok(());
+    };
+    let changed = frame.indented_word_wrap != enabled;
+    frame.indented_word_wrap = enabled;
+    frame.own_font_property(FontProperties::INDENTED_WORD_WRAP);
+    drop(sim);
+    if changed {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+    }
+    Ok(())
 }
 
 pub(crate) fn get_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {

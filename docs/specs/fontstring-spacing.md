@@ -23,9 +23,22 @@ The client `UI.xsd` (PTR, Wrath, Classic) declares `spacing` on `<Font>` and `sp
 - [ ] `<FontString spacing indented>` configures the FontString as `SetSpacing` and `SetIndentedWordWrap` do, also from a virtual FontString template, for XML FontStrings and `CreateFontString`.
 - [ ] **INFERRED:** a named attribute ends inheritance of that property, as the setter does: a later `SetFontObject` does not replace it.
 
-## Indented word wrap (open)
+## Indented word wrap
 
-`SetIndentedWordWrap` and XML `indented` are stored and returned. Drawing and measurement (`GetStringHeight`, `GetNumLines`) do not indent, for FontStrings and message frames. The indent width is **UNKNOWN**: the vendor sources, the public wiki and wowless give only the boolean. Do not choose a width without native evidence.
+`SetIndentedWordWrap` and XML `indented` are stored and returned. Proof: static analysis of the client binaries, **VERIFIED** for Mists, **INFERRED** for Retail and for the other clients; no in-client run.
+
+- [ ] The indent is 15 screen pixels. Font height, text scale and frame scale do not multiply it. In the local units of a FontString it is 15 / (screen pixels per effective UI unit), and a change of scale or screen size measures again.
+- [ ] Every line after the first line of one layout is indented by the same amount, also after `\n` and `|n` (`|n` **INFERRED** on Retail). The indent does not add up line by line.
+- [ ] Those lines wrap 15 pixels narrower, so `GetStringHeight` and `GetNumLines` can grow. `GetStringWidth` and `GetWrappedWidth` do not add the indent.
+- [ ] LEFT: the line starts 15 pixels in. CENTER: no offset, only the narrower wrap. RIGHT: `x = right-aligned x - indent`, that is `x = width - line width - indent`. A line that fills the narrower width `width - indent` therefore starts at 0 and ends 15 pixels before the right edge.
+- [ ] A message frame applies this to each message on its own; the first line of a message is not indented.
+- [ ] A text without the flag is shaped once, as before.
+
+Stock users of the flag: chat windows (through the chat font object), Communities chat, GM chat, the WoW Token tutorial, the Retail adventures combat log, and the Wrath `ChatFrame.xml` FontString. No quest objective text sets it.
+
+Not indented: SimpleHTML, EditBox, FontStrings that are drawn from colored text segments (tooltip lines set with segments), and the estimate used when no font system is attached. Native behaviour of these cases is **UNKNOWN**.
+
+`src/render/indented_wrap.rs` holds the unit, the line start and the line breaks; measurement (`src/render/font.rs`), glyph layout (`src/render/glyph.rs`) and inline-icon layout (`src/render/glyph/inline_emit.rs`) use it. Tests: `tests/indented_word_wrap.rs`, `src/render/glyph/tests.rs`, `crates/sim-gui/src/iced_app/message_frame_render_tests.rs`.
 
 ## How it works
 

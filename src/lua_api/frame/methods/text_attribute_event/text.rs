@@ -40,6 +40,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::WowFontSystem;
+use crate::render::indented_wrap::{Wrap, indent_in_units};
 use crate::widget::{Color, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -393,7 +394,8 @@ fn constrained_text_dependents(state: &LuaState, id: u64, edges: WrapDependencie
         }
         if sim.widgets.get(next).is_some_and(|frame| {
             let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
-            auto_height && frame.has_pinned_horizontal_span()
+            // An indent in screen pixels changes with the scale at any width.
+            auto_height && (frame.has_pinned_horizontal_span() || frame.indented_word_wrap)
         }) {
             text.push(next);
         }
@@ -855,6 +857,10 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
     if text.is_empty() && markup.is_none() {
         return 0.0;
     }
+    let wrap = Wrap {
+        width: wrap_width,
+        indent: local_indent(state, id),
+    };
     if let Some(app) = state.app_data::<crate::lua_api::env::WowLuaAppData>()
         && let Some(font_system) = app.font_system.as_ref()
     {
@@ -865,7 +871,7 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
                 markup,
                 font.as_deref(),
                 font_size,
-                wrap_width,
+                wrap,
                 spacing,
                 smooth_scaling,
             ),
@@ -873,7 +879,7 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
                 &text,
                 font.as_deref(),
                 font_size,
-                wrap_width,
+                wrap,
                 spacing,
                 smooth_scaling,
             ),
@@ -892,6 +898,36 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
         height = height.max(line_height) + raised;
     }
     height as f64 * text_scale
+}
+
+/// The indented-wrap offset of a FontString in its local units.
+fn local_indent(state: &LuaState, id: u64) -> f32 {
+    let sim = borrow_state(state).expect("sim state should exist");
+    let Some(frame) = sim.widgets.get(id) else {
+        return 0.0;
+    };
+    let indented = frame.indented_word_wrap && frame.widget_type == WidgetType::FontString;
+    let pixels_per_unit = sim.physical_screen_height / sim.screen_height * frame.effective_scale;
+    indent_in_units(indented, pixels_per_unit)
+}
+
+/// Remeasure every indented auto height after the screen pixels per unit changed.
+pub(crate) fn refresh_indented_wrap_heights(state: &mut LuaState) {
+    for id in indented_auto_heights(state) {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+    }
+}
+
+fn indented_auto_heights(state: &LuaState) -> Vec<u64> {
+    let sim = borrow_state(state).expect("sim state should exist");
+    sim.widgets
+        .iter_ids()
+        .filter(|&id| {
+            sim.widgets
+                .get(id)
+                .is_some_and(|frame| frame.indented_word_wrap && frame.height_is_text_auto)
+        })
+        .collect()
 }
 
 /// Return FontString-local width; R88d verifies native cached width is divided by FontString scale.
@@ -1026,7 +1062,10 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
                     &text,
                     font.as_deref(),
                     font_size,
-                    props.wrap_width,
+                    Wrap {
+                        width: props.wrap_width,
+                        indent: local_indent(state, id),
+                    },
                     0.0,
                     props.smooth_scaling,
                 )

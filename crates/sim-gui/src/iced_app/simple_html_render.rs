@@ -70,6 +70,7 @@ fn emit_text_block(
         max_lines: 0,
         spacing: style.spacing * scale,
         smooth_scaling: false,
+        indent: 0.0,
     };
     let request = StyledTextRequest {
         shape,
@@ -99,6 +100,7 @@ fn emit_icon_block(
     let request = InlineTextRequest {
         outline: paint.outline,
         alpha,
+        indent: 0.0,
         ..block_inline_request(&block.style, &runs, bounds, scale)
     };
     emit_inline_markup_quads(

@@ -15,6 +15,7 @@ use sim_render::wow_markup::{InlineColorChange, QualityOverrides};
 use super::GlyphAtlas;
 use super::text_emit::emit_colored_text_quads;
 use crate::render::font::{WowFontSystem, line_height_for_font_size};
+use crate::render::indented_wrap::line_x;
 use crate::render::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
 
@@ -46,6 +47,15 @@ pub struct InlineTextRequest<'a> {
     pub outline: crate::widget::TextOutline,
     /// Alpha the icons are drawn with.
     pub alpha: f32,
+    /// Indented-wrap offset in the units of `bounds`, or zero.
+    pub indent: f32,
+}
+
+impl InlineTextRequest<'_> {
+    /// The offset of line `index`; the first line has none.
+    fn line_indent(&self, index: usize) -> f32 {
+        if index == 0 { 0.0 } else { self.indent }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,9 +110,9 @@ pub fn emit_inline_markup_quads(
         font_system,
         glyph_atlas,
     };
-    for (line, &height) in block.lines.iter().zip(&block.heights) {
+    for (index, (line, &height)) in block.lines.iter().zip(&block.heights).enumerate() {
         let line_box = LineBox {
-            x: line_start_x(request.bounds, request.justify_h, line.width),
+            x: line_start_x(request, index, line.width),
             y,
             height,
             text_height: block.line_height,
@@ -203,8 +213,8 @@ pub fn inline_text_layout(
     let total_height = block.total_height(request.spacing);
     let mut y = block_top(request, total_height);
     let mut boxes = Vec::new();
-    for (line, &height) in block.lines.iter().zip(&block.heights) {
-        let x = line_start_x(request.bounds, request.justify_h, line.width);
+    for (index, (line, &height)) in block.lines.iter().zip(&block.heights).enumerate() {
+        let x = line_start_x(request, index, line.width);
         boxes.extend(line.items.iter().filter_map(|placed| match &placed.item {
             InlineItem::Text(text) => Some(InlineTextBox {
                 text: text.text.clone(),
@@ -422,12 +432,9 @@ fn place(
     width: f32,
     height: f32,
 ) {
+    let wrap_width = request.bounds.width - request.line_indent(lines.len() - 1);
     let line = lines.last_mut().expect("layout keeps one line");
-    if request.word_wrap
-        && breakable
-        && line.width > 0.0
-        && line.width + width > request.bounds.width
-    {
+    if request.word_wrap && breakable && line.width > 0.0 && line.width + width > wrap_width {
         lines.push(InlineLine::default());
     }
     let line = lines.last_mut().expect("layout keeps one line");
@@ -440,12 +447,14 @@ fn place(
     line.width += width;
 }
 
-fn line_start_x(bounds: Rectangle, justify_h: TextJustify, line_width: f32) -> f32 {
-    match justify_h {
-        TextJustify::Left => bounds.x,
-        TextJustify::Center => bounds.x + ((bounds.width - line_width) / 2.0).max(0.0),
-        TextJustify::Right => bounds.x + (bounds.width - line_width).max(0.0),
-    }
+fn line_start_x(request: &InlineTextRequest<'_>, index: usize, line_width: f32) -> f32 {
+    let x = line_x(
+        request.justify_h,
+        request.bounds.width,
+        line_width,
+        request.line_indent(index),
+    );
+    request.bounds.x + x.max(0.0)
 }
 
 fn emit_text_piece(
@@ -470,6 +479,7 @@ fn emit_text_piece(
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: request.smooth_scaling,
+                indent: 0.0,
             },
             style: inline_text_style(request, span.color),
             pre_stripped: Some(&span.text),
@@ -576,6 +586,7 @@ mod tests {
             shadow_offset: (0.0, 0.0),
             outline: crate::widget::TextOutline::None,
             alpha: 1.0,
+            indent: 0.0,
         }
     }
 
@@ -707,6 +718,7 @@ mod tests {
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: false,
+                indent: 0.0,
             },
             style: inline_text_style(&base, WHITE),
             pre_stripped: None,

@@ -322,6 +322,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: false,
+                indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
                 color: [1.0; 4],
@@ -369,6 +370,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: false,
+                indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
                 color: [1.0; 4],
@@ -830,6 +832,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: false,
+                indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
                 color: [1.0; 4],

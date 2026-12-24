@@ -758,6 +758,12 @@ fn font_object_measurement_change(
     if font_object_changes_resource(frame, fields) {
         return Some(MeasurementInputChange::FontResource);
     }
+    if fields
+        .indented_word_wrap
+        .is_some_and(|indented| indented != frame.indented_word_wrap)
+    {
+        return Some(MeasurementInputChange::WrapWidth);
+    }
     font_object_changes_spacing(frame, fields)
         .then_some(MeasurementInputChange::HeightPreservingRect)
 }

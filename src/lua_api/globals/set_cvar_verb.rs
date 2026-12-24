@@ -12,6 +12,7 @@
 //! display sliders were invisible to addon code. Now they're not.
 
 use crate::c_api::cvar_combat_policy::is_combat_protected_cvar;
+use crate::lua_api::frame::methods::text_attribute_event::refresh_indented_wrap_heights;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::taint::is_active_stack_tainted;
@@ -122,6 +123,7 @@ fn prepare_cvar_write(state: &mut LuaState, name: &str, value: &str) -> LuaResul
     if is_ui_scale_cvar(name) {
         if let Some(scale) = requested_ui_parent_scale(state, name, value)? {
             apply_ui_parent_scale(state, scale)?;
+            refresh_indented_wrap_heights(state);
         }
         dispatch_event_now(state, "DISPLAY_SIZE_CHANGED", &[])?;
         dispatch_event_now(state, "UI_SCALE_CHANGED", &[])?;

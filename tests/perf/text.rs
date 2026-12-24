@@ -80,6 +80,7 @@ impl TextPerfCase {
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: false,
+                indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
                 color: [1.0, 1.0, 1.0, 1.0],

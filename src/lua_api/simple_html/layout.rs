@@ -207,6 +207,7 @@ pub fn block_inline_request<'a>(
         shadow_offset: (0.0, 0.0),
         outline: crate::widget::TextOutline::None,
         alpha: 1.0,
+        indent: 0.0,
     }
 }
 

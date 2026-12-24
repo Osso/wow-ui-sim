@@ -7,6 +7,7 @@ use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest,
     TextStyle, emit_inline_markup_quads, emit_styled_text_quads, emit_text_quads,
 };
+use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
@@ -225,7 +226,7 @@ fn emit_plain_widget_text(
     shadow: Option<[f32; 4]>,
 ) {
     let request = StyledTextRequest {
-        shape: widget_text_shape(frame, layout),
+        shape: widget_text_shape(frame, layout, renderer.glyph_atlas.raster_scale()),
         style: TextStyle {
             color,
             shadow,
@@ -248,6 +249,7 @@ fn emit_plain_widget_text(
 fn widget_text_shape<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'a>,
+    raster_scale: f32,
 ) -> TextLayoutCacheRequest<'a> {
     TextLayoutCacheRequest {
         text: layout.text,
@@ -258,6 +260,7 @@ fn widget_text_shape<'a>(
         max_lines: layout.max_lines,
         spacing: frame.text_line_spacing * frame.effective_scale,
         smooth_scaling: frame.font_string_smooth_scaling,
+        indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
 }
 
@@ -295,6 +298,10 @@ fn emit_widget_inline_text_quads(
             })
             .collect()
     };
+    let indent = indent_in_units(
+        f.indented_word_wrap,
+        text_renderer.glyph_atlas.raster_scale(),
+    );
     emit_inline_markup_quads(
         text_renderer.batch,
         text_renderer.font_sys,
@@ -316,6 +323,7 @@ fn emit_widget_inline_text_quads(
             shadow_offset: screen_shadow_offset(f),
             outline: f.font_outline,
             alpha: layout.alpha,
+            indent,
         },
         true,
     );
@@ -404,6 +412,7 @@ fn emit_text_segment_chunk(
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: f.font_string_smooth_scaling,
+                indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
                 color,

@@ -11,6 +11,7 @@ use wow_ui_sim::render::glyph::{
     TextStyle, emit_inline_markup_quads, emit_styled_text_quads, inline_markup_height,
     measure_text_height,
 };
+use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{Frame, TextJustify};
@@ -167,18 +168,15 @@ fn message_height(
     width: f32,
 ) -> f32 {
     if !has_inline_icons(&msg.text) {
-        let (font_size, spacing) = scaled_text(f);
-        return measure_text_height(
-            render.font_sys,
-            render.glyph_atlas,
-            &msg.text,
-            f.font.as_deref(),
-            font_size,
+        let bounds = Rectangle {
+            x: 0.0,
+            y: 0.0,
             width,
-            true,
-            spacing,
-            false,
-        );
+            height: 0.0,
+        };
+        let indent = message_indent(render, f);
+        let shape = message_shape(f, &msg.text, bounds, indent);
+        return measure_text_height(render.font_sys, render.glyph_atlas, shape);
     }
     icon_message_height(render, f, msg, width)
 }
@@ -202,7 +200,8 @@ fn icon_message_height(
         alpha: 1.0,
     };
     let runs = [message_run(f, &line)];
-    let request = message_inline_request(f, &line, &runs);
+    let indent = message_indent(render, f);
+    let request = message_inline_request(f, &line, &runs, indent);
     inline_markup_height(render.font_sys, render.glyph_atlas, &request)
 }
 
@@ -211,7 +210,8 @@ fn icon_message_height(
 fn render_message(render: &mut MessageFrameTextRenderer<'_>, f: &Frame, line: MessageLine<'_>) {
     if has_inline_icons(&line.msg.text) {
         let runs = [message_run(f, &line)];
-        let request = message_inline_request(f, &line, &runs);
+        let indent = message_indent(render, f);
+        let request = message_inline_request(f, &line, &runs, indent);
         emit_inline_markup_quads(
             render.batch,
             render.font_sys,
@@ -229,17 +229,8 @@ fn render_plain_message(
     f: &Frame,
     line: &MessageLine<'_>,
 ) {
-    let (font_size, spacing) = scaled_text(f);
-    let shape = TextLayoutCacheRequest {
-        text: &line.msg.text,
-        bounds: line.text_bounds(),
-        font_path: f.font.as_deref(),
-        font_size,
-        word_wrap: true,
-        max_lines: 0,
-        spacing,
-        smooth_scaling: false,
-    };
+    let indent = message_indent(render, f);
+    let shape = message_shape(f, &line.msg.text, line.text_bounds(), indent);
     let style = render_message_style(f, line);
     let request = StyledTextRequest {
         shape,
@@ -247,6 +238,32 @@ fn render_plain_message(
         pre_stripped: None,
     };
     emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
+}
+
+/// The layout of one message, to measure and to draw it.
+fn message_shape<'a>(
+    f: &'a Frame,
+    text: &'a str,
+    bounds: Rectangle,
+    indent: f32,
+) -> TextLayoutCacheRequest<'a> {
+    let (font_size, spacing) = scaled_text(f);
+    TextLayoutCacheRequest {
+        text,
+        bounds,
+        font_path: f.font.as_deref(),
+        font_size,
+        word_wrap: true,
+        max_lines: 0,
+        spacing,
+        smooth_scaling: false,
+        indent,
+    }
+}
+
+/// The frame's indented-wrap offset, in the screen units its text is laid out in.
+fn message_indent(render: &MessageFrameTextRenderer<'_>, f: &Frame) -> f32 {
+    indent_in_units(f.indented_word_wrap, render.glyph_atlas.raster_scale())
 }
 
 fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
@@ -260,6 +277,7 @@ fn message_inline_request<'a>(
     f: &'a Frame,
     line: &MessageLine<'_>,
     runs: &'a [InlineTextRun<'a>],
+    indent: f32,
 ) -> InlineTextRequest<'a> {
     let style = render_message_style(f, line);
     let (font_size, spacing) = scaled_text(f);
@@ -280,6 +298,7 @@ fn message_inline_request<'a>(
         shadow_offset: style.shadow_offset,
         outline: style.outline,
         alpha: line.alpha,
+        indent,
     }
 }
 

@@ -419,13 +419,17 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let cached_height = wow_ui_sim::render::glyph::measure_text_height(
             &mut fonts,
             &mut atlas,
-            "H H H H",
-            Some("Fonts\\FRIZQT__.TTF"),
-            12.0 * 1.1,
-            24.0,
-            true,
-            0.0,
-            smooth,
+            wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: "H H H H",
+                bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
+                font_path: Some("Fonts\\FRIZQT__.TTF"),
+                font_size: 12.0 * 1.1,
+                word_wrap: true,
+                max_lines: 0,
+                spacing: 0.0,
+                smooth_scaling: smooth,
+                indent: 0.0,
+            },
         );
         assert!((cached_height - rendered_height).abs() < 0.01);
         if smooth {
