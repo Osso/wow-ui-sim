@@ -98,13 +98,13 @@ fn the_countdown_starts_and_stops_the_timer_of_the_window() {
 fn the_pending_invite_dialog_names_the_queues_that_end() {
     run(r#"
         assert(GetNextPendingInviteConfirmation() == nil)
-        A_Admin.SetPendingInviteConfirmations([[[
+        A_Admin.SetPendingInviteConfirmations([=[[
             {"id": "a", "confirmationType": 3, "name": "Ada", "guid": "Player-1-000000AA",
              "level": 20, "roles": ["TANK"],
              "invalidQueues": [{"queueType": "pvp", "mapName": "Warsong Gulch"}]},
             {"id": "b", "confirmationType": 2, "name": "Bea", "guid": "Player-1-000000BB",
              "referral": {"guid": "Player-1-000000CC", "name": "Cy"}}
-        ]]])
+        ]]=])
         local dialog = assert(StaticPopup_FindVisible('GROUP_INVITE_CONFIRMATION'))
         assert(dialog.data == 'a')
         local queues = C_PartyInfo.GetInviteConfirmationInvalidQueues('a')
