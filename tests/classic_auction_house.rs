@@ -25,6 +25,8 @@ const SETUP: &str = r#"
 "#;
 
 /// 12 hours in deposit steps: 720 minutes on Era and Anniversary, else 240.
+/// INFERRED for Era and Anniversary: the 720 step is VERIFIED only in the Mists
+/// code, for classic expansion level 0 (docs/specs/classic-auction-house.md).
 const DEPOSIT_FACTOR: u8 = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
     1
 } else {
@@ -164,8 +166,8 @@ fn posting_and_cancelling_move_the_item_to_auction_and_mail() {
         assert(GetNumAuctionItems("owner") == 1)
         assert(AuctionsButton1Name:GetText() == "Tough Hunk of Bread", AuctionsButton1Name:GetText())
         assert(not GetAuctionSellItemInfo())
-        -- 24 hours: floor(20 * 1 * 5 / 100) = 1, times 24 * 60 / 240 = 6.
-        assert(GetMoney() == 99994, GetMoney())
+        -- 24 hours: floor(20 * 1 * 5 / 100) = 1, times two 12-hour lengths.
+        assert(GetMoney() == 100000 - 2 * DEPOSIT_FACTOR, GetMoney())
         AuctionsButton1:Click()
         AuctionsCancelAuctionButton:Click()
         StaticPopup1Button1:Click()

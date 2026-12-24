@@ -679,7 +679,6 @@ pub struct SimState {
     pub recent_allies: crate::c_api::c_recent_allies::RecentAlliesInput,
     /// Most recent visual and category collected during this simulator session.
     pub latest_transmog_appearance: Option<(i32, i32)>,
-    pub account_wide_reputation_factions: HashSet<i64>,
     pub reputation: crate::c_api::reputation_model::ReputationModel,
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

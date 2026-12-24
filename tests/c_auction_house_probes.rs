@@ -136,10 +136,19 @@ fn get_browse_results_returns_seeded_rows_with_retail_fields() {
         )
         .unwrap();
     assert_eq!(count, 2);
-    assert_eq!(first_item_id, 210935, "Aqirite");
-    assert_eq!(first_min_price, 25_000);
-    assert_eq!(first_qty, 400);
-    assert!(second_owner, "Burnished Helm is the owner's own listing");
+    let first = (first_item_id, first_min_price, first_qty);
+    if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        assert_eq!(first, (159, 500, 20), "Refreshing Spring Water");
+        assert!(!second_owner, "Gnoll Casting Gloves are another player's");
+    } else {
+        assert_eq!(first, (210935, 25_000, 400), "Aqirite");
+        assert!(second_owner, "Burnished Helm is the owner's own listing");
+    }
 }
 
 #[test]

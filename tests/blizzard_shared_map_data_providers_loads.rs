@@ -1,3 +1,6 @@
+// The Wrath cache has no Blizzard_SharedMapDataProviders.
+#![cfg(not(feature = "client-wrath"))]
+
 use std::path::PathBuf;
 
 use crate::common::blizzard_addon_harness::{

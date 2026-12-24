@@ -585,7 +585,6 @@ macro_rules! build_empty_sim_state {
             major_faction_renown_rewards: HashMap::new(),
             recent_allies: crate::c_api::c_recent_allies::RecentAlliesInput::default(),
             latest_transmog_appearance: None,
-            account_wide_reputation_factions: HashSet::new(),
             reputation: Default::default(),
             perks_activities: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

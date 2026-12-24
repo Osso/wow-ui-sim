@@ -22,6 +22,7 @@ fn seed_comparison_data(env: &WowLuaEnv) {
 #[test]
 fn set_achievement_comparison_unit_records_unit_and_fires_event() {
     let env = env();
+    env.exec("A_Admin.SetPartySize(1)").unwrap();
     event_log::install(&env);
     let ok: bool = env
         .eval(r#"return SetAchievementComparisonUnit("party1")"#)
@@ -39,6 +40,20 @@ fn set_achievement_comparison_unit_records_unit_and_fires_event() {
         event_log::take(&env),
         [format!("INSPECT_ACHIEVEMENT_READY|{guid}")]
     );
+}
+
+/// INFERRED: the payload is the inspected GUID, so a unit that does not exist
+/// gets no reply. No source states the native result for it.
+#[test]
+fn set_achievement_comparison_unit_without_the_unit_sends_no_event() {
+    let env = env();
+    event_log::install(&env);
+    let ok: bool = env
+        .eval(r#"return SetAchievementComparisonUnit("party1")"#)
+        .unwrap();
+    assert!(ok);
+    env.process_timers().unwrap();
+    assert!(event_log::take(&env).is_empty());
 }
 
 #[test]

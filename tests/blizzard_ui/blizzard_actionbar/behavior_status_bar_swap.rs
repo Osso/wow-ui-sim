@@ -52,7 +52,7 @@
 //! - Reputation: `C_Reputation.GetWatchedFactionData()` non-nil and
 //!   `name ~= ""`. Cold simulator returns the canonical War Within
 //!   faction (id 2590, non-empty name) per
-//!   `globals/reputation_data.rs:214-217`, so this arm is **cold true**.
+//!   `workarounds/temporary/reputation_state.rs`, so this arm is **cold true**.
 //! - Honor: `IsWatchingHonorAsXP() or C_PvP.IsActiveBattlefield() or
 //!   IsInActiveWorldPVP()`. All three default false -> **cold false**.
 //! - Artifact: `HasArtifactEquipped() and not IsEquippedArtifactMaxed()

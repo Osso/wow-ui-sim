@@ -74,10 +74,11 @@ fn retail84_toy_info_unknown_id_keeps_empty_miss_and_owned_toy_unchanged() {
 
 #[test]
 fn retail84_achievement_selectors_tolerate_missing_id() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_AchievementUI"]);
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
     env.exec(
         r#"
-        assert(AchievementFrame:IsShown() or true)
+        -- Load on demand, as AchievementFrame_LoadUI does.
+        assert(C_AddOns.LoadAddOn("Blizzard_AchievementUI"))
         ToggleAchievementFrame()
         assert(AchievementFrame:IsShown(), 'achievement frame shown')
         AchievementFrame_SelectAchievement(nil)

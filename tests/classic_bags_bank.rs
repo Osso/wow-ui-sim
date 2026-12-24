@@ -26,9 +26,10 @@ const ICONS: &str = if cfg!(feature = "client-wrath") {
 BAG_ICON = [[Interface\ICONS\inv_misc_bag_08]]
 HEARTHSTONE_ICON = [[Interface\ICONS\INV_MISC_RUNE_01]]
 WATER_ICON = [[Interface\ICONS\INV_Drink_01]]
+KEY_ICON = [[Interface\ICONS\INV_Relics_Warpring]]
 "
 } else {
-    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON = 133633, 134414, 132788"
+    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON = 133633, 134414, 132788, 526765"
 };
 
 const HELPERS: &str = r#"
@@ -258,7 +259,7 @@ fn a_key_goes_into_the_keyring_and_shows_there() {
         assert(GetContainerItemID(-2, 1) == 228996 and not CursorHasItem())
         assert(HasKey())
         click(KeyRingButton)
-        assert(icon(slotButton(-2, 1)) == 526765, "key icon")
+        assert(icon(slotButton(-2, 1)) == KEY_ICON, "key icon")
         assert(hoverName(slotButton(-2, 1)) == "Relic of Crystal Connections")
     "#,
     );
