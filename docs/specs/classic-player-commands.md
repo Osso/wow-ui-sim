@@ -3,7 +3,10 @@
 ## What it must do
 
 - [ ] Wrath `TogglePVP()` and, on Mists, Era and Anniversary, `C_PvP.TogglePVP()` and `C_PvP.SetPVP(enablePVP)` change one PvP choice. On: `UnitIsPVP("player")` is true and no countdown runs. Off: the flag stays and a countdown of five minutes starts (VERIFIED text: `PVP_TOGGLE_OFF_VERBOSE`).
-- [ ] A change fires `PLAYER_FLAGS_CHANGED("player")`, then `UNIT_FACTION("player")` (INFERRED order). `GetPVPDesired` returns the choice, not the flag. `IsPVPTimerRunning` and `GetPVPTimer` read the countdown.
+- [ ] All clients have one state: the choice (`GetPVPDesired`), the PvP flag (`UnitIsPVP("player")`), the timer flag (`IsPVPTimerRunning`) and the deadline. The Booleans never read the time.
+- [ ] `GetPVPTimer`: 0 without a player, 301000 with a clear timer flag, the remaining milliseconds + 1000 before the deadline, 999 with the flag still set at or after the deadline. VERIFIED on Retail and Mists (clean-room answer 191); INFERRED on the other clients.
+- [ ] VERIFIED on Retail and Mists: the client does not clear a flag by its clock. INFERRED: the simulated server clears the PvP flag and the timer flag in one player-flags update when the five minutes end.
+- [ ] An update fires `PVP_TIMER_UPDATE("player")` if the deadline is set or reset, then `PLAYER_FLAGS_CHANGED("player")` (VERIFIED order on Retail and Mists), then `UNIT_FACTION("player")` (INFERRED; VERIFIED consumer: `PlayerFrame.lua` of each client). INFERRED: the clear of the timer flag resets the deadline.
 - [ ] On Mists, Era and Anniversary a tainted caller of the two `C_PvP` members is refused (`HasRestrictions` in the documentation).
 - [ ] All clients except Wrath: `C_PlayerInfo.UnitIsSameServer(playerLocation)` and the global `UnitIsSameServer(unit)` compare the server part of the GUIDs. Server 0 marks a made roster member without a realm: same server, as `UnitRealmRelationship` says (INFERRED).
 - [ ] Wrath: the global `UnitIsSameServer(unit, unit)` compares two units in the same way (VERIFIED callers: `FriendsFrame.lua:1304`, `UnitPopup.lua:1172`; INFERRED: false for a unit that does not exist).
@@ -13,7 +16,7 @@
 
 ## Limits
 
-- The flag stays when the countdown ends.
+- Retail, PTR and Forever: `SetPVP` and `TogglePVP` only record a [request](pvp-flag-requests.md); the Admin inputs supply the state.
 - Auto-equip does not put a held bag into a bag slot.
 - Item rows of Mists have socket types only for items in the profession catalog and the shared item rows. Era has no items with sockets.
 

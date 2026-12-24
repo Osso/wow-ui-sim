@@ -24,6 +24,7 @@ fn toggle_pvp_sets_the_flag_then_starts_the_countdown() {
         end
         local events = {}
         local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('PVP_TIMER_UPDATE')
         watcher:RegisterEvent('PLAYER_FLAGS_CHANGED')
         watcher:RegisterEvent('UNIT_FACTION')
         watcher:SetScript('OnEvent', function(_, event, unit)
@@ -38,10 +39,49 @@ fn toggle_pvp_sets_the_flag_then_starts_the_countdown() {
         toggle()
         assert(UnitIsPVP('player') and not desired(), 'the flag stays for five minutes')
         assert(IsPVPTimerRunning() and GetPVPTimer() > 299000 and GetPVPTimer() <= 301000)
-        assert(#events == 4)
+        local update = 'PVP_TIMER_UPDATE:player PLAYER_FLAGS_CHANGED:player UNIT_FACTION:player'
+        assert(#events == 5 and table.concat(events, ' ', 3) == update)
 
         toggle()
-        assert(desired() and not IsPVPTimerRunning() and #events == 6)
+        assert(desired() and not IsPVPTimerRunning() and #events == 8)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The simulated server clears both flags at the deadline. Until then a passed deadline gives 999.
+#[test]
+fn the_pvp_flag_goes_away_when_the_countdown_ends() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local toggle = C_PvP and C_PvP.TogglePVP or TogglePVP
+        A_Admin.SetManualClock(100)
+        assert(GetPVPTimer() == 301000)
+        toggle()
+        toggle()
+        assert(GetPVPTimer() == 301000 and IsPVPTimerRunning())
+        A_Admin.AdvanceTime(299)
+        assert(GetPVPTimer() == 2000 and UnitIsPVP('player') and IsPVPTimerRunning())
+
+        local events = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('PVP_TIMER_UPDATE')
+        watcher:RegisterEvent('PLAYER_FLAGS_CHANGED')
+        watcher:RegisterEvent('UNIT_FACTION')
+        watcher:SetScript('OnEvent', function(_, event)
+            assert(not UnitIsPVP('player') and not IsPVPTimerRunning(), 'one update')
+            events[#events + 1] = event
+        end)
+        A_Admin.AdvanceTime(2)
+        assert(table.concat(events, ' ') == 'PVP_TIMER_UPDATE PLAYER_FLAGS_CHANGED UNIT_FACTION')
+        assert(not UnitIsPVP('player') and not IsPVPTimerRunning() and GetPVPTimer() == 301000)
+        watcher:UnregisterAllEvents()
+
+        A_Admin.SetPVPTimer(true, 5000)
+        assert(GetPVPTimer() == 999 and IsPVPTimerRunning(), 'the flag, not the time')
+        A_Admin.SetPlayerPresent(false)
+        assert(GetPVPTimer() == 0 and not IsPVPTimerRunning())
         "#,
     )
     .unwrap();
@@ -65,6 +105,12 @@ fn the_pvp_slash_command_shows_the_flag_on_the_player_frame() {
         assert(PlayerPVPIcon:IsShown() and PlayerPVPTimerText.timeLeft > 0)
         C_PvP.SetPVP(1)
         assert(GetPVPDesired() == true and not PlayerPVPTimerText.timeLeft)
+
+        C_PvP.SetPVP(nil)
+        A_Admin.SetManualClock(100)
+        A_Admin.SetPVPTimer(true, 5000)
+        A_Admin.AdvanceTime(.1)
+        assert(not PlayerPVPIcon:IsShown(), 'the countdown has ended')
         "#,
     )
     .unwrap();

@@ -1,12 +1,15 @@
-//! The PvP flag of the player on Wrath, Mists, Era and Anniversary.
+//! The PvP choice, flag and countdown of the player: one state for all clients.
+//! See `docs/specs/classic-player-commands.md`.
 //!
-//! `/pvp` calls `TogglePVP`; the player menu calls `SetPVP`. Turning PvP off keeps the
-//! flag and starts a countdown. No event clears the flag at the end of the countdown.
+//! `player.pvp_enabled` is the choice, `player.pvp_actual` the flag. On Wrath, Mists, Era and
+//! Anniversary `/pvp` calls `TogglePVP` and the player menu calls `SetPVP`. Turning PvP off keeps
+//! the flag and starts a countdown. The client never clears a flag by its clock (clean-room answer
+//! 191); [`end_countdown`] is the simulated server.
 
 #[cfg(classic_client_api)]
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 #[cfg(classic_client_api)]
 use crate::lua_bridge::stack_val;
@@ -16,11 +19,75 @@ use rilua::Val;
 use rilua::vm::state::LuaState;
 
 /// The flag stays for this time after the player turns PvP off.
+#[cfg(not(modern_retail_api))]
 const UNFLAG_MS: u32 = 300_000;
 
-/// What `GetPVPDesired` returns: the choice of the player, not the flag.
-pub(crate) fn is_desired(sim: &SimState) -> bool {
-    sim.player.pvp_enabled && !sim.pvp_timer_running
+/// What `IsPVPTimerRunning` returns: the timer flag, not the time.
+pub(crate) fn is_timer_running(sim: &SimState) -> bool {
+    sim.player.present && sim.pvp_timer_running
+}
+
+/// Time to the deadline, or nothing if it is reached.
+fn time_left_ms(sim: &SimState) -> Option<u32> {
+    let left = sim
+        .pvp_timer_deadline_ms
+        .wrapping_sub(sim.cached_clock_ms());
+    ((left as i32) > 0).then_some(left)
+}
+
+/// What `GetPVPTimer` returns, in milliseconds. VERIFIED on Retail and Mists (clean-room answer 191).
+pub(crate) fn timer_value_ms(sim: &SimState) -> u32 {
+    if !sim.player.present {
+        0
+    } else if !sim.pvp_timer_running {
+        301_000
+    } else {
+        time_left_ms(sim).map_or(999, |left| left + 1_000)
+    }
+}
+
+fn write_timer(sim: &mut SimState, running: bool, deadline_ms: u32) -> bool {
+    let changed = sim.pvp_timer_running != running || sim.pvp_timer_deadline_ms != deadline_ms;
+    sim.pvp_timer_running = running;
+    sim.pvp_timer_deadline_ms = deadline_ms;
+    changed
+}
+
+/// `A_Admin.SetPVPTimer(running, deadlineMs)`.
+pub(crate) fn supply_timer(state: &mut LuaState, running: bool, deadline_ms: u32) -> LuaResult<()> {
+    let changed = write_timer(&mut *borrow_state_mut(state)?, running, deadline_ms);
+    if changed {
+        fire_player_event(state, "PVP_TIMER_UPDATE")?;
+    }
+    Ok(())
+}
+
+/// INFERRED: at the deadline the server clears the PvP flag and the timer flag in one update.
+pub(crate) fn end_countdown(state: &mut LuaState) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.pvp_timer_running || time_left_ms(&sim).is_some() {
+            return Ok(());
+        }
+        sim.player.pvp_actual = false;
+        write_timer(&mut sim, false, 0);
+    }
+    publish_flags(state, true)
+}
+
+/// VERIFIED: the timer event comes before the flags event. INFERRED: `UNIT_FACTION` is last; the
+/// player frames read the PvP flag from it.
+fn publish_flags(state: &mut LuaState, timer_changed: bool) -> LuaResult<()> {
+    if timer_changed {
+        fire_player_event(state, "PVP_TIMER_UPDATE")?;
+    }
+    fire_player_event(state, "PLAYER_FLAGS_CHANGED")?;
+    fire_player_event(state, "UNIT_FACTION")
+}
+
+fn fire_player_event(state: &mut LuaState, event: &str) -> LuaResult<()> {
+    let player = create_string(state, "player");
+    dispatch_event_now(state, event, &[player])
 }
 
 /// Mists `PvpInfoDocumentation.lua:405, 424`; Era and Anniversary `:414, 433`.
@@ -51,39 +118,28 @@ fn toggle_restricted_pvp(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `TogglePVP()`: a global on Wrath, a member of `C_PvP` on the other clients.
+#[cfg(not(modern_retail_api))]
 pub(crate) fn toggle_pvp(state: &mut LuaState) -> LuaResult<u32> {
-    let enable = !is_desired(&*borrow_state(state)?);
+    let enable = !borrow_state_mut(state)?.player.pvp_enabled;
     choose(state, enable)
 }
 
+#[cfg(not(modern_retail_api))]
 pub(crate) fn choose(state: &mut LuaState, enable: bool) -> LuaResult<u32> {
-    let changed = {
+    let timer_changed = {
         let mut sim = borrow_state_mut(state)?;
-        match enable {
-            true => flag_player(&mut sim),
-            false => start_unflag_countdown(&mut sim),
+        if sim.player.pvp_enabled == enable {
+            return Ok(0);
+        }
+        sim.player.pvp_enabled = enable;
+        if enable {
+            sim.player.pvp_actual = true;
+            write_timer(&mut sim, false, 0)
+        } else {
+            let deadline_ms = sim.cached_clock_ms().wrapping_add(UNFLAG_MS);
+            write_timer(&mut sim, true, deadline_ms)
         }
     };
-    if changed {
-        let player = create_string(state, "player");
-        dispatch_event_now(state, "PLAYER_FLAGS_CHANGED", &[player])?;
-        dispatch_event_now(state, "UNIT_FACTION", &[player])?;
-    }
+    publish_flags(state, timer_changed)?;
     Ok(0)
-}
-
-fn flag_player(sim: &mut SimState) -> bool {
-    let changed = !is_desired(sim);
-    sim.player.pvp_enabled = true;
-    sim.pvp_timer_running = false;
-    changed
-}
-
-fn start_unflag_countdown(sim: &mut SimState) -> bool {
-    let changed = is_desired(sim);
-    if changed {
-        sim.pvp_timer_running = true;
-        sim.pvp_timer_deadline_ms = sim.cached_clock_ms().wrapping_add(UNFLAG_MS);
-    }
-    changed
 }

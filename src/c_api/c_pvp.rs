@@ -9,7 +9,6 @@ pub mod battlefield_vehicles;
 mod battleground_enlistment;
 pub mod match_observations;
 mod outdoor_wait_state;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod pvp_flag;
 mod rated_rewards;
 mod rated_season;

@@ -199,7 +199,7 @@ pub(super) fn set_loot_method(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Wrath compares the result with 1 and 0.
 pub(super) fn get_pvp_desired(state: &mut LuaState) -> LuaResult<u32> {
-    let desired = pvp_flag::is_desired(&*borrow_state(state)?);
+    let desired = borrow_state(state)?.player.pvp_enabled;
     state.push(Val::Num(if desired { 1.0 } else { 0.0 }));
     Ok(1)
 }
