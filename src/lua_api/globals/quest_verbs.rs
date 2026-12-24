@@ -316,7 +316,10 @@ fn set_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "client-wrath", classic_client_api))]
 fn abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
     let removed = abandon_marked_quest(&mut *borrow_state_mut(state)?);
-    if let Some(quest_id) = removed {
+    if let Some((quest_id, bags)) = removed {
+        if !bags.is_empty() {
+            crate::c_api::new_items::publish_bag_receipts(state, bags)?;
+        }
         publish_abandonment(state, quest_id)?;
     }
     Ok(0)
@@ -335,9 +338,11 @@ fn publish_abandonment(state: &mut LuaState, quest_id: u32) -> LuaResult<()> {
     notify_quest_log_changed(state)
 }
 
-/// The ID of the removed quest.
+/// The ID of the removed quest and the bags that lost its items.
 #[cfg(any(feature = "client-wrath", classic_client_api))]
-fn abandon_marked_quest(sim: &mut crate::lua_api::SimState) -> Option<u32> {
+fn abandon_marked_quest(
+    sim: &mut crate::lua_api::SimState,
+) -> Option<(u32, std::collections::BTreeSet<i32>)> {
     let id = sim.abandon_quest_id?;
     if !sim.quest_log_entries.abandon(id as i32) {
         return None;
@@ -355,7 +360,8 @@ fn abandon_marked_quest(sim: &mut crate::lua_api::SimState) -> Option<u32> {
     {
         sim.pending_quest_offer = None;
     }
-    Some(id)
+    let bags = crate::c_api::c_quest_log::actions::remove_quest_items(sim, id as i32);
+    Some((id, bags))
 }
 
 /// `SetTrackedAchievement(id, tracked)` — add or remove by id.

@@ -32,7 +32,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 - [ ] Accept adds the offered quest to the log. On Mists, a quest with record flag 8192 first asks `CONFIRM_ACCEPT_PVP_QUEST` (INFERRED from the Retail predicate). Era and Anniversary stock code does not ask.
 - [ ] Decline drops the offer. Mists closes the window at once; Era and Anniversary call `DeclineQuest` and wait for the answer ([contract](quest-giver-close.md)).
-- [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest. `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED).
+- [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest. `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED). The popup names the [quest items](wrath-quest-abandon.md) that are destroyed.
 
 ### Quest log rows (Mists, Era, Anniversary)
 
@@ -70,6 +70,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 - `tests/classic_quest_log_rows.rs` (Mists, Era, Anniversary)
 - `tests/classic_quest_rewards.rs` (Mists, Era, Anniversary)
+- `tests/quest_abandon_items_legacy.rs` (Wrath, Mists, Era, Anniversary)
 - `tests/classic_quest_buttons.rs` (Mists, Era, Anniversary)
 - `tests/classic_gossip_window.rs` `a_quest_giver_without_gossip_opens_the_quest_window` (Mists, Era, Anniversary)
 - `tests/wrath_world_trade/quest_tooltips.rs` (Wrath)
@@ -77,7 +78,6 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ## Known gaps (current cycle)
 
 - [ ] No input supplies honor or skill point rewards: the getters give 0 or nil.
-- [ ] `GetAbandonQuestItems` is nil, so the popup never lists quest items.
 - [ ] The auto-accept path of the Accept button is not reachable: no input makes a quest auto-accept. `PlayAutoAcceptQuestSound` is absent.
 - [ ] `GetQuestMoneyToGet` is 0 on the reward panel, so a required amount of money asks for no confirmation.
 - [ ] Era and Anniversary stock frames make no currency reward button (`Vanilla/QuestInfo.lua:786` is commented out).

@@ -361,8 +361,22 @@ pub fn can_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
+    Ok(1)
+}
+
+/// The stock popup shows the string in `"Abandon \"%s\", destroying %s?"`.
+/// INFERRED: item names separated by commas; nil when the bags hold none.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
+    let names = crate::c_api::c_quest_log::actions::held_abandon_item_names(&*borrow_state(state)?);
+    let value = match names.is_empty() {
+        true => Val::Nil,
+        false => create_string(state, &names.join(", ")),
+    };
+    state.push(value);
     Ok(1)
 }
 
