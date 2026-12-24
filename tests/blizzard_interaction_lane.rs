@@ -112,7 +112,11 @@ const STARTUP_GLUE: &[&str] = &[
     "Blizzard_LoginWarningDialogs",
 ];
 
+#[cfg(not(classic_client_api))]
 const SMOKE_GAME: &[&str] = &["Blizzard_BoostTutorial", "Blizzard_RemixArtifactTutorialUI"];
+/// Mists, Era and Anniversary do not ship `Blizzard_BoostTutorial`.
+#[cfg(classic_client_api)]
+const SMOKE_GAME: &[&str] = &["Blizzard_RemixArtifactTutorialUI"];
 
 fn parse_lane_toc(name: &str) -> TocFile {
     let dir = blizzard_ui_dir().join(name);
