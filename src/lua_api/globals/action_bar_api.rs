@@ -23,7 +23,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
-use charges::get_action_charges;
+use charges::{get_action_charge_duration, get_action_charges};
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -309,17 +309,6 @@ fn get_action_loss_of_control_cooldown_info(state: &mut LuaState) -> LuaResult<u
     table_set(state, info, "shouldReplaceNormalCooldown", Val::Bool(false));
     state.push(info);
     Ok(1)
-}
-
-fn read_action_charge_spell(state: &LuaState) -> LuaResult<Option<u32>> {
-    let slot = stack_slot(state);
-    let sim = borrow_state(state)?;
-    Ok(slot.and_then(|slot| sim.action_bars.get(&slot).copied()))
-}
-
-fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_action_charge_spell(state)?;
-    crate::c_api::charge_state::push_charge_duration(state, spell_id)
 }
 
 fn get_action_loss_of_control_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {

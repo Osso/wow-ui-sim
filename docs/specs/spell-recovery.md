@@ -44,7 +44,7 @@ Item numbers are those of clean room answer 147.
     INFERRED: the argument of `#showtooltip`, else the first cast line, names the action of a macro,
     and it names an item only when the player wears or carries it.
   - Book slot 0 and a slot after the end of the book give no value. VERIFIED on Retail (answer 159).
-  - Different from the native client: a negative or wrong-type argument raises no error here.
+  - INFERRED: `C_ActionBar.GetActionChargeDuration` finds the spell of an action in the same way.
   - No native global `GetActionCharges` was found. The vendor wrapper `Deprecated_ActionBar.lua` defines
     it with five numbers; the simulator does not.
   - A spell with a maximum of 1 gives charge information. `isActive` needs a maximum of more than 1,
@@ -89,6 +89,7 @@ Item numbers are those of clean room answer 147.
 
 ## Known gaps
 
+- [ ] The charge functions raise no error for a negative or wrong-type argument. The native client does.
 - [ ] The simulator has no base mana. `PowerCostPct` uses the maximum mana.
 - [ ] UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges. The simulator does not send
   it; native it comes after `SPELL_UPDATE_COOLDOWN` in one drain.

@@ -1,4 +1,4 @@
-//! `C_ActionBar.GetActionCharges`: the slot range and the spell of each action kind.
+//! `C_ActionBar.GetActionCharges` and `GetActionChargeDuration`: the spell of each action kind.
 //! See `docs/specs/spell-recovery.md`.
 
 use crate::c_api::action_macros::{macro_at_action_slot, macro_tooltip_directive};
@@ -23,6 +23,15 @@ pub(super) fn get_action_charges(state: &mut LuaState) -> LuaResult<u32> {
     };
     let spell_id = action_spell(state, slot)?;
     crate::c_api::charge_state::push_action_charge_info(state, spell_id)
+}
+
+/// INFERRED: the duration has the same action sources as `GetActionCharges`.
+pub(super) fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = match super::stack_slot(state) {
+        Some(slot) => action_spell(state, slot)?,
+        None => None,
+    };
+    crate::c_api::charge_state::push_charge_duration(state, spell_id)
 }
 
 #[cfg(all(

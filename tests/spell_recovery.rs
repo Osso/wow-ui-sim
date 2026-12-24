@@ -498,10 +498,10 @@ fn place_macros(env: &WowLuaEnv, first_slot: u32, bodies: &[&str]) {
     }
 }
 
+/// Slots 201 to 204: an item and a macro with 3 charges, a macro with 2, a macro without a spell.
 /// Hearthstone casts spell 8690. The item of a macro comes before its spell.
 #[cfg(not(feature = "client-wrath"))]
-#[test]
-fn action_charges_of_items_and_macros_use_their_spell() {
+fn caster_with_item_and_macro_actions() -> WowLuaEnv {
     use wow_ui_sim::lua_api::state::CollectionAction;
 
     const HEARTHSTONE: u32 = 6948;
@@ -519,6 +519,13 @@ fn action_charges_of_items_and_macros_use_their_spell() {
     }
     let cast = format!("/cast {name}");
     place_macros(&env, 202, &["/use Hearthstone", &cast, "/dance"]);
+    env
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn action_charges_of_items_and_macros_use_their_spell() {
+    let env = caster_with_item_and_macro_actions();
     run(
         &env,
         r#"
@@ -526,6 +533,26 @@ fn action_charges_of_items_and_macros_use_their_spell() {
             local info = C_ActionBar.GetActionCharges(slot)
             assert(info.maxCharges == maximum, slot .. ": " .. info.maxCharges)
         end
+    "#,
+    );
+}
+
+/// A spell with all charges gives a zero duration object, an action without charges gives nil.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn action_charge_durations_of_items_and_macros_use_their_spell() {
+    let env = caster_with_item_and_macro_actions();
+    run(
+        &env,
+        r#"
+        for slot = 201, 203 do
+            assert(C_ActionBar.GetActionChargeDuration(slot) ~= nil, slot)
+        end
+        assert(C_ActionBar.GetActionChargeDuration(204) == nil)
     "#,
     );
 }
