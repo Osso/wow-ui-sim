@@ -180,6 +180,9 @@ fn test_main_action_bar_end_caps_visible_after_startup() {
     wrath_action_case!(endcaps);
 
     let env = env_with_action_bar();
+    if cfg!(classic_client_api) {
+        return assert_classic_end_caps(&env);
+    }
 
     // PTR and Forever (Camelot/MainMenuBarEndCaps.xml:8-12) nest the atlas in a Texture child.
     let endcap_texture_access = if cfg!(any(feature = "client-ptr", feature = "client-wowforever"))
@@ -205,6 +208,25 @@ fn test_main_action_bar_end_caps_visible_after_startup() {
     assert!(shown, "MainActionBar.EndCaps should be shown after startup");
     assert_eq!(left_atlas, "ui-hud-actionbar-gryphon-left");
     assert_eq!(right_atlas, "ui-hud-actionbar-gryphon-right");
+}
+
+/// In the default position `Classic/MainActionBarOverrides.lua` shows `MainMenuBar`,
+/// which has its own end caps (`Classic/MainMenuBar.xml`), and hides `EndCaps`.
+fn assert_classic_end_caps(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        assert(MainMenuBar:IsVisible(), "MainMenuBar is hidden")
+        assert(not MainActionBar.EndCaps:IsShown(), "both end cap sets are shown")
+        for _, cap in ipairs({ MainMenuBarLeftEndCap, MainMenuBarRightEndCap }) do
+            assert(cap:IsVisible(), cap:GetName() .. " is hidden")
+            local file = cap:GetTextureFilePath()
+            assert(file == "Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Dwarf", tostring(file))
+            local width, height = cap:GetSize()
+            assert(width == 128 and height == 128, width .. "x" .. height)
+        end
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -267,7 +289,9 @@ fn test_action_button_size() {
         "#,
         )
         .unwrap();
-    assert_eq!(size, (45.0, 45.0), "ActionButton should be 45x45");
+    // Classic/ActionButtonTemplate.xml:20 has 36x36 buttons.
+    let expected = if cfg!(classic_client_api) { 36.0 } else { 45.0 };
+    assert_eq!(size, (expected, expected), "ActionButton1 size");
 }
 
 #[test]
@@ -305,10 +329,15 @@ fn test_main_action_bar_size() {
         "#,
         )
         .unwrap();
-    // 12 buttons (45px) + 11 gaps (2px) from the button grid layout.
+    // 12 buttons (45px) + 11 gaps (2px) from the button grid layout. The classic preset
+    // (Classic/EditModePresetLayouts.lua) has 36px buttons and IconPadding 6.
+    let expected = if cfg!(classic_client_api) {
+        (498.0, 36.0)
+    } else {
+        (562.0, 45.0)
+    };
     assert_eq!(
-        size,
-        (562.0, 45.0),
+        size, expected,
         "MainActionBar should match the button grid after layout"
     );
 }
@@ -598,6 +627,11 @@ fn test_status_tracking_xp_and_reputation_bars_layout_locked() {
 
     let env = env_with_action_bar();
     supply_watched_reputation_row(&env);
+    if cfg!(classic_client_api) {
+        env.exec(include_str!("action_bar/classic_status_bars.lua"))
+            .unwrap();
+        return;
+    }
     let result: String = env
         .eval(
             &r#"
@@ -782,6 +816,11 @@ fn test_bag_bar_layout_locked() {
     wrath_action_case!(bag_layout);
 
     let env = env_with_action_bar();
+    if cfg!(feature = "client-mists") {
+        env.exec(include_str!("action_bar/mists_bag_bar.lua"))
+            .unwrap();
+        return;
+    }
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         let (loaded, applied): (bool, bool) = env
             .eval("return BagsBar ~= nil, BagsBar ~= nil and BagsBar.systemInfo ~= nil")
