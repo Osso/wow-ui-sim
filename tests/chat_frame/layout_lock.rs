@@ -46,7 +46,7 @@ fn classic_chat_frame_layout_stays_locked() {
     // Classic/EditModePresetLayouts.lua (Mists :398, Era and Anniversary :404) gives
     // (35,110). Classic/UIParentPanelManagerOverrides.lua:77 adds Clamp(stack - 30, 0, 28).
     // The stack is StanceBar 30 + 10 (:50-55) and on Mists 15 for the secondary status bar
-    // (:141). The seeded Era and Anniversary player is at the level cap: no status bar.
+    // (:141), which needs a watched faction. The seeded Era and Anniversary player is at the level cap: no status bar.
     let chat_y = if cfg!(feature = "client-mists") {
         135
     } else {
@@ -59,6 +59,9 @@ fn classic_chat_frame_layout_stays_locked() {
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    if cfg!(feature = "client-mists") {
+        common::supply_watched_reputation(&env);
+    }
     // The button column is laid out on the next frame.
     env.fire_on_update(0.016).unwrap();
     env.exec(&format!("CLASSIC_CHAT_Y = {chat_y}")).unwrap();
