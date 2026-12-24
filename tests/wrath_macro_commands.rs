@@ -3,10 +3,12 @@
 #![cfg(feature = "client-wrath")]
 
 use crate::common::{LockedEnv, action_bar_fixture::wrath_env};
+use wow_ui_sim::c_api::item_spell::item_equip::EquipSource;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, PetActionSlot, PetOrder};
 
 const HEARTHSTONE: u32 = 6948;
+const SKINNING_KNIFE: u32 = 7005;
 
 const MACRO_BUTTON: &str = r#"
     lines, chat, errors, refused = {}, {}, {}, {}
@@ -118,6 +120,81 @@ fn equip_line_with_an_unknown_name_does_nothing() {
     let sim = env.state().borrow();
     assert!(sim.item_equip.requests.is_empty());
     assert_eq!(sim.player.equipped_items.len(), equipped);
+}
+
+/// `SecureCmdItemParse` gives slot numbers as text (`FrameXML/ChatFrame.lua:987-1001`).
+#[test]
+fn equip_lines_request_the_named_item_or_slot() {
+    let env = macro_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.clear();
+        sim.player.equipped_items.clear();
+        let knife = BagItem {
+            owned_identity: Some(91),
+            item_id: SKINNING_KNIFE,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        };
+        sim.bag_items.insert((0, 3), knife);
+    }
+    run(
+        &env,
+        r#"
+        click("/equip Skinning Knife")
+        click("/equip 0 3")
+        click("/equipslot 16 Skinning Knife")
+        click("/equip 0 4")
+        click("/equip 16")
+        "#,
+    );
+    let sim = env.state().borrow();
+    let requests: Vec<_> = sim
+        .item_equip
+        .requests
+        .iter()
+        .map(|request| (request.item_id, request.source, request.destination))
+        .collect();
+    let source = EquipSource::Bag(0, 3);
+    assert_eq!(
+        requests,
+        [
+            (SKINNING_KNIFE, source, None),
+            (SKINNING_KNIFE, source, None),
+            (SKINNING_KNIFE, source, Some(16)),
+        ],
+        "an empty slot requests nothing"
+    );
+}
+
+/// An item that is already equipped stays there.
+#[test]
+fn equip_line_with_a_full_slot_reads_its_link() {
+    let env = macro_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.clear();
+        sim.player.equipped_items.clear();
+        let knife = EquippedItem {
+            owned_identity: Some(92),
+            item_id: SKINNING_KNIFE,
+            enchant_id: 0,
+            gem_ids: [0; 3],
+            applied_transmog: None,
+        };
+        sim.player.equipped_items.insert(16, knife);
+    }
+    run(
+        &env,
+        r#"
+        assert(GetInventoryItemLink("player", "16"):find("item:7005"))
+        click("/equip 16")
+        assert(not pcall(EquipItemByName, nil), "only a macro line hides the argument error")
+        "#,
+    );
+    assert!(env.state().borrow().item_equip.requests.is_empty());
 }
 
 #[test]

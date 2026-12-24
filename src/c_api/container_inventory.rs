@@ -4,7 +4,7 @@
 
 use crate::c_api::classic_bag_slots;
 use crate::c_api::container_actions::{ContainerUseRequest, EquippedUseRequest};
-use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -83,11 +83,9 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
 /// `/use 13` and `/use 0 3` give their numbers as text: Wrath `FrameXML/ChatFrame.lua:987-1007`,
 /// other clients `Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua`.
 fn read_use_argument(state: &LuaState, index: i32) -> Option<i32> {
-    let Val::Str(text) = stack_val(state, index) else {
-        return read_integer_argument(state, index);
-    };
-    let number = super::parse_numeric_string(state.gc.string_arena.get(text)?.data())?;
-    (number.is_finite() && number.fract() == 0.0).then_some(number as i32)
+    let number = location_number(state, stack_val(state, index))?;
+    let in_range = number >= f64::from(i32::MIN) && number <= f64::from(i32::MAX);
+    (in_range && number.fract() == 0.0).then_some(number as i32)
 }
 
 // An ordinary use records a request; a merchant or bank can instead settle a transfer.

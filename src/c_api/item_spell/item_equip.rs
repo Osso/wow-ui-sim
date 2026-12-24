@@ -426,12 +426,14 @@ pub(super) fn find_root_item(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
 }
 
 fn read_destination(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<Option<i32>> {
-    use rilua::Val;
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 2))?;
-    match value {
-        Val::Nil => Ok(None),
-        Val::Num(number) if number.is_finite() => {
+    if value.is_nil() {
+        return Ok(None);
+    }
+    // `/equipslot` gives the slot as text.
+    match crate::c_api::item_location::location_number(state, value) {
+        Some(number) if number.is_finite() => {
             let slot = (number - 1.0).trunc();
             if (0.0..=18.0).contains(&slot) {
                 Ok(Some(slot as i32 + 1))
@@ -721,6 +723,15 @@ fn process_automatic(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult
 /// The submitted request records local state only; no server response is synthesized.
 pub(crate) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
+    // VERIFIED (clean room answer 117): nil is an argument error on Retail. UNKNOWN for a macro
+    // line. `/equip 16` with an empty slot passes nil, and the user gets no Lua error there.
+    if item.is_nil()
+        && crate::lua_api::methods::borrow_state(state)?
+            .macro_run
+            .is_active()
+    {
+        return Ok(0);
+    }
     let item_id = super::parse_item_id_key(state, item)
         .ok_or_else(|| rilua::runtime_error("C_Item.EquipItemByName: expected itemInfo"))?;
     let destination = read_destination(state)?;

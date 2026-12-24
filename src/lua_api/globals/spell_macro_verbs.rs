@@ -45,6 +45,12 @@ pub struct MacroRun {
     deadline: Option<Instant>,
 }
 
+impl MacroRun {
+    pub(crate) fn is_active(&self) -> bool {
+        self.active
+    }
+}
+
 const PET_ACTION_SPELL_OFFSET: u32 = 1_000_000;
 
 fn ensure_namespace_table(state: &mut LuaState, namespace: &'static str) -> GcRef<Table> {

@@ -8,9 +8,23 @@
 
 use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{EquippedItem, PetOrder};
+use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, PetOrder};
 
 const HEARTHSTONE: u32 = 6948;
+const SKINNING_KNIFE: u32 = 7005;
+
+const TYPE_CHAT_LINES: &str = r#"
+    function typeLine(text)
+        local errors = {}
+        local previous = geterrorhandler()
+        seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+        local editBox = DEFAULT_CHAT_FRAME.editBox
+        editBox:SetText(text)
+        editBox:SendText()
+        seterrorhandler(previous)
+        assert(#errors == 0, errors[1])
+    end
+"#;
 
 const COUNT_PET_BAR_UPDATES: &str = r#"
     updates = 0
@@ -88,19 +102,8 @@ fn petassist_line_sets_the_assist_stance_on_mists_only() {
             sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
             sim.pet.reaction = 0;
         }
-        env.exec(
-            r#"
-            local errors = {}
-            local previous = geterrorhandler()
-            seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
-            local editBox = DEFAULT_CHAT_FRAME.editBox
-            editBox:SetText("/petassist")
-            editBox:SendText()
-            seterrorhandler(previous)
-            assert(#errors == 0, errors[1])
-            "#,
-        )
-        .unwrap();
+        env.exec(TYPE_CHAT_LINES).unwrap();
+        env.exec(r#"typeLine("/petassist")"#).unwrap();
         let expected = if cfg!(feature = "client-mists") { 3 } else { 0 };
         assert_eq!(env.state().borrow().pet.reaction, expected);
     });
@@ -190,4 +193,47 @@ fn a_duel_request_and_an_equipped_item_reach_their_models() {
     let requests = &sim.container_actions.equipped_use_requests;
     assert_eq!(requests.len(), 1);
     assert_eq!((requests[0].slot, requests[0].item_id), (13, HEARTHSTONE));
+}
+
+/// The original `/equip` and `/equipslot` of `Shared/SlashCommands.lua:415-440` give slot numbers
+/// as text.
+#[test]
+fn typed_equip_lines_request_the_carried_item() {
+    crate::common::with_timeout(120, || {
+        let env = crate::common::panel_fixtures::setup_env();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.bag_items.clear();
+            sim.player.equipped_items.clear();
+            let knife = BagItem {
+                owned_identity: Some(91),
+                item_id: SKINNING_KNIFE,
+                stack_count: 1,
+                hyperlink: None,
+                durability: None,
+                applied_transmog: None,
+            };
+            sim.bag_items.insert((0, 3), knife);
+        }
+        env.exec(TYPE_CHAT_LINES).unwrap();
+        env.exec(
+            r#"typeLine("/equip Skinning Knife") typeLine("/equip 0 3") typeLine("/equipslot 16 Skinning Knife")"#,
+        )
+        .unwrap();
+        let sim = env.state().borrow();
+        let requests: Vec<_> = sim
+            .item_equip
+            .requests
+            .iter()
+            .map(|request| (request.item_id, request.destination))
+            .collect();
+        assert_eq!(
+            requests,
+            [
+                (SKINNING_KNIFE, None),
+                (SKINNING_KNIFE, None),
+                (SKINNING_KNIFE, Some(16)),
+            ]
+        );
+    });
 }
