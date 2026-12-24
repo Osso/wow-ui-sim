@@ -85,18 +85,30 @@ fn close_merchant_fires_merchant_closed() {
 fn close_tabard_creation_reports_an_open_frame_once() {
     let env = env();
     assert!(sent_by_next_pass(&env, "CloseTabardCreation()").is_empty());
+    assert_open_tabard_frame_closes_once(&env, 14);
+}
+
+/// Only Retail and Forever have a supplied tabard vendor.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn close_tabard_creation_reports_the_supplied_vendor_type() {
+    let env = env();
     for (guild, interaction) in [(true, 14), (false, 65)] {
         env.exec(&format!(
             "A_Admin.SetTabardVendorScenario({guild}, false, 134400, 134414)"
         ))
         .unwrap();
-        env.state().borrow_mut().tabard_frame_open = true;
-        assert_eq!(
-            sent_by_next_pass(&env, "CloseTabardCreation(); CloseTabardCreation()"),
-            tabard_close_events(interaction)
-        );
-        assert!(!env.state().borrow().tabard_frame_open);
+        assert_open_tabard_frame_closes_once(&env, interaction);
     }
+}
+
+fn assert_open_tabard_frame_closes_once(env: &WowLuaEnv, interaction: i32) {
+    env.state().borrow_mut().tabard_frame_open = true;
+    assert_eq!(
+        sent_by_next_pass(env, "CloseTabardCreation(); CloseTabardCreation()"),
+        tabard_close_events(interaction)
+    );
+    assert!(!env.state().borrow().tabard_frame_open);
 }
 
 #[test]
