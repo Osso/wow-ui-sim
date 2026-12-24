@@ -508,6 +508,15 @@ fn tick_marks_active_cooldown_dirty_until_it_finishes() {
     assert!(!take_dirty_ids().contains(&active_id));
 }
 
+fn redraws_on_cooldown_tick(app: &App, name: &str) -> bool {
+    app.mark_active_cooldown_widgets_dirty();
+    let env = app.env.borrow();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).unwrap();
+    let dirty = state.widgets.take_render_dirty_with_ids().1;
+    dirty.unwrap_or_default().contains(&id)
+}
+
 #[test]
 fn unix_cooldown_redraws_only_when_its_second_changes() {
     let app = build_test_app(ScreenKind::Game);
@@ -524,27 +533,10 @@ fn unix_cooldown_redraws_only_when_its_second_changes() {
         app.compute_tick_interval(),
         Some(std::time::Duration::from_secs(1)),
     );
-    let take_dirty_ids = || {
-        let env = app.env.borrow();
-        let state = env.state().borrow();
-        state
-            .widgets
-            .take_render_dirty_with_ids()
-            .1
-            .unwrap_or_default()
-    };
-    let id = {
-        let env = app.env.borrow();
-        let state = env.state().borrow();
-        state.widgets.get_id_by_name("UnixTickCooldown").unwrap()
-    };
-    let _ = take_dirty_ids();
 
-    app.mark_active_cooldown_widgets_dirty();
-    assert!(take_dirty_ids().contains(&id), "first step must redraw");
-    app.mark_active_cooldown_widgets_dirty();
+    assert!(redraws_on_cooldown_tick(&app, "UnixTickCooldown"));
     assert!(
-        !take_dirty_ids().contains(&id),
+        !redraws_on_cooldown_tick(&app, "UnixTickCooldown"),
         "same second must not redraw"
     );
 }
