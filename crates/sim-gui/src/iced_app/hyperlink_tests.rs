@@ -289,3 +289,32 @@ fn a_line_of_a_message_frame_has_links() {
          and calls[1][3] == calls[2][4]",
     ));
 }
+
+// The outline moves the drawn glyphs down, and the link rectangle keeps the
+// line (answer 216 c).
+#[test]
+fn an_outline_does_not_move_the_link_rectangle() {
+    let mut app = app_with(
+        r#"
+        Owner = make("Frame")
+        Owner:SetHyperlinksEnabled(true)
+        record(Owner)
+        Text = linkText(Owner)
+    "#,
+    );
+    let rects = ["", "OUTLINE", "THICKOUTLINE"].map(|flags| {
+        let setup = format!(r#"calls = {{}}; Text:SetFont("Fonts\\FRIZQT__.TTF", 12, "{flags}")"#);
+        app.env.borrow().exec(&setup).unwrap();
+        rebuild_hittable_cache(&app);
+        app.handle_mouse_move(ON_LINK);
+        let rect: String = app
+            .env
+            .borrow()
+            .eval("return table.concat({ select(4, unpack(calls[1])) }, ' ')")
+            .unwrap();
+        app.handle_mouse_move(BESIDE_LINK);
+        rect
+    });
+    assert_eq!(rects[1], rects[0]);
+    assert_eq!(rects[2], rects[0]);
+}

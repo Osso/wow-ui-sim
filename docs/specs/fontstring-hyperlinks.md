@@ -21,6 +21,7 @@ Links in the text that a frame draws run `OnHyperlinkEnter`, `OnHyperlinkLeave` 
 
 - [ ] `OnHyperlinkEnter(self, link, text, region, left, top, width, height)`, `OnHyperlinkClick(self, link, text, button, region, left, top, width, height)`, `OnHyperlinkLeave(self)` (**VERIFIED** Retail and Mists).
 - [ ] `left` and `top` are offsets from the TOPLEFT of `region`, `top` negative downward, in the units of its effective scale. The rectangle is that of the line segment under the pointer and is not clipped (**VERIFIED**).
+- [ ] `OUTLINE` and `THICKOUTLINE` do not move the rectangle: their offset moves only the drawn glyphs. The rectangle comes from the pen position and the line advance, which the larger outline cell does not change (**VERIFIED** Retail, answer 216; **INFERRED** Mists and the other clients).
 - [ ] A move from one segment of a wrapped link to the next keeps the link: no `OnHyperlinkLeave` (**INFERRED** from the active link index, answer 199f).
 - [ ] After a change of text, layout or visibility under a resting pointer, the next frame update tests the pointer again and runs `OnHyperlinkLeave` or `OnHyperlinkEnter` without a pointer move. A test without a move is **VERIFIED** for Mists; the timing is **INFERRED**.
 - [ ] A line of a native MessageFrame has a FontString for its place counted from the newest line, made when a script first names it. It has no text (**UNKNOWN** natively).
