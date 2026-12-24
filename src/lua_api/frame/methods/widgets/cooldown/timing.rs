@@ -1,0 +1,198 @@
+//! Native cooldown timing: the rules that all setters share, and the end of a
+//! cooldown. See `docs/specs/toy-cooldown-visibility.md`.
+
+use super::{UPDATE_COOLDOWN_VISIBILITY, apply_cooldown_state, clear_cooldown_timing};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::env_events::fire_script_handler_state;
+use crate::lua_api::frame::methods::core_state;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::widget::Frame;
+use rilua::LuaResult;
+use rilua::vm::state::LuaState;
+
+const BLING_SECONDS: f64 = 1.0;
+const SMALLEST_START: f64 = 0.001;
+const CLAMP_EXPIRATION_START: bool = matches!(
+    ACTIVE,
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+);
+
+#[derive(Clone, Copy)]
+pub(super) struct Timing {
+    pub start: f64,
+    pub duration: f64,
+    pub mod_rate: f64,
+    pub secret: bool,
+}
+
+/// The start of a cooldown that was given by its end. Retail keeps the start
+/// above 0 and the end unchanged.
+pub(super) fn clamp_start(mut timing: Timing) -> Timing {
+    if CLAMP_EXPIRATION_START && timing.duration > 0.0 && timing.start <= 0.0 {
+        timing.duration += timing.start - SMALLEST_START;
+        timing.start = SMALLEST_START;
+    }
+    timing
+}
+
+/// The start of a cooldown that starts now. 0 means "no start", so keep above it.
+pub(super) fn start_now(state: &LuaState) -> LuaResult<f64> {
+    let now = borrow_state(state)?.clock_elapsed().as_secs_f64();
+    Ok(now.max(SMALLEST_START))
+}
+
+/// Apply one set. A duration of 0 or less ends the cooldown; a start of 0 with
+/// a duration does nothing. The widget is at stack index 1.
+pub(super) fn set_timing(state: &mut LuaState, id: u64, timing: Timing) -> LuaResult<()> {
+    if timing.duration <= 0.0 {
+        finish_by_setter(state, id, timing.secret)
+    } else if timing.start != 0.0 {
+        start_cooldown(state, id, timing)
+    } else {
+        Ok(())
+    }
+}
+
+/// Show in the call, also when the time is already over.
+fn start_cooldown(state: &mut LuaState, id: u64, timing: Timing) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(frame) = sim.widgets.get_mut_visual(id) {
+        frame.secret_timing = timing.secret;
+        frame.cooldown_bling_end = None;
+        apply_cooldown_state(frame, timing.start, timing.duration, timing.mod_rate);
+    }
+    if UPDATE_COOLDOWN_VISIBILITY {
+        sim.widgets.arm_cooldown(id);
+        drop(sim);
+        core_state::show(state)?;
+    }
+    Ok(())
+}
+
+/// The values go to 0 now; the next update hides the widget.
+fn finish_by_setter(state: &mut LuaState, id: u64, secret: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let now = sim.clock_elapsed().as_secs_f64();
+    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+        return Ok(());
+    };
+    if frame.cooldown_bling_end.is_some() {
+        return Ok(());
+    }
+    let was_active = frame.cooldown_duration != 0.0;
+    end_timing(frame, was_active.then_some(now));
+    frame.secret_timing = secret;
+    if UPDATE_COOLDOWN_VISIBILITY {
+        sim.widgets.arm_cooldown(id);
+    }
+    Ok(())
+}
+
+/// Zero the values. `bling_from` is the time when an active cooldown ended.
+fn end_timing(frame: &mut Frame, bling_from: Option<f64>) {
+    let secret = frame.secret_timing;
+    clear_cooldown_timing(frame);
+    frame.secret_timing = secret;
+    if frame.cooldown_draw_bling && frame.cooldown_bling_texture.is_some() {
+        frame.cooldown_bling_end = bling_from.map(|now| now + BLING_SECONDS);
+    }
+}
+
+/// `Clear`: zero and hide in the call, without `OnCooldownDone`.
+pub(super) fn clear_widget(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(frame) = sim.widgets.get_mut_visual(id) {
+            clear_cooldown_timing(frame);
+        }
+        sim.widgets.disarm_cooldown(id);
+    }
+    if UPDATE_COOLDOWN_VISIBILITY {
+        core_state::hide(state)?;
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+enum Due {
+    /// The time of a running cooldown is over.
+    Expired,
+    /// A set without duration, or a finished bling, waits to hide.
+    Ended,
+}
+
+/// Update the cooldowns that run or wait to hide. Idle cooldowns are not in
+/// that set.
+pub(crate) fn tick_cooldowns(state: &mut LuaState) -> LuaResult<()> {
+    for (id, due) in due_cooldowns(state)? {
+        match due {
+            Due::Expired => expire(state, id)?,
+            Due::Ended => hide_ended(state, id)?,
+        }
+    }
+    Ok(())
+}
+
+fn due_of(frame: &Frame, now: f64) -> Option<Due> {
+    if let Some(bling_end) = frame.cooldown_bling_end {
+        return (now >= bling_end).then_some(Due::Ended);
+    }
+    if frame.cooldown_duration <= 0.0 {
+        return Some(Due::Ended);
+    }
+    let elapsed = (now - frame.cooldown_start) * frame.cooldown_mod_rate;
+    (!frame.cooldown_paused && elapsed >= frame.cooldown_duration).then_some(Due::Expired)
+}
+
+/// Only visible widgets expire. A hidden widget that only waits to hide leaves
+/// the set.
+fn due_cooldowns(state: &mut LuaState) -> LuaResult<Vec<(u64, Due)>> {
+    let mut sim = borrow_state_mut(state)?;
+    let now = sim.clock_elapsed().as_secs_f64();
+    let (mut due, mut idle) = (Vec::new(), Vec::new());
+    for id in sim.widgets.armed_cooldown_ids() {
+        let Some(frame) = sim.widgets.get(id) else {
+            idle.push(id);
+            continue;
+        };
+        match due_of(frame, now) {
+            Some(end) if sim.widgets.is_ancestor_visible(id) => due.push((id, end)),
+            Some(Due::Ended) if !frame.visible => idle.push(id),
+            _ => {}
+        }
+    }
+    for id in idle {
+        sim.widgets.disarm_cooldown(id);
+    }
+    Ok(due)
+}
+
+/// `OnCooldownDone` comes first, then the hide (and `OnHide`).
+fn expire(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        if let Some(frame) = sim.widgets.get_mut_visual(id) {
+            end_timing(frame, Some(now));
+        }
+    }
+    fire_script_handler_state(state, id, "OnCooldownDone", Vec::new())
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    hide_ended(state, id)
+}
+
+/// Keep the widget shown while a new cooldown or the bling runs.
+fn hide_ended(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        let running = sim.widgets.get(id).is_some_and(|frame| {
+            frame.cooldown_duration > 0.0 || frame.cooldown_bling_end.is_some_and(|end| now < end)
+        });
+        if running {
+            return Ok(());
+        }
+        sim.widgets.disarm_cooldown(id);
+    }
+    core_state::visibility::show_or_hide(state, id, false)
+}

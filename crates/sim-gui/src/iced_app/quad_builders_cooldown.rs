@@ -104,12 +104,9 @@ pub(super) fn emit_cooldown_edge_overlay(batch: &mut QuadBatch, frame: &FrameQua
 
 pub(super) fn emit_cooldown_bling_overlay(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     let f = frame.widget;
-    if !f.cooldown_draw_bling || f.cooldown_duration <= 0.0 {
-        return;
-    }
-    let elapsed_since_start = cooldown_elapsed_since_start(f, frame.elapsed_secs);
-    let progress = (elapsed_since_start / f.cooldown_duration).clamp(0.0, 1.0);
-    if progress < 1.0 {
+    let finished = f.cooldown_duration > 0.0
+        && cooldown_elapsed_since_start(f, frame.elapsed_secs) >= f.cooldown_duration;
+    if !f.cooldown_draw_bling || !(finished || f.cooldown_bling_end.is_some()) {
         return;
     }
     let Some(path) = f.cooldown_bling_texture.as_deref() else {
