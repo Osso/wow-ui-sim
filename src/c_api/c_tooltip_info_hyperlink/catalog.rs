@@ -36,8 +36,9 @@ fn achievement_by_id(
     let Some(record) = record else {
         return Ok(None);
     };
+    let title_color = row_color(state, "HIGHLIGHT_FONT_COLOR");
     let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
-    append_line(state, tooltip, 0.0, &record.name, None);
+    append_line(state, tooltip, 0.0, &record.name, title_color);
     append_retail_rows_to(state, tooltip, link, &record.description)?;
     Ok(Some(tooltip))
 }
@@ -63,6 +64,15 @@ fn append_retail_rows_to(
     let result = append_retail_achievement_rows(state, tooltip, link, description);
     state.top = saved_top;
     result
+}
+
+/// Mists 5.5.4 (clean room answer 195) names the row colors. The other clients keep the
+/// default color.
+fn row_color(state: &mut LuaState, key: &str) -> Option<(f64, f64, f64)> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
+        return None;
+    }
+    crate::lua_api::globals::missing_surface::tooltip_info::named_color(state, key)
 }
 
 fn local_player_achievement_link(
@@ -125,15 +135,18 @@ fn append_retail_achievement_rows(
     link: &super::parse::AchievementLink,
     description: &str,
 ) -> LuaResult<()> {
-    append_line(state, tooltip, 1.0, " ", None);
+    let space_color = row_color(state, "NORMAL_FONT_COLOR");
+    append_line(state, tooltip, 1.0, " ", space_color);
     // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 4): a
     // foreign/unknown GUID has no modeled character cache entry, so omit
     // the status row instead of publishing a permanent loading line.
     if let Some(status) = achievement_status(state, link)? {
-        append_line(state, tooltip, 0.0, &status, None);
+        let status_color = row_color(state, "FRIENDLY_STATUS_COLOR");
+        append_line(state, tooltip, 0.0, &status, status_color);
     }
-    append_line(state, tooltip, 1.0, " ", None);
-    let line = append_line(state, tooltip, 0.0, description, None);
+    append_line(state, tooltip, 1.0, " ", space_color);
+    let description_color = row_color(state, "HIGHLIGHT_FONT_COLOR");
+    let line = append_line(state, tooltip, 0.0, description, description_color);
     table_set(state, line, "wrapText", Val::Bool(true));
     Ok(())
 }

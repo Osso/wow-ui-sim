@@ -17,10 +17,13 @@ The `GameTooltip` setters of merchant and loot rows on Mists, Era, Anniversary a
 
 Wrath has all of them except `SetLootCurrency`: the 3.3.5a UI does not call it.
 
-- [ ] An item row shows the lines of `SetItemByID` for its item, and `OnTooltipSetItem` runs after the lines.
+The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, static analysis), except `SetLootCurrency`. Era, Anniversary and Wrath were not examined: the same rules are INFERRED there.
+
+- [ ] No method returns a value. A slot, index or ID argument may be a numeric string; another type raises an error.
+- [ ] An item row shows the lines of `SetItemByID` for its item, and `OnTooltipSetItem` runs on the new lines before the tooltip shows.
 - [ ] A currency loot slot, and a currency part of a cost, show the lines of `C_TooltipInfo.GetCurrencyByID` of the client. No `OnTooltipSet*` script runs.
-- [ ] The cost ordinal is the ordinal of `GetMerchantItemCostItem`: items first, then currencies.
-- [ ] An empty or unknown row adds no lines and raises no error. EMULATED.
+- [ ] The cost index is compact and one-based: the currencies with a nonzero ID first, then the items. INFERRED: `GetMerchantItemCostItem` uses the same index. Wrath indexes the items first, because its getters count items only.
+- [ ] An empty or unknown row raises no error and keeps the old content.
 
 ## Tests asserting this spec
 
@@ -30,5 +33,6 @@ Wrath has all of them except `SetLootCurrency`: the 3.3.5a UI does not call it.
 
 ## Known gaps (current cycle)
 
-- [ ] UNVERIFIED (native): line order, extra lines and colors of each setter. Native merchant, buyback, loot and roll tooltips can show the stack or instance data of the row; the simulator shows the item data only.
+- [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
+- [ ] `SetBagItem`, `SetInventoryItem` and the other item setters run `OnTooltipSetItem` after the tooltip shows.
 - [ ] `GetLootSlotInfo` has no currency projection: the loot button of a currency slot shows "Unknown Item".

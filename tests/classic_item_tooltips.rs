@@ -57,6 +57,10 @@ fn a_merchant_offer_and_its_item_price_show_the_items() {
             assert(itemScripts == 1, itemScripts)
             assert(hover(MerchantItem2AltCurrencyFrameItem1) == 'Hearthstone')
             assert(itemScripts == 2, itemScripts)
+            -- An empty row keeps the old content, and a numeric string is a row.
+            assert(select('#', GameTooltip:SetMerchantItem('2')) == 0)
+            GameTooltip:SetMerchantItem(9)
+            assert(GameTooltipTextLeft1:GetText() == GetItemInfo({BREAD}))
             assert(added('SetMerchantItem', 0) == 0 and added('SetMerchantItem', 9) == 0)
             assert(added('SetMerchantCostItem', 2, 2) == 0)
             assert(added('SetMerchantCostItem', 9, 1) == 0)
@@ -141,6 +145,13 @@ fn a_currency_loot_slot_and_a_currency_price_show_the_currency() {
             A_Admin.OpenMerchant()
             assert(hover(MerchantItem1AltCurrencyFrameItem1) == name)
             assert(itemScripts == 0, itemScripts)
+
+            -- The currencies of a cost come before its items.
+            A_Admin.SetMerchantOfferCost(1, 0, {{{{{HEARTHSTONE}, 1}}}}, {{{{{JUSTICE}, 100}}}})
+            A_Admin.OpenMerchant()
+            MerchantFrame_Update()
+            assert(hover(MerchantItem1AltCurrencyFrameItem1) == name)
+            assert(hover(MerchantItem1AltCurrencyFrameItem2) == 'Hearthstone')
             "#
         ),
     );
