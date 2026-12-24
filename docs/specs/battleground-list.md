@@ -7,6 +7,8 @@
 - [ ] The list has the `BattlemasterList` rows with flag `0x10`, and no other test. VERIFIED in the native code of Retail, Forever and Mists; INFERRED for Wrath.
 - [ ] Era and Anniversary: the rows whose first map is in the `Map` table (INFERRED). No 1.15.9 row has the flag, but `BattlefieldFrame.lua` reads `GetBattlegroundInfo`, so the rule or the flag is different there. This leaves out Battle for Blackrock (map 2777).
 - [ ] The order is the minimum level, then the ID. Mists puts 32, 1082, 1083 and 1084 first. VERIFIED for Retail, Forever and Mists; INFERRED for the others.
+- [ ] Mists and Wrath: `SortBGList()` takes and returns nothing. It uses the comparator of the list (VERIFIED for Retail and Forever; INFERRED for Mists and Wrath), so no row and no selected index moves. The vendor waits for no event: the next line reads the list (`Cata/PVPFrame.lua:591–592`, `PVPBattlegroundFrame.lua:244–246`). A list that a host supplies keeps the order of the host.
+- [ ] Era and Anniversary do not have `SortBGList`: no loaded vendor file calls it, and the native rule is UNKNOWN.
 - [ ] `C_PvP.GetBattlegroundInfo` takes an index from 1. Index 0 returns one `nil`, and a missing argument gives the usage error (VERIFIED). The index after the count returns one `nil` (INFERRED).
 
 | Client | Rows |
@@ -48,4 +50,4 @@
 
 ## Tests
 
-`tests/pvp_info.rs`, `tests/p1200_rest_catalogs.rs`, `tests/battlefield_lfg_probes.rs`, `tests/blizzard_pvp_state_consumers.rs`, `tests/mists_pvp_ui_panel.rs`, `tests/wrath_social_frame.rs`.
+`tests/pvp_info.rs`, `tests/p1200_rest_catalogs.rs`, `tests/battlefield_lfg_probes.rs`, `tests/blizzard_pvp_state_consumers.rs`, `tests/mists_pvp_ui_panel.rs`, `tests/classic_chat_mail_pvp.rs`, `tests/wrath_social_frame.rs`.
