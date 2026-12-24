@@ -4,6 +4,10 @@ use super::{
     document::{Block, parse_document},
 };
 use crate::render::font::{WowFontSystem, line_height_for_font_size};
+#[cfg(feature = "gui")]
+use crate::render::glyph::{InlineTextBox, InlineTextRequest, InlineTextRun, inline_text_layout};
+#[cfg(feature = "gui")]
+use crate::render::inline_markup::has_inline_icons;
 use crate::widget::{Frame, TextJustify};
 
 pub struct LinkRegion {
@@ -87,6 +91,19 @@ fn shape_block(
     width: f32,
     fonts: &mut WowFontSystem,
 ) -> (f32, Vec<LinkRegion>) {
+    #[cfg(feature = "gui")]
+    if has_inline_icons(&block.marked) {
+        return shape_icon_block(block, style, width, fonts);
+    }
+    shape_text_block(block, style, width, fonts)
+}
+
+fn shape_text_block(
+    block: &Block,
+    style: &TextStyle,
+    width: f32,
+    fonts: &mut WowFontSystem,
+) -> (f32, Vec<LinkRegion>) {
     let Some(line_height) = line_height_for_font_size(style.font_size, false) else {
         return (0.0, Vec::new());
     };
@@ -146,6 +163,95 @@ fn append_link_regions(
             y,
             width: glyph.w,
             height: line_height,
+            target: anchor.target.clone(),
+            label: anchor.label.clone(),
+        });
+    }
+}
+
+/// The request that lays out and draws a block with inline icons, by the
+/// function FontStrings use. `scale` is in screen pixels per UI unit.
+#[cfg(feature = "gui")]
+pub fn block_inline_request<'a>(
+    style: &'a TextStyle,
+    runs: &'a [InlineTextRun<'a>],
+    bounds: iced::Rectangle,
+    scale: f32,
+) -> InlineTextRequest<'a> {
+    InlineTextRequest {
+        runs,
+        bounds,
+        font_path: style.font.as_deref(),
+        font_size: style.font_size * scale,
+        icon_scale: scale,
+        justify_h: TextJustify::from_wow_str(&style.justify_h),
+        justify_v: TextJustify::Left,
+        word_wrap: true,
+        max_lines: 0,
+        spacing: style.spacing * scale,
+        smooth_scaling: false,
+        glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
+        shadow_color: None,
+        shadow_offset: (0.0, 0.0),
+        outline: crate::widget::TextOutline::None,
+        alpha: 1.0,
+    }
+}
+
+/// Height and link regions of a block with inline icons. The icons are not
+/// click targets.
+#[cfg(feature = "gui")]
+fn shape_icon_block(
+    block: &Block,
+    style: &TextStyle,
+    width: f32,
+    fonts: &mut WowFontSystem,
+) -> (f32, Vec<LinkRegion>) {
+    let runs = [InlineTextRun {
+        text: &block.marked,
+        color: [1.0; 4],
+    }];
+    let bounds = iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(width.max(1.0), 0.0));
+    let request = block_inline_request(style, &runs, bounds, 1.0);
+    let (height, boxes) = inline_text_layout(fonts, &request);
+    let mut links = Vec::new();
+    let mut offset = 0;
+    for piece in &boxes {
+        let Some(found) = block.text[offset..].find(&piece.text) else {
+            continue;
+        };
+        let start = offset + found;
+        offset = start + piece.text.len();
+        let measure =
+            |text: &str| fonts.measure_text_advance(text, request.font_path, request.font_size);
+        append_piece_links(&mut links, block, start, piece, measure);
+    }
+    (height, links)
+}
+
+/// The link regions of one piece of text, which starts at byte `start` of the
+/// block's text. `measure` gives the width of the start of the piece.
+#[cfg(feature = "gui")]
+fn append_piece_links(
+    links: &mut Vec<LinkRegion>,
+    block: &Block,
+    start: usize,
+    piece: &InlineTextBox,
+    mut measure: impl FnMut(&str) -> f32,
+) {
+    let end = start + piece.text.len();
+    for anchor in &block.anchors {
+        let from = anchor.range.start.max(start);
+        let to = anchor.range.end.min(end);
+        if from >= to {
+            continue;
+        }
+        let left = measure(&piece.text[..from - start]);
+        links.push(LinkRegion {
+            x: piece.bounds.x + left,
+            y: piece.bounds.y,
+            width: measure(&piece.text[..to - start]) - left,
+            height: piece.bounds.height,
             target: anchor.target.clone(),
             label: anchor.label.clone(),
         });

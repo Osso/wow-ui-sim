@@ -2,10 +2,14 @@
 use super::quad_builders::{FrameQuadEmit, WidgetTextRenderer, clip_recent_quads};
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::lua_api::simple_html::TextStyle as BlockStyle;
-use wow_ui_sim::lua_api::simple_html::layout::{LaidOutBlock, layout_document};
-use wow_ui_sim::render::glyph::{
-    StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_styled_text_quads,
+use wow_ui_sim::lua_api::simple_html::layout::{
+    LaidOutBlock, block_inline_request, layout_document,
 };
+use wow_ui_sim::render::glyph::{
+    InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest, TextStyle,
+    emit_inline_markup_quads, emit_styled_text_quads,
+};
+use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
@@ -42,6 +46,19 @@ fn emit_block(
     bounds: Rectangle,
     presentation: (f32, f32),
 ) {
+    if has_inline_icons(&block.block.marked) {
+        emit_icon_block(renderer, block, bounds, presentation);
+    } else {
+        emit_text_block(renderer, block, bounds, presentation);
+    }
+}
+
+fn emit_text_block(
+    renderer: &mut WidgetTextRenderer<'_>,
+    block: &LaidOutBlock,
+    bounds: Rectangle,
+    presentation: (f32, f32),
+) {
     let style = &block.style;
     let (scale, alpha) = presentation;
     let shape = TextLayoutCacheRequest {
@@ -64,6 +81,32 @@ fn emit_block(
         renderer.font_sys,
         renderer.glyph_atlas,
         request,
+    );
+}
+
+/// A block with inline icons is drawn by the function FontStrings use.
+fn emit_icon_block(
+    renderer: &mut WidgetTextRenderer<'_>,
+    block: &LaidOutBlock,
+    bounds: Rectangle,
+    (scale, alpha): (f32, f32),
+) {
+    let paint = paint_style(&block.style, alpha);
+    let runs = [InlineTextRun {
+        text: &block.block.marked,
+        color: paint.color,
+    }];
+    let request = InlineTextRequest {
+        outline: paint.outline,
+        alpha,
+        ..block_inline_request(&block.style, &runs, bounds, scale)
+    };
+    emit_inline_markup_quads(
+        renderer.batch,
+        renderer.font_sys,
+        renderer.glyph_atlas,
+        &request,
+        true,
     );
 }
 

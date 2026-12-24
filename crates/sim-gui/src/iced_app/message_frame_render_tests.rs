@@ -48,6 +48,31 @@ fn paint(
     batch
 }
 
+/// Lowest and highest value of glyph vertex coordinate `axis`.
+fn glyph_extent(batch: &QuadBatch, axis: usize) -> (f32, f32) {
+    batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|vertex| vertex.position[axis])
+        .fold((f32::MAX, f32::MIN), |(low, high), at| {
+            (low.min(at), high.max(at))
+        })
+}
+
+/// The right edge of the quad that draws a texture named `name`.
+fn icon_right(batch: &QuadBatch, name: &str) -> f32 {
+    let request = batch
+        .texture_requests
+        .iter()
+        .find(|request| request.path.contains(name))
+        .unwrap();
+    let start = request.vertex_start as usize;
+    batch.vertices[start..start + 4]
+        .iter()
+        .fold(f32::MIN, |right, vertex| right.max(vertex.position[0]))
+}
+
 /// Top, bottom and alpha of the one quad that draws a texture named `name`.
 fn icon(batch: &QuadBatch, name: &str) -> (f32, f32, f32) {
     let found: Vec<_> = batch
@@ -110,4 +135,34 @@ fn an_icon_fades_with_its_message() {
     assert_eq!(icon(&fresh, "UI-RaidTargetingIcon_1").2, 1.0);
     let alpha = icon(&half, "UI-RaidTargetingIcon_1").2;
     assert!(alpha > 0.0 && alpha < 1.0, "{alpha}");
+}
+
+#[test]
+fn a_message_follows_set_justify_h() {
+    let left_edge = |justify: &str| {
+        let script = format!("Chat:SetJustifyH('{justify}') Chat:AddMessage('ab')");
+        glyph_extent(&draw(&script, 300.0, 0.0).0, 0).0
+    };
+    let (left, center, right) = (left_edge("LEFT"), left_edge("CENTER"), left_edge("RIGHT"));
+    assert!(left < 5.0, "{left}");
+    assert!(right > 250.0, "{right}");
+    assert!((center - (left + right) / 2.0).abs() < 1.5, "{center}");
+    let script = format!("Chat:SetJustifyH('RIGHT') Chat:AddMessage('{RAID_ICON}')");
+    let (batch, _) = draw(&script, 300.0, 0.0);
+    let edge = icon_right(&batch, "UI-RaidTargetingIcon_1");
+    assert!((edge - 300.0).abs() < 0.01, "{edge}");
+}
+
+#[test]
+fn a_scaled_frame_draws_messages_and_icons_scaled() {
+    let height = |script: &str| {
+        let (top, bottom) = glyph_extent(&draw(script, 300.0, 0.0).0, 1);
+        bottom - top
+    };
+    let plain = height("Chat:AddMessage('ab')");
+    let scaled = height("Chat:SetScale(2) Chat:AddMessage('ab')");
+    assert!((scaled / plain - 2.0).abs() < 0.25, "{plain} {scaled}");
+    let script = r"Chat:SetScale(2) Chat:AddMessage('a|TInterface\\Icons\\Tall:20|tb')";
+    let (top, bottom, _) = icon(&draw(script, 300.0, 0.0).0, "Tall");
+    assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
 }

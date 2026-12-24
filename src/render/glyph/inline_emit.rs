@@ -185,6 +185,41 @@ pub fn inline_markup_height(
         .map_or(0.0, |block| block.total_height(request.spacing))
 }
 
+/// One piece of laid-out text and the box of its line it takes.
+pub struct InlineTextBox {
+    pub text: String,
+    pub bounds: Rectangle,
+}
+
+/// The height and the text boxes of `request`, where
+/// [`emit_inline_markup_quads`] draws them without snapping.
+pub fn inline_text_layout(
+    font_system: &mut WowFontSystem,
+    request: &InlineTextRequest<'_>,
+) -> (f32, Vec<InlineTextBox>) {
+    let Some(block) = lay_out_block(font_system, &QualityOverrides::default(), request) else {
+        return (0.0, Vec::new());
+    };
+    let total_height = block.total_height(request.spacing);
+    let mut y = block_top(request, total_height);
+    let mut boxes = Vec::new();
+    for (line, &height) in block.lines.iter().zip(&block.heights) {
+        let x = line_start_x(request.bounds, request.justify_h, line.width);
+        boxes.extend(line.items.iter().filter_map(|placed| match &placed.item {
+            InlineItem::Text(text) => Some(InlineTextBox {
+                text: text.text.clone(),
+                bounds: Rectangle::new(
+                    Point::new(x + placed.x, y),
+                    Size::new(placed.width, height),
+                ),
+            }),
+            InlineItem::Icon(_) => None,
+        }));
+        y += height + request.spacing;
+    }
+    (total_height, boxes)
+}
+
 /// The laid-out lines of a request and their heights.
 struct InlineBlock {
     lines: Vec<InlineLine>,

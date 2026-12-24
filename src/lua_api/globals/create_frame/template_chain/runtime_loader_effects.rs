@@ -85,7 +85,7 @@ fn apply_loader_frame_button_parts(
     use crate::loader::button::{
         apply_button_fonts_with_ref, apply_button_text_key_with_ref, create_button_text_with_ref,
     };
-    use crate::loader::editbox_font::apply_editbox_font_with_ref;
+    use crate::loader::own_text::apply_own_text_with_ref;
     let reference = &format!("__frame_{frame_id}");
     crate::loader::button::apply_button_textures_with_ref(
         loader_env, frame, frame_name, frame_id, inherits,
@@ -98,7 +98,7 @@ fn apply_loader_frame_button_parts(
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
     apply_button_fonts_with_ref(loader_env, frame, frame_name, reference, inherits)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    apply_editbox_font_with_ref(loader_env, frame, frame_name, reference, inherits)
+    apply_own_text_with_ref(loader_env, frame, frame_name, reference, inherits)
         .map_err(|error| rilua::runtime_error(error.to_string()))
 }
 

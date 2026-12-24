@@ -12,7 +12,7 @@ use wow_ui_sim::render::glyph::{
 };
 use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
-use wow_ui_sim::widget::TextJustify;
+use wow_ui_sim::widget::{Frame, TextJustify};
 
 /// Render stored messages for a MessageFrame, bottom-aligned within bounds.
 ///
@@ -21,7 +21,7 @@ use wow_ui_sim::widget::TextJustify;
 /// the available vertical space is exhausted.
 pub fn emit_message_frame_text(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
+    f: &Frame,
     id: u64,
     bounds: Rectangle,
     mf_map: &std::collections::HashMap<u64, MessageFrameData>,
@@ -112,7 +112,7 @@ fn message_fade_alpha(
 /// in newest-first order, until available height is filled.
 fn measure_visible_messages(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
+    f: &Frame,
     messages: &[wow_ui_sim::lua_api::message_frame::Message],
     bounds: Rectangle,
 ) -> Vec<(usize, f32)> {
@@ -137,20 +137,21 @@ fn measure_visible_messages(
 /// the layout that draws it.
 fn message_height(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
+    f: &Frame,
     msg: &wow_ui_sim::lua_api::message_frame::Message,
     width: f32,
 ) -> f32 {
     if !has_inline_icons(&msg.text) {
+        let (font_size, spacing) = scaled_text(f);
         return measure_text_height(
             render.font_sys,
             render.glyph_atlas,
             &msg.text,
             f.font.as_deref(),
-            f.font_size,
+            font_size,
             width,
             true,
-            0.0,
+            spacing,
             false,
         );
     }
@@ -159,7 +160,7 @@ fn message_height(
 
 fn icon_message_height(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
+    f: &Frame,
     msg: &wow_ui_sim::lua_api::message_frame::Message,
     width: f32,
 ) -> f32 {
@@ -182,11 +183,7 @@ fn icon_message_height(
 
 /// Render a single message at the given y position with word wrapping. Inline
 /// icons are drawn by the function FontStrings use, and fade with the line.
-fn render_message(
-    render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
-    line: MessageLine<'_>,
-) {
+fn render_message(render: &mut MessageFrameTextRenderer<'_>, f: &Frame, line: MessageLine<'_>) {
     if has_inline_icons(&line.msg.text) {
         let runs = [message_run(f, &line)];
         let request = message_inline_request(f, &line, &runs);
@@ -204,17 +201,18 @@ fn render_message(
 
 fn render_plain_message(
     render: &mut MessageFrameTextRenderer<'_>,
-    f: &wow_ui_sim::widget::Frame,
+    f: &Frame,
     line: &MessageLine<'_>,
 ) {
+    let (font_size, spacing) = scaled_text(f);
     let shape = TextLayoutCacheRequest {
         text: &line.msg.text,
         bounds: line.text_bounds(),
         font_path: f.font.as_deref(),
-        font_size: f.font_size,
+        font_size,
         word_wrap: true,
         max_lines: 0,
-        spacing: 0.0,
+        spacing,
         smooth_scaling: false,
     };
     let style = render_message_style(f, line);
@@ -226,7 +224,7 @@ fn render_plain_message(
     emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
 }
 
-fn message_run<'a>(f: &wow_ui_sim::widget::Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
+fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
     InlineTextRun {
         text: &line.msg.text,
         color: render_message_style(f, line).color,
@@ -234,23 +232,23 @@ fn message_run<'a>(f: &wow_ui_sim::widget::Frame, line: &MessageLine<'a>) -> Inl
 }
 
 fn message_inline_request<'a>(
-    f: &'a wow_ui_sim::widget::Frame,
+    f: &'a Frame,
     line: &MessageLine<'_>,
     runs: &'a [InlineTextRun<'a>],
 ) -> InlineTextRequest<'a> {
     let style = render_message_style(f, line);
+    let (font_size, spacing) = scaled_text(f);
     InlineTextRequest {
         runs,
         bounds: line.text_bounds(),
         font_path: f.font.as_deref(),
-        font_size: f.font_size,
-        // Message text is not scaled by the frame, so its icons are not either.
-        icon_scale: 1.0,
+        font_size,
+        icon_scale: f.effective_scale,
         justify_h: style.justify_h,
         justify_v: style.justify_v,
         word_wrap: true,
         max_lines: 0,
-        spacing: 0.0,
+        spacing,
         smooth_scaling: false,
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: style.shadow,
@@ -260,13 +258,21 @@ fn message_inline_request<'a>(
     }
 }
 
-fn render_message_style(f: &wow_ui_sim::widget::Frame, line: &MessageLine<'_>) -> TextStyle {
+/// Font size and line spacing in screen pixels, scaled as FontString text is.
+fn scaled_text(f: &Frame) -> (f32, f32) {
+    (
+        f.font_size * f.effective_scale,
+        f.text_line_spacing * f.effective_scale,
+    )
+}
+
+fn render_message_style(f: &Frame, line: &MessageLine<'_>) -> TextStyle {
     TextStyle {
         color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
         shadow: Some([0.0, 0.0, 0.0, line.alpha]),
-        shadow_offset: (1.0, 1.0),
+        shadow_offset: (f.effective_scale, f.effective_scale),
         outline: f.font_outline,
-        justify_h: TextJustify::Left,
+        justify_h: f.justify_h,
         justify_v: TextJustify::Left,
         alpha_gradient: None,
     }
