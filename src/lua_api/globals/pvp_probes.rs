@@ -31,7 +31,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::collections::HashSet;
 
-/// Vanilla: the battlegrounds of the 1.15.9 `LFGDungeons` table.
+/// Vanilla: the battlegrounds of the 1.15.9 `LFGDungeons` table. Forever: the rows of
+/// `BattlemasterList` whose map is in `Map` (1.60.1.70707).
 const SPECIFIC_BATTLEGROUND_COUNT: usize = match ACTIVE {
     ClientProfile::Era | ClientProfile::Anniversary => 3,
     ClientProfile::Wrath => 6,
@@ -369,10 +370,26 @@ mod legacy_battleground {
         icon_texture: "Interface\\Icons\\Achievement_BG_winIOC",
     };
 
+    /// The table has no game type, and its icon is file 462827, whose path is not known here.
+    const DARKSPEAR_ISLANDS: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
+        name: "Darkspear Islands",
+        bg_id: 1157,
+        map_id: 2997,
+        max_players: 15,
+        game_type: "",
+        icon_texture: DEFAULT_BATTLEGROUND_ICON,
+    };
+
     const SPECIFIC_BATTLEGROUND_ROWS: &[SpecificBattlegroundInfo] = match ACTIVE {
         ClientProfile::Era | ClientProfile::Anniversary => {
             &[ALTERAC_VALLEY, WARSONG_GULCH, ARATHI_BASIN]
         }
+        ClientProfile::WowForever => &[
+            ALTERAC_VALLEY,
+            WARSONG_GULCH,
+            ARATHI_BASIN,
+            DARKSPEAR_ISLANDS,
+        ],
         ClientProfile::Wrath => &[
             WARSONG_GULCH,
             ARATHI_BASIN,

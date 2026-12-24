@@ -53,6 +53,9 @@ fn assert_seeded_battlegrounds(world: &WorldState) {
         assert_eq!(holiday, None);
         assert!(world.random_bg_info.is_none());
         assert!(world.random_epic_bg_info.is_none());
+    } else if cfg!(feature = "client-wowforever") {
+        assert!(areas.is_empty());
+        assert_eq!(holiday, None);
     } else {
         assert_eq!(areas, ["Wintergrasp", "Tol Barad"]);
         assert_eq!(holiday, Some("Warsong Scramble"));
