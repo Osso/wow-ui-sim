@@ -84,8 +84,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     if ACTIVE.shares_retail_12_api() {
         register_rename_methods(state, namespace)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
         register_capability_queries(state, namespace)?;
         register_news_filters(state, namespace)?;
         register_membership_query(state, namespace)?;

@@ -95,6 +95,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetInviteReferralInfo",
         get_referral_info,
     )?;
+    register_confirmation_globals(state)
+}
+
+fn register_confirmation_globals(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         state.global,
