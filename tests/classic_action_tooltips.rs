@@ -1,4 +1,4 @@
-//! Pet action and totem tooltips of the original frames of Mists, Era and Anniversary.
+//! Pet action, possession and totem tooltips of the original frames of Mists, Era and Anniversary.
 #![cfg(any(
     feature = "client-mists",
     feature = "client-era",
@@ -54,6 +54,34 @@ fn a_pet_bar_button_shows_a_command_and_a_spell() {
         assert(GameTooltip:SetPetAction(11) == false)
         assert(GameTooltip:SetPetAction(0) == false)
         assert(GameTooltipTextLeft1:GetText() == title and spellScripts == 1)
+        "#,
+    );
+}
+
+#[test]
+fn the_possess_bar_shows_the_supplied_spell_and_its_tooltip() {
+    let env = classic_env();
+    env.exec(HOVER).unwrap();
+    run(
+        &env,
+        r#"
+        SetCVar('UberTooltips', '1')
+        assert(not PossessActionBar:IsShown())
+        assert(select('#', GetPossessInfo(1)) == 3 and select(3, GetPossessInfo(1)) == false)
+        A_Admin.SetPossessActionSlot(1, 'Interface/Icons/Spell_Fire_FlameBolt', 133, true)
+        A_Admin.SetPossessActionSlot(2, 'Interface/Icons/Spell_Shadow_SacrificialShield', 133, true)
+        A_Admin.SetPossessBarVisible(true)
+        assert(PossessActionBar:IsShown() and PossessButton1:IsShown())
+        assert(tostring(PossessButton1.icon:GetTexture()):find('FlameBolt'))
+        assert(select(2, GetPossessInfo(1)) == 133)
+
+        hover(PossessButton1)
+        assert(GameTooltip:IsShown() and select(2, GameTooltip:GetSpell()) == 133)
+        hover(PossessButton2)
+        assert(GameTooltipTextLeft1:GetText() == CANCEL)
+
+        A_Admin.SetPossessBarVisible(false)
+        assert(not PossessActionBar:IsShown())
         "#,
     );
 }

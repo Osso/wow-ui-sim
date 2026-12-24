@@ -25,3 +25,27 @@ fn a_pet_bar_button_and_a_totem_button_show_their_tooltips() {
         "#,
     );
 }
+
+#[test]
+fn the_possess_bar_shows_the_supplied_spell_and_its_tooltip() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        SetCVar('UberTooltips', '1')
+        assert(not PossessBarFrame:IsShown())
+        A_Admin.SetPossessActionSlot(1, 'Interface/Icons/Spell_Fire_FlameBolt', 133, true)
+        A_Admin.SetPossessActionSlot(2, 'Interface/Icons/Spell_Shadow_SacrificialShield', 133, true)
+        A_Admin.SetPossessBarVisible(true)
+        assert(PossessBarFrame:IsShown() and PossessButton1:IsShown())
+        assert(select(2, GetPossessInfo(1)) == GetSpellInfo(133))
+
+        GameTooltip:Hide()
+        PossessButton1:GetScript('OnEnter')(PossessButton1)
+        assert(GameTooltip:IsShown() and select(2, GameTooltip:GetSpell()) == 133)
+
+        A_Admin.SetPossessBarVisible(false)
+        assert(not PossessBarFrame:IsShown())
+        "#,
+    );
+}
