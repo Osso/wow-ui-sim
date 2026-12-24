@@ -387,12 +387,8 @@ mod tests {
     #[test]
     fn installs_map_runtime_state_and_helpers() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        // Dun Morogh; the Era and Anniversary map list has it under another ID.
-        let map = if crate::client_profile::ACTIVE.is_vanilla_client() {
-            1426
-        } else {
-            1
-        };
+        // Dun Morogh.
+        let map = if cfg!(client_map_tables) { 1426 } else { 27 };
         env.exec(&format!("TEST_MAP = {map}"))
             .expect("map ID should be set");
 

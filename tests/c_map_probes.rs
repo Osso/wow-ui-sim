@@ -52,7 +52,7 @@ fn forever_original_group_pin_tracks_map_icon_visibility() {
 // Forever, Era and Anniversary read their own UiMap rows: same city and continent, other IDs.
 const EASTERN_KINGDOMS: i32 = if cfg!(client_map_tables) { 1415 } else { 13 };
 const STORMWIND: i32 = if cfg!(client_map_tables) { 1453 } else { 84 };
-const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
+const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 27 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
 } else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
@@ -415,13 +415,12 @@ fn get_map_art_help_text_position_reads_retail_uimap_records() {
     assert_eq!(positions, (1, 1, 3, 4, 0, 0));
 }
 
-// Retail and PTR answer child queries from the client UiMap catalog as well as the
-// seeded maps (efb1212843); the other profiles see only the seeded tree.
+// Retail and PTR have all children of the client UiMap catalog; Wrath has only its listed maps.
 #[cfg(feature = "retail-12-1-5")]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
-    eastern_kingdoms: 58,
-    azeroth_descendants: 1280,
-    azeroth_zones: 179,
+    eastern_kingdoms: 55,
+    azeroth_descendants: 1317,
+    azeroth_zones: 186,
     stormwind: 3,
 };
 #[cfg(feature = "client-wowforever")]
@@ -447,9 +446,9 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
 };
 #[cfg(not(any(feature = "retail-12-1-5", client_ui_map_table)))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
-    eastern_kingdoms: 1,
-    azeroth_descendants: 2,
-    azeroth_zones: 1,
+    eastern_kingdoms: 5,
+    azeroth_descendants: 6,
+    azeroth_zones: 5,
     stormwind: 0,
 };
 
@@ -530,12 +529,7 @@ fn get_map_info_exposes_cosmic_parent_for_seeded_world_maps() {
         .unwrap();
     assert_eq!(cosmic_type, 0, "946 is the Cosmic map root (UiMap.db2)");
     assert_eq!(azeroth_parent, 946, "947 Azeroth hangs off Cosmic");
-    let expected_dorn_parent = if cfg!(feature = "client-retail") {
-        2274 // Retail UiMap: Khaz Algar.
-    } else {
-        947 // Other profiles retain their nearest seeded ancestor.
-    };
-    assert_eq!(dorn_parent, expected_dorn_parent, "Isle of Dorn's parent");
+    assert_eq!(dorn_parent, 2274, "Isle of Dorn belongs to Khaz Algar");
 }
 
 const ZONE_FILTER_PROBE: &str = r#"

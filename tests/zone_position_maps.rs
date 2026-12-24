@@ -45,7 +45,7 @@ fn grid_gives_the_zone_at_a_continent_position() {
     }
 }
 
-/// These zones are not in the seeded map list of Retail or have another parent there.
+/// Zones on continents that are not in `SimState.maps`.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn grid_gives_the_zones_of_later_continents() {
@@ -61,6 +61,28 @@ fn grid_gives_the_zones_of_later_continents() {
             zone,
             "{point:?} on {continent}"
         );
+    }
+}
+
+/// `SimState.maps` once had other names, types and parents for these maps.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn listed_maps_have_the_details_of_the_ui_map_table() {
+    let env = env();
+    for (map, expected) in [
+        (1, "Durotar:3:12"),
+        (27, "Dun Morogh:3:13"),
+        (91, "Alterac Valley:6:25"),
+        (121, "Zul'Drak:3:113"),
+        (1670, "Oribos:4:1550"),
+        (2255, "Azj-Kahet:3:2274"),
+    ] {
+        let details: String = env
+            .eval(&format!(
+                "local i = C_Map.GetMapInfo({map}); return i.name..':'..i.mapType..':'..i.parentMapID"
+            ))
+            .unwrap();
+        assert_eq!(details, expected);
     }
 }
 

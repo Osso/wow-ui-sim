@@ -10,7 +10,7 @@ fn get_map_info_has_battleground_names_used_by_addons() {
         r#"{
             [93] = "Arathi Basin",
             [91] = "Alterac Valley",
-            [121] = "Eye of the Storm",
+            [112] = "Eye of the Storm",
             [169] = "Isle of Conquest",
             [128] = "Strand of the Ancients",
         }"#

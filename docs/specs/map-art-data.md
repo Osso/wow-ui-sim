@@ -14,7 +14,7 @@
 - [ ] All clients except Wrath: the rectangle of a map in its parent is the first pair of a child and a parent row of `UiMapAssignment` with the same `MapID`. UNKNOWN: the native row order; the simulator uses the file order.
 - [ ] All clients except Wrath: `GetMapInfoAtPosition` reads the zone position grid of the world map. It converts the UI position to a world position, takes the area of the grid cell, then the map assigned to that area or its nearest parent area, and goes up to the map below the queried map. The result can be the queried map or a map beside it. An empty cell gives nothing. VERIFIED for Forever, Mists and Retail by static analysis (clean-room answer 138); INFERRED for Era, Anniversary and PTR.
 - [ ] PTR reads the Retail grid tables: the exports 12.1.7.70493 and 12.1.5.70783 give the same rows.
-- [ ] Retail and PTR: map types and parents for this lookup come from the generated `UiMap` table, not from the seeded list.
+- [ ] Retail and PTR: name, type and parent of every map come from the generated `UiMap` table. `SimState.maps` lists only the IDs that take map groups, levels and unit positions.
 - [ ] A map whose world region contains the position goes before a map that does not. INFERRED: this also decides against a nearer parent area. UNKNOWN: the weight of order index, scale and distance; the rows of Era and Forever never differ in them for one area. On Mists and Retail some do; then the first row in file order wins on Mists, and the lowest map ID on Retail and PTR (INFERRED). In a sample of 144 points for each map this could change the result at 12 of 14,323 grid points on Mists (Hrothgar's Landing) and 696 of 40,813 on Retail (for example City of Threads, Isle of Dorn, Quel'Thalas).
 - [ ] `ignoreZoneMapPositionData` (argument 4) gives nothing where the world map has a grid.
 - [ ] Without a grid, `GetMapInfoAtPosition` returns the child whose rectangle contains the point (edges included) and whose center is nearest; the first child wins a tie. Map types 4, 5 and 6 are excluded. Without a child it returns nothing.
@@ -38,7 +38,7 @@
 - `src/c_api/c_map/player_position.rs` — player position of Era, Anniversary and Forever.
 - `src/c_api/c_map/seeded_rects.rs` — supplied rectangles of Wrath.
 - `src/lua_api/state/defaults/maps_client.rs` — map list of Era, Anniversary, Forever and Mists.
-- `src/lua_api/state/defaults/maps.rs` — seeded map identity and hierarchy; art IDs are not stored here.
+- `src/lua_api/state/defaults/maps.rs` — map ID list of Retail, PTR and Wrath; art IDs are not stored here.
 - `src/lua_api/state_types/collections.rs` — `MapData` fields other than generated art data.
 - `crates/sim-data/src/lib.rs` — shared generated map-art module.
 - `crates/sim-data/data/map_art.rs` — generated map-to-art, layer, and tile records.
@@ -61,11 +61,10 @@
 - `UiMapLink` can replace a rectangle. Forever 1.60.1.70707 has no rows in it. The Era table is not available, so its links are not modeled.
 - Era and Forever: only the world maps 0 and 1 name a grid; the battlegrounds and the Forever maps 2991 and 2997 have none. One cell is 267 yards, so a point near a zone edge can still give the neighbor: about half of the Forest's Edge rectangle in Elwynn Forest gives Westfall (calculated from the grid).
 - Mists has grids for the world maps 0, 1, 530 and 571; Pandaria (870) has none. Retail has grids for 24 world maps; the Shadowlands (2222) have none. Elsewhere the rectangles decide.
-- The seeded Retail map list is wrong for 15 of its 54 maps: map 1 is "Dun Morogh" there and Durotar in `UiMap`. `GetMapInfoAtPosition` finds the right map ID, but returns the seeded name, type and parent for these maps.
 - `UiMapAssignment` rows of Retail with a negative `MapID` (5) have no grid here; natively the world map then comes from the area.
 - `UiMap` flag bit 18 lets Retail and Forever query a map of type 4, 5 or 6. It is not modeled; one Retail map of these types has it.
 - Mists uses the shared art and overlays; its maps 1463, 1464, 2104, 2340 and 2473 have no art there. The player has the same position on every map of Mists, Retail and PTR.
-- Wrath uses the seeded map list with Retail IDs, and the shared art. The Wrath export 3.4.3.53788 has other IDs (Elwynn Forest is 1429).
+- Wrath uses the map ID list with the Retail `UiMap` rows, and the shared art. The Wrath export 3.4.3.53788 has other IDs (Elwynn Forest is 1429).
 
 ## Out of scope
 

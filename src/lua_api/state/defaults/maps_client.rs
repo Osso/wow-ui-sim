@@ -4,21 +4,10 @@ use super::*;
 use crate::client_map_tables as tables;
 
 pub(super) fn maps() -> HashMap<i32, MapData> {
-    let mut maps: HashMap<i32, MapData> = tables::rows(tables::UI_MAP)
+    tables::rows(tables::UI_MAP)
         .map(|row| map_entry(&row))
         .map(|map| (map.ui_map_id, map))
-        .collect();
-    let mut links: Vec<(i32, i32)> = maps
-        .values()
-        .map(|map| (map.parent_map_id, map.ui_map_id))
-        .collect();
-    links.sort_unstable();
-    for (parent, child) in links {
-        if let Some(parent) = maps.get_mut(&parent) {
-            parent.child_map_ids.push(child);
-        }
-    }
-    maps
+        .collect()
 }
 
 fn map_entry(row: &[&str]) -> MapData {

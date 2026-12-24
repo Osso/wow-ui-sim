@@ -6,20 +6,20 @@
 //! - `C_Map.GetMapArtID(uiMapID)` — returns the art ID from generated
 //!   map-art data for known maps, or nothing for an unknown map.
 //! - `C_Map.GetMapInfo(uiMapID)` — returns a `UiMapDetails`-shaped
-//!   table for seeded maps and unseeded Retail UiMap records. Unknown
+//!   table for listed maps and all Retail UiMap records. Unknown
 //!   IDs return nothing on Retail, Forever, Era and Anniversary (INFERRED);
-//!   other profiles retain generic details for positive unseeded IDs.
+//!   other profiles retain generic details for other positive IDs.
 //! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY[, ignoreZoneMapPositionData])`
 //!   — the map at a normalized point of a map, or nothing. The fourth argument skips the
 //!   zone position data that Era, Anniversary and Forever have.
 //! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
 //!   the coordinates of its ancestor `topMapID`; four zeros without a chain of
 //!   rects between them, nothing for an unknown map. `c_map/map_rects.rs` has the
-//!   rules of both. Forever, Era and Anniversary take the rects from their UiMapAssignment rows
-//!   (`c_map/assignments.rs`); other profiles read supplied rects
+//!   rules of both. Wrath reads supplied rects; all other
+//!   profiles take them from UiMapAssignment rows (`c_map/assignments.rs`)
 //!   (`c_map/seeded_rects.rs`).
 //! - `C_Map.GetMapChildrenInfo(uiMapID, mapType?, allDescendants?)`
-//!   — returns seeded children and, on Retail, children from UiMap parent
+//!   — returns children in the map list and, on Retail, children from UiMap parent
 //!   links as `UiMapDetails` tables. `mapType` filters by the UIMapType
 //!   enum; `allDescendants` recursively walks the subtree. Unknown maps
 //!   return nothing; known maps with no matching children return an empty array.
@@ -695,10 +695,8 @@ fn push_map_details_table(state: &mut LuaState, map: &MapData) -> Val {
     table_set_static(state, t, "flags", Val::Num(map.flags as f64));
     t
 }
-
-/// The client's UiMap row for a map the hand seeds do not carry. Seeded maps
-/// win because they also carry rects and children; this table only knows
-/// name, type, parent and flags, which is what `GetMapInfo` reports.
+/// The client's UiMap row of a map that `SimState.maps` does not list. Only Retail and
+/// PTR use the shared table this way.
 fn ui_map_table_entry(ui_map_id: i32) -> Option<&'static crate::ui_maps::UiMapInfo> {
     if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;

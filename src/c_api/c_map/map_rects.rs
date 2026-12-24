@@ -26,18 +26,17 @@ pub(super) struct MapLink {
     pub(super) parent: i32,
 }
 
-/// On Retail and PTR the `UiMap` table goes before `SimState.maps`: that list has only
-/// some maps, and some of their types and parents are different.
+/// `SimState.maps` has only some maps of Retail and PTR; the `UiMap` table has all.
 pub(super) fn map_link(sim: &SimState, ui_map: i32) -> Option<MapLink> {
-    if let Some(info) = super::ui_map_table_entry(ui_map) {
+    if let Some(map) = sim.maps.get(&ui_map) {
         return Some(MapLink {
-            map_type: info.map_type as i32,
-            parent: info.parent_map_id as i32,
+            map_type: map.map_type,
+            parent: map.parent_map_id,
         });
     }
-    sim.maps.get(&ui_map).map(|map| MapLink {
-        map_type: map.map_type,
-        parent: map.parent_map_id,
+    super::ui_map_table_entry(ui_map).map(|info| MapLink {
+        map_type: info.map_type as i32,
+        parent: info.parent_map_id as i32,
     })
 }
 
