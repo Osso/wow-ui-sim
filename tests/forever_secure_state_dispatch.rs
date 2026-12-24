@@ -143,7 +143,7 @@ fn forever_secure_state_dispatch_preserves_pre_vendor_fallback() {
         frame:SetAttribute('state-probe', 'first')
         assert(deliveries == 1 and frame:GetAttribute('runs') == 1)
         assert(frame:GetAttribute('received-value') == 'first')
-        RegisterStateDriver(frame, 'probe', 'second')
+        frame:SetAttribute('state-probe', 'second')
         assert(frame:GetAttribute('runs') == 2)
         assert(frame:GetAttribute('received-value') == 'second')
         "#,

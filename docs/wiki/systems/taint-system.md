@@ -12,7 +12,7 @@ Full retail taint simulation remains out of scope. What the simulator does imple
 - **securecallmethod()**: simulator-provided helper
 - **Secret values**: simulator-owned identity values and tainted `CallMethod` payloads/results are tracked by fallback accessors
 - **SecureHandler fallback**: `SecureHandlerSetFrameRef`, `SecureHandlerGetFrameRef`, `SecureHandlerExecute`, `SecureHandlerWrapScript`, and `SecureHandlerUnwrapScript` are backed by the Lua-side fallback in `src/lua_api/globals/security/`
-- **State/attribute drivers**: `RegisterStateDriver`, `UnregisterStateDriver`, `RegisterAttributeDriver`, `UnregisterAttributeDriver` store raw driver text in `SimState.secure_attribute_drivers` and eagerly apply the resolved state
+- **State/attribute drivers**: no simulator implementation; the vendor `SecureStateDriver.lua` owns them ([spec](../../specs/state-drivers.md))
 
 ## Protected Frame Gating (`src/lua_api/frame/methods/methods_helpers.rs`)
 
@@ -127,17 +127,8 @@ Current simulator-owned secret values include party/raid identity strings return
 
 ## State Drivers
 
-Before Blizzard's restricted runtime loads, the fallback `RegisterStateDriver`, `UnregisterStateDriver`, `RegisterAttributeDriver` and `UnregisterAttributeDriver` use `SimState.secure_attribute_drivers`.
-
-- `RegisterStateDriver(frame, "visibility", ...)` maps to the `state-visibility` special case and toggles visibility plus `statehidden`
-- Other state/attribute drivers resolve the final clause of the driver string and write that value directly onto the frame
-- `Unregister*` removes the stored driver text but leaves the last applied frame state in place
-
-Driver limitations:
-
-- Conditional grammar is not fully evaluated in this path.
-- Driver values are not automatically reevaluated on every relevant state transition.
-- This is a compatibility fallback for addon bootstrap, not a full `SecureStateDriverManager`.
+The client's `SecureStateDriver.lua` owns the driver globals
+([State drivers](../../specs/state-drivers.md)).
 
 The vendor state template supplies a restricted handle so `RunAttribute` and
 frame references use the managed environment. Its untainted declaration

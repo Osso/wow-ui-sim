@@ -144,7 +144,8 @@ fn test_securecmdoptionparse_single_option() {
 #[test]
 fn secure_cmd_option_empty_input_returns_two_values() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local function check(...)
             assert(select('#', ...) == 2)
             local value, unit = ...
@@ -152,7 +153,9 @@ fn secure_cmd_option_empty_input_returns_two_values() {
         end
         check(SecureCmdOptionParse(''))
         check(SecureCmdOptionParse(' '))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
@@ -384,10 +387,6 @@ fn test_secure_handler_stubs_exist() {
         "SecureHandlerExecute",
         "SecureHandlerWrapScript",
         "SecureHandlerUnwrapScript",
-        "RegisterStateDriver",
-        "UnregisterStateDriver",
-        "RegisterAttributeDriver",
-        "UnregisterAttributeDriver",
     ] {
         let is_func: bool = env
             .eval(&format!("return type({}) == 'function'", func))
