@@ -14,7 +14,7 @@ use super::frame_collect::{CollectedFrames, collect_subtree_ids};
 use super::quad_builders::{
     FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
 };
-use super::quad_builders_line::resolve_line_endpoint;
+use super::quad_builders_line::drawn_line_ends;
 use super::statusbar::collect_statusbar_fills;
 use super::tooltip::TooltipRenderData;
 
@@ -223,10 +223,7 @@ fn line_endpoint_bounds(
     frame: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<wow_ui_sim::LayoutRect> {
-    let endpoint =
-        |anchor: &wow_ui_sim::widget::LineAnchor| resolve_line_endpoint(anchor, registry, frame);
-    let start = endpoint(frame.line_start.as_ref()?)?;
-    let end = endpoint(frame.line_end.as_ref()?)?;
+    let (start, end) = drawn_line_ends(frame, registry)?;
     let min_x = start.0.min(end.0);
     let min_y = start.1.min(end.1);
     let max_x = start.0.max(end.0);

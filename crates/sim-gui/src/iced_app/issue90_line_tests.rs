@@ -1,8 +1,10 @@
-//! Line regions follow their frame's scale and `SetClipsChildren` (issue #90).
+//! Line regions follow their frame's scale, `SetClipsChildren` and the Line
+//! animations (issue #90).
 #![cfg(feature = "gui")]
 
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::LayoutRect;
+use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::{QuadBatch, QuadVertex};
 
@@ -266,4 +268,143 @@ fn issue90_clip_cuts_by_the_stroke_not_by_the_endpoints() {
     assert!(drawn(&batch, 0.25).is_empty(), "line below the clip");
     // Both ends are below the clip; the upper half of the stroke reaches in.
     assert_close(&bounds(&drawn(&batch, 0.5)), &[252.0, 474.0, 412.0, 484.0]);
+}
+
+/// The owner TOPLEFT is at (100, 100). The line runs from (120, 150) to
+/// (320, 150) and is 10 thick.
+const ANIMATED_LINE: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    Owner = CreateFrame("Frame", "Issue90Owner", root)
+    Owner:SetSize(400, 200)
+    Owner:SetPoint("TOPLEFT", root, "TOPLEFT", 100, -100)
+    local line = Owner:CreateLine("Issue90Fill", "ARTWORK")
+    line:SetColorTexture(0.25, 0.6, 1, 1)
+    line:SetThickness(10)
+    line:SetStartPoint("TOPLEFT", Owner, 20, -50)
+    line:SetEndPoint("TOPLEFT", Owner, 220, -50)
+    Owner.Fill = line
+    Group = Owner:CreateAnimationGroup()
+"#;
+
+const AS_SET: [f32; 4] = [120.0, 145.0, 320.0, 155.0];
+
+fn line_bounds(env: &WowLuaEnv) -> [f32; 4] {
+    bounds(&drawn(&build_batch(env), 0.25))
+}
+
+/// Length factor 0.2 to 1 and thickness factor 1 to 3 over 2 s.
+fn line_scale_env(origin: &str) -> WowLuaEnv {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(&format!(
+        r#"
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(0.2, 1)
+        scale:SetScaleTo(1, 3)
+        scale:SetOrigin("{origin}", 0, 0)
+        scale:SetDuration(2)
+        Group:Play()
+        "#
+    ))
+    .unwrap();
+    env
+}
+
+/// INFERRED: x scales the length about the origin point, y the thickness.
+#[test]
+fn issue90_line_scale_changes_the_line_about_its_origin() {
+    for (origin, halfway) in [
+        ("LEFT", [120.0, 140.0, 240.0, 160.0]),
+        ("CENTER", [160.0, 140.0, 280.0, 160.0]),
+        ("RIGHT", [200.0, 140.0, 320.0, 160.0]),
+    ] {
+        let env = line_scale_env(origin);
+        let rect = layout_rect(&env, "Issue90Fill");
+        env.fire_on_update(1.0).unwrap();
+        assert_close(&line_bounds(&env), &halfway);
+        assert_eq!(layout_rect(&env, "Issue90Fill"), rect, "{origin}");
+        env.fire_on_update(1.5).unwrap();
+        assert_close(&line_bounds(&env), &AS_SET);
+    }
+}
+
+/// INFERRED: the offset moves both ends, y up.
+#[test]
+fn issue90_line_translation_moves_both_ends_until_stop() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local move = Group:CreateAnimation("LineTranslation")
+        move:SetChildKey("Fill")
+        move:SetOffset(30, 20)
+        move:SetDuration(2)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+    env.fire_on_update(1.0).unwrap();
+    assert_close(&line_bounds(&env), &[135.0, 135.0, 335.0, 145.0]);
+    env.exec("Group:Stop()").unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+}
+
+#[test]
+fn issue90_line_scale_of_a_later_order_waits_for_its_turn() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local wait = Group:CreateAnimation("Animation")
+        wait:SetDuration(1)
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetOrder(2)
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(0.2, 1)
+        scale:SetScaleTo(1, 1)
+        scale:SetOrigin("LEFT", 0, 0)
+        scale:SetDuration(1)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+    env.fire_on_update(1.0).unwrap();
+    assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
+}
+
+/// The XML shape of the flight map's path line.
+#[test]
+fn issue90_line_scale_from_xml_grows_from_the_start_point() {
+    let env = env_with(ANIMATED_LINE);
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("Issue90.toc");
+    std::fs::write(&toc, "## Title: Issue90\nIssue90.xml\n").unwrap();
+    std::fs::write(
+        addon.path().join("Issue90.xml"),
+        r#"<Ui><Frame name="Issue90PathTemplate" virtual="true">
+        <Layers><Layer level="ARTWORK"><Line parentKey="Fill" thickness="10"/></Layer></Layers>
+        <Animations><AnimationGroup parentKey="Reveal" setToFinalAlpha="true">
+            <LineScale childKey="Fill" duration="2" fromScaleX="0.2" fromScaleY="1" toScaleX="1" toScaleY="1">
+                <Origin point="LEFT"/>
+            </LineScale>
+        </AnimationGroup></Animations></Frame></Ui>"#,
+    )
+    .unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        Owner.Fill:Hide()
+        local path = CreateFrame("Frame", nil, Issue90Root, "Issue90PathTemplate")
+        path:SetAllPoints(Owner)
+        path.Fill:SetColorTexture(0.25, 0.6, 1, 1)
+        path.Fill:SetStartPoint("TOPLEFT", path, 20, -50)
+        path.Fill:SetEndPoint("TOPLEFT", path, 220, -50)
+        path.Reveal:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
 }

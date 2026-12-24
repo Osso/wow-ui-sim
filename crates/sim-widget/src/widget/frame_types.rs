@@ -441,3 +441,26 @@ pub struct LineAnchor {
     pub x_offset: f32,
     pub y_offset: f32,
 }
+
+/// Drawn changes of a Line region by `LineScale` and `LineTranslation`
+/// animations. Layout and `GetRect` do not use them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LinePresentation {
+    /// Factors of the length and of the thickness.
+    pub scale: [f32; 2],
+    /// The point that a length change keeps in place, as a fraction of the
+    /// line from its start point.
+    pub pivot: f32,
+    /// Offset of both ends, in the units of the point offsets (y up).
+    pub offset: [f32; 2],
+}
+
+impl Default for LinePresentation {
+    fn default() -> Self {
+        Self {
+            scale: [1.0; 2],
+            pivot: 0.5,
+            offset: [0.0; 2],
+        }
+    }
+}

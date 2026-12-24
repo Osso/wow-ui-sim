@@ -19,6 +19,20 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
   coordinates with it. A stroke that reaches into the clip shows even when both
   ends are outside it.
 
+Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
+line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
+found.
+
+- [ ] INFERRED: in a playing group without looping, `LineScale` x scales the
+  drawn length and y the drawn thickness. A `LEFT` origin keeps the start point,
+  a `RIGHT` origin the end point, another origin the midpoint.
+- [ ] INFERRED: `LineTranslation` moves both drawn ends by its offset, in the
+  units of the point offsets, y up.
+- [ ] INFERRED: an animation of a later order does not change the line before
+  its turn. After finish or stop, the line is drawn as set.
+- [ ] INFERRED: these animations change the drawing only, not `GetStartPoint`,
+  `GetThickness` or `GetRect`.
+
 ## How it works
 
 - [Rendering pipeline](../rendering-pipeline.md)
@@ -26,6 +40,8 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
 ## Implementation inventory
 
 - `src/layout_line.rs`: endpoint position and layout rect of a line.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/line_runtime.rs`:
+  what the Line animations change.
 - `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
@@ -41,5 +57,7 @@ None.
 
 ## Out of scope
 
-- `LineScale` and `LineTranslation` animations do not move line geometry.
+- `LineScale` and `LineTranslation` in looping groups.
+- Origin offsets, and `SetScale` on a `LineScale` (only from and to apply).
+- `Translation` and `Scale` on a Line region.
 - Masks do not apply to lines.
