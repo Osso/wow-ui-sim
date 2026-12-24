@@ -72,6 +72,7 @@ pub(crate) struct InlineBlock {
     pub(crate) lines: Vec<InlineLine>,
     pub(crate) heights: Vec<f32>,
     /// Height of a line of text, without icons.
+    #[cfg(feature = "gui")]
     pub(crate) line_height: f32,
 }
 
@@ -97,6 +98,7 @@ pub(crate) fn lay_out_block(
     Some(InlineBlock {
         lines,
         heights,
+        #[cfg(feature = "gui")]
         line_height,
     })
 }
