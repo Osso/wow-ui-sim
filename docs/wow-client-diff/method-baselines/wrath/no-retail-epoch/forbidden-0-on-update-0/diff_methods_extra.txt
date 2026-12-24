@@ -13,6 +13,7 @@ Button:AddUnit
 Button:AdjustMessageColors
 Button:AdvanceSecondaryCompareItem
 Button:AdvanceTime
+Button:AllowAttributeChanges
 Button:AppendText
 Button:ApplyDefaultText
 Button:ApplyFromModelSceneActorInfo
@@ -721,6 +722,7 @@ CheckButton:AddUnit
 CheckButton:AdjustMessageColors
 CheckButton:AdvanceSecondaryCompareItem
 CheckButton:AdvanceTime
+CheckButton:AllowAttributeChanges
 CheckButton:AppendText
 CheckButton:ApplyDefaultText
 CheckButton:ApplyFromModelSceneActorInfo
@@ -1423,6 +1425,7 @@ ColorSelect:AddUnit
 ColorSelect:AdjustMessageColors
 ColorSelect:AdvanceSecondaryCompareItem
 ColorSelect:AdvanceTime
+ColorSelect:AllowAttributeChanges
 ColorSelect:AppendText
 ColorSelect:ApplyDefaultText
 ColorSelect:ApplyFromModelSceneActorInfo
@@ -2154,6 +2157,7 @@ Cooldown:AddUnit
 Cooldown:AdjustMessageColors
 Cooldown:AdvanceSecondaryCompareItem
 Cooldown:AdvanceTime
+Cooldown:AllowAttributeChanges
 Cooldown:AppendText
 Cooldown:ApplyDefaultText
 Cooldown:ApplyFromModelSceneActorInfo
@@ -2862,6 +2866,7 @@ EditBox:AddUnit
 EditBox:AdjustMessageColors
 EditBox:AdvanceSecondaryCompareItem
 EditBox:AdvanceTime
+EditBox:AllowAttributeChanges
 EditBox:AppendText
 EditBox:ApplyDefaultText
 EditBox:ApplyFromModelSceneActorInfo
@@ -4337,6 +4342,7 @@ Frame:AddUnit
 Frame:AdjustMessageColors
 Frame:AdvanceSecondaryCompareItem
 Frame:AdvanceTime
+Frame:AllowAttributeChanges
 Frame:AppendText
 Frame:ApplyDefaultText
 Frame:ApplyFromModelSceneActorInfo
@@ -5094,6 +5100,7 @@ GameTooltip:AddUnit
 GameTooltip:AdjustMessageColors
 GameTooltip:AdvanceSecondaryCompareItem
 GameTooltip:AdvanceTime
+GameTooltip:AllowAttributeChanges
 GameTooltip:ApplyDefaultText
 GameTooltip:ApplyFromModelSceneActorInfo
 GameTooltip:ApplySpellVisualKit
@@ -5818,6 +5825,7 @@ MessageFrame:AddUnit
 MessageFrame:AdjustMessageColors
 MessageFrame:AdvanceSecondaryCompareItem
 MessageFrame:AdvanceTime
+MessageFrame:AllowAttributeChanges
 MessageFrame:AppendText
 MessageFrame:ApplyDefaultText
 MessageFrame:ApplyFromModelSceneActorInfo
@@ -6548,6 +6556,7 @@ Model:AddTexture
 Model:AddUnit
 Model:AdjustMessageColors
 Model:AdvanceSecondaryCompareItem
+Model:AllowAttributeChanges
 Model:AppendText
 Model:ApplyDefaultText
 Model:ApplyFromModelSceneActorInfo
@@ -7235,6 +7244,7 @@ PlayerModel:AddTexture
 PlayerModel:AddUnit
 PlayerModel:AdjustMessageColors
 PlayerModel:AdvanceSecondaryCompareItem
+PlayerModel:AllowAttributeChanges
 PlayerModel:AppendText
 PlayerModel:ApplyDefaultText
 PlayerModel:ApplyFromModelSceneActorInfo
@@ -7901,6 +7911,7 @@ ScrollFrame:AddUnit
 ScrollFrame:AdjustMessageColors
 ScrollFrame:AdvanceSecondaryCompareItem
 ScrollFrame:AdvanceTime
+ScrollFrame:AllowAttributeChanges
 ScrollFrame:AppendText
 ScrollFrame:ApplyDefaultText
 ScrollFrame:ApplyFromModelSceneActorInfo
@@ -8647,6 +8658,7 @@ SimpleHTML:AddUnit
 SimpleHTML:AdjustMessageColors
 SimpleHTML:AdvanceSecondaryCompareItem
 SimpleHTML:AdvanceTime
+SimpleHTML:AllowAttributeChanges
 SimpleHTML:AppendText
 SimpleHTML:ApplyDefaultText
 SimpleHTML:ApplyFromModelSceneActorInfo
@@ -9374,6 +9386,7 @@ Slider:AddUnit
 Slider:AdjustMessageColors
 Slider:AdvanceSecondaryCompareItem
 Slider:AdvanceTime
+Slider:AllowAttributeChanges
 Slider:AppendText
 Slider:ApplyDefaultText
 Slider:ApplyFromModelSceneActorInfo
@@ -10105,6 +10118,7 @@ StatusBar:AddUnit
 StatusBar:AdjustMessageColors
 StatusBar:AdvanceSecondaryCompareItem
 StatusBar:AdvanceTime
+StatusBar:AllowAttributeChanges
 StatusBar:AppendText
 StatusBar:ApplyDefaultText
 StatusBar:ApplyFromModelSceneActorInfo

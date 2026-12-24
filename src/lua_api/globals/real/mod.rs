@@ -102,7 +102,11 @@ pub(crate) mod forever_difficulty_info;
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod game_message_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;

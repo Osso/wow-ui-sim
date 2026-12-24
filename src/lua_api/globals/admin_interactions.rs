@@ -51,15 +51,11 @@ pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The Mists `UIParent.lua` loads and shows `Blizzard_ItemUpgradeUI` from
-/// `ITEM_UPGRADE_MASTER_OPENED`.
+/// `PlayerInteractionFrameManager.lua:188-193` loads and shows the Mists
+/// `Blizzard_ItemUpgradeUI`. The Mists `UIParent.lua` still has a branch for
+/// `ITEM_UPGRADE_MASTER_OPENED`, but does not register that event.
 pub(super) fn open_item_upgrade(state: &mut LuaState) -> LuaResult<u32> {
-    let upgrader = player_interaction_type("ItemUpgrade");
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .insert(upgrader);
-    fire_named_event_state(state, "ITEM_UPGRADE_MASTER_OPENED", &[]);
-    Ok(0)
+    show_player_interaction(state, "ItemUpgrade")
 }
 
 /// The map-table interaction registered by the original

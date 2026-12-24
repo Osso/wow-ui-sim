@@ -19,60 +19,61 @@
 # SpellTotems sha256 c15cf3596a14af0328d5b81b532f32e8f739f9a34161bc0160f673c417bbc4fd
 P	164	Blacksmithing
 P	333	Enchanting
-I	774	Malachite	134106	2	7	0	Simple
-I	2318	Light Leather	134252	1	10	0	Leather
-I	2319	Medium Leather	134254	1	20	0	Leather
-I	2321	Fine Thread	132912	1	20	0	Cloth
-I	2589	Linen Cloth	132889	1	5	0	Cloth
-I	2592	Wool Cloth	132911	1	15	0	Cloth
-I	2835	Rough Stone	135232	1	5	0	Metal & Stone
-I	2836	Coarse Stone	135235	1	15	0	Metal & Stone
-I	2838	Heavy Stone	135238	1	25	0	Metal & Stone
-I	2840	Copper Bar	133216	1	10	0	Metal & Stone
-I	2841	Bronze Bar	133227	1	20	0	Metal & Stone
-I	2842	Silver Bar	133215	2	10	0	Metal & Stone
-I	2844	Copper Mace	133476	1	9	21	Mace
-I	2845	Copper Axe	132417	1	9	21	Axe
-I	2847	Copper Shortsword	135327	1	9	21	Sword
-I	2851	Copper Chain Belt	132491	1	11	6	Mail
-I	2852	Copper Chain Pants	134583	1	9	7	Mail
-I	2853	Copper Bracers	132602	1	7	9	Mail
-I	2854	Runed Copper Bracers	132602	1	19	9	Mail
-I	2857	Runed Copper Belt	132492	1	18	6	Mail
-I	2862	Rough Sharpening Stone	135248	1	5	0	Other
-I	2863	Coarse Sharpening Stone	135249	1	15	0	Other
-I	2871	Heavy Sharpening Stone	135250	1	25	0	Other
-I	2880	Weak Flux	133588	1	5	0	Other
-I	3239	Rough Weightstone	135255	1	5	0	Other
-I	3240	Coarse Weightstone	135256	1	15	0	Other
-I	3241	Heavy Weightstone	135257	1	25	0	Other
-I	3469	Copper Chain Boots	132535	1	9	8	Mail
-I	3470	Rough Grinding Stone	135243	1	10	0	Metal & Stone
-I	3472	Runed Copper Gauntlets	132938	1	12	10	Mail
-I	3473	Runed Copper Pants	134583	2	13	7	Mail
-I	3478	Coarse Grinding Stone	135244	1	20	0	Metal & Stone
-I	3486	Heavy Grinding Stone	135245	1	25	0	Metal & Stone
-I	3488	Copper Battle Axe	135420	2	13	17	Axe
-I	3489	Thick War Axe	135419	2	17	21	Axe
-I	4470	Simple Wood	135435	1	5	0	Other
-I	6214	Heavy Copper Maul	133055	1	16	17	Mace
-I	6217	Copper Rod	133942	1	5	0	Enchanting
-I	6218	Runed Copper Rod	135225	1	5	0	Enchanting
-I	6338	Silver Rod	135138	1	20	0	Enchanting
-I	6339	Runed Silver Rod	135138	1	20	0	Enchanting
-I	6350	Rough Bronze Boots	132535	1	18	8	Mail
-I	7166	Copper Dagger	135650	1	11	13	Dagger
-I	7955	Copper Claymore	135322	1	11	17	Sword
-I	10421	Rough Copper Vest	132624	1	7	5	Mail
-I	10938	Lesser Magic Essence	132867	2	10	0	Enchanting
-I	10939	Greater Magic Essence	132866	2	15	0	Enchanting
-I	10940	Strange Dust	132858	1	10	0	Enchanting
-I	10978	Small Glimmering Shard	132877	3	20	0	Enchanting
-I	10998	Lesser Astral Essence	132863	2	20	0	Enchanting
-I	11287	Lesser Magic Wand	135139	2	15	26	Wand
-I	11288	Greater Magic Wand	135144	2	23	26	Wand
-I	15869	Silver Skeleton Key	134237	2	20	0	Other
-I	29201	Thick Bronze Darts	135128	2	20	25	Thrown
+I	774	Malachite	134106	2	7	0	Simple	0	15	20	0	3	7
+I	858	Lesser Healing Potion	134830	1	13	0	Potion	3	25	5	0	0	1
+I	2318	Light Leather	134252	1	10	0	Leather	0	15	20	0	7	6
+I	2319	Medium Leather	134254	1	20	0	Leather	0	50	20	0	7	6
+I	2321	Fine Thread	132912	1	20	0	Cloth	0	25	20	0	7	5
+I	2589	Linen Cloth	132889	1	5	0	Cloth	0	13	20	0	7	5
+I	2592	Wool Cloth	132911	1	15	0	Cloth	0	33	20	0	7	5
+I	2835	Rough Stone	135232	1	5	0	Metal & Stone	0	2	20	0	7	7
+I	2836	Coarse Stone	135235	1	15	0	Metal & Stone	0	15	20	0	7	7
+I	2838	Heavy Stone	135238	1	25	0	Metal & Stone	0	60	20	0	7	7
+I	2840	Copper Bar	133216	1	10	0	Metal & Stone	0	10	20	0	7	7
+I	2841	Bronze Bar	133227	1	20	0	Metal & Stone	0	50	20	0	7	7
+I	2842	Silver Bar	133215	2	10	0	Metal & Stone	0	100	20	0	7	7
+I	2844	Copper Mace	133476	1	9	21	Mace	4	106	1	0	2	4
+I	2845	Copper Axe	132417	1	9	21	Axe	4	109	1	0	2	0
+I	2847	Copper Shortsword	135327	1	9	21	Sword	4	110	1	0	2	7
+I	2851	Copper Chain Belt	132491	1	11	6	Mail	6	56	1	0	4	3
+I	2852	Copper Chain Pants	134583	1	9	7	Mail	4	67	1	0	4	3
+I	2853	Copper Bracers	132602	1	7	9	Mail	2	17	1	0	4	3
+I	2854	Runed Copper Bracers	132602	1	19	9	Mail	14	225	1	0	4	3
+I	2857	Runed Copper Belt	132492	1	18	6	Mail	13	198	1	0	4	3
+I	2862	Rough Sharpening Stone	135248	1	5	0	Other	1	3	20	0	0	8
+I	2863	Coarse Sharpening Stone	135249	1	15	0	Other	5	10	20	0	0	8
+I	2871	Heavy Sharpening Stone	135250	1	25	0	Other	15	40	20	0	0	8
+I	2880	Weak Flux	133588	1	5	0	Other	0	25	10	0	7	11
+I	3239	Rough Weightstone	135255	1	5	0	Other	1	3	20	0	0	8
+I	3240	Coarse Weightstone	135256	1	15	0	Other	5	10	20	0	0	8
+I	3241	Heavy Weightstone	135257	1	25	0	Other	15	40	20	0	0	8
+I	3469	Copper Chain Boots	132535	1	9	8	Mail	4	49	1	0	4	3
+I	3470	Rough Grinding Stone	135243	1	10	0	Metal & Stone	0	5	20	0	7	7
+I	3472	Runed Copper Gauntlets	132938	1	12	10	Mail	7	71	1	0	4	3
+I	3473	Runed Copper Pants	134583	2	13	7	Mail	8	299	1	2	4	3
+I	3478	Coarse Grinding Stone	135244	1	20	0	Metal & Stone	0	10	20	0	7	7
+I	3486	Heavy Grinding Stone	135245	1	25	0	Metal & Stone	0	100	20	0	7	7
+I	3488	Copper Battle Axe	135420	2	13	17	Axe	8	613	1	2	2	1
+I	3489	Thick War Axe	135419	2	17	21	Axe	12	937	1	2	2	0
+I	4470	Simple Wood	135435	1	5	0	Other	0	9	20	0	7	11
+I	6214	Heavy Copper Maul	133055	1	16	17	Mace	11	595	1	0	2	5
+I	6217	Copper Rod	133942	1	5	0	Enchanting	0	24	1	0	7	12
+I	6218	Runed Copper Rod	135225	1	5	0	Enchanting	1	24	1	1	7	12
+I	6338	Silver Rod	135138	1	20	0	Enchanting	0	125	1	0	7	12
+I	6339	Runed Silver Rod	135138	1	20	0	Enchanting	1	24	1	1	7	12
+I	6350	Rough Bronze Boots	132535	1	18	8	Mail	13	295	1	0	4	3
+I	7166	Copper Dagger	135650	1	11	13	Dagger	6	194	1	0	2	15
+I	7955	Copper Claymore	135322	1	11	17	Sword	6	241	1	0	2	8
+I	10421	Rough Copper Vest	132624	1	7	5	Mail	2	32	1	0	4	3
+I	10938	Lesser Magic Essence	132867	2	10	0	Enchanting	0	0	10	0	7	12
+I	10939	Greater Magic Essence	132866	2	15	0	Enchanting	0	0	10	0	7	12
+I	10940	Strange Dust	132858	1	10	0	Enchanting	0	0	20	0	7	12
+I	10978	Small Glimmering Shard	132877	3	20	0	Enchanting	0	0	20	0	7	12
+I	10998	Lesser Astral Essence	132863	2	20	0	Enchanting	0	0	10	0	7	12
+I	11287	Lesser Magic Wand	135139	2	15	26	Wand	5	508	1	2	2	19
+I	11288	Greater Magic Wand	135144	2	23	26	Wand	13	1535	1	2	2	19
+I	15869	Silver Skeleton Key	134237	2	20	0	Other	0	50	20	0	0	8
+I	29201	Thick Bronze Darts	135128	2	20	25	Thrown	15	150	1	2	2	16
 R	19666	164	100	120	Silver Skeleton Key	136192	15869	2	2	Anvil		2842:1,3470:1	
 R	3324	164	85	125	Runed Copper Pants	136192	3473	1	1	Anvil		2840:8,2321:2,3470:3	
 R	3323	164	80	120	Runed Copper Gauntlets	136192	3472	1	1	Anvil		2840:8,3470:2	

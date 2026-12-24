@@ -25,6 +25,8 @@ const SETUP: &str = r#"
 "#;
 
 /// 12 hours in deposit steps: 720 minutes on Era and Anniversary, else 240.
+/// INFERRED for Era and Anniversary: the 720 step is VERIFIED only in the Mists
+/// code, for classic expansion level 0 (docs/specs/classic-auction-house.md).
 const DEPOSIT_FACTOR: u8 = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
     1
 } else {
@@ -73,11 +75,12 @@ fn search_text_keeps_only_matching_names() {
 #[test]
 fn bid_shows_on_the_bids_tab() {
     run(r#"
-        BrowseSearchButton:Click()
-        PlaceAuctionBid("list", 1, 500)
-        assert(GetMoney() == 99500, GetMoney())
+        A_Admin.ClearAuctionBids()
+        A_Admin.AddAuctionBid(201, 159, 1, 20, 400, 5000, 4, 86400, nil)
         AuctionFrameTab2:Click()
         assert(GetNumAuctionItems("bidder") == 1)
+        PlaceAuctionBid("bidder", 1, 500)
+        assert(GetMoney() == 99500, GetMoney())
         assert(BidButton1Name:GetText() == "Refreshing Spring Water", BidButton1Name:GetText())
         assert(BidButton1.bidAmount == 500)
         assert(BidButton1BidStatus:GetText():find(HIGH_BIDDER, 1, true))
@@ -163,8 +166,8 @@ fn posting_and_cancelling_move_the_item_to_auction_and_mail() {
         assert(GetNumAuctionItems("owner") == 1)
         assert(AuctionsButton1Name:GetText() == "Tough Hunk of Bread", AuctionsButton1Name:GetText())
         assert(not GetAuctionSellItemInfo())
-        -- 24 hours: floor(20 * 1 * 5 / 100) = 1, times 24 * 60 / 240 = 6.
-        assert(GetMoney() == 99994, GetMoney())
+        -- 24 hours: floor(20 * 1 * 5 / 100) = 1, times two 12-hour lengths.
+        assert(GetMoney() == 100000 - 2 * DEPOSIT_FACTOR, GetMoney())
         AuctionsButton1:Click()
         AuctionsCancelAuctionButton:Click()
         StaticPopup1Button1:Click()

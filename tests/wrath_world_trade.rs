@@ -13,6 +13,8 @@ mod loot;
 mod mail;
 #[path = "wrath_world_trade/map.rs"]
 mod map;
+#[path = "wrath_world_trade/map_quests.rs"]
+mod map_quests;
 #[path = "wrath_world_trade/merchant.rs"]
 mod merchant;
 #[path = "wrath_world_trade/stable.rs"]

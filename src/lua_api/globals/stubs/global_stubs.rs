@@ -154,7 +154,8 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-wrath"
     )))]
     "GetCurrentArenaSeason",
     "GetCurrentGuildBankTab",

@@ -40,6 +40,7 @@ fn consumer_env() -> WowLuaEnv {
             "Blizzard_ObjectiveTracker",
             "Blizzard_FrameXML",
             "Blizzard_SplashFrame",
+            "Blizzard_WorldMap",
         ],
         &[],
     );

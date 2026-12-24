@@ -95,7 +95,7 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
 
             A_Admin.ClearActionBars()
             A_Admin.SetActionSlot(1, 19750)
-            ActionButton_Update(ActionButton1)
+            ActionButton1:Update()
             local actionType, actionID = GetActionInfo(1)
             if actionType ~= "spell" or actionID ~= 19750 then
                 error("action button slot mismatch")
@@ -126,12 +126,5 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("Action/bag/micro/status bar flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Action/bag/micro/status bar flow", &output);
 }

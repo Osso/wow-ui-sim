@@ -1,12 +1,11 @@
 //! Client build-identity placeholders for profiles without a modeled producer.
 //!
-//! Retail's `IsTestBuild` comes from the modeled glue-state producer. Other
-//! profiles use wowless product `build.test` values: only the PTR (`wowt`) is a
-//! test build. Wrath has no product; it is a release build. No profile is a
-//! debug build.
+//! Retail and PTR `IsTestBuild` come from the glue-state producer. The other
+//! profiles are release builds (wowless product `build.test`; Wrath has no
+//! product). No profile is a debug build.
 //! Retire once client build identity becomes modeled state.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -24,7 +23,6 @@ fn is_debug_build(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_test_build(state: &mut LuaState) -> LuaResult<u32> {
-    let test_build = ACTIVE == ClientProfile::Ptr;
-    state.push(Val::Bool(test_build));
+    state.push(Val::Bool(false));
     Ok(1)
 }

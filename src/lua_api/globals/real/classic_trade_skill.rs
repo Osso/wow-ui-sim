@@ -53,16 +53,28 @@ const LATER: &[Global] = &[
 #[cfg(feature = "client-era")]
 const LATER: &[Global] = &[];
 
-#[cfg(feature = "client-wrath")]
-const WRATH: &[Global] = &[
+/// Wrath and Mists add the link of the whole list and the filter checkboxes.
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+const LINKS: &[Global] = &[
     ("GetTradeSkillListLink", get_list_link),
     ("IsTradeSkillLinked", is_linked),
     ("StopTradeSkillRepeat", stop_repeat),
     ("TradeSkillOnlyShowMakeable", only_show_makeable),
 ];
 
-#[cfg(not(feature = "client-wrath"))]
-const WRATH: &[Global] = &[];
+#[cfg(not(any(feature = "client-wrath", feature = "client-mists")))]
+const LINKS: &[Global] = &[];
+
+/// `Mists/Blizzard_TradeSkillUI.lua:135-142`: the filter menu.
+#[cfg(feature = "client-mists")]
+const FILTER_MENU: &[Global] = &[
+    ("GetOnlyShowMakeable", get_only_show_makeable),
+    ("GetOnlyShowSkillUps", get_only_show_skill_ups),
+    ("TradeSkillOnlyShowSkillUps", only_show_skill_ups),
+];
+
+#[cfg(not(feature = "client-mists"))]
+const FILTER_MENU: &[Global] = &[];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let groups = [
@@ -70,7 +82,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ACTIONS,
         super::classic_trade_skill_filters::GLOBALS,
         LATER,
-        WRATH,
+        LINKS,
+        FILTER_MENU,
     ];
     for (name, function) in groups.into_iter().flatten() {
         table_set_rust_fn_static(state, state.global, name, *function)?;
@@ -368,7 +381,7 @@ fn set_level_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wrath")]
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
     let makeable = values::flag_arg(state, 1);
     if borrow_state(state)?.classic_professions.trade.makeable_only != makeable {
@@ -377,7 +390,7 @@ fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wrath")]
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 fn get_list_link(state: &mut LuaState) -> LuaResult<u32> {
     let link = {
         let sim = borrow_state(state)?;
@@ -395,14 +408,45 @@ fn get_list_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Links of other characters are not modeled.
-#[cfg(feature = "client-wrath")]
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 fn is_linked(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }
 
 /// Crafting completes at once, so nothing repeats.
-#[cfg(feature = "client-wrath")]
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 fn stop_repeat(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
+}
+
+#[cfg(feature = "client-mists")]
+fn only_show_skill_ups(state: &mut LuaState) -> LuaResult<u32> {
+    let skill_ups = values::flag_arg(state, 1);
+    if borrow_state(state)?
+        .classic_professions
+        .trade
+        .skill_ups_only
+        != skill_ups
+    {
+        update_window(state, |window| window.skill_ups_only = skill_ups)?;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-mists")]
+fn get_only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
+    let makeable = borrow_state(state)?.classic_professions.trade.makeable_only;
+    state.push(Val::Bool(makeable));
+    Ok(1)
+}
+
+#[cfg(feature = "client-mists")]
+fn get_only_show_skill_ups(state: &mut LuaState) -> LuaResult<u32> {
+    let skill_ups = borrow_state(state)?
+        .classic_professions
+        .trade
+        .skill_ups_only;
+    state.push(Val::Bool(skill_ups));
+    Ok(1)
 }

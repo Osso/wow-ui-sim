@@ -4,9 +4,9 @@
 //! Migrates 3 entries off the namespace stub tables:
 //!
 //! - `C_AuctionHouse.GetAuctionItemSubClasses(classID)` — returns the
-//!   subclass id array for an item class. Hard-coded to the standard
-//!   retail ranges (Consumable=0..9, Weapon=0..20, Armor=0..11,
-//!   etc.); unknown class ids return an empty array.
+//!   subclass id array for an item class. Mists, Era and Anniversary
+//!   use their client rows, the others the standard retail ranges;
+//!   unknown class ids return an empty array.
 //! - `C_AuctionHouse.GetReplicateItemInfo(index)` — returns the
 //!   7-tuple row from `auction_replicate_items` for a 0-based index
 //!   (retail uses 0-based indexing here), or nothing out of range.
@@ -15,6 +15,7 @@
 //!   containsOwnerItem, appearanceLink nilable).
 
 use super::super::{ensure_namespace, set_table_array};
+use crate::c_api::item_spell::classic_item_catalog;
 use crate::items;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{

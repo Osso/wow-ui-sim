@@ -105,8 +105,8 @@ fn mists_bootstrap_exposes_classic_addon_compatibility_globals() {
         build_info,
         (
             "5.5.4".to_string(),
-            "68042".to_string(),
-            "Jun 2 2026".to_string(),
+            "70268".to_string(),
+            "Jun 17 2026".to_string(),
             50504,
         ),
         "Mists build info should match the pinned 5.5.4 Blizzard UI source"

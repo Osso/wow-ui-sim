@@ -6,8 +6,9 @@ use std::collections::{BTreeMap, HashSet};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use wow_ui_sim::loader::{
-    discover_all_blizzard_addons, discover_all_blizzard_addons_with_tocs,
-    discover_blizzard_addon_closure_with_tocs, discover_blizzard_addons, load_addon,
+    StartupAddonLoadKind, discover_all_blizzard_addons, discover_all_blizzard_addons_with_tocs,
+    discover_blizzard_addon_closure_with_tocs, discover_blizzard_startup_addons_for_screen,
+    load_addon, load_startup_addon,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_errors::grouped_errors_by_addon;
@@ -236,11 +237,19 @@ fn load_startup_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
     if let Some(toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
         load_addon(&env.loader_env(), &toc).expect("profile FrameXML should load before addons");
     }
-    let startup_addons = discover_blizzard_addons(&blizzard_ui_dir());
+    // Production's startup stream: load-on-demand addons run their bootstrap files.
+    let startup_addons =
+        discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
     let mut load_failures = Vec::new();
-    for (name, toc_path) in &startup_addons {
-        if let Err(error) = load_addon(&env.loader_env(), toc_path) {
-            load_failures.push(format!("{name}: {error}"));
+    for addon in &startup_addons {
+        let loaded = match addon.kind {
+            StartupAddonLoadKind::Full => load_addon(&env.loader_env(), &addon.toc_path),
+            StartupAddonLoadKind::BootstrapOnly => {
+                load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
+            }
+        };
+        if let Err(error) = loaded {
+            load_failures.push(format!("{}: {error}", addon.name));
         }
     }
 
@@ -254,7 +263,7 @@ fn load_startup_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
     env.apply_post_load_workarounds();
     settle_headless_startup(env);
     silence_lua_error_handler(env);
-    startup_addons.into_iter().map(|(name, _)| name).collect()
+    startup_addons.into_iter().map(|addon| addon.name).collect()
 }
 
 fn is_addon_loaded(env: &WowLuaEnv, addon_name: &str) -> bool {

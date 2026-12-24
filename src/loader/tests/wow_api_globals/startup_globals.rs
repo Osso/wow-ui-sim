@@ -173,9 +173,7 @@ fn test_patch_12_1_duration_binding_reference_lifetime_and_identity() {
 #[test]
 fn test_patch_12_0_7_safe_global_bridges() {
     let env = WowLuaEnv::new().unwrap();
-    let retail_12_1_5 = crate::client_profile::ACTIVE
-        == crate::client_profile::ClientProfile::Retail
-        && cfg!(feature = "retail-12-1-5");
+    let retail_12_1_5 = cfg!(feature = "retail-12-1-5");
     let ping_check = if retail_12_1_5 {
         r#"
         assert(C_PingSecure == nil)
