@@ -78,7 +78,7 @@ fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
+pub(crate) fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
     st.known_spells.contains(&spell_id)
         || super::spellbook_data::player_knows_catalogue_spell(st, spell_id)
 }

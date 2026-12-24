@@ -3,7 +3,7 @@
 //! Migrates 6 entries off `GLOBAL_FALSE_STUBS` onto real Rust impls:
 //!
 //! - `IsInventoryItemLocked(slot)` — cursor is carrying that equipped slot.
-//! - `IsEquippableItem(itemId)`    — `equippable_items.contains(id)`.
+//! - `IsEquippableItem(itemId)`    — the item table gives an inventory type.
 //! - `IsConsumableItem(itemId)`    — `consumable_items.contains(id)`.
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
 //! - `CanMerchant()`               — `SimState.merchant_frame_open`.

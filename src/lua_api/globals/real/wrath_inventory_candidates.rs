@@ -14,10 +14,8 @@ const BAG_SHIFT: u32 = 8;
 const FINGER_INVENTORY_TYPE: u8 = 11;
 
 fn is_ring_candidate(sim: &SimState, item_id: u32) -> bool {
-    sim.equippable_items.contains(&item_id)
-        && sim
-            .item_info(item_id)
-            .is_some_and(|item| item.inventory_type == FINGER_INVENTORY_TYPE)
+    sim.item_info(item_id)
+        .is_some_and(|item| item.inventory_type == FINGER_INVENTORY_TYPE)
 }
 
 fn ring_candidates(sim: &SimState) -> Vec<(i32, u32)> {

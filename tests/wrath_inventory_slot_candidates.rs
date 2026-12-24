@@ -11,9 +11,6 @@ fn load_wrath_inventory(env: &WowLuaEnv) {
         let mut state = env.state().borrow_mut();
         state.player.equipped_items.clear();
         state.bag_items.clear();
-        state.equippable_items.clear();
-        // Existing explicit equip eligibility, not invented proficiency/level state.
-        state.equippable_items.extend([49803, 49812, 49819]);
         state.bank_frame_open = false;
         state
             .bag_info
@@ -23,7 +20,7 @@ fn load_wrath_inventory(env: &WowLuaEnv) {
     }
     env.exec(
         r#"
-        -- Catalog fixtures: two rings and a head item, all marked equippable.
+        -- Catalog fixtures: two rings and a head item.
         assert(select(9, GetItemInfo(49803)) == "INVTYPE_FINGER")
         assert(select(9, GetItemInfo(49812)) == "INVTYPE_FINGER")
         assert(select(9, GetItemInfo(49819)) == "INVTYPE_HEAD")

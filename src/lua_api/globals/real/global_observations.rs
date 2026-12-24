@@ -80,6 +80,13 @@ pub(crate) struct GlobalObservations {
 }
 
 impl GlobalObservations {
+    /// What `CanDualWield` returns.
+    pub(crate) fn allows_dual_wield(&self) -> bool {
+        self.dual_wield_allowed
+    }
+}
+
+impl GlobalObservations {
     /// The display catalog that replaces the client's records.
     pub(super) fn expansion_display_records(&self) -> Option<&[ExpansionDisplayRecord]> {
         self.expansion_display_records.as_deref()

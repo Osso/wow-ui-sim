@@ -357,7 +357,7 @@ anim:SetFromAlpha() / SetToAlpha() / SetDuration()
 |-----------|------|---------------|
 | C_Timer | `timer_api.rs` | After, NewTimer, NewTicker |
 | C_Map | `c_map_api.rs` | GetMapInfo (stub) |
-| C_Item | `c_item.rs` | GetItemInfo, GetItemCooldown; state-backed IsConsumableItem, IsEquippableItem, IsItemInRange |
+| C_Item | `c_item.rs` | GetItemInfo, GetItemCooldown; state-backed IsConsumableItem, IsItemInRange; IsEquippableItem from the inventory type |
 | C_Container | `item_spell/c_container.rs`, `container_inventory.rs`, `container_quest.rs` | Existing inventory/flags plus [supplied split/use](specs/container-split-use.md) and [quest metadata](specs/container-item-quest-metadata.md); contracts own bounded proof and gameplay/catalog exclusions |
 | C_GuildInfo | `guild_info.rs` / `guild_verbs.rs` | Invite, Uninvite, Promote, and Leave share state-backed guild management handlers with deprecated globals |
 | C_ProfSpecs | `workarounds/temporary/profession_specs_defaults.rs` | Seeded profession fixture reports specialization only for Blacksmithing skill line 164; authoritative path/tree behavior is unsupported |

@@ -1644,7 +1644,6 @@ macro_rules! build_empty_sim_state {
             item_confirmations: Default::default(),
             limited_currency_items: Default::default(),
             item_reward_classifications: Default::default(),
-            equippable_items: ::std::collections::HashSet::new(),
             consumable_items: ::std::collections::HashSet::new(),
             current_item_ids: ::std::collections::HashSet::new(),
             can_replace_guild_master: false,
