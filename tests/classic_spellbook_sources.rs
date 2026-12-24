@@ -274,8 +274,8 @@ mod mists {
             frame:RegisterEvent("UNIT_SPELLCAST_SENT")
             frame:RegisterEvent("UNIT_SPELLCAST_FAILED")
             frame:SetScript("OnEvent", function(_, event, ...)
-                local spell = select(select("#", ...), ...)
-                table.insert(event == "UNIT_SPELLCAST_SENT" and sent or failed, spell)
+                local sentEvent = event == "UNIT_SPELLCAST_SENT"
+                table.insert(sentEvent and sent or failed, (select(sentEvent and 4 or 3, ...)))
             end)
             local slot = tab("Mage")[42955]
             CastSpellByID(42955)
@@ -314,9 +314,9 @@ mod mists {
                 end
                 error(spellName .. " has no button")
             end
-            assert(levelText("Fire", "Fireball") == "Available at level 12")
+            assert(levelText("Fire", "Fireball") == "Level 12")
             assert(levelText("Fire", "Pyroblast") == false)
-            assert(levelText("Frost", "Frostbolt") == "Available at level 12")
+            assert(levelText("Frost", "Frostbolt") == "Level 12")
         "#,
         );
         let errors = env.state().borrow().lua_errors.clone();
