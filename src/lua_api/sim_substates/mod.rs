@@ -8,6 +8,7 @@
 
 mod archaeology;
 mod arrow_callouts;
+mod chords;
 mod gardenweald;
 mod quest_log;
 mod viewed_artifact;
@@ -15,6 +16,7 @@ mod wow_labs;
 
 pub use archaeology::{ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, SelectedArtifact};
 pub use arrow_callouts::{ArrowCalloutInfo, ArrowCalloutState};
+pub use chords::BindingChord;
 pub use gardenweald::GardenwealdState;
 #[cfg(feature = "client-wrath")]
 pub use quest_log::WrathQuestRow;
@@ -927,10 +929,8 @@ impl ClickBinding {
 /// What the release of a held binding key still has to do.
 #[derive(Debug, Clone)]
 pub enum PendingRelease {
-    Body(BindingBody),
-    Click(ClickBinding),
-    /// A `SPELL`, `ITEM` or `MACRO` action; it runs on the release only.
-    Named(String),
+    /// The binding handler took the press; the release looks the chord up again.
+    Binding(BindingChord),
     /// The keyboard frame that took the key down: it gets `OnKeyUp` and no
     /// binding runs.
     Frame(u64),

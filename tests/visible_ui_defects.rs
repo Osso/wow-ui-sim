@@ -1296,6 +1296,8 @@ const RETAIL_KEYBIND_ROW: &str = r#"
     for _, key in ipairs({'F7', 'SHIFT-F7'}) do
         row.Button1:Click('LeftButton')
         assert(KeybindListener:IsListening())
+        KeybindListener:GetScript('OnKeyDown')(KeybindListener, 'LSHIFT')
+        assert(KeybindListener:IsListening(), 'a modifier alone is no binding')
         KeybindListener:GetScript('OnKeyDown')(KeybindListener, key)
         A_Admin.AdvanceTime(0)
         assert(GetBindingKey('TOGGLEBACKPACK') == key)

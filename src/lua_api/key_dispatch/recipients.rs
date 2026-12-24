@@ -14,7 +14,7 @@ use crate::lua_api::sim_substates::PendingRelease;
 use crate::widget::WidgetType;
 
 pub(super) struct KeyPress<'a> {
-    /// The key with its modifier prefix, as bindings name it. Scripts get
+    /// The key with the modifier prefix that the input named. Scripts get
     /// `name()` and read the modifiers with `IsControlKeyDown` and the others.
     pub(super) key: &'a str,
     pub(super) text: Option<&'a str>,
@@ -165,7 +165,7 @@ impl WowLuaEnv {
 
     /// No binding runs for a repeat. The binding stores its own release.
     fn offer_to_binding(&self, press: &KeyPress) -> Result<Offer> {
-        if !press.repeat && self.run_key_binding(press.key)? {
+        if !press.repeat && self.run_key_binding(press.name())? {
             return Ok(Offer::Consumed);
         }
         Ok(Offer::Forwarded)

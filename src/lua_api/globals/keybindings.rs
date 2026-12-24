@@ -17,7 +17,9 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, run_script_entry,
 };
-use crate::lua_api::sim_substates::{ClickBinding, OverrideBinding, PendingRelease};
+use crate::lua_api::sim_substates::{
+    BindingBody, BindingChord, ClickBinding, OverrideBinding, PendingRelease,
+};
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -526,76 +528,93 @@ fn reset_working_bindings(bindings: &mut crate::lua_api::sim_substates::Keybindi
     bindings.unbound.clear();
 }
 
-/// Look up `key` in the working keymap, preferring overrides, and execute it.
-pub fn dispatch_key_binding(
+/// Run the binding of a pressed chord: the first action of its lookup order that
+/// can run. Keeps the chord for the release, which looks it up again.
+pub(crate) fn dispatch_key_binding(
     lua: &mut rilua::Lua,
-    key: &str,
-    release_key: &str,
+    chord: BindingChord,
 ) -> crate::Result<bool> {
-    let action = borrow_state(lua.state_mut())?
+    let actions = borrow_state(lua.state_mut())?
         .keybindings
-        .action_for_key(key);
-    if action.is_empty() {
-        return Ok(false);
-    }
-    if let Some(click) = ClickBinding::parse(&action) {
-        return press_click_binding(lua, release_key, click);
-    }
-    if press_body_binding(lua, release_key, &action)? {
-        return Ok(true);
-    }
-    if named_actions::is_named_action(&action) {
-        hold_release(lua, release_key, PendingRelease::Named(action))?;
-        return Ok(true);
-    }
-    dispatch_builtin_binding(lua, key, &action)
-}
-
-/// Keeps the clicked target for the release: the binding can change while the
-/// key is held. A binding that names no button is unhandled, and the key goes on.
-fn press_click_binding(
-    lua: &mut rilua::Lua,
-    release_key: &str,
-    click: ClickBinding,
-) -> crate::Result<bool> {
-    let exists = find_bound_button(&*borrow_state(lua.state_mut())?, &click.button_name).is_some();
-    if !exists {
-        return Ok(false);
-    }
-    hold_release(lua, release_key, PendingRelease::Click(click.clone()))?;
-    click_from_key_binding(lua.state_mut(), &click, true)?;
-    Ok(true)
-}
-
-fn press_body_binding(
-    lua: &mut rilua::Lua,
-    release_key: &str,
-    action: &str,
-) -> crate::Result<bool> {
-    let body = borrow_state(lua.state_mut())?
-        .keybindings
-        .bodies
-        .get(action)
-        .cloned();
-    let Some(body) = body else {
-        return Ok(false);
-    };
-    if body.run_on_up {
-        hold_release(lua, release_key, PendingRelease::Body(body.clone()))?;
-    }
-    execute_binding_body(lua.state_mut(), &body, "down");
-    Ok(true)
-}
-
-fn hold_release(
-    lua: &mut rilua::Lua,
-    release_key: &str,
-    pending: PendingRelease,
-) -> crate::Result<()> {
+        .actions_for_chord(&chord);
+    let key = chord.key().to_string();
     borrow_state_mut(lua.state_mut())?
         .keybindings
         .pending_releases
-        .insert(release_key.to_string(), pending);
+        .insert(key.clone(), PendingRelease::Binding(chord));
+    for (matched, action) in actions {
+        if press_binding_action(lua, &matched, &action)? {
+            return Ok(true);
+        }
+    }
+    borrow_state_mut(lua.state_mut())?
+        .keybindings
+        .pending_releases
+        .remove(&key);
+    Ok(false)
+}
+
+/// `false` when `action` cannot run, so that the lookup goes on.
+fn press_binding_action(lua: &mut rilua::Lua, key: &str, action: &str) -> crate::Result<bool> {
+    if let Some(click) = ClickBinding::parse(action) {
+        return click_bound_button(lua, &click, true);
+    }
+    if let Some(body) = binding_body(lua, action)? {
+        execute_binding_body(lua.state_mut(), &body, "down");
+        return Ok(true);
+    }
+    // A named action runs on the release only.
+    if named_actions::is_named_action(action) {
+        return Ok(true);
+    }
+    dispatch_builtin_binding(lua, key, action)
+}
+
+/// `false` when `action` cannot run. A builtin action does nothing on a release.
+fn release_binding_action(lua: &mut rilua::Lua, action: &str) -> crate::Result<bool> {
+    if let Some(click) = ClickBinding::parse(action) {
+        return click_bound_button(lua, &click, false);
+    }
+    if let Some(body) = binding_body(lua, action)? {
+        if body.run_on_up {
+            execute_binding_body(lua.state_mut(), &body, "up");
+        }
+        return Ok(true);
+    }
+    if named_actions::is_named_action(action) {
+        named_actions::run_named_action(lua, action);
+        return Ok(true);
+    }
+    Ok(BINDING_ACTIONS.iter().any(|entry| entry.action == action))
+}
+
+/// A binding that names no button cannot run.
+fn click_bound_button(
+    lua: &mut rilua::Lua,
+    click: &ClickBinding,
+    down: bool,
+) -> crate::Result<bool> {
+    let exists = find_bound_button(&*borrow_state(lua.state_mut())?, &click.button_name).is_some();
+    if exists {
+        click_from_key_binding(lua.state_mut(), click, down)?;
+    }
+    Ok(exists)
+}
+
+fn binding_body(lua: &mut rilua::Lua, action: &str) -> crate::Result<Option<BindingBody>> {
+    let state = borrow_state(lua.state_mut())?;
+    Ok(state.keybindings.bodies.get(action).cloned())
+}
+
+fn release_key_binding(lua: &mut rilua::Lua, chord: &BindingChord) -> crate::Result<()> {
+    let actions = borrow_state(lua.state_mut())?
+        .keybindings
+        .actions_for_chord(chord);
+    for (_, action) in actions {
+        if release_binding_action(lua, &action)? {
+            break;
+        }
+    }
     Ok(())
 }
 
@@ -626,11 +645,7 @@ pub(crate) fn dispatch_key_binding_release(lua: &mut rilua::Lua, key: &str) -> c
         .pending_releases
         .remove(key);
     match pending {
-        Some(PendingRelease::Body(body)) => execute_binding_body(lua.state_mut(), &body, "up"),
-        Some(PendingRelease::Click(click)) => {
-            click_from_key_binding(lua.state_mut(), &click, false)?;
-        }
-        Some(PendingRelease::Named(action)) => named_actions::run_named_action(lua, &action),
+        Some(PendingRelease::Binding(chord)) => release_key_binding(lua, &chord)?,
         Some(PendingRelease::Frame(frame)) => fire_key_up(lua.state_mut(), frame, key)?,
         Some(PendingRelease::EditBox(editbox)) => {
             if has_visible_focus(&*borrow_state(lua.state_mut())?, editbox) {
