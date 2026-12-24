@@ -229,7 +229,8 @@ fn a_dotted_child_key_animates_only_the_nested_texture() {
     .unwrap();
 }
 
-/// A path field can come from a mixin or from a metatable.
+/// A path field is a raw field: a mixin field counts, a metatable field does not. A missing
+/// field stops the walk at the last object.
 #[test]
 fn key_paths_read_fields_of_a_mixin_and_of_a_metatable() {
     let env = setup();
@@ -239,9 +240,14 @@ fn key_paths_read_fields_of_a_mixin_and_of_a_metatable() {
         local icon, glow = root:CreateTexture(), root:CreateTexture()
         Mixin(root, { Icon = icon })
         local native = getmetatable(root)
+        local glowReads = 0
         setmetatable(root, {
             __index = function(_, key)
-                return key == "Glow" and glow or native.__index[key]
+                if key == "Glow" then
+                    glowReads = glowReads + 1
+                    return glow
+                end
+                return native.__index[key]
             end,
             __newindex = native.__newindex,
         })
@@ -255,19 +261,20 @@ fn key_paths_read_fields_of_a_mixin_and_of_a_metatable() {
             return anim:GetTarget()
         end
         assert(fade("SetChildKey", "Icon") == icon)
-        assert(fade("SetTargetKey", "$parent.$parent.Glow") == glow)
+        assert(fade("SetTargetKey", "$parent.$parent.Glow") == root)
         group:Play()
-        PathFieldTextures = { icon, glow }
+        assert(glowReads == 0, glowReads)
+        PathFieldRegions = { icon, root, glow }
         "#,
     )
     .unwrap();
     env.fire_on_update(0.5).unwrap();
     env.exec(
         r#"
-        for _, texture in ipairs(PathFieldTextures) do
-            assert(math.abs(texture:GetAlpha() - 0.5) < 0.1, texture:GetAlpha())
-        end
-        assert(PathFieldRoot:GetAlpha() == 1)
+        local icon, root, glow = unpack(PathFieldRegions)
+        assert(math.abs(icon:GetAlpha() - 0.5) < 0.1, icon:GetAlpha())
+        assert(math.abs(root:GetAlpha() - 0.5) < 0.1, root:GetAlpha())
+        assert(glow:GetAlpha() == 1)
         "#,
     )
     .unwrap();
