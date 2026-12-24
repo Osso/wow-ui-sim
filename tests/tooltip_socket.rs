@@ -53,7 +53,7 @@ fn original_empty_socket_hover_displays_selected_type() {
         A_Admin.ClearBags(); OpenBackpack(); A_Admin.AdvanceTime(.3)
         SetModifiedClick('EXPANDITEM','SHIFT')
         for _, kind in ipairs({'Red','Blue'}) do
-            A_Admin.AddBagItem(0,2,211993,1)
+            A_Admin.AddBagItem(0,2,12640,1)
             A_Admin.SetItemTooltipSocketProjection(0,2,{{socketType=kind}})
             A_Admin.AdvanceTime(.6)
             local b=EnumerateFrames()

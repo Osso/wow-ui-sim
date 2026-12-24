@@ -62,9 +62,9 @@ if FOREVER_CASE == "mount_search" then
 elseif FOREVER_CASE == "toy_search" then
     open(3)
     assert(#toyIDs() > 1)
-    searchToy("Piccolo")
+    searchToy("Reflector")
     local ids = toyIDs()
-    assert(#ids == 1 and ids[1] == 13379)
+    assert(#ids == 1 and ids[1] == 18639)
     searchToy("ZzzAuditNobody")
     assert(#toyIDs() == 0)
 elseif FOREVER_CASE == "mount_drag" then
@@ -81,7 +81,7 @@ elseif FOREVER_CASE == "mount_drag" then
     end
 elseif FOREVER_CASE == "toy_drag" then
     open(3)
-    for _, value in ipairs({{"Piccolo", 13379}, {"Transmorpher Beacon", 166779}}) do
+    for _, value in ipairs({{"Reflector", 18639}, {"World Enlarger", 18660}}) do
         local button
         for _, f in ipairs({ToyBox.iconsFrame:GetChildren()}) do
             if f:IsVisible() and f.itemID == value[2] and PlayerHasToy(f.itemID) then button = f end

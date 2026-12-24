@@ -55,7 +55,7 @@ fn run_shared() -> Result<(), Box<dyn std::error::Error>> {
     let required_ids = collect_shared_item_ids(&wow_data, &csv_path)?;
     println!("Required item IDs: {} (deduplicated)", required_ids.len());
     let (count, skipped) = write_shared_item_database(&wow_data, &csv_path, &required_ids)?;
-    write_shared_item_catalogs(&wow_data, &required_ids)?;
+    write_shared_item_catalogs(&wow_data)?;
     println!("Generated {} item entries ({} skipped)", count, skipped);
     println!("Output: {}", Path::new(ITEM_DATA_OUTPUT_PATH).display());
     Ok(())
@@ -90,11 +90,8 @@ fn write_shared_item_database(
     Ok(result)
 }
 
-fn write_shared_item_catalogs(
-    wow_data: &Path,
-    required_ids: &BTreeSet<u32>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    write_item_categories(wow_data, required_ids)?;
+fn write_shared_item_catalogs(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    write_item_categories(wow_data)?;
     write_gem_catalog(wow_data)?;
     write_item_children(wow_data)?;
     write_item_enchant_spells(wow_data)?;
@@ -664,39 +661,15 @@ fn write_gem_catalog(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> 
     Ok(())
 }
 
-/// Generate the item classification and localized names used by item-type queries.
-fn write_item_categories(
-    wow_data: &Path,
-    required_ids: &BTreeSet<u32>,
-) -> Result<(), Box<dyn std::error::Error>> {
+/// Generate the localized class names used by item-type queries.
+fn write_item_categories(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut out = File::create("crates/sim-data/data/item_categories.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
     )?;
     writeln!(out, "//! Regenerate with `wow-cli generate items`.")?;
-    writeln!(out, "pub static ITEMS: &[(u32, u8, u8, u8)] = &[")?;
-    let records = open_records(&wow_data.join("Item.csv"))?;
-    let mut iter = records.iter();
-    let idx = header_index(iter.next().ok_or("empty Item.csv")?);
-    let mut items = Vec::new();
-    for record in iter {
-        let fields = parse_csv_line(record);
-        let id = field(&fields, &idx, "ID").parse::<u32>()?;
-        if required_ids.contains(&id) {
-            let class = field(&fields, &idx, "ClassID").parse::<u8>()?;
-            let subclass = field(&fields, &idx, "SubclassID").parse::<u8>()?;
-            let inventory = field(&fields, &idx, "InventoryType").parse::<u8>()?;
-            items.push((id, class, subclass, inventory));
-        }
-    }
-    items.sort_unstable_by_key(|item| item.0);
-    for (id, class, subclass, inventory) in items {
-        writeln!(out, "    ({id}, {class}, {subclass}, {inventory}),")?;
-    }
-    writeln!(out, "];\n")?;
-    write_category_names(&mut out, wow_data)?;
-    Ok(())
+    write_category_names(&mut out, wow_data)
 }
 
 fn write_category_names(out: &mut File, wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> {

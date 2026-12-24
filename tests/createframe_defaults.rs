@@ -39,8 +39,8 @@ fn assert_item_button_and_tooltip_contract(env: &WowLuaEnv) {
         .eval(
             r#"
             local probe = CreateFrameDefaultsProbe
-            local expectedA = C_Item.GetItemIconByID(49812)
-            local expectedB = C_Item.GetItemIconByID(49803)
+            local expectedA = C_Item.GetItemIconByID(2933)
+            local expectedB = C_Item.GetItemIconByID(15855)
             local count, seenA, seenB, parents = 0, false, false, true
             for _, button in ipairs(EquipmentFlyoutFrame.buttons) do
                 if button:IsShown() then
@@ -97,10 +97,10 @@ fn supply_createframe_inventory_candidates(env: &WowLuaEnv) {
     env.exec(
         r#"
         A_Admin.SetPlayerPresent(true)
-        A_Admin.EquipItem(11, 49812)
-        A_Admin.EquipItem(12, 49803)
-        local linkA = select(2, C_Item.GetItemInfo(49812))
-        local linkB = select(2, C_Item.GetItemInfo(49803))
+        A_Admin.EquipItem(11, 2933)
+        A_Admin.EquipItem(12, 15855)
+        local linkA = select(2, C_Item.GetItemInfo(2933))
+        local linkB = select(2, C_Item.GetItemInfo(15855))
         A_Admin.SetInventorySlotCandidates(10, false, {
             { equipmentSlot = 11, link = linkA },
             { equipmentSlot = 12, link = linkB },

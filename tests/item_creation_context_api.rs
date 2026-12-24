@@ -13,8 +13,8 @@ fn item_creation_context_returns_id_and_empty_for_unrecognized_contexts() {
         end
         local id1, context1 = C_Item.GetItemCreationContext(link(6948, 0))
         assert(id1 == 6948 and context1 == '')
-        local id2, context2 = C_Item.GetItemCreationContext(link(211993, 999))
-        assert(id2 == 211993 and context2 == '')
+        local id2, context2 = C_Item.GetItemCreationContext(link(12640, 999))
+        assert(id2 == 12640 and context2 == '')
         assert(select('#', C_Item.GetItemCreationContext(link(6948, 0))) == 2)
         local _, normal = C_Item.GetItemCreationContext(link(6948, 1))
         local _, bonus = C_Item.GetItemCreationContext(link(6948, 191))
@@ -71,9 +71,9 @@ fn forever_item_range_uses_item_spell_range() {
 fn forever_item_type_reads_equipped_items() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
-        A_Admin.EquipItem(1, 211993)
+        A_Admin.EquipItem(1, 12640)
         assert(C_Item.IsEquippedItemType('INVTYPE_HEAD'))
-        A_Admin.EquipItem(16, 128872)
+        A_Admin.EquipItem(16, 923)
         assert(C_Item.IsEquippedItemType('INVTYPE_WEAPONMAINHAND'))
         assert(not C_Item.IsEquippedItemType('not an item type'))
     "#).unwrap();

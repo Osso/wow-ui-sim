@@ -278,7 +278,7 @@ fn close_craft(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn legacy_craft_recipes() -> &'static [profession_data::RecipeEntry] {
-    profession_data::BLACKSMITHING_RECIPES
+    &profession_data::BLACKSMITHING_RECIPES
 }
 
 fn legacy_craft_recipe(craft_index: i32) -> Option<&'static profession_data::RecipeEntry> {

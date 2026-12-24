@@ -71,7 +71,7 @@ impl SimState {
         self.player_xp.is_max_level = false; // The default seed is at the cap; this one is not.
         self.update_class_stances();
         self.player.item_level = 20.0;
-        self.player.equipped_items = crate::lua_api::state_defaults::forever_equipment();
+        self.player.equipped_items = crate::lua_api::state_defaults::default_equipped_items();
         self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
             &self.player.equipped_items,
             self.player.class_index,
@@ -379,10 +379,11 @@ impl SimState {
         ) {
             return;
         }
+        let (gift_subject, gift) = crate::lua_api::state_defaults::CLIENT_ITEMS.mail_gift;
         self.player.inbox = vec![
             scenario_mail(1, "Arthax", "Crafting materials", 2840, 20, 18.0),
             scenario_mail(2, "Sylvara", "Spare supplies", 159, 10, 12.0),
-            scenario_mail(3, "Jaina", "A gift from Northrend", 36916, 15, 26.0),
+            scenario_mail(3, "Jaina", gift_subject, gift, 15, 26.0),
         ];
         self.player.refresh_pending_mail_senders();
         self.player.next_mail_id = 4;

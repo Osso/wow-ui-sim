@@ -4,6 +4,7 @@ use crate::common::forever_game_env;
 
 fn replay(input: &str, script: &str) {
     let env = forever_game_env();
+    crate::common::collection_rows::supply_toys(&env);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
@@ -87,12 +88,12 @@ const AUDIT57_PET: &str = r#"
 "#;
 
 #[test]
-fn audit57_toy_uncollect_piccolo() {
-    audit57_toy("local itemID = 13379");
+fn audit57_toy_uncollect_reflector() {
+    audit57_toy("local itemID = 18639");
 }
 #[test]
-fn audit57_toy_uncollect_beacon() {
-    audit57_toy("local itemID = 166779");
+fn audit57_toy_uncollect_enlarger() {
+    audit57_toy("local itemID = 18660");
 }
 fn audit57_toy(input: &str) {
     replay(input, AUDIT57_TOY);

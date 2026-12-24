@@ -4,7 +4,7 @@ use crate::lua_api::methods::{borrow_state, table_get, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data::item_categories::{CLASSES, ITEMS, MASKS, SUBCLASSES};
+use sim_data::item_categories::{CLASSES, MASKS, SUBCLASSES};
 
 // WM29: ordered native tokens; a localized value at an earlier index wins.
 const TOKENS: [&str; 35] = [
@@ -101,13 +101,15 @@ pub(super) fn is_equipped_item_type(state: &mut LuaState) -> LuaResult<u32> {
                 if !(0..=18).contains(slot) {
                     return false;
                 }
-                let Ok(index) = ITEMS.binary_search_by_key(&item.item_id, |entry| entry.0) else {
+                let Some(item) = sim.item_info(item.item_id) else {
                     return false;
                 };
-                let (_, class, subclass, inventory) = ITEMS[index];
-                match inventory_type {
-                    Some(expected) => inventory == expected,
-                    None => matches_category(&query, class, subclass),
+                match (inventory_type, item.item_class, item.item_subclass) {
+                    (Some(expected), ..) => item.inventory_type == expected,
+                    (None, Some(class), Some(subclass)) => {
+                        matches_category(&query, class, subclass)
+                    }
+                    _ => false,
                 }
             })
     };

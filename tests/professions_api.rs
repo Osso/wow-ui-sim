@@ -540,6 +540,15 @@ fn trade_skill_recipes_are_visible_in_blacksmithing_skill_line() {
 #[test]
 fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
     let env = env();
+    // A client has only the rows whose output item is in its item table.
+    let known_rows = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        6
+    } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
+        3
+    } else {
+        1
+    };
+    env.exec(&format!("KNOWN_ROWS = {known_rows}")).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -551,6 +560,14 @@ fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
                 {438914, 217143, 222426, 6},
                 {1229598, 238018, 238528, 1},
             }
+            for row = #expected, 1, -1 do
+                if row > KNOWN_ROWS then
+                    local recipeID = table.remove(expected, row)[1]
+                    if C_TradeSkillUI.GetRecipeSchematic(recipeID).outputItemID ~= nil then
+                        return "output of another client:" .. recipeID
+                    end
+                end
+            end
 
             for _, row in ipairs(expected) do
                 local recipeID, outputItemID, reagentItemID, reagentCount = unpack(row)
@@ -676,7 +693,7 @@ fn test_recipe_schematic_has_reagents() {
     ) = env
         .eval(
             r#"
-            local s = C_TradeSkillUI.GetRecipeSchematic(100001)
+            local s = C_TradeSkillUI.GetRecipeSchematic(2662)
             local slot = s.reagentSlotSchematics[1]
             return s.recipeID, s.name, s.outputItemID, s.quantityMin, s.quantityMax,
                 #s.reagentSlotSchematics, slot.slotIndex, slot.reagents[1].itemID,
@@ -684,14 +701,14 @@ fn test_recipe_schematic_has_reagents() {
             "#,
         )
         .unwrap();
-    assert_eq!(id, 100001);
-    assert_eq!(name, "Khaz Algar Helm");
-    assert_eq!(output, 211993);
+    assert_eq!(id, 2662);
+    assert_eq!(name, "Copper Chain Pants");
+    assert_eq!(output, 2852);
     assert_eq!((min, max), (1, 1));
-    assert_eq!(count, 2);
+    assert_eq!(count, 1);
     assert_eq!(slot_index, 1);
-    assert_eq!(item, 210934);
-    assert_eq!(quantity, 12);
+    assert_eq!(item, 2840);
+    assert_eq!(quantity, 4);
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -705,8 +722,8 @@ fn test_recipe_profession_and_item_links_exist() {
             if info.professionID ~= 164 then return "professionID=" .. tostring(info.professionID) end
             if info.professionName ~= "Blacksmithing" then return "professionName=" .. tostring(info.professionName) end
 
-            local recipeLink = C_TradeSkillUI.GetRecipeItemLink(100001)
-            if not recipeLink or not recipeLink:find("Hitem:211993") then return "recipeLink=" .. tostring(recipeLink) end
+            local recipeLink = C_TradeSkillUI.GetRecipeItemLink(2662)
+            if not recipeLink or not recipeLink:find("Hitem:2852") then return "recipeLink=" .. tostring(recipeLink) end
 
             local tradeLink = C_TradeSkillUI.GetTradeSkillListLink()
             if not tradeLink or not tradeLink:find("Htrade:164:80:100") then return "tradeLink=" .. tostring(tradeLink) end
@@ -755,10 +772,11 @@ fn test_recipe_reagent_info_and_links_are_seeded() {
             local reagent = C_TradeSkillUI.GetRecipeReagentInfo(100005, 2)
             if reagent.itemID ~= 210937 then return "itemID=" .. tostring(reagent.itemID) end
             if reagent.numRequired ~= 4 then return "numRequired=" .. tostring(reagent.numRequired) end
-            if reagent.name == nil or reagent.name == "Unknown" then return "name=" .. tostring(reagent.name) end
 
-            local link = C_TradeSkillUI.GetRecipeReagentItemLink(100005, 2)
-            if not link or not link:find("Hitem:210937") then return "link=" .. tostring(link) end
+            reagent = C_TradeSkillUI.GetRecipeReagentInfo(2662, 1)
+            if reagent.name ~= "Copper Bar" then return "name=" .. tostring(reagent.name) end
+            local link = C_TradeSkillUI.GetRecipeReagentItemLink(2662, 1)
+            if not link or not link:find("Hitem:2840") then return "link=" .. tostring(link) end
 
             return "ok"
             "#,

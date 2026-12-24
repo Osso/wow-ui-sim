@@ -86,16 +86,16 @@ fn spellcast_payload_crafting_uses_allocated_identity() {
     env.exec(
         r#"
         A_Admin.SetSelectedProfession(164)
-        A_Admin.LearnRecipe(100001)
-        A_Admin.SeedReagentsForRecipe(100001, 1)
+        A_Admin.LearnRecipe(2662)
+        A_Admin.SeedReagentsForRecipe(2662, 1)
     "#,
     )
     .unwrap();
     listen(&env);
-    env.exec("assert(C_TradeSkillUI.CraftRecipe(100001, 1))")
+    env.exec("assert(C_TradeSkillUI.CraftRecipe(2662, 1))")
         .unwrap();
     let identity = assert_start(&env);
-    assert_eq!(identity.1, 100001);
+    assert_eq!(identity.1, 2662);
     complete(&env, identity);
 }
 

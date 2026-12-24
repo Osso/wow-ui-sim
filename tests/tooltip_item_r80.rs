@@ -8,18 +8,18 @@ fn item_r80_original_consumers_omit_unsupplied_stat_amounts() {
     env.exec(
         r#"
         local function check(data)
-            assert(data and data.id == 229181, 'selected item')
+            assert(data and data.id == 17193, 'selected item')
             for _, line in ipairs(data.lines) do
                 assert(not string.match(line.leftText or '', '^%+%d+ '),
                     'R80 Q2: ordinary item stats have no verified amount producer')
             end
         end
-        check(C_TooltipInfo.GetItemByID(229181))
+        check(C_TooltipInfo.GetItemByID(17193))
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-        GameTooltip:SetItemByID(229181)
+        GameTooltip:SetItemByID(17193)
         check(GameTooltip:GetPrimaryTooltipData())
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetItemByID')
-        GameTooltip:SetHyperlink('item:229181')
+        GameTooltip:SetHyperlink('item:17193')
         check(GameTooltip:GetPrimaryTooltipData())
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetHyperlink')
         "#,
@@ -31,17 +31,17 @@ fn item_r80_original_consumers_omit_unsupplied_stat_amounts() {
 fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
     use wow_ui_sim::c_api::item_tooltip::{ItemTooltipInput, ItemTooltipStat};
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-    let level = wow_ui_sim::items::get_item(229181).unwrap().item_level;
+    let level = wow_ui_sim::items::get_item(17193).unwrap().item_level;
     for amount in [37, -9] {
         env.state().borrow_mut().item_tooltip_inputs.insert(
-            (229181, level),
+            (17193, level),
             ItemTooltipInput {
                 stats: vec![ItemTooltipStat {
                     label: "Strength".into(),
                     amount,
                 }],
                 guid: Some("Item-1-00000080".into()),
-                hyperlink: Some("item:229181".into()),
+                hyperlink: Some("item:17193".into()),
                 override_item_level: Some(700),
                 is_corrupted_item: Some(true),
                 is_azerite_empowered_item: Some(false),
@@ -51,8 +51,8 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
         env.exec(&format!(r#"
             local expected = '{amount:+} Strength'
             local function check(data)
-                assert(data.id == 229181)
-                assert(data.guid == 'Item-1-00000080' and data.hyperlink == 'item:229181')
+                assert(data.id == 17193)
+                assert(data.guid == 'Item-1-00000080' and data.hyperlink == 'item:17193')
                 assert(data.overrideItemLevel == 700)
                 assert(data.isCorruptedItem == true and data.isAzeriteEmpoweredItem == false and data.isAzeriteItem == true)
                 local line = data.lines[#data.lines]
@@ -61,19 +61,19 @@ fn item_r80_original_consumers_use_final_host_amounts_and_metadata() {
                 assert(line.rightText == nil and line.rightColor == nil)
                 assert(line.guid == nil and line.isCorruptedItem == nil, 'metadata is top-level')
             end
-            check(C_TooltipInfo.GetItemByID(229181))
+            check(C_TooltipInfo.GetItemByID(17193))
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetItemByID(229181)
+            GameTooltip:SetItemByID(17193)
             check(GameTooltip:GetPrimaryTooltipData())
             assert(GameTooltip:GetLeftLine(GameTooltip:NumLines()):GetText() == expected)
-            GameTooltip:SetHyperlink('item:229181')
+            GameTooltip:SetHyperlink('item:17193')
             check(GameTooltip:GetPrimaryTooltipData())
         "#)).unwrap();
     }
     env.state().borrow_mut().item_tooltip_inputs.clear();
     env.exec(
         r#"
-        local data = C_TooltipInfo.GetItemByID(229181)
+        local data = C_TooltipInfo.GetItemByID(17193)
         assert(data.guid == nil and data.isCorruptedItem == nil and data.overrideItemLevel == nil)
         for _,line in ipairs(data.lines) do assert(line.leftText ~= '-9 Strength') end
     "#,

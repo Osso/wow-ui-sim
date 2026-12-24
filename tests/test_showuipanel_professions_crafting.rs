@@ -44,7 +44,7 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
             -- Seed: select Blacksmithing, learn the recipe, stock reagents.
             A_Admin.SetSelectedProfession(164)
             A_Admin.LearnRecipe(100001)
-            A_Admin.SeedReagentsForRecipe(100001, 1)
+            A_Admin.SeedReagentsForRecipe(2662, 1)
 
             -- Recipe list: GetFilteredRecipeIDs is what the crafting page
             -- iterates to build its data provider.
@@ -82,8 +82,8 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
                 return "reagent_count=" .. tostring(C_TradeSkillUI.GetRecipeNumReagents(100001))
             end
 
-            -- Craftability + transaction.
-            if not C_TradeSkillUI.IsRecipeCraftable(100001) then
+            -- Craftability + transaction, with a recipe whose output every client has.
+            if not C_TradeSkillUI.IsRecipeCraftable(2662) then
                 return "not_craftable_post_seed"
             end
 
@@ -98,23 +98,19 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
                 return total
             end
 
-            local before_r1 = count_item(210934)
-            local before_r2 = count_item(210937)
-            local before_out = count_item(211993)
+            local before_r1 = count_item(2840)
+            local before_out = count_item(2852)
 
-            local ok = C_TradeSkillUI.CraftRecipe(100001, 1)
+            local ok = C_TradeSkillUI.CraftRecipe(2662, 1)
             if ok ~= true then return "craft=" .. tostring(ok) end
 
-            if (before_r1 - count_item(210934)) ~= 12 then
-                return "r1_delta=" .. tostring(before_r1 - count_item(210934))
+            if (before_r1 - count_item(2840)) ~= 4 then
+                return "r1_delta=" .. tostring(before_r1 - count_item(2840))
             end
-            if (before_r2 - count_item(210937)) ~= 2 then
-                return "r2_delta=" .. tostring(before_r2 - count_item(210937))
+            if (count_item(2852) - before_out) ~= 1 then
+                return "out_delta=" .. tostring(count_item(2852) - before_out)
             end
-            if (count_item(211993) - before_out) ~= 1 then
-                return "out_delta=" .. tostring(count_item(211993) - before_out)
-            end
-            if C_TradeSkillUI.IsRecipeCraftable(100001) then
+            if C_TradeSkillUI.IsRecipeCraftable(2662) then
                 return "still_craftable_after_drain"
             end
 

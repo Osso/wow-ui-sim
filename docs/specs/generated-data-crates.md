@@ -29,7 +29,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `crates/sim-data/data/gen_spell_names.rs`, `crates/sim-data-profile/data/gen_area_table.rs`: Rust name-index generators.
 - `crates/sim-data/data/spells.rs`, `crates/sim-data/data/spell_descriptions.rs`: generated spell metadata and description rows. The [Retail mount tooltip spec](tooltip-spell-mount-identifiers.md#retail-ui74-mount-regression) defines the consumer checks for `23227` and `171850`.
 - `src/bin/wow_cli/main.rs`: path-based generator module registration.
-- `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`, `crates/sim-data/data/item_categories.rs`: include default heirloom IDs and their pinned DB2 rows.
+- `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`: include default heirloom IDs and their pinned DB2 rows.
 - `src/c_api/c_spell.rs`, `src/c_api/c_map.rs`: Retail public name lookups.
 - `src/lua_api/workarounds/temporary/map_runtime_state.rs`: non-Retail area-name fallback.
 

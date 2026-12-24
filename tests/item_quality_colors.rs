@@ -17,7 +17,7 @@ local button = CreateFrame('Button')
 button:SetID(1)
 local cases = {
     {1, 0, 3, 6, 7, 'ff030607'},
-    {4, 1728, 30, 53, 221, 'ff1e35dd'},
+    {4, 19168, 30, 53, 221, 'ff1e35dd'},
 }
 for _, case in ipairs(cases) do
     local quality, itemID, r, g, b, text = unpack(case)

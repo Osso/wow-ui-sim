@@ -77,7 +77,7 @@ fn inventory_tooltip_population_dirties_tooltip_rect() {
 
     drain_render_dirty(&env);
     let has_item: bool = env
-        .eval(r#"return GameTooltip:SetInventoryItem("player", 11)"#)
+        .eval(r#"return GameTooltip:SetInventoryItem("player", 16)"#)
         .unwrap();
 
     assert!(has_item, "test inventory slot should populate tooltip lines");

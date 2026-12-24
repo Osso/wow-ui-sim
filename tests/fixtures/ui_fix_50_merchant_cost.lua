@@ -16,7 +16,7 @@ local function hover(frame, name, id, kind)
     assert(data.id == id and data.type == kind, name .. ' tooltip identity')
     return data
 end
-A_Admin.SetMerchantItems({1728, 6948})
+A_Admin.SetMerchantItems({19168, 6948})
 A_Admin.SetMerchantOfferCost(1, 100, {{2840, 3}}, {{auditCurrencyID, 2}})
 A_Admin.SetCurrencyQuantityObservation(string.format([[{"currencyId":%d,"quantity":37,"maxQuantity":0,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":37,"useTotalEarnedForMaxQty":false}]], auditCurrencyID))
 A_Admin.OpenMerchant(false); tick()

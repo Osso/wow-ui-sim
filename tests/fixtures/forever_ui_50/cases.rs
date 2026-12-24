@@ -14,7 +14,7 @@ const PORTRAIT: &str = include_str!("portrait.lua");
 
 #[test]
 fn mail_cancel_does_not_send_the_sword() {
-    run_ui("local id, count = 1728, 1", MAIL);
+    run_ui("local id, count = 19168, 1", MAIL);
 }
 
 #[test]

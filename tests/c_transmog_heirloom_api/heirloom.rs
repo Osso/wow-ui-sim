@@ -1,4 +1,10 @@
-use super::*;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn env() -> WowLuaEnv {
+    let env = super::env();
+    crate::common::collection_rows::supply_heirlooms(&env);
+    env
+}
 
 #[test]
 fn test_heirloom_get_heirloom_info_first_nil() {
@@ -17,8 +23,8 @@ fn test_heirloom_get_heirloom_info_known_item() {
             r#"
             local name, equipLoc, isPvP, texture, upgradeLevel, source,
                   searchFiltered, effectiveLevel, minLevel, maxLevel
-                  = C_Heirloom.GetHeirloomInfo(122245)
-            if name ~= "Polished Helm of Valor" then return "name=" .. tostring(name) end
+                  = C_Heirloom.GetHeirloomInfo(12640)
+            if name ~= "Lionheart Helm" then return "name=" .. tostring(name) end
             if equipLoc ~= "INVTYPE_HEAD" then return "loc=" .. tostring(equipLoc) end
             if isPvP then return "isPvP" end
             if upgradeLevel ~= 6 then return "upgrade=" .. tostring(upgradeLevel) end
@@ -45,7 +51,7 @@ fn test_heirloom_get_heirloom_max_upgrade_level() {
 fn test_heirloom_get_num_heirlooms() {
     let env = env();
     let count: i32 = env.eval("return C_Heirloom.GetNumHeirlooms()").unwrap();
-    assert_eq!(count, 11, "default world has 11 heirlooms");
+    assert_eq!(count, 6);
 }
 
 #[test]
@@ -54,7 +60,7 @@ fn test_heirloom_get_num_known_heirlooms() {
     let count: i32 = env
         .eval("return C_Heirloom.GetNumKnownHeirlooms()")
         .unwrap();
-    assert_eq!(count, 11, "all default heirlooms are collected");
+    assert_eq!(count, 6, "all supplied heirlooms are collected");
 }
 
 #[test]
@@ -63,7 +69,7 @@ fn test_heirloom_get_num_displayed_heirlooms() {
     let count: i32 = env
         .eval("return C_Heirloom.GetNumDisplayedHeirlooms()")
         .unwrap();
-    assert_eq!(count, 11);
+    assert_eq!(count, 6);
 }
 
 #[test]
@@ -72,7 +78,7 @@ fn test_heirloom_get_item_id_from_displayed_index() {
     let id: i32 = env
         .eval("return C_Heirloom.GetHeirloomItemIDFromDisplayedIndex(1)")
         .unwrap();
-    assert_eq!(id, 122245, "first heirloom is Polished Helm of Valor");
+    assert_eq!(id, 12640, "first heirloom is Lionheart Helm");
     let zero: i32 = env
         .eval("return C_Heirloom.GetHeirloomItemIDFromDisplayedIndex(99)")
         .unwrap();
@@ -90,9 +96,9 @@ fn test_heirloom_player_has_heirloom_unknown() {
 fn test_heirloom_player_has_heirloom_collected() {
     let env = env();
     let has: bool = env
-        .eval("return C_Heirloom.PlayerHasHeirloom(122245)")
+        .eval("return C_Heirloom.PlayerHasHeirloom(12640)")
         .unwrap();
-    assert!(has, "Polished Helm should be collected by default");
+    assert!(has, "the supplied helm is collected");
 }
 
 #[test]
@@ -108,10 +114,10 @@ fn test_heirloom_get_heirloom_link_nil() {
 fn test_heirloom_get_heirloom_link_known() {
     let env = env();
     let link: String = env
-        .eval("return C_Heirloom.GetHeirloomLink(122245)")
+        .eval("return C_Heirloom.GetHeirloomLink(12640)")
         .unwrap();
-    assert!(link.contains("Polished Helm of Valor"));
-    assert!(link.contains("|Hitem:122245"));
+    assert!(link.contains("Lionheart Helm"));
+    assert!(link.contains("|Hitem:12640"));
 }
 
 #[test]

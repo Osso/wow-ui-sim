@@ -8,7 +8,9 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    crate::common::collection_rows::supply_heirlooms(&env);
+    env
 }
 
 #[test]
@@ -26,16 +28,16 @@ fn get_heirloom_info_returns_seeded_row_fields() {
         .eval(
             r#"
             local name, equipLoc, isPvP, texture, upgrade, source, filtered =
-                C_Heirloom.GetHeirloomInfo(122245)
+                C_Heirloom.GetHeirloomInfo(12640)
             return name, equipLoc, isPvP, texture, upgrade, source, filtered
             "#,
         )
         .unwrap();
 
-    assert_eq!(name, "Polished Helm of Valor");
+    assert_eq!(name, "Lionheart Helm");
     assert_eq!(equip_loc, "INVTYPE_HEAD");
     assert!(!is_pvp);
-    assert_eq!(texture, 133070);
+    assert_eq!(texture, 133138);
     assert_eq!(upgrade_level, 6);
     assert_eq!(source, "Vendor");
     assert!(!search_filtered);
@@ -48,7 +50,7 @@ fn get_heirloom_info_effective_min_max_levels_match_seed() {
         .eval(
             r#"
             local _, _, _, _, _, _, _, effective, minL, maxL =
-                C_Heirloom.GetHeirloomInfo(122245)
+                C_Heirloom.GetHeirloomInfo(12640)
             return effective, minL, maxL
             "#,
         )
@@ -73,7 +75,7 @@ fn get_heirloom_item_id_from_displayed_index_returns_seeded_item() {
     let first: i32 = env
         .eval("return C_Heirloom.GetHeirloomItemIDFromDisplayedIndex(1)")
         .unwrap();
-    assert_eq!(first, 122245, "first seeded heirloom is the Polished Helm");
+    assert_eq!(first, 12640, "first seeded heirloom is the Lionheart Helm");
 }
 
 #[test]
@@ -100,7 +102,7 @@ fn set_heirloom_by_item_id_populates_game_tooltip() {
         .eval(
             r#"
             GameTooltip:ClearLines()
-            GameTooltip:SetHeirloomByItemID(122245)
+            GameTooltip:SetHeirloomByItemID(12640)
             if GameTooltip:NumLines() == 0 then
                 return "missing lines"
             end
@@ -110,7 +112,7 @@ fn set_heirloom_by_item_id_populates_game_tooltip() {
         )
         .unwrap();
 
-    assert_eq!(result, "Polished Helm of Valor");
+    assert_eq!(result, "Lionheart Helm");
 }
 
 #[test]
@@ -120,10 +122,10 @@ fn create_heirloom_adds_collected_item_to_bag() {
         .eval(
             r#"
             A_Admin.ClearBags()
-            C_Heirloom.CreateHeirloom(122245)
+            C_Heirloom.CreateHeirloom(12640)
             local info = C_Container.GetContainerItemInfo(0, 1)
             if not info then return "missing item" end
-            if info.itemID ~= 122245 then return "itemID=" .. tostring(info.itemID) end
+            if info.itemID ~= 12640 then return "itemID=" .. tostring(info.itemID) end
             if info.stackCount ~= 1 then return "stack=" .. tostring(info.stackCount) end
             return "ok"
             "#,
@@ -139,8 +141,8 @@ fn create_heirloom_ignores_uncollected_item() {
         .eval(
             r#"
             A_Admin.ClearBags()
-            A_Admin.UncollectHeirloom(122245)
-            C_Heirloom.CreateHeirloom(122245)
+            A_Admin.UncollectHeirloom(12640)
+            C_Heirloom.CreateHeirloom(12640)
             return C_Container.GetContainerItemInfo(0, 1) == nil
             "#,
         )

@@ -30,7 +30,7 @@ fn open_wallets_refresh_to_987654_copper() {
 
 const MONEY: &str = r#"
     A_Admin.SetMoney(10000)
-    A_Admin.SetMerchantItems({1728,2840})
+    A_Admin.SetMerchantItems({19168,2840})
     A_Admin.OpenMerchant(false)
     Tick()
     local merchant = MerchantMoneyFrame

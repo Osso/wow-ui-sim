@@ -98,7 +98,7 @@ const READY_DEADLINE: &str = r#"
 "#;
 
 const ROLL_HOVERS: &str = r#"
-    local items = {2840, 1728}
+    local items = {2840, 19168}
     for index, item in ipairs(items) do
         local roll = 80 + index
         local title, link = C_Item.GetItemInfo(item)
@@ -266,7 +266,7 @@ const BANK_CLEANUP: &str = r#"
     for _, slots in ipairs({{2,5,8},{9,4,7}}) do
         A_Admin.ClearBags()
         SetCVar('bankConfirmTabCleanUp','1')
-        A_Admin.AddBagItem(bag,slots[1],1728,1)
+        A_Admin.AddBagItem(bag,slots[1],19168,1)
         A_Admin.AddBagItem(bag,slots[2],2840,8)
         A_Admin.AddBagItem(bag,slots[3],2840,3)
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Banker)
@@ -276,12 +276,12 @@ const BANK_CLEANUP: &str = r#"
         button:Click(); A_Admin.AdvanceTime(.5)
         local popup=BankCleanUpConfirmationPopup
         assert(popup:IsVisible()); popup.AcceptButton:Click()
-        assert(C_Container.GetContainerItemInfo(bag,slots[1]).itemID==1728, 'request must not complete synchronously')
+        assert(C_Container.GetContainerItemInfo(bag,slots[1]).itemID==19168, 'request must not complete synchronously')
         assert(not C_Container.GetContainerItemInfo(bag,1))
         A_Admin.AdvanceTime(.5)
         assert(not popup:IsVisible())
         local first, second, third = C_Container.GetContainerItemInfo(bag,1), C_Container.GetContainerItemInfo(bag,2), C_Container.GetContainerItemInfo(bag,3)
-        assert(first.itemID==1728 and first.stackCount==1)
+        assert(first.itemID==19168 and first.stackCount==1)
         assert(second.itemID==2840 and third.itemID==2840 and second.stackCount+third.stackCount==11)
         for i=4,9 do assert(not C_Container.GetContainerItemInfo(bag,i)) end
     end

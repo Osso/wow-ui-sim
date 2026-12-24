@@ -5,7 +5,7 @@ fn forever_inspect_azerite_choices_click_expanded_item() {
     let env = crate::common::forever_game_env();
     // Seeded host inputs the original consumer path reads (all Lua-side so
     // the empowered check observes the same state as the click):
-    // - equipped item 221125 in slot 16 (GetInventoryItemLink("player", 16))
+    // - equipped item 19168 in slot 16 (GetInventoryItemLink("player", 16))
     // - empowered-items catalog membership (IsAzeriteEmpoweredItemByID);
     //   supply_catalog replaces empowered_items from catalog keys, so seed
     //   through A_Admin.SetAzeriteEmpoweredCatalog, not a bare insert
@@ -34,9 +34,9 @@ const INSPECT_AZERITE_CLICK: &str = r##"
     -- the main-hand slot button with EXPANDITEM held.
     A_Admin.SetManualClock(100)
     local _, _, playerClass = UnitClass("player")
-    A_Admin.EquipItem(16, 221125)
+    A_Admin.EquipItem(16, 19168)
     A_Admin.SetAzeriteEmpoweredCatalog(string.format(
-        [[{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%d":[{"azeritePowerIDs":[11,22],"unlockLevel":5}]}},"powers":{"11":{"spellID":123,"specs":[{"classID":%d,"specID":70}]},"22":{"spellID":456,"specs":[]}}}]],
+        [[{"heartEquipped":true,"heartPowerLevel":15,"items":{"19168":{"%d":[{"azeritePowerIDs":[11,22],"unlockLevel":5}]}},"powers":{"11":{"spellID":123,"specs":[{"classID":%d,"specID":70}]},"22":{"spellID":456,"specs":[]}}}]],
         playerClass, playerClass))
     assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"), "InspectUI load")
     assert(InspectFrame ~= nil and InspectMainHandSlot ~= nil, "inspect frames exist")

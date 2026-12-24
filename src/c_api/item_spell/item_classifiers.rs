@@ -32,7 +32,7 @@ fn anima_value(item: u32) -> i32 {
 
 /// Whether any collected item-effect spell's effect index 0 grants artifact power (WM34-A).
 fn grants_artifact_power(item: u32) -> bool {
-    if sim_data::items::get_item(item).is_none() {
+    if crate::items::get_item(item).is_none() {
         return false;
     }
     let start = ITEM_EFFECTS.partition_point(|row| row.0 < item);

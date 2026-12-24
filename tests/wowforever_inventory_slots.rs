@@ -113,7 +113,7 @@ const EMPTY_EQUIPMENT_HOVER: &str = r#"
     A_Admin.AdvanceTime(.3)
     A_Admin.UnequipItem(1)
     A_Admin.UnequipItem(2)
-    A_Admin.EquipItem(16, 1728)
+    A_Admin.EquipItem(16, 19168)
     ToggleCharacter('PaperDollFrame')
     A_Admin.AdvanceTime(.3)
     for _, case in ipairs({{CharacterHeadSlot, HEADSLOT, 1}, {CharacterNeckSlot, NECKSLOT, 2}}) do
@@ -134,7 +134,7 @@ const EMPTY_EQUIPMENT_HOVER: &str = r#"
     CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
     A_Admin.AdvanceTime(.3)
     assert(GameTooltip:IsVisible() and GameTooltip:NumLines() > 1)
-    assert(GameTooltip:GetLeftLine(1):GetText() == GetItemInfo(1728))
+    assert(GameTooltip:GetLeftLine(1):GetText() == GetItemInfo(19168))
 "#;
 
 fn start_forever_raid_name_error_capture(env: &WowLuaEnv) {
@@ -151,8 +151,8 @@ fn forever_character_panel_uses_supplied_title_and_equipment_textures() {
     start_forever_raid_name_error_capture(&env);
     env.exec(
         r#"
-        A_Admin.EquipItem(1, 211993)
-        A_Admin.EquipItem(16, 231268)
+        A_Admin.EquipItem(1, 12640)
+        A_Admin.EquipItem(16, 19019)
         ToggleCharacter("PaperDollFrame", true)
         assert(CharacterFrame:IsShown() and PaperDollFrame:IsShown())
         A_Admin.SetPlayerName("R88gc Lane Character")
@@ -185,7 +185,7 @@ fn forever_original_bag_buttons_keep_distinct_inventory_identities() {
 const BAG_BUTTON_HOVERS: &str = r#"
     local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if pop then pop:GetButton2():Click() end
-    for _, case in ipairs({{1,CharacterBag0Slot,21841},{2,CharacterBag1Slot,4500}}) do
+    for _, case in ipairs({{1,CharacterBag0Slot,804},{2,CharacterBag1Slot,4500}}) do
         local bag,button,item = unpack(case)
         local id = C_Container.ContainerIDToInventoryID(bag)
         assert(button:GetID()==id, 'bag button and bag model disagree')
