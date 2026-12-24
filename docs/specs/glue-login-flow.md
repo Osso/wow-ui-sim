@@ -881,6 +881,10 @@ adds no host credential input.
   Classic Login UI, seeds a visible cached-login row, invokes the original
   `CachedLoginFrameContainer_Update`, and checks that no cached-account row is
   shown. The test also checks the simulator's Glue-only publication choice.
+- [ ] **INFERRED (Era and Anniversary):** the same zero-return, Glue-only
+  function exists there. **VERIFIED:** their cached
+  `Blizzard_GlueXML/Classic/AccountLogin.lua` is byte-equal to the Mists file
+  and calls it at line 163. Wrath has no caller and does not get it.
 - [ ] **UNKNOWN (native):** Game availability and ordinary/secure publication
   classification are not established by R88am.
 
