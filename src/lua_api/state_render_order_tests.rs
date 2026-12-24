@@ -1,4 +1,5 @@
 use super::{Order, build_buckets, merge_into_buckets};
+use crate::lua_api::WowLuaEnv;
 use crate::widget::{DrawLayer, Frame, FrameStrata, WidgetRegistry, WidgetType};
 
 fn add(
@@ -155,4 +156,117 @@ fn cooldown_parts_mix_with_the_regions_of_a_frame_at_its_level() {
     let order = medium(&widgets, &[2, 3, 4, 5, 6, 7, 8, 9]);
 
     assert_eq!(order, [2, 3, 4, 5, 6, 7, 9, 8]);
+}
+
+#[test]
+fn a_later_created_region_is_above_an_earlier_one_of_its_layer() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    region(&mut widgets, 4, 2, DrawLayer::Artwork);
+    region(&mut widgets, 3, 2, DrawLayer::Artwork);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4]), [2, 4, 3]);
+}
+
+#[test]
+fn the_mouse_list_orders_a_very_deep_parent_chain_by_depth() {
+    let mut widgets = WidgetRegistry::default();
+    let ids: Vec<u64> = (2..20_002).collect();
+    frame(&mut widgets, 2, None, 0);
+    for &id in &ids[1..] {
+        frame(&mut widgets, id, Some(id - 1), 0);
+    }
+    widgets.get_mut(2).unwrap().toplevel = true;
+    widgets.get_mut(19_000).unwrap().clips_children = true;
+
+    let list = build_buckets(&widgets, ids.clone(), Order::Mouse);
+
+    assert_eq!(list[FrameStrata::Medium.as_index()], ids);
+}
+
+/// A group with a member of another strata, a plain panel above it and a second
+/// group as a new parent. Each has a region.
+fn grouped_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function panel(name, parent, level)
+            local f = CreateFrame("Frame", name, parent)
+            f:SetFrameLevel(level)
+            f:SetSize(50, 50)
+            f:SetPoint("TOPLEFT", UIParent)
+            f:EnableMouse(true)
+            f:CreateTexture():SetAllPoints()
+            return f
+        end
+        local group = panel("ListGroup", UIParent, 2)
+        group:SetFlattensRenderLayers(true)
+        panel("ListMember", group, 4):SetFrameStrata("HIGH")
+        panel("ListChild", group, 3)
+        panel("ListLeaf", ListChild, 5)
+        panel("ListPanel", UIParent, 10)
+        panel("ListOther", UIParent, 1):SetToplevel(true)
+    "#,
+    )
+    .unwrap();
+    env
+}
+
+/// The draw and the mouse list as they are now, built where `script` dropped them.
+fn lists(env: &WowLuaEnv) -> (Vec<Vec<u64>>, Vec<Vec<u64>>) {
+    let mut state = env.state().borrow_mut();
+    let draw = state.get_strata_buckets().cloned().unwrap();
+    let mouse = state.mouse_order().1.to_vec();
+    (draw, mouse)
+}
+
+/// Run `script` on built lists. They must equal a full build afterwards.
+fn assert_matches_full_build(env: &WowLuaEnv, script: &str) {
+    let before = lists(env);
+    env.exec(script).unwrap();
+    let after = lists(env);
+    env.state().borrow_mut().invalidate_strata_buckets();
+    assert_ne!(after, before, "{script} changes a list");
+    assert_eq!(after, lists(env), "after {script}");
+}
+
+#[test]
+fn lists_of_a_grouped_subtree_match_a_full_build_after_each_change() {
+    let env = grouped_env();
+    for script in [
+        "ListChild:Hide()",
+        "ListChild:Show()",
+        "ListGroup:Hide()",
+        "ListGroup:Show()",
+        "ListChild:SetParent(ListOther)",
+        "ListChild:SetParent(ListGroup)",
+        "ListGroup:SetFrameStrata('HIGH')",
+        "ListMember:SetFrameStrata('LOW')",
+    ] {
+        assert_matches_full_build(&env, script);
+    }
+}
+
+#[test]
+fn a_raise_merges_into_the_built_lists() {
+    let env = grouped_env();
+    env.exec("ListGroup:SetToplevel(true) ListPanel:SetToplevel(true) ListPanel:Raise()")
+        .unwrap();
+    let _ = lists(&env);
+
+    env.exec("ListGroup:Raise()").unwrap();
+
+    let state = env.state().borrow();
+    assert!(
+        state.strata_buckets.is_some(),
+        "a raise keeps the draw list"
+    );
+    assert!(
+        state.mouse_buckets.is_some(),
+        "a raise keeps the mouse list"
+    );
+    drop(state);
+    let merged = lists(&env);
+    env.state().borrow_mut().invalidate_strata_buckets();
+    assert_eq!(merged, lists(&env));
 }

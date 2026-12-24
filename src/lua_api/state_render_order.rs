@@ -45,7 +45,8 @@ struct Entry {
     strata: usize,
     raised: u64,
     level: i32,
-    layer: u8,
+    /// Draw: the layer. Mouse: the number of ancestors.
+    layer: u32,
     sublevel: i32,
     tie: u64,
     id: u64,
@@ -78,8 +79,10 @@ struct DrawKeys<'a> {
     order: Order,
     /// Group entries of a frame and of its ancestors, outermost first, and the
     /// number of those ancestors.
-    group_paths: FxHashMap<u64, (DrawKey, u8)>,
+    group_paths: FxHashMap<u64, GroupPath>,
 }
+
+type GroupPath = (DrawKey, u32);
 
 impl<'a> DrawKeys<'a> {
     fn new(widgets: &'a WidgetRegistry, order: Order) -> Self {
@@ -91,9 +94,9 @@ impl<'a> DrawKeys<'a> {
     }
 
     /// `owner` gives strata, raised value and level: the parent for a region.
-    fn entry(&self, owner: &Frame, item: &Frame, rank: (u8, i32), depth: u8) -> Entry {
+    fn entry(&self, owner: &Frame, item: &Frame, rank: (u8, i32), depth: u32) -> Entry {
         let ((layer, sublevel), tie) = match self.order {
-            Order::Draw => (rank, item.region_order),
+            Order::Draw => ((u32::from(rank.0), rank.1), item.region_order),
             Order::Mouse => ((depth, 0), u64::MAX - item.mouse_entry),
         };
         Entry {
@@ -119,21 +122,37 @@ impl<'a> DrawKeys<'a> {
             slot_rank(item)
         };
         let (mut key, depth) = self.group_path(owner);
-        let depth = depth.saturating_add(u8::from(owner.id != item.id));
+        let depth = depth + u32::from(owner.id != item.id);
         key.push(self.entry(owner, item, rank, depth));
         Some(key)
     }
 
-    fn group_path(&mut self, frame: &Frame) -> (DrawKey, u8) {
-        if let Some(cached) = self.group_paths.get(&frame.id) {
-            return cached.clone();
-        }
+    /// Walk up to the nearest frame with a known path, then down. A recursion
+    /// would overflow the stack on a very deep parent chain.
+    fn group_path(&mut self, frame: &'a Frame) -> GroupPath {
         let widgets = self.widgets;
-        let parent = frame.parent_id.and_then(|id| widgets.get(id));
-        let (mut path, depth) = parent.map_or_else(Default::default, |parent| {
-            let (path, depth) = self.group_path(parent);
-            (path, depth.saturating_add(1))
-        });
+        let mut unknown = Vec::new();
+        let mut current = Some(frame);
+        let mut known = None;
+        while let Some(frame) = current {
+            known = self.group_paths.get(&frame.id).cloned();
+            if known.is_some() {
+                break;
+            }
+            unknown.push(frame);
+            current = frame.parent_id.and_then(|id| widgets.get(id));
+        }
+        for frame in unknown.into_iter().rev() {
+            known = Some(self.extend_group_path(frame, known));
+        }
+        known.unwrap_or_default()
+    }
+
+    /// The path of `frame` from that of its parent, `None` for a root.
+    fn extend_group_path(&mut self, frame: &Frame, above: Option<GroupPath>) -> GroupPath {
+        let parent = frame.parent_id.and_then(|id| self.widgets.get(id));
+        let (mut path, depth) =
+            above.map_or_else(Default::default, |(path, depth)| (path, depth + 1));
         if starts_render_group(frame, parent) {
             path.push(self.entry(frame, frame, (GROUP_LAYER, 0), depth));
         }

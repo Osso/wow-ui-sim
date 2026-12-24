@@ -10,7 +10,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [ ] Outside a group, strata, then raised value, then frame level, then layer and sublevel decide, across frame subtrees. A higher level is above a lower one wherever the two frames are in the tree.
 - [ ] A Cooldown's swipe and bling have the key of an `ARTWORK` 0 texture and are above it, its edge is in `OVERLAY` 0 and its countdown text is a FontString in `OVERLAY`. Against the regions of a frame at the same level (`useParentLevel`) the parts mix by these keys.
 - [ ] Mouse input goes to the topmost eligible frame under the pointer. A parent above its child takes it.
-- [ ] Mouse order compares strata, raised value and frame level, with the key of a group root against frames outside the group, and ignores draw layers. At a full tie the deeper frame wins (simulator choice), then the frame that entered the mouse list first. A frame enters at creation, at show and when it becomes mouse-enabled.
+- [ ] Mouse order compares strata, raised value and frame level, with the key of a group root against frames outside the group, and ignores draw layers. At a full tie the deeper frame wins (simulator choice), at any parent depth, then the frame that entered the mouse list first. A frame enters at creation, at show and when it becomes mouse-enabled.
 - [ ] A group is below the regions of other frames with its strata, raised value and level.
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
 - [ ] `SetFrameStrata`, `UIDropDownMenu_SetFrameStrata` (as `SetFrameStrata`, simulator choice) and `SetParent` remove the quads of the moved subtree from the strata that drew them before.
@@ -47,7 +47,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - `tests/raised_value.rs` — raise target, strata skip, end of walk, no-op, `Lower`, construction and `SetParent` copy, strata change and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
-- `src/lua_api/state_render_order_tests.rs` — key order, groups and merge.
+- `src/lua_api/state_render_order_tests.rs` — key order, groups and merge; a very deep parent chain; merged lists after show, hide, reparent, strata change and raise against a full build.
 - `src/lua_api/state_render_tests.rs` — raise, nested groups and show/hide boundaries.
 - `tests/frame_level.rs` — existing ordinary Raise/Lower and raw-level behavior.
 - `src/iced_app/render_hit_grid_tests.rs` — incremental reparenting retains render-consistent hit order without resize.
