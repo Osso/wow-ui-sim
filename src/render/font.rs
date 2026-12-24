@@ -817,7 +817,7 @@ impl WowFontSystem {
         let attrs = self.attrs_owned(font_path);
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(width), Some(10000.0));
+        buffer.set_size(&mut self.font_system, Some(width), None);
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -846,7 +846,7 @@ impl WowFontSystem {
         let attrs = self.attrs_owned(None);
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(width), Some(10000.0));
+        buffer.set_size(&mut self.font_system, Some(width), None);
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -918,7 +918,7 @@ impl WowFontSystem {
             _ => 10000.0,
         };
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, Some(shape_width), Some(10000.0));
+        buffer.set_size(&mut self.font_system, Some(shape_width), None);
         buffer.set_text(
             &mut self.font_system,
             text,
