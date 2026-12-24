@@ -63,17 +63,19 @@ pub(crate) fn parse_item_id_key(state: &LuaState, value: Val) -> Option<u32> {
 }
 
 pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
-    item_link_with_fields(
-        item_id,
-        &[0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    )
+    item_link_with_fields(item_id, &PLAIN_LINK_FIELDS)
 }
+
+const PLAIN_LINK_FIELDS: [i64; 18] = [0, 0, 0, 0, 0, 0, 0, 80, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// Shared item-link formatter with explicit, unnamed payload fields.
 /// R88l.2: complete colon-delimited zero fields are compacted; unknown
 /// fields are supplied as zero, not invented level/spec/bonus values.
 pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<String> {
-    let item = items::get_item(item_id)?;
+    items::get_item(item_id).map(|item| item_link(item, item_id, fields))
+}
+
+fn item_link(item: &ItemInfo, item_id: u32, fields: &[i64]) -> String {
     let mut payload = item_id.to_string();
     for field in fields {
         payload.push(':');
@@ -81,10 +83,10 @@ pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<Stri
             payload.push_str(&field.to_string());
         }
     }
-    Some(format!(
+    format!(
         "|cnIQ{}:|Hitem:{}|h[{}]|h|r",
         item.quality, payload, item.name
-    ))
+    )
 }
 
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
@@ -1083,19 +1085,19 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item_id) = parse_item_id_key(state, stack_val(state, 1)) else {
         return Ok(0);
     };
-    let Some(kind) = item_kind_or_placeholder(item_id) else {
+    let supplied = borrow_state(state)?.item_overrides.get(&item_id).cloned();
+    let Some(kind) = item_kind_or_placeholder(item_id, supplied.as_ref()) else {
         return Ok(0);
     };
     let class_name = create_string(state, item_class_name(kind.class.into()));
     let subclass_name = item_subclass_name(kind.class.into(), kind.subclass.into());
     let subclass_name = create_string(state, subclass_name);
     let equip_loc = create_string(state, inv_type_to_equip_loc(kind.inventory_type));
-    let icon = items::icon_for_item(item_id).unwrap_or(kind.icon);
     state.push(Val::Num(f64::from(item_id)));
     state.push(class_name);
     state.push(subclass_name);
     state.push(equip_loc);
-    state.push(Val::Num(f64::from(icon_or_question_mark(icon))));
+    state.push(Val::Num(f64::from(icon_or_question_mark(kind.icon))));
     state.push(Val::Num(f64::from(kind.class)));
     state.push(Val::Num(f64::from(kind.subclass)));
     Ok(7)
@@ -1130,8 +1132,21 @@ static UNLISTED_ITEM: ItemInfo = ItemInfo {
     gem_properties: 0,
 };
 
-fn item_kind_or_placeholder(item_id: u32) -> Option<ItemKind> {
-    items::item_kind(item_id).or_else(|| {
+/// An item that the host supplied wins. Without a class of its own, it keeps the listed class.
+fn supplied_item_kind(item: &ItemInfo, listed: Option<ItemKind>) -> ItemKind {
+    let mut kind = items::detailed_item_kind(item);
+    if let (None, Some(listed)) = (item.item_class, listed) {
+        (kind.class, kind.subclass) = (listed.class, listed.subclass);
+    }
+    kind
+}
+
+fn item_kind_or_placeholder(item_id: u32, supplied: Option<&ItemInfo>) -> Option<ItemKind> {
+    let listed = items::item_kind(item_id);
+    if let Some(item) = supplied {
+        return Some(supplied_item_kind(item, listed));
+    }
+    listed.or_else(|| {
         let unlisted = !items::client_has_item_table() && is_positive_item_id(item_id);
         unlisted.then(|| items::detailed_item_kind(&UNLISTED_ITEM))
     })
@@ -1142,14 +1157,18 @@ fn unlisted_item_link(item_id: u32) -> String {
 }
 
 fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    let row = items::get_item(item_id);
+    let supplied = borrow_state(state)?.item_overrides.get(&item_id).cloned();
+    let row = supplied.as_ref().or_else(|| items::get_item(item_id));
     if row.is_none() && items::client_has_item_table() {
         super::item_info_miss::report_once(state, item_id)?;
         return Ok(0);
     }
     let item = row.unwrap_or(&UNLISTED_ITEM);
-    let link = item_link_for_id(item_id).unwrap_or_else(|| unlisted_item_link(item_id));
-    let kind = item_kind_or_placeholder(item_id)
+    let link = row.map_or_else(
+        || unlisted_item_link(item_id),
+        |item| item_link(item, item_id, &PLAIN_LINK_FIELDS),
+    );
+    let kind = item_kind_or_placeholder(item_id, supplied.as_ref())
         .unwrap_or_else(|| items::detailed_item_kind(&UNLISTED_ITEM));
     push_item_identity(state, item, &link, kind);
     state.push(Val::Num(f64::from(icon_or_question_mark(

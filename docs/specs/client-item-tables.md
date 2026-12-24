@@ -7,8 +7,10 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Anniversary
 - `tools/gen_item_catalog.py` writes `crates/sim-data-profile/data/items_<client>.bin` from wago.tools exports. Provenance is beside the tables.
 - The format is in `crates/sim-data-profile/src/item_table.rs`. The program contains only the table of the active client.
 - A full row has both DB2 rows: name, quality, levels, price, stack size, binding, expansion, icon, inventory type, class and subclass. An `Item`-only row has class, subclass, inventory type and icon.
-- `items::get_item` reads the detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) first, then the table. `SimState::item_info` reads its overrides before both.
-- `items::item_kind` reads the table first, because a detailed row can be a Retail row. Example: item 7005 is class 19 on Retail and PTR and class 2 on the other clients.
+- The table decides which items exist and wins for each field that it has, on every client with a table. Example: item 25 has level 1 on Retail and level 2 on Era.
+- The detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) give only flags, stats, artifact, sockets and gem properties. A detailed row without a table row does not exist on that client. Example: 211993 on Era. Only Anniversary reads the detailed rows alone.
+- An item that the host supplied (`SimState.item_overrides`) wins over both in `SimState::item_info`, `GetItemInfo` and `GetItemInfoInstant`. Without a class of its own, it keeps the listed class.
+- `items::get_item` returns `'static` rows. It makes one allocation per item ID that was read and keeps it, so the number of items limits the memory.
 
 ## Behavior
 
@@ -39,7 +41,6 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/client_item_ta
 
 - Anniversary has no table.
 - The tables have no flags, stats or sockets.
-- Detailed rows of Retail stay on the other clients. There, values other than class, subclass and `GetItemInfoInstant` inventory type are Retail values.
-- `item_classifiers.rs` reads only the detailed rows.
-- Set IDs come from Retail data. `GetItemInfo` ignores the item overrides.
+- Set names come from Retail data; set IDs come from the table.
+- `GetItemNameByID`, `GetItemIconByID` and the other queries of one value ignore the item overrides.
 - Some class and subclass names of Wrath and Forever are Retail names, for example "Tradeskill".
