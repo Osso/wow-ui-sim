@@ -374,6 +374,14 @@ fn issue90_line_scale_of_a_later_order_waits_for_its_turn() {
     assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
 }
 
+const PATH_LINE_XML: &str = r#"<Ui><Frame name="Issue90PathTemplate" virtual="true">
+    <Layers><Layer level="ARTWORK"><Line parentKey="Fill" thickness="10"/></Layer></Layers>
+    <Animations><AnimationGroup parentKey="Reveal" setToFinalAlpha="true">
+        <LineScale childKey="Fill" duration="2" fromScaleX="0.2" fromScaleY="1" toScaleX="1" toScaleY="1">
+            <Origin point="LEFT"/>
+        </LineScale>
+    </AnimationGroup></Animations></Frame></Ui>"#;
+
 /// The XML shape of the flight map's path line.
 #[test]
 fn issue90_line_scale_from_xml_grows_from_the_start_point() {
@@ -381,17 +389,7 @@ fn issue90_line_scale_from_xml_grows_from_the_start_point() {
     let addon = tempfile::tempdir().unwrap();
     let toc = addon.path().join("Issue90.toc");
     std::fs::write(&toc, "## Title: Issue90\nIssue90.xml\n").unwrap();
-    std::fs::write(
-        addon.path().join("Issue90.xml"),
-        r#"<Ui><Frame name="Issue90PathTemplate" virtual="true">
-        <Layers><Layer level="ARTWORK"><Line parentKey="Fill" thickness="10"/></Layer></Layers>
-        <Animations><AnimationGroup parentKey="Reveal" setToFinalAlpha="true">
-            <LineScale childKey="Fill" duration="2" fromScaleX="0.2" fromScaleY="1" toScaleX="1" toScaleY="1">
-                <Origin point="LEFT"/>
-            </LineScale>
-        </AnimationGroup></Animations></Frame></Ui>"#,
-    )
-    .unwrap();
+    std::fs::write(addon.path().join("Issue90.xml"), PATH_LINE_XML).unwrap();
     load_addon(&env.loader_env(), &toc).unwrap();
     env.exec(
         r#"
