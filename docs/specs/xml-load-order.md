@@ -19,6 +19,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
 
 ## Known differences from the client
 
+- A `CreateFrame` template creates all button texture slots of an entry before its ButtonText, so a ButtonText anchor also finds a slot declared after it. No vendor XML does this.
 - `<Attributes>` apply before all sections.
 - A `CreateFrame` chain applies animations after all entries, not per entry.
 - `SetText` in a child `OnLoad` before the ButtonText exists creates a second FontString. No vendor code does this.
