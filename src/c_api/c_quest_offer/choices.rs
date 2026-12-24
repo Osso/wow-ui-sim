@@ -1,5 +1,5 @@
 //! Single offer choice order, including item and currency rows.
-use crate::c_api::c_tooltip_info_item_sources::active_dialog_quest_id;
+use crate::c_api::quest_readiness::active_dialog_quest_id;
 use crate::c_api::quest_reward_currencies::read_indexed_currency;
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::globals::currency_data::forever_scales_currency_rewards;
@@ -12,7 +12,6 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 
 pub(crate) fn register_legacy_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetNumQuestChoices", count_choices)?;
     LuaApiMut::register_function(lua, "GetQuestItemInfoLootType", choice_loot_type)
 }
 
@@ -25,28 +24,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetQuestRewardCurrencyInfo",
         read_reward_currency,
     )
-}
-
-fn count_choices(state: &mut LuaState) -> LuaResult<u32> {
-    let count = match active_dialog_quest_id(state)? {
-        Some(id) => {
-            let sim = borrow_state(state)?;
-            let log = &sim.quest_log_entries;
-            let items = log
-                .entries
-                .iter()
-                .find(|entry| entry.quest_id == id)
-                .map_or(0, |entry| entry.reward_choices.len());
-            let currencies = log
-                .currency_reward_choices
-                .keys()
-                .filter_map(|&(qid, index)| (qid == id).then_some(index as usize));
-            currencies.max().unwrap_or(0).max(items)
-        }
-        None => 0,
-    };
-    state.push(Val::Num(count as f64));
-    Ok(1)
 }
 
 fn choice_loot_type(state: &mut LuaState) -> LuaResult<u32> {
@@ -132,24 +109,4 @@ fn write_offer_amounts(state: &mut LuaState, table: Val, row: &QuestRewardCurren
         let amount = if scaled { amount / 100 } else { amount };
         table_set(state, table, field, Val::Num(f64::from(amount as u32)));
     }
-}
-
-pub(crate) fn read_choice_item(state: &mut LuaState, index: usize) -> LuaResult<u32> {
-    let Some(id) = active_dialog_quest_id(state)? else {
-        return Ok(0);
-    };
-    let row = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .iter()
-        .find(|entry| entry.quest_id == id)
-        .and_then(|entry| entry.reward_choices.get(index - 1))
-        .cloned();
-    let item_id = row.as_ref().and_then(|row| row.item_id);
-    let count = crate::lua_api::globals::quest_surface::push_quest_reward_item(state, row)?;
-    if count == 0 {
-        return Ok(0);
-    }
-    state.push(item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
-    Ok(count + 1)
 }

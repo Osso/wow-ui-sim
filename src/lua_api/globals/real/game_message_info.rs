@@ -89,17 +89,20 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             3,
         );
     }
+    // The stock complete button without a choice (`QuestFrame.lua`).
+    if cfg!(classic_client_api) || crate::client_profile::ACTIVE.uses_retail_model() {
+        rilua::LuaApiMut::register_function(
+            lua,
+            "QuestChooseRewardError",
+            quest_choose_reward_error,
+        )?;
+    }
     if cfg!(classic_client_api) {
         // Consumer on Mists, Era and Anniversary: `Classic/UIErrorsFrame.lua:142`.
         return rilua::LuaApiMut::register_function(lua, "GetGameMessageInfo", query);
     }
     if crate::client_profile::ACTIVE.uses_retail_model() {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
-        rilua::LuaApiMut::register_function(
-            lua,
-            "QuestChooseRewardError",
-            quest_choose_reward_error,
-        )?;
     }
     crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
 }

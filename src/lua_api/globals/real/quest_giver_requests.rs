@@ -1,11 +1,11 @@
-//! Retail and Forever quest-giver requests: `AcceptQuest`, `DeclineQuest` and
+//! Quest-giver requests of every client but Wrath: `AcceptQuest`, `DeclineQuest` and
 //! `GetQuestReward(choice)`.
 //!
 //! Declarations: Retail `_G` secure-publication rows (no documentation block).
 //! Consumers: `Blizzard_StaticPopup_Game/GameDialogDefs.lua`
 //! (`CONFIRM_ACCEPT_PVP_QUEST` accepts or declines the offered quest,
 //! `CONFIRM_COMPLETE_EXPENSIVE_QUEST` claims `QuestInfoFrame.itemChoice`) and
-//! `Mainline/QuestFrame.lua` (accept and complete buttons).
+//! `Mainline/QuestFrame.lua` and `Classic/QuestFrame.lua` (accept and complete buttons).
 //! The offer is the existing `pending_quest_offer` set by
 //! `C_GossipInfo.SelectAvailableQuest`; the claim is the reward dialog opened by
 //! `C_GossipInfo.SelectActiveQuest` / `CompleteQuest` for a ready quest.

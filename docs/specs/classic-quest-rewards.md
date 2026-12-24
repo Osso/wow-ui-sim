@@ -1,13 +1,30 @@
 # Classic quest rewards
 
-Reward getters of the stock quest frames of Mists, Era and Anniversary, over the quest reward state that Retail uses, and the reward spell tooltips of Wrath.
+Reward getters and the NPC quest window of the stock quest frames of Mists, Era and Anniversary, over the quest reward state that Retail uses, and the reward spell of Wrath.
 
 ## What it must do
 
 ### Supplied state
 
-- [ ] `A_Admin.SetQuestLogRewardItems(questID, items [, currencies])` supplies the fixed rewards of a quest on every client. A currency row is `{currencyID, name, texture, amount}`. It refuses an unknown currency and an amount below 1, and changes nothing. Without `currencies` the currency rows stay.
+- [ ] `A_Admin.SetQuestLogRewardItems(questID, items [, currencies [, spell]])` supplies the fixed rewards of a quest on every client. A currency row is `{currencyID, name, texture, amount}`. It refuses an unknown currency and an amount below 1, and changes nothing. Without `currencies` the currency rows stay.
 - [ ] `GetNumQuestLogRewards` and `GetQuestLogRewardInfo(index [, questID])` read the supplied item rows of the quest, or of the selected quest; the sixth return is the item ID.
+- [ ] `A_Admin.SetQuestRewardChoices(questID, items)` supplies the choices (not Wrath).
+- [ ] `A_Admin.SetQuestProgressRequirements` supplies the progress dialog rows on every client; a row takes an optional `itemID`.
+
+### One row model
+
+- [ ] A quest has one list of fixed rewards and one list of choices. Counts, getters, links and tooltips read them, in the quest window and in the quest log.
+- [ ] `GetQuestItemInfo(type, index)` returns name, texture, count, quality, isUsable and item ID of the actual row for `reward`, `choice` and `required`; the item ID is nil when the input names none. Wrath returns no item ID (3.3.5a).
+- [ ] A `required` row takes its quality from the item data and has no isUsable (INFERRED).
+- [ ] A quest without supplied rows has none: counts are 0 and the getters and links return nothing.
+
+### NPC quest window (Mists, Era, Anniversary)
+
+- [ ] The greeting panel of a quest giver without gossip opens without a Lua error. `IsActiveQuestLegendary(index)` answers from the legendary flag of that active quest.
+- [ ] `CloseQuest` ends the open offer or dialog and sends `QUEST_FINISHED` once, as on Retail. The close button of the quest window calls it.
+- [ ] The greeting title button of an active quest opens the progress panel, or the reward panel for a ready quest.
+- [ ] The progress panel shows the required rows. Its complete button opens the reward panel for a ready quest.
+- [ ] The complete button of the reward panel claims the quest with the clicked choice. Without a choice, when the quest has two or more, it does nothing else than report the error.
 
 ### Currency rewards
 
@@ -30,16 +47,21 @@ Reward getters of the stock quest frames of Mists, Era and Anniversary, over the
 
 ### Reward spell (Wrath)
 
+- [ ] `GetRewardSpell` and `GetQuestLogRewardSpell` give the spell that the fourth argument supplies.
 - [ ] `SetQuestRewardSpell()` and `SetQuestLogRewardSpell()` show the reward spell of the dialog quest and of the selected quest, with `OnTooltipSetSpell`. A quest without a reward spell keeps the old content. Only the Wrath frames call them.
 
 ## Tests asserting this spec
 
 - `tests/classic_quest_rewards.rs` (Mists, Era, Anniversary)
+- `tests/classic_gossip_window.rs` `a_quest_giver_without_gossip_opens_the_quest_window` (Mists, Era, Anniversary)
 - `tests/wrath_world_trade/quest_tooltips.rs` (Wrath)
 
 ## Known gaps (current cycle)
 
-- [ ] `GetNumQuestChoices` and `GetNumQuestLogChoices` return 0 on Mists, Era and Anniversary, so no supplied choice shows in the stock frames.
-- [ ] `GetQuestItemInfo` returns the constant item ID 6948 as its sixth value on every client but Wrath. The classic frames do not read it.
+- [ ] `CloseQuest` on the greeting panel, with no offer and no dialog, sends no event and keeps the NPC interaction. Native behaviour of these clients is unknown.
+- [ ] No input supplies money, experience, honor, title or skill point rewards: the getters give 0 or nil.
+- [ ] `GetRewardText` and `GetGreetingText` give fixed text.
+- [ ] `QuestFlagsPVP` is registered only on Retail and Wrath, so the stock Accept button of the classic offer panel raises a Lua error.
+- [ ] `GetQuestMoneyToGet` is 0 on the reward panel, so a required amount of money asks for no confirmation.
+- [ ] Wrath has no `A_Admin` input for reward choices.
 - [ ] Era and Anniversary stock frames make no currency reward button (`Vanilla/QuestInfo.lua:786` is commented out).
-- [ ] No `A_Admin` function supplies the reward spell of Wrath.

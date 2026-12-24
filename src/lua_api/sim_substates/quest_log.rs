@@ -468,6 +468,17 @@ impl QuestLogEntry {
             ..seed_quest_defaults()
         }
     }
+
+    /// The `"reward"` or `"choice"` row at a one-based index. The counts, getters,
+    /// links and tooltips of a quest select their rows here.
+    pub fn reward_row(&self, selector: &str, index: usize) -> Option<&QuestRewardItem> {
+        let rows = match selector {
+            "reward" => &self.reward_items,
+            "choice" => &self.reward_choices,
+            _ => return None,
+        };
+        rows.get(index.checked_sub(1)?)
+    }
 }
 
 fn lost_expedition_entry() -> QuestLogEntry {

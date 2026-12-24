@@ -1,5 +1,5 @@
-//! Item and currency rewards of the original quest frames of Mists, Era and
-//! Anniversary, supplied through `A_Admin`.
+//! Item and currency rewards and the NPC quest window of the original quest frames
+//! of Mists, Era and Anniversary, supplied through `A_Admin`.
 #![cfg(any(
     feature = "client-mists",
     feature = "client-era",
@@ -137,6 +137,203 @@ fn the_reward_panel_shows_the_currency_reward_and_its_tooltip() {
             assert(hover('currency') == name, tostring(hover('currency')))
             pane(nil)
             assert(hover('currency') == name, tostring(hover('currency')))
+            "#
+        ),
+    );
+}
+
+/// Supplied by the admin seed: 80001 is ready to turn in, 80000 is not.
+const READY_QUEST: u32 = 80_001;
+const OPEN_QUEST: u32 = 80_000;
+const WATER: u32 = 159;
+const HEARTHSTONE: u32 = 6948;
+
+/// `choose(index)` returns the stock choice button of the reward panel, `title(widget)`
+/// runs its stock `OnEnter` and returns the tooltip title. `events` records turn-ins.
+const DIALOG: &str = r#"
+    function choose(index)
+        for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+            if button:IsShown() and button.type == 'choice' and button:GetID() == index then
+                return button
+            end
+        end
+    end
+    function title(widget)
+        GameTooltip:Hide()
+        widget:GetScript('OnEnter')(widget)
+        return GameTooltip:NumLines() > 0 and GameTooltipTextLeft1:GetText() or nil
+    end
+    function row(name, itemID)
+        return { name = name, texture = 'Interface\\Icons\\INV_Misc_Food_11',
+            count = 1, quality = 1, isUsable = true, itemID = itemID }
+    end
+    events = {}
+    local listener = CreateFrame('Frame')
+    listener:RegisterEvent('QUEST_TURNED_IN')
+    listener:SetScript('OnEvent', function(_, _, questID) events[#events + 1] = questID end)
+"#;
+
+fn env_with_dialog() -> WowLuaEnv {
+    let env = classic_env();
+    run(&env, DIALOG);
+    env
+}
+
+/// A fixed reward and two choices on the ready quest, then its greeting title button.
+fn open_reward_panel(env: &WowLuaEnv) {
+    run(
+        env,
+        &format!(
+            r#"
+            A_Admin.SetQuestLogRewardItems({READY_QUEST}, {{ row('Bread', {BREAD}) }})
+            A_Admin.SetQuestRewardChoices({READY_QUEST},
+                {{ row('Water', {WATER}), row('Stone', {HEARTHSTONE}) }})
+            A_Admin.OpenMultiQuestNpc()
+            assert(QuestFrame:IsShown() and QuestFrameGreetingPanel:IsShown())
+            QuestTitleButton1:Click()
+            assert(QuestFrameRewardPanel:IsShown() and GetQuestID() == {READY_QUEST})
+            "#
+        ),
+    );
+}
+
+#[test]
+fn the_dialog_and_the_log_read_the_same_reward_rows() {
+    let env = env_with_dialog();
+    open_reward_panel(&env);
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(GetNumQuestRewards() == 1 and GetNumQuestChoices() == 2)
+            assert(GetNumQuestLogChoices() == 2 and GetNumQuestLogChoices({READY_QUEST}) == 2)
+            local name, _, count, _, _, itemID = GetQuestItemInfo('reward', 1)
+            assert(name == 'Bread' and count == 1 and itemID == {BREAD}, tostring(itemID))
+            for index, expected in ipairs({{ {WATER}, {HEARTHSTONE} }}) do
+                local choiceName, _, _, _, _, id = GetQuestItemInfo('choice', index)
+                local logName, _, _, _, _, logID = GetQuestLogChoiceInfo(index)
+                assert(id == expected and logID == expected, tostring(id))
+                assert(choiceName == logName)
+                local link = GetQuestItemLink('choice', index)
+                assert(link:find('item:' .. expected .. ':', 1, true), link)
+                assert(GetQuestLogItemLink('choice', index) == link)
+                assert(title(choose(index)) == GetItemInfo(expected))
+            end
+            assert(GetQuestItemInfo('choice', 3) == nil and GetQuestLogChoiceInfo(3) == nil)
+            assert(GetQuestItemLink('reward', 1):find('item:{BREAD}:', 1, true))
+            "#
+        ),
+    );
+}
+
+#[test]
+fn the_stock_complete_button_claims_the_clicked_choice() {
+    let env = env_with_dialog();
+    open_reward_panel(&env);
+    run(
+        &env,
+        &format!(
+            r#"
+            -- Without a choice the stock button refuses.
+            QuestFrameCompleteQuestButton:Click()
+            assert(#events == 0 and QuestFrame:IsShown())
+            choose(2):Click()
+            assert(QuestInfoFrame.itemChoice == 2)
+            QuestFrameCompleteQuestButton:Click()
+            assert(events[1] == {READY_QUEST} and #events == 1, #events)
+            assert(not QuestFrame:IsShown())
+            assert(GetNumQuestChoices() == 0 and GetQuestItemLink('choice', 1) == nil)
+            "#
+        ),
+    );
+}
+
+#[test]
+fn the_close_button_ends_the_quest_dialog_once() {
+    let env = env_with_dialog();
+    open_reward_panel(&env);
+    run(
+        &env,
+        r#"
+        assert(IsActiveQuestLegendary(1) == false)
+        local finished = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_FINISHED')
+        listener:SetScript('OnEvent', function() finished = finished + 1 end)
+        QuestFrameCloseButton:Click()
+        assert(not QuestFrame:IsShown() and finished == 1, finished)
+        assert(GetNumQuestChoices() == 0)
+        CloseQuest()
+        assert(finished == 1)
+        "#,
+    );
+}
+
+/// One required bread on the unready quest, then its greeting title button.
+fn open_progress_panel(env: &WowLuaEnv) {
+    run(
+        env,
+        &format!(
+            r#"
+            A_Admin.OpenMultiQuestNpc()
+            assert(A_Admin.SetQuestProgressRequirements({OPEN_QUEST}, {{
+                money = 0, hideRequiredItems = false, currencies = {{}}, text = 'Bring bread.',
+                items = {{ {{ name = 'Bread', texture = 'Interface\\Icons\\INV_Misc_Food_11',
+                    requiredAmount = 2, hidden = false, itemID = {BREAD} }} }},
+                portraitDisplayID = 0, portraitName = '', portraitText = '',
+            }}))
+            QuestTitleButton2:Click()
+            assert(QuestFrameProgressPanel:IsShown())
+            assert(QuestProgressText:GetText() == 'Bring bread.')
+            assert(QuestProgressItem1:IsShown() and QuestProgressItem1Name:GetText() == 'Bread')
+            local name, _, count, _, _, itemID = GetQuestItemInfo('required', 1)
+            assert(name == 'Bread' and count == 2 and itemID == {BREAD}, tostring(itemID))
+            assert(GetQuestItemLink('required', 1):find('item:{BREAD}:', 1, true))
+            assert(title(QuestProgressItem1) == GetItemInfo({BREAD}))
+            assert(not QuestFrameCompleteButton:IsEnabled())
+            "#
+        ),
+    );
+}
+
+#[test]
+fn the_progress_panel_shows_required_rows_and_completes_without_rewards() {
+    let env = env_with_dialog();
+    open_progress_panel(&env);
+    run(
+        &env,
+        &format!("A_Admin.SetQuestLogEntry({OPEN_QUEST}, 'The Lost Expedition', true)"),
+    );
+    env.fire_event("QUEST_PROGRESS").unwrap();
+    run(
+        &env,
+        &format!(
+            r#"
+            QuestFrameCompleteButton:Click()
+            assert(QuestFrameRewardPanel:IsShown())
+            assert(GetNumQuestRewards() == 0 and GetNumQuestChoices() == 0)
+            assert(GetQuestItemInfo('reward', 1) == nil and GetQuestItemInfo('required', 1) == nil)
+            assert(choose(1) == nil)
+            QuestFrameCompleteQuestButton:Click()
+            assert(events[1] == {OPEN_QUEST} and not QuestFrame:IsShown())
+            "#
+        ),
+    );
+}
+
+#[test]
+fn a_quest_without_supplied_rewards_has_no_rows_in_the_log() {
+    let env = env_with_dialog();
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.SetQuestLogEntry({QUEST}, 'No rewards', false)
+            assert(GetNumQuestLogRewards() == 0 and GetNumQuestLogChoices({QUEST}) == 0)
+            assert(GetQuestLogRewardInfo(1, {QUEST}) == nil)
+            assert(GetQuestLogChoiceInfo(1, {QUEST}) == nil)
+            assert(GetQuestLogItemLink('choice', 1, {QUEST}) == nil)
+            assert(GetQuestLogItemLink('reward', 1, {QUEST}) == nil)
             "#
         ),
     );

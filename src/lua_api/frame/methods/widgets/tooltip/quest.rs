@@ -3,6 +3,7 @@
 
 use super::content::{lua_number, replace_with_spell_then_show};
 use super::merchant_loot::{position, row_argument, show_currency, show_item, show_row};
+use crate::c_api::quest_objectives::required_item;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::{QuestLogEntry, QuestRewardCurrency, QuestRewardItem, SimState};
@@ -76,13 +77,18 @@ fn log_entry(sim: &SimState, quest_id: Option<i64>) -> Option<&QuestLogEntry> {
 }
 
 fn item_row<'a>(entry: &'a QuestLogEntry, kind: &str, index: i64) -> Option<&'a QuestRewardItem> {
-    let rows = match kind {
-        "reward" => &entry.reward_items,
-        "choice" => &entry.reward_choices,
-        // No "required" rows: these clients have no model of the progress items.
-        _ => return None,
-    };
-    rows.get(position(index)?)
+    entry.reward_row(kind, usize::try_from(index).ok()?)
+}
+
+/// The item ID of an NPC dialog row, if the row exists. `"required"` rows are those of the open
+/// progress dialog.
+fn dialog_item_id(sim: &SimState, kind: &str, index: i64) -> Option<Option<u32>> {
+    if kind == "required" {
+        let index = usize::try_from(index).ok()?;
+        return required_item(sim, index).map(|item| item.item_id);
+    }
+    let entry = dialog_entry(sim)?;
+    item_row(entry, kind, index).map(|item| item.item_id)
 }
 
 fn currency_row<'a>(
@@ -134,9 +140,7 @@ fn show_reward_item(
 
 fn set_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let (kind, index) = reward_arguments(state)?;
-    let row = dialog_entry(&*borrow_state(state)?)
-        .and_then(|entry| item_row(entry, &kind, index))
-        .map(|item| item.item_id);
+    let row = dialog_item_id(&*borrow_state(state)?, &kind, index);
     show_reward_item(state, row, INVALID_ITEM)
 }
 

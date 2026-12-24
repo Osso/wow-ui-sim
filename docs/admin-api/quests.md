@@ -32,7 +32,7 @@ Retail and Forever: `A_Admin.SetQuestMapSnapshot(json)` replaces the supplied ma
 
 ## SetQuestLogRewardItems
 
-Retail and Forever only: `A_Admin.SetQuestLogRewardItems(questID, items)` replaces the reward-item rows on an existing rich quest-log entry. Each row requires `name`, `texture`, positive `count`, `quality` from 0 through 7, and boolean `isUsable`; optional `itemID` must be positive when present. Invalid rows or an unknown quest ID raise an error before any row changes. The setter only changes the supplied quest-log model. It does not grant inventory items or fire events. This simulator-only input supports tooltip behavior tests.
+Every client: `A_Admin.SetQuestLogRewardItems(questID, items [, currencies [, spell]])` replaces the reward-item rows on an existing rich quest-log entry. Each row requires `name`, `texture`, positive `count`, `quality` from 0 through 7, and boolean `isUsable`; optional `itemID` must be positive when present. A currency row is `{currencyID, name, texture, amount}`; without `currencies` the currency rows stay. Only Wrath reads `spell`, the reward spell: `{spellID, name, texture, isTradeSkill, isLearned}` with a positive `spellID` and a non-empty `name` and `texture`; without `spell` the reward spell stays. Invalid rows or an unknown quest ID raise an error before any row changes. The setter only changes the supplied quest-log model. It does not grant items or fire events.
 
 ## SetQuestCalling
 
@@ -60,7 +60,7 @@ recorded; producer GREEN remains pending.
 
 ## SetQuestProgressRequirements
 
-Retail/Forever only: `A_Admin.SetQuestProgressRequirements(questID, requirements)` supplies progress text, required money, ordered item and currency rows, required-item visibility, and turn-in portrait inputs for an existing active quest. All top-level fields are required: `money`, `hideRequiredItems`, `text`, `portraitDisplayID`, `portraitName`, `portraitText`, `items`, and `currencies`. Money and portrait display ID are nonnegative integers; the visibility fields are booleans; text and portrait names are strings. Each item row has string `name` and `texture`, positive integer `requiredAmount`, and boolean `hidden`. Each currency row has positive integer `currencyID` and `texture`, string `name`, nonnegative integer `quality`, and positive integer `requiredAmount`. Returns `true` only when valid input changes the stored snapshot; invalid data errors before mutation, and identical data returns `false`. It does not discover requirements or grant items, currency, money, or rewards. [Contract](../specs/quest-progress-requirements-empty.md) covers the original Blizzard progress-panel consumer and proof boundary.
+Every client: `A_Admin.SetQuestProgressRequirements(questID, requirements)` supplies progress text, required money, ordered item and currency rows, required-item visibility, and turn-in portrait inputs for an existing active quest. All top-level fields are required: `money`, `hideRequiredItems`, `text`, `portraitDisplayID`, `portraitName`, `portraitText`, `items`, and `currencies`. Money and portrait display ID are nonnegative integers; the visibility fields are booleans; text and portrait names are strings. Each item row has string `name` and `texture`, positive integer `requiredAmount`, boolean `hidden`, and an optional positive `itemID`. Without `itemID` the row has no item link. Each currency row has positive integer `currencyID` and `texture`, string `name`, nonnegative integer `quality`, and positive integer `requiredAmount`. Returns `true` only when valid input changes the stored snapshot; invalid data errors before mutation, and identical data returns `false`. It does not discover requirements or grant items, currency, money, or rewards. [Contract](../specs/quest-progress-requirements-empty.md) covers the original Blizzard progress-panel consumer and proof boundary.
 
 ## SetQuestReadiness
 
@@ -86,22 +86,23 @@ Task active/map/time projections suppress completion-history IDs; catalog metada
 
 Proof status: producer committed as `b5dd5947a`; GREEN has not been run. Tests were authored in `96ba1ba4d`; receipt snapshot `b7e380f2` is not the test-authoring commit or executed runtime source. Accepted shared Retail RED is 0 PASS/3 FAIL, exit 101, against retained pre-producer source `bbeac6213`; later assertions remain unreached. The fourth, Forever-only watch/event-order/reentry/repeat case was not executed. See the owning contract for receipt and accepted audit paths.
 
-## Quest-giver requests (Retail)
+## Quest-giver requests (every client but Wrath)
 
-`AcceptQuest()` accepts the offer selected with `C_GossipInfo.SelectAvailableQuest`: it adds the quest to the log, then fires `QUEST_ACCEPTED(questID)` and `QUEST_FINISHED`. `DeclineQuest()` drops the offer or the open reward dialog and fires `QUEST_FINISHED`. `GetQuestReward(choice)` claims the open reward dialog (`C_GossipInfo.SelectActiveQuest` on a ready quest): it turns the quest in like `TurnInSelectedQuest`, then fires `QUEST_TURNED_IN(questID, 0, 0)` and `QUEST_FINISHED`. Without a request to answer, the three functions do nothing. Event order and the closed dialog are INFERRED (R-ag10-8). Feature `quest-giver-requests`.
+`AcceptQuest()` accepts the offer selected with `C_GossipInfo.SelectAvailableQuest`: it adds the quest to the log, then fires `QUEST_ACCEPTED(questID)` and `QUEST_FINISHED`. `DeclineQuest()` drops the offer or the open reward dialog and fires `QUEST_FINISHED`. `GetQuestReward(choice)` claims the open reward dialog (`C_GossipInfo.SelectActiveQuest` on a ready quest): it turns the quest in like `TurnInSelectedQuest`, then fires `QUEST_TURNED_IN(questID, 0, 0)` and `QUEST_FINISHED`. Without a request to answer, the three functions do nothing. Event order and the closed dialog are INFERRED (R-ag10-8). Feature `quest-giver-requests`: every client but Wrath, which has its own quest requests.
 
 ### A_Admin.SetQuestRewardChoices(questID, items)
 
 Same rows and validation as `SetQuestLogRewardItems`, stored as the reward choices of an existing quest. When a quest has choices, `GetQuestReward` needs a choice from 1 to the number of choices; any other value changes nothing (INFERRED, R-ag10-8).
 
-### Legacy reward reads (Retail)
+### Legacy reward reads (every client but Wrath)
 
 `A_Admin.SetQuestRewardChoices(questID, rows)` also supplies the legacy
-`GetQuestLogChoiceInfo(index, questID)` row and `GetNumQuestLogChoices` count.
-`GetQuestLogItemLink(type, index, questID)` reads the selected log item;
-`GetQuestItemLink(type, index)` uses the active dialog. Both use the existing
-reward/choice item identity lookup and item-link builder. No link is supplied
-when the row has no item ID. INFERRED (R-ag10-18).
+`GetQuestLogChoiceInfo(index, questID)` row and the `GetNumQuestLogChoices` count.
+`GetQuestItemInfo(type, index)` and `GetQuestItemLink(type, index)` read the selected
+quest for `reward`, the open reward dialog for `choice` and the open progress dialog
+for `required`. `GetQuestLogItemLink(type, index, questID)` reads the given or selected
+quest. All read the same rows. No link is supplied when the row has no item ID.
+INFERRED (R-ag10-18).
 
 ## SetCallingsUnlocked
 

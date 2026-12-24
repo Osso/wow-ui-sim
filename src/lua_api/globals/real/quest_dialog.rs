@@ -7,9 +7,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use crate::c_api::quest_readiness::{complete_quest, is_quest_completable};
 
 pub(crate) fn register_progress_requirement_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::c_api::quest_objectives::ENABLED {
-        return Ok(());
-    }
     let functions: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
         ("GetQuestMoneyToGet", read_progress_money),
         ("GetNumQuestItems", count_progress_items),

@@ -432,16 +432,22 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+fn register_close_quest(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "CloseQuestFrame", close_quest_frame)?;
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "CloseQuest", close_wrath_quest)?;
+    // Stock `QuestFrame_OnHide` calls CloseQuest.
+    if crate::c_api::quest_objectives::ENABLED || cfg!(classic_client_api) {
+        LuaApiMut::register_function(lua, "CloseQuest", close_quest_frame)?;
+    }
+    Ok(())
+}
+
 fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
     LuaApiMut::register_function(lua, "ConfirmAcceptQuest", confirm_accept_quest)?;
-    LuaApiMut::register_function(lua, "CloseQuestFrame", close_quest_frame)?;
-    #[cfg(feature = "client-wrath")]
-    LuaApiMut::register_function(lua, "CloseQuest", close_wrath_quest)?;
-    if crate::c_api::quest_objectives::ENABLED {
-        LuaApiMut::register_function(lua, "CloseQuest", close_quest_frame)?;
-    }
+    register_close_quest(lua)?;
     LuaApiMut::register_function(
         lua,
         "AcknowledgeAutoQuestPopUp",

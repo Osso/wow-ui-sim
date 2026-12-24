@@ -456,7 +456,11 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_quest_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::quest_surface::register_all(lua)?;
     super::real::classic_quest_rewards::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     super::real::quest_reward_reads::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",

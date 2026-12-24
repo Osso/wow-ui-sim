@@ -84,3 +84,52 @@ fn a_reward_spell_button_shows_the_spell_in_the_dialog_and_in_the_log() {
         "#,
     );
 }
+
+#[test]
+fn the_supplied_reward_spell_reaches_the_quest_log_getter() {
+    let env = open_env();
+    env.state().borrow_mut().selected_quest_log_id = Some(CHOICE_QUEST);
+    run(
+        &env,
+        r#"
+        assert(GetQuestLogRewardSpell() == nil)
+        A_Admin.SetQuestLogRewardItems(80000, {}, nil, { spellID = 133, name = 'Taught',
+            texture = 'Interface\\Icons\\INV_Misc_QuestionMark',
+            isTradeSkill = false, isLearned = true })
+        local texture, name, isTradeSkill, isLearned = GetQuestLogRewardSpell()
+        assert(texture == 'Interface\\Icons\\INV_Misc_QuestionMark' and name == 'Taught')
+        assert(isTradeSkill == false and isLearned == true)
+        -- Without the fourth argument the spell stays.
+        A_Admin.SetQuestLogRewardItems(80000, {})
+        assert(select(2, GetQuestLogRewardSpell()) == 'Taught')
+        "#,
+    );
+}
+
+#[test]
+fn the_stock_progress_panel_shows_the_supplied_required_row() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetQuestLogEntry(80000, 'Wrath required', false)
+        A_Admin.OpenMultiQuestNpc()
+        assert(A_Admin.SetQuestProgressRequirements(80000, {
+            money = 0, hideRequiredItems = false, currencies = {}, text = 'Bring cloth.',
+            items = { { name = 'Linen Cloth', texture = 'Interface\\Icons\\INV_Fabric_Linen_01',
+                requiredAmount = 2, hidden = false, itemID = 2589 } },
+            portraitDisplayID = 0, portraitName = '', portraitText = '',
+        }))
+        SelectActiveQuest(2)
+        assert(QuestFrame:IsShown() and QuestFrameProgressPanel:IsShown())
+        assert(QuestProgressItem1:IsShown() and QuestProgressItem1Name:GetText() == 'Linen Cloth')
+        assert(select('#', GetQuestItemInfo('required', 1)) == 5)
+        assert(select(3, GetQuestItemInfo('required', 1)) == 2)
+        assert(GetQuestItemLink('required', 1):find('item:2589:', 1, true))
+        -- The 3.3.5 item template shows no tooltip for a button without `rewardType`.
+        GameTooltip:SetOwner(QuestProgressItem1, 'ANCHOR_RIGHT')
+        GameTooltip:SetQuestItem('required', 1)
+        assert(GameTooltipTextLeft1:GetText() == 'Linen Cloth')
+        "#,
+    );
+}

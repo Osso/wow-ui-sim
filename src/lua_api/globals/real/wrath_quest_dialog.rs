@@ -1,5 +1,6 @@
 //! Wrath dialog requests and explicit simulator offer/acceptance responses.
 use crate::c_api::quest_readiness::QuestDialogPhase;
+use crate::lua_api::globals::quest_surface::push_required_item;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{QuestLogEntry, SimState};
@@ -309,12 +310,12 @@ fn get_num_rewards(state: &mut LuaState) -> LuaResult<u32> {
 fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let kind = String::from_stack(state, 1)?;
     let supplied_index = i32::from_stack(state, 2)?;
-    let index = (supplied_index as usize).wrapping_sub(1);
-    let item = read_current_entry(state)?.and_then(|row| match kind.as_str() {
-        "choice" => row.reward_choices.get(index).cloned(),
-        "reward" => row.reward_items.get(index).cloned(),
-        _ => None,
-    });
+    let index = usize::try_from(supplied_index).unwrap_or(0);
+    if kind == "required" {
+        // 3.3.5a returns no item ID.
+        return Ok(push_required_item(state, index)?.0);
+    }
+    let item = read_current_entry(state)?.and_then(|row| row.reward_row(&kind, index).cloned());
     let Some(item) = item else { return Ok(0) };
     let name = create_string(state, &item.name);
     state.push(name);

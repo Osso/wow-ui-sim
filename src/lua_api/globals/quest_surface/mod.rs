@@ -6,8 +6,10 @@
 
 pub mod data;
 mod handlers;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use handlers::push_quest_reward_item;
+#[cfg(feature = "client-wrath")]
+pub(crate) use handlers::push_required_item;
+#[cfg(any(modern_retail_api, classic_client_api))]
+pub(crate) use handlers::push_reward_row;
 mod legacy_globals;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use legacy_globals::legacy_quest_green_range;

@@ -677,14 +677,11 @@ pub fn get_quest_log_reward_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let item = log_reward_item(state, quest_id, (item_index - 1) as usize)?;
-    let item_id = item.as_ref().and_then(|item| item.item_id);
-    let count = push_quest_reward_item(state, item)?;
-    if count == 0 || !has_reward_item_ids() {
-        return Ok(count);
+    if !has_reward_item_ids() {
+        return push_quest_reward_item(state, item);
     }
     // Forever Mainline/QuestInfo.lua:522–542 reads itemID as the sixth return.
-    state.push(item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
-    Ok(count + 1)
+    push_reward_row(state, item)
 }
 
 fn log_reward_item(
@@ -748,6 +745,59 @@ pub(crate) fn push_quest_reward_item(
     state.push(Val::Num(item.quality as f64));
     state.push(Val::Bool(item.is_usable));
     Ok(5)
+}
+
+/// `push_quest_reward_item` and the item ID of the row, nil when the input names none.
+pub(crate) fn push_reward_row(
+    state: &mut LuaState,
+    item: Option<crate::lua_api::state::QuestRewardItem>,
+) -> LuaResult<u32> {
+    let item_id = item.as_ref().and_then(|item| item.item_id);
+    let count = push_quest_reward_item(state, item)?;
+    if count == 0 {
+        return Ok(0);
+    }
+    state.push(item_id_value(item_id));
+    Ok(count + 1)
+}
+
+fn item_id_value(item_id: Option<u32>) -> Val {
+    item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id)))
+}
+
+/// Pushes name, texture, count, quality and isUsable of the open progress row at a one-based
+/// index, and returns the push count with the item ID of the row. The quality is that of the
+/// item data. The row has no usability, thus isUsable is nil (INFERRED).
+pub(crate) fn push_required_item(
+    state: &mut LuaState,
+    index: usize,
+) -> LuaResult<(u32, Option<u32>)> {
+    let (item, quality) = {
+        let sim = borrow_state(state)?;
+        let Some(item) = crate::c_api::quest_objectives::required_item(&sim, index) else {
+            return Ok((0, None));
+        };
+        let info = item.item_id.and_then(|id| sim.item_info(id));
+        (item.clone(), info.map(|info| info.quality))
+    };
+    let name = create_string(state, &item.name);
+    let texture = create_string(state, &item.texture);
+    state.push(name);
+    state.push(texture);
+    state.push(Val::Num(f64::from(item.required_amount)));
+    state.push(quality.map_or(Val::Nil, |quality| Val::Num(f64::from(quality))));
+    state.push(Val::Nil);
+    Ok((5, item.item_id))
+}
+
+/// name, texture, count, quality, isUsable, itemID of a progress row.
+pub(super) fn push_required_row(state: &mut LuaState, index: usize) -> LuaResult<u32> {
+    let (count, item_id) = push_required_item(state, index)?;
+    if count == 0 {
+        return Ok(0);
+    }
+    state.push(item_id_value(item_id));
+    Ok(count + 1)
 }
 
 pub fn get_suggested_group_size(state: &mut LuaState) -> LuaResult<u32> {

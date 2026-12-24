@@ -9,6 +9,8 @@ use crate::lua_api::sim_substates::{
     GossipQuestRow, GossipState, QuestRewardCurrency, QuestRewardItem,
 };
 use crate::lua_api::state::QuestLogEntry as RichQuestLogEntry;
+#[cfg(feature = "client-wrath")]
+use crate::lua_api::state::QuestRewardSpell;
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::Val;
@@ -51,13 +53,13 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetQuestReadiness",
             super::real::quest_dialog::set_quest_readiness,
         )?
-        .set_function(
-            "SetQuestProgressRequirements",
-            super::admin_quest_objectives::set_quest_progress_requirements,
-        )?
     } else {
         b
     };
+    let b = b.set_function(
+        "SetQuestProgressRequirements",
+        super::admin_quest_objectives::set_quest_progress_requirements,
+    )?;
     let b = register_turn_in_responses(b)?;
     b.set_function("OpenQuestNpc", open_quest_npc)?
         .set_function("OpenMultiQuestNpc", open_multi_quest_npc)?
@@ -170,12 +172,15 @@ fn set_supplied_quest_log_entry(
     sim.quest_log.push(quest_id as u32);
 }
 
-/// `SetQuestLogRewardItems(questID, items [, currencies])`: the fixed rewards of a
-/// quest. Without `currencies` the currency rows stay as they are.
+/// `SetQuestLogRewardItems(questID, items [, currencies [, spell]])`: the fixed rewards of a
+/// quest. Without `currencies` the currency rows stay as they are. Only Wrath reads `spell`,
+/// the reward spell; without it the spell stays as it is.
 fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;
     let currencies = decode_quest_reward_currencies(state)?;
+    #[cfg(feature = "client-wrath")]
+    let spell = decode_quest_reward_spell(state)?;
     if quest_id <= 0 || !items.iter().all(valid_quest_reward_item) {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
     }
@@ -187,6 +192,10 @@ fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
     entry.reward_items = items;
     if let Some(currencies) = currencies {
         entry.currency_rewards = currencies;
+    }
+    #[cfg(feature = "client-wrath")]
+    if let Some(spell) = spell {
+        entry.reward_spell = Some(spell);
     }
     Ok(0)
 }
@@ -227,6 +236,29 @@ fn decode_quest_reward_currencies(
         .map(|row| decode_quest_reward_currency(state, row))
         .collect::<LuaResult<Vec<_>>>()
         .map(Some)
+}
+
+/// The optional fourth argument of `SetQuestLogRewardItems`.
+#[cfg(feature = "client-wrath")]
+fn decode_quest_reward_spell(state: &mut LuaState) -> LuaResult<Option<QuestRewardSpell>> {
+    let row = stack_val(state, 4);
+    if matches!(row, Val::Nil) {
+        return Ok(None);
+    }
+    if !matches!(row, Val::Table(_)) {
+        return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
+    }
+    let spell = QuestRewardSpell {
+        spell_id: read_reward_field(state, row, "spellID")?,
+        name: read_reward_field(state, row, "name")?,
+        texture: read_reward_field(state, row, "texture")?,
+        is_trade_skill: read_reward_field(state, row, "isTradeSkill")?,
+        is_learned: read_reward_field(state, row, "isLearned")?,
+    };
+    if spell.spell_id == 0 || spell.name.is_empty() || spell.texture.is_empty() {
+        return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
+    }
+    Ok(Some(spell))
 }
 
 /// The rows of the table argument at `position`.

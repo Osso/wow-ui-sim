@@ -128,6 +128,15 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("ShowQuestOffer", show_quest_offer),
 ];
 
+/// The globals of `LIVE_QUEST_GLOBALS` that the Mists, Era and Anniversary quest window calls.
+const CLASSIC_DIALOG_GLOBALS: &[(&str, SurfaceFn)] = &[
+    ("GetQuestBackgroundMaterial", get_quest_background_material),
+    ("IsQuestCompletable", is_quest_completable),
+    ("CompleteQuest", complete_quest),
+    // The Mists greeting panel calls it for each active quest.
+    ("IsActiveQuestLegendary", is_active_quest_legendary),
+];
+
 const POPUP_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("AddAutoQuestPopUp", add_auto_quest_popup),
     ("GetAutoQuestPopUp", get_auto_quest_popup),
@@ -167,7 +176,6 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     #[cfg(not(feature = "client-wowforever"))]
     ("GetNumQuestWatches", get_num_quest_watches),
     ("GetNumQuestLogRewards", get_num_quest_log_rewards),
-    ("GetNumQuestLogChoices", return_zero),
     ("GetQuestLogRewardInfo", get_quest_log_reward_info),
     ("GetQuestLogRewardMoney", return_zero),
     (
@@ -190,7 +198,6 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ),
     ("QuestHasPOIInfo", return_false),
     ("GetNumQuestRewards", get_num_quest_rewards),
-    ("GetNumQuestChoices", return_zero),
     ("GetQuestItemInfo", get_quest_item_info),
     ("GetQuestItemInfoLootType", get_quest_item_info_loot_type),
     ("GetGreetingText", get_greeting_text),
@@ -375,11 +382,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
-        LuaApiMut::register_function(
-            lua,
-            "GetQuestBackgroundMaterial",
-            get_quest_background_material,
-        )?;
+        for (name, func) in CLASSIC_DIALOG_GLOBALS {
+            LuaApiMut::register_function(lua, name, *func)?;
+        }
     }
     let state = lua.state_mut();
     register_quest_info_handlers(state)?;
