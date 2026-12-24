@@ -42,10 +42,12 @@ fn scenario_in(env: WowLuaEnv, code: &str) -> String {
 }
 
 /// Focus the box `A` under `parent`, run `change`, and return the events of the change.
+#[cfg(not(feature = "client-wrath"))]
 fn events_of_change(change: &str) -> String {
     scenario(&change_script(change))
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn change_script(change: &str) -> String {
     format!(
         r#"
@@ -63,33 +65,39 @@ fn change_script(change: &str) -> String {
     )
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn hide_releases_focus_before_on_hide() {
     assert_eq!(events_of_change("box:Hide()"), LOST_THEN_HIDE);
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn set_shown_false_releases_focus_before_on_hide() {
     assert_eq!(events_of_change("box:SetShown(false)"), LOST_THEN_HIDE);
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn hidden_parent_or_grandparent_releases_focus_before_on_hide() {
     assert_eq!(events_of_change("parent:Hide()"), LOST_THEN_HIDE);
     assert_eq!(events_of_change("outer:Hide()"), LOST_THEN_HIDE);
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn set_parent_under_hidden_frame_releases_focus_before_on_hide() {
     assert_eq!(events_of_change("box:SetParent(hidden)"), LOST_THEN_HIDE);
     assert_eq!(events_of_change("parent:SetParent(hidden)"), LOST_THEN_HIDE);
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn set_ui_visibility_releases_focus() {
     assert_eq!(events_of_change("SetUIVisibility(false)"), "A:lost:false");
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn visibility_state_driver_releases_focus() {
     // The vendor driver calls Hide, so OnHide runs.
@@ -105,6 +113,7 @@ fn roleset_filter_releases_focus() {
     assert_eq!(events_of_change(change), "A:lost:false");
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn hidden_browser_releases_focus() {
     let result = scenario(
@@ -185,6 +194,7 @@ fn set_focus_on_invisible_box_does_nothing() {
     assert_eq!(events, "A:show,P:show");
 }
 
+#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn auto_focus_takes_focus_on_show_only_when_no_box_has_it() {
     let result = scenario(

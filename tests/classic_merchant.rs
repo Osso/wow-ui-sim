@@ -200,6 +200,7 @@ fn the_repair_all_button_pays_the_quoted_cost() {
 #[test]
 fn the_repair_cost_comes_from_the_durability_tables() {
     let env = repair_env();
+    set_sword(&env, |sword| sword.item_level = 29);
     env.exec("A_Admin.OpenMerchant(true); assert(GetRepairAllCost() == 2500, GetRepairAllCost())")
         .unwrap();
     set_sword(&env, |sword| sword.item_level = u16::MAX);

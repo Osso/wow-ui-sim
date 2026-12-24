@@ -287,11 +287,7 @@ fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
     super::c_cooldown_viewer::register(state)?;
     super::c_content_tracking::register(state)?;
     super::c_neighborhood_initiative::register(state)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     super::c_trade_info::register(state)?;
     #[cfg(any(
         feature = "client-retail",

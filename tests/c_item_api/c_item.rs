@@ -390,7 +390,7 @@ fn test_c_item_get_item_name_by_id() {
 #[test]
 fn test_c_item_get_item_name_by_id_unknown() {
     let env = env();
-    let name: String = env.eval("return C_Item.GetItemNameByID(42)").unwrap();
+    let name: String = env.eval("return C_Item.GetItemNameByID(99999999)").unwrap();
     assert_eq!(name, "Unknown");
 }
 
@@ -574,7 +574,7 @@ fn test_c_item_get_item_class_info_retail_battle_pets() {
 fn test_c_item_get_detailed_item_level_info() {
     let env = env();
     let (a, b, c): (i32, i32, i32) = env
-        .eval("return C_Item.GetDetailedItemLevelInfo(42)")
+        .eval("return C_Item.GetDetailedItemLevelInfo(99999999)")
         .unwrap();
     assert_eq!((a, b, c), (0, 0, 0));
 }

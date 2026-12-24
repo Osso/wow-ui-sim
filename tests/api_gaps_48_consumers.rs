@@ -187,13 +187,13 @@ fn original_rated_pvp_conquest_state_tracks_current_season() {
     env.exec(
         r#"
         ConquestFrame.disabled = false
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
+        A_Admin.SetCurrentArenaSeason(0)
         ConquestFrame_EvaluateSeasonState(ConquestFrame)
         local offseason = ConquestFrame.seasonState
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":38}')
+        A_Admin.SetCurrentArenaSeason(38)
         ConquestFrame_EvaluateSeasonState(ConquestFrame)
         assert(ConquestFrame.seasonState ~= offseason, 'active season differs from offseason')
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
+        A_Admin.SetCurrentArenaSeason(0)
         ConquestFrame_EvaluateSeasonState(ConquestFrame)
         assert(ConquestFrame.seasonState == offseason)
     "#,

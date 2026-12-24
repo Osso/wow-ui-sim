@@ -150,13 +150,6 @@ fn merchant_link_text(
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // INFERRED (R88dx): the original Mainline consumer is selected on Forever.
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )) {
-        LuaApiMut::register_function(lua, "GetMerchantItemLink", get_merchant_item_link)?;
-    }
-    Ok(())
+    // Every client: MerchantFrame.lua of Mainline, Vanilla, TBC and Wrath calls it.
+    LuaApiMut::register_function(lua, "GetMerchantItemLink", get_merchant_item_link)
 }

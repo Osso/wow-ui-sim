@@ -22,7 +22,7 @@ use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 // Focused sub-modules — each holds one A_Admin section and keeps the
 // entry-point file small. The parent TableBuilder chain wires these up.
@@ -108,8 +108,6 @@ use super::admin_zone_economy::{
 
 /// Register the `A_Admin` namespace on rilua's global table.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    use rilua::LuaApiMut;
-
     let builder = TableBuilder::new(lua.state_mut());
     let builder = register_admin_player_services(builder)?;
     #[cfg(feature = "client-wowforever")]
@@ -130,6 +128,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         classic_client_api
     ))]
     let builder = super::real::game_message_info::register_admin(builder)?;
+    #[cfg(collections_api)]
+    let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 
     LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
@@ -237,12 +237,6 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = register_admin_modeled_services(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_navigation::register_admin(builder)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::scripted_animations::register_admin(builder)?;

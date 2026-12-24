@@ -1,7 +1,7 @@
-//! Temporary `C_TradeInfo` warning/no-op defaults.
+//! Temporary `C_TradeInfo` warning default.
 //!
-//! Trade offer risk and trade-money pickup state are not modeled yet. Keep the
-//! inert startup compatibility surface explicit here until trade state exists.
+//! The trade offer risk is not modeled on the Classic clients. Keep the inert
+//! default explicit here until that state exists.
 
 const TRADE_INFO_DEFAULTS_LUA: &str = r#"
 C_TradeInfo = C_TradeInfo or __wow_namespace()
@@ -14,9 +14,6 @@ end
 
 installTradeInfoDefault("ShouldShowTradeOfferWarning", function()
     return false
-end)
-
-installTradeInfoDefault("PickupTradeMoney", function(_amount)
 end)
 "#;
 
@@ -35,17 +32,11 @@ mod tests {
     fn installs_trade_info_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
-        let (should_warn, pickup_returns): (bool, i32) = env
-            .eval(
-                r##"
-                return C_TradeInfo.ShouldShowTradeOfferWarning(),
-                    select("#", C_TradeInfo.PickupTradeMoney(1000))
-                "##,
-            )
-            .expect("trade info defaults should be callable");
+        let should_warn: bool = env
+            .eval("return C_TradeInfo.ShouldShowTradeOfferWarning()")
+            .expect("trade info default should be callable");
 
         assert!(!should_warn);
-        assert_eq!(pickup_returns, 0);
     }
 
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

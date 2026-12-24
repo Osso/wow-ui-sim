@@ -382,6 +382,7 @@ fn a_cast_without_its_enemy_sends_failed_only() {
 #[test]
 fn the_sent_event_has_no_target_name_without_a_target() {
     let env = env();
+    env.state().borrow_mut().party_group_active = true;
     env.exec(CAST_EVENT_LOG).unwrap();
     let (count, target) = if cfg!(feature = "client-wrath") {
         (5, 4)
@@ -482,10 +483,11 @@ fn a_spell_without_the_global_cooldown_neither_starts_it_nor_waits() {
         r#"
         CastSpellByID(53600)
         CastSpellByID(8921)
-        A_Admin.AdvanceTime(1.4)
+        -- More than SpellQueueWindow is left: the cast is refused, not queued.
+        A_Admin.AdvanceTime(0.5)
         CastSpellByID(8921)
         assert(eventNames() == "SENT,SUCCEEDED,SENT,SUCCEEDED,FAILED", eventNames())
-        A_Admin.AdvanceTime(1)
+        A_Admin.AdvanceTime(2)
         CastSpellByID(8921)
         CastSpellByID(53600)
         assert(eventNames():sub(-29) == "SENT,SUCCEEDED,SENT,SUCCEEDED", eventNames())
@@ -600,6 +602,7 @@ fn a_cast_on_a_target_out_of_range_is_refused() {
 #[test]
 fn the_unit_argument_selects_the_recipient_of_the_cast() {
     let env = env_with_enemy();
+    env.state().borrow_mut().party_group_active = true;
     env.exec(&format!(
         r#"
         CastSpellByID(19750, "party1")
@@ -669,6 +672,7 @@ fn a_cast_on_the_target_of_the_target_uses_its_guid() {
 #[test]
 fn use_action_casts_on_its_unit_argument() {
     let env = env_with_enemy();
+    env.state().borrow_mut().party_group_active = true;
     env.state().borrow_mut().action_bars.insert(1, 19750);
     env.exec(&format!(
         r#"

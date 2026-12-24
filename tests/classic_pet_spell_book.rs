@@ -211,16 +211,23 @@ fn a_mode_in_the_book_uses_its_slot_on_the_pet_bar() {
     assert!(env.state().borrow().pet_actions[9].is_active);
 }
 
+/// `Mists/SpellBookFrame.lua` highlights a button from these queries. The Mists
+/// `SpellBookFrame.xml` has no `SpellHighlightTexture`, so no texture can show it.
 #[cfg(feature = "client-mists")]
 #[test]
-fn only_a_pet_spell_on_no_bar_has_the_highlight() {
+fn only_a_pet_spell_on_no_bar_gets_the_highlight_inputs() {
     let env = pet_env();
     env.exec(
         r#"
-        ToggleSpellBook(BOOKTYPE_PET)
-        assert(not petButton(1).SpellHighlightTexture:IsShown(), 'Growl is on the pet bar')
-        assert(petButton(2).SpellHighlightTexture:IsShown(), 'Bite is on no bar')
-        assert(not petButton(3).SpellHighlightTexture:IsShown(), 'a passive spell')
+        local function onBar(slot)
+            local slotType, action = GetSpellBookItemInfo(slot, BOOKTYPE_PET)
+            assert(slotType == 'PETACTION')
+            return C_ActionBar.HasPetActionButtons(action)
+                or C_ActionBar.HasPetActionPetBarIndices(action)
+        end
+        assert(onBar(1), 'Growl is on the pet bar')
+        assert(not onBar(2), 'Bite is on no bar')
+        assert(not IsPassiveSpell(2, BOOKTYPE_PET) and IsPassiveSpell(3, BOOKTYPE_PET))
         "#,
     )
     .unwrap();
