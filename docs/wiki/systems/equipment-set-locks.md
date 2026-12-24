@@ -10,7 +10,7 @@ The [contract](../../specs/equipment-set-locks.md) derives the lock of each save
 2. The item is locked while the cursor (from a bag or an equipment slot), the mail draft or the trade offer holds it.
 3. With a saved instance (Retail, Forever), the lock of its current slot counts too (`item_equip::is_locked_at`, the state behind `isLocked`).
 
-The lock test, the ignored slots and the missing items follow the native rule (VERIFIED, clean room request 118). INFERRED: an unknown set gives false. Before 2026-12-23 a missing observation or an unknown set raised a `native-unknown:` error, so the original "Equip Set" button failed for a user.
+The lock test, the ignored slots and the missing items follow the native rule (VERIFIED on Mists, INFERRED on the other clients; clean room request 118). INFERRED: an unknown set gives false. Before 2026-12-23 a missing observation or an unknown set raised a `native-unknown:` error, so the original "Equip Set" button failed for a user.
 
 ## Supplied observations
 

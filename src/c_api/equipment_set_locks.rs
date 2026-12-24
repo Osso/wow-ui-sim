@@ -44,9 +44,9 @@ fn contains_locked_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// VERIFIED (clean room request 118, Mists and Retail): the lock test is that of
-/// `IsInventoryItemLocked`; ignored slots and missing items do not count, and combat has no
-/// effect. INFERRED: an unknown set has no locked item.
+/// VERIFIED on Mists (clean room request 118), INFERRED on the other clients: the lock test is
+/// that of `IsInventoryItemLocked`; ignored slots and missing items do not count, and combat
+/// has no effect. INFERRED: an unknown set has no locked item.
 fn set_contains_locked_items(sim: &SimState, set_id: i32) -> bool {
     let manager = &sim.equipment_manager;
     let Some(set) = manager.sets.iter().find(|set| set.id == set_id) else {
