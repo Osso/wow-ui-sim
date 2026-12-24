@@ -58,6 +58,16 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   casts nothing; there is no other rank instead. UNKNOWN: a message to the player.
 - [x] A name without a rank casts the highest known rank. Mists prefers the spell without a
   subtext.
+- [ ] Era, Anniversary, Wrath and Forever keep each learned rank. A name selects the highest
+  known rank, `Name(Rank 2)` that rank if it is known. One rule serves `/cast`,
+  `CastSpellByName`, the macro icon, tooltip and action, `IsUsableSpell`, `IsSpellInRange`,
+  `GetSpellCooldown`, `C_Spell.IsSpellUsable` and `C_Spell.GetSpellCooldown` (INFERRED for
+  native code). Public player reports of `/cast` without a rank:
+  <https://warcraft.wiki.gg/wiki/Macro_(1.0)> (archived pre-2.0 page) and
+  <https://us.forums.blizzard.com/en/wow/t/macro-help/354179> (Classic forum, 2019). That the
+  queries use the rank of the cast is a simulator consistency rule (INFERRED).
+- [ ] Forever: a rank that the player does not know casts nothing and starts no placeholder
+  cast. A name outside the known spells still resolves in the catalogue (professions).
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
 - [x] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
   (simulator default).
@@ -190,4 +200,4 @@ Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 ## Tests asserting this spec
 
 - `tests/combat_verbs.rs`, `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
-  `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`
+  `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`, `tests/ranked_spell_names.rs`

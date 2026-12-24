@@ -46,10 +46,11 @@ pub(crate) fn macro_tooltip_directive(body: &str) -> Option<&str> {
 }
 
 pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
-    use crate::lua_api::globals::spellbook_data;
+    use crate::lua_api::globals::{combat_verbs, spellbook_data};
     let name = macro_tooltip_directive(body)?;
-    let known =
-        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
+    let known = combat_verbs::known_rank_by_name(state, name).or_else(|| {
+        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
+    });
     if crate::client_profile::ACTIVE.uses_retail_model() {
         // R88h261: an unqualified explicit cast has no rank subtext. The
         // generic name-only search can select the unrelated Fireball Rank 3.

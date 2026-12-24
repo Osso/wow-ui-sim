@@ -39,6 +39,7 @@ use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
+use crate::lua_api::globals::combat_verbs::known_rank_argument;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
@@ -903,6 +904,9 @@ fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
 ///
 /// Retail fields: `startTime, duration, isEnabled, isActive, modRate`.
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = known_rank_argument(state, 1) {
+        return push_spell_cooldown_info(state, spell_id);
+    }
     let spell_id = match inspect_modeled_spell_selector(state, |number| {
         // Match the existing typed u32 reader without interpolating private input.
         let integer = number as i64;
@@ -1446,6 +1450,9 @@ fn is_spell_usable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = known_rank_argument(state, 1) {
+        return Ok(spell_id);
+    }
     let value = stack_val(state, 1);
     let enabled = cfg!(all(
         feature = "retail-12-0-5",

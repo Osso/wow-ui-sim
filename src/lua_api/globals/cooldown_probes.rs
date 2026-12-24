@@ -48,7 +48,8 @@ fn push_cooldown_quad(state: &mut LuaState, start: f64, duration: f64) {
 /// `GetSpellCooldown(spellID)` — retail: `(start, duration, enable, modRate)`.
 #[cfg(not(feature = "retail-12-0-0"))]
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = stack_u32(state, 1).unwrap_or(0);
+    let ranked = crate::lua_api::globals::combat_verbs::known_rank_argument(state, 1);
+    let spell_id = ranked.or_else(|| stack_u32(state, 1)).unwrap_or(0);
     let (start, duration) = {
         let sim = borrow_state(state)?;
         let now = sim.clock_elapsed().as_secs_f64();

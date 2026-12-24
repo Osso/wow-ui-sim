@@ -200,7 +200,8 @@ pub mod item_legacy;
 #[cfg(any(
     feature = "client-mists",
     feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-anniversary",
+    feature = "client-wowforever"
 ))]
 pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;

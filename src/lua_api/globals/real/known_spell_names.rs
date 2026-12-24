@@ -1,5 +1,6 @@
-//! The spell that the text of `/cast` and `CastSpellByName` names on Mists, Era and
-//! Anniversary. Wrath uses the slots of its own spellbook (`wrath_spell_slots`).
+//! The known spell that a spell text names on Mists, Era, Anniversary and Forever. Wrath
+//! uses the slots of its own spellbook (`wrath_spell_slots`). The callers are in
+//! `combat_verbs`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::spellbook_data::{spell_metadata, split_spell_subtext};

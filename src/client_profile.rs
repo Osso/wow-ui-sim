@@ -263,6 +263,14 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
+    /// These clients keep each learned rank of a spell.
+    pub const fn has_spell_ranks(self) -> bool {
+        matches!(
+            self,
+            Self::Era | Self::Anniversary | Self::Wrath | Self::WowForever
+        )
+    }
+
     /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.
     pub const fn has_vanilla_world(self) -> bool {
         matches!(self, Self::Era | Self::Anniversary | Self::WowForever)

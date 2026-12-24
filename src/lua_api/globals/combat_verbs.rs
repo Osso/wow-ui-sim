@@ -38,7 +38,8 @@ use crate::lua_api::game_data::{
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
+    table_get, val_to_string,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -207,23 +208,62 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-/// The Classic clients find only known spells.
+/// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
+/// known spells. Forever, Retail and PTR also search the catalogue, which names spells
+/// outside `known_spells`.
 pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    let known = known_spell_by_name(state, name);
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return known;
+    }
+    known.or_else(|| {
+        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
+    })
+}
+
+/// The known spell of `Name` or `Name(subtext)`. Retail and PTR have no such rule.
+fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spell_slots::spell_id_for_text(state, name);
     #[cfg(any(
         feature = "client-mists",
         feature = "client-era",
-        feature = "client-anniversary"
+        feature = "client-anniversary",
+        feature = "client-wowforever"
     ))]
     return super::real::known_spell_names::known_spell_for_text(state, name);
     #[cfg(not(any(
         feature = "client-wrath",
         feature = "client-mists",
         feature = "client-era",
-        feature = "client-anniversary"
+        feature = "client-anniversary",
+        feature = "client-wowforever"
     )))]
-    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
+    {
+        let _ = (state, name);
+        None
+    }
+}
+
+/// The one rank rule of the clients with spell ranks: a name gives the highest known rank,
+/// `Name(Rank N)` gives that rank if it is known.
+pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    if !crate::client_profile::ACTIVE.has_spell_ranks() {
+        return None;
+    }
+    known_spell_by_name(state, name)
+}
+
+/// [`known_rank_by_name`] for a Lua argument. A number or another client gives `None`.
+pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
+    known_rank_by_name(state, &val_to_string(state, stack_val(state, index))?)
+}
+
+/// A rank that the player does not know casts nothing, also where an unknown name
+/// starts a cast.
+fn names_a_rank(text: &str) -> bool {
+    crate::client_profile::ACTIVE.has_spell_ranks()
+        && spellbook_data::split_spell_subtext(text).is_some()
 }
 
 fn spell_can_execute_now(
@@ -771,7 +811,7 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
         let unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
-    } else if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    } else if crate::client_profile::ACTIVE.shares_retail_12_api() && !names_a_rank(&name) {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }
     Ok(0)
