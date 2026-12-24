@@ -39,6 +39,10 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+/// Stable slot of the current pet: 1 on Mists, Era and Anniversary (`Classic/PetStable.xml:42`),
+/// 0 on the other clients.
+pub(crate) const CURRENT_PET_SLOT: u32 = if cfg!(classic_client_api) { 1 } else { 0 };
+
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
         Val::Num(n) => Some(n as i32),

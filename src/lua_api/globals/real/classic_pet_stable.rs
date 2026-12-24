@@ -9,7 +9,7 @@
 
 use crate::c_api::c_stable_info::active_list::PetInfo;
 use crate::c_api::c_stable_info::food_catalog::family_foods;
-use crate::lua_api::globals::real::{cursor_model, pet_bar::change};
+use crate::lua_api::globals::real::{cursor_model, pet_bar, pet_bar::change};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{CursorInfo, SimState};
@@ -24,9 +24,8 @@ use {
     crate::widget::WidgetType, rilua::LuaApiMut,
 };
 
-/// Slot key of the current pet. Wrath numbers it 0; Era and Anniversary number it 1
-/// (`Classic/PetStable.xml:42`); Mists has five active slots from 1.
-const CURRENT_PET: u32 = if cfg!(feature = "client-wrath") { 0 } else { 1 };
+/// Slot key of the current pet. Mists has five active slots from it.
+const CURRENT_PET: u32 = pet_bar::CURRENT_PET_SLOT;
 /// Stable slots for sale: 4 on Wrath, 2 on Era and Anniversary (`NUM_PET_STABLE_SLOTS`).
 /// No Mists price row is supplied.
 const SLOTS_FOR_SALE: u32 = if cfg!(feature = "client-wrath") {

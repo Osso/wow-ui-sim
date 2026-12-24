@@ -162,6 +162,22 @@ fn get_pet_food_types_reads_the_current_pet() {
     );
 }
 
+#[test]
+fn rename_and_abandon_reach_the_current_stable_record() {
+    let env = open_stable(6);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPet({ icon = "icon", name = "Fang", level = 42, healthMax = 100,
+            canRename = true, canAbandon = true })
+        PetRename("Rex")
+        assert(select(2, GetStablePetInfo(1)) == "Rex")
+        PetAbandon()
+        assert(select(2, GetStablePetInfo(1)) == nil)
+        "#,
+    );
+}
+
 /// Return shapes of clean-room answer 197, on a stable with pets in slots 1 and `stabled`.
 #[test]
 fn stable_functions_return_the_native_shapes() {
