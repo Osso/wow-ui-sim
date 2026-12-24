@@ -19,6 +19,7 @@ fn simulator_legacy_compat_globals_preserve_tested_behavior() {
             is_holiday: false,
             is_random: false,
             can_enter: true,
+            entry_levels: None,
             is_training_ground: false,
         },
         BattlegroundInfo {
@@ -35,6 +36,7 @@ fn simulator_legacy_compat_globals_preserve_tested_behavior() {
             is_holiday: true,
             is_random: true,
             can_enter: false,
+            entry_levels: None,
             is_training_ground: true,
         },
     ];

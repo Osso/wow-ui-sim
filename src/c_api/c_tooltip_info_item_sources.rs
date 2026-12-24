@@ -46,7 +46,6 @@ fn required_item_id(state: &LuaState, index: usize) -> LuaResult<Option<u32>> {
 /// Replaces the item ID that the supplied quest progress row does not have. Remove this when the
 /// row has its ID. The player often does not have the item, so the name search of `GetItemInfo`
 /// cannot find it.
-#[cfg(not(feature = "client-ptr"))]
 fn missing_required_item_id(name: &str) -> Option<u32> {
     crate::items::catalog_ids()
         .filter(|&id| {
