@@ -60,6 +60,14 @@ fn typed_block(box_ref: &str, kinds: &str, body: &str) -> String {
     )
 }
 
+/// The Lua argument for a justification: the named one, else `kept`.
+fn justify_argument(named: Option<&str>, kept: &str) -> String {
+    named.map_or_else(
+        || kept.to_string(),
+        |justify| format!("\"{}\"", escape_lua_string(justify)),
+    )
+}
+
 /// Lua that applies `font_string` to the frame `box_ref`: the font object it
 /// inherits, then the justification and color it names. The font object
 /// brings no justification of its own here: a SearchBoxTemplate box, whose
@@ -78,18 +86,8 @@ fn generate_font_code(box_ref: &str, font_string: &crate::xml::FontStringXml) ->
             ));
         }
     }
-    let justify_h = font_string
-        .justify_h
-        .as_deref()
-        .map_or("h".to_string(), |justify| {
-            format!("\"{}\"", escape_lua_string(justify))
-        });
-    let justify_v = font_string
-        .justify_v
-        .as_deref()
-        .map_or("v".to_string(), |justify| {
-            format!("\"{}\"", escape_lua_string(justify))
-        });
+    let justify_h = justify_argument(font_string.justify_h.as_deref(), "h");
+    let justify_v = justify_argument(font_string.justify_v.as_deref(), "v");
     body.push_str(&format!(
         "box:SetJustifyH({justify_h})\nbox:SetJustifyV({justify_v})\n"
     ));
