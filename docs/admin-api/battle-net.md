@@ -38,3 +38,7 @@ Supplies the friend, online, and favorite flags for an existing `BnetFriend` ent
 **INFERRED — R88g2 (native evidence pending):** `BNGetNumFriends()` returns four values in this order: total friends, online friends, favorite friends, and favorite online friends. Counts include supplied `BnetFriend` entries marked `is_friend`. A friend is online when at least one attached game account is online. The default fixture supplies two friends, one online and one favorite, so the counts are `(2, 1, 1, 0)`.
 
 **INFERRED — R88g2 (native evidence pending):** `BNSetSelectedFriend(index)` stores the selected 1-based Battle.net friend index used by the original FriendsFrame.
+
+## `A_Admin.SetBattleNetConversation(number[, accountID...])`
+
+Wrath only. See [wrath-battle-net-friends.md](../specs/wrath-battle-net-friends.md#conversations).

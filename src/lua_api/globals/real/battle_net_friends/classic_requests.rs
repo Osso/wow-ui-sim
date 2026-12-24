@@ -1,7 +1,7 @@
 //! Legacy Battle.net requests of the Mists, Era and Anniversary friends panel and unit menus.
 //! No Battle.net server is contacted. INFERRED: each call records its local request.
 
-use super::classic::{friend_at, primary_account};
+use super::{friend_at, primary_account};
 use crate::lua_api::globals::group_queries::unit_name_for;
 use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;

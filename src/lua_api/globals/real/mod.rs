@@ -20,6 +20,7 @@ pub(crate) mod battle_net_account;
 #[cfg(any(
     feature = "retail-12-1-5",
     feature = "client-wowforever",
+    feature = "client-wrath",
     classic_client_api
 ))]
 pub(crate) mod battle_net_friends;
@@ -28,6 +29,7 @@ pub(crate) mod bnet_blocked_list;
 #[cfg(any(
     feature = "retail-12-1-5",
     feature = "client-wowforever",
+    feature = "client-wrath",
     classic_client_api
 ))]
 pub(crate) mod bnet_friend_actions;

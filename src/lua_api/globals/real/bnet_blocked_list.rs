@@ -1,10 +1,8 @@
 //! Legacy Battle.net block-list queries for the FriendsFrame ignore window.
 //! R88eh: one-based rows, identifier-backed selection, and native invalid-index errors.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::FromStack;
-#[cfg(not(feature = "client-wrath"))]
-use crate::{lua_api::methods::val_to_string, lua_bridge::stack_val};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -75,7 +73,6 @@ fn set_selected_block(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// An account ID argument; hyperlinks pass it as a string.
-#[cfg(not(feature = "client-wrath"))]
 pub(super) fn account_id(state: &LuaState) -> LuaResult<i32> {
     let value = stack_val(state, 1);
     if matches!(value, Val::Str(_)) {

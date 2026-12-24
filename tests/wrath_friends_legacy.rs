@@ -29,6 +29,8 @@ fn wrath_friends_legacy_original_panel_displays_seeded_rows_and_selection() {
         let env = load_friends_env();
         // Storage order differs from the online-first display projection.
         env.state().borrow_mut().social_friends.swap(0, 1);
+        // Battle.net rows come first; this test reads the character-friend rows.
+        env.state().borrow_mut().bnet_friends.clear();
         env.exec(
             r#"
             local errors = {}

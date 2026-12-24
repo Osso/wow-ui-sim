@@ -1,0 +1,49 @@
+# Wrath Battle.net friends
+
+## Scope
+
+Wrath only. The stock 3.3.5 `BN*` globals read the Battle.net friend, game-account and invite records that the other clients use. No Battle.net server is contacted. No Wrath image was available: every result and event below is INFERRED from the stock Wrath Lua and public API lists unless marked UNKNOWN. `BNFeaturesEnabled` and `BNConnected` stay false. The default records make the friends list show their Battle.net rows.
+
+An unknown index or ID returns no values.
+
+## Friends and toons
+
+| Function | Results | Stock reader |
+|---|---|---|
+| `BNGetFriendInfo(index)`, `BNGetFriendInfoByID(presenceID)` | presence ID, given name, surname, toon name, toon ID, client, online, last online, AFK, DND, broadcast, note, isFriend, broadcast time | `FriendsFrame.lua:2161,2376` |
+| `BNGetFriendInviteInfo(index)` | invite ID, given name, surname, nil message, time sent, nil days | `FriendsFrame.lua:677` |
+| `BNGetNumFriendToons(index)` | number of online game accounts | `FriendsFrame.lua:2426` |
+| `BNGetToonInfo(toonID)`, `BNGetFriendToonInfo(index, toon)` | focus, name, client, realm, faction (0 Horde, 1 Alliance, else nil), race, class, nil guild, zone, level, game text | `FriendsFrame.lua:2164,2386,2467` |
+| `BNGetCustomMessageTable()` | table of broadcasts by friend index, online count, offline count | `FriendsFrame.lua:1195` |
+
+- Given name and surname are the account name split at the first space; the surname of a one-word name is `""`.
+- The toon is the focused online game account, else the first online one. An offline friend has nil toon name, toon ID and client. Only online game accounts are toons.
+- Level is a string, and `""` for a client that is not `WoW`.
+- The list order is the record order. The stock rows expect online friends first.
+
+`BNIsFriend`, `BNIsSelf`, `BNRemoveFriend`, `BNSetFriendNote`, `BNAcceptFriendInvite` and `BNDeclineFriendInvite` follow [bnet-legacy-friend-operations.md](bnet-legacy-friend-operations.md). `A_Admin.SetBattleNetLocalAccountID` supplies the account that `BNIsSelf` reports.
+
+## Whisper
+
+`BNSendWhisper(presenceID, text)` returns nothing. The stock chat box resolves the typed name with `GetAutoCompletePresenceID`; account names are [autocomplete candidates](wrath-autocomplete-results.md). An accepted whisper (online friend, at most 4078 bytes) is logged and fires `CHAT_MSG_BN_WHISPER_INFORM`.
+
+## Conversations
+
+A conversation has a number and the account IDs of its friends. The local player is implicit and is not listed (UNKNOWN whether the native list holds the player).
+
+| Function | Effect or results |
+|---|---|
+| `BNCreateConversation(id1, id2)` | True for two different online friends, else false. On the next timer pass: `BN_CHAT_CHANNEL_CREATE_SUCCEEDED`, `BN_CHAT_CHANNEL_JOINED`, notice `YOU_JOINED_CONVERSATION` |
+| `BNInviteToConversation(number, presenceID)` | Adds an online friend, up to 9 besides the player; notice `MEMBER_JOINED` |
+| `BNLeaveConversation(number)` | Notice `YOU_LEFT_CONVERSATION`, removes it, `BN_CHAT_CHANNEL_LEFT` |
+| `BNListConversation(number)` | `CHAT_MSG_BN_CONVERSATION_LIST` with the account names |
+| `BNSendConversationMessage(number, text)` | Logs the message. UNKNOWN: the echo needs the local account name, which is not modeled, so no chat event fires |
+| `BNGetConversationInfo(number)` | `true`; the native value is UNKNOWN and the stock only truth-tests it |
+| `BNGetNumConversationMembers(number)` | member count, 0 for no conversation |
+| `BNGetConversationMemberInfo(number, index)` | account ID, toon ID or nil, account name |
+
+`A_Admin.SetBattleNetConversation(number, accountID...)` supplies another player's conversation that holds the local player; no account ID removes it. A new one fires `BN_CHAT_CHANNEL_JOINED` and the joined notice. An invalid number or unknown account is an error.
+
+## Not published
+
+No supported start reaches these, because Battle.net features stay disabled or no block can exist: `BNSetAFK`, `BNSetDND`, `BNSetCustomMessage`, `BNReportPlayer`, `BNIsToonBlocked`, `BNSetToonBlocked`, `BNGetBlockedToonInfo`, `BNSetSelectedToonBlock`. `BNSendFriendInvite`, `BNSendFriendInviteByID` and the friends-of-friends functions are also absent.

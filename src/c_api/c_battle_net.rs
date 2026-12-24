@@ -36,7 +36,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod blocked;
-#[cfg(feature = "bnet-chat")]
+#[cfg(any(feature = "bnet-chat", feature = "client-wrath"))]
 pub(crate) mod outgoing;
 
 type BattleNetTable = GcRef<Table>;

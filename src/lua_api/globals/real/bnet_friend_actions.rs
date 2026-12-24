@@ -1,8 +1,12 @@
 //! INFERRED legacy account-ID operations over the shared Battle.net friend model.
 
-use super::bnet_blocked_list::{account_id, is_blocked};
+use super::bnet_blocked_list::account_id;
+#[cfg(not(feature = "client-wrath"))]
+use super::bnet_blocked_list::is_blocked;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{BnetFriend, BnetFriendInvite};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -11,13 +15,12 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let s = lua.state_mut();
-    table_set_rust_fn_static(s, s.global, "BNGetDisplayName", display_name)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_later_names(s)?;
     table_set_rust_fn_static(s, s.global, "BNIsFriend", is_friend)?;
     table_set_rust_fn_static(s, s.global, "BNIsSelf", is_self)?;
-    table_set_rust_fn_static(s, s.global, "BNIsBlocked", is_blocked)?;
     table_set_rust_fn_static(s, s.global, "BNRemoveFriend", remove_friend)?;
     table_set_rust_fn_static(s, s.global, "BNSetFriendNote", set_note)?;
-    table_set_rust_fn_static(s, s.global, "BNSetFriendFavoriteFlag", set_favorite)?;
     table_set_rust_fn_static(s, s.global, "BNAcceptFriendInvite", accept_invite)?;
     table_set_rust_fn_static(s, s.global, "BNDeclineFriendInvite", decline_invite)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -30,12 +33,21 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+/// Names that 3.3.5 does not have.
+#[cfg(not(feature = "client-wrath"))]
+fn register_later_names(s: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(s, s.global, "BNGetDisplayName", display_name)?;
+    table_set_rust_fn_static(s, s.global, "BNIsBlocked", is_blocked)?;
+    table_set_rust_fn_static(s, s.global, "BNSetFriendFavoriteFlag", set_favorite)
+}
+
 fn friend_offset(sim: &SimState, id: i32) -> Option<usize> {
     sim.bnet_friends
         .iter()
         .position(|friend| friend.bnet_account_id == id && friend.is_friend)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn display_name(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
     let name = {
@@ -72,12 +84,12 @@ fn is_self(s: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 fn is_local_account(sim: &SimState, id: i32) -> bool {
     sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
 }
 
-#[cfg(classic_client_api)]
+#[cfg(any(feature = "client-wrath", classic_client_api))]
 fn is_local_account(sim: &SimState, id: i32) -> bool {
     sim.legacy_bnet.local_account_id == Some(id)
 }
@@ -137,6 +149,7 @@ fn set_note(s: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn set_favorite(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
     let flag = bool::from_stack(s, 2)?;

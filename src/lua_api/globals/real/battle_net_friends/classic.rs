@@ -4,6 +4,7 @@
 //! returns no values, and only online game accounts are listed. The 22 game-account values
 //! follow clean-room answer 197 (Mists VERIFIED, Era and Anniversary INFERRED).
 
+use super::{friend_at, online_accounts, primary_account};
 use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
@@ -28,28 +29,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, state.global, name, function)?;
     }
     Ok(())
-}
-
-pub(super) fn online_accounts(friend: &BnetFriend) -> impl Iterator<Item = &BnetGameAccount> {
-    friend
-        .game_accounts
-        .iter()
-        .filter(|account| account.is_online)
-}
-
-/// INFERRED: the focused online account, else the first online one.
-pub(super) fn primary_account(friend: &BnetFriend) -> Option<&BnetGameAccount> {
-    online_accounts(friend)
-        .find(|account| account.has_focus)
-        .or_else(|| online_accounts(friend).next())
-}
-
-pub(super) fn friend_at(state: &LuaState, index: i32) -> LuaResult<Option<BnetFriend>> {
-    let sim = borrow_state(state)?;
-    let offset = usize::try_from(index)
-        .ok()
-        .and_then(|index| index.checked_sub(1));
-    Ok(offset.and_then(|offset| sim.bnet_friends.get(offset).cloned()))
 }
 
 fn friend_info(state: &mut LuaState) -> LuaResult<u32> {

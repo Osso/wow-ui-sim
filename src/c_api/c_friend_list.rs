@@ -189,7 +189,7 @@ pub(crate) fn set_battle_net_friend_of_friend(state: &mut LuaState) -> rilua::Lu
     Ok(0)
 }
 
-#[cfg(classic_client_api)]
+#[cfg(any(feature = "client-wrath", classic_client_api))]
 pub(crate) fn set_battle_net_local_account_id(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let id = Option::<i32>::from_stack(state, 1)?;
     borrow_state_mut(state)?.legacy_bnet.local_account_id = id;

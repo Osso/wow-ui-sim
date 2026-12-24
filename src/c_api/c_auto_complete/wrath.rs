@@ -1,4 +1,5 @@
-//! Build 12340 name queries over existing GUID-backed social/party state.
+//! Build 12340 name queries over existing GUID-backed social/party state and
+//! Battle.net friend account names.
 //! Authority: laptop relay `autocomplete-results-12340.md` (2026-10-21),
 //! static reconstruction, not native execution. ASCII matching is modeled;
 //! native UTF-8 helper/case-map edges and recency timestamps remain unmodeled.
@@ -8,9 +9,9 @@ use std::collections::BTreeMap;
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::unit_misc::party_guid_for_index;
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::{SEEDED_LOCAL_CHARACTER_GUID, SocialFriend};
+use crate::lua_api::state_types::{BnetFriend, SEEDED_LOCAL_CHARACTER_GUID, SocialFriend};
 
-use super::{FLAG_FRIEND, FLAG_IN_GROUP, FLAG_ONLINE};
+use super::{FLAG_BNET, FLAG_FRIEND, FLAG_IN_GROUP, FLAG_ONLINE};
 
 pub(crate) struct Query {
     pub text: String,
@@ -65,8 +66,23 @@ fn collect_candidates(sim: &SimState) -> Vec<Candidate> {
             .or_insert(candidate);
     }
     // GuildMember has no GUID; do not invent one or infer identity from equal text.
-    // Native presence nodes, whisper history and incomplete friend identities are held.
-    identities.into_values().collect()
+    // Whisper history and incomplete friend identities are held.
+    let accounts = sim.bnet_friends.iter().filter_map(account_candidate);
+    identities.into_values().chain(accounts).collect()
+}
+
+/// INFERRED: `ChatEdit_ExtractTellTarget` (`ChatFrame.lua:4116-4146`) keeps a
+/// two-word account name only when a query returns it.
+fn account_candidate(friend: &BnetFriend) -> Option<Candidate> {
+    if !friend.is_friend {
+        return None;
+    }
+    let is_online = friend.game_accounts.iter().any(|account| account.is_online);
+    let online = if is_online { FLAG_ONLINE } else { 0 };
+    Some(Candidate {
+        name: friend.account_name.clone(),
+        flags: FLAG_BNET | FLAG_FRIEND | online,
+    })
 }
 
 fn friend_candidate(friend: &SocialFriend) -> Option<(String, Candidate)> {

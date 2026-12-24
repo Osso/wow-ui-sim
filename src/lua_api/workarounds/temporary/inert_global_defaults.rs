@@ -414,8 +414,8 @@ return "ok"
         let value = if is_model_profile() { "absent" } else { "base" };
         env.exec(&format!("EXPECTED_ABSENT_DEFAULTS = \"{value}\""))
             .expect("absent-defaults expectation should be set");
-        // Mists, Era and Anniversary read the friend model.
-        let bnet_info = if cfg!(classic_client_api) {
+        // Wrath, Mists, Era and Anniversary read the friend model.
+        let bnet_info = if cfg!(any(feature = "client-wrath", classic_client_api)) {
             "modeled"
         } else {
             value
@@ -450,7 +450,7 @@ return "ok"
     }
 
     fn expected_bnet_counts() -> (i32, i32, i32, i32) {
-        if is_model_profile() || cfg!(classic_client_api) {
+        if is_model_profile() || cfg!(any(feature = "client-wrath", classic_client_api)) {
             (2, 1, 1, 0)
         } else {
             (0, 0, 0, 0)

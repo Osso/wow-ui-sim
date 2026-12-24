@@ -91,7 +91,7 @@ pub struct BnetFriendInvite {
     pub creation_timestamp: i64,
 }
 
-/// Local side of the legacy Battle.net globals of Mists, Era and Anniversary.
+/// Local side of the legacy Battle.net globals of Wrath, Mists, Era and Anniversary.
 #[derive(Debug, Default)]
 pub struct LegacyBattleNet {
     /// The account that `BNIsSelf` reports. None until a host supplies it.
@@ -102,6 +102,12 @@ pub struct LegacyBattleNet {
     pub group_invite_requests: Vec<i32>,
     /// Account IDs that `BNSummonFriendByIndex` summoned.
     pub summon_requests: Vec<i32>,
+    /// Wrath conversations by number: the account IDs of the friends in each.
+    #[cfg(feature = "client-wrath")]
+    pub conversations: std::collections::BTreeMap<i32, Vec<i32>>,
+    /// Wrath conversations whose creation events are not yet delivered.
+    #[cfg(feature = "client-wrath")]
+    pub unannounced_conversations: Vec<i32>,
 }
 
 /// Supplied Forever name-composition mode; native live mode selection is unknown.

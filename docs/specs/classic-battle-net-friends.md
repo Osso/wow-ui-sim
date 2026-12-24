@@ -4,7 +4,7 @@
 
 Mists, Era and Anniversary. The legacy `BN*` globals read the same friend, game-account, invite and block records as `C_BattleNet`. No Battle.net server is contacted. The return order is the one the stock Lua reads. Clean-room answer 197 (`cleanroom-197.md`, Mists 5.5.4.70631) VERIFIES the game-account values, the offline results and the `BATTLETAG_INVITE_SHOW` payload for Mists; they are INFERRED for Era and Anniversary, and every other value is INFERRED. The account-ID operations follow [bnet-legacy-friend-operations.md](bnet-legacy-friend-operations.md), the friends-of-friends reply follows [bnet-friend-of-friend.md](bnet-friend-of-friend.md).
 
-Wrath is excluded: its FrameXML uses the older toon and conversation API.
+Wrath uses the older toon and conversation API: [wrath-battle-net-friends.md](wrath-battle-net-friends.md).
 
 ## Reads
 

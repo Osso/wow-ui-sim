@@ -180,6 +180,7 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever",
+        feature = "client-wrath",
         classic_client_api
     ))]
     super::globals::real::battle_net_friends::register(lua)?;

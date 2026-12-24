@@ -13,6 +13,7 @@ Authority: laptop relay `autocomplete-results-12340.md`, 2026-10-21, static reco
 - [x] Generic result/selection/clear behavior uses native result buttons; modern-only callback/mixin/pool/ScrollBox assertions remain intact for their existing consumers.
 - [x] Modern `C_AutoComplete` behavior and Retail original consumers remain unchanged in the bounded 67-case before/after selection. Other non-Wrath publication paths are source-preserved, not separately runtime-verified.
 - [ ] Native projection uses existing friend GUIDs and active, cached party identities; merges flags by GUID, excludes self, and never deduplicates different identities by equal display text.
+- [ ] Battle.net friend account names are candidates with the Battle.net, friend and (with an online game account) online flags, so a two-word name stays one whisper target (INFERRED, [wrath-battle-net-friends.md](wrath-battle-net-friends.md)).
 - [ ] Context filtering honors the context CVar (ANY included bit, exclusion veto); numeric cursor defaults, full-match truthiness and ASCII center-edit matching follow the relay's bounded contract.
 
 Cached native FrameXML behavior differs from modern tests: selection starts at zero; focus loss hides without clearing the stored parent or selected index; an empty result update also retains the selected index until fresh results are shown; Tab cycles selection; no arrow-dispatch, guild-roster-event, priority-color, realm-appending or custom-click-callback handler exists in that consumer. Missing authenticated native GlueXML is an evidence gap, not proof that game autocomplete cannot run on glue screens.
@@ -55,6 +56,6 @@ These are bounded receipts, not full-suite or native-runtime parity. The identit
 
 - Native execution parity: authority is static reconstruction only.
 - Guild candidates and friend rows without GUIDs: native identity links are unavailable; no synthetic identities or name-based merges are introduced.
-- Whisper history, native Battle.net presence nodes and recency timestamps: no suitable native backing state established for this batch. Alphabetical ordering models only native recency ties.
+- Whisper history and recency timestamps: no suitable native backing state established. Alphabetical ordering models only native recency ties.
 - UTF-8/case-mapping and center-editing edge parity: native helper caveats remain; do not claim modern Rust character slicing reproduces them.
 - New modern-library shims, independent native popup instances, vendor or rilua modifications, and unrelated legacy global cleanup.

@@ -26,6 +26,7 @@ fn wrath_unmasked_original_friends_count_tracks_supplied_online_rows() {
                 guid: format!("Player-1-{i:08}"),
             })
             .collect();
+        env.state().borrow_mut().bnet_friends.clear();
         load(&env, &["Fonts.xml", "FontStyles.xml"]);
         run(
             &env,
@@ -72,7 +73,7 @@ fn wrath_unmasked_original_friends_count_tracks_supplied_online_rows() {
             assert(total == C_FriendList.GetNumFriends())
             assert(online == C_FriendList.GetNumOnlineFriends())
             local _, bnOnline = BNGetNumFriends()
-            assert(bnOnline == 0) -- Existing temporary BNet source, not a model.
+            assert(bnOnline == 0) -- This test supplies no Battle.net friend.
             assert(FriendsMicroButtonCount:GetObjectType() == 'FontString')
             assert(FriendsMicroButtonCount:GetParent() == FriendsMicroButton)
             assert(FriendsMicroButtonCount:GetText() == '{expected}')

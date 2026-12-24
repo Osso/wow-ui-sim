@@ -591,10 +591,15 @@ fn register_admin_battle_net_friends(builder: TableBuilder) -> LuaResult<TableBu
             "SetBattleNetFriendOfFriend",
             friends::set_battle_net_friend_of_friend,
         )?;
-    #[cfg(classic_client_api)]
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
     let builder = builder.set_function(
         "SetBattleNetLocalAccountID",
         friends::set_battle_net_local_account_id,
+    )?;
+    #[cfg(feature = "client-wrath")]
+    let builder = builder.set_function(
+        "SetBattleNetConversation",
+        crate::lua_api::globals::real::battle_net_friends::wrath_conversations::set_conversation,
     )?;
     Ok(builder)
 }

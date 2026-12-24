@@ -6,8 +6,14 @@ mod classic;
 mod classic_requests;
 #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 mod friend_of_friend;
+#[cfg(feature = "client-wrath")]
+mod wrath;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_conversations;
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -15,6 +21,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(classic_client_api)]
     register_classic(lua)?;
+    #[cfg(feature = "client-wrath")]
+    register_wrath(lua)?;
     let state = lua.state_mut();
     #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     friend_of_friend::register(state)?;
@@ -38,7 +46,11 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         "BNSetSelectedFriend",
         set_selected_friend,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wrath",
+        classic_client_api
+    ))]
     table_set_rust_fn_static(state, state.global, "BNGetSelectedFriend", selected_friend)?;
     Ok(())
 }
@@ -49,6 +61,39 @@ fn register_classic(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::bnet_friend_index::register_all(lua)?;
     classic::register(lua.state_mut())?;
     classic_requests::register(lua.state_mut())
+}
+
+#[cfg(feature = "client-wrath")]
+fn register_wrath(lua: &mut rilua::Lua) -> LuaResult<()> {
+    super::bnet_friend_actions::register(lua)?;
+    wrath::register(lua.state_mut())?;
+    wrath_conversations::register(lua.state_mut())
+}
+
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+fn online_accounts(friend: &BnetFriend) -> impl Iterator<Item = &BnetGameAccount> {
+    friend
+        .game_accounts
+        .iter()
+        .filter(|account| account.is_online)
+}
+
+/// INFERRED: the focused online account, else the first online one.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+fn primary_account(friend: &BnetFriend) -> Option<&BnetGameAccount> {
+    online_accounts(friend)
+        .find(|account| account.has_focus)
+        .or_else(|| online_accounts(friend).next())
+}
+
+/// The friend at a one-based list index.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+fn friend_at(state: &LuaState, index: i32) -> LuaResult<Option<BnetFriend>> {
+    let sim = borrow_state(state)?;
+    let offset = usize::try_from(index)
+        .ok()
+        .and_then(|index| index.checked_sub(1));
+    Ok(offset.and_then(|offset| sim.bnet_friends.get(offset).cloned()))
 }
 
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
@@ -83,7 +128,11 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wrath",
+    classic_client_api
+))]
 fn selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     let index = borrow_state(state)?.bnet_selected_friend_index.unwrap_or(0);
     state.push(Val::Num(f64::from(index)));
