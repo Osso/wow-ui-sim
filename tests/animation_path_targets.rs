@@ -180,20 +180,21 @@ fn a_raising_path_field_goes_to_the_lua_caller_of_play_and_restart() {
     );
 }
 
+/// Starts the roll and then gives `PromptFrame` another frame.
+#[cfg(classic_client_api)]
+const SWAP_BONUS_ROLL_PROMPT: &str = r#"
+    BonusRollFrame:Show()
+    BonusRollFrame.StartRollAnim:Play()
+    OldPrompt = BonusRollFrame.PromptFrame
+    BonusRollFrame.PromptFrame = CreateFrame("Frame", nil, BonusRollFrame)
+"#;
+
 /// Consumer: `Blizzard_UIPanels_Game/Classic/LootFrame.xml:160-184`.
 #[cfg(classic_client_api)]
 #[test]
 fn bonus_roll_keeps_its_prompt_target_for_one_playback() {
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
-        run(
-            env,
-            r#"
-            BonusRollFrame:Show()
-            BonusRollFrame.StartRollAnim:Play()
-            OldPrompt = BonusRollFrame.PromptFrame
-            BonusRollFrame.PromptFrame = CreateFrame("Frame", nil, BonusRollFrame)
-            "#,
-        );
+        run(env, SWAP_BONUS_ROLL_PROMPT);
         env.fire_on_update(0.125).unwrap();
         run(
             env,
