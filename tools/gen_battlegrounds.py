@@ -52,13 +52,22 @@ def entry_levels(client, row, map_id, difficulties):
     return brackets
 
 
+def is_listed(client, tables):
+    """Vanilla: no row has the flag, but its battlemaster window reads the rows, so the
+    rows with a known map are listed (INFERRED)."""
+    if client != "era":
+        return lambda row: int(row["Flags"]) & LISTED
+    maps, known = first_maps(tables), tables.by_id("Map")
+    return lambda row: maps.get(int(row["ID"])) in known
+
+
 def listed_rows(client, tables):
     def order(row):
         battleground = int(row["ID"])
         special = client == "mists" and battleground in MISTS_FIRST
         return not special, int(row["MinLevel"]), battleground
 
-    return sorted((row for row in tables.rows("BattlemasterList") if int(row["Flags"]) & LISTED), key=order)
+    return sorted(filter(is_listed(client, tables), tables.rows("BattlemasterList")), key=order)
 
 
 def rust_row(client, row, map_id, difficulties):
@@ -68,6 +77,8 @@ def rust_row(client, row, map_id, difficulties):
         "map_id": map_id,
         "name": json.dumps(row["Name_lang"], ensure_ascii=False),
         "game_type": json.dumps(row["GameType_lang"], ensure_ascii=False),
+        "short_description": json.dumps(row["ShortDescription_lang"], ensure_ascii=False),
+        "long_description": json.dumps(row["LongDescription_lang"], ensure_ascii=False),
         "max_players": row["MaxPlayers"],
         "icon": row["IconFileDataID"],
         "player_condition": row["Required_Player_Condition_ID"],

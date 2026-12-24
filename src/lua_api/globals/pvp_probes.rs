@@ -339,8 +339,10 @@ fn push_battleground_info(
     let game_type = create_string(state, &record.game_type);
     state.push(game_type);
     state.push(number(record.icon.filter(|&icon| icon != 0)));
-    state.push(Val::Nil);
-    state.push(Val::Nil);
+    let short = create_string(state, &record.short_description);
+    state.push(short);
+    let long = create_string(state, &record.long_description);
+    state.push(long);
     state.push(Val::Num(if is_world_area { 1.0 } else { 0.0 }));
     Ok(13)
 }

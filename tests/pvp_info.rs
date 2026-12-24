@@ -92,15 +92,23 @@ fn pvp_info_methods_use_seeded_world() {
     );
 }
 
-/// No `BattlemasterList` row of 1.15.9 has the list flag. The Vanilla world has
-/// no outdoor PvP zone with a queue and no random or holiday queue.
+/// INFERRED rows: none has the list flag in 1.15.9, but `BattlefieldFrame.lua` reads
+/// the name, the ID and the long description. The Vanilla world has no outdoor PvP
+/// zone with a queue and no random or holiday queue.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
-fn vanilla_clients_list_no_battleground() {
+fn vanilla_clients_list_the_three_battlegrounds() {
     assert_script_ok(
         r#"
-        if GetNumBattlegroundTypes() ~= 0 then return 'listed battleground' end
-        if GetBattlegroundInfo(1) ~= nil then return 'battleground row' end
+        local rows = {}
+        for index = 1, GetNumBattlegroundTypes() do
+            local name, _, _, _, id, _, mapID, maxPlayers, _, _, _, long = GetBattlegroundInfo(index)
+            rows[index] = table.concat({name, id, mapID, maxPlayers}, ':')
+            if not long:find(name, 1, true) then return 'long description ' .. index end
+        end
+        local list = table.concat(rows, ',')
+        if list ~= 'Warsong Gulch:2:489:10,Arathi Basin:3:529:15,Alterac Valley:1:30:40' then return list end
+        if GetBattlegroundInfo(4) ~= nil then return 'fourth battleground' end
         if C_PvP.GetWorldPVPAreaInfo(1) ~= nil then return 'world area' end
         if C_PvP.GetRandomBGInfo() ~= nil then return 'random battleground' end
         if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
@@ -136,7 +144,6 @@ fn forever_battlegrounds_follow_its_battlemaster_list() {
 
 /// The list at two player levels. `-` marks a row that the player cannot enter.
 /// Mists: Isle of Conquest (30) starts at level 71, but its first bracket at 75.
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
 fn battlegrounds_follow_the_listed_rows_and_level_brackets() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -164,6 +171,7 @@ fn battlegrounds_follow_the_listed_rows_and_level_brackets() {
         .unwrap()
     };
     let expected = match ACTIVE {
+        ClientProfile::Era | ClientProfile::Anniversary => [(50, "2 3 1-"), (51, "2 3 1")],
         ClientProfile::WowForever => [(29, "2 3 1157-"), (30, "2 3 1157")],
         ClientProfile::Wrath => [(70, "2 3 1 7 9- 30- 32"), (71, "2 3 1 7 9 30 32")],
         ClientProfile::Mists => [

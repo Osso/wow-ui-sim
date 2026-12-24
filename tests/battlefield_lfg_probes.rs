@@ -95,9 +95,9 @@ fn get_num_battleground_entries_one_when_queued() {
 fn get_num_battleground_types_reports_seeded_battlegrounds() {
     let env = env();
     let n: i32 = env.eval("return GetNumBattlegroundTypes()").unwrap();
-    // The rows of each `BattlemasterList` with flag 16. Vanilla has none.
+    // The rows of each `BattlemasterList` with flag 16. Vanilla: the rows with a known map.
     let expected = match ACTIVE {
-        ClientProfile::Era | ClientProfile::Anniversary => 0,
+        ClientProfile::Era | ClientProfile::Anniversary => 3,
         ClientProfile::Wrath => 7,
         ClientProfile::WowForever => 3,
         ClientProfile::Retail | ClientProfile::Ptr => 15,

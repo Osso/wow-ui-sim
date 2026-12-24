@@ -4,6 +4,8 @@ pub struct BattlegroundRow {
     pub map_id: u32,
     pub name: &'static str,
     pub game_type: &'static str,
+    pub short_description: &'static str,
+    pub long_description: &'static str,
     pub max_players: u32,
     /// File ID; zero when the table has none.
     pub icon: u32,

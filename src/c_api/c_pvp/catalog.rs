@@ -41,6 +41,8 @@ impl BattlegroundInfo {
             name: row.name.into(),
             icon: Some(row.icon),
             game_type: row.game_type.into(),
+            short_description: row.short_description.into(),
+            long_description: row.long_description.into(),
             max_players: row.max_players,
             battleground_id: Some(row.id),
             map_id: Some(row.map_id),
