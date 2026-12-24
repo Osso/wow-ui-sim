@@ -224,6 +224,7 @@ impl App {
             }
             DebugCommand::Key { key, respond } => {
                 let _ = self.handle_key_press(&key, None, std::time::Instant::now(), false);
+                self.env.borrow().send_key_up(&key);
                 let _ = respond.send(Ok(()));
                 None
             }
@@ -483,6 +484,37 @@ mod tests {
         assert_eq!(
             ticks, 1.0,
             "Lua IPC mutations should settle immediate layout OnUpdate work before the next command"
+        );
+    }
+
+    #[test]
+    fn inspector_key_runs_a_binding_that_acts_on_release() {
+        let (_lua_tx, lua_rx) = mpsc::channel();
+        let mut app = build_test_app_with_lua_rx(lua_rx);
+        let (debug_tx, debug_rx) = tokio::sync::mpsc::channel(1);
+        app.debug_rx = Some(debug_rx);
+        app.env
+            .borrow()
+            .exec(
+                "IPCTrace = ''; \
+                 CastSpellByName = function(name) IPCTrace = IPCTrace .. name end; \
+                 assert(SetBindingSpell('F11', 'Fireball'))",
+            )
+            .unwrap();
+        let (respond, mut response) = tokio::sync::oneshot::channel();
+        debug_tx
+            .try_send(DebugCommand::Key {
+                key: "F11".into(),
+                respond,
+            })
+            .unwrap();
+
+        let _ = app.process_ipc();
+
+        assert_eq!(response.try_recv(), Ok(Ok(())));
+        assert_eq!(
+            app.env.borrow().eval::<String>("return IPCTrace").unwrap(),
+            "Fireball"
         );
     }
 

@@ -1,6 +1,5 @@
-//! `SPELL`, `ITEM` and `MACRO` bindings: a bound key casts, uses or runs.
-//!
-//! Key-down execution is INFERRED; see `docs/specs/named-binding-dispatch.md`.
+//! `SPELL`, `ITEM` and `MACRO` bindings: a bound key casts, uses or runs when it
+//! is released. See `docs/specs/named-binding-dispatch.md`.
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::c_api::container_actions::ContainerUseRequest;
@@ -62,13 +61,39 @@ fn press_bound(setter: &str) -> WowLuaEnv {
 }
 
 #[test]
-fn bound_spell_casts_on_key_down() {
+fn bound_spell_item_and_macro_run_on_key_up() {
+    for setter in [
+        "SetBindingSpell('F9', 'Fireball')",
+        "SetBindingItem('F9', 'Hearthstone')",
+        "SetBindingMacro('F9', 'Greet')",
+    ] {
+        let env = env();
+        env.exec(setter).expect("bind F9");
+
+        env.send_key_down("F9", None).expect("F9 down");
+        assert_eq!((casting(&env), used(&env)), (None, vec![]), "{setter}");
+
+        env.send_key_up("F9");
+        assert!(
+            casting(&env).is_some() || !used(&env).is_empty(),
+            "{setter}"
+        );
+    }
+}
+
+#[test]
+fn macro_that_a_key_starts_gets_the_left_button() {
     let env = env();
-    env.exec("SetBindingSpell('F9', 'Fireball')").unwrap();
+    env.exec(
+        "C_Macro.RunMacroText = function(_, button) MacroButton = button end; \
+         SetBindingMacro('F9', 'Greet')",
+    )
+    .expect("record the macro run");
 
-    env.send_key_down("F9", None).unwrap();
+    env.send_key_press("F9", None).expect("press F9");
 
-    assert_eq!(casting(&env).as_deref(), Some("Fireball"));
+    let button: String = env.eval("return MacroButton").expect("macro button");
+    assert_eq!(button, "LeftButton");
 }
 
 #[test]

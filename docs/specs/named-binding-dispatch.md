@@ -4,7 +4,9 @@ A key bound to `SPELL <name>`, `ITEM <item>` or `MACRO <name or index>` runs tha
 
 ## What it must do
 
-- [ ] Key down casts the spell, uses the item or runs the macro (INFERRED). Key up does nothing.
+- [ ] Key up casts the spell, uses the item or runs the macro. Key down is handled and runs nothing. No CVar changes this (VERIFIED on Retail 70688 and Mists 70631, clean-room answer 128).
+- [ ] A macro that a key starts gets `"LeftButton"` as its mouse button.
+- [ ] The target is the one bound at key down (INFERRED).
 - [ ] A spell runs through `CastSpellByName`. An item runs through `C_Item.UseItemByName`, or the global `UseItemByName` on the classic profiles. A macro body from `GetMacroInfo` runs through `C_Macro.RunMacroText`.
 - [ ] A missing macro runs nothing.
 

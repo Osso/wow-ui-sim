@@ -7,22 +7,31 @@ use crate::lua_api::script_helpers::call_error_handler_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Run `SPELL x`, `ITEM x` or `MACRO x`; `false` for any other action.
-pub(super) fn dispatch_named_action(lua: &mut rilua::Lua, action: &str) -> bool {
-    let Some((kind, target)) = action.split_once(' ') else {
-        return false;
+/// Whether `action` is `SPELL x`, `ITEM x` or `MACRO x`.
+pub(super) fn is_named_action(action: &str) -> bool {
+    named_target(action).is_some()
+}
+
+fn named_target(action: &str) -> Option<(&str, &str)> {
+    action
+        .split_once(' ')
+        .filter(|(kind, _)| matches!(*kind, "SPELL" | "ITEM" | "MACRO"))
+}
+
+/// Cast, use or run the target of a named action.
+pub(super) fn run_named_action(lua: &mut rilua::Lua, action: &str) {
+    let Some((kind, target)) = named_target(action) else {
+        return;
     };
     let state = lua.state_mut();
     let result = match kind {
         "SPELL" => call_with_text(state, "CastSpellByName", target),
         "ITEM" => call_with_text(state, item_use_function(), target),
-        "MACRO" => run_macro(state, target),
-        _ => return false,
+        _ => run_macro(state, target),
     };
     if let Err(error) = result {
         call_error_handler_state(state, &error.to_string());
     }
-    true
 }
 
 /// The classic profiles publish item use only as a global.
@@ -57,6 +66,8 @@ fn run_macro(state: &mut LuaState, reference: &str) -> LuaResult<()> {
     let Some(&body) = info.get(2) else {
         return Ok(());
     };
-    call_function_state_multi(state, run_text, &[body])?;
+    // A macro that a key starts sees this mouse button.
+    let button = create_string(state, "LeftButton");
+    call_function_state_multi(state, run_text, &[body, button])?;
     Ok(())
 }

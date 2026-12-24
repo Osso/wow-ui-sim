@@ -512,9 +512,11 @@ pub fn dispatch_key_binding(
     if let Some(click) = ClickBinding::parse(&action) {
         return press_click_binding(lua, release_key, click);
     }
-    if press_body_binding(lua, release_key, &action)?
-        || named_actions::dispatch_named_action(lua, &action)
-    {
+    if press_body_binding(lua, release_key, &action)? {
+        return Ok(true);
+    }
+    if named_actions::is_named_action(&action) {
+        hold_release(lua, release_key, PendingRelease::Named(action))?;
         return Ok(true);
     }
     dispatch_builtin_binding(lua, key, &action)
@@ -599,6 +601,7 @@ pub(crate) fn dispatch_key_binding_release(lua: &mut rilua::Lua, key: &str) -> c
         Some(PendingRelease::Click(click)) => {
             click_from_key_binding(lua.state_mut(), &click, false)?;
         }
+        Some(PendingRelease::Named(action)) => named_actions::run_named_action(lua, &action),
         None => {}
     }
     Ok(())

@@ -881,6 +881,8 @@ impl ClickBinding {
 pub enum PendingRelease {
     Body(BindingBody),
     Click(ClickBinding),
+    /// A `SPELL`, `ITEM` or `MACRO` action; it runs on the release only.
+    Named(String),
 }
 
 /// One binding of `SetOverrideBinding`.
