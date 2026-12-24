@@ -5,6 +5,7 @@
 pub(crate) mod editbox_layout;
 pub mod indented_wrap;
 pub mod inline_layout;
+pub mod single_line;
 
 pub mod font {
     pub use crate::font::*;
@@ -25,6 +26,7 @@ pub use crate::font::WowFontSystem;
 
 pub use sim_render::inline_markup;
 pub use sim_render::strip_wow_markup;
+pub use sim_render::wow_markup;
 
 #[cfg(feature = "gui")]
 pub use glyph::{

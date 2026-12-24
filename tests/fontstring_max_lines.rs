@@ -57,8 +57,8 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// Every drawn line holds one `A`, so each line adds one top and one bottom edge.
-fn drawn_lines(env: &WowLuaEnv, owner: &str) -> usize {
+/// The corners of the glyph quads of the frame `owner`, in tenths of a pixel.
+fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
     let (mut fonts, mut atlas) = (WowFontSystem::new_without_casc(), GlyphAtlas::new());
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
@@ -68,12 +68,17 @@ fn drawn_lines(env: &WowLuaEnv, owner: &str) -> usize {
             .root_name(Some(owner))
             .text_ctx(Some((&mut fonts, &mut atlas))),
     );
-    let edges: BTreeSet<i64> = batch
+    batch
         .vertices
         .iter()
         .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
-        .map(|vertex| (vertex.position[1] * 10.0).round() as i64)
-        .collect();
+        .map(|vertex| vertex.position.map(|at| (at * 10.0).round() as i64))
+        .collect()
+}
+
+/// Every drawn line holds one `A`, so each line adds one top and one bottom edge.
+fn drawn_lines(env: &WowLuaEnv, owner: &str) -> usize {
+    let edges: BTreeSet<i64> = glyphs(env, owner).iter().map(|at| at[1]).collect();
     edges.len() / 2
 }
 
@@ -338,6 +343,94 @@ fn a_font_object_keeps_the_line_limit_of_the_font_string() {
             font:SetTextColor(1, 0, 0)
             assert(text:GetMaxLines() == limit, "a font update replaced the limit")
         end
+        "#,
+        )
+        .unwrap();
+}
+
+/// `region(name, text, setup)` makes the frame `name` with one FontString that
+/// has word wrap off. `one` and `two` are heights of one and two lines.
+const REGION: &str = r#"
+    function region(name, text, setup)
+        local owner = CreateFrame("Frame", name, UIParent)
+        owner:SetAllPoints()
+        local fs = owner:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("TOP", 0, -20)
+        fs:SetWordWrap(false)
+        setup(fs)
+        fs:SetText(text)
+        return fs
+    end
+    function one(fs) fs:SetSize(200, 20) end
+    function two(fs) fs:SetSize(200, 40) end
+    function auto(fs) end
+"#;
+
+fn one_line_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    use_fonts(&env);
+    env.exec(REGION).unwrap();
+    env
+}
+
+/// `text` draws the same glyph quads as the literal `drawn`, both set up by
+/// the Lua function `setup`.
+fn assert_draws(env: &WowLuaEnv, case: &str, (text, drawn): (&str, &str), setup: &str) {
+    env.exec(&format!(
+        "region('Case{case}', '{text}', {setup}); region('Control{case}', '{drawn}', {setup})"
+    ))
+    .unwrap();
+    let control = glyphs(env, &format!("Control{case}"));
+    assert!(!control.is_empty(), "{case}: nothing drawn");
+    assert_eq!(glyphs(env, &format!("Case{case}")), control, "{case}");
+}
+
+// Answer 205 (1).
+#[test]
+fn word_wrap_off_draws_one_line_and_marks_a_lost_line() {
+    let env = one_line_env();
+    let text = r"first\nsecond";
+    assert_draws(&env, "OneLineHeight", (text, "first..."), "one");
+    assert_draws(&env, "TwoLineHeight", (text, "first"), "two");
+    assert_draws(&env, "AutomaticHeight", (text, "first..."), "auto");
+    assert_draws(&env, "BarEscape", ("first|nsecond", "first..."), "auto");
+    assert_draws(&env, "NewlineAtTheEnd", (r"first\n", "first"), "one");
+    env.exec(
+        r#"region("Unwrapped", "first\nsecond", function(fs)
+            two(fs); fs:SetNonSpaceWrap(true)
+        end)"#,
+    )
+    .unwrap();
+    assert!(glyphs(&env, "Unwrapped").len() > glyphs(&env, "ControlTwoLineHeight").len());
+}
+
+// Answer 205 (1) to (3).
+#[test]
+fn word_wrap_off_measures_one_line_and_counts_two() {
+    one_line_env()
+        .exec(
+            r#"
+        local fs = region("Getters", "first\nsecond", auto)
+        local line = fs:GetLineHeight()
+        local function near(actual, lines) return math.abs(actual - lines * line) < 0.5 end
+        assert(near(fs:GetHeight(), 1), "automatic height " .. fs:GetHeight())
+        assert(near(fs:GetStringHeight(), 1), "string height " .. fs:GetStringHeight())
+        assert(fs:GetNumLines() == 2, "lines " .. fs:GetNumLines())
+        assert(fs:IsTruncated(), "automatic height")
+        assert(fs:GetText() == "first\nsecond", "stored text")
+        two(fs)
+        assert(not fs:IsTruncated(), "two line height")
+        one(fs)
+        assert(fs:IsTruncated(), "one line height")
+        fs:SetText("first\n")
+        assert(not fs:IsTruncated(), "a newline at the end")
+
+        local unwrapped = region("Unwrapped", "first\nsecond", function(fs)
+            fs:SetNonSpaceWrap(true)
+        end)
+        assert(near(unwrapped:GetHeight(), 2), "non-space wrap " .. unwrapped:GetHeight())
         "#,
         )
         .unwrap();

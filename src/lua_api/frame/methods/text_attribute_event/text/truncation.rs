@@ -10,7 +10,7 @@ use super::{
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::SimState;
-use crate::render::indented_wrap::Wrap;
+use crate::render::single_line::{bounding_height, permitted_lines, widest_line_width};
 use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -47,22 +47,14 @@ fn read_layout_limits(state: &LuaState, id: u64) -> LuaResult<Option<LayoutLimit
     }
     Ok(Some(LayoutLimits {
         width,
-        lines: permitted_lines(frame, bounding_height(&sim, frame)),
+        lines: permitted_lines(frame, bounding_height(frame, rect_height(&sim, frame))),
         word_wrap: frame.word_wrap,
     }))
 }
 
-/// The explicit or anchored height; none when only the text sets it.
-fn bounding_height(sim: &SimState, frame: &Frame) -> Option<f32> {
-    let rect = crate::layout::compute_frame_rect(
-        &sim.widgets,
-        frame.id,
-        sim.screen_width,
-        sim.screen_height,
-    );
-    let height = rect.height / frame.effective_scale.max(1e-6);
-    let from_text = frame.height_is_text_auto && (height - frame.height).abs() <= 0.01;
-    (!from_text).then_some(height)
+fn rect_height(sim: &SimState, frame: &Frame) -> f32 {
+    let size = (sim.screen_width, sim.screen_height);
+    crate::layout::compute_frame_rect(&sim.widgets, frame.id, size.0, size.1).height
 }
 
 /// The lines `GetStringHeight()` counts, 0 for all. It reads the explicit size
@@ -84,32 +76,6 @@ pub(super) fn string_height_lines(state: &LuaState, id: u64) -> LuaResult<u32> {
     }
     let height = (!frame.height_is_text_auto).then_some(frame.height);
     Ok(permitted_lines(frame, height))
-}
-
-/// The line limit: `maxLines`, else the lines that fit in `height`. 0 is none.
-fn permitted_lines(frame: &Frame, height: Option<f32>) -> u32 {
-    match frame.max_lines {
-        0 => height
-            .filter(|height| *height > 0.0)
-            .map_or(0, |height| lines_that_fit(frame, height)),
-        limit => limit,
-    }
-}
-
-/// Line n fits when n line heights and n - 1 spacings are not higher than
-/// `height`. One line always counts.
-fn lines_that_fit(frame: &Frame, height: f32) -> u32 {
-    let line_height = crate::render::font::line_height_for_font_size(
-        frame.font_size,
-        frame.font_string_smooth_scaling,
-    );
-    let Some(line_height) = line_height else {
-        return 0;
-    };
-    let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
-    let spacing = frame.text_line_spacing;
-    let lines = (height / text_scale + spacing + 0.01) / (line_height + spacing);
-    (lines as u32).max(1)
 }
 
 fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap: bool) -> bool {
@@ -146,19 +112,9 @@ fn widest_line(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f32 {
         return approximate_widest_line(&text, font_size, wrap_width.is_some());
     };
     let markup = frame_inline_icon_markup(state, id);
+    let pair = (text.as_str(), markup.as_deref());
     let mut fonts = font_system.borrow_mut();
-    let font = font.as_deref();
-    let Some(markup) = markup else {
-        return fonts.widest_line_width(&text, font, font_size, wrap_width);
-    };
-    let block = fonts.lay_out_markup(&markup, font, font_size, Wrap::from(wrap_width), false);
-    block.map_or(0.0, |block| {
-        block
-            .lines
-            .iter()
-            .map(|line| line.width)
-            .fold(0.0, f32::max)
-    })
+    widest_line_width(&mut fonts, pair, (font.as_deref(), font_size), wrap_width)
 }
 
 fn approximate_widest_line(text: &str, font_size: f32, word_wrap: bool) -> f32 {

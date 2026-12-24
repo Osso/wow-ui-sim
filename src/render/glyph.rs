@@ -21,6 +21,7 @@ use super::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
 
 mod inline_emit;
+mod line_cache;
 mod span_rects;
 mod text_emit;
 pub use super::inline_layout::InlineTextRun;
@@ -119,6 +120,8 @@ pub struct GlyphAtlas {
     shape_cache: HashMap<u64, ShapeCacheEntry>,
     /// Line breaks of texts with inline icons, with the generation of last use.
     inline_cache: HashMap<u64, (Arc<InlineBlock>, u64)>,
+    /// One-line FontString texts, with the generation of last use.
+    line_cache: HashMap<u64, (Arc<crate::render::single_line::DrawnLine>, u64)>,
     /// Generation counter for LRU eviction.
     shape_cache_generation: u64,
     /// Unique path used to register this atlas in the GpuTextureAtlas.
@@ -159,6 +162,7 @@ impl GlyphAtlas {
             dirty: false,
             shape_cache: HashMap::new(),
             inline_cache: HashMap::new(),
+            line_cache: HashMap::new(),
             shape_cache_generation: 0,
             atlas_path: "__glyph_atlas__".to_string(),
             item_quality_overrides: Default::default(),
@@ -196,6 +200,8 @@ impl GlyphAtlas {
             self.shape_cache
                 .retain(|_, entry| generation - entry.last_used < 120);
             self.inline_cache
+                .retain(|_, (_, last_used)| generation - *last_used < 120);
+            self.line_cache
                 .retain(|_, (_, last_used)| generation - *last_used < 120);
         }
     }

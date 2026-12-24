@@ -943,12 +943,18 @@ fn wrap_before_text_scale(state: &LuaState, id: u64, width: Option<f32>) -> Wrap
     }
 }
 
-/// The line limit of the FontString whose text is measured.
+/// The line limit of the FontString whose text is measured. Word wrap off
+/// without non-space wrap measures one line (answer 205).
 fn measured_max_lines(state: &LuaState, id: u64) -> u32 {
     let sim = borrow_state(state).expect("sim state should exist");
-    sim.widgets
-        .get(id)
-        .map_or(0, |frame| text_measurement_frame(&sim, frame).max_lines)
+    sim.widgets.get(id).map_or(0, |frame| {
+        let frame = text_measurement_frame(&sim, frame);
+        if crate::render::single_line::draws_one_line(frame) {
+            1
+        } else {
+            frame.max_lines
+        }
+    })
 }
 
 /// The indented-wrap offset of a FontString in its local units.
