@@ -181,36 +181,14 @@ pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> L
 }
 
 /// The table of `C_ActionBar.GetActionCharges`: zeros for a spell without charges. VERIFIED on
-/// Retail, Mists and Forever (answer 158, item 2), INFERRED on the other clients. UNKNOWN: the
-/// result for a slot without a spell; the simulator gives nil.
+/// Retail, Mists and Forever (answer 158, item 2), INFERRED on the other clients. An action
+/// without a spell gives the same table (VERIFIED on Retail, answer 159).
 pub(crate) fn push_action_charge_info(
     state: &mut LuaState,
     spell_id: Option<u32>,
 ) -> LuaResult<u32> {
-    if spell_id.is_none() {
-        state.push(Val::Nil);
-        return Ok(1);
-    }
     let charge = read_charge_state(&borrow_state(state)?, spell_id);
     push_charge_table(state, charge.unwrap_or(SpellChargeState::NONE))
-}
-
-/// The table of `C_SpellBook.GetSpellBookItemCharges`: no value for a spell without charges.
-/// VERIFIED on Retail (answer 158, item 2), INFERRED on PTR and Forever. UNKNOWN: the result for a
-/// slot without a spell; the simulator gives nil.
-#[cfg(any(
-    all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ),
-    feature = "client-wowforever"
-))]
-pub(crate) fn push_book_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
-    if spell_id.is_none() {
-        state.push(Val::Nil);
-        return Ok(1);
-    }
-    push_charge_info(state, spell_id)
 }
 
 fn push_charge_table(state: &mut LuaState, charge: SpellChargeState) -> LuaResult<u32> {

@@ -759,7 +759,9 @@ fn c_spell_book_get_spell_book_item_charges(state: &mut LuaState) -> LuaResult<u
         slot.map_or(Val::Nil, Val::Num),
         bank.map_or(Val::Nil, Val::Num),
     );
-    super::charge_state::push_book_charge_info(state, spell_id)
+    // VERIFIED on Retail and INFERRED on PTR and Forever: slot 0, a slot after the end of the
+    // book (answer 159) and a spell without charges (answer 158) give no value.
+    super::charge_state::push_charge_info(state, spell_id)
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

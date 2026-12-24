@@ -168,7 +168,7 @@ fn restriction_never_fabricates_missing_spell_action_or_book_charge_data() {
             assert(C_Spell.GetSpellCharges(19750) == nil, 'known spell without charge row')
             assert(C_Spell.GetSpellCharges(99999) == nil, 'unknown spell')
             assert(C_ActionBar.GetActionCharges(17).maxCharges == 0, 'assigned noncharge spell')
-            assert(C_ActionBar.GetActionCharges(99) == nil, 'empty action')
+            assert(C_ActionBar.GetActionCharges(99).maxCharges == 0, 'empty action')
             assert(select('#', C_SpellBook.GetSpellBookItemCharges(5, 0)) == 0, 'known book without row')
             assert(C_SpellBook.GetSpellBookItemCharges(99999, 0) == nil, 'unknown book slot')
             assert(C_SpellBook.GetSpellBookItemCharges(5, 1) == nil, 'unmodeled pet bank')

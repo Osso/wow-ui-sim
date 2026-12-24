@@ -102,8 +102,9 @@ fn charge_query_tables_do_not_fabricate_counts_without_charge_input() {
             'alias must agree with numeric spell charge state')
         assert(C_Spell.GetSpellCharges(99999) == nil,
             'unknown spell must not fabricate a charge table')
-        assert(C_ActionBar.GetActionCharges(99) == nil,
-            'empty action must not fabricate a charge table')
+        local empty = C_ActionBar.GetActionCharges(99)
+        assert(empty.currentCharges == 0 and empty.maxCharges == 0,
+            'empty action must not fabricate charges')
         "#,
     )
     .expect("spell and action charge tables agree on absent explicit charge input");
