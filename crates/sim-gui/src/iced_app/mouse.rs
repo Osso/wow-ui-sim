@@ -24,6 +24,13 @@ fn refresh_hovered_button_fonts(env: &wow_ui_sim::lua_api::WowLuaEnv, hovered: [
     }
 }
 
+fn fire_right_click_on_down(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) {
+    for script in ["OnClick", "PostClick"] {
+        let args = vec![env.lua_string("RightButton"), Val::Bool(true)];
+        let _ = env.fire_script_handler(frame_id, script, args);
+    }
+}
+
 impl App {
     pub(super) fn handle_mouse_move(&mut self, pos: Point) {
         let previous_pos = self.mouse_position;
@@ -546,17 +553,7 @@ impl App {
                 let _ = env.fire_script_handler(frame_id, "OnMouseDown", vec![button_val.clone()]);
             }
             if clicks_on_down {
-                let down_val = Val::Bool(true);
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "OnClick",
-                    vec![env.lua_string("RightButton"), down_val.clone()],
-                );
-                let _ = env.fire_script_handler(
-                    frame_id,
-                    "PostClick",
-                    vec![env.lua_string("RightButton"), down_val],
-                );
+                fire_right_click_on_down(&env, frame_id);
             }
             self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, true);
         }

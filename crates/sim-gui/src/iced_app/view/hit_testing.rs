@@ -50,16 +50,11 @@ impl App {
 
         let env = self.env.borrow();
         let state = env.state().borrow();
-        let mut fonts = self.font_system.borrow_mut();
-        let mut atlas = self.glyph_atlas.borrow_mut();
-        let mut html = self.html_layout.borrow_mut();
-        let mut systems = LinkSystems {
-            text: TextLayouts {
-                fonts: &mut fonts,
-                atlas: &mut atlas,
-            },
-            html: &mut html,
-        };
+        let fonts = &mut self.font_system.borrow_mut();
+        let atlas = &mut self.glyph_atlas.borrow_mut();
+        let html = &mut self.html_layout.borrow_mut();
+        let text = TextLayouts { fonts, atlas };
+        let mut systems = LinkSystems { text, html };
         let mut offsets = ScrollOffsetCache::default();
         grid.topmost_target_at(pos, |id| {
             if !reaches(&state.widgets, id, pos, &mut offsets) {

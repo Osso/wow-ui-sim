@@ -519,7 +519,20 @@ impl SimState {
             self.raise_shown_toplevel(id);
         }
         self.update_on_update_cache(id, visible);
-        // Propagate effective_alpha: look up parent's effective_alpha.
+        if visible {
+            self.enter_mouse_list(id);
+        } else {
+            crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
+                self, id,
+            );
+        }
+        self.propagate_alpha_from_parent(id);
+        self.refresh_subtree_in_buckets(id);
+        self.pending_hit_grid_changes.push((id, visible));
+        self.note_display_change_for_pointer(id);
+    }
+
+    fn propagate_alpha_from_parent(&mut self, id: u64) {
         let parent_eff = self
             .widgets
             .get(id)
@@ -527,18 +540,7 @@ impl SimState {
             .and_then(|pid| self.widgets.get(pid))
             .map(|p| p.effective_alpha)
             .unwrap_or(1.0);
-        if !visible {
-            crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
-                self, id,
-            );
-        }
         self.widgets.propagate_effective_alpha(id, parent_eff);
-        if visible {
-            self.enter_mouse_list(id);
-        }
-        self.refresh_subtree_in_buckets(id);
-        self.pending_hit_grid_changes.push((id, visible));
-        self.note_display_change_for_pointer(id);
     }
 
     /// A frame under a hidden parent changes nothing under the pointer.

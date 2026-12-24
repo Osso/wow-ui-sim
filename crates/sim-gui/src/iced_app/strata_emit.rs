@@ -159,17 +159,20 @@ pub(super) struct SingleStrataEmit<'a> {
     elapsed_secs: f64,
 }
 
+/// Id, rect, clip rect and effective alpha.
+pub(super) type RenderListEntry = (
+    u64,
+    wow_ui_sim::LayoutRect,
+    Option<wow_ui_sim::LayoutRect>,
+    f32,
+);
+
 /// Build the render list: visible frames with resolved rects and effective alpha.
 pub(super) fn build_render_list(
     bucket: &[u64],
     registry: &wow_ui_sim::widget::WidgetRegistry,
     screen_size: (f32, f32),
-) -> Vec<(
-    u64,
-    wow_ui_sim::LayoutRect,
-    Option<wow_ui_sim::LayoutRect>,
-    f32,
-)> {
+) -> Vec<RenderListEntry> {
     let mut list = Vec::new();
     let mut offsets = wow_ui_sim::layout::ScrollOffsetCache::default();
     for &id in bucket {

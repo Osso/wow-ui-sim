@@ -573,30 +573,32 @@ fn dispatch_widget_quads(
         }
         WidgetType::MessageFrame => emit_message_frame_quads(batch, text_ctx, frame),
         WidgetType::GameTooltip => emit_tooltip_quads(batch, text_ctx, frame),
-        WidgetType::Minimap => {
-            build_minimap_quads(batch, frame.bounds, frame.widget, frame.eff_alpha)
-        }
-        WidgetType::Button => button::emit_button_quads_with_text(batch, text_ctx, frame),
         WidgetType::Texture => emit_texture_region_quads(batch, frame),
         WidgetType::FontString => emit_fontstring_quads(batch, text_ctx, frame),
+        _ => dispatch_other_quads(batch, text_ctx, frame),
+    }
+}
+
+fn dispatch_other_quads(
+    batch: &mut QuadBatch,
+    text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
+    frame: &FrameQuadEmit<'_>,
+) {
+    let (widget, alpha) = (frame.widget, frame.eff_alpha);
+    match widget.widget_type {
+        WidgetType::Minimap => build_minimap_quads(batch, frame.bounds, widget, alpha),
+        WidgetType::Button => button::emit_button_quads_with_text(batch, text_ctx, frame),
         WidgetType::SimpleHTML => {
             super::simple_html_render::emit_simple_html(batch, text_ctx, frame)
         }
         WidgetType::CheckButton => button::emit_checkbutton_quads(batch, text_ctx, frame),
-        WidgetType::EditBox => button::emit_editbox_with_text(
-            batch,
-            frame.bounds,
-            frame.widget,
-            text_ctx,
-            frame.eff_alpha,
-        ),
+        WidgetType::EditBox => {
+            button::emit_editbox_with_text(batch, frame.bounds, widget, text_ctx, alpha)
+        }
         WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, frame),
-        WidgetType::Line => super::quad_builders_line::build_line_quads(
-            batch,
-            frame.widget,
-            frame.registry,
-            frame.eff_alpha,
-        ),
+        WidgetType::Line => {
+            super::quad_builders_line::build_line_quads(batch, widget, frame.registry, alpha)
+        }
         _ => {}
     }
 }

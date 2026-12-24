@@ -340,32 +340,34 @@ pub(crate) fn dispatch_parent_visibility_change(
     result
 }
 
+/// The children of `id`, when its visibility changed with that of its parent.
+fn transitioned_children(
+    state: &LuaState,
+    id: u64,
+    expected_parent: Option<u64>,
+    visible: bool,
+) -> LuaResult<Option<Vec<u64>>> {
+    let sim = borrow_state(state)?;
+    let frame = sim
+        .widgets
+        .get(id)
+        .filter(|frame| matches_parent_visibility(frame, &sim.widgets, expected_parent, visible));
+    Ok(frame.map(|frame| frame.children.clone()))
+}
+
 fn fire_parent_visibility_recursive(
     state: &mut LuaState,
     id: u64,
     expected_parent: Option<u64>,
     visible: bool,
 ) -> LuaResult<()> {
-    let children = {
-        let sim = borrow_state(state)?;
-        let Some(frame) = sim.widgets.get(id) else {
-            return Ok(());
-        };
-        if !matches_parent_visibility(frame, &sim.widgets, expected_parent, visible) {
-            return Ok(());
-        }
-        frame.children.clone()
+    let Some(children) = transitioned_children(state, id, expected_parent, visible)? else {
+        return Ok(());
     };
     for child_id in children {
         fire_parent_visibility_recursive(state, child_id, Some(id), visible)?;
     }
-    let still_transitioned = {
-        let sim = borrow_state(state)?;
-        sim.widgets.get(id).is_some_and(|frame| {
-            matches_parent_visibility(frame, &sim.widgets, expected_parent, visible)
-        })
-    };
-    if still_transitioned {
+    if transitioned_children(state, id, expected_parent, visible)?.is_some() {
         // The show step of SetParent comes after the raised copy (answer 210).
         if visible {
             borrow_state_mut(state)?.raise_shown_toplevel(id);
