@@ -364,7 +364,7 @@ fn wrath_resid_b_lfd_original_random_renderer() {
     run(
         &env,
         &format!(
-            "LFDQueueFrame.type={id}; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()=='Interface\\\\LFGFRAME\\\\UI-LFG-BACKGROUND-HEROIC', 'heroic background: '..tostring(LFDQueueFrameBackground:GetTexture()))"
+            "LFDQueueFrame.type={id}; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()=='Interface\\\\LFGFrame\\\\UI-LFG-BACKGROUND-HEROIC', 'heroic background: '..tostring(LFDQueueFrameBackground:GetTexture()))"
         ),
     );
     {
@@ -375,6 +375,6 @@ fn wrath_resid_b_lfd_original_random_renderer() {
     }
     run(
         &env,
-        "LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()=='Interface\\\\LFGFRAME\\\\UI-LFG-HOLIDAY-BACKGROUND-Brew', 'holiday background: '..tostring(LFDQueueFrameBackground:GetTexture())); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description'); assert(not LFDQueueFrameRandomScrollFrameChildFrame.rewardsLabel:IsShown()); LFDQueueFrame.type=nil; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description')",
+        "LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()=='Interface\\\\LFGFrame\\\\UI-LFG-HOLIDAY-BACKGROUND-brew', 'holiday background: '..tostring(LFDQueueFrameBackground:GetTexture())); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description'); assert(not LFDQueueFrameRandomScrollFrameChildFrame.rewardsLabel:IsShown()); LFDQueueFrame.type=nil; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description')",
     );
 }
