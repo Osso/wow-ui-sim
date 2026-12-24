@@ -3,6 +3,13 @@
 /// Corners of a region: top left, top right, bottom right, bottom left.
 pub type Quad = [[f32; 2]; 4];
 
+/// Layout units of one raw unit of an animation origin offset.
+///
+/// VERIFIED (clean-room 136): the offsets are raw internal coordinates that
+/// take no effective scale; one is 1280 unscaled UI units at the initial global
+/// factor.
+pub const RAW_ORIGIN_UNIT: f32 = 1280.0;
+
 /// `p' = matrix * p + shift`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Affine2 {
@@ -81,4 +88,22 @@ pub fn point_in_quad(quad: Quad, [u, v]: [f32; 2]) -> [f32; 2] {
     let mix =
         |a: [f32; 2], b: [f32; 2], t: f32| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     mix(mix(quad[0], quad[1], u), mix(quad[3], quad[2], u), v)
+}
+
+/// The screen vector of a raw origin offset: `x` along the top edge of the quad
+/// from left to right, `y` along its left edge from bottom to top.
+pub fn raw_offset_in_quad(quad: Quad, [x, y]: [f32; 2]) -> [f32; 2] {
+    let right = direction(quad[0], quad[1]);
+    let up = direction(quad[3], quad[0]);
+    std::array::from_fn(|axis| (right[axis] * x + up[axis] * y) * RAW_ORIGIN_UNIT)
+}
+
+/// Unit vector from `from` to `to`; zero when they are the same point.
+fn direction(from: [f32; 2], to: [f32; 2]) -> [f32; 2] {
+    let [x, y] = [to[0] - from[0], to[1] - from[1]];
+    let length = x.hypot(y);
+    if length == 0.0 {
+        return [0.0; 2];
+    }
+    [x / length, y / length]
 }

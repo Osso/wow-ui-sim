@@ -27,6 +27,7 @@ Plain `Scale` (from and to apply):
 - [ ] INFERRED: successive factors multiply. UNKNOWN: the order of several changes; the offsets apply first, then each change about the point of the quad as changed so far, the region's own before its ancestors'.
 - [ ] UNKNOWN: how a `FontString` takes a `Scale`. It scales like a texture.
 - [ ] A mask that a `Scale` or `Translation` changes cuts where it is drawn.
+- [ ] VERIFIED (clean-room 136): the origin offsets of `Scale`, `LineScale` and `Rotation` are raw internal coordinates: one unit is 1280 unscaled UI units, without an effective scale, in the axes of the quad. VERIFIED for the vendor XML and Lua of the seven profiles: no animation sets a non-zero offset (the only non-zero XML values are inside a comment in `PVPHonorSystem.xml`).
 - [ ] Simulator limit: the quad of a region is its rect; vertex offsets and `SetRotation` of a texture do not move the origin point.
 
 `Rotation`:

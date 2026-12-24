@@ -138,6 +138,19 @@ fn a_scale_origin_is_a_point_of_the_region() {
     assert_close(&bounds(&square(&env, 0.25)), &[210.0, 210.0, 250.0, 230.0]);
 }
 
+/// VERIFIED (clean-room 136): 1/64 raw unit is 20 layout units.
+#[test]
+fn origin_offsets_are_raw_units() {
+    let env = played(&format!(
+        r#"
+        Square(Owner, "AnimOffset", 0.25, Owner, 10, -10)
+        {WIDEN}
+        scale:SetOrigin("CENTER", 0.015625, 0)
+        "#
+    ));
+    assert_close(&bounds(&square(&env, 0.25)), &[180.0, 210.0, 220.0, 230.0]);
+}
+
 #[test]
 fn a_scaled_mask_cuts_in_its_drawn_place() {
     let env = played(&format!(

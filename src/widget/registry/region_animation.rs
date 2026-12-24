@@ -5,7 +5,7 @@
 
 use super::WidgetRegistry;
 use crate::widget::WidgetType;
-use crate::widget::affine::{Affine2, Quad, point_in_quad};
+use crate::widget::affine::{Affine2, Quad, point_in_quad, raw_offset_in_quad};
 use rustc_hash::FxHashMap;
 
 /// What one animation group currently draws differently for its target.
@@ -23,7 +23,7 @@ pub struct PivotTransform {
     pub change: PivotChange,
     /// The origin point as fractions of the quad from its left and its top.
     pub origin: [f32; 2],
-    /// The origin offsets as set, y up.
+    /// The origin offsets as set: raw units in the axes of the quad.
     pub origin_offset: [f32; 2],
 }
 
@@ -41,14 +41,15 @@ impl PivotTransform {
     /// VERIFIED (clean-room 136): each recipient takes the origin from its own
     /// current quad and scales in screen axes. A FontString turns its glyphs
     /// and ignores the origin and the offsets of a rotation.
-    fn map(&self, quad: Quad, effective_scale: f32, is_text: bool) -> Affine2 {
-        let (origin, [dx, dy]) = match self.change {
+    fn map(&self, quad: Quad, is_text: bool) -> Affine2 {
+        let (origin, offset) = match self.change {
             // UNKNOWN: where the text-local zero is; the rect centre is used.
             PivotChange::Rotate(_) if is_text => ([0.5; 2], [0.0; 2]),
             _ => (self.origin, self.origin_offset),
         };
         let [x, y] = point_in_quad(quad, origin);
-        let pivot = [x + dx * effective_scale, y - dy * effective_scale];
+        let [dx, dy] = raw_offset_in_quad(quad, offset);
+        let pivot = [x + dx, y + dy];
         match self.change {
             PivotChange::Scale([sx, sy]) => Affine2::about(pivot, [[sx, 0.0], [0.0, sy]]),
             PivotChange::Rotate(angle) => {
@@ -177,14 +178,12 @@ impl WidgetRegistry {
         if !self.is_region_animated(id) {
             return None;
         }
-        let region = self.get(id)?;
-        let scale = region.effective_scale;
-        let is_text = region.widget_type == WidgetType::FontString;
+        let is_text = self.get(id)?.widget_type == WidgetType::FontString;
         let moved = Affine2::translation(self.drawn_offset(id));
         let pivots = self.region_transforms(id).flat_map(|t| &t.pivots);
         Some(pivots.fold(moved, |map, pivot| {
             let current = quad.map(|corner| map.apply(corner));
-            map.then(pivot.map(current, scale, is_text))
+            map.then(pivot.map(current, is_text))
         }))
     }
 }

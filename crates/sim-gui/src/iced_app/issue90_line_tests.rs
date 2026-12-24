@@ -488,10 +488,10 @@ fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
         &half_scaled_bounds(reversed, (0.0, 1.0), r#""LEFT", 0, 0"#),
         &[220.0, 145.0, 320.0, 155.0],
     );
-    // 40 along the line is 40 to the left on the screen; 10 toward its top edge
-    // is 10 down.
+    // Raw units: 1/32 is 40 along the line, so 40 to the left on the screen;
+    // 1/128 is 10 toward its top edge, so 10 down.
     assert_close(
-        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 40, 10"#),
+        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 0.03125, 0.0078125"#),
         &[200.0, 130.0, 300.0, 150.0],
     );
 }

@@ -80,7 +80,7 @@ pub(super) type DrawnLine = ((f32, f32), (f32, f32), f32);
 
 /// VERIFIED (clean-room 132): the stroke is rotated to the axes of the line,
 /// scaled (x its length, y its thickness) about the origin, and rotated back.
-/// Origin offsets act along those axes without a scale.
+/// Origin offsets are raw units along those axes (clean-room 136).
 fn scale_line(
     (start, end, thickness): DrawnLine,
     line: &wow_ui_sim::widget::LinePresentation,
@@ -92,9 +92,9 @@ fn scale_line(
     }
     let axis = (dx / length, dy / length);
     let top = (axis.1, -axis.0);
-    let scale = wow_ui_sim::render::texture::UI_SCALE;
-    let along = line.pivot[0] * length + line.pivot_offset[0] * scale;
-    let across = line.pivot[1] * thickness + line.pivot_offset[1] * scale;
+    let raw = wow_ui_sim::widget::RAW_ORIGIN_UNIT * wow_ui_sim::render::texture::UI_SCALE;
+    let along = line.pivot[0] * length + line.pivot_offset[0] * raw;
+    let across = line.pivot[1] * thickness + line.pivot_offset[1] * raw;
     let [length_factor, thickness_factor] = line.scale;
     let first = along * (1.0 - length_factor);
     let shift = across * (1.0 - thickness_factor);

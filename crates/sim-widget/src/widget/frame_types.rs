@@ -453,7 +453,7 @@ pub struct LinePresentation {
     /// toward the top edge of the line.
     pub pivot: [f32; 2],
     /// Origin offset from that point, along the line and toward its top edge,
-    /// without a scale.
+    /// in raw units (1 is 1280 layout units).
     pub pivot_offset: [f32; 2],
     /// `LineTranslation` offset as sampled, without a scale.
     pub offset: [f32; 2],

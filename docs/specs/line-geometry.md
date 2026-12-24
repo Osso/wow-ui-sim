@@ -31,9 +31,9 @@ found.
   midpoint. `TOPLEFT` and `BOTTOMLEFT` are opposite corners at the start; they
   differ from `LEFT` only when the thickness scales. INFERRED: the top edge is on
   the left of the direction from start to end.
-- [ ] VERIFIED (clean-room 132): origin offsets act along the axes of the line,
-  without the offset unit conversion of `SetOffset` and without a scale.
-  INFERRED: they are screen layout units.
+- [ ] VERIFIED (clean-room 132, 136): origin offsets act along the axes of the
+  line, without the offset unit conversion of `SetOffset` and without a scale.
+  One unit is 1280 unscaled UI units.
 - [ ] VERIFIED (clean-room 132): `LineTranslation` uses the effective scale of
   the line, its own scale included, and positive y moves a horizontal line
   down.
