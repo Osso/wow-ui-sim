@@ -458,14 +458,13 @@ fn waypoint_style_fit_content_skips_child_without_queryable_ancestor_chain() {
 
 fn centered_fontstring() -> WowLuaEnv {
     let env = env();
-    let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
-    env.exec(&format!(
+    env.exec(
         r#"
         Parent = CreateFrame('Frame', nil, UIParent)
         Parent:SetSize(100,100); Parent:SetPoint('CENTER')
         Text = Parent:CreateFontString(nil,'ARTWORK','GameFontNormal')
         Text:SetPoint('CENTER')
-        Minimum = {minimum}
+        Minimum = 1
         function CheckEmptyMetrics()
             assert(1 / Text:GetStringWidth() == math.huge, 'expected positive zero string width')
             assert(1 / Text:GetStringHeight() == math.huge, 'expected positive zero string height')
@@ -477,8 +476,8 @@ fn centered_fontstring() -> WowLuaEnv {
             assert(math.abs(x + w/2 - cx * scale) < 0.000125, 'horizontal midpoint moved')
             assert(math.abs(y + h/2 - cy * scale) < 0.000125, 'vertical midpoint moved')
         end
-        "#
-    ))
+        "#,
+    )
     .unwrap();
     env
 }
@@ -494,7 +493,7 @@ fn anchored_fresh_fontstring_resolves_with_minimum_height() {
             assert(not Text:IsRectValid(), 'metric reads must not resolve geometry')
             local x, y, w, h = Text:GetRect()
             assert(Text:IsRectValid(), 'GetRect did not resolve the rectangle')
-            assert(h == Minimum and w >= Minimum, ('fresh raw dimensions: %s, %s'):format(w, h))
+            assert(w == Minimum and h == Minimum, ('fresh raw dimensions: %s, %s'):format(w, h))
             CheckCentered(x, y, w, h)
             local sx, sy, sw, sh = Text:GetScaledRect()
             assert(x == sx and y == sy and w == sw and h == sh, 'scale 1 rects differ')
@@ -637,20 +636,20 @@ fn fontstring_rect_multiplies_by_rounded_scale_reciprocal() {
             "#,
         )
         .unwrap();
-    let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
-    let raw_bottom = f64::from(f32::from_bits(0x4184_0006));
-    assert_eq!(raw, [16.5, raw_bottom, minimum, minimum]);
-    let scaled_left = 0x416f_ffff;
-    let scaled_bottom = 0x4170_000a;
-    let scaled_minimum = 0x3a3a_2e8b;
+    // Answer 217: 1 UI unit in the region's own units, so 1.1 in scaled ones.
+    let scale = 1.1_f32;
+    assert_eq!(raw[2..], [f64::from(scale), f64::from(scale)]);
+    let reciprocal = 1.0 / scale;
     let bits: Vec<_> = unscaled
         .iter()
         .map(|&value| (value as f32).to_bits())
         .collect();
-    assert_eq!(
-        bits,
-        [scaled_left, scaled_bottom, scaled_minimum, scaled_minimum]
-    );
+    let products: Vec<_> = raw
+        .iter()
+        .map(|&value| (value as f32 * reciprocal).to_bits())
+        .collect();
+    assert_eq!(bits, products);
+    assert_eq!(bits[0], 0x416f_ffff, "15 by division");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1074,7 +1073,7 @@ fn assert_clearing_fontstring_text(argument: &str) {
             local dirtied_by_clear = not Text:IsRectValid()
             local x, y, w, h = Text:GetScaledRect()
             assert(Text:IsRectValid(), 'cleared rectangle did not resolve')
-            assert(w == Minimum and h == Minimum, ('cleared raw dimensions: %s, %s'):format(w, h))
+            assert(w == 2 * Minimum and h == 2 * Minimum, ('cleared raw dimensions: %s, %s'):format(w, h))
             assert(dirtied_by_text and dirtied_by_clear, 'text changes did not invalidate')
             assert(x > nx and y > ny, 'cleared text retained the old edges')
             CheckCentered(x, y, w, h)

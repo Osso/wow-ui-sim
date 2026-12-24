@@ -260,8 +260,11 @@ pub struct FrameCold {
     /// Text scale factor (for FontString widgets).
     pub text_scale: f64,
     pub font_string_scale_animation_mode: u8,
-    /// Preserve fractional text line height instead of the legacy whole-pixel ceiling.
+    /// The last `SetSmoothScaling` or XML `smoothScaling` value.
     pub font_string_smooth_scaling: bool,
+    /// The line height is the unrounded font height, not the rounded face
+    /// height. Never cleared once set (answer 211).
+    pub font_string_exact_line_height: bool,
     /// Normal texture path (for Button widgets).
     pub normal_texture: Option<String>,
     /// Normal texture UV coords (left, right, top, bottom) for atlas-based buttons.
@@ -682,6 +685,9 @@ impl Default for Frame {
     }
 }
 
+/// 1 UI unit, the least width and height of a FontString region (answer 217).
+pub(crate) const MINIMUM_FONTSTRING_EXTENT: f32 = 1.0;
+
 impl Frame {
     /// Elapsed cooldown seconds at `elapsed_secs` of the UI clock. Unix mode
     /// ignores that clock and changes at most once per second.
@@ -805,7 +811,23 @@ impl Frame {
         self.height_is_text_auto = true;
     }
 
-    pub(crate) fn uses_fontstring_auto_size_floor(&self) -> bool {
+    /// The extent of a dimension whose stored or measured size is `size`: a
+    /// FontString that no explicit size sets is at least 1 UI unit wide and
+    /// high, in its own units (answer 217).
+    pub(crate) fn minimum_extent(&self, size: f32, automatic: bool) -> f32 {
+        if self.widget_type == WidgetType::FontString && (automatic || size == 0.0) {
+            size.max(MINIMUM_FONTSTRING_EXTENT)
+        } else {
+            size
+        }
+    }
+
+    pub(crate) fn has_no_text(&self) -> bool {
+        self.text.as_deref().is_none_or(str::is_empty) && self.text_segments.is_empty()
+    }
+
+    /// The clients with the measured item 45 invalidation and exact extents.
+    pub(crate) fn uses_item45_fontstring_measurement(&self) -> bool {
         cfg!(any(
             feature = "retail-12-1-5",
             feature = "client-wowforever"

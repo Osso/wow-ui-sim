@@ -15,6 +15,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+use super::super::text_attribute_event::refresh_text_measurements;
 use super::shared::{bind_named_region_global, opt_string};
 use crate::lua_api::globals::create_frame::helpers_shared::register_region;
 
@@ -32,7 +33,7 @@ pub(super) fn get_font_string(state: &mut LuaState) -> LuaResult<u32> {
     create_synthetic_text_child(state, id)
 }
 
-fn find_existing_text_child(state: &mut LuaState, id: u64) -> Option<u64> {
+pub(super) fn find_existing_text_child(state: &mut LuaState, id: u64) -> Option<u64> {
     let sim = borrow_state(state).ok()?;
     if let Some(frame) = sim.widgets.get(id) {
         for key in BUTTON_TEXT_CHILD_KEYS {
@@ -107,30 +108,33 @@ pub(crate) fn ensure_button_text_child(state: &mut LuaState, id: u64) -> LuaResu
         return Ok(Some(tid));
     }
 
-    let fallback = {
-        let sim = borrow_state(state)?;
-        sim.widgets.get(id).map(|frame| {
-            (
-                matches!(
-                    frame.widget_type,
-                    crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
-                ),
-                frame.name.as_ref().map(|name| format!("{name}Text")),
-                frame.text.clone(),
-            )
-        })
-    };
-
-    let Some((is_button, child_name, text_value)) = fallback else {
+    let Some((child_name, text_value)) = button_text_child_seed(state, id)? else {
         return Ok(None);
     };
-    if !is_button {
-        return Ok(None);
-    }
 
     let child_id = register_font_string_child(state, id, child_name, text_value)?;
     let _ = sync_child_to_rilua(state, id, "Text", child_id);
+    // The text gives the region its size.
+    refresh_text_measurements(state, child_id);
     Ok(Some(child_id))
+}
+
+/// The name and text of a new "Text" child, `None` when `id` is not a button.
+fn button_text_child_seed(
+    state: &LuaState,
+    id: u64,
+) -> LuaResult<Option<(Option<String>, Option<String>)>> {
+    let sim = borrow_state(state)?;
+    let button = sim.widgets.get(id).filter(|frame| {
+        matches!(
+            frame.widget_type,
+            crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
+        )
+    });
+    Ok(button.map(|frame| {
+        let name = frame.name.as_ref().map(|name| format!("{name}Text"));
+        (name, frame.text.clone())
+    }))
 }
 
 fn register_font_string_child(
@@ -146,7 +150,7 @@ fn register_font_string_child(
         font_string.text_stripped = Some(crate::render::strip_wow_markup(&text_value));
         font_string.text = Some(text_value);
     }
-    super::super::methods_helpers::set_all_points_anchors_pub(&mut font_string, id);
+    anchor_button_text(&mut font_string, id);
     let child_id = font_string.id;
     let child_global_name = font_string.name.clone();
 
@@ -162,6 +166,39 @@ fn register_font_string_child(
         bind_named_region_global(state, &child_global_name, child_id)?;
     }
     Ok(child_id)
+}
+
+/// The one anchor a Button gives its own FontString: LEFT, CENTER or RIGHT from
+/// justifyH, and no size, so the Button edges do not cut the text (clean-room
+/// answer 206, 7a).
+fn anchor_button_text(font_string: &mut crate::widget::Frame, button_id: u64) {
+    use crate::widget::{Anchor, AnchorPoint, TextJustify};
+    let point = match font_string.justify_h {
+        TextJustify::Left => AnchorPoint::Left,
+        TextJustify::Center => AnchorPoint::Center,
+        TextJustify::Right => AnchorPoint::Right,
+    };
+    font_string.anchors = vec![Anchor {
+        point,
+        relative_to_id: Some(button_id as usize),
+        relative_point: point,
+        x_offset: 0.0,
+        y_offset: 0.0,
+    }];
+}
+
+/// Anchor a new Button FontString again, after its font object set justifyH.
+pub(super) fn anchor_new_button_text(
+    state: &mut LuaState,
+    button_id: u64,
+    child_id: u64,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(font_string) = sim.widgets.get_mut_visual(child_id) {
+        anchor_button_text(font_string, button_id);
+        sim.widgets.mark_rect_dirty(child_id);
+    }
+    Ok(())
 }
 
 /// SetFontString(fontstring)
@@ -455,7 +492,7 @@ pub(crate) fn store_font_object_for_frame(
     }
     table_set(state, store, &key, font_object);
     let mut sim = borrow_state_mut(state)?;
-    if is_font_string(&sim, frame_id) {
+    if is_font_string(&sim, frame_id) || is_edit_box(&sim, frame_id) {
         relink_font_dependent(&mut sim, frame_id, previous, font_object);
     }
     Ok(true)
@@ -467,7 +504,14 @@ pub(crate) fn is_font_string(sim: &crate::lua_api::SimState, id: u64) -> bool {
         .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::FontString)
 }
 
-fn relink_font_dependent(
+pub(crate) fn is_edit_box(sim: &crate::lua_api::SimState, id: u64) -> bool {
+    sim.widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox)
+}
+
+/// Move `frame_id` to the dependents of the Font object it is now linked to.
+pub(crate) fn relink_font_dependent(
     sim: &mut crate::lua_api::SimState,
     frame_id: u64,
     previous: Val,
@@ -578,9 +622,8 @@ fn apply_font_string_template_scaling(
     fontstring: &mut crate::widget::Frame,
     template: &crate::xml::FontStringXml,
 ) {
-    #[cfg(feature = "retail-12-0-5")]
     if let Some(enabled) = template.smooth_scaling {
-        fontstring.font_string_smooth_scaling = enabled;
+        fontstring.set_smooth_scaling(enabled);
     }
     if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
         && let Some(mode) = template.xml_scale_animation_mode()
@@ -785,7 +828,7 @@ fn font_object_measurement_change(
     if frame.widget_type != crate::widget::WidgetType::FontString {
         return Some(MeasurementInputChange::IntrinsicExtent);
     }
-    let floor = frame.uses_fontstring_auto_size_floor();
+    let floor = frame.uses_item45_fontstring_measurement();
     if font_object_changes_resource(frame, fields) {
         return Some(if floor {
             MeasurementInputChange::FontResource

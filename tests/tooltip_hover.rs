@@ -305,8 +305,9 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     // WM63 L23:42-44: each line's height comes from its FontString measurement.
     let first_size = data[&id].lines[0].font_size;
     let second_size = data[&id].lines[1].font_size;
-    let first_height = fonts.measure_text_height("Anchor", None, first_size, None, 0.0, false);
-    let second_height = fonts.measure_text_height("Anchor", None, second_size, None, 0.0, false);
+    let rule = glyphs.pixel_rule();
+    let first_height = fonts.measure_text_height("Anchor", None, first_size, None, 0.0, rule);
+    let second_height = fonts.measure_text_height("Anchor", None, second_size, None, 0.0, rule);
     let mut expected = QuadBatch::new();
     emit_text_quads(
         &mut expected,
@@ -321,7 +322,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule,
                 indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
@@ -369,7 +370,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule,
                 indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {
@@ -815,6 +816,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
         .position;
     let mut reference = QuadBatch::new();
     let right_edge = 110.0 + width - 20.48;
+    let rule = glyphs.pixel_rule();
     emit_text_quads(
         &mut reference,
         &mut font,
@@ -824,14 +826,14 @@ fn blizzard_double_line_reserves_native_column_gap() {
                 text: "Value",
                 bounds: Rectangle::new(
                     Point::new(right_edge - 200.0, 210.0),
-                    Size::new(200.0, 17.0),
+                    Size::new(200.0, 14.0),
                 ),
                 font_path: None,
                 font_size: 14.0,
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule,
                 indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {

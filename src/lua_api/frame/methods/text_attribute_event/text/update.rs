@@ -67,9 +67,6 @@ pub(super) fn store_fontstring_text(
     if !visible_change {
         return Ok(false);
     }
-    if next_text.is_empty() && frame.height_is_text_auto {
-        frame.height = 0.0;
-    }
     sim.widgets.invalidate_rect_chain(id);
     sim.widgets.mark_rect_dirty(id);
     Ok(true)

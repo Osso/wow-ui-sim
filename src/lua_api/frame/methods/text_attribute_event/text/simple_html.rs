@@ -51,18 +51,21 @@ pub(super) fn measure_document_height(state: &LuaState, id: u64) -> f32 {
     };
     let scale = frame.effective_scale.max(f32::EPSILON);
     let width = super::resolved_frame_width(state, id) / scale;
+    let px_per_unit = sim.px_per_unit() * scale;
     if let Some(fonts) = fonts {
         return crate::lua_api::simple_html::layout::layout_document(
             frame,
             width,
             &mut fonts.borrow_mut(),
+            px_per_unit,
         )
         .height;
     }
     // Headless API environments have no installed GUI font context; shape with
     // the same font engine using its system font database, without CASC I/O.
     let mut fonts = crate::render::font::WowFontSystem::new_without_casc();
-    crate::lua_api::simple_html::layout::layout_document(frame, width, &mut fonts).height
+    crate::lua_api::simple_html::layout::layout_document(frame, width, &mut fonts, px_per_unit)
+        .height
 }
 
 fn simple_html_style<'a>(data: &'a mut SimpleHtmlData, text_type: &str) -> &'a mut TextStyle {

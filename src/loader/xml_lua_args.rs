@@ -58,6 +58,15 @@ impl XmlLuaArgs {
         self.bind_native_function("__publishRegion", regions::publish_region_for_xml)
     }
 
+    /// The setter of XML `smoothScaling`, which has a Lua method only in some
+    /// profiles.
+    pub fn bind_smooth_scaling_setter(&mut self) -> String {
+        self.bind_native_function(
+            "__setSmoothScaling",
+            crate::lua_api::frame::methods::text_attribute_event::set_smooth_scaling,
+        )
+    }
+
     pub fn bind_unresolved_mask_warning(&mut self) -> String {
         self.bind_native_function(
             "__warnUnresolvedMask",

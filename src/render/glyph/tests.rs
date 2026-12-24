@@ -3,7 +3,7 @@ use super::{
     build_glyph_entry, emit_prepared_buffer_text_quads, emit_text_quads, glyph_atlas_pixel_offset,
     shape_text_to_runs, subpixel_mask_alpha, write_glyph_pixels,
 };
-use crate::font::WowFontSystem;
+use crate::font::{LineRule, WowFontSystem};
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
@@ -85,7 +85,7 @@ fn zero_font_size_emits_no_text_quads() {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule: LineRule::Exact,
                 indent: 0.0,
             },
             style: crate::render::glyph::TextStyle {
@@ -120,11 +120,13 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             word_wrap: false,
             max_lines: 0,
             spacing: 0.0,
-            smooth_scaling: false,
+            rule: LineRule::Exact,
             indent: 0.0,
         },
     );
     let logical_run = shaped.head.layout_runs().next().unwrap();
+    let baseline = fonts.line_baseline(&shaped.head, LineRule::Exact).unwrap();
+    let line_y = logical_run.line_top + baseline;
 
     let [base_span, native_span] = [1.0, 2.75].map(|scale| {
         let mut glyphs = GlyphAtlas::with_raster_scale(scale);
@@ -142,7 +144,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                     word_wrap: false,
                     max_lines: 0,
                     spacing: 0.0,
-                    smooth_scaling: false,
+                    rule: LineRule::Exact,
                     indent: 0.0,
                 },
                 style: crate::render::glyph::TextStyle {
@@ -161,7 +163,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
 
         let layout = glyphs.shape_cache.values().next().unwrap();
         assert_eq!(layout.total_height, expected_height);
-        assert_eq!(layout.runs[0].line_y, logical_run.line_y);
+        assert_eq!(layout.runs[0].line_y, line_y);
         assert_eq!(layout.runs[0].line_w, logical_run.line_w);
         let (key, glyph) = glyphs.entries.iter().next().unwrap();
         assert_eq!(f32::from_bits(key.font_size_bits), 16.0 * scale);
@@ -193,6 +195,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                 buffer: &shaped.head,
                 bounds,
                 spacing: 0.0,
+                rule: LineRule::Exact,
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Left,
                 color: [1.0; 4],
@@ -254,7 +257,7 @@ fn line_edges(text: &str, justify_h: TextJustify, indent: f32) -> Vec<(f32, f32)
                 word_wrap: true,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule: LineRule::Exact,
                 indent,
             },
             style: crate::render::glyph::TextStyle {

@@ -10,7 +10,7 @@ use wow_ui_sim::widget::{TextJustify, WidgetType};
 use super::textures::remap_atlas_crop;
 use super::{
     FrameQuadEmit, WidgetTextLayout, WidgetTextRenderer, clip_recent_quads, color_with_alpha,
-    emit_widget_text_quads,
+    emit_unclipped_widget_text_quads,
 };
 
 const BUTTON_TEXT_CHILD_KEYS: [&str; 3] = ["Text", "text", "ButtonText"];
@@ -397,7 +397,7 @@ pub(super) fn emit_button_quads_with_text(
             font_sys: fs,
             glyph_atlas: ga,
         };
-        emit_widget_text_quads(
+        emit_unclipped_widget_text_quads(
             &mut text_renderer,
             frame.widget,
             WidgetTextLayout {
@@ -429,7 +429,9 @@ pub(super) fn emit_checkbutton_quads(
         frame.hovered_frame == Some(frame.id),
         frame.eff_alpha,
     );
-    if let Some((fs, ga)) = text_ctx
+    // A Text child draws the label itself.
+    if !has_button_text_child(frame.widget)
+        && let Some((fs, ga)) = text_ctx
         && let Some(ref txt) = frame.widget.text
     {
         let label_bounds = Rectangle::new(
@@ -441,7 +443,7 @@ pub(super) fn emit_checkbutton_quads(
             font_sys: fs,
             glyph_atlas: ga,
         };
-        emit_widget_text_quads(
+        emit_unclipped_widget_text_quads(
             &mut text_renderer,
             frame.widget,
             WidgetTextLayout {
@@ -565,6 +567,7 @@ fn editbox_text_request<'a>(
         buffer,
         bounds: text_bounds,
         spacing: settings.spacing,
+        rule: settings.rule,
         justify_h: settings.justify_h,
         justify_v: settings.justify_v,
         color: color_with_alpha(&f.text_color, alpha),

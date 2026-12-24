@@ -567,7 +567,7 @@ pub(crate) fn get_scale_animation_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+/// `SetSmoothScaling`; XML `smoothScaling` calls it in every profile.
 pub(crate) fn set_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
@@ -580,7 +580,7 @@ pub(crate) fn set_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
             .widgets
             .get_mut_visual(id)
             .ok_or_else(|| rilua::runtime_error("FontString frame no longer exists"))?;
-        frame.font_string_smooth_scaling = enabled;
+        frame.set_smooth_scaling(enabled);
     }
     super::refresh_text_measurements(state, id);
     Ok(0)

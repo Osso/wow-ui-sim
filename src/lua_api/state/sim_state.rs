@@ -2098,6 +2098,11 @@ pub struct SimState {
 }
 
 impl SimState {
+    /// Screen pixels that the simulator draws per unit of the screen size.
+    pub fn px_per_unit(&self) -> f32 {
+        self.physical_screen_height / self.screen_height
+    }
+
     pub(crate) fn loot_slot_at(&self, index: usize) -> Option<&LootSlot> {
         if self.loot_claimed_slots.contains(&index) {
             return None;

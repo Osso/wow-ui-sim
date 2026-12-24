@@ -572,8 +572,12 @@ pub fn refresh_button_font(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if !matches!(font_object, Val::Table(_)) {
         return Ok(());
     }
+    let new_child = super::font_strings::find_existing_text_child(state, id).is_none();
     if let Some(child_id) = super::font_strings::ensure_button_text_child(state, id)? {
         super::font_strings::project_font_object_for_frame(state, child_id, font_object)?;
+        if new_child {
+            super::font_strings::anchor_new_button_text(state, id, child_id)?;
+        }
     }
     Ok(())
 }

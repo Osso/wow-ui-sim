@@ -476,7 +476,8 @@ fn second_block_links(app: &App) -> (Vec<SpanRect>, Point, f32) {
     let rect = widget.layout_rect.unwrap();
     let scale = widget.effective_scale;
     let mut fonts = app.font_system.borrow_mut();
-    let layout = layout_document(widget, rect.width / scale, &mut fonts);
+    let px_per_unit = app.glyph_atlas.borrow().line_px_per_unit() * scale;
+    let layout = layout_document(widget, rect.width / scale, &mut fonts, px_per_unit);
     let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
     let screen = Rectangle::new(
         Point::new(rect.x * ui_scale, rect.y * ui_scale),

@@ -318,7 +318,7 @@ fn original_wrath_settext_delivers_cursor_before_synchronous_changed_consumer() 
     exec_and_audit(
         &env,
         r#"
-        C2Expect(7, 4, 5, -51, 48, false)
+        C2Expect(7, 4, 5, -43, 24, false)
         C2Box:SetText('é\n猫\nz')
         C2Box:SetCursorPosition(7)
         C2AssertColdPending(7, 4)
@@ -334,7 +334,7 @@ fn original_wrath_insert_delivers_cursor_before_synchronous_changed_consumer() {
     exec_and_audit(
         &env,
         r#"
-        C2Expect(8, 5, 5 + C2ZWidth:GetStringWidth(), -51, 48, true)
+        C2Expect(8, 5, 5 + C2ZWidth:GetStringWidth(), -43, 24, true)
         C2Box:Insert('é\n猫\nz')
         C2AssertColdPending(8, 5)
         "#,
@@ -349,7 +349,7 @@ fn original_wrath_keyboard_crosses_newline_and_unicode_without_text_notification
     exec_and_audit(
         &env,
         r#"
-        C2Expect(8, 5, 5 + C2ZWidth:GetStringWidth(), -51, 48, true)
+        C2Expect(8, 5, 5 + C2ZWidth:GetStringWidth(), -43, 24, true)
         C2Box:Insert('é\n猫\nz')
         C2Box:SetFocus()
         C2AssertColdPending(8, 5)
@@ -359,9 +359,9 @@ fn original_wrath_keyboard_crosses_newline_and_unicode_without_text_notification
     exec_and_audit(&env, "C2AssertDelivered(true)");
     // End of z -> third-line start -> previous-line end -> before multibyte 猫.
     for expectation in [
-        "C2Expect(7, 4, 5, -51, 48, nil)",
-        "C2Expect(6, 3, 5 + C2CatWidth:GetStringWidth(), -27, 24, nil)",
-        "C2Expect(3, 2, 5, -27, 24, nil)",
+        "C2Expect(7, 4, 5, -43, 24, nil)",
+        "C2Expect(6, 3, 5 + C2CatWidth:GetStringWidth(), -23, 0, nil)",
+        "C2Expect(3, 2, 5, -23, 0, nil)",
     ] {
         exec_and_audit(&env, expectation);
         let result = env.send_key_press("LEFT", None);

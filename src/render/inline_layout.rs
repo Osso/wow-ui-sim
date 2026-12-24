@@ -2,7 +2,7 @@
 //! drawing and hit tests lay out by these functions, so they break lines at the
 //! same places.
 
-use crate::render::font::{WowFontSystem, line_height_for_font_size};
+use crate::render::font::{LineRule, WowFontSystem, line_height};
 use crate::render::indented_wrap::drawn_line_count;
 use crate::render::inline_markup::{InlineIcon, InlinePiece, split_inline_markup_with_colors};
 use sim_render::wow_markup::{InlineColorChange, QualityOverrides};
@@ -24,7 +24,7 @@ pub(crate) struct InlineLayoutSpec<'a> {
     pub(crate) wrap_width: f32,
     pub(crate) word_wrap: bool,
     pub(crate) max_lines: u32,
-    pub(crate) smooth_scaling: bool,
+    pub(crate) rule: LineRule,
     /// Indented-wrap offset in the units of `font_size`, or zero.
     pub(crate) indent: f32,
 }
@@ -88,7 +88,7 @@ pub(crate) fn lay_out_block(
     overrides: &QualityOverrides,
     spec: &InlineLayoutSpec<'_>,
 ) -> Option<InlineBlock> {
-    let line_height = line_height_for_font_size(spec.font_size, spec.smooth_scaling)?;
+    let line_height = line_height(spec.font_size, spec.rule)?;
     let mut lines = layout_inline_runs(spec, overrides, |text| {
         font_system.measure_text_advance(text, spec.font_path, spec.font_size)
     });
@@ -215,10 +215,8 @@ fn span_colors(
 
 /// An icon that gives no size is as large as a line of text is high.
 fn place_icon(lines: &mut Vec<InlineLine>, spec: &InlineLayoutSpec<'_>, icon: InlineIcon) {
-    let line_height = line_height_for_font_size(spec.font_size, spec.smooth_scaling)
-        .unwrap_or(spec.font_size)
-        / spec.icon_scale;
-    let (width, height) = icon.size(line_height);
+    let line = line_height(spec.font_size, spec.rule).unwrap_or(spec.font_size);
+    let (width, height) = icon.size(line / spec.icon_scale);
     let (width, height) = (width * spec.icon_scale, height * spec.icon_scale);
     let item = InlineItem::Icon(icon);
     place(lines, spec, true, item, width, height);

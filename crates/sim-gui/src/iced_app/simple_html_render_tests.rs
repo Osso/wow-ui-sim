@@ -15,7 +15,8 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
     let mut batch = QuadBatch::new();
     let mut fonts = WowFontSystem::new_without_casc();
     let mut atlas = GlyphAtlas::new();
-    let layout = layout_document(state.widgets.get(id).unwrap(), 300.0, &mut fonts);
+    let rule = atlas.pixel_rule();
+    let layout = layout_document(state.widgets.get(id).unwrap(), 300.0, &mut fonts, 1.0);
     for block in &layout.blocks {
         let mut renderer = WidgetTextRenderer {
             batch: &mut batch,
@@ -23,7 +24,7 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
             glyph_atlas: &mut atlas,
         };
         let bounds = Rectangle::new(Point::new(0.0, block.y), Size::new(300.0, block.height));
-        emit_block(&mut renderer, block, bounds, (1.0, 1.0));
+        emit_block(&mut renderer, block, bounds, (1.0, 1.0, rule));
     }
     let link_left = layout.blocks.iter().find_map(|block| {
         let bounds = block_bounds(Rectangle::with_size(Size::new(300.0, 0.0)), block, 1.0);

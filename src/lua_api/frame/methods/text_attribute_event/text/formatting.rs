@@ -4,9 +4,10 @@ use super::{
     refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_source_to_frame, is_font_string, read_font_object_fields,
-    store_font_object_for_frame,
+    apply_font_source_to_frame, is_edit_box, is_font_string, read_font_object_fields,
+    relink_font_dependent, store_font_object_for_frame,
 };
+use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
     create_font_object, link_font_source,
 };
@@ -442,6 +443,16 @@ pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
+    apply_font_height(state, false)
+}
+
+/// As `SetFontHeight`, and a changed height turns the pixel rounding of the
+/// line height off for good (answer 211).
+pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
+    apply_font_height(state, true)
+}
+
+fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Val::Num(height) = stack_val(state, 2) else {
         return Ok(0);
@@ -455,13 +466,10 @@ pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     frame.font_size = height;
+    frame.font_string_exact_line_height |= exact_when_changed;
     drop(sim);
     refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)
-}
-
-pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
-    set_font_height(state)
 }
 
 pub(crate) fn get_font_height(state: &mut LuaState) -> LuaResult<u32> {
@@ -496,22 +504,33 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Link the frame to `source`. A new link of an EditBox ends its local
+/// overrides, and later changes of `source` reach it.
 fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
-    use crate::client_profile::ACTIVE;
-    let owned_font = ACTIVE.shares_retail_12_api()
-        && borrow_state(state)?
-            .widgets
-            .get(id)
-            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox);
-    if owned_font {
-        let font = get_or_create_frame_font(state, id);
-        if table_get_static(state, font, "__fontObject") == source {
-            return Ok(false);
-        }
-        link_font_source(state, font, source)?;
-        return Ok(true);
+    if !is_edit_box(&*borrow_state(state)?, id) {
+        return store_font_object_for_frame(state, id, source);
     }
-    store_font_object_for_frame(state, id, source)
+    let changed = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        link_owned_edit_box_font(state, id, source)?
+    } else {
+        store_font_object_for_frame(state, id, source)?
+    };
+    if changed && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.explicit_font_properties = FontProperties::default();
+    }
+    Ok(changed)
+}
+
+/// Retail 12 gives an EditBox a Font object of its own, which inherits `source`.
+fn link_owned_edit_box_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+    let font = get_or_create_frame_font(state, id);
+    let previous = table_get_static(state, font, "__fontObject");
+    if previous == source {
+        return Ok(false);
+    }
+    link_font_source(state, font, source)?;
+    relink_font_dependent(&mut *borrow_state_mut(state)?, id, previous, source);
+    Ok(true)
 }
 
 fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
@@ -607,36 +626,13 @@ fn read_active_wrap_width(state: &LuaState, id: u64) -> Option<f64> {
     (frame.word_wrap && frame.width > 0.0).then_some(f64::from(frame.width))
 }
 
+/// `SetText(text)`, then `SetWidth(0)`: the text gives the width, and the height
+/// too unless the FontString has an explicit height (answer 216 d).
 pub(crate) fn set_text_to_fit(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     set_text(state)?;
-    let measured_width = measure_text_width(state, id) as f32;
-    if apply_text_to_fit_size(state, id, measured_width) {
-        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
-    }
+    store_width(state, id, 0.0, false)?;
     Ok(0)
-}
-
-/// Real WoW's `FontString:SetTextToFit` unconditionally resizes the font
-/// string to the unclipped extents of the new text so menu compositors can
-/// measure element widths. Menu dropdowns rely on this — without it, element
-/// font strings report width 0 and menus render as 1-row stubs.
-fn apply_text_to_fit_size(state: &mut LuaState, id: u64, measured_width: f32) -> bool {
-    const LINE_HEIGHT_MULTIPLIER: f32 = 1.2;
-    let Ok(mut sim) = borrow_state_mut(state) else {
-        return false;
-    };
-    let Some(frame) = sim.widgets.get_mut_visual(id) else {
-        return false;
-    };
-    let released_wrap_width = !frame.width_is_text_auto && !frame.has_pinned_horizontal_span();
-    frame.width = measured_width;
-    frame.width_is_text_auto = true;
-    if frame.height <= 0.0 && frame.font_size > 0.0 {
-        frame.height = (frame.font_size * LINE_HEIGHT_MULTIPLIER).ceil();
-    }
-    sim.widgets.mark_rect_dirty(id);
-    released_wrap_width
 }
 
 pub(crate) fn scale_text_to_fit(_state: &mut LuaState) -> LuaResult<u32> {

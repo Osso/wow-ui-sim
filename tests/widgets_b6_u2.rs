@@ -48,7 +48,7 @@ fn b6_u2_clear_rows_produced_by_original_lfr() {
                 local left=_G['B6TipTextLeft'..i]
                 local right=_G['B6TipTextRight'..i]
                 if left then
-                    assert(not left:IsShown() and left:GetWidth()==0)
+                    assert(not left:IsShown() and left:GetWidth()==1)
                     assert(not left:GetText() or left:GetText()=='')
                 end
                 if right then assert(not right:IsShown()) end

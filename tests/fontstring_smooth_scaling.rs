@@ -76,7 +76,7 @@ fn smooth_scaling_secret_boolean_requires_untainted_caller() {
 }
 
 #[test]
-fn smooth_scaling_fractional_height_and_auto_height_follow_mode_flips() {
+fn smooth_scaling_turns_pixel_rounding_off_for_good() {
     env()
         .exec(
             r#"
@@ -84,27 +84,75 @@ fn smooth_scaling_fractional_height_and_auto_height_follow_mode_flips() {
         fs:SetFont('Fonts\\FRIZQT__.TTF', 12 * 1.1)
         fs:SetText('H')
         local function near(a, b) assert(math.abs(a-b) < .001, tostring(a)..' vs '..tostring(b)) end
-        near(fs:GetStringHeight(), 16)
+        near(fs:GetStringHeight(), 13)
         fs:SetSmoothScaling(true)
-        near(fs:GetStringHeight(), 15.84)
-        near(fs:GetHeight(), 15.84)
+        near(fs:GetStringHeight(), 13.2)
+        near(fs:GetHeight(), 13.2)
         fs:SetSmoothScaling(false)
-        near(fs:GetStringHeight(), 16)
-        near(fs:GetHeight(), 16)
-        fs:SetSmoothScaling(true)
+        near(fs:GetStringHeight(), 13.2)
+        near(fs:GetHeight(), 13.2)
         fs:SetText('H\nH')
         local height = fs:GetStringHeight()
-        near(height, 2 * 15.84)
+        near(height, 2 * 13.2)
         near(fs:GetHeight(), height)
         fs:SetTextScale(1.1)
-        near(fs:GetStringHeight(), height * 1.1)
+        near(fs:GetStringHeight(), height)
     "#,
         )
         .unwrap();
 }
 
+/// Answer 214: the smooth flag is not the pixel rounding flag. `is` checks the
+/// getter and the line height: 13 is rounded, 13.2 is not.
+const SMOOTH_FLAG_TABLE: &str = r#"
+local function near(a, b) assert(math.abs(a-b) < .001, tostring(a)..' vs '..tostring(b)) end
+local function region()
+    local fs = CreateFrame('Frame'):CreateFontString()
+    fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+    fs:SetText('H')
+    return fs
+end
+local function is(fs, smooth, height)
+    assert(fs:GetSmoothScaling() == smooth)
+    near(fs:GetStringHeight(), height)
+end
+
+local after = region()
+is(after, false, 12)
+after:SetTextHeight(13.2)
+is(after, false, 13.2)
+after:SetSmoothScaling(false)
+is(after, false, 13.2)
+
+local before = region()
+before:SetSmoothScaling(false)
+before:SetTextHeight(13.2)
+is(before, false, 13.2)
+
+local function font(name, height)
+    local object = CreateFont(name)
+    object:SetFont('Fonts\\FRIZQT__.TTF', height, '')
+    return object
+end
+local plain = CreateFrame('Frame'):CreateFontString()
+plain:SetFontObject(font('SmoothFlagFont', 13.2))
+plain:SetText('H')
+is(plain, false, 13)
+plain:SetSmoothScaling(true)
+is(plain, true, 13.2)
+plain:SetTextHeight(14.3)
+is(plain, true, 14.3)
+plain:SetFontObject(font('OtherSmoothFlagFont', 12.1))
+is(plain, true, 12.1)
+"#;
+
 #[test]
-fn smooth_scaling_wrap_keeps_line_count_and_fractional_height() {
+fn smooth_scaling_is_a_flag_of_its_own() {
+    env().exec(SMOOTH_FLAG_TABLE).unwrap();
+}
+
+#[test]
+fn smooth_scaling_wrap_keeps_line_count_and_exact_height() {
     env()
         .exec(
             r#"
@@ -116,7 +164,8 @@ fn smooth_scaling_wrap_keeps_line_count_and_fractional_height() {
         assert(count > 1)
         fs:SetSmoothScaling(true)
         assert(fs:GetNumLines() == count)
-        assert(fs:GetStringHeight() < snapped)
+        assert(math.abs(snapped - count * 13) < .001, snapped)
+        assert(math.abs(fs:GetStringHeight() - count * 13.2) < .001)
         assert(math.abs(fs:GetHeight() - fs:GetStringHeight()) < .001)
     "#,
         )

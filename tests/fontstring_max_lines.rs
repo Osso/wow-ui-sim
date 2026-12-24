@@ -58,7 +58,8 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// The corners of the glyph quads of the frame `owner`, in tenths of a pixel.
+/// The corners of the glyph quads that show of the frame `owner`, in tenths of
+/// a pixel.
 fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
     let (mut fonts, mut atlas) = (WowFontSystem::new_without_casc(), GlyphAtlas::new());
     let mut state = env.state().borrow_mut();
@@ -72,15 +73,25 @@ fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
     batch
         .vertices
         .iter()
-        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX && vertex.color[3] > 0.0)
         .map(|vertex| vertex.position.map(|at| (at * 10.0).round() as i64))
         .collect()
 }
 
-/// Every drawn line holds one `A`, so each line adds one top and one bottom edge.
+/// Every drawn line holds one `A`, which is higher than a dot, so the tops of
+/// the highest quads count the lines.
 fn drawn_lines(env: &WowLuaEnv, owner: &str) -> usize {
-    let edges: BTreeSet<i64> = glyphs(env, owner).iter().map(|at| at[1]).collect();
-    edges.len() / 2
+    let quads: Vec<(i64, i64)> = glyphs(env, owner)
+        .chunks(4)
+        .map(|quad| {
+            let top = quad.iter().map(|at| at[1]).min().unwrap_or_default();
+            let bottom = quad.iter().map(|at| at[1]).max().unwrap_or_default();
+            (top, bottom - top)
+        })
+        .collect();
+    let highest = quads.iter().map(|&(_, height)| height).max();
+    let tops = quads.iter().filter(|&&(_, height)| Some(height) == highest);
+    tops.map(|&(top, _)| top).collect::<BTreeSet<_>>().len()
 }
 
 fn max_lines(env: &WowLuaEnv, name: &str) -> i64 {
@@ -496,33 +507,52 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
     assert_as_control(&env, "Automatic");
 }
 
-/// What `text` draws in the width of the visible text of `fits` plus `more`,
-/// and the characters it keeps before "...".
-fn cut(text: &str, fits: &str, more: f32) -> (String, Option<usize>) {
-    let mut fonts = WowFontSystem::new_without_casc();
-    let font = Some("Fonts\\FRIZQT__.TTF");
-    let width = fonts.measure_text_width(fits, font, 14.0) + more;
+const FONT: Option<&str> = Some("Fonts\\FRIZQT__.TTF");
+
+fn text_width(text: &str) -> f32 {
+    WowFontSystem::new_without_casc().measure_text_width(text, FONT, 14.0)
+}
+
+/// What `text` draws in `width` with `lines` permitted lines, and the
+/// characters it keeps before the dots.
+fn drawn(
+    text: &str,
+    width: f32,
+    (lines, word_wrap, non_space_wrap): (u32, bool, bool),
+) -> (String, Option<usize>) {
     let line = Line {
         text,
-        font,
+        font: FONT,
         font_size: 14.0,
         width: Some(width),
-        lines: 1,
+        lines,
+        word_wrap,
+        non_space_wrap,
+        indent: 0.0,
     };
-    let drawn = drawn_line(&mut fonts, &line);
-    (drawn.text, drawn.kept)
+    let drawn = drawn_line(&mut WowFontSystem::new_without_casc(), &line);
+    (drawn.text, drawn.cut.map(|cut| cut.kept))
+}
+
+/// One line with word wrap off, in the width of the visible text of `fits`
+/// plus `more`.
+fn cut(text: &str, fits: &str, more: f32) -> (String, Option<usize>) {
+    drawn(text, text_width(fits) + more, (1, false, false))
+}
+
+fn dots(text: &str, kept: usize) -> (String, Option<usize>) {
+    (text.to_string(), Some(kept))
 }
 
 #[test]
 fn the_cut_falls_between_whole_characters_and_escapes() {
-    let dots = |text: &str, kept| (text.to_string(), Some(kept));
     assert_eq!(
         cut("|cffff0000Questing|r in Northrend", "Quest...", 0.0),
-        dots("|cffff0000Quest|r...", 5)
+        dots("|cffff0000Quest...|r", 5)
     );
     assert_eq!(
         cut("|cffff0000|Hquest:1|h[Questing]|h|r", "[Que...", 0.0),
-        dots("|cffff0000|Hquest:1|h[Que|h|r...", 4)
+        dots("|cffff0000|Hquest:1|h[Que...|h|r", 4)
     );
     assert_eq!(cut("éééééééééé", "ééé...", 0.0), dots("ééé...", 3));
     // The icon is 14 units wide: two units do not hold the "Q" after it.
@@ -531,8 +561,238 @@ fn the_cut_falls_between_whole_characters_and_escapes() {
         cut(&format!("{icon}Questing in Northrend"), "...", 16.0),
         dots(&format!("{icon}..."), 0)
     );
-    // Narrower than "...": the dots alone, which the FontString clips.
-    assert_eq!(cut("Questing", "", 1.0), dots("...", 0));
     // A lost newline line removes characters until "..." fits.
     assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
+}
+
+// Answer 206 (5b): the dots take the color of their position in the source.
+#[test]
+fn the_dots_have_the_color_of_their_position() {
+    assert_eq!(
+        cut("|cffff0000Quest|ring in Northrend", "Quest...", 0.0),
+        dots("|cffff0000Quest|r...", 5)
+    );
+    assert_eq!(
+        cut("Quest |cffff0000Northrend|r", "Quest No...", 0.0),
+        dots("Quest |cffff0000No...|r", 8)
+    );
+}
+
+// Answer 206 (6).
+#[test]
+fn a_width_below_the_dots_draws_as_many_dots_as_fit() {
+    let two = text_width("..") + 0.5;
+    assert_eq!(drawn("Questing", two, (1, false, false)), dots("..", 0));
+    assert_eq!(drawn("Questing", two, (0, true, false)), dots("..\n.", 0));
+    assert_eq!(drawn("Questing", 1.0, (1, false, false)), dots("", 0));
+}
+
+// Answer 206 (3) and (4).
+#[test]
+fn a_word_wider_than_the_width_ends_the_text_without_non_space_wrap() {
+    let width = text_width("Quest...");
+    let text = "ok Questing on";
+    assert_eq!(drawn(text, width, (0, true, false)), dots("ok Quest...", 8));
+    assert_eq!(
+        drawn(text, width, (0, true, true)),
+        (text.to_string(), None)
+    );
+}
+
+// Answer 206 (1) and (2): with word wrap on, the line limit or the height ends
+// the text with "...".
+#[test]
+fn wrapped_text_beyond_the_permitted_lines_ends_in_dots() {
+    let env = one_line_env();
+    let text = r"first\nsecond\nthird";
+    let kept = r"first\nsecond...";
+    let limited = "function(fs) two(fs); fs:SetWordWrap(true); fs:SetMaxLines(2) end";
+    assert_draws(&env, "LineLimit", (text, kept), limited);
+    let high = "function(fs) two(fs); fs:SetWordWrap(true) end";
+    assert_draws(&env, "Height", (text, kept), high);
+}
+
+// Answer 206 (7a): the Button gives its own text one anchor and no size.
+#[test]
+fn default_button_text_has_one_anchor_and_is_not_cut() {
+    let env = one_line_env();
+    env.exec(
+        r#"
+        local button = CreateFrame("Button", "Narrow", UIParent)
+        button:SetSize(20, 20)
+        button:SetPoint("CENTER")
+        button:SetText("Questing")
+        local fs = button:GetFontString()
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        assert(fs:GetNumPoints() == 1 and fs:GetPoint(1) == "CENTER", "anchor")
+        assert(fs:GetWidth() > 20 and not fs:IsTruncated(), fs:GetWidth())
+
+        local font = CreateFont("LeftButtonFont")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        font:SetJustifyH("LEFT")
+        local left = CreateFrame("Button", nil, UIParent)
+        left:SetNormalFontObject(font)
+        left:SetText("Questing")
+        local text = left:GetFontString()
+        assert(text:GetNumPoints() == 1 and text:GetPoint(1) == "LEFT", "justified anchor")
+        "#,
+    )
+    .unwrap();
+    let drawn = glyphs(&env, "Narrow");
+    assert_eq!(drawn.len(), "Questing".len() * 4, "one quad for each glyph");
+    let left = drawn.iter().map(|at| at[0]).min().unwrap_or_default();
+    let right = drawn.iter().map(|at| at[0]).max().unwrap_or_default();
+    assert!(right - left > 200, "cut at the button: {left}..{right}");
+}
+
+/// The lowest edge of the glyphs that show of `owner`, and the lower edge of
+/// `region`, both in tenths of a pixel from the top of the screen.
+fn bottoms(env: &WowLuaEnv, owner: &str, region: &str) -> (i64, i64) {
+    let glyph = glyphs(env, owner).iter().map(|at| at[1]).max();
+    let edge: f64 = env
+        .eval(&format!("return 768 - {region}:GetBottom()"))
+        .unwrap();
+    (glyph.expect("glyphs"), (edge * 10.0).round() as i64)
+}
+
+/// The frame `Owner` with the FontString `Text` of five lines.
+const FIVE_LINES: &str = r#"
+    local owner = CreateFrame("Frame", "Owner", UIParent)
+    owner:SetSize(200, 200); owner:SetPoint("CENTER")
+    local fs = owner:CreateFontString("Text", "ARTWORK")
+    fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+    fs:SetPoint("TOPLEFT")
+    fs:SetWidth(200)
+    fs:SetText("A\nA\nA\nA\nA")
+"#;
+
+#[test]
+fn text_beyond_the_permitted_lines_is_not_drawn() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(FIVE_LINES).unwrap();
+    env.exec("Text:SetHeight(20)").unwrap();
+    assert_eq!(drawn_lines(&env, "Owner"), 1);
+    env.exec("Text:SetHeight(28)").unwrap();
+    assert_eq!(drawn_lines(&env, "Owner"), 2);
+    env.exec("Text:SetMaxLines(2); Text:SetHeight(22)").unwrap();
+    assert_eq!(drawn_lines(&env, "Owner"), 2);
+}
+
+#[test]
+fn a_descender_below_the_last_line_is_drawn() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(FIVE_LINES).unwrap();
+    env.exec(r#"Text:SetFont("Fonts\\FRIZQT__.TTF", 40, ""); Text:SetText("gjy")"#)
+        .unwrap();
+    let (glyph, edge) = bottoms(&env, "Owner", "Text");
+    assert!(glyph > edge, "glyphs end at {glyph}, the text at {edge}");
+}
+
+#[test]
+fn a_clipping_ancestor_cuts_text_below_it() {
+    let clipping_frame = r#"
+        Owner:SetHeight(20); Owner:SetClipsChildren(true)
+    "#;
+    let scroll_frame = r#"
+        local scroll = CreateFrame("ScrollFrame", "Scroll", UIParent)
+        scroll:SetSize(200, 20); scroll:SetPoint("CENTER")
+        Owner:ClearAllPoints(); scroll:SetScrollChild(Owner)
+    "#;
+    for (setup, clipper) in [(clipping_frame, "Owner"), (scroll_frame, "Scroll")] {
+        let env = env();
+        use_fonts(&env);
+        env.exec(FIVE_LINES).unwrap();
+        env.exec(setup).unwrap();
+        let (glyph, edge) = bottoms(&env, clipper, clipper);
+        assert!(glyph <= edge, "{clipper}: glyphs end at {glyph}, {edge}");
+    }
+}
+
+/// The frame `Owner` with the FontString `Text` of two lines in their own
+/// height, anchored by its top.
+const TWO_LINES: &str = r#"
+    local owner = CreateFrame("Frame", "Owner", UIParent)
+    owner:SetSize(200, 200); owner:SetPoint("CENTER")
+    local fs = owner:CreateFontString("Text", "ARTWORK")
+    fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+    fs:SetPoint("TOPLEFT")
+    fs:SetSize(200, 28)
+    fs:SetJustifyV("TOP")
+    fs:SetText("H\nH")
+"#;
+
+// Answer 214: with height 20 and lines of 14, line 3 would start at 28, so it
+// is not laid out and there are no dots. justifyV places the block of two
+// lines, 28 high, on the rectangle.
+#[test]
+fn max_lines_lays_out_the_lines_that_start_inside_the_height() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(TWO_LINES).unwrap();
+    let natural = glyphs(&env, "Owner");
+    assert_eq!(natural.len(), 8, "one quad for each of two H");
+    env.exec(r#"Text:SetHeight(20); Text:SetMaxLines(3); Text:SetText("H\nH\nH")"#)
+        .unwrap();
+    env.exec("assert(not Text:IsTruncated())").unwrap();
+    // Offsets from the top of the rectangle, in tenths: 8 below, 4 above and
+    // below, 8 above.
+    for (justify, shift) in [("TOP", 0), ("MIDDLE", -40), ("BOTTOM", -80)] {
+        env.exec(&format!("Text:SetJustifyV('{justify}')")).unwrap();
+        let shifted: Vec<_> = natural.iter().map(|&[x, y]| [x, y + shift]).collect();
+        assert_eq!(glyphs(&env, "Owner"), shifted, "{justify}");
+    }
+    // The same height from two anchors.
+    env.exec(
+        r#"
+        Text:SetJustifyV("TOP"); Text:SetHeight(0)
+        Text:SetPoint("BOTTOMLEFT", Owner, "TOPLEFT", 0, -20)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(glyphs(&env, "Owner"), natural, "two anchors");
+}
+
+// Answer 214 is strict: line 3 starts at 2 x 14 = 28, so a height of 28 does
+// not lay it out. A 7 pt font at text scale 2 gives the same lines.
+#[test]
+fn a_line_that_starts_at_the_height_is_not_laid_out() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(TWO_LINES).unwrap();
+    env.exec(r#"Text:SetMaxLines(3); Text:SetText("H\nH\nH")"#)
+        .unwrap();
+    let scaled = r#"Text:SetFont("Fonts\\FRIZQT__.TTF", 7, ""); Text:SetTextScale(2)"#;
+    for setup in ["", scaled] {
+        env.exec(setup).unwrap();
+        for (height, lines) in [(28.0, 2), (28.5, 3)] {
+            env.exec(&format!("Text:SetHeight({height})")).unwrap();
+            let quads = glyphs(&env, "Owner").len() / 4;
+            assert_eq!(quads, lines, "height {height}, {setup}");
+        }
+    }
+}
+
+// Answer 216 (b): the line counter reads the width only, and with `maxLines`
+// the string height ignores the region height.
+#[test]
+fn the_region_height_limits_neither_line_count_nor_string_height_with_max_lines() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetSize(200, 20)
+        fs:SetMaxLines(3)
+        for _, case in ipairs({ { "H\nH\nH", 3 }, { "H\nH\nH\nH\nH", 5 } }) do
+            fs:SetText(case[1])
+            assert(fs:GetNumLines() == case[2], "lines " .. fs:GetNumLines())
+            assert(math.abs(fs:GetStringHeight() - 42) < .001, fs:GetStringHeight())
+        end
+        "#,
+    )
+    .unwrap();
 }

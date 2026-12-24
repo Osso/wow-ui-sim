@@ -1,0 +1,296 @@
+//! Line height of a FontString: the face height rounded to physical pixels, or
+//! the exact font height after a changed `SetTextHeight` (answer 211).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::font::WowFontSystem;
+
+fn env_at(screen_height: f32) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+    env.set_display_size(screen_height * 4.0 / 3.0, screen_height)
+        .unwrap();
+    env
+}
+
+// Two lines of FRIZQT 12 fit if 2 x P <= height x H / 768, P = round(12 x H / 768).
+#[test]
+fn two_lines_fit_by_physical_pixels() {
+    let cases = [
+        (768.0, 12.0, [false, true, true]),
+        (900.0, 14.0, [false, true, true]),
+        (1080.0, 17.0, [false, false, true]),
+        (1440.0, 23.0, [false, false, true]),
+        (2160.0, 34.0, [false, false, true]),
+    ];
+    for (screen, pixels, [at_22, at_24, at_29]) in cases {
+        env_at(screen)
+            .exec(&format!(
+                r#"
+                local fs = CreateFrame('Frame'):CreateFontString()
+                fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+                fs:SetWidth(200)
+                fs:SetText('first\nsecond')
+                local unit = 768 / {screen}
+                local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+                near(fs:GetLineHeight(), {pixels} * unit)
+                near(fs:GetStringHeight(), 2 * {pixels} * unit)
+                for height, fits in pairs({{ [22] = {at_22}, [24] = {at_24}, [29] = {at_29} }}) do
+                    fs:SetHeight(height)
+                    assert(fs:IsTruncated() == not fits, 'height ' .. height)
+                end
+                fs:SetMaxLines(2)
+                fs:SetHeight(22)
+                assert(not fs:IsTruncated(), 'two lines are permitted by maxLines')
+            "#
+            ))
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_changed_set_text_height_turns_pixel_rounding_off_for_good() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local fs = CreateFrame('Frame'):CreateFontString()
+            local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 13.2)
+            fs:SetText('a\nb')
+            near(fs:GetLineHeight(), 13)
+            fs:SetTextHeight(13.2)
+            near(fs:GetLineHeight(), 13)
+            fs:SetTextHeight(13.4)
+            near(fs:GetLineHeight(), 13.4)
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 13.2)
+            near(fs:GetLineHeight(), 13.2)
+            fs:SetTextScale(2)
+            near(fs:GetLineHeight(), 13.2)
+            near(fs:GetStringHeight(), 2 * 13.2)
+        "#,
+        )
+        .unwrap();
+}
+
+// The spacing has no text scale (answer 213): P = 16 x 1.5 = 24, S = 6, not 9.
+#[test]
+fn the_text_scale_does_not_apply_to_the_spacing() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local fs = CreateFrame('Frame'):CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 16)
+            fs:SetText('a\nb')
+            fs:SetTextScale(1.5)
+            fs:SetSpacing(6)
+            local height = fs:GetStringHeight()
+            assert(math.abs(height - 54) < .001, height)
+        "#,
+        )
+        .unwrap();
+}
+
+// With maxLines the permitted height is maxLines x (P + e x ceil(s)) pixels.
+// e = 0.5, font 16, spacing 1: P = 8, S = 1, 3 x 8.5 pixels hold two lines.
+#[test]
+fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local parent = CreateFrame('Frame', nil, UIParent)
+            parent:SetScale(0.5)
+            local fs = parent:CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 16)
+            fs:SetWidth(200)
+            fs:SetSpacing(1)
+            fs:SetText('a\nb\nc')
+            local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+            near(fs:GetStringHeight(), 52)
+            fs:SetMaxLines(3)
+            near(fs:GetStringHeight(), 34)
+        "#,
+        )
+        .unwrap();
+}
+
+// Answer 216 (d): SetTextToFit stores no height. At text scale 1.5 an exact line
+// is the font height 16, and a pixel line is 16 x 1.5 = 24.
+#[test]
+fn set_text_to_fit_leaves_the_height_to_the_text() {
+    env_at(768.0).exec(TEXT_TO_FIT_HEIGHTS).unwrap();
+}
+
+const TEXT_TO_FIT_HEIGHTS: &str = r#"
+local friz = 'Fonts\\FRIZQT__.TTF'
+-- SetTextHeight(16) changes a font of 12 and not a font of 16.
+for _, case in ipairs({ { font = 12, line = 16 }, { font = 16, line = 24 } }) do
+    local fs = CreateFrame('Frame'):CreateFontString()
+    fs:SetFont(friz, case.font)
+    fs:SetTextHeight(16)
+    fs:SetTextScale(1.5)
+    fs:SetSpacing(6)
+    local function near(height)
+        assert(math.abs(fs:GetHeight() - height) < .001, fs:GetHeight() .. ' vs ' .. height)
+    end
+    fs:SetTextToFit('')
+    fs:SetTextToFit('a')
+    near(case.line)
+    fs:SetTextToFit('a\nb')
+    near(2 * case.line + 6)
+    assert(math.abs(fs:GetStringHeight() - fs:GetHeight()) < .001, fs:GetStringHeight())
+    fs:SetHeight(50)
+    fs:SetTextToFit('a')
+    near(50)
+end
+"#;
+
+// XML `smoothScaling` calls the setter in every profile (answer 213): `true`
+// gives the exact font height, `false` keeps the rounded face height.
+#[test]
+fn xml_smooth_scaling_turns_pixel_rounding_off_in_every_profile() {
+    let env = env_at(768.0);
+    let directory = tempfile::tempdir().unwrap();
+    let toc = directory.path().join("ScalingFixture.toc");
+    std::fs::write(&toc, "## Title: ScalingFixture\nfixture.xml\n").unwrap();
+    std::fs::write(
+        directory.path().join("fixture.xml"),
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+          <FontString name="ExactLineTemplate" virtual="true" smoothScaling="true"/>
+          <Frame name="ScalingOrdinary"><Layers><Layer>
+            <FontString parentKey="Exact" smoothScaling="true"/>
+            <FontString parentKey="Snapped" smoothScaling="false"/>
+          </Layer></Layers></Frame>
+        </Ui>
+    "#,
+    )
+    .unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        local template = ScalingOrdinary:CreateFontString(nil, 'ARTWORK', 'ExactLineTemplate')
+        for fs, height in pairs({ [ScalingOrdinary.Exact] = 13.2,
+                [ScalingOrdinary.Snapped] = 13, [template] = 13.2 }) do
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 13.2)
+            assert(math.abs(fs:GetLineHeight() - height) < .001, fs:GetLineHeight())
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+// EditBox auto height (answer 213): string height and vertical insets; a newline
+// at the end adds one line without spacing; an empty string takes one line.
+#[test]
+fn a_multiline_editbox_takes_its_height_from_the_string_and_the_insets() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local box = CreateFrame('EditBox', nil, UIParent)
+            box:SetMultiLine(true)
+            box:SetWidth(200)
+            box:SetPoint('CENTER')
+            box:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+            box:SetSpacing(3)
+            box:SetText('a')
+            box:SetTextInsets(0, 0, 5, 7)
+            for _, case in ipairs({ { 'a', 24 }, { 'a\nb', 39 }, { 'a\n', 36 },
+                    { '\n', 36 }, { '', 24 } }) do
+                box:SetText(case[1])
+                assert(math.abs(box:GetHeight() - case[2]) < .001,
+                    case[1] .. ': ' .. box:GetHeight())
+            end
+        "#,
+        )
+        .unwrap();
+}
+
+// The automatic height wraps at the drawn content width, which is narrower than
+// the EditBox by its side padding of 4 units each.
+#[test]
+fn a_multiline_editbox_height_wraps_at_the_drawn_width() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local probe = CreateFrame('Frame'):CreateFontString()
+            probe:SetFont('Fonts\\FRIZQT__.TTF', 12)
+            probe:SetText('mmmm mmmm')
+            local width = probe:GetStringWidth()
+            local box = CreateFrame('EditBox', nil, UIParent)
+            box:SetMultiLine(true)
+            box:SetPoint('CENTER')
+            box:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+            box:SetText('mmmm mmmm')
+            for added, height in pairs({ [4] = 24, [10] = 12 }) do
+                box:SetWidth(width + added)
+                assert(math.abs(box:GetHeight() - height) < .001, added .. ': ' .. box:GetHeight())
+            end
+        "#,
+        )
+        .unwrap();
+}
+
+// The automatic height of an EditBox follows SetFont, SetFontObject and a
+// change of the linked Font object. SetFont ends that link for the font.
+#[test]
+fn a_multiline_editbox_height_follows_a_font_change() {
+    env_at(768.0).exec(EDIT_BOX_FONT_CHANGES).unwrap();
+}
+
+const EDIT_BOX_FONT_CHANGES: &str = r#"
+local friz = 'Fonts\\FRIZQT__.TTF'
+local function font(name, height)
+    local object = CreateFont(name)
+    object:SetFont(friz, height, '')
+    return object
+end
+local box = CreateFrame('EditBox', nil, UIParent)
+box:SetMultiLine(true)
+box:SetWidth(200)
+box:SetPoint('CENTER')
+box:SetFont(friz, 12, '')
+box:SetText('a')
+local function near(height)
+    assert(math.abs(box:GetHeight() - height) < .001, box:GetHeight() .. ' vs ' .. height)
+end
+near(12)
+box:SetFont(friz, 20, '')
+near(20)
+local linked = font('EditHeightFont', 14)
+box:SetFontObject(linked)
+near(14)
+linked:SetFont(friz, 18, '')
+near(18)
+box:SetFont(friz, 16, '')
+linked:SetFont(friz, 22, '')
+near(16)
+box:SetFontObject(font('OtherEditHeightFont', 15))
+near(15)
+"#;
+
+// The line height in pixels and the padding depend on the screen.
+#[test]
+fn a_multiline_editbox_height_follows_a_screen_change() {
+    let env = env_at(768.0);
+    env.exec(
+        r#"
+        local box = CreateFrame('EditBox', 'ScreenHeightBox', UIParent)
+        box:SetMultiLine(true)
+        box:SetWidth(200)
+        box:SetPoint('CENTER')
+        box:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+        box:SetText('a')
+        assert(math.abs(box:GetHeight() - 12) < .001, box:GetHeight())
+    "#,
+    )
+    .unwrap();
+    env.set_display_size(1200.0, 900.0).unwrap();
+    env.exec(
+        r#"
+        local height = 14 * 768 / 900
+        assert(math.abs(ScreenHeightBox:GetHeight() - height) < .001, ScreenHeightBox:GetHeight())
+    "#,
+    )
+    .unwrap();
+}

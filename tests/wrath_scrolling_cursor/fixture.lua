@@ -63,7 +63,7 @@ C2Box:HookScript('OnCursorChanged', function(self, ...)
     near(x, C2Expected.x, C2Expected.x > 5 and 1 or 0.001)
     near(y, C2Expected.y)
     near(width, 1.5)
-    near(height, 24)
+    near(height, 20)
     near(self.cursorOffset, y) -- Written by original producer, never test code.
     near(self.cursorHeight, height)
     C2Cursors[#C2Cursors + 1] = {x, y, width, height}
@@ -74,7 +74,7 @@ local function assert_presented(self)
     assert_public_cursor(self)
     assert(#C2Cursors == 1, 'consumer requires one current real cursor delivery')
     near(self.cursorOffset, C2Expected.y)
-    near(self.cursorHeight, 24)
+    near(self.cursorHeight, 20)
 end
 
 function C2BeforeChanged(self, userInput)
@@ -90,7 +90,7 @@ function C2AfterChanged(self)
     assert_presented(self)
     assert(C2ChangedEntry.cursorCount == 1, 'cursor produced before changed entry')
     near(C2ChangedEntry.offset, C2Expected.y)
-    near(C2ChangedEntry.height, 24)
+    near(C2ChangedEntry.height, 20)
     near(C2ChangedEntry.scroll, 0)
     assert(C2ChangedEntry.pending == true, 'original producer flagged cursor')
     assert(C2ChangedEntry.userInput == C2Expected.userInput,

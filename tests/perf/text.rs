@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use iced::{Point, Rectangle, Size};
+use wow_ui_sim::render::font::LineRule;
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem, emit_text_quads};
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
@@ -79,7 +80,7 @@ impl TextPerfCase {
                 word_wrap: self.word_wrap,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule: LineRule::Exact,
                 indent: 0.0,
             },
             style: wow_ui_sim::render::glyph::TextStyle {

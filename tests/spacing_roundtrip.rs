@@ -255,7 +255,8 @@ fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
         ))
         .unwrap();
     assert!(before > 0.0);
-    assert!((after - before - 9.0).abs() < 0.01, "{before} -> {after}");
+    // The text scale does not apply to the spacing (answer 213).
+    assert!((after - before - 6.0).abs() < 0.01, "{before} -> {after}");
     assert_eq!(unwrapped, after_unwrapped);
 }
 

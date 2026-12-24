@@ -6,7 +6,7 @@
 
 - [x] Nonzero spacing moves the second glyph baseline by one spacing unit while leaving the first unchanged; zero spacing retains the existing output.
 - [x] `GetStringHeight` and auto text height add spacing only between lines; single-line height stays unchanged.
-- [x] Explicit newlines and wrapped lines use the same spacing policy; text scale scales measured separation.
+- [x] Explicit newlines and wrapped lines use the same spacing policy; text scale does not scale the spacing (answer 213).
 - [x] `GetNumLines` counts layout lines rather than treating spacing as extra lines, including without an attached font system.
 - [x] Rendering and text-height/line-count measurement wrap at the local resolved span when opposing horizontal anchors constrain the FontString, even if its stored width was automatically measured from text. A single-anchor text-derived width remains unconstrained. `GetLineHeight` uses the same simulator line metric as `GetStringHeight` so consumer max-line budgets fit complete lines. INFERRED from the original SpellBookItem, CommunitiesListEntry and MountJournal XML/Lua consumers; exact native glyph and line-height metrics remain unknown.
 - [ ] A change of the UI scale or the screen size measures the auto height of every anchored wrapped text again (`tests/wrap_display_change.rs`).
