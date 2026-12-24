@@ -182,13 +182,34 @@ fn an_override_of_an_undeclared_command_masks_the_key_and_runs_nothing() {
     )
     .unwrap();
     assert_eq!(press(&env), (String::new(), String::new()));
-    // INFERRED: a chord with more modifiers does not fall back to the masked key.
+    // SHIFT-F9 has nothing, so the lookup goes on to F9, where the override still wins.
     env.send_key_down("LSHIFT", None).expect("hold SHIFT");
     assert_eq!(press(&env), (String::new(), String::new()));
 
     // Without the override, SHIFT-F9 falls back to F9.
     env.exec("ClearOverrideBindings(ownerA)").unwrap();
     assert_eq!(press(&env), click_of("Base"));
+}
+
+/// VERIFIED (request 185): the lookup goes on with fewer modifiers. This spec said "nothing".
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_undeclared_override_of_a_modified_chord_lets_the_plain_key_run() {
+    let env = env();
+    env.exec(
+        r#"
+        SetBindingClick("SHIFT-F9", "First")
+        SetOverrideBinding(ownerA, false, "SHIFT-F9", "ABSENT")
+        "#,
+    )
+    .unwrap();
+    env.send_key_down("LSHIFT", None).expect("hold SHIFT");
+
+    assert_eq!(
+        press(&env),
+        click_of("Base"),
+        "not First, under the override"
+    );
 }
 
 #[test]

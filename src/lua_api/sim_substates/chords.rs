@@ -130,30 +130,34 @@ fn ordered_chord_text(text: &str) -> String {
 
 impl Keybindings {
     /// The actions that a press of `chord` can run, in lookup order, each with
-    /// the chord that found it. Per chord, the override precedes the normal
-    /// binding. An override of an undeclared command ends the lookup: the key
-    /// runs nothing. VERIFIED (request 182 part B): the normal binding of the
-    /// same chord does not run. INFERRED: no chord with fewer modifiers runs.
+    /// the chord that found it. A chord gives one action: its override, else its
+    /// normal binding. When that action cannot run, for example an undeclared
+    /// command, the lookup goes on with fewer modifiers, not with the binding
+    /// under the override (VERIFIED, request 185).
     pub(crate) fn actions_for_chord(&self, chord: &BindingChord) -> Vec<(String, String)> {
-        let mut actions = Vec::new();
-        for candidate in chord.candidates() {
-            let names = |key: &str| ordered_chord_text(key) == candidate;
-            let priority = self
-                .overrides
-                .iter()
-                .filter(|entry| names(&entry.key))
-                .max_by_key(|entry| entry.is_priority)
-                .map(|entry| entry.action.as_str());
-            if priority.is_some_and(|action| !self.is_command(action)) {
-                break;
-            }
-            let normal = self
+        chord
+            .candidates()
+            .into_iter()
+            .filter_map(|candidate| {
+                let action = self.action_of_chord(&candidate)?.to_string();
+                Some((candidate, action))
+            })
+            .collect()
+    }
+
+    fn action_of_chord(&self, chord: &str) -> Option<&str> {
+        let names = |key: &str| ordered_chord_text(key) == chord;
+        let winner = self
+            .overrides
+            .iter()
+            .filter(|entry| names(&entry.key))
+            .max_by_key(|entry| entry.is_priority);
+        match winner {
+            Some(entry) => Some(&entry.action),
+            None => self
                 .bindings()
                 .find(|(key, _)| names(key))
-                .map(|(_, action)| action);
-            let found = priority.into_iter().chain(normal);
-            actions.extend(found.map(|action| (candidate.clone(), action.to_string())));
+                .map(|(_, action)| action),
         }
-        actions
     }
 }
