@@ -448,9 +448,13 @@ pub struct LineAnchor {
 pub struct LinePresentation {
     /// Factors of the length and of the thickness.
     pub scale: [f32; 2],
-    /// The point that a length change keeps in place, as a fraction of the
-    /// line from its start point.
-    pub pivot: f32,
+    /// The point that `LineScale` keeps in place: fraction of the length from
+    /// the start point, and fraction of the thickness from the centre line
+    /// toward the top edge of the line.
+    pub pivot: [f32; 2],
+    /// Origin offset from that point, along the line and toward its top edge,
+    /// without a scale.
+    pub pivot_offset: [f32; 2],
     /// Offset of both ends, in the units of the point offsets (y up).
     pub offset: [f32; 2],
 }
@@ -459,7 +463,8 @@ impl Default for LinePresentation {
     fn default() -> Self {
         Self {
             scale: [1.0; 2],
-            pivot: 0.5,
+            pivot: [0.5, 0.0],
+            pivot_offset: [0.0; 2],
             offset: [0.0; 2],
         }
     }

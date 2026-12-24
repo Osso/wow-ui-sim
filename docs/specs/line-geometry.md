@@ -23,9 +23,17 @@ Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
 found.
 
-- [ ] INFERRED: in a playing group without looping, `LineScale` x scales the
-  drawn length and y the drawn thickness. A `LEFT` origin keeps the start point,
-  a `RIGHT` origin the end point, another origin the midpoint.
+- [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): `LineScale`
+  rotates the stroke to the axes of the line, scales it and rotates it back.
+  INFERRED from that: x scales the length, y the thickness.
+- [ ] VERIFIED (clean-room 132): a `LEFT` origin is the start point, also for a
+  line from right to left, `RIGHT` the end point, `CENTER` (default) the
+  midpoint. `TOPLEFT` and `BOTTOMLEFT` are opposite corners at the start; they
+  differ from `LEFT` only when the thickness scales. INFERRED: the top edge is on
+  the left of the direction from start to end.
+- [ ] VERIFIED (clean-room 132): origin offsets act along the axes of the line,
+  without the offset unit conversion of `SetOffset` and without a scale.
+  INFERRED: they are screen layout units.
 - [ ] INFERRED: `LineTranslation` moves both drawn ends by its offset, in the
   units of the point offsets, y up.
 - [ ] INFERRED: an animation of a later order does not change the line before
@@ -60,5 +68,5 @@ None.
 ## Out of scope
 
 - `LineScale` and `LineTranslation` in looping groups.
-- Origin offsets, and `SetScale` on a `LineScale` (only from and to apply).
+- `SetScale` on a `LineScale` (only from and to apply).
 - `Translation` and `Scale` on a Line region.

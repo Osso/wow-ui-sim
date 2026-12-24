@@ -435,3 +435,59 @@ fn issue90_mask_cuts_a_line() {
         );
     }
 }
+
+/// Start a `LineScale` to `scale` on the line and return the drawn bounds at its
+/// half time.
+fn half_scaled_bounds(setup: &str, scale: (f32, f32), origin: &str) -> [f32; 4] {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(&format!(
+        r#"
+        {setup}
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(1, 1)
+        scale:SetScaleTo({x}, {y})
+        scale:SetOrigin({origin})
+        scale:SetDuration(2)
+        Group:Play()
+        "#,
+        x = scale.0,
+        y = scale.1,
+    ))
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    line_bounds(&env)
+}
+
+/// VERIFIED (clean-room 132): `TOPLEFT` and `BOTTOMLEFT` keep opposite edges
+/// when the thickness grows, and act as `LEFT` for the length.
+#[test]
+fn issue90_line_scale_corner_origins_keep_one_edge() {
+    for (origin, expected) in [
+        (r#""LEFT", 0, 0"#, [120.0, 140.0, 220.0, 160.0]),
+        (r#""TOPLEFT", 0, 0"#, [120.0, 145.0, 220.0, 165.0]),
+        (r#""BOTTOMLEFT", 0, 0"#, [120.0, 135.0, 220.0, 155.0]),
+    ] {
+        assert_close(&half_scaled_bounds("", (0.0, 3.0), origin), &expected);
+    }
+}
+
+/// VERIFIED (clean-room 132): `LEFT` is the start point of a line from right to
+/// left, and origin offsets follow the axes of the line.
+#[test]
+fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
+    let reversed = r#"
+        Owner.Fill:SetStartPoint("TOPLEFT", Owner, 220, -50)
+        Owner.Fill:SetEndPoint("TOPLEFT", Owner, 20, -50)
+        "#;
+    assert_close(
+        &half_scaled_bounds(reversed, (0.0, 1.0), r#""LEFT", 0, 0"#),
+        &[220.0, 145.0, 320.0, 155.0],
+    );
+    // 40 along the line is 40 to the left on the screen; 10 toward its top edge
+    // is 10 down.
+    assert_close(
+        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 40, 10"#),
+        &[200.0, 130.0, 300.0, 150.0],
+    );
+}

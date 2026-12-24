@@ -1,5 +1,5 @@
 //! `LineScale` and `LineTranslation` change how a Line region is drawn.
-//! Axes, pivot and offset units are INFERRED (`docs/specs/line-geometry.md`).
+//! Labels of the rules are in `docs/specs/line-geometry.md`.
 use super::resolve_anim_target_id;
 use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
 use crate::lua_api::SimState;
@@ -59,7 +59,8 @@ fn target_line<'a>(
 fn clear_animated(anim_type: AnimationType, line: &mut LinePresentation) {
     let neutral = LinePresentation::default();
     if anim_type == AnimationType::LineScale {
-        (line.scale, line.pivot) = (neutral.scale, neutral.pivot);
+        line.scale = neutral.scale;
+        (line.pivot, line.pivot_offset) = (neutral.pivot, neutral.pivot_offset);
     } else {
         line.offset = neutral.offset;
     }
@@ -72,6 +73,7 @@ fn compose_animation(group: &AnimGroupState, animation: &AnimState, line: &mut L
         let scale = scale_at(animation, progress);
         line.scale = [line.scale[0] * scale[0], line.scale[1] * scale[1]];
         line.pivot = pivot_fraction(&animation.origin_point);
+        line.pivot_offset = animation.origin_offset.map(|v| v as f32);
     } else {
         let offset = animation.translation_offset.map(|v| (v * progress) as f32);
         line.offset = [line.offset[0] + offset[0], line.offset[1] + offset[1]];
@@ -92,15 +94,26 @@ fn scale_at(animation: &AnimState, progress: f64) -> [f32; 2] {
     })
 }
 
-/// `LEFT` origins keep the start point, `RIGHT` origins the end point.
-fn pivot_fraction(origin_point: &str) -> f32 {
-    if origin_point.ends_with("LEFT") {
+/// VERIFIED (clean-room 132): `LEFT` is the start point and `RIGHT` the end,
+/// for every direction of the line; `CENTER` is the midpoint. `TOP` and `BOTTOM`
+/// origins keep an edge of the stroke. INFERRED: the top edge is on the left of
+/// the direction from start to end.
+fn pivot_fraction(origin_point: &str) -> [f32; 2] {
+    let along = if origin_point.ends_with("LEFT") {
         0.0
     } else if origin_point.ends_with("RIGHT") {
         1.0
     } else {
         0.5
-    }
+    };
+    let across = if origin_point.starts_with("TOP") {
+        0.5
+    } else if origin_point.starts_with("BOTTOM") {
+        -0.5
+    } else {
+        0.0
+    };
+    [along, across]
 }
 
 fn write_presentation(sim: &mut SimState, id: u64, presentation: LinePresentation) {

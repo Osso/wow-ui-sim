@@ -20,13 +20,13 @@ fn resolve_line_endpoint(
     Some((x * ui_scale, y * ui_scale))
 }
 
-/// Screen-space ends of a line as drawn: `LineTranslation` moves both,
-/// `LineScale` changes the length around its pivot. Scroll offsets are not
-/// included.
+/// Screen-space ends and thickness of a line as drawn: `LineTranslation` moves
+/// both ends, `LineScale` changes the stroke in its own axes. Scroll offsets are
+/// not included.
 pub(super) fn drawn_line_ends(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
-) -> Option<((f32, f32), (f32, f32))> {
+) -> Option<DrawnLine> {
     let presentation = f.line_presentation;
     let endpoint = |anchor: &wow_ui_sim::widget::LineAnchor| {
         let mut moved = anchor.clone();
@@ -36,31 +36,44 @@ pub(super) fn drawn_line_ends(
     };
     let start = endpoint(f.line_start.as_ref()?)?;
     let end = endpoint(f.line_end.as_ref()?)?;
-    Some(scale_line_length(
-        start,
-        end,
-        presentation.scale[0],
-        presentation.pivot,
-    ))
+    let scale = wow_ui_sim::render::texture::UI_SCALE;
+    let thickness = f.line_thickness * f.effective_scale * scale;
+    Some(scale_line((start, end, thickness), &presentation))
 }
 
-fn scale_line_length(
-    start: (f32, f32),
-    end: (f32, f32),
-    factor: f32,
-    pivot: f32,
-) -> ((f32, f32), (f32, f32)) {
-    let fixed = (
-        start.0 + (end.0 - start.0) * pivot,
-        start.1 + (end.1 - start.1) * pivot,
-    );
-    let scaled = |point: (f32, f32)| {
+pub(super) type DrawnLine = ((f32, f32), (f32, f32), f32);
+
+/// VERIFIED (clean-room 132): the stroke is rotated to the axes of the line,
+/// scaled (x its length, y its thickness) about the origin, and rotated back.
+/// Origin offsets act along those axes without a scale.
+fn scale_line(
+    (start, end, thickness): DrawnLine,
+    line: &wow_ui_sim::widget::LinePresentation,
+) -> DrawnLine {
+    let (dx, dy) = (end.0 - start.0, end.1 - start.1);
+    let length = (dx * dx + dy * dy).sqrt();
+    if length < 0.001 {
+        return (start, end, thickness);
+    }
+    let axis = (dx / length, dy / length);
+    let top = (axis.1, -axis.0);
+    let scale = wow_ui_sim::render::texture::UI_SCALE;
+    let along = line.pivot[0] * length + line.pivot_offset[0] * scale;
+    let across = line.pivot[1] * thickness + line.pivot_offset[1] * scale;
+    let [length_factor, thickness_factor] = line.scale;
+    let first = along * (1.0 - length_factor);
+    let shift = across * (1.0 - thickness_factor);
+    let at = |distance: f32| {
         (
-            fixed.0 + (point.0 - fixed.0) * factor,
-            fixed.1 + (point.1 - fixed.1) * factor,
+            start.0 + axis.0 * distance + top.0 * shift,
+            start.1 + axis.1 * distance + top.1 * shift,
         )
     };
-    (scaled(start), scaled(end))
+    (
+        at(first),
+        at(first + length * length_factor),
+        thickness * thickness_factor,
+    )
 }
 
 fn adjust_talent_arrow_line_caps(
@@ -129,7 +142,7 @@ fn resolve_line_quad_inputs(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     alpha: f32,
 ) -> Option<([[f32; 2]; 4], [[f32; 2]; 4], [f32; 4])> {
-    let (sp, ep) = drawn_line_ends(f, registry)?;
+    let (sp, ep, thickness) = drawn_line_ends(f, registry)?;
     // Endpoints anchor to logical geometry, but the line moves with its own subtree.
     let offset = wow_ui_sim::layout::apply_scroll_offsets(
         registry,
@@ -144,7 +157,6 @@ fn resolve_line_quad_inputs(
     let scale = wow_ui_sim::render::texture::UI_SCALE;
     let sp = (sp.0 + offset.x * scale, sp.1 + offset.y * scale);
     let ep = (ep.0 + offset.x * scale, ep.1 + offset.y * scale);
-    let thickness = f.line_thickness * f.effective_scale * scale * f.line_presentation.scale[1];
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = line_quad_positions(sp, ep, thickness)?;
     Some((positions, line_uvs(f), line_tint(f, alpha)))
