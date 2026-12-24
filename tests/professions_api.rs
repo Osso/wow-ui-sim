@@ -363,7 +363,8 @@ fn original_crafting_page_populates_new_profession_session() {
 #[test]
 fn original_professions_close_notifies_only_open_npc_session() {
     let env = professions_game_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         NpcClosedCount = 0
         local observer = CreateFrame('Frame')
         observer:RegisterEvent('GARRISON_TRADESKILL_NPC_CLOSED')
@@ -373,16 +374,24 @@ fn original_professions_close_notifies_only_open_npc_session() {
         HideUIPanel(ProfessionsFrame)
         assert(NpcClosedCount == 0)
         OpenProfessionUIToSkillLine(164)
-    "#).unwrap();
-    env.state().borrow_mut().crafting.garrison_trade_skill_npc_open = true;
-    env.exec(r#"
+    "#,
+    )
+    .unwrap();
+    env.state()
+        .borrow_mut()
+        .crafting
+        .garrison_trade_skill_npc_open = true;
+    env.exec(
+        r#"
         assert(C_TradeSkillUI.IsNPCCrafting())
         HideUIPanel(ProfessionsFrame)
         assert(not C_TradeSkillUI.IsNPCCrafting() and NpcClosedCount == 1)
         assert(not ProfessionsFrame:IsShown())
         C_Garrison.CloseGarrisonTradeskillNPC()
         assert(NpcClosedCount == 1)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -797,13 +806,13 @@ fn test_recipe_reagent_info_and_links_are_seeded() {
 #[test]
 fn recipe_categories_come_from_the_client_table() {
     let env = env();
-    // `TradeSkillCategory` of the client: number of rows, then the parent of the stone's row.
+    // `TradeSkillCategory` of the client: number of roots, then the parent of the stone's row.
     let expected = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        (46, 590)
+        (12, 590)
     } else if cfg!(feature = "client-wowforever") {
-        (18, 2425)
+        (1, 2425)
     } else if cfg!(feature = "client-mists") {
-        (10, 0)
+        (10, -1)
     } else {
         (0, -1)
     };
@@ -818,7 +827,27 @@ fn recipe_categories_come_from_the_client_table() {
     assert_eq!(actual, expected);
 }
 
-/// The skill rank is 80.
+#[test]
+fn categories_are_roots_in_order_without_a_parent() {
+    let env = env();
+    env.exec(
+        r#"
+        local lastOrder, lastName = -1, ""
+        for _, id in ipairs({C_TradeSkillUI.GetCategories()}) do
+            local info = C_TradeSkillUI.GetCategoryInfo(id)
+            assert(info.parentCategoryID == nil, info.name)
+            assert(info.uiOrder > lastOrder or info.uiOrder == lastOrder and info.name > lastName, info.name)
+            lastOrder, lastName = info.uiOrder, info.name
+            local supplied = {parentCategoryID = 7}
+            assert(C_TradeSkillUI.GetCategoryInfo(id, supplied) == supplied)
+            assert(supplied.categoryID == id and supplied.parentCategoryID == 7, "an old parent stays")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// The skill rank is 80 of 100.
 #[test]
 fn recipe_difficulty_follows_the_skill_line_ranks() {
     let env = env();
@@ -829,9 +858,11 @@ fn recipe_difficulty_follows_the_skill_line_ranks() {
         ))
         .unwrap()
     };
-    assert_eq!(read(2660), (3, 55, 1, false));
+    assert_eq!(read(2660), (3, 55, 1, true));
     assert_eq!(read(2662), (2, 90, 1, true));
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        // Three skill points in the table.
+        assert_eq!(read(307663), (3, 35, 1, true));
         assert_eq!(read(253110), (1, 100, 1, true));
         assert_eq!(read(450224), (0, 100, 3, true));
     }

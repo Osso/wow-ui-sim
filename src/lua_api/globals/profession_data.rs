@@ -128,9 +128,14 @@ pub enum RelativeDifficulty {
 impl RelativeDifficulty {
     /// The color of a recipe at a skill rank.
     ///
-    /// INFERRED (clean-room request 150): the ranks are `TrivialSkillLineRankLow` and
-    /// `TrivialSkillLineRankHigh`, and the recipe turns green half way between them.
+    /// VERIFIED on Retail (clean-room answer 150, item 1): the ranks are
+    /// `TrivialSkillLineRankLow` and `TrivialSkillLineRankHigh`. INFERRED on the other clients.
     pub fn at_rank(yellow: i32, grey: i32, rank: i32) -> Self {
+        let yellow = if yellow == 0 {
+            (grey - 25).max(0)
+        } else {
+            yellow
+        };
         if rank >= grey {
             Self::Trivial
         } else if rank >= (yellow + grey) / 2 {
@@ -154,16 +159,26 @@ impl RelativeDifficulty {
 }
 
 impl RecipeEntry {
-    /// INFERRED (clean-room request 150): the rank of the base skill line counts for the
-    /// recipes of all expansions; the simulator has no rank for each expansion.
+    /// The native client uses the rank of the skill line of the ability (clean-room answer 150,
+    /// item 4). The simulator has one rank for the recipes of all expansions.
     pub fn relative_difficulty(&self) -> RelativeDifficulty {
         let rank = get_profession_for_recipe(self.recipe_id).map_or(0, |skill| skill.skill_level);
         RelativeDifficulty::at_rank(self.yellow_rank, self.grey_rank, rank)
     }
 
-    /// INFERRED (clean-room request 150).
+    /// VERIFIED on Retail (clean-room answer 150, item 3): only the rank of the skill line
+    /// counts, not the difficulty and not whether the recipe is learned.
     pub fn can_skill_up(&self) -> bool {
-        self.learned && self.relative_difficulty() != RelativeDifficulty::Trivial
+        get_profession_for_recipe(self.recipe_id)
+            .is_some_and(|skill| skill.skill_level > 0 && skill.skill_level < skill.max_skill_level)
+    }
+
+    /// The skill points of one craft, at most 1 below the difficulty Optimal (item 3).
+    pub fn num_skill_ups(&self) -> i32 {
+        match self.relative_difficulty() {
+            RelativeDifficulty::Optimal => self.skill_ups,
+            _ => self.skill_ups.min(1),
+        }
     }
 }
 
@@ -223,11 +238,17 @@ pub fn get_filtered_recipe_ids() -> Vec<i32> {
         .collect()
 }
 
-pub fn get_category_ids() -> Vec<i32> {
-    RECIPE_CATEGORIES
+/// The categories without a parent, by order, then by name.
+///
+/// VERIFIED on Retail (clean-room answer 150, item 5). UNKNOWN: the native comparison of names;
+/// this one compares bytes.
+pub fn get_top_level_category_ids() -> Vec<i32> {
+    let mut roots: Vec<&RecipeCategory> = RECIPE_CATEGORIES
         .iter()
-        .map(|category| category.category_id)
-        .collect()
+        .filter(|category| category.parent_category_id == 0)
+        .collect();
+    roots.sort_by_key(|category| (category.ui_order, category.name));
+    roots.iter().map(|category| category.category_id).collect()
 }
 
 pub fn get_category(category_id: i32) -> Option<&'static RecipeCategory> {
@@ -249,4 +270,17 @@ pub fn find_reagent_dependents(item_id: u32) -> &'static [ReagentSlot] {
         .find(|slot| slot.item_id == item_id)
         .map(|slot| slot.dependent_reagents)
         .unwrap_or(&[])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RelativeDifficulty::{self, Easy, Medium, Optimal, Trivial};
+
+    #[test]
+    fn a_low_rank_of_zero_is_25_below_the_high_rank() {
+        let colors =
+            [74, 75, 86, 87, 99, 100].map(|rank| RelativeDifficulty::at_rank(0, 100, rank));
+        assert_eq!(colors, [Optimal, Medium, Medium, Easy, Easy, Trivial]);
+        assert_eq!(RelativeDifficulty::at_rank(0, 20, 0), Medium);
+    }
 }

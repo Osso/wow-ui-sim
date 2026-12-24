@@ -262,7 +262,8 @@ fn c_trade_skill_ui_get_base_profession_info(state: &mut LuaState) -> LuaResult<
 
 fn c_trade_skill_ui_get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = i32::from_stack(state, 1)?;
-    let table = category_table(state, profession_data::get_category(category_id));
+    let supplied = Val::from_stack(state, 2).unwrap_or(Val::Nil);
+    let table = category_table(state, profession_data::get_category(category_id), supplied);
     state.push(table);
     Ok(1)
 }
@@ -335,7 +336,7 @@ fn dependent_reagent_table(
 }
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
-    let category_ids = profession_data::get_category_ids();
+    let category_ids = profession_data::get_top_level_category_ids();
     for category_id in &category_ids {
         state.push(Val::Num(*category_id as f64));
     }
