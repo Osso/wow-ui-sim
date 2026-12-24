@@ -31,10 +31,10 @@ for tag, hex in pairs(expected) do
     end
 end
 
--- Vendor files read the first three names; the client has no row for them.
+-- Vendor files read these names; the client has no row for them.
 for _, tag in ipairs({
     "DELVES_SCENARIO_NAME_COLOR", "DRAGONFLIGHT_RED_COLOR",
-    "HOUSING_EXPERT_CONTROL_TEXT_COLOR", "FIRST_READ_PROBE_COLOR",
+    "HOUSING_EXPERT_CONTROL_TEXT_COLOR",
 }) do
     assert(_G[tag] == nil, tag .. " must be nil")
 end

@@ -144,10 +144,24 @@ pub(crate) fn channels_from_packed_color(packed_color: u32) -> [f64; 4] {
     })
 }
 
+/// The rows that the client's `Color.lua` publishes as globals.
+#[cfg(not(feature = "client-wowforever"))]
+pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
+    GLOBAL_COLORS
+        .iter()
+        .map(|row| {
+            (
+                row.base_tag.to_owned(),
+                channels_from_packed_color(row.packed_color),
+            )
+        })
+        .collect()
+}
+
 // VERIFIED R88h221: all rows in ID order including duplicate names.
 // VERIFIED 70707: use AARRGGBB channels with single-precision division.
 #[cfg(feature = "client-wowforever")]
-pub(crate) fn forever_default_colors() -> Vec<(String, [f64; 4])> {
+pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
     include_str!("../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
         .lines()
         .skip(1)

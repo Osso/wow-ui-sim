@@ -1,13 +1,9 @@
 //! Named color constants for Rust producers.
 //!
 //! Color constants such as `NORMAL_FONT_COLOR`, `ERROR_COLOR` or
-//! `ITEM_ARTIFACT_COLOR` are not all present in the raw global table.
-//! Mists, Era and Anniversary publish their GlobalColor rows at startup, and a
-//! name without a row is nil. On the other clients `runtime_surface_bootstrap.lua`
-//! synthesizes the unmodelled `*_COLOR` constants through the `_G` metatable
-//! `__index`, so a raw table read misses them while Lua code sees them. Rust
-//! producers resolve colors through the same `_G` index chain, which keeps global
-//! indexing the single source of truth for named color constants.
+//! `ITEM_ARTIFACT_COLOR` are globals: the GlobalColor rows of the client, or the
+//! constants of the Wrath FrameXML. A name that the client does not define is nil.
+//! Rust producers read them through the `_G` index chain, as Lua code does.
 
 use crate::lua_api::methods::table_get;
 use crate::lua_api::script_helpers::collect_lua_error;

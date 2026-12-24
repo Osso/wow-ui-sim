@@ -35,9 +35,12 @@
 ### Original consumer and profile scope
 
 - **VERIFIED (active Retail UI cache and consumer test):** after normal Retail startup, `Blizzard_SharedXMLBase/Color.lua` consumes `GetColors()` and publishes catalog-backed globals and `_CODE` values in the current environment. The original-consumer test checks both `_G` and `__secureenv`.
-- **PRESERVATION:** keep hand-set Retail color globals until load order is proved before every consumer. Do not remove the values in `colors.rs` based only on `Color.lua` assigning the same names later.
-- **VERIFIED (simulator source):** use the Retail catalog on Retail and PTR. Mists, Era and Anniversary use their own rows ([below](#mists-era-and-anniversary)). Wrath has no `C_UIColor`.
-- **VERIFIED (PTR pin):** `UIColorDocumentation.lua:11` declares `C_UIColor.GetColors`, and the byte-identical PTR `Blizzard_SharedXMLBase/Color.lua:82` publishes `_G` `*_COLOR` globals from it. **INFERRED:** PTR exports the same Retail 12.1.5.70783 rows; no PTR GlobalColor snapshot is pinned separately. Lane `ptr-actionbar-321` ungated PTR for this reason: without it, bootstrap-synthesized white colors collided with `ERROR_COLOR` in tooltip line classification (`apower` type 41).
+- [ ] Publish the rows of the client as globals at startup on Retail, PTR, Mists, Era, Anniversary and Forever, before `Color.lua` publishes them again.
+- [ ] A color constant that the client does not define is nil on every client. The `_G` index creates no color.
+- **VERIFIED (simulator source):** Retail, PTR, Forever, Mists, Era and Anniversary each use rows of their own client; Anniversary uses the Era table ([below](#mists-era-and-anniversary)). Wrath has no `C_UIColor`.
+- **VERIFIED (PTR pin):** `UIColorDocumentation.lua:11` declares `C_UIColor.GetColors`, and the byte-identical PTR `Blizzard_SharedXMLBase/Color.lua:82` publishes `_G` `*_COLOR` globals from it.
+- **VERIFIED (12.1.7.70493 export):** PTR has 373 rows and 367 tags: the 361 Retail tags with equal colors, and `EMPTY_BAG_SLOT_EFFECT_COLOR`, `SCRIBE_POINTS_COLOR`, `TRANSMOG_TOOLTIP_NOTICE_FONT_COLOR`, `GAMEPAD_SMARTNAV_CURSOR_COLOR`, `GAMEPAD_SMARTNAV_TARGETING_CURSOR_COLOR` and `GAMEPAD_TAB_INDICATOR_BUTTON_INPUT_ICON_DISABLED_COLOR`. **INFERRED:** the Retail feed, first-tag and order rules apply.
+- **VERIFIED (loaded vendor files):** `SoftCursor.xml:20,52` names `BLACK_COLOR`, which neither PTR nor Forever has. On Forever, `Blizzard_NamePlateHealthBar.lua:104,106` reads `NAMEPLATE_BORDER_TARGET_COLOR` and `NAMEPLATE_BORDER_FOCUS_TARGET_COLOR` behind a nil check, and three XML files name `HOUSING_EXPERT_CONTROL_TEXT_COLOR` or `HOUSING_REWARD_TOAST_LABEL_FONT_COLOR`. The XML loader sets no color for a nil name. **UNKNOWN:** what the native XML loader does with such a name.
 
 ## Implementation Inventory
 
@@ -47,8 +50,8 @@
 - `crates/sim-data-profile/data/global_colors_retail.rs` — **VERIFIED (generator output):** generated 361-row Retail export under the inferred 70688-to-70783 mapping.
 - `src/c_api/c_ui_color.rs` — C API implementation; dual publication on Retail and PTR.
 - `data/db2/{era-1.15.9.70003,mists-5.5.4.70268}/GlobalColor.csv` and `global-color-provenance.json` — Classic rows. `wow-cli generate global-colors` writes `crates/sim-data-profile/data/global_colors_{era,mists}.rs` from them.
-- `src/lua_api/globals/font_strings_collection/colors.rs` — startup globals.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua` — white default for the other clients.
+- `data/db2/ptr-12.1.7.70493/GlobalColor.csv` and `provenance.json` — PTR rows; output `crates/sim-data-profile/data/global_colors_ptr.rs`.
+- `src/lua_api/globals/font_strings_collection/colors.rs` — startup globals from the client rows; hand-set values only on Wrath.
 
 ## Tests
 
@@ -56,6 +59,8 @@
 - The same file uses `prefork_full_ui_case!` to test the original `Color.lua` consumer after Retail startup in both environments.
 - `tests/ui_fix_64.rs::retail_color_loader_preserves_first_catalog_color`: preservation of the existing first-winner catalog at the stock consumer boundary. The pinned 70783 CSV has `PURE_RED_COLOR` rows 30 and 98 with different packed colors; the selected published color is row 30 (`ffcc0000`). The control is `COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR` (`ff2b9305`). **INFERRED:** the matched 70688 base export has the same single conflicting name; live overrides remain UNKNOWN.
 - `tests/classic_global_colors.rs` — the Mists, Era and Anniversary catalog before and after the original `Color.lua`, nil names, and no namespace on Wrath.
+- `tests/color_globals.rs` — an unknown color constant is nil on every client; PTR rows; `NORMAL_FONT_COLOR` of each client.
+- `tests/script_taint_source.rs` — a read by an addon does not taint a color constant.
 - `src/bin/wow_cli/gen_global_colors.rs` — unit test for main-before-auxiliary duplicate selection, empty-tag preservation, and unsigned-byte ordering.
 
 ## Runtime Unknowns
@@ -69,8 +74,7 @@
 - **VERIFIED:** each `UIColorDocumentation.lua` declares `GetColors` as Retail does, and `Blizzard_SharedXMLBase/Color.lua` publishes `<tag>` and `<tag>_CODE` from it.
 - **VERIFIED (wago.tools exports of the builds of the UI caches):** Mists 5.5.4.70268 has 219 rows and 214 tags. Era 1.15.9.70003 has 206 rows and 201 tags; Anniversary uses the Era table. The exports of 5.5.4.71089 and 5.5.4.71317, and of 1.15.9.70576 and 1.15.9.71313, have the same bytes.
 - **INFERRED:** the Retail first-tag rule, tag order and byte conversion apply. The first-tag rule changes one value: `PURE_RED_COLOR` is row 30 (`ffcc0000`), not row 98 (`ffff0000`).
-- [ ] Publish every row as a global at startup, before `Color.lua` publishes the same rows again.
-- [ ] A color constant without a row is nil. The white default of the `_G` index does not apply to these clients. Vendor files read some of these names, for example `DELVES_SCENARIO_NAME_COLOR` and `DRAGONFLIGHT_RED_COLOR`.
+- Vendor files read names without a row, for example `DELVES_SCENARIO_NAME_COLOR` and `DRAGONFLIGHT_RED_COLOR`. They are nil.
 - [ ] Wrath 3.3.5a has no `C_UIColor`. Its `FrameXML/Constants.lua` defines its color constants.
 
 ### Forever supplied catalog

@@ -8,7 +8,6 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
-use sim_data_profile::global_colors::GLOBAL_COLORS;
 
 use super::set_global_val;
 
@@ -16,6 +15,7 @@ type ColorTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
+/// Startup colors of Wrath, which has no GlobalColor table.
 pub(super) const NAMED_COLOR_GLOBALS: &[(&'static str, (f64, f64, f64, f64))] = &[
     (
         "PLAYER_FACTION_COLOR_HORDE",
@@ -406,10 +406,9 @@ fn build_debuff_type_colors(lua: &mut rilua::Lua) -> LuaResult<Val> {
 
 /// Every color constant of the client, before its `Color.lua` publishes them again.
 fn register_client_color_rows(state: &mut LuaState) -> LuaResult<()> {
-    for row in GLOBAL_COLORS {
-        let [r, g, b, a] = crate::c_api::c_ui_color::channels_from_packed_color(row.packed_color);
+    for (tag, [r, g, b, a]) in crate::c_api::c_ui_color::default_colors() {
         let color = make_rilua_color_table(state, r, g, b, a)?;
-        set_global_val(state, row.base_tag, color);
+        set_global_val(state, &tag, color);
     }
     Ok(())
 }

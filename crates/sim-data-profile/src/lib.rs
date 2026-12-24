@@ -205,6 +205,7 @@ pub mod area_names_retail;
 pub mod global_colors_retail;
 
 /// GlobalColor rows of the selected client.
+#[cfg_attr(feature = "client-ptr", path = "../data/global_colors_ptr.rs")]
 #[cfg_attr(feature = "client-mists", path = "../data/global_colors_mists.rs")]
 #[cfg_attr(
     any(feature = "client-era", feature = "client-anniversary"),

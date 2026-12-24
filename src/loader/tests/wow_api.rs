@@ -164,8 +164,11 @@ fn test_color_globals_expose_expected_rgb_values() {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
     let env = WowLuaEnv::new().unwrap();
-    // Mists and Era GlobalColor rows: ffe60b10 and ff0081ff.
-    let expected = if ACTIVE.publishes_global_color_rows() {
+    // GlobalColor rows: ffff2934 on Retail, PTR and Forever, ffe60b10 on Mists and Era;
+    // ff0081ff on all of them. Wrath has no such table.
+    let expected = if ACTIVE.shares_retail_12_api() {
+        "local HORDE, MAGIC = {1, 41 / 255, 52 / 255}, {0, 129 / 255, 1}"
+    } else if ACTIVE.publishes_global_color_rows() {
         "local HORDE, MAGIC = {230 / 255, 11 / 255, 16 / 255}, {0, 129 / 255, 1}"
     } else {
         "local HORDE, MAGIC = {0.90196, 0.05098, 0.07059}, {0.2, 0.6, 1}"

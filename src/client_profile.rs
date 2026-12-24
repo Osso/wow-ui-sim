@@ -320,10 +320,10 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// The simulator has the GlobalColor rows of these clients and publishes no
-    /// other color constant for them.
+    /// Color constants come from the client's GlobalColor rows. Wrath has no such
+    /// table; its `FrameXML/Constants.lua` defines them.
     pub const fn publishes_global_color_rows(self) -> bool {
-        matches!(self, Self::Mists | Self::Era | Self::Anniversary)
+        !matches!(self, Self::Wrath)
     }
 
     /// Mists, Era and Anniversary run the `Blizzard_GlueXML/Classic` screens.

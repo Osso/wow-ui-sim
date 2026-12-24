@@ -84,8 +84,7 @@ fn packed_rgb(r: f64, g: f64, b: f64) -> u32 {
     u32::from_be_bytes([255, r, g, b])
 }
 
-/// The named global is read through the Lua global index, so the colour constants that
-/// the simulator synthesizes for Retail, PTR and Forever are visible to the consumer.
+/// The named global is read through the Lua global index, as a Lua consumer reads it.
 fn named_quality_color(state: &mut LuaState, quality: i32) -> Option<(f64, f64, f64)> {
     let name = COLOR_NAMES.get(quality as usize)?;
     global_color_rgb(state, name)

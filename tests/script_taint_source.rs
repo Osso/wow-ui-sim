@@ -157,22 +157,15 @@ fn values_created_on_first_read_do_not_take_the_reader_taint() {
     assert_eq!(secure, (true, true));
 }
 
-/// Mists, Era and Anniversary have every color constant at startup, so a first read
-/// creates none there (`tests/classic_global_colors.rs`).
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
 #[test]
-fn a_color_created_on_first_read_does_not_take_the_reader_taint() {
+fn a_color_constant_does_not_take_the_reader_taint() {
     let env = env_with_helpers();
     let secure: (bool, bool) = env
         .eval(
             r#"
-            as_addon('ReadingAddon', function() local _ = FIRST_READ_PROBE_COLOR end)
-            return (issecurevariable(_G, 'FIRST_READ_PROBE_COLOR')),
-                (issecurevariable(FIRST_READ_PROBE_COLOR, 'r'))
+            as_addon('ReadingAddon', function() local _ = NORMAL_FONT_COLOR end)
+            return (issecurevariable(_G, 'NORMAL_FONT_COLOR')),
+                (issecurevariable(NORMAL_FONT_COLOR, 'r'))
             "#,
         )
         .unwrap();

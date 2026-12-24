@@ -14,22 +14,27 @@ const RETAIL_GLOBAL_COLOR_BUILD: &str = "12.1.5.70783";
 const RETAIL_GLOBAL_COLOR_FILE_DATA_ID: u32 = 4_328_468;
 
 /// A client whose export has no copy-record list: rows are visited by ID.
-struct ClassicCatalog {
+struct ClientCatalog {
     client: &'static str,
     csv: &'static str,
     output: &'static str,
 }
 
-const CLASSIC_CATALOGS: [ClassicCatalog; 2] = [
-    ClassicCatalog {
+const CLIENT_CATALOGS: [ClientCatalog; 3] = [
+    ClientCatalog {
         client: "Era and Anniversary",
         csv: "data/db2/era-1.15.9.70003/GlobalColor.csv",
         output: "crates/sim-data-profile/data/global_colors_era.rs",
     },
-    ClassicCatalog {
+    ClientCatalog {
         client: "Mists",
         csv: "data/db2/mists-5.5.4.70268/GlobalColor.csv",
         output: "crates/sim-data-profile/data/global_colors_mists.rs",
+    },
+    ClientCatalog {
+        client: "PTR",
+        csv: "data/db2/ptr-12.1.7.70493/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/global_colors_ptr.rs",
     },
 ];
 
@@ -42,17 +47,17 @@ struct GlobalColorRow {
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     generate_retail()?;
-    CLASSIC_CATALOGS.iter().try_for_each(generate_classic)
+    CLIENT_CATALOGS.iter().try_for_each(generate_client)
 }
 
-fn generate_classic(catalog: &ClassicCatalog) -> Result<(), Box<dyn std::error::Error>> {
+fn generate_client(catalog: &ClientCatalog) -> Result<(), Box<dyn std::error::Error>> {
     let records = read_csv_records(BufReader::new(File::open(catalog.csv)?))?;
     let mut rows = parse_global_color_rows(&records)?;
     rows.sort_unstable_by_key(|row| row.id);
     let export_rows = deduplicate_and_sort(&rows, &[]);
 
     let mut output = File::create(catalog.output)?;
-    write_classic_header(&mut output, catalog)?;
+    write_client_header(&mut output, catalog)?;
     write_global_color_rows(&mut output, &export_rows)?;
     println!(
         "Generated {} exported GlobalColor rows from {} rows in {}",
@@ -64,8 +69,8 @@ fn generate_classic(catalog: &ClassicCatalog) -> Result<(), Box<dyn std::error::
     Ok(())
 }
 
-fn write_classic_header(output: &mut File, catalog: &ClassicCatalog) -> std::io::Result<()> {
-    let ClassicCatalog { client, csv, .. } = catalog;
+fn write_client_header(output: &mut File, catalog: &ClientCatalog) -> std::io::Result<()> {
+    let ClientCatalog { client, csv, .. } = catalog;
     write!(
         output,
         "//! Auto-generated {client} GlobalColor DB2 rows.\n\

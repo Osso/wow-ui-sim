@@ -28,9 +28,9 @@
 
 ### Profile boundary and preservation
 
-**VERIFIED (simulator source):** Retail selects the generated 361-row catalog with `client_profile::ACTIVE`. **VERIFIED (simulator source):** Mists, Era and Anniversary select their own generated rows; their startup globals come from the same rows, and a color constant without a row is nil ([contract](../../specs/c-ui-color-get-colors.md#mists-era-and-anniversary)). Wrath has no `C_UIColor`.
+**VERIFIED (simulator source):** Retail, PTR, Mists, Era and Anniversary select their own generated rows, and Forever reads its `GlobalColor.tsv`. The startup globals come from the same rows, and a color constant that the client does not define is nil ([contract](../../specs/c-ui-color-get-colors.md#original-consumer-and-profile-scope)). Wrath has no `C_UIColor`; its startup colors are hand-set in `colors.rs`.
 
-**PRESERVATION:** `colors.rs` keeps its 43 hand-set names that also occur in the Retail catalog, plus `TOOLTIP_DEFAULT_COLOR` and `TOOLTIP_DEFAULT_BACKGROUND_COLOR`. **UNKNOWN:** no load-order proof shows that `Color.lua` runs before every consumer of every name.
+The simulator formerly created an opaque white color for each unknown `*_COLOR` name. That hid missing data from addons: PTR read six colors of its own table as white.
 
 ## Sources
 

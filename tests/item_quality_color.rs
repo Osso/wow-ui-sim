@@ -55,10 +55,8 @@ const QUALITY_GLOBALS_PROBE: &str = r#"
         assert(r == QualityChannel(4) and g == QualityChannel(8) and b == QualityChannel(12), 'updated epic')
         ITEM_EPIC_COLOR = nil
         r, g, b = getter(4)
-        -- A client without a synthesized default has no value: the getter answers magenta.
-        local cleared = _G.ITEM_EPIC_COLOR or { r = 1, g = 0, b = 1 }
-        assert(r == QualityExpected(cleared.r) and g == QualityExpected(cleared.g) and b == QualityExpected(cleared.b),
-            'cleared epic follows global indexing')
+        assert(_G.ITEM_EPIC_COLOR == nil, 'a cleared color stays nil')
+        assert(r == 1 and g == 0 and b == 1, 'cleared epic is magenta')
         for _, quality in ipairs({-1, 9}) do
             r, g, b = getter(quality)
             assert(r == 1 and g == 0 and b == 1, 'fallback ' .. quality)

@@ -1,6 +1,6 @@
-## [2026-12-23] implementation | Classic GlobalColor rows
+## [2026-12-23] implementation | GlobalColor rows of each client
 
-Mists, Era and Anniversary have their own `C_UIColor.GetColors` rows, and a color constant without a row is nil ([catalog](systems/global-color-catalog.md)).
+Mists, Era, Anniversary and PTR have their own `C_UIColor.GetColors` rows. On every client a color constant that the client does not define is nil; the white default is gone ([catalog](systems/global-color-catalog.md)).
 
 ## [2026-12-23] implementation | Mists wardrobe
 
