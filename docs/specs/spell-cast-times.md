@@ -32,6 +32,9 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   119). INFERRED: the order is target, spell in progress, cooldown, power, range.
 - [ ] INFERRED: a spell with a cast time or with a target unit uses the global cooldown. A spell
   on the player without a cast time (Divine Shield) does not.
+- [ ] Known wrong for some spells (VERIFIED, `SpellCooldowns.StartRecoveryTime`, Retail and Mists): Divine
+  Shield 642 uses the global cooldown but does not here; Shield of the Righteous 53600 does not
+  use it but does here if it has an enemy target. The rule needs the recovery data of the client.
 - [ ] INFERRED: a cast that the player stops, or that fails, gives the global cooldown back
   before its end events, so that a callback can cast again.
 - [ ] The unit argument of `CastSpellByID`, `CastSpellByName` and `CastSpell` selects the

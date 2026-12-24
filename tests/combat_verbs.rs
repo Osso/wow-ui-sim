@@ -426,11 +426,9 @@ fn a_cast_during_the_global_cooldown_is_refused() {
         CastSpellByID(35395)
         CastSpellByID(35395)
         assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
-        CastSpellByID(642)
-        assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED", "Divine Shield does not wait")
         A_Admin.AdvanceTime(2)
         CastSpellByID(35395)
-        assert(#castEvents == 7 and castEvents[7].name == "SUCCEEDED", eventNames())
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED", eventNames())
         "#,
     )
     .unwrap();
