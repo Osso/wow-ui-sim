@@ -148,6 +148,22 @@ fn classic_character_create_adds_the_chosen_character() {
         check(&env, "select(3, GetCharacterInfo(3)) == 'Dwarf'");
         check(&env, "select(5, GetCharacterInfo(3)) == 'PRIEST'");
         check(&env, "select(9, GetCharacterInfo(3)) == 1");
+        check(&env, "not IsCharacterSelfFound(3)");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+/// Only the Vanilla create screen has the self-found checkbox.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn classic_self_found_checkbox_marks_the_created_character() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterCreate, |_| {});
+        run(&env, "CharacterCreateSelfFound:SetChecked(true)");
+        create_dwarf_priest(&env);
+        check(&env, "IsCharacterSelfFound(3) and not IsCharacterSelfFound(1)");
         assert_no_lua_errors(&env);
       })
     }

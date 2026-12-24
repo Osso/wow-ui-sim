@@ -15,12 +15,16 @@ pub(crate) struct ClassicCreation {
     pub(super) race: u32,
     pub(super) class: u32,
     pub(super) female: bool,
+    /// The Vanilla screen's self-found checkbox, sent before the create request.
+    pub(super) self_found: bool,
     pub(super) choices: [u32; CUSTOMIZATION_OPTIONS],
     pub(super) preview_feature: usize,
     random_state: u64,
     pub(super) pending_events: VecDeque<GlueEvent>,
     /// GUIDs of created female characters; fixture characters are male.
     pub(crate) female_guids: HashSet<String>,
+    /// GUIDs of characters created in self-found mode.
+    pub(crate) self_found_guids: HashSet<String>,
     pub(crate) select_facing: f64,
 }
 
@@ -30,11 +34,13 @@ impl Default for ClassicCreation {
             race: RACES[0].id,
             class: RACES[0].classes[0],
             female: false,
+            self_found: false,
             choices: [0; CUSTOMIZATION_OPTIONS],
             preview_feature: 0,
             random_state: 0,
             pending_events: VecDeque::new(),
             female_guids: HashSet::new(),
+            self_found_guids: HashSet::new(),
             select_facing: 0.0,
         }
     }
@@ -53,6 +59,7 @@ impl ClassicCreation {
         self.race = RACES[0].id;
         self.class = RACES[0].classes[0];
         self.female = false;
+        self.self_found = false;
         self.choices = [0; CUSTOMIZATION_OPTIONS];
         self.preview_feature = 0;
     }

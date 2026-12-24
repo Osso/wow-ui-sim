@@ -952,10 +952,16 @@ Both screens work on the simulator roster (two default characters). 3D models an
 - **INFERRED:** the character limit is 11 on Mists and 9 on Era and Anniversary.
 - **INFERRED:** the server is the roster's realm, with no PvP or RP rules. No server population is modeled.
 - **INFERRED:** no character lock, boost, rename or other paid service is active. Name reservation mode is off.
+- **INFERRED:** `ToggleSelfFoundMode` stores the choice for the next create request, and `IsCharacterSelfFound` reads it back (Era and Anniversary checkbox).
 - **UNKNOWN:** native rejection order and native event timing.
-- Not registered (no start or create/select path calls them without a guard): boost, paid services, store, undelete and character copy calls; `Screenshot`, `SetLastCharacterGuid`, `ToggleSelfFoundMode`, `HideGMOnly`.
+- Not registered, unreachable without a flag or a flow that is not modeled: boost, paid services, store, undelete and character copy calls; `SetLastCharacterGuid` (boost), `HideGMOnly` (GM client).
 
-- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, empty roster, create, create Back, enter-world request, disconnect).
+- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, empty roster, create, self-found, create Back, enter-world request, disconnect).
+
+### Known errors on the character screens
+
+- [ ] Character select, "Change Realm": `C_RealmList.RequestChangeRealmList` is not registered, and no Classic realm list is modeled.
+- [ ] Any Glue screen, Print Screen key: `Screenshot` is not registered.
 
 ## Forever realm-mode selection and promo text
 

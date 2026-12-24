@@ -13,6 +13,7 @@ const GLOBALS: &[(&str, rilua::RustFn)] = &[
     ("GetCharacterInfo", get_character_info),
     ("DeleteCharacter", delete_character),
     ("IsCharacterVASLocked", is_character_vas_locked),
+    ("IsCharacterSelfFound", is_character_self_found),
     ("CanCreateCharacter", can_create_character),
     ("IsNameReservationOnly", is_name_reservation_only),
     ("ClearOutage", clear_outage),
@@ -191,6 +192,7 @@ fn remove_character(sim: &mut SimState, index: usize) -> bool {
     roster.remove(index);
     let count = roster.len();
     sim.classic_creation.female_guids.remove(&guid);
+    sim.classic_creation.self_found_guids.remove(&guid);
     let last = count as i64 - 1;
     sim.glue_login.selected_character_index = sim.glue_login.selected_character_index.min(last);
     true
@@ -259,6 +261,22 @@ fn can_create_character(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|slot| !slot.character_id.is_empty())
         .count();
     state.push(Val::Bool(count < classic_glue::character_limit()));
+    Ok(1)
+}
+
+fn is_character_self_found(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(index) = roster_index(state) else {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    };
+    let found = {
+        let sim = borrow_state(state)?;
+        record_at(&sim, index).is_some_and(|record| {
+            let guid = &record.account.wow_account_guid;
+            sim.classic_creation.self_found_guids.contains(guid)
+        })
+    };
+    state.push(Val::Bool(found));
     Ok(1)
 }
 

@@ -8,7 +8,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::state_types::{BnetGameAccount, CharacterNameSeparator};
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -23,6 +23,7 @@ pub(super) const MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("GenerateRandomName", generate_random_name),
     ("RequestRandomName", request_random_name),
     ("CreateCharacter", create_character),
+    ("ToggleSelfFoundMode", toggle_self_found_mode),
 ];
 
 /// Characters one account can hold on a realm
@@ -46,6 +47,12 @@ fn request_random_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = borrow_state_mut(state)?.classic_creation.random_name();
     let args = vec![EventArg::Bool(true), EventArg::Text(name.to_string())];
     events::defer(state, "RANDOM_CHARACTER_NAME_RESULT", args)?;
+    Ok(0)
+}
+
+fn toggle_self_found_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = !matches!(stack_val(state, 1), Val::Nil | Val::Bool(false));
+    borrow_state_mut(state)?.classic_creation.self_found = enabled;
     Ok(0)
 }
 
@@ -97,6 +104,9 @@ fn add_character(sim: &mut SimState, name: &str) -> Result<String, &'static str>
     let race_id = sim.classic_creation.race;
     if sim.classic_creation.female {
         sim.classic_creation.female_guids.insert(guid.clone());
+    }
+    if sim.classic_creation.self_found {
+        sim.classic_creation.self_found_guids.insert(guid.clone());
     }
     let mut slot = CharacterSlot::from(account);
     if let Some(record) = slot.record.as_mut() {
