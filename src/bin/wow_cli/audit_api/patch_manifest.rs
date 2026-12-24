@@ -399,10 +399,6 @@ pub fn parse_observations(json: &str) -> Result<ObservationSet, String> {
     serde_json::from_str(json).map_err(|error| format!("invalid observation set: {error}"))
 }
 
-pub fn validate_manifest(manifest: &PatchAuditManifest) -> Result<(), String> {
-    faults_to_result(manifest_faults(manifest))
-}
-
 fn faults_to_result(faults: Vec<String>) -> Result<(), String> {
     if faults.is_empty() {
         Ok(())
@@ -1473,6 +1469,10 @@ mod tests {
     use std::io::Write;
     use std::path::PathBuf;
     use wow_ui_sim::loader::load_addon;
+
+    fn validate_manifest(manifest: &PatchAuditManifest) -> Result<(), String> {
+        faults_to_result(manifest_faults(manifest))
+    }
 
     fn fixture_manifest(row: &str) -> PatchAuditManifest {
         parse_fixture_manifest(row).expect("fixture should parse")
