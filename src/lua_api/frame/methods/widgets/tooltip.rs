@@ -2,6 +2,8 @@
 
 mod attachments;
 mod content;
+#[cfg(classic_client_api)]
+mod engraving;
 mod line_data;
 mod line_frames;
 mod merchant_loot;
@@ -23,6 +25,8 @@ pub(crate) use sizing::{size_tooltip_on_native_trigger, size_wrath_tooltip_on_sh
 mod wrath;
 
 use self::content::*;
+#[cfg(classic_client_api)]
+use self::engraving::set_engraving_rune;
 use self::line_data::*;
 use self::line_frames::*;
 use self::owner::*;
@@ -75,6 +79,8 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetTalent", set_talent),
     ("SetGlyph", set_glyph),
     ("SetToyByItemID", set_toy_by_item_id),
+    #[cfg(classic_client_api)]
+    ("SetEngravingRune", set_engraving_rune),
     ("SetHeirloomByItemID", set_heirloom_by_item_id),
     ("SetHyperlink", set_hyperlink),
     ("SetAction", set_action),

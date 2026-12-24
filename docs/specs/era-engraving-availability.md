@@ -14,11 +14,12 @@ Era and Anniversary expose engraving availability through `src/c_api/c_engraving
 ## How it works
 
 - [Selection, state and bounded evidence](../wiki/investigations/era-engraving-availability.md)
-- [Shared publication and Rust input supply; no Lua admin setter](../wiki/investigations/mists-engraving-inputs.md#shared-availability-and-input-supply)
+- [Shared publication and input supply](../wiki/investigations/mists-engraving-inputs.md#shared-availability-and-input-supply)
+- [Runes, filters and the engraving window](classic-engraving-runes.md)
 
 ## Implementation inventory
 
-- `src/c_api/c_engraving.rs` — shared availability, mode and current-cast readers; the other five members stay Mists-only by the registrar's second profile gate.
+- `src/c_api/c_engraving.rs` — shared publication, availability, mode, current cast and bag slot inputs.
 - `src/c_api/engraving_inputs.rs` — existing environment-local `enabled: Option<bool>` input.
 - `src/lua_api/workarounds/temporary/classic_startup_defaults.rs` — no engraving policy remains.
 
@@ -32,15 +33,7 @@ The earlier supplied-only implementation exposed an unset error and its ScriptEr
 
 ## Out of scope
 
-Rune overlays in bags and full LoD EngravingUI are excluded. Native availability values remain unknown; the stock default is a user decision, not a native observation. No complete engraving lifecycle is claimed. Mists' existing seven-member model is retained; no other profile gains publication. The other 23 declared members remain outside Era/Anniversary's modeled surface:
-
-| Domain | Excluded members |
-|---|---|
-| Filters | AddCategoryFilter, AddExclusiveCategoryFilter, ClearAllCategoryFilters, ClearCategoryFilter, ClearExclusiveCategoryFilter, EnableEquippedFilter, GetExclusiveCategoryFilter, HasCategoryFilter, IsEquippedFilterEnabled, SetSearchFilter |
-| Catalog | GetNumRunesKnown, GetRuneCategories, GetRunesForCategory, IsKnownRuneSpell, IsRuneEquipped |
-| Equipment | GetRuneForEquipmentSlot, IsEquipmentSlotEngravable |
-| Inventory | GetRuneForInventorySlot, IsInventorySlotEngravable, IsInventorySlotEngravableByCurrentRuneCast |
-| Casting/mode/refresh | CastRune, RefreshRunesList, SetEngravingModeEnabled |
+Native availability values remain unknown; the stock default is a user decision, not a native observation. An unsupplied bag slot input answers false or nil on these two clients (INFERRED). [Runes and the window](classic-engraving-runes.md) have their own contract. No complete engraving lifecycle is claimed.
 
 ## Pinned declaration
 

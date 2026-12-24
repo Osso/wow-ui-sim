@@ -3,6 +3,8 @@
 
 mod model;
 
+pub(crate) use model::supported_slots;
+
 use crate::c_api::helpers::{bad_argument, ensure_namespace, parse_numeric_string};
 use crate::c_api::item_spell::{item_guid_for_bag_slot, parse_item_guid};
 use crate::lua_api::methods::{

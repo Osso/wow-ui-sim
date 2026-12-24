@@ -1,6 +1,6 @@
 //! Explicit engraving inputs; absence is not a native inactive value. Mists
 //! seeds the native default state at startup (see `SimState::seed_default_game_state`).
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// Pinned EngravingInfoDocumentation.lua:329-340 (Mists).
 #[derive(Clone, Debug, PartialEq)]
@@ -12,6 +12,14 @@ pub struct EngravingData {
     pub equipment_slot: i32,
     pub level: i32,
     pub learned_ability_spell_ids: Vec<i32>,
+}
+
+/// One rune of the supplied catalog, with the player's state for it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EngravingRune {
+    pub data: EngravingData,
+    pub known: bool,
+    pub equipped: bool,
 }
 
 /// Simulator-supplied query inputs, local to one environment.
@@ -26,6 +34,13 @@ pub struct EngravingInputs {
     pub current_cast_eligibility: HashMap<(i32, i32), bool>,
     /// Request count only; no inferred native catalog refresh policy.
     pub refresh_requests: usize,
+    /// Rune catalog; empty until a host supplies runes.
+    pub runes: Vec<EngravingRune>,
+    /// Collapsed categories of the engraving window, by InventoryType.
+    pub category_filters: BTreeSet<i32>,
+    pub exclusive_category_filter: Option<i32>,
+    pub equipped_filter: bool,
+    pub search_filter: String,
 }
 
 impl EngravingInputs {

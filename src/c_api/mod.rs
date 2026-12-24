@@ -282,7 +282,7 @@ pub(crate) mod c_encounter_journal_map;
 pub(crate) mod c_encounter_timeline;
 #[cfg(feature = "encounter-warning-settings")]
 pub(crate) mod c_encounter_warnings;
-mod c_engraving;
+pub(crate) mod c_engraving;
 pub(crate) mod c_event_scheduler;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
