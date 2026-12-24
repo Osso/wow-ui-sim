@@ -533,31 +533,15 @@ pub fn push_action_button_state_update(
     Ok(())
 }
 
+/// `(start, duration)` of the running cooldown that ends last, the global one included.
 pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, f64) {
-    let mut best_start = 0.0_f64;
-    let mut best_end = 0.0_f64;
-
-    let global = cooldown_duration::global_cooldown_of(state, spell_id);
-    if let Some((gcd_start, gcd_duration)) = global {
-        let gcd_end = gcd_start + gcd_duration;
-        if gcd_end > now {
-            best_start = gcd_start;
-            best_end = gcd_end;
-        }
-    }
-
+    let end = |(start, duration): (f64, f64)| start + duration;
+    let global = cooldown_duration::global_cooldown_of(state, spell_id)
+        .filter(|&cooldown| end(cooldown) > now);
     let own = cooldown_duration::running_spell_cooldown(state, spell_id, now);
-    if let Some((start, duration)) = own
-        && start + duration > best_end
-    {
-        best_start = start;
-        best_end = start + duration;
-    }
-
-    if best_end > now {
-        (best_start, best_end - best_start)
-    } else {
-        (0.0, 0.0)
+    match (global, own) {
+        (Some(global), Some(own)) if end(own) > end(global) => own,
+        (global, own) => global.or(own).unwrap_or((0.0, 0.0)),
     }
 }
 
