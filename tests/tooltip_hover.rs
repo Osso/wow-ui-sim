@@ -1355,6 +1355,7 @@ fn test_micro_menu_hover_shows_tooltip() {
 #[test]
 fn test_character_slot_hover_shows_inventory_tooltip() {
     let env = setup_full_env();
+    env.exec("A_Admin.EquipItem(1, 12640)").unwrap();
     open_character_panel(&env);
 
     let slot_id = {
