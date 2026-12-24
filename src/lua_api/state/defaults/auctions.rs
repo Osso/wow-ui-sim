@@ -16,7 +16,7 @@ pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<Auction
     vec![
         AuctionBrowseResult {
             auction_id: Some(1),
-            item_id: material,
+            item_id: material as i32,
             item_level: material_level,
             min_price: 25_000,
             total_quantity: 400,
@@ -24,7 +24,7 @@ pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<Auction
         },
         AuctionBrowseResult {
             auction_id: Some(2),
-            item_id: armor,
+            item_id: armor as i32,
             item_level: armor_level,
             min_price: 1_500_000,
             total_quantity: 1,
@@ -36,9 +36,9 @@ pub(in crate::lua_api::state) fn default_auction_browse_results() -> Vec<Auction
 /// The classic frames color rows by quality, which ends at 6 there.
 fn classic_browse_results() -> Vec<AuctionBrowseResult> {
     let [(water, _), (gloves, _)] = CLIENT_ITEMS.auctions;
-    let listing = |auction_id, item_id, min_price, total_quantity| AuctionBrowseResult {
+    let listing = |auction_id, item_id: u32, min_price, total_quantity| AuctionBrowseResult {
         auction_id: Some(auction_id),
-        item_id,
+        item_id: item_id as i32,
         item_level: 0,
         min_price,
         total_quantity,
