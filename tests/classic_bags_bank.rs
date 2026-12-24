@@ -27,9 +27,10 @@ BAG_ICON = [[Interface\ICONS\inv_misc_bag_08]]
 HEARTHSTONE_ICON = [[Interface\ICONS\INV_MISC_RUNE_01]]
 WATER_ICON = [[Interface\ICONS\INV_DRINK_07]]
 KEY_ICON = [[Interface\ICONS\INV_Relics_Warpring]]
+BRASS_KEY_ICON = [[Interface\ICONS\INV_Misc_Key_04]]
 "
 } else {
-    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON = 133633, 134414, 132794, 526765"
+    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON, BRASS_KEY_ICON = 133633, 134414, 132794, 526765, 134238"
 };
 
 const HELPERS: &str = r#"
@@ -259,7 +260,7 @@ fn a_key_goes_into_the_keyring_and_shows_there() {
         assert(GetContainerItemID(-2, 1) == 2719 and not CursorHasItem())
         assert(HasKey())
         click(KeyRingButton)
-        assert(icon(slotButton(-2, 1)) == 134238, "key icon")
+        assert(icon(slotButton(-2, 1)) == BRASS_KEY_ICON, "key icon")
         assert(hoverName(slotButton(-2, 1)) == "Small Brass Key")
     "#,
     );
