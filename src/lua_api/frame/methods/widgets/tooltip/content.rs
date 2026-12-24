@@ -803,9 +803,6 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Replaces the lines with the `getter` payload. A getter without data keeps the old
-/// content, and `script` runs on the new lines before the tooltip shows (Mists 5.5.4,
-/// clean room answer 195).
 /// Rows of a known spell; an unknown spell has none.
 pub(super) fn spell_lines(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<TooltipLine>> {
     if crate::spells::get_spell(spell_id).is_none() {
@@ -817,6 +814,9 @@ pub(super) fn spell_lines(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<
     Ok(tooltip_lines_from_table(state, lines_table))
 }
 
+/// Replaces the lines with the `getter` payload. A getter without data keeps the old
+/// content, and `script` runs on the new lines before the tooltip shows (Mists 5.5.4,
+/// clean room answer 195).
 pub(super) fn replace_then_show(
     state: &mut LuaState,
     tooltip_id: u64,
