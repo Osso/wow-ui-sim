@@ -32,8 +32,6 @@ pub const ERROR_STRINGS: &[StringDef] = &[
 pub const GAME_INT_CONSTANTS: &[IntDef] = &[
     ("NUM_PET_ACTION_SLOTS", 10),
     ("NUM_ACTIONBAR_BUTTONS", 12),
-    ("NUM_BAG_SLOTS", 5),
-    ("NUM_TOTAL_EQUIPPED_BAG_SLOTS", 5),
     ("BACKPACK_CONTAINER", 0),
     ("MAX_SKILLLINE_TABS", 8),
     (

@@ -205,8 +205,6 @@ fn the_repair_cost_comes_from_the_durability_tables() {
     set_sword(&env, |sword| sword.item_level = u16::MAX);
     let last_row = if cfg!(feature = "client-mists") {
         1939
-    } else if cfg!(feature = "client-anniversary") {
-        539
     } else {
         139
     };
@@ -457,11 +455,14 @@ fn the_buyback_tab_shows_its_cursor() {
         A_Admin.OpenMerchant()
         C_Container.UseContainerItem(0, 1)
         MerchantFrameTab2:Click()
-        MerchantItem1ItemButton:GetScript('OnEnter')(MerchantItem1ItemButton)
-        GameTooltip:Hide()
         "#
     ))
     .unwrap();
+    let hover = "MerchantItem1ItemButton:GetScript('OnEnter')(MerchantItem1ItemButton)";
+    env.exec(hover).unwrap();
+    assert_eq!(displayed_cursor(&env), 3, "buy");
+    env.exec(&format!("A_Admin.SetMoney(0); {hover}")).unwrap();
+    assert_eq!(displayed_cursor(&env), 49, "unable to buy");
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 

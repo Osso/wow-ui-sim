@@ -2,6 +2,7 @@
 
 use crate::c_api::parse_numeric_string;
 use crate::items;
+use crate::lua_api::globals::real::merchant_purchases::bag_item_count;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::stack_val;
@@ -120,13 +121,7 @@ fn has_required_item_count(sim: &SimState, item_id: u32, required: u32) -> bool 
     if item_id == 0 || items::get_item(item_id).is_none() {
         return true;
     }
-    let available = sim
-        .bag_items
-        .values()
-        .filter(|item| item.item_id == item_id)
-        .map(|item| u64::try_from(item.stack_count.max(0)).unwrap_or_default())
-        .sum::<u64>();
-    available >= u64::from(required)
+    bag_item_count(sim, item_id) >= u64::from(required)
 }
 
 fn has_required_currency_amount(sim: &SimState, currency_id: u32, required: u32) -> bool {

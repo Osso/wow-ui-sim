@@ -16,6 +16,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 
 ## What it must do
 
+- [ ] Only the client's Lua defines `NUM_BAG_SLOTS` (4). The simulator does not seed it, or `NUM_TOTAL_EQUIPPED_BAG_SLOTS`, which no classic Lua file defines. INFERRED: the classic native client does not define it.
 - [ ] Every carried bag opens with its name, portrait, 16 slots, item icons, counts and tooltips. The character starts with a Traveler's Backpack in each carried bag slot.
 - [ ] VERIFIED (Mists): `C_Container.ContainerIDToInventoryID` returns nothing for a container without an inventory slot.
 - [ ] VERIFIED (Mists): `BankButtonIDToInvSlotID(id, isBag)` reads a bank bag only when `isBag` is a number.
@@ -44,6 +45,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 ## Tests asserting this spec
 
 - `tests/classic_bags_bank.rs`: original frames of the four clients.
+- `tests/carried_bag_range.rs`: the two bag slot constants before and after the client UI loads, all clients. Not run yet.
 - `tests/bag_slot_changes.rs`: bags on and off, all clients. Not run yet.
 - `tests/inventory_counts.rs`, `tests/close_frames.rs`: container numbers and bank close.
 

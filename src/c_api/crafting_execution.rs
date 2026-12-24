@@ -104,6 +104,7 @@ fn add_new_output(
         capacity,
         plan.output_item_id,
         plan.output_count,
+        |_| true,
     );
     sim.new_bag_items.insert(output_slot);
     output_slot.0
@@ -216,18 +217,19 @@ fn consume_reagents(
     affected_bags: &mut BTreeSet<i32>,
 ) {
     for &(item_id, needed) in reagent_deltas {
-        consume_item_stacks(bag_items, item_id, needed, affected_bags);
+        consume_item_stacks(bag_items.iter_mut(), item_id, needed, affected_bags);
     }
     bag_items.retain(|_, item| item.stack_count > 0);
 }
 
-pub(crate) fn consume_item_stacks(
-    bag_items: &mut HashMap<(i32, i32), BagItem>,
+/// Takes the items from the stacks that the caller admits.
+pub(crate) fn consume_item_stacks<'a>(
+    stacks: impl Iterator<Item = (&'a (i32, i32), &'a mut BagItem)>,
     item_id: u32,
     mut needed: i32,
     affected_bags: &mut BTreeSet<i32>,
 ) {
-    for ((bag_id, _), slot) in bag_items.iter_mut() {
+    for ((bag_id, _), slot) in stacks {
         if slot.item_id != item_id || needed == 0 {
             continue;
         }
@@ -243,10 +245,11 @@ pub(crate) fn add_output_item(
     backpack_capacity: i32,
     item_id: u32,
     count: i32,
+    stacks_in: impl Fn(i32) -> bool,
 ) -> (i32, i32) {
     if let Some((key, slot)) = bag_items
         .iter_mut()
-        .find(|(_, slot)| slot.item_id == item_id)
+        .find(|((bag, _), slot)| slot.item_id == item_id && stacks_in(*bag))
     {
         slot.stack_count += count;
         return *key;

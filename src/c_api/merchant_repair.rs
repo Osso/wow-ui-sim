@@ -8,6 +8,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_data_profile::repair_costs::{REPAIR_COSTS, REPAIR_QUALITY};
+use sim_inventory::CARRIED_BAG_IDS;
 
 /// Answer 130 names an item field that multiplies the cost. No `ItemSparse` column of the
 /// client tables has that name, so its values are UNKNOWN; 1 changes nothing.
@@ -52,7 +53,7 @@ fn repair_quote(sim: &SimState) -> Option<i64> {
                 .map(|item| (item.item_id, durability))
         });
     let bagged = sim.bag_items.iter().filter_map(|(&(bag, _), item)| {
-        if !(0..=5).contains(&bag) {
+        if !CARRIED_BAG_IDS.contains(&bag) {
             return None;
         }
         item.durability.map(|durability| (item.item_id, durability))
@@ -65,7 +66,10 @@ fn repair_quote(sim: &SimState) -> Option<i64> {
 
 /// The individual owned-bag quote uses the same damage price as repair settlement.
 pub(crate) fn bag_repair_quote(sim: &SimState, slot: (i32, i32)) -> Option<i64> {
-    if !sim.merchant_frame_open || !sim.merchant_repair_capable || !(0..=5).contains(&slot.0) {
+    if !sim.merchant_frame_open
+        || !sim.merchant_repair_capable
+        || !CARRIED_BAG_IDS.contains(&slot.0)
+    {
         return None;
     }
     let item = sim.bag_items.get(&slot)?;
@@ -189,7 +193,7 @@ fn restore_owned_items(sim: &mut SimState) {
         }
     }
     for (&(bag, _), item) in &mut sim.bag_items {
-        if (0..=5).contains(&bag) {
+        if CARRIED_BAG_IDS.contains(&bag) {
             if let Some((current, maximum)) = &mut item.durability {
                 *current = *maximum;
             }

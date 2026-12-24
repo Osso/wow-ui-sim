@@ -184,6 +184,44 @@ fn creating_without_the_tool_reports_it_and_keeps_the_reagents() {
     assert_no_lua_errors(&env);
 }
 
+/// Container 5 is the first bank bag: its stacks are not reagents.
+#[test]
+fn reagents_in_the_first_bank_bag_are_not_counted_or_used() {
+    let env = open_window(BLACKSMITHING_SPELL, &[(BLACKSMITH_HAMMER, 1)]);
+    for (slot, &(item_id, stack_count)) in (1..).zip(&PANTS_REAGENTS) {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.insert((5, slot), stack(item_id, stack_count));
+    }
+    run(
+        &env,
+        r#"
+        local index = tradeRow("Runed Copper Pants")
+        TradeSkillFrame_SetSelection(index)
+        local _, _, _, inBags = GetTradeSkillReagentInfo(index, 1)
+        assert(inBags == 0, inBags)
+        DoTradeSkill(index)
+    "#,
+    );
+    assert_eq!(carried(&env, COPPER_BAR), 8);
+    assert_eq!(carried(&env, RUNED_COPPER_PANTS), 0);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_crafted_item_does_not_stack_in_the_first_bank_bag() {
+    let mut bags = PANTS_REAGENTS.to_vec();
+    bags.push((BLACKSMITH_HAMMER, 1));
+    let env = open_window(BLACKSMITHING_SPELL, &bags);
+    env.state()
+        .borrow_mut()
+        .bag_items
+        .insert((5, 1), stack(RUNED_COPPER_PANTS, 1));
+    run(&env, r#"DoTradeSkill(tradeRow("Runed Copper Pants"))"#);
+    assert_eq!(env.state().borrow().bag_items[&(5, 1)].stack_count, 1);
+    assert_eq!(carried(&env, RUNED_COPPER_PANTS), 2);
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn trade_skill_tooltips_show_the_product_and_its_reagents() {
     let env = open_window(BLACKSMITHING_SPELL, &[]);
