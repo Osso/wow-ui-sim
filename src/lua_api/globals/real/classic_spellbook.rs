@@ -1,6 +1,7 @@
 //! Spellbook globals of Vanilla and TBC: one class tab that lists the known
 //! spells by name and rank.
 
+use crate::c_api::c_spell::numeric_spell_id;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -124,16 +125,13 @@ fn get_item_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `(slot, bookType)` or `(spellID)`.
+/// `(slot, bookType)`, `(spellID)` or `(name)`.
 fn get_texture(state: &mut LuaState) -> LuaResult<u32> {
     if matches!(stack_val(state, 2), Val::Str(_)) {
         return get_item_texture(state);
     }
-    let icon = match stack_val(state, 1) {
-        Val::Num(id) => Val::Num(f64::from(book_spell(id as u32).icon)),
-        _ => Val::Nil,
-    };
-    state.push(icon);
+    let icon = numeric_spell_id(state, 1).map(|id| book_spell(id).icon);
+    state.push(icon.map_or(Val::Nil, |icon| Val::Num(f64::from(icon))));
     Ok(1)
 }
 

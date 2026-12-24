@@ -66,8 +66,17 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   <https://warcraft.wiki.gg/wiki/Macro_(1.0)> (archived pre-2.0 page) and
   <https://us.forums.blizzard.com/en/wow/t/macro-help/354179> (Classic forum, 2019). That the
   queries use the rank of the cast is a simulator consistency rule (INFERRED).
+- [ ] Era, Anniversary, Wrath and Forever: a query by name reads the known spells only, with
+  the rule above: `GetSpellInfo`, `C_Spell.GetSpellInfo`, `GetSpellTexture`,
+  `C_Spell.GetSpellTexture`, `C_Spell.GetSpellSubtext`, `C_Spell.GetSpellLink`,
+  `C_Spell.GetBaseSpell` and the other C_Spell queries that resolve a spell name. A name or rank that is not known gives nil; an ID is not
+  limited. INFERRED: <https://warcraft.wiki.gg/wiki/API:GetSpellInfo> ("When passing a name
+  requires the spell to be in your Spellbook") and
+  <https://warcraft.wiki.gg/wiki/API_types/SpellIdentifier> ("it requires the spell to be in
+  your spellbook"). `C_Spell.DoesSpellExist` still reads all spell records. Gap: a pet or
+  profession spell that is not a known spell is not in the modeled book, so its name gives nil.
 - [ ] Forever: a rank that the player does not know casts nothing and starts no placeholder
-  cast. A name outside the known spells still resolves in the catalogue (professions).
+  cast. A cast or macro of a name outside the known spells still resolves in the catalogue.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
 - [x] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
   (simulator default).

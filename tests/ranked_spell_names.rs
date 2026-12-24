@@ -103,3 +103,36 @@ fn cooldown_by_name_reads_the_highest_known_rank() {
     )
     .expect("cooldown by name");
 }
+
+#[test]
+fn spell_info_by_name_reads_the_highest_known_rank() {
+    paladin()
+        .exec(&format!(
+            r#"
+            assert(C_Spell.GetSpellInfo("Flash of Light").spellID == {RANK_2})
+            assert(C_Spell.GetSpellInfo("flash of light(Rank 1)").spellID == {RANK_1})
+            assert(select(7, GetSpellInfo("Flash of Light")) == {RANK_2})
+            assert(select(7, GetSpellInfo("Flash of Light(Rank 1)")) == {RANK_1})
+            assert(GetSpellTexture("Flash of Light") == GetSpellTexture({RANK_2}))
+            "#
+        ))
+        .expect("spell info by name");
+}
+
+#[test]
+fn a_name_that_the_player_does_not_know_gives_nil() {
+    paladin()
+        .exec(
+            r#"
+            assert(C_Spell.GetSpellInfo("Flash of Light(Rank 3)") == nil)
+            assert(GetSpellInfo("Flash of Light(Rank 3)") == nil)
+            assert(C_Spell.GetSpellInfo("Frostbolt") == nil)
+            assert(GetSpellInfo("Frostbolt") == nil)
+            assert(GetSpellTexture("Frostbolt") == nil)
+            -- An ID still gives the record of a spell that is not known.
+            assert(C_Spell.GetSpellInfo(19940).spellID == 19940)
+            assert(C_Spell.GetSpellInfo(116) ~= nil)
+            "#,
+        )
+        .expect("unknown names");
+}
