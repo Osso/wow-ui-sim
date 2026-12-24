@@ -448,7 +448,21 @@ const STATUS_CONTAINER_LAYOUT_CHECKS: &str = r#"
 
 /// Retail, PTR and Forever start with no reputation rows; the host supplies them
 /// (docs/specs/modern-reputation-host-state.md, docs/admin-api/reputation.md).
-/// Other profiles keep their seeded legacy fixture.
+/// Era and Anniversary read the watched row of `SimState.factions`; the other
+/// profiles keep their seeded legacy fixture.
+#[cfg(vanilla_client_api)]
+fn supply_watched_reputation_row(env: &WowLuaEnv) {
+    supply_distinct_reputation_row(
+        env,
+        r#"{ name = "Stormwind", reaction = 5,
+              currentReactionThreshold = 3000, nextReactionThreshold = 9000,
+              currentStanding = 4500 }"#,
+        72,
+    );
+    settle_status_bar_fades(env);
+}
+
+#[cfg(not(vanilla_client_api))]
 fn supply_watched_reputation_row(env: &WowLuaEnv) {
     if cfg!(any(
         feature = "retail-12-1-5",
@@ -494,6 +508,30 @@ fn original_status_manager_uses_distinct_host_supplied_reputation_rows() {
     assert_eq!((without_name, with_name), (false, true));
 }
 
+#[cfg(vanilla_client_api)]
+fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
+    let number = |field: &str| -> i32 {
+        env.eval(&format!("return ({row}).{field}"))
+            .expect("reputation row field")
+    };
+    let entry = wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: watched_id as u32,
+        name: env
+            .eval(&format!("return ({row}).name"))
+            .expect("reputation row name"),
+        standing: number("reaction"),
+        bottom: number("currentReactionThreshold").into(),
+        top: number("nextReactionThreshold").into(),
+        earned: number("currentStanding").into(),
+        is_watched: true,
+        ..Default::default()
+    };
+    env.state().borrow_mut().factions = vec![entry];
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
+        .expect("original status tracking update should run");
+}
+
+#[cfg(not(vanilla_client_api))]
 fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
     if cfg!(any(
         feature = "retail-12-1-5",

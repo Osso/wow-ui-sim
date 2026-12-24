@@ -6,9 +6,10 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// Era and Anniversary start with no faction rows and the Mists rows are not
-/// account-wide, so the row tests supply the rows that they read.
+/// The Mists rows are not account-wide, so the row tests supply the rows that they
+/// read. Era and Anniversary have no namespace list: tests/classic_reputation_pane.rs.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 fn env_with_rows() -> WowLuaEnv {
     let env = env();
     env.exec(
@@ -34,6 +35,7 @@ fn env_with_rows() -> WowLuaEnv {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_get_num_factions_positive() {
     let env = env_with_rows();
@@ -45,6 +47,7 @@ fn test_get_num_factions_positive() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_first_faction_is_header() {
     let env = env_with_rows();
@@ -58,6 +61,7 @@ fn test_first_faction_is_header() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_second_faction_is_child() {
     let env = env_with_rows();
@@ -71,6 +75,7 @@ fn test_second_faction_is_child() {
     assert!(is_child);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_out_of_range_returns_nil() {
     let env = env();
@@ -84,6 +89,7 @@ fn test_out_of_range_returns_nil() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_faction_by_id() {
     let env = env_with_rows();
@@ -93,6 +99,7 @@ fn test_faction_by_id() {
     assert_eq!(name, "Stormwind");
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_faction_by_id_unknown() {
     let env = env();
@@ -102,6 +109,7 @@ fn test_faction_by_id_unknown() {
     assert!(is_nil);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_selected_faction_returns_zero() {
     let env = env();
@@ -115,6 +123,7 @@ fn test_selected_faction_returns_zero() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_watched_faction_data() {
     let env = env_with_rows();
@@ -128,6 +137,7 @@ fn test_watched_faction_data() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_collapse_header_hides_children() {
     let env = env_with_rows();
@@ -138,6 +148,7 @@ fn test_collapse_header_hides_children() {
     assert!(after < before, "after={after} should be < before={before}");
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_expand_header_restores_children() {
     let env = env();
@@ -149,6 +160,7 @@ fn test_expand_header_restores_children() {
     assert_eq!(full, restored);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_collapse_all_shows_only_headers() {
     let env = env();
@@ -172,6 +184,7 @@ fn test_collapse_all_shows_only_headers() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_expand_all_shows_more_than_headers() {
     let env = env_with_rows();
@@ -193,6 +206,7 @@ fn test_max_reputation_reaction_constant() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_standing_text_via_gettext() {
     let env = env_with_rows();
@@ -220,6 +234,7 @@ fn test_standing_text_via_gettext() {
     );
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_reputation_sort_type_persists() {
     let env = env();
@@ -241,6 +256,7 @@ fn test_reputation_sort_type_persists() {
     assert_eq!(character, 2, "sort type should persist as Character (2)");
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_legacy_reputations_shown_persists() {
     let env = env();
@@ -261,6 +277,7 @@ fn test_legacy_reputations_shown_persists() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_account_wide_reputation_for_tww_major_faction() {
     let env = env_with_rows();
@@ -298,6 +315,7 @@ fn test_account_wide_reputation_unknown_faction() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_faction_data_exposes_is_account_wide() {
     let env = env_with_rows();
@@ -322,6 +340,7 @@ fn test_faction_data_exposes_is_account_wide() {
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_legacy_marker_on_classic_factions() {
     let env = env_with_rows();
@@ -339,6 +358,7 @@ fn test_legacy_marker_on_classic_factions() {
     );
 }
 
+#[cfg(not(vanilla_client_api))]
 fn classic_toggle_snapshot(env: &WowLuaEnv) -> String {
     env.eval(
         "local d = C_Reputation.GetFactionDataByIndex(2)\n\
@@ -356,6 +376,7 @@ fn classic_toggle_snapshot(env: &WowLuaEnv) -> String {
     feature = "client-ptr",
     feature = "client-wowforever"
 )))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_classic_toggle_faction_at_war_leaves_faction_unchanged() {
     let env = env_with_rows();
@@ -378,6 +399,7 @@ fn test_classic_toggle_faction_at_war_leaves_faction_unchanged() {
     feature = "client-ptr",
     feature = "client-wowforever"
 )))]
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_classic_selected_faction_oversize_index_reads_back() {
     let env = env();

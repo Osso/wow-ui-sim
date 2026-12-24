@@ -12,6 +12,8 @@ mod delve_background;
 mod honor;
 #[cfg(feature = "client-mists")]
 mod mists_wardrobe;
+#[cfg(vanilla_client_api)]
+mod vanilla;
 #[cfg(feature = "client-retail")]
 mod wardrobe;
 #[cfg(feature = "client-wrath")]
@@ -37,6 +39,8 @@ impl SimState {
             self.seed_wrath_character_lists();
             self.seed_scenario_achievements();
         }
+        #[cfg(vanilla_client_api)]
+        self.seed_vanilla_reputation();
         self.seed_scenario_mail();
     }
 

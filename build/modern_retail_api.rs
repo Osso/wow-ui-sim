@@ -12,6 +12,7 @@ pub fn emit() {
     println!("cargo:rerun-if-env-changed=CARGO_FEATURE_CLIENT_PTR");
     println!("cargo:rustc-check-cfg=cfg(ptr_forever_api)");
     emit_classic_client_api();
+    emit_vanilla_client_api();
     emit_collections_api();
     emit_local_channel_api();
     emit_client_map_tables();
@@ -55,6 +56,18 @@ fn emit_classic_client_api() {
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
             println!("cargo:rustc-cfg=classic_client_api");
+        }
+    }
+}
+
+/// Era and Anniversary run the Vanilla UI.
+fn emit_vanilla_client_api() {
+    println!("cargo:rustc-check-cfg=cfg(vanilla_client_api)");
+    for feature in ["CLIENT_ERA", "CLIENT_ANNIVERSARY"] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=vanilla_client_api");
         }
     }
 }

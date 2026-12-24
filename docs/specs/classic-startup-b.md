@@ -11,7 +11,7 @@ Audited startup roots beyond [A](classic-startup-a.md). [Shared shipped strings]
 
 - [x] R17: Publish only the existing real quest-background getter on Era/Anniversary. Original QuestFrame chooses Parchment for absent material and receives an explicit supplied map value unchanged; do not enable the rest of LIVE_QUEST_GLOBALS.
 
-- [x] R18: Exclude Retail watched-faction fixture seeding from Era/Anniversary. New state has zero watched ID and empty factions; existing supplied state survives unchanged. Retail/PTR retain all original fixture values. Original ReputationBar receives empty watched data, without inventing REPUTATION_STATUS_BAR_LABEL_ACCOUNT_WIDE.
+- [x] R18: Era/Anniversary have no Retail watched-faction fixture and no Lua reputation state. A new character has no rows in `SimState.factions` and watches nothing. The original ReputationBar receives nil watched data, without inventing REPUTATION_STATUS_BAR_LABEL_ACCOUNT_WIDE. See [reputation rows](wrath-reputation-rows.md#era-and-anniversary).
 
 - [x] R19: Scope Classic expansion level to the selected per-profile cache/runtime, so original Vanilla quest rewards do not enter the TBC-only named-child path. Preserve every other profile's current expansion defaults; no missing XML child is fabricated.
 
@@ -27,7 +27,7 @@ Audited startup roots beyond [A](classic-startup-a.md). [Shared shipped strings]
 - R7/R8/R9: `src/lua_api/workarounds/temporary/classic_startup_defaults.rs` — R7 fresh empty choices, R8 numeric zero loot, R9 nil tracking texture.
 - R11: `src/lua_api/globals/real/legacy_guild_selection.rs` — existing guild-vector selection, zero/invalid/stale→none policy.
 
-- R18: `src/lua_api/workarounds/temporary/reputation_state.rs` — selected-profile population only for newly created fixture state.
+- R18: `src/c_api/vanilla_reputation.rs` — `C_Reputation` over `SimState.factions`.
 - R17: `src/lua_api/globals/quest_surface/register.rs` — narrow publication of existing selected-quest map getter.
 
 - R19: `src/lua_api/workarounds/temporary/client_info_defaults.rs` — selected Vanilla expansion0, other profiles unchanged.

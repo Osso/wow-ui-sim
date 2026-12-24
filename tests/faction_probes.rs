@@ -174,6 +174,7 @@ fn set_selected_faction_outside_the_list_clears_the_selection() {
 
 // ── SetWatchedFaction ─────────────────────────────────────────────────────────
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn set_watched_faction_flips_is_watched_flag() {
     let env = env();
@@ -189,6 +190,7 @@ fn set_watched_faction_flips_is_watched_flag() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn set_watched_faction_zero_clears_all_flags() {
     let env = env();
@@ -201,6 +203,7 @@ fn set_watched_faction_zero_clears_all_flags() {
     assert!(st.factions.iter().all(|f| !f.is_watched));
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn get_watched_faction_info_returns_legacy_status_bar_tuple() {
     let env = env();

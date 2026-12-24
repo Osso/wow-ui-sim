@@ -1,7 +1,6 @@
 //! R88i.5 verified requirement gates; inferred faction/rating adapters.
-use crate::lua_api::methods::{borrow_state, table_get_static};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::{MerchantItemRequirement, SimState};
-use rilua::Val;
 use rilua::vm::state::LuaState;
 
 pub(super) fn item_gate(
@@ -27,6 +26,24 @@ pub(super) fn reputation_test(state: &mut LuaState, id: u32, required: i32) -> b
     if crate::c_api::reputation_model::active() {
         return supplied_reputation_test(state, id, required);
     }
+    listed_reputation_test(state, id, required)
+}
+
+/// Era and Anniversary: the rows of the reputation list in `SimState.factions`.
+#[cfg(vanilla_client_api)]
+fn listed_reputation_test(state: &LuaState, id: u32, required: i32) -> bool {
+    borrow_state(state).is_ok_and(|sim| {
+        sim.factions
+            .iter()
+            .any(|row| row.faction_id == id && !row.is_header && row.standing >= required)
+    })
+}
+
+#[cfg(not(vanilla_client_api))]
+fn listed_reputation_test(state: &mut LuaState, id: u32, required: i32) -> bool {
+    use crate::lua_api::methods::table_get_static;
+    use rilua::Val;
+
     let root = table_get_static(state, Val::Table(state.global), "__wow_reputation_state");
     let Val::Table(rows) = table_get_static(state, root, "factions") else {
         return false;
