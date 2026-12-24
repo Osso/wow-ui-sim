@@ -631,20 +631,27 @@ pub(crate) fn dispatch_key_binding_release(lua: &mut rilua::Lua, key: &str) -> c
             click_from_key_binding(lua.state_mut(), &click, false)?;
         }
         Some(PendingRelease::Named(action)) => named_actions::run_named_action(lua, &action),
+        Some(PendingRelease::Frame(frame)) => fire_key_up(lua.state_mut(), frame, key)?,
         Some(PendingRelease::EditBox(editbox)) => {
-            fire_editbox_key_up(lua.state_mut(), editbox, key)?;
+            if has_visible_focus(&*borrow_state(lua.state_mut())?, editbox) {
+                fire_key_up(lua.state_mut(), editbox, key)?;
+            }
         }
         None => {}
     }
     Ok(())
 }
 
+fn has_visible_focus(sim: &crate::lua_api::SimState, editbox: u64) -> bool {
+    sim.focused_frame_id == Some(editbox) && sim.widgets.is_ancestor_visible(editbox)
+}
+
 /// The result of `OnKeyUp` is ignored.
-fn fire_editbox_key_up(state: &mut LuaState, editbox: u64, key: &str) -> crate::Result<()> {
-    let Some(handler) = get_dispatch_script(state, editbox, "OnKeyUp") else {
+fn fire_key_up(state: &mut LuaState, target: u64, key: &str) -> crate::Result<()> {
+    let Some(handler) = get_dispatch_script(state, target, "OnKeyUp") else {
         return Ok(());
     };
-    let frame = frame_ref(state, editbox)?;
+    let frame = frame_ref(state, target)?;
     let key = create_string(state, key);
     run_script_entry(state, &handler, |state, handler| {
         call_function_state(state, handler, &[frame, key])

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The simulator implements WoW's keybinding system: actions are defined with Lua code to execute, and keys are mapped to those actions. When a key is pressed and no EditBox has focus, the binding fires.
+The simulator implements WoW's keybinding system: actions are defined with Lua code to execute, and keys are mapped to those actions. A binding fires when no recipient before the binding handler takes the key ([key recipients](specs/key-recipients.md)).
 
 **Key Files:**
 - `src/lua_api/globals/keybindings.rs` - Binding storage, defaults, and dispatch
@@ -33,11 +33,8 @@ iced KeyPressed event
   → iced_key_to_wow() conversion (keybinds.rs)
   → Message::KeyPress(key_name)
   → WowLuaEnv::send_key_press(key)
-    → ESCAPE: special dispatch (UISpecialFrames, GameMenuFrame)
-    → Other keys:
-      1. Focused EditBox special handlers (OnEnterPressed, OnTabPressed, OnSpacePressed)
-      2. If NOT EditBox focused: check __wow_key_bindings → execute Lua code
-      3. OnKeyDown dispatch with parent propagation
+    → one sorted list: focused EditBox, keyboard frames, binding handler
+    → each gets the press until one consumes it
 ```
 
 ---

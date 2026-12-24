@@ -865,8 +865,10 @@ fn focused_editbox_takes_enter_escape_and_tab() {
     }
 }
 
+/// `OnKeyUp` of an EditBox runs only while it has the focus (clean-room
+/// answer 170). This test expected it after `ClearFocus()` too.
 #[test]
-fn release_goes_to_the_editbox_that_took_the_key() {
+fn release_stays_with_the_editbox_that_took_the_key() {
     let env = env();
     env.exec(
         r#"
@@ -874,22 +876,29 @@ fn release_goes_to_the_editbox_that_took_the_key() {
         box = CreateFrame("EditBox", nil, UIParent)
         box:SetScript("OnKeyUp", function(_, key) table.insert(seen, key) end)
         local other = CreateFrame("Frame", nil, UIParent)
+        other:SetFrameStrata("LOW")
         other:EnableKeyboard(true)
         other:SetScript("OnKeyDown", function(_, key) table.insert(leaked, key) end)
-        for _, script in ipairs({ "OnEnterPressed", "OnEscapePressed", "OnTabPressed" }) do
-            box:SetScript(script, function(self) self:ClearFocus() end)
-        end
         "#,
     )
     .unwrap();
     for key in ["ENTER", "ESCAPE", "TAB"] {
-        env.exec("seen = {}; box:SetFocus()").unwrap();
-        env.send_key_down(key, None).unwrap();
-        assert!(!env.eval::<bool>("return box:HasFocus()").unwrap(), "{key}");
-
-        env.send_key_up(key);
-        let seen: String = env.eval("return table.concat(seen, ',')").unwrap();
-        assert_eq!(seen, key);
+        for (handler, expected) in [
+            ("function() end", key),
+            ("function(self) self:ClearFocus() end", ""),
+            ("function(self) self:Hide() end", ""),
+        ] {
+            env.exec(&format!(
+                "seen = {{}}; box:Show(); box:SetFocus()
+                for _, script in ipairs({{ 'OnEnterPressed', 'OnEscapePressed', 'OnTabPressed' }}) do
+                    box:SetScript(script, {handler})
+                end"
+            ))
+            .unwrap();
+            env.send_key_press(key, None).unwrap();
+            let seen: String = env.eval("return table.concat(seen, ',')").unwrap();
+            assert_eq!(seen, expected, "{key} with {handler}");
+        }
     }
     let leaked: i32 = env.eval("return #leaked").unwrap();
     assert_eq!(leaked, 0, "another frame must not get a key that was taken");

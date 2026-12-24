@@ -179,10 +179,14 @@ fn keys_seen(env: &WowLuaEnv) -> String {
         .expect("read key log")
 }
 
+/// A keyboard frame gets the key before the binding (clean-room answer 170),
+/// so it propagates here. This test expected the click to keep the key from it.
 #[test]
-fn a_binding_without_a_button_to_click_lets_the_key_go_on() {
+fn a_binding_without_a_button_to_click_clicks_nothing() {
     let env = env_with_button("Button");
     listen_for_keys(&env);
+    env.exec("KeyListener:SetPropagateKeyboardInput(true)")
+        .unwrap();
     for setter in [
         "SetBinding('F9', 'CLICK NoSuchButton:LeftButton')",
         "SetBindingClick('F9', 'KeyListener')",
@@ -195,7 +199,8 @@ fn a_binding_without_a_button_to_click_lets_the_key_go_on() {
     }
 
     env.exec("SetBindingClick('F9', 'BoundButton')").unwrap();
-    assert_eq!(keys_seen(&env), "", "a clicked button keeps the key");
+    assert_eq!(keys_seen(&env), "F9");
+    assert_ne!(take_clicks(&env), "", "the binding comes after the frame");
     let action: String = env.eval("return GetBindingAction('F9')").unwrap();
     assert_eq!(action, "CLICK BoundButton:LeftButton");
 }
@@ -208,6 +213,7 @@ fn a_missing_override_target_does_not_try_the_binding_below() {
         r#"
         SetBindingClick('F9', 'BoundButton')
         SetOverrideBindingClick(UIParent, false, 'F9', 'NoSuchButton')
+        KeyListener:SetPropagateKeyboardInput(true)
         "#,
     )
     .unwrap();
