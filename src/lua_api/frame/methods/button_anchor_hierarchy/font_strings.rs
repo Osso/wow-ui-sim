@@ -372,6 +372,7 @@ fn apply_font_string_template(
         inherited_font_object = inherited_font_object.or(font_object);
     }
     apply_font_string_template_fields(state, fontstring, template);
+    apply_font_string_template_line_style(fontstring, template);
     inherited_font_object
 }
 
@@ -513,6 +514,20 @@ fn apply_font_string_template_fields(
     }
     if let Some(shadow) = &template.shadow {
         apply_font_string_template_shadow(state, fontstring, shadow);
+    }
+}
+
+fn apply_font_string_template_line_style(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
+    if let Some(spacing) = template.spacing {
+        fontstring.text_line_spacing = spacing;
+        fontstring.own_font_property(FontProperties::SPACING);
+    }
+    if let Some(indented) = template.indented {
+        fontstring.indented_word_wrap = indented;
+        fontstring.own_font_property(FontProperties::INDENTED_WORD_WRAP);
     }
 }
 

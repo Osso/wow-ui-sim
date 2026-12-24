@@ -320,3 +320,57 @@ fn message_frame_font_string_element_configures_the_line_font() {
         "17|3|true|2,-3,1,0|true|19",
     );
 }
+
+#[test]
+fn xml_spacing_and_indented_configure_font_objects_and_font_strings() {
+    let ctx = load_test_xml(
+        "xml-font-spacing-indented",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="LineStyleSpacedFont" font="Fonts\FRIZQT__.TTF" spacing="2" virtual="true"/>
+            <Font name="LineStyleChildFont" inherits="LineStyleSpacedFont" virtual="true"/>
+            <Font name="LineStyleOverrideFont" inherits="LineStyleSpacedFont" spacing="4" virtual="true"/>
+            <FontFamily name="LineStyleFamily" virtual="true">
+                <Member alphabet="roman">
+                    <Font font="Fonts\FRIZQT__.TTF" height="12" spacing="1"/>
+                </Member>
+            </FontFamily>
+            <FontString name="LineStyleTemplate" spacing="3" indented="true" virtual="true"/>
+            <Frame name="LineStyleOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="LineStyleDirect" spacing="5" indented="true" text="a"/>
+                        <FontString name="LineStyleInherited" inherits="LineStyleTemplate" text="a"/>
+                        <FontString name="LineStyleFromFont" inherits="LineStyleOverrideFont" text="a"/>
+                        <FontString name="LineStyleOverFont" inherits="LineStyleSpacedFont" spacing="6" text="a"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local out = {}
+            for _, object in ipairs({ LineStyleSpacedFont, LineStyleChildFont,
+                LineStyleOverrideFont, LineStyleFamily }) do
+                table.insert(out, tostring(object:GetSpacing()))
+            end
+            local created = LineStyleOwner:CreateFontString(nil, "ARTWORK", "LineStyleTemplate")
+            for _, region in ipairs({ LineStyleDirect, LineStyleInherited, created,
+                LineStyleFromFont }) do
+                table.insert(out, region:GetSpacing() .. "," .. tostring(region:GetIndentedWordWrap()))
+            end
+            -- The XML attribute stays; a font object spacing is replaced.
+            LineStyleOverFont:SetFontObject(LineStyleSpacedFont)
+            LineStyleFromFont:SetFontObject(LineStyleSpacedFont)
+            table.insert(out, tostring(LineStyleOverFont:GetSpacing()))
+            table.insert(out, tostring(LineStyleFromFont:GetSpacing()))
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "2|2|4|1|5,true|3,true|3,true|4,false|6|2",
+    );
+}

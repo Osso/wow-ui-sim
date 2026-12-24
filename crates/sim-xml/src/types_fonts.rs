@@ -15,6 +15,8 @@ pub struct FontXml {
     pub height: Option<f32>,
     #[serde(rename = "@outline")]
     pub outline: Option<String>,
+    #[serde(rename = "@spacing")]
+    pub spacing: Option<f32>,
     #[serde(rename = "@justifyH")]
     pub justify_h: Option<String>,
     #[serde(rename = "@justifyV")]

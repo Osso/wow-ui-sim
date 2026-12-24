@@ -49,6 +49,7 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
     generate_fontstring_justify_color(&mut code, fs);
     generate_fontstring_size(&mut code, fs);
     generate_fontstring_flags(&mut code, fs);
+    generate_fontstring_line_style(&mut code, fs);
     code
 }
 
@@ -124,6 +125,17 @@ fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) 
         code.push_str(&format!(
             "\n        fs:SetMaxLines({})\n        ",
             max_lines
+        ));
+    }
+}
+
+fn generate_fontstring_line_style(code: &mut String, fs: &crate::xml::FontStringXml) {
+    if let Some(spacing) = fs.spacing {
+        code.push_str(&format!("\n        fs:SetSpacing({spacing})\n        "));
+    }
+    if let Some(indented) = fs.indented {
+        code.push_str(&format!(
+            "\n        fs:SetIndentedWordWrap({indented})\n        "
         ));
     }
 }

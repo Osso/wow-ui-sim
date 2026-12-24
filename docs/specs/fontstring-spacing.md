@@ -15,6 +15,14 @@
 - [x] Explicit `SetFontObject` assignment copies explicitly defined FontObject spacing and refreshes auto text height.
 - [x] The FontString's later local `SetSpacing` remains independent and does not mutate the FontObject.
 
+## XML attributes
+
+The client `UI.xsd` (PTR, Wrath, Classic) declares `spacing` on `<Font>` and `spacing` and `indented` on `<FontString>`, with defaults 0 and false. `<Font>` has no `indented` attribute.
+
+- [ ] `<Font spacing>` sets the spacing of the font object, also of the roman member of a `<FontFamily>`. A font that inherits gets the spacing of its parent; its own attribute replaces it.
+- [ ] `<FontString spacing indented>` configures the FontString as `SetSpacing` and `SetIndentedWordWrap` do, also from a virtual FontString template, for XML FontStrings and `CreateFontString`.
+- [ ] **INFERRED:** a named attribute ends inheritance of that property, as the setter does: a later `SetFontObject` does not replace it.
+
 ## How it works
 
 See [rendering pipeline](../rendering-pipeline.md) and [Lua API](../lua-api.md). Empty string metrics and the separate automatic rectangle floor are covered by [item 45, including native addresses](rectangle-geometry-queries.md#fontstring-automatic-extent-item-45).
@@ -41,6 +49,7 @@ Independent verification of the earlier renderer/measurement scope reused the si
 ## Tests asserting this spec
 
 - `src/iced_app/quad_builders_tests.rs` — regular nonempty glyph placement and segmented colored wrap.
+- `src/loader/tests/xml_text_region_defaults.rs` — XML `spacing` and `indented` on font objects, FontStrings and templates.
 - `tests/spacing_roundtrip.rs` — Lua height, auto-height, wrapping, text scale, count, getter, and explicit FontObject spacing snapshot.
 
 ## Untested / out of scope

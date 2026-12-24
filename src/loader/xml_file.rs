@@ -1180,12 +1180,7 @@ fn create_font_object(env: &LoaderEnv<'_>, font: &crate::xml::FontXml) -> Result
 
     let font_path = font_path(font);
     let mut lua_code = build_font_lua_code(name, font, &font_path);
-    if let Some(shadow) = &font.shadow {
-        lua_code.push_str(&shadow_override_lines(name, shadow));
-    }
-    if let Some(color) = &font.color {
-        lua_code.push_str(&text_color_override_lines(name, color));
-    }
+    lua_code.push_str(&font_style_override_lines(name, font));
     env.exec(&lua_code)
         .map_err(|e| LoadError::Lua(format!("Failed to create font {}: {}", name, e)))?;
 
@@ -1290,12 +1285,23 @@ fn append_font_override_lines(
     if let Some(jv) = &font.justify_v {
         copy_code.push_str(&format!("{name}:SetJustifyV(\"{jv}\")\n"));
     }
+    copy_code.push_str(&font_style_override_lines(name, font));
+}
+
+/// Lua statements applying the spacing, `<Shadow>` and `<Color>` of `font` to
+/// font object `name`.
+fn font_style_override_lines(name: &str, font: &crate::xml::FontXml) -> String {
+    let mut code = String::new();
+    if let Some(spacing) = font.spacing {
+        code.push_str(&format!("{name}:SetSpacing({spacing})\n"));
+    }
     if let Some(shadow) = &font.shadow {
-        copy_code.push_str(&shadow_override_lines(name, shadow));
+        code.push_str(&shadow_override_lines(name, shadow));
     }
     if let Some(color) = &font.color {
-        copy_code.push_str(&text_color_override_lines(name, color));
+        code.push_str(&text_color_override_lines(name, color));
     }
+    code
 }
 
 /// Create a FontFamily object in Lua from XML definition.
@@ -1352,12 +1358,7 @@ fn build_roman_font_overrides(name: &str, font_family: &crate::xml::FontFamilyXm
         code.push_str(&format!("{name}.__outline = \"{o}\"\n"));
         code.push_str(&format!("{name}.__fontFlags = \"{o}\"\n"));
     }
-    if let Some(shadow) = &font.shadow {
-        code.push_str(&shadow_override_lines(name, shadow));
-    }
-    if let Some(color) = &font.color {
-        code.push_str(&text_color_override_lines(name, color));
-    }
+    code.push_str(&font_style_override_lines(name, font));
     code
 }
 
