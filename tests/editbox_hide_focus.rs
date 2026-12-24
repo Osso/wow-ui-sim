@@ -107,7 +107,6 @@ fn visibility_state_driver_releases_focus() {
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-#[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
 fn roleset_filter_releases_focus() {
     let change = "box:SetRolesets('chat') C_Roleset.ApplyRolesetFilters({ 'chat' }, {})";
