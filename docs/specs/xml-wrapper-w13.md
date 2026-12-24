@@ -44,11 +44,16 @@ Paths are relative to the client's `blizzard-ui` cache.
 | `OnError` | `self, msg` | retail `Blizzard_HelpFrame/HelpFrame.xml:32` |
 | `OnDressModel` | `self, itemModifiedAppearanceID, invSlot, removed` | retail `Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml:163` |
 
+`OnCooldownDone` and `OnAnimStarted` declare `self` alone, without `...`
+(**VERIFIED**, clean-room answer 173, Retail 12.1.5.70688 and Mists 5.5.4.70631;
+**INFERRED** on the other clients). A body that reads `...` gets no values.
+Gap: Lua 5.1 rejects such a body at compile time; rilua compiles it.
+
 No vendor inline body reads these names; they are INFERRED from the Lua function
 that the tag calls: `OnMinMaxChanged` `self, min, max`; `OnRequestNewSize`
 `self, width, height`; `OnMovieShowSubtitle` `self, text`; `OnUiMapChanged`
 `self, uiMapID`; `OnGamePadButtonDown`/`Up` `self, button`. The names are UNKNOWN
-for `OnAnimStarted`, `OnCooldownDone`, `OnCharComposition`, `OnPanFinished`,
+for `OnCharComposition`, `OnPanFinished`,
 `OnMovieFinished`, `OnMovieHideSubtitle`, `OnTooltipSetAchievement` and
 `OnTooltipSetEquipmentSet`: their bodies get `self, ...`.
 

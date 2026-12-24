@@ -71,6 +71,45 @@ fn inline_handlers_bind_the_argument_names_vendor_bodies_read() {
     env.exec(ASSERT).expect("handler argument names");
 }
 
+/// `OnShow` keeps the varargs; the other two tags declare `self` alone. rilua
+/// compiles `...` in such a body and gives it no values.
+const VARARG_XML: &str = r##"<Ui>
+  <Frame name="KHVarargs">
+    <Scripts><OnShow>VarargCount = select("#", ...)</OnShow></Scripts>
+  </Frame>
+  <Cooldown name="KHCooldown">
+    <Scripts><OnCooldownDone>VarargCount = select("#", ...)</OnCooldownDone></Scripts>
+  </Cooldown>
+  <Model name="KHModel">
+    <Scripts><OnAnimStarted>VarargCount = select("#", ...)</OnAnimStarted></Scripts>
+  </Model>
+</Ui>"##;
+
+#[test]
+fn cooldown_and_animation_bodies_have_no_varargs() {
+    let root = tempfile::tempdir().expect("addon root");
+    write_addon(
+        root.path(),
+        "SelfOnlyArgs",
+        "",
+        &[("Frames.xml", VARARG_XML)],
+    );
+    let env = load_addon(root.path(), "SelfOnlyArgs");
+    env.exec(
+        r#"
+        local function count(frame, handler)
+            VarargCount = nil
+            frame:GetScript(handler)(frame, 1, 2)
+            return VarargCount
+        end
+        assert(count(KHVarargs, "OnShow") == 2, "control")
+        assert(count(KHCooldown, "OnCooldownDone") == 0, "OnCooldownDone has varargs")
+        assert(count(KHModel, "OnAnimStarted") == 0, "OnAnimStarted has varargs")
+        "#,
+    )
+    .expect("self-only handlers");
+}
+
 /// The original realm list runs `RealmList_OnKeyDown(key)`.
 #[cfg(feature = "client-retail")]
 #[test]
