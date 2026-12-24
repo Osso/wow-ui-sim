@@ -865,10 +865,7 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
     if text.is_empty() && markup.is_none() {
         return 0.0;
     }
-    let wrap = Wrap {
-        width: wrap_width,
-        indent: local_indent(state, id),
-    };
+    let wrap = wrap_before_text_scale(state, id, wrap_width);
     if let Some(app) = state.app_data::<crate::lua_api::env::WowLuaAppData>()
         && let Some(font_system) = app.font_system.as_ref()
     {
@@ -894,7 +891,7 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
         };
         return height as f64 * text_scale;
     }
-    let mut height = approximate_text_height(&text, font_size, wrap_width, spacing, smooth_scaling);
+    let mut height = approximate_text_height(&text, font_size, wrap.width, spacing, smooth_scaling);
     if let Some(markup) = markup
         && let Some(line_height) =
             crate::render::font::line_height_for_font_size(font_size, smooth_scaling)
@@ -906,6 +903,17 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
         height = height.max(line_height) + raised;
     }
     height as f64 * text_scale
+}
+
+/// The wrap of the text of `id` as laid out at its font size. Drawing lays out
+/// the glyphs at the text scale in the unscaled width; measurement lays them out
+/// unscaled and scales the result, so it divides the width and the indent.
+fn wrap_before_text_scale(state: &LuaState, id: u64, width: Option<f32>) -> Wrap {
+    let text_scale = (frame_text_scale_value(state, id) as f32).max(f32::MIN_POSITIVE);
+    Wrap {
+        width: width.map(|width| width / text_scale),
+        indent: local_indent(state, id) / text_scale,
+    }
 }
 
 /// The indented-wrap offset of a FontString in its local units.
@@ -1065,18 +1073,15 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
 /// drawing breaks it.
 fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
     let (text, font, font_size) = frame_text_measurement(state, id);
-    let (width, smooth_scaling) = (props.wrap_width, props.smooth_scaling);
+    let wrap = wrap_before_text_scale(state, id, props.wrap_width);
+    let smooth_scaling = props.smooth_scaling;
     let Some(font_system) = state
         .app_data::<crate::lua_api::env::WowLuaAppData>()
         .and_then(|app| app.font_system.as_ref())
     else {
-        return approximate_text_layout(&text, font_size, width, 0.0, smooth_scaling).1;
+        return approximate_text_layout(&text, font_size, wrap.width, 0.0, smooth_scaling).1;
     };
     let markup = frame_inline_icon_markup(state, id);
-    let wrap = Wrap {
-        width,
-        indent: local_indent(state, id),
-    };
     let mut fonts = font_system.borrow_mut();
     let font = font.as_deref();
     match markup {

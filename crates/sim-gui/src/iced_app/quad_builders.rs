@@ -258,6 +258,13 @@ fn plain_text_request<'a>(
     }
 }
 
+/// Screen units per font size unit of `f`. A FontString draws its glyphs,
+/// spacing and inline icons at its text scale: the native font height is the
+/// logical height times the text scale (clean-room answer 47).
+fn text_pixel_scale(f: &wow_ui_sim::widget::Frame) -> f32 {
+    f.effective_scale * f.text_scale.max(0.0) as f32
+}
+
 fn widget_text_shape<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'a>,
@@ -267,10 +274,10 @@ fn widget_text_shape<'a>(
         text: layout.text,
         bounds: layout.bounds,
         font_path: frame.font.as_deref(),
-        font_size: frame.font_size * frame.effective_scale,
+        font_size: frame.font_size * text_pixel_scale(frame),
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: frame.text_line_spacing * frame.effective_scale,
+        spacing: frame.text_line_spacing * text_pixel_scale(frame),
         smooth_scaling: frame.font_string_smooth_scaling,
         indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
@@ -339,13 +346,13 @@ fn inline_text_request<'a>(
         runs,
         bounds: layout.bounds,
         font_path: f.font.as_deref(),
-        font_size: f.font_size * f.effective_scale,
-        icon_scale: f.effective_scale,
+        font_size: f.font_size * text_pixel_scale(f),
+        icon_scale: text_pixel_scale(f),
         justify_h: layout.justify_h,
         justify_v: layout.justify_v,
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: f.text_line_spacing * f.effective_scale,
+        spacing: f.text_line_spacing * text_pixel_scale(f),
         smooth_scaling: f.font_string_smooth_scaling,
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: shadow,
@@ -362,7 +369,7 @@ fn emit_widget_text_segment_quads(
     layout: WidgetTextLayout<'_>,
     shadow: Option<[f32; 4]>,
 ) {
-    let font_size = f.font_size * f.effective_scale;
+    let font_size = f.font_size * text_pixel_scale(f);
     let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
         font_size,
         f.font_string_smooth_scaling,
@@ -383,7 +390,7 @@ fn emit_widget_text_segment_quads(
                     .measure_text_advance(chunk, f.font.as_deref(), font_size);
             if starts_new_segment_line(&layout, chunk, x, width, right) {
                 x = layout.bounds.x;
-                y += line_height + f.text_line_spacing * f.effective_scale;
+                y += line_height + f.text_line_spacing * text_pixel_scale(f);
             }
             let bounds = Rectangle::new(Point::new(x, y), Size::new(width.max(1.0), line_height));
             emit_text_segment_chunk(
@@ -806,7 +813,7 @@ pub(super) fn fontstring_span_rects(
 // A FontString with an explicit sub-line height still paints one full line,
 // aligned to its declared rectangle. Keep the layout/API rectangle unchanged.
 fn fontstring_line_bounds(f: &wow_ui_sim::widget::Frame, mut bounds: Rectangle) -> Rectangle {
-    let font_size = f.font_size * f.effective_scale;
+    let font_size = f.font_size * text_pixel_scale(f);
     let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
         font_size,
         f.font_string_smooth_scaling,
