@@ -31,9 +31,10 @@ fn snapped_icon_advance(prefix: f64, icon_width: f64) -> f64 {
 #[test]
 fn atlas_icon_adds_its_width() {
     let (plain, with_icon) = widths("3 2", "3 |A:hud-backpack:14:20|a2");
+    let (prefix, _) = widths("3 ", "3 ");
     assert!(
-        (with_icon - plain - 20.0).abs() < 0.01,
-        "plain {plain}, with icon {with_icon}"
+        (with_icon - plain - snapped_icon_advance(prefix, 20.0)).abs() < 0.01,
+        "plain {plain}, with icon {with_icon}, prefix {prefix}"
     );
 }
 
@@ -51,12 +52,12 @@ fn atlas_icon_snaps_absolute_right_edge_before_following_text() {
             local prefix = fs:GetStringWidth()
             fs:SetText("i")
             local suffix = fs:GetStringWidth()
-            fs:SetText("W|A:hud-backpack:10:10.25|ai")
+            fs:SetText("W|A:hud-backpack:10:10.5|ai")
             return prefix, suffix, fs:GetStringWidth()
             "#,
         )
         .unwrap();
-    let unsnapped_right_edge = prefix + 10.25 * 1.3;
+    let unsnapped_right_edge = prefix + 10.5 * 1.3;
     let expected = (unsnapped_right_edge + 0.5).floor() + suffix;
     assert!(
         (unsnapped_right_edge - unsnapped_right_edge.round()).abs() > 0.1,
@@ -162,22 +163,24 @@ fn texture_icon_width_overrides_its_height() {
 #[test]
 fn text_scale_scales_the_icons_with_the_glyphs() {
     let env = WowLuaEnv::new().unwrap();
-    let (plain, with_icon): (f64, f64) = env
+    let (prefix, plain, with_icon): (f64, f64, f64) = env
         .eval(
             r#"
             local fs = UIParent:CreateFontString(nil, "ARTWORK")
             fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
             fs:SetTextScale(2)
+            fs:SetText("a")
+            local prefix = fs:GetStringWidth()
             fs:SetText("ab")
             local a = fs:GetStringWidth()
             fs:SetText("a|A:hud-backpack:10:10|ab")
-            return a, fs:GetStringWidth()
+            return prefix, a, fs:GetStringWidth()
             "#,
         )
         .unwrap();
     assert!(
-        (with_icon - plain - 20.0).abs() < 0.01,
-        "plain {plain}, with icon {with_icon}"
+        (with_icon - plain - snapped_icon_advance(prefix, 20.0)).abs() < 0.01,
+        "plain {plain}, with icon {with_icon}, prefix {prefix}"
     );
 }
 

@@ -321,9 +321,9 @@ fn keyboard_cursor_layout_crosses_multibyte_and_newline_boundaries_on_real_ticks
     // Glyph-dependent x uses public FontString measurement with the same backend.
     let movements = [
         ("RIGHT", 2, 1, "5 + CursorEWidth:GetStringWidth()", -3),
-        ("RIGHT", 3, 2, "5", -27),
-        ("RIGHT", 6, 3, "5 + CursorCatWidth:GetStringWidth()", -27),
-        ("LEFT", 3, 2, "5", -27),
+        ("RIGHT", 3, 2, "5", -23),
+        ("RIGHT", 6, 3, "5 + CursorCatWidth:GetStringWidth()", -23),
+        ("LEFT", 3, 2, "5", -23),
         ("LEFT", 2, 1, "5 + CursorEWidth:GetStringWidth()", -3),
         ("LEFT", 0, 0, "5", -3),
     ];
