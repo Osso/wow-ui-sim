@@ -327,7 +327,11 @@ fn test_wrong_constant_snapshot_matches_expected_values() {
     assert_eq!(
         strings,
         (
-            "Warbound".into(),
+            if cfg!(classic_client_api) {
+                "Blizzard Account Bound".into()
+            } else {
+                "Warbound".into()
+            },
             "Cooldown remaining: %s".into(),
             "Alliance Only".into(),
             "Horde Only".into(),
