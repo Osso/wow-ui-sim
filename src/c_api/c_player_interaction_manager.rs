@@ -32,9 +32,9 @@ pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 pub(crate) const MAIL_INTERACTION: i32 = 17;
 /// `Enum.PlayerInteractionType.None`.
 const NO_INTERACTION: i32 = 0;
-/// The mailbox opens with `MAIL_SHOW` before the manager event and closes with a second hide of
-/// type `None`. VERIFIED for Mists (5.5.4.70631, clean room request 114). INFERRED for Era and
-/// Anniversary: they load the same `Shared/PlayerInteractionFrameManager.lua`.
+/// The mailbox opens with `MAIL_SHOW` before the manager event. VERIFIED for Mists (5.5.4.70631,
+/// clean room request 114). INFERRED for Era and Anniversary: they load the same
+/// `Shared/PlayerInteractionFrameManager.lua`.
 pub(crate) const HAS_CLASSIC_MAIL_EVENTS: bool = matches!(
     ACTIVE,
     ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
@@ -192,9 +192,11 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
         }
         if ACTIVE != ClientProfile::Wrath {
             fire_frame_hide(state, interaction_type);
-        }
-        if HAS_CLASSIC_MAIL_EVENTS && interaction_type == MAIL_INTERACTION {
-            fire_frame_hide(state, NO_INTERACTION);
+            // VERIFIED for Retail and Mists (clean room 121), INFERRED for the others: the closed
+            // mailbox is the tracked one, so a second hide of type `None` follows.
+            if interaction_type == MAIL_INTERACTION {
+                fire_frame_hide(state, NO_INTERACTION);
+            }
         }
     }
     Ok(())

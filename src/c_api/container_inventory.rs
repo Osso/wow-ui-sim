@@ -344,6 +344,12 @@ pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
     else {
         return None;
     };
+    // While an attach announces itself, the letter already owns the item in its slot.
+    if let CursorItemOrigin::Bag { bag, slot } = *origin
+        && is_selected_for_mail(sim, ItemSlot::Bag(bag, slot))
+    {
+        return None;
+    }
     let details = sim
         .cursor_storage
         .bag_details

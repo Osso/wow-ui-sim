@@ -355,8 +355,8 @@ fn forward_mail_missing_recipient_is_noop() {
 // ── CloseMail ─────────────────────────────────────────────────────────────────
 
 /// Events of one open and one close. The vendor MailFrame closes on the first close event.
-/// Mists VERIFIED (clean room request 114); Era and Anniversary INFERRED from the shared
-/// `PlayerInteractionFrameManager.lua`.
+/// VERIFIED for Mists (clean room requests 114 and 121) and for the Retail close (121); the
+/// other clients are INFERRED.
 const MAILBOX_EVENTS: (&[&str], &[&str]) = if cfg!(feature = "client-wrath") {
     (&["MAIL_SHOW"], &["MAIL_CLOSED"])
 } else if cfg!(any(
@@ -366,16 +366,26 @@ const MAILBOX_EVENTS: (&[&str], &[&str]) = if cfg!(feature = "client-wrath") {
 )) {
     (
         &["MAIL_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_SHOW|17"],
-        &[
-            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17",
-            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
-        ],
+        MANAGER_CLOSE_EVENTS,
     )
 } else {
     (
         &["PLAYER_INTERACTION_MANAGER_FRAME_SHOW|17"],
-        &["PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17"],
+        MANAGER_CLOSE_EVENTS,
     )
+};
+
+const MANAGER_CLOSE_EVENTS: &[&str] = &[
+    "SECURE_TRANSFER_CANCEL",
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17",
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
+];
+
+/// The event that hides the vendor MailFrame, and how often one close sends it.
+const HIDE_EVENT: (&str, usize) = if cfg!(feature = "client-wrath") {
+    ("MAIL_CLOSED", 1)
+} else {
+    ("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 2)
 };
 
 #[test]
@@ -417,7 +427,7 @@ fn close_mail_ends_an_open_mailbox_once_and_keeps_the_inbox() {
            local frame = CreateFrame("Frame")
            frame:RegisterEvent("{}")
            frame:SetScript("OnEvent", function() CloseMail() end)"#,
-        MAILBOX_EVENTS.1[0].split('|').next().unwrap()
+        HIDE_EVENT.0
     ))
     .unwrap();
     event_log::install(&env);
@@ -454,7 +464,7 @@ const LETTER_WITH_ITEMS: &str = r#"
 
 const CLEAR_MAIL_INTERACTION: &str = "C_PlayerInteractionManager.ClearInteraction(17)";
 
-/// VERIFIED for the Retail close (R88h201); INFERRED for the other clients and calls.
+/// VERIFIED for Retail and Mists (R88h201, clean room 121 and 122); INFERRED for the others.
 #[test]
 fn each_release_of_the_letter_only_unlocks_its_items() {
     let remove = "ClickSendMailItemButton(1, true)";
@@ -498,7 +508,7 @@ fn the_close_event_comes_after_the_release() {
                    closes[#closes + 1] = HasSendMailItem(1)
                    CloseMail()
                end)"#,
-            MAILBOX_EVENTS.1[0].split('|').next().unwrap()
+            HIDE_EVENT.0
         ))
         .unwrap();
         env.exec(close).unwrap();
@@ -507,7 +517,7 @@ fn the_close_event_comes_after_the_release() {
                 "for _, attached in ipairs(closes) do assert(attached == false) end return #closes",
             )
             .unwrap();
-        assert_eq!(closes as usize, MAILBOX_EVENTS.1.len(), "{close}");
+        assert_eq!(closes as usize, HIDE_EVENT.1, "{close}");
     }
 }
 
@@ -581,6 +591,156 @@ fn a_refused_send_keeps_the_items_and_a_send_removes_them_once() {
     assert_eq!((sent[0].item_id, sent[0].count), (117, 2));
 }
 
+/// VERIFIED for Retail and Mists (clean room 121), INFERRED for the others.
+#[test]
+fn clear_send_mail_reports_the_cleared_letter_also_when_it_is_empty() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    event_log::install(&env);
+    let reset = [
+        "SEND_MAIL_MONEY_CHANGED",
+        "SEND_MAIL_COD_CHANGED",
+        "MAIL_SEND_SUCCESS",
+    ];
+    env.exec("ClearSendMail()").unwrap();
+    let unlock = ["ITEM_LOCK_CHANGED|0|1", "ITEM_UNLOCKED|0|1"];
+    assert_eq!(event_log::take(&env), [&unlock[..], &reset[..]].concat());
+    env.exec("ClearSendMail()").unwrap();
+    assert_eq!(event_log::take(&env), reset);
+}
+
+/// VERIFIED for Retail and Mists (clean room 122), INFERRED for the others.
+#[test]
+fn a_right_click_clears_the_attachment_and_leaves_the_cursor_alone() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
+    event_log::install(&env);
+    env.exec("ClickSendMailItemButton(1, true)").unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        [
+            "ITEM_LOCK_CHANGED|0|1",
+            "ITEM_UNLOCKED|0|1",
+            "MAIL_SEND_INFO_UPDATE"
+        ]
+    );
+    env.exec("assert(select(2, GetCursorInfo()) == 6948 and not HasSendMailItem(1))")
+        .unwrap();
+}
+
+/// VERIFIED for Retail and Mists (clean room 122), INFERRED for the others.
+#[test]
+fn a_left_click_with_an_empty_cursor_picks_the_attachment_up() {
+    for clear_item in ["", ", false"] {
+        let env = env();
+        env.exec(LETTER_WITH_ITEMS).unwrap();
+        event_log::install(&env);
+        env.exec(&format!("ClickSendMailItemButton(1{clear_item})"))
+            .unwrap();
+        let events = event_log::take(&env);
+        let place = |name: &str| events.iter().position(|event| event.starts_with(name));
+        assert!(place("ITEM_UNLOCKED").is_none(), "{events:?}");
+        assert!(place("CURSOR_CHANGED").is_some(), "{events:?}");
+        assert!(place("CURSOR_CHANGED") < place("MAIL_SEND_INFO_UPDATE"));
+        assert_eq!(events.last().unwrap(), "MAIL_SEND_INFO_UPDATE");
+        env.exec(
+            "assert(select(2, GetCursorInfo()) == 117 and not HasSendMailItem(1)); \
+             ClearCursor(); assertStack(1, 117, 2, false)",
+        )
+        .unwrap();
+    }
+}
+
+/// The two updates are VERIFIED for Retail and Mists (clean room 121), INFERRED for the others.
+#[test]
+fn an_attach_to_an_empty_slot_updates_the_letter_around_the_cursor_clear() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
+    event_log::install(&env);
+    env.exec("ClickSendMailItemButton(2)").unwrap();
+    let events = event_log::take(&env);
+    let places = |name: &str| -> Vec<usize> {
+        let found = events.iter().enumerate();
+        found
+            .filter(|(_, event)| event.starts_with(name))
+            .map(|(place, _)| place)
+            .collect()
+    };
+    let (updates, clears) = (places("MAIL_SEND_INFO_UPDATE"), places("CURSOR_CHANGED"));
+    assert_eq!((updates.len(), clears.len()), (2, 1), "{events:?}");
+    assert!(
+        updates[0] < clears[0] && clears[0] < updates[1],
+        "{events:?}"
+    );
+}
+
+/// INFERRED: code that runs in the first update cannot take the item twice.
+#[test]
+fn a_cursor_change_during_the_attach_does_not_double_the_item() {
+    for change in ["ClearCursor()", "C_Container.PickupContainerItem(0, 3)"] {
+        let env = env();
+        env.exec(LETTER_WITH_ITEMS).unwrap();
+        env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
+        env.exec(&format!(
+            r#"local frame = CreateFrame('Frame')
+               frame:RegisterEvent('MAIL_SEND_INFO_UPDATE')
+               frame:SetScript('OnEvent', function(self) self:UnregisterAllEvents(); {change} end)"#
+        ))
+        .unwrap();
+        let count = |env: &WowLuaEnv| {
+            let sim = env.state().borrow();
+            sim.bag_items
+                .values()
+                .filter(|item| item.item_id == 6948)
+                .count()
+        };
+        let in_bags = count(&env);
+        env.exec("ClickSendMailItemButton(2); assert(not GetCursorInfo())")
+            .unwrap();
+        assert_eq!(count(&env), in_bags + 1, "{change}");
+        env.exec("assertStack(2, 6948, 1, true); assertStack(3, 6948, 1, false)")
+            .unwrap();
+    }
+}
+
+/// `GetSendMailItem` reads the source stack (VERIFIED for Retail and Mists, clean room 122). The
+/// whole attached stack is INFERRED.
+#[test]
+fn a_split_part_attaches_the_whole_source_stack() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    env.exec(
+        r#"
+        ClickSendMailItemButton(1, true)
+        C_Container.SplitContainerItem(0, 1, 1)
+        assert(select(2, GetCursorInfo()) == 117)
+        ClickSendMailItemButton(1)
+        assert(not GetCursorInfo())
+        assert(select(4, GetSendMailItem(1)) == 2, 'count of the letter')
+        assertStack(1, 117, 2, true)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED for Retail and Mists (clean room 122): a refused item stays on the cursor.
+#[test]
+fn a_worn_item_is_not_attached_and_stays_on_the_cursor() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.EquipItem(16, 25)
+        PickupInventoryItem(16)
+        ClickSendMailItemButton(2)
+        assert(select(2, GetCursorInfo()) == 25 and not HasSendMailItem(2))
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn each_mailbox_close_cancels_open_all_once() {
@@ -593,7 +753,12 @@ fn each_mailbox_close_cancels_open_all_once() {
         env.exec("CloseMail()").unwrap();
         assert_eq!(
             event_log::take(&env),
-            ["MAIL_OPEN_ALL_CANCELED", MAILBOX_EVENTS.1[0]]
+            [
+                "SECURE_TRANSFER_CANCEL",
+                "MAIL_OPEN_ALL_CANCELED",
+                "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17",
+                "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
+            ]
         );
         assert!(!env.state().borrow().player.opening_all_mail);
     }
