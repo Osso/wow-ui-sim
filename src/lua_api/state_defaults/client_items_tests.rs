@@ -19,15 +19,10 @@ fn each_default_item_has_a_row_on_the_active_client() {
 
 #[test]
 fn each_recipe_item_has_a_row_on_the_active_client() {
-    let retail = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
     for recipe in crate::lua_api::globals::profession_data::BLACKSMITHING_RECIPES.iter() {
-        let output = recipe.output_item_id;
-        // Three modeled Retail recipes have no output item.
-        let without_output = retail && [100006, 100009, 100010].contains(&recipe.recipe_id);
-        assert_eq!(output == 0, without_output, "{}", recipe.name);
         assert!(!recipe.reagents.is_empty(), "{}", recipe.name);
         let items = recipe.reagents.iter().map(|reagent| reagent.item_id);
-        for item in items.chain((!without_output).then_some(output)) {
+        for item in items.chain([recipe.output_item_id]) {
             assert!(get_item(item).is_some(), "{}: item {item}", recipe.name);
         }
     }

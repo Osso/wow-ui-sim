@@ -27,10 +27,10 @@ end
 const CRAFTED_RECIPE: (i32, u32, &str, [(u32, i32); 2]) =
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         (
-            100001,
-            211993,
-            "Entombed Seraph's Casque",
-            [(210934, 12), (210937, 2)],
+            450224,
+            222433,
+            "Everforged Helm",
+            [(222423, 6), (222426, 12)],
         )
     } else {
         (3323, 3472, "Runed Copper Gauntlets", [(2840, 8), (3470, 2)])

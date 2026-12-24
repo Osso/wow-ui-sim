@@ -34,7 +34,8 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
   - Era, Anniversary, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. Mists has seven heirlooms, the originals of Retail rows. Era, Anniversary, Wrath and Forever have none.
 - Blacksmithing recipes of `C_TradeSkillUI`: each listed recipe has reagents, and its items have a row on the client.
   - Forever, Era, Anniversary, Wrath and Mists list the recipes that the character knows in `data/professions/<client>.tsv` ([classic-professions.md](classic-professions.md)).
-  - Retail and PTR have their own list. The ten recipes 100001 to 100010 are invented: their IDs are not recipes in `SpellName` of 12.1.5.70783. Three of them (100006, 100009, 100010) have no output item.
+  - Retail and PTR list 34 recipes in `data/professions/{retail,ptr}.tsv`. `tools/gen_mainline_recipes.py` selects the spells and their list category; name, output item, quantity and reagents come from the DB2 tables of the client. Provenance is beside the tables. The item level of a recipe is that of its output item.
+  - The reagents are those of `SpellReagents`, then the basic slots of `ModifiedCraftingSpellSlot`. INFERRED: this order. A slot or output with quality tiers gives the lowest tier.
 - `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
 
 Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_api.rs`, `tests/test_crafting.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
@@ -45,5 +46,8 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_ap
 - The tables have no flags, stats or sockets.
 - Set names come from Retail data; set IDs come from the table.
 - `C_TradeSkillUI` does not list trainer recipes, puts all recipes of Forever and Classic in one category and gives each recipe the difficulty 1.
+- `C_TradeSkillUI` has no optional reagent slots, no other quality tiers of a reagent and no recraft data. The category IDs of Retail and PTR are not those of `TradeSkillCategory`.
+- No Blacksmithing recipe of Retail and PTR has reagents and no output item, so the list does not show such a recipe.
+- The customer order list has only the recipes of `crafting-customer-catalog.tsv`, not the Khaz Algar recipes 450216 to 450291.
 - Forever has no recipe with crafting order data, so the customer order list is empty.
 - Some class and subclass names of Wrath and Forever are Retail names, for example "Tradeskill".

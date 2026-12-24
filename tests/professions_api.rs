@@ -417,7 +417,7 @@ const RECIPE_COUNT: i32 = if cfg!(any(feature = "client-retail", feature = "clie
 /// A recipe with more than one reagent: its ID, the reagent items and the second quantity.
 const MULTI_REAGENT_RECIPE: (i32, &[i32], i32) =
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        (100005, &[210934, 210937, 210935], 4)
+        (1229598, &[238528, 237366, 238204], 2)
     } else {
         (3323, &[2840, 3470], 2)
     };
@@ -882,16 +882,16 @@ fn test_set_recipe_tracked_updates_state_and_fires_event() {
             __recipe_events[#__recipe_events + 1] = { id = recipeID, tracked = tracked }
         end)
 
-        C_TradeSkillUI.SetRecipeTracked(100005, true, false)
-        C_TradeSkillUI.SetRecipeTracked(100005, true, false)
-        C_TradeSkillUI.SetRecipeTracked(100005, true, true)
+        C_TradeSkillUI.SetRecipeTracked(450231, true, false)
+        C_TradeSkillUI.SetRecipeTracked(450231, true, false)
+        C_TradeSkillUI.SetRecipeTracked(450231, true, true)
         "#,
     )
     .unwrap();
 
     let state = env.state().borrow();
-    assert_eq!(state.tracked_recipes.list(false), &[100005]);
-    assert_eq!(state.tracked_recipes.list(true), &[100005]);
+    assert_eq!(state.tracked_recipes.list(false), &[450231]);
+    assert_eq!(state.tracked_recipes.list(true), &[450231]);
     drop(state);
 
     let count: i64 = env.eval("return #__recipe_events").unwrap();
@@ -900,13 +900,13 @@ fn test_set_recipe_tracked_updates_state_and_fires_event() {
     let (id1, tracked1): (i64, bool) = env
         .eval("return __recipe_events[1].id, __recipe_events[1].tracked")
         .unwrap();
-    assert_eq!(id1, 100005);
+    assert_eq!(id1, 450231);
     assert!(tracked1);
 
     let (id2, tracked2): (i64, bool) = env
         .eval("return __recipe_events[2].id, __recipe_events[2].tracked")
         .unwrap();
-    assert_eq!(id2, 100005);
+    assert_eq!(id2, 450231);
     assert!(tracked2);
 }
 
@@ -917,8 +917,8 @@ fn test_get_recipes_tracked_returns_lua_lists_per_bucket() {
     let (normal_len, normal_ids, recraft_len, recraft_ids): (i32, String, i32, String) = env
         .eval(
             r#"
-            C_TradeSkillUI.SetRecipeTracked(100005, true, false)
-            C_TradeSkillUI.SetRecipeTracked(100006, true, false)
+            C_TradeSkillUI.SetRecipeTracked(450231, true, false)
+            C_TradeSkillUI.SetRecipeTracked(450234, true, false)
             C_TradeSkillUI.SetRecipeTracked(200001, true, true)
 
             local normal = C_TradeSkillUI.GetRecipesTracked(false)
@@ -938,7 +938,7 @@ fn test_get_recipes_tracked_returns_lua_lists_per_bucket() {
         .unwrap();
 
     assert_eq!(normal_len, 2);
-    assert_eq!(normal_ids, "100005,100006");
+    assert_eq!(normal_ids, "450231,450234");
     assert_eq!(recraft_len, 1);
     assert_eq!(recraft_ids, "200001");
 }
@@ -956,13 +956,13 @@ fn test_is_recipe_tracked_returns_membership_per_bucket() {
     ) = env
         .eval(
             r#"
-            local beforeNormal = C_TradeSkillUI.IsRecipeTracked(100005, false)
-            local beforeRecraft = C_TradeSkillUI.IsRecipeTracked(100005, true)
+            local beforeNormal = C_TradeSkillUI.IsRecipeTracked(450231, false)
+            local beforeRecraft = C_TradeSkillUI.IsRecipeTracked(450231, true)
 
-            C_TradeSkillUI.SetRecipeTracked(100005, true, true)
+            C_TradeSkillUI.SetRecipeTracked(450231, true, true)
 
-            local afterNormal = C_TradeSkillUI.IsRecipeTracked(100005, false)
-            local afterRecraft = C_TradeSkillUI.IsRecipeTracked(100005, true)
+            local afterNormal = C_TradeSkillUI.IsRecipeTracked(450231, false)
+            local afterRecraft = C_TradeSkillUI.IsRecipeTracked(450231, true)
             local otherRecipe = C_TradeSkillUI.IsRecipeTracked(200001, true)
 
             return beforeNormal, beforeRecraft, afterNormal, afterRecraft, otherRecipe

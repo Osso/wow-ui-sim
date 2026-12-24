@@ -58,7 +58,6 @@ pub struct RecipeEntry {
     pub difficulty: i32,
     pub category_id: i32,
     pub item_level: i32,
-    /// 0 for three modeled Retail recipes without an output item.
     pub output_item_id: u32,
     pub output_quantity: i32,
     pub reagents: Vec<ReagentSlot>,

@@ -286,7 +286,8 @@ fn test_c_tooltip_info_get_recipe_result_item_returns_output_item_tooltip() {
             r#"
             local tooltip = C_TooltipInfo.GetRecipeResultItem(2662, {}, nil, nil, nil)
             local orderTooltip = C_TooltipInfo.GetRecipeResultItemForOrder(2662, {}, 1, nil, nil)
-            local emptyTooltip = C_TooltipInfo.GetRecipeResultItem(100006, {}, nil, nil, nil)
+            -- No client has a recipe 1.
+            local emptyTooltip = C_TooltipInfo.GetRecipeResultItem(1, {}, nil, nil, nil)
             if not tooltip or not orderTooltip or not emptyTooltip then
                 return false
             end

@@ -44,7 +44,7 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
         let recipe = if cfg!(feature = "client-wowforever") {
             "3323, {{2840, 8}, {3470, 2}}"
         } else {
-            "100001, {{210934, 12}, {210937, 2}}"
+            "450224, {{222423, 6}, {222426, 12}}"
         };
         env.exec(&format!("RECIPE, REAGENTS = {recipe}")).unwrap();
         let result: String = env.eval(r#"

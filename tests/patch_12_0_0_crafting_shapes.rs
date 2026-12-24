@@ -8,9 +8,9 @@ fn crafting_schematic_reagents_are_nested_identities() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local slot = C_TradeSkillUI.GetRecipeSchematic(100001).reagentSlotSchematics[1]
+        local slot = C_TradeSkillUI.GetRecipeSchematic(450224).reagentSlotSchematics[1]
         assert(slot.dataSlotType == Enum.TradeskillSlotDataType.Reagent)
-        assert(slot.reagents[1].itemID == 210934)
+        assert(slot.reagents[1].itemID == 222423)
         assert(slot.reagents[1].quantityRequired == nil)
         assert(slot.reagents[1].reagentType == nil)
     "#,
@@ -24,7 +24,7 @@ fn crafting_order_rejects_legacy_flat_reagents_without_posting() {
     env.exec(
         r#"
         local ok = pcall(C_CraftingOrders.PlaceNewOrder, {
-            skillLineAbilityID = 100001, orderType = 0, orderDuration = 0,
+            skillLineAbilityID = 50974, orderType = 0, orderDuration = 0,
             tipAmount = 10, customerNotes = 'bad identity',
             reagentInfos = {{itemID=210934, quantity=2}}, craftingReagentItems={},
         })
@@ -43,11 +43,11 @@ fn crafting_order_requires_host_placement_metadata() {
         .crafting
         .reagents
         .order_recipes
-        .insert(9001, 100001);
+        .insert(9001, 450224);
     env.exec(r#"
         assert(not pcall(C_CraftingOrders.PlaceNewOrder, {
             skillLineAbilityID=9001,orderType=0,orderDuration=0,tipAmount=0,customerNotes='',
-            reagentInfos={{reagent={itemID=210934},quantity=12},{reagent={itemID=210937},quantity=2}},
+            reagentInfos={{reagent={itemID=222423},quantity=6},{reagent={itemID=222426},quantity=12}},
             craftingReagentItems={},
         }))
         assert(#C_CraftingOrders.GetMyOrders()==0)
@@ -109,10 +109,10 @@ fn fixture() -> WowLuaEnv {
         });
         slot.order_source = Some(1);
         inputs.recipe_slots.insert(
-            100001,
+            450224,
             vec![slot, ReagentSlotSchematic::required_item(2, 210937, 2)],
         );
-        inputs.order_recipes.insert(9001, 100001);
+        inputs.order_recipes.insert(9001, 450224);
         inputs.placement_results.extend([
             placement_details(4, Some("ActualCrafter-Realm"), 1234.5),
             placement_details(0, None, 2345.5),
@@ -131,7 +131,7 @@ fn fixture() -> WowLuaEnv {
             ],
         );
         inputs.resource_returns.insert(
-            100001,
+            450224,
             vec![
                 RegularReagentInfo {
                     reagent: CraftingReagent::Currency(2803),
@@ -248,7 +248,7 @@ fn profession_crafting_slot_shapes_and_variable_quantities() {
         assert(mods[1].dataSlotIndex == 1 and mods[1].reagent.currencyID == 2803 and mods[1].reagent.itemID == nil)
         assert(mods[2].dataSlotIndex == 2 and mods[2].reagent.itemID == 210937 and mods[2].reagent.currencyID == nil)
         assert(#C_TradeSkillUI.GetItemSlotModifications('Item-unknown') == 0)
-        local slots = C_TradeSkillUI.GetRecipeSchematic(100001).reagentSlotSchematics
+        local slots = C_TradeSkillUI.GetRecipeSchematic(450224).reagentSlotSchematics
         assert(#slots == 2)
         for _, slot in ipairs(slots) do CheckCraftingShape('CraftingReagentSlotSchematic', slot) end
         assert(slots[1].variableQuantities[1].quantity == 4 and slots[1].variableQuantities[2].quantity == 6)
@@ -261,8 +261,8 @@ fn profession_crafting_slot_shapes_and_variable_quantities() {
         slots[1].variableQuantities[2].quantity = 999
         collectgarbage('collect')
         assert(C_TradeSkillUI.GetItemSlotModifications('Item-1-42')[1].reagent.currencyID == 2803)
-        assert(C_TradeSkillUI.GetRecipeSchematic(100001).reagentSlotSchematics[1].variableQuantities[2].quantity == 6)
-        assert(C_TradeSkillUI.GetRecipeSchematic(100002).reagentSlotSchematics[1].reagents[1].currencyID == nil)
+        assert(C_TradeSkillUI.GetRecipeSchematic(450224).reagentSlotSchematics[1].variableQuantities[2].quantity == 6)
+        assert(C_TradeSkillUI.GetRecipeSchematic(450221).reagentSlotSchematics[1].reagents[1].currencyID == nil)
     "#).unwrap();
 }
 
@@ -338,11 +338,11 @@ fn crafting_nested_allocations_consume_items_currency_and_publish_returns() {
         local allocations={{reagent=mods[1].reagent,dataSlotIndex=mods[1].dataSlotIndex,quantity=6},
             {reagent=mods[2].reagent,dataSlotIndex=mods[2].dataSlotIndex,quantity=2}}
         for _,info in ipairs(allocations) do CheckCraftingShape('CraftingReagentInfo',info) end
-        assert(C_TradeSkillUI.CraftRecipe(100001,2,allocations))
+        assert(C_TradeSkillUI.CraftRecipe(450224,2,allocations))
         local result=CraftingResults[1]
-        assert(result.quantity == 2 and result.itemID == 211993 and #result.resourcesReturned == 2)
+        assert(result.quantity == 2 and result.itemID == 222433 and #result.resourcesReturned == 2)
         assert(result.itemGUID == C_Item.GetItemGUID({bagID=0,slotIndex=2}))
-        assert(string.find(result.hyperlink,'|Hitem:211993',1,true))
+        assert(string.find(result.hyperlink,'|Hitem:222433',1,true))
         for _,resource in ipairs(result.resourcesReturned) do CheckCraftingShape('CraftingResourceReturnInfo',resource); assert(resource.itemID == nil and rawget(resource,'itemID') == nil) end
         assert(result.resourcesReturned[1].reagent.currencyID == 2803 and result.resourcesReturned[1].quantity == 4)
         assert(result.resourcesReturned[2].reagent.itemID == 210937 and result.resourcesReturned[2].quantity == 2)
@@ -364,7 +364,7 @@ fn crafting_nested_allocations_consume_items_currency_and_publish_returns() {
         state
             .bag_items
             .values()
-            .filter(|item| item.item_id == 211993)
+            .filter(|item| item.item_id == 222433)
             .map(|item| item.stack_count)
             .sum::<i32>(),
         2
@@ -404,14 +404,14 @@ fn crafting_invalid_inputs_leave_inventory_orders_and_events_unchanged() {
         local frame=CreateFrame('Frame'); frame:RegisterEvent('TRADE_SKILL_ITEM_CRAFTED_RESULT')
         frame:SetScript('OnEvent',function() CraftingEventCount=CraftingEventCount+1 end)
         for _, bad in ipairs({{}, {itemID=210934}, {itemID=210934,currencyID=2803}, {currencyID=-1}}) do
-            assert(not pcall(C_TradeSkillUI.CraftRecipe,100001,1,{{reagent=bad,dataSlotIndex=1,quantity=6}}))
+            assert(not pcall(C_TradeSkillUI.CraftRecipe,450224,1,{{reagent=bad,dataSlotIndex=1,quantity=6}}))
         end
         for _, quantity in ipairs({0,-1,1.5,2147483648}) do
-            assert(not pcall(C_TradeSkillUI.CraftRecipe,100001,1,{{reagent={currencyID=2803},dataSlotIndex=1,quantity=quantity}}))
+            assert(not pcall(C_TradeSkillUI.CraftRecipe,450224,1,{{reagent={currencyID=2803},dataSlotIndex=1,quantity=quantity}}))
         end
-        assert(not pcall(C_TradeSkillUI.CraftRecipe,100001,1,{{itemID=210934,dataSlotIndex=1,quantity=6}}))
-        assert(not pcall(C_TradeSkillUI.CraftRecipe,100001,1,{{reagent={currencyID=2803},dataSlotIndex=9,quantity=6}}))
-        assert(not C_TradeSkillUI.CraftRecipe(100001,4,{{reagent={currencyID=2803},dataSlotIndex=1,quantity=6},
+        assert(not pcall(C_TradeSkillUI.CraftRecipe,450224,1,{{itemID=210934,dataSlotIndex=1,quantity=6}}))
+        assert(not pcall(C_TradeSkillUI.CraftRecipe,450224,1,{{reagent={currencyID=2803},dataSlotIndex=9,quantity=6}}))
+        assert(not C_TradeSkillUI.CraftRecipe(450224,4,{{reagent={currencyID=2803},dataSlotIndex=1,quantity=6},
             {reagent={itemID=210937},dataSlotIndex=2,quantity=2}}))
         for _, bad in ipairs({{}, {itemID=210934,currencyID=2803}, {currencyID=999}}) do
             assert(not pcall(C_CraftingOrders.PlaceNewOrder,{skillLineAbilityID=9001,orderType=0,orderDuration=0,tipAmount=0,customerNotes='',
