@@ -128,3 +128,12 @@ fn a_pet_change_sends_the_events_of_the_new_pet() {
     env.exec("A_Admin.ClearPet()").unwrap();
     assert!(event_log::take(&env).is_empty(), "there was no pet");
 }
+
+#[test]
+fn a_supplied_pet_action_updates_the_bar_before_the_pet_frame() {
+    let env = WowLuaEnv::new().expect("env");
+    event_log::install(&env);
+    env.exec("A_Admin.SetPetActionSlot(1, 'Claw', 'icon', 16827)")
+        .unwrap();
+    assert_eq!(event_log::take(&env), ["PET_BAR_UPDATE", "PET_UI_UPDATE"]);
+}
