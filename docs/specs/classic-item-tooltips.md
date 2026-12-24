@@ -25,6 +25,11 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - [ ] The cost index is compact and one-based: the currencies with a nonzero ID first, then the items. INFERRED: `GetMerchantItemCostItem` uses the same index. Wrath indexes the items first, because its getters count items only.
 - [ ] An empty or unknown row raises no error and keeps the old content.
 
+### Currency loot button
+
+- [ ] `GetLootSlotInfo` of a currency slot gives the icon and name of the currency, the quantity of the slot, the currency ID, the quality and `locked = false`, in the order that `Classic/LootFrame.lua:183` reads. Wrath keeps its own 3.3.5a order, which has no currency slot.
+- [ ] A coin slot and an unknown item or currency keep the name "Unknown Item".
+
 ## Tests asserting this spec
 
 - `tests/classic_item_tooltips.rs` (Mists, Era, Anniversary)
@@ -35,4 +40,3 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 - [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
 - [ ] `SetBagItem`, `SetInventoryItem` and the other item setters run `OnTooltipSetItem` after the tooltip shows.
-- [ ] `GetLootSlotInfo` has no currency projection: the loot button of a currency slot shows "Unknown Item".

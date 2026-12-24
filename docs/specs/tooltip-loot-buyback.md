@@ -118,9 +118,8 @@ hundredths flag, so that conversion is not modelled and the supplied value is th
 - Top-level `guid` and `hyperlink` for this path.
 - Which subsystem supplies the currency row's hundredths flag and whether the loot list is cleared
   when the loot frame closes.
-- `GetLootSlotInfo`'s currency projection (icon, name, quality and the fourth `currencyID` return):
-  this lane only models the kind query that routes the tooltip consumer, so a currency slot still
-  takes the item-shaped slot-info path.
+- The quantity that `GetLootSlotInfo` returns for a currency with the hundredths flag. The slot
+  info gives the supplied quantity ([classic item tooltips](classic-item-tooltips.md)).
 
 ## Not modelled (native behaviour with no simulator counterpart)
 

@@ -11,7 +11,9 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
-use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot};
+use crate::lua_api::state::{
+    LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot, SimState,
+};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -298,33 +300,58 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     push_loot_slot_info(state, &slot)
 }
 
+/// The stock `LootFrame.lua` of every client but Wrath reads texture, name, quantity,
+/// currency ID, quality and locked. A currency slot shows its currency data and the
+/// quantity of the slot.
 fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> {
-    let item = match slot {
-        LootSlot::Item(item) => borrow_state(state)?.item_info(item.item_id),
-        // GetLootSlotInfo's currency projection is not modelled in this lane;
-        // only GetLootSlotType routes the original loot consumer.
-        LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
-    };
-    let texture = item
-        .map(|item| item.icon_file_data_id)
-        .filter(|texture| *texture != 0)
-        .unwrap_or(134400);
-    let name = item.map(|item| item.name).unwrap_or("Unknown Item");
-    let quality = item.map(|item| item.quality).unwrap_or(1);
-    let quantity = match slot {
-        LootSlot::Item(item) => item.stack_count.max(1),
-        LootSlot::Currency { quantity, .. } => *quantity,
-        LootSlot::Coin { .. } => 0,
-    };
-
-    let name = create_string(state, name);
-    state.push(Val::Num(texture as f64));
+    let shown = loot_slot_display(&*borrow_state(state)?, slot);
+    let currency_id = shown.currency_id.map(f64::from).map_or(Val::Nil, Val::Num);
+    let name = create_string(state, &shown.name);
+    state.push(Val::Num(f64::from(shown.texture)));
     state.push(name);
-    state.push(Val::Num(quantity as f64));
-    state.push(Val::Nil);
-    state.push(Val::Num(quality as f64));
+    state.push(Val::Num(f64::from(shown.quantity)));
+    state.push(currency_id);
+    state.push(Val::Num(f64::from(shown.quality)));
     state.push(Val::Bool(false));
     Ok(6)
+}
+
+struct LootSlotDisplay {
+    texture: u32,
+    name: String,
+    quantity: i32,
+    currency_id: Option<i32>,
+    quality: i32,
+}
+
+/// A coin slot and an unknown item or currency keep the placeholder texture and name.
+fn loot_slot_display(sim: &SimState, slot: &LootSlot) -> LootSlotDisplay {
+    let (record, quantity, currency_id) = match slot {
+        LootSlot::Item(item) => {
+            let record = sim.item_info(item.item_id).map(|info| {
+                let quality = i32::from(info.quality);
+                (info.icon_file_data_id, info.name.to_string(), quality)
+            });
+            (record, item.stack_count.max(1), None)
+        }
+        LootSlot::Currency {
+            currency_id,
+            quantity,
+        } => {
+            let record = sim.currency_info.get(currency_id);
+            let record = record.map(|info| (info.icon_file_id, info.name.clone(), info.quality));
+            (record, *quantity, Some(*currency_id))
+        }
+        LootSlot::Coin { .. } => (None, 0, None),
+    };
+    let (texture, name, quality) = record.unwrap_or_else(|| (0, "Unknown Item".to_string(), 1));
+    LootSlotDisplay {
+        texture: if texture == 0 { 134400 } else { texture },
+        name,
+        quantity,
+        currency_id,
+        quality,
+    }
 }
 
 fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {

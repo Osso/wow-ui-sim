@@ -137,7 +137,18 @@ fn a_currency_loot_slot_and_a_currency_price_show_the_currency() {
         &format!(
             r#"
             FireEvent('LOOT_OPENED', false)
-            local name = C_CurrencyInfo.GetCurrencyInfo({JUSTICE}).name
+            local currency = C_CurrencyInfo.GetCurrencyInfo({JUSTICE})
+            local name = currency.name
+            local texture, item, quantity, currencyID, quality = GetLootSlotInfo(1)
+            assert(texture == currency.iconFileID and item == name and quantity == 5)
+            assert(currencyID == {JUSTICE} and quality == currency.quality)
+            -- The stock loot button shows the currency.
+            assert(LootButton1Text:GetText() == name, tostring(LootButton1Text:GetText()))
+            local reference = UIParent:CreateTexture()
+            reference:SetTexture(currency.iconFileID)
+            assert(LootButton1IconTexture:GetTexture() == reference:GetTexture())
+            assert(LootButton1Count:IsShown() and LootButton1Count:GetText() == '5')
+            assert(LootButton1.quality == currency.quality)
             assert(hover(LootButton1) == name)
 
             A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
