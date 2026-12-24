@@ -155,23 +155,26 @@ fn account_and_character_macros_stop_at_the_vendor_limits() {
 }
 
 #[test]
-fn icon_count_is_the_list_of_the_macro_window() {
+fn icon_count_is_the_spell_icon_table() {
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
-        sim.macro_icons.loose_spells = vec![Some("loose_spell".into())];
-        sim.macro_icons.loose_items = vec![Some("loose_item".into())];
-        sim.macro_icons.spells = vec![135_907].into();
+        sim.macro_icons.loose_spells = vec![Some("Ability_Loose.".into())];
+        sim.macro_icons.loose_items = vec![Some("INV_Loose.".into())];
+        sim.macro_icons.spells = vec![135_907, 134_400].into();
         sim.macro_icons.items = vec![134_400, 134_414].into();
     }
 
     run(
         &env,
         r#"
-        assert(C_Macro.GetNumIcons() == 5, tostring(C_Macro.GetNumIcons()))
+        assert(C_Macro.GetNumIcons() == 2, tostring(C_Macro.GetNumIcons()))
+        local icons = {"first"}
+        assert(GetMacroIcons(icons) == icons and select('#', GetMacroItemIcons(icons)) == 1)
+        assert(table.concat(icons, ",") == "first,135907,134400,134400,134414")
         local provider = CreateFromMixins(IconDataProviderMixin)
         provider:Init(IconDataProviderExtraType.None, false)
-        assert(provider:GetNumIcons() == C_Macro.GetNumIcons() + 1, "plus the question mark")
+        assert(provider:GetNumIcons() == 7, "the question mark and the four lists")
         provider:Release()
         "#,
     );

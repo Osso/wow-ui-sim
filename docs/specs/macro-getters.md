@@ -9,14 +9,14 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 - [x] Read macro names, icons, and bodies from the `MacroInfo` rows on each client but Wrath. **INFERRED** for Mists, Era and Anniversary: their consumers read the same return shape.
 - [x] Return account and character counts from the shared rows using the existing 120/30 slot split.
 - [x] Return the macro icon lists from `MacroIconInputs`. They start as the tables of the client; `A_Admin.SetMacroIconCatalog` replaces all four lists.
-- [x] `GetMacroIcons` returns the rows of `ManifestInterfaceActionIcon`, `GetMacroItemIcons` those of `ManifestInterfaceItemIcon`, as icon file IDs in ascending order (counts below). **INFERRED**: these two tables, the order, and that no row is left out.
-- [x] `GetLooseMacroIcons` and `GetLooseMacroItemIcons` return empty lists: the simulator has no local icon files. **INFERRED**.
+- [x] `GetMacroIcons` returns the rows of `ManifestInterfaceActionIcon`, `GetMacroItemIcons` those of `ManifestInterfaceItemIcon`, as icon file IDs in ascending order (counts below). **VERIFIED** on Retail, Mists and Forever (clean room answer 160), **INFERRED** on PTR, Era and Anniversary: the two tables; no sort by name, no duplicate removal, no added, removed or reserved question mark; the numbers follow the entries of the supplied table, and that one table is the result. **INFERRED**: the ascending order. The native client leaves out icons whose file is not available; the simulator keeps each row.
+- [x] `GetLooseMacroIcons` and `GetLooseMacroItemIcons` return empty lists: the simulator has no local icon files. **VERIFIED** on Retail, Mists and Forever: no files give an empty table, and a name has no folder and keeps its last dot (`MyIcon.tga` is `MyIcon.`). `A_Admin.SetMacroIconCatalog` takes the names in this form.
 - [x] The macro window of each client but Wrath, the Mists equipment set window and the Mists guild bank tab window show these icons and save the selected one.
 - [x] Back `C_Macro.GetNumMacros`, `GetMacroName`, and `GetSelectedMacroIcon` from the same records.
 - [ ] Treat `C_Macro` macro IDs as one-based for the cached MacroFrame consumer. **INFERRED** (R88l.24; native index semantics pending).
 - [x] Show a macro made in the Mists, Era or Anniversary macro window, and let the user edit, run and delete it there.
 - [x] Back `C_Macro.GetMacroName` and `GetSelectedMacroIcon` on Mists, Era and Anniversary. Their documentation does not declare `C_Macro.GetNumMacros`.
-- [x] `C_Macro.GetNumIcons` on Mists, Era and Anniversary returns the number of entries of the four icon getters of the macro window. **INFERRED**: the question mark of `IconDataProvider.lua` is not counted.
+- [x] `C_Macro.GetNumIcons` on Mists, Era and Anniversary returns the row count of `ManifestInterfaceActionIcon` only, without item icons, loose files or the question mark of `IconDataProvider.lua`. The source is **VERIFIED** on Mists (answer 160), **INFERRED** on Era and Anniversary.
 - [x] `GetMacroSpell(macro)` on Mists, Era and Anniversary returns the ID of the known spell that the `#showtooltip` argument names, else the spell of the first `/cast`, `/spell` or `/use` line, with the macro conditionals of now; else nil. **INFERRED**: the single return value of the modern engine, and that Era and Anniversary have the global as Mists does. `/castsequence` and `/castrandom` lines are **UNKNOWN** and give nil.
 - [x] Let `CreateMacro` fill 30 character slots (18 on Wrath) and raise an error for the next one.
 

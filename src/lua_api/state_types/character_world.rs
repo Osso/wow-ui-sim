@@ -1120,6 +1120,7 @@ pub struct MacroInfo {
 
 /// The four icon sources of the macro window. `spells` and `items` start as the
 /// tables of the client; the loose lists (local icon files) start empty.
+/// A loose name has no folder and keeps its last dot: `MyIcon.tga` is `MyIcon.`.
 #[derive(Debug)]
 pub struct MacroIconInputs {
     pub loose_spells: Vec<Option<String>>,
