@@ -372,29 +372,6 @@ fn is_account_wide_reputation_is_false_by_default() {
     assert!(!result);
 }
 
-/// The other clients read the rows of the Lua reputation state
-/// (`workarounds/temporary/reputation_state.rs`); Retail and Forever have
-/// `is_account_wide_reputation_reads_supplied_rows`.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-#[test]
-fn is_account_wide_reputation_reads_faction_rows() {
-    let env = WowLuaEnv::new().expect("env");
-    let flags: (bool, bool, bool) = env
-        .eval(
-            r#"
-            __wow_reputation_state.factions = {
-                { factionID = 2507, name = "Dragonscale Expedition", isAccountWide = true },
-                { factionID = 2511, name = "Iskaara Tuskarr", isAccountWide = false },
-            }
-            return C_Reputation.IsAccountWideReputation(2507),
-                C_Reputation.IsAccountWideReputation(2511),
-                C_Reputation.IsAccountWideReputation(9999)
-            "#,
-        )
-        .unwrap();
-    assert_eq!(flags, (true, false, false));
-}
-
 #[test]
 fn reputation_bar_helper_uses_renown_max_level() {
     let env = WowLuaEnv::new().expect("env");

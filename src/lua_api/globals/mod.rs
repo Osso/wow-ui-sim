@@ -84,7 +84,6 @@ pub mod quest_surface;
 pub mod quest_verbs;
 pub mod real;
 pub mod register;
-pub mod reputation_data;
 pub mod security;
 pub mod set_cvar_verb;
 pub mod social_probes;

@@ -6,24 +6,48 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// Era and Anniversary start with no faction rows and the Mists rows are not
+/// account-wide, so the row tests supply the rows that they read.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn env_with_rows() -> WowLuaEnv {
+    let env = env();
+    env.exec(
+        r#"
+        __wow_reputation_state.factions = {
+            { factionID = 0, name = "The War Within", isHeader = true, isCollapsed = false },
+            { factionID = 2590, name = "Council of Dornogal", reaction = 6, isChild = true,
+              isAccountWide = true, isLegacy = false },
+            { factionID = 0, name = "Classic", isHeader = true, isCollapsed = false },
+            { factionID = 72, name = "Stormwind", reaction = 8, isChild = true,
+              isAccountWide = false, isLegacy = true },
+            { factionID = 47, name = "Ironforge", reaction = 8, isChild = true,
+              isAccountWide = false, isLegacy = true },
+        }
+        __wow_reputation_state.watchedFactionID = 2590
+        "#,
+    )
+    .expect("supply faction rows");
+    env
+}
+
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_get_num_factions_positive() {
-    let env = env();
+    let env = env_with_rows();
     let count: i32 = env.eval("return C_Reputation.GetNumFactions()").unwrap();
     assert!(count > 0);
 }
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_first_faction_is_header() {
-    let env = env();
+    let env = env_with_rows();
     let is_header: bool = env
         .eval("return C_Reputation.GetFactionDataByIndex(1).isHeader")
         .unwrap();
@@ -32,11 +56,11 @@ fn test_first_faction_is_header() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_second_faction_is_child() {
-    let env = env();
+    let env = env_with_rows();
     let (name, is_child): (String, bool) = env
         .eval(
             "local d = C_Reputation.GetFactionDataByIndex(2); \
@@ -58,11 +82,11 @@ fn test_out_of_range_returns_nil() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_faction_by_id() {
-    let env = env();
+    let env = env_with_rows();
     let name: String = env
         .eval("return C_Reputation.GetFactionDataByID(72).name")
         .unwrap();
@@ -89,11 +113,11 @@ fn test_selected_faction_returns_zero() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_watched_faction_data() {
-    let env = env();
+    let env = env_with_rows();
     let has_name: bool = env
         .eval("local d = C_Reputation.GetWatchedFactionData(); return d ~= nil and d.name ~= nil")
         .unwrap();
@@ -102,11 +126,11 @@ fn test_watched_faction_data() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_collapse_header_hides_children() {
-    let env = env();
+    let env = env_with_rows();
     env.exec("C_Reputation.ExpandAllFactionHeaders()").unwrap();
     let before: i32 = env.eval("return C_Reputation.GetNumFactions()").unwrap();
     env.exec("C_Reputation.CollapseFactionHeader(1)").unwrap();
@@ -146,11 +170,11 @@ fn test_collapse_all_shows_only_headers() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_expand_all_shows_more_than_headers() {
-    let env = env();
+    let env = env_with_rows();
     env.exec("C_Reputation.CollapseAllFactionHeaders()")
         .unwrap();
     env.exec("C_Reputation.ExpandAllFactionHeaders()").unwrap();
@@ -167,11 +191,11 @@ fn test_max_reputation_reaction_constant() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_standing_text_via_gettext() {
-    let env = env();
+    let env = env_with_rows();
     let text: String = env
         .eval(
             "local d = C_Reputation.GetFactionDataByIndex(2); \
@@ -235,11 +259,11 @@ fn test_legacy_reputations_shown_persists() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_account_wide_reputation_for_tww_major_faction() {
-    let env = env();
+    let env = env_with_rows();
     let is_account_wide: bool = env
         .eval("return C_Reputation.IsAccountWideReputation(2590)")
         .unwrap();
@@ -272,11 +296,11 @@ fn test_account_wide_reputation_unknown_faction() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_faction_data_exposes_is_account_wide() {
-    let env = env();
+    let env = env_with_rows();
     let is_account_wide: bool = env
         .eval(
             "local d = C_Reputation.GetFactionDataByID(2590); \
@@ -296,11 +320,11 @@ fn test_faction_data_exposes_is_account_wide() {
 
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
-// covers them. These cases read the seeded list kept by the other profiles.
+// covers them. These cases supply their own rows (env_with_rows).
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_legacy_marker_on_classic_factions() {
-    let env = env();
+    let env = env_with_rows();
     let stormwind_legacy: bool = env
         .eval("return C_Reputation.GetFactionDataByID(72).isLegacy")
         .unwrap();
@@ -334,7 +358,7 @@ fn classic_toggle_snapshot(env: &WowLuaEnv) -> String {
 )))]
 #[test]
 fn test_classic_toggle_faction_at_war_leaves_faction_unchanged() {
-    let env = env();
+    let env = env_with_rows();
     let before = classic_toggle_snapshot(&env);
     env.exec("C_Reputation.ToggleFactionAtWar(2)")
         .expect("toggle");
