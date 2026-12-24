@@ -798,7 +798,6 @@ GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
 GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
-GetSpellBaseCooldown # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet

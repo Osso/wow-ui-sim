@@ -211,3 +211,18 @@ fn a_health_cost_is_a_percentage_of_the_maximum_health() {
     "#,
     );
 }
+
+/// The function exists since 4.3.0.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_base_cooldown_has_no_haste() {
+    let env = caster(3400);
+    run(
+        &env,
+        r#"
+        local cooldown, global = GetSpellBaseCooldown(642)
+        assert(cooldown == 300000 and global == 1500, tostring(cooldown))
+        assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
+    "#,
+    );
+}

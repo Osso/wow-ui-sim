@@ -86,6 +86,14 @@ pub fn charge_recovery(spell_id: u32) -> Option<ChargeRecovery> {
     })
 }
 
+/// The values of `GetSpellBaseCooldown`: the greater of the own time and the category time, also
+/// without a category (VERIFIED, clean room answer 147, item 3), then the global cooldown.
+pub fn base_cooldown_ms(spell_id: u32) -> (u32, u32) {
+    row(spell_id).map_or((0, 0), |row| {
+        (row.1.max(row.3), u32::try_from(row.4).unwrap_or(0))
+    })
+}
+
 /// The cooldown of the spell alone; 0 without one.
 pub fn own_cooldown_ms(spell_id: u32) -> u32 {
     row(spell_id).map_or(0, |row| row.1)
@@ -148,6 +156,7 @@ mod tests {
 
     #[test]
     fn divine_shield_has_a_cooldown_of_five_minutes() {
+        assert_eq!(base_cooldown_ms(642), (300_000, 1500));
         let shared = category_cooldown(642).map_or(0, |(millis, _)| millis);
         assert_eq!(own_cooldown_ms(642).max(shared), 300_000);
     }

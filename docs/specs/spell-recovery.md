@@ -30,6 +30,9 @@ Item numbers are those of clean room answer 147.
   refused. VERIFIED: the cast checks of Retail and Mists consider the window (item 1). INFERRED: only
   the last cast waits, it sends its events when it starts, and the other clients do the same.
 - [ ] `SpellCancelQueuedSpell()` drops the cast that waits (not on Wrath).
+- [ ] `GetSpellBaseCooldown(spellID)` gives the greater of the own time and the category time, also
+  without a category (VERIFIED, item 3), and the global cooldown, both in milliseconds and without
+  haste. INFERRED: an unknown spell gives nothing. Wrath does not have the function.
 - [ ] The cost of a spell comes from the table of the client. A cast with too little power is
   refused.
 - [ ] `GetSpellPowerCost` and the refusal use displayed points. The tables hold more than one unit
@@ -59,6 +62,8 @@ Item numbers are those of clean room answer 147.
   (item 2) have no model. Their gameplay sources are UNKNOWN.
 - [ ] The category flag `0x02`, which admits a category cooldown in another way (item 3), has no
   model.
+- [ ] `GetSpellBaseCooldown` gives a global cooldown of 0 for a spell of another start recovery
+  category.
 - [ ] Other start recovery categories than 133 have no model (Crusader Aura 32223 on Mists).
 - [ ] A cooldown that starts when the aura of the spell ends (Stealth) starts with the cast.
 - [ ] `ManaCostPerLevel` has no effect. No class spell of the Classic tables uses it.
