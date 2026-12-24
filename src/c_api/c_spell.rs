@@ -239,7 +239,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
         "GetSpellCastCount",
         super::c_spell_counts::get_spell_cast_count,
     ),
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(spell_display_api)]
     (
         "GetSpellDisplayCount",
         super::c_spell_counts::get_spell_display_count,
@@ -251,9 +251,9 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
         super::c_spell_counts::get_spell_max_cumulative_aura_applications,
     ),
     // Forever SpellDocumentation.lua:274,327; registered in Game (R17).
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(spell_display_api)]
     ("GetSpellChargeDuration", get_spell_charge_duration),
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-0-0", spell_display_api))]
     ("GetSpellCooldownDuration", get_spell_cooldown_duration),
     ("GetMountFromSpell", get_mount_from_spell),
     ("GetSpellTradeSkillLink", get_spell_trade_skill_link),
@@ -1040,7 +1040,7 @@ fn inspect_modeled_spell_selector<T>(
     Ok(None)
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 fn read_modeled_cooldown_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
     if let Some(spell_id) = inspect_modeled_spell_selector(state, |number| {
         read_spell_identifier_value(state, Val::Num(number))
@@ -1051,7 +1051,7 @@ fn read_modeled_cooldown_identifier(state: &LuaState) -> LuaResult<Option<u32>> 
 }
 
 /// R17 confirms duration queries parse number/string identifiers and reject other values.
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 fn read_duration_spell_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
     if !uses_r17_duration_behavior() {
         return read_modeled_cooldown_identifier(state);
@@ -1111,7 +1111,7 @@ fn read_modeled_u32_spell_id(state: &LuaState) -> LuaResult<u32> {
     u32::from_stack(state, 1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_duration_spell_identifier(state)?;
     if uses_r17_duration_behavior()
@@ -1129,7 +1129,7 @@ fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     super::charge_state::push_charge_duration(state, spell_id)
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 fn get_spell_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = read_duration_spell_identifier(state)? else {
         return Ok(0);

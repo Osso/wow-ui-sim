@@ -7,9 +7,9 @@ use crate::lua_bridge::stack_val;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 pub(crate) fn read_ignore_gcd(state: &LuaState, index: i32) -> bool {
-    cfg!(feature = "retail-12-0-5") && matches!(stack_val(state, index), Val::Bool(true))
+    cfg!(spell_display_api) && matches!(stack_val(state, index), Val::Bool(true))
 }
 
 /// Action/book flags use the cached AllowedWhenUntainted argument policy.
