@@ -305,6 +305,8 @@ pub struct FrameCold {
     pub horiz_tile: bool,
     /// Horizontal and vertical wrap modes for UVs outside 0..1.
     pub wrap_modes: [super::WrapMode; 2],
+    /// `filterMode` NEAREST; every other filter draws linear.
+    pub nearest_filter: bool,
     /// Tile texture vertically.
     pub vert_tile: bool,
     /// Texture coordinates (left, right, top, bottom) — final UV coords used for rendering.

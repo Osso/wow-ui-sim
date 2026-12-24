@@ -29,27 +29,38 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let Some(atlas_name) = atlas_name else {
         return push_atlas_application_result(state, false);
     };
-    let use_atlas_size = opt_bool(state, 3).unwrap_or(false);
-    let wrap_modes = [6, 7].map(|index| wrap_mode_arg(state, index));
-    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, wrap_modes, secret)?;
+    let request = read_atlas_request(state, atlas_name, secret);
+    let applied = apply_atlas_name(state, id, request)?;
     if input == Val::Nil {
         return Ok(0);
     }
     push_atlas_application_result(state, applied)
 }
 
-fn apply_atlas_name(
-    state: &LuaState,
-    id: u64,
-    atlas_name: String,
+struct AtlasRequest {
+    name: String,
     use_atlas_size: bool,
     wrap_modes: [Option<WrapMode>; 2],
+    nearest_filter: bool,
     secret: bool,
-) -> LuaResult<bool> {
+}
+
+/// The arguments of `SetAtlas` after the atlas itself.
+fn read_atlas_request(state: &LuaState, name: String, secret: bool) -> AtlasRequest {
+    AtlasRequest {
+        name,
+        use_atlas_size: opt_bool(state, 3).unwrap_or(false),
+        nearest_filter: nearest_filter_arg(state, 4),
+        wrap_modes: [6, 7].map(|index| wrap_mode_arg(state, index)),
+        secret,
+    }
+}
+
+fn apply_atlas_name(state: &LuaState, id: u64, request: AtlasRequest) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let widgets = &mut sim.widgets;
     if let Some(frame) = widgets.get_mut_visual(id) {
-        frame.secret_texture = secret;
+        frame.secret_texture = request.secret;
     }
     // Every atlas replaces the file size, which can be the layout size of a line.
     if widgets
@@ -58,21 +69,45 @@ fn apply_atlas_name(
     {
         widgets.mark_rect_dirty(id);
     }
-    if atlas_name.trim().is_empty() {
+    if request.name.trim().is_empty() {
         clear_atlas_texture(widgets, id);
         return Ok(false);
     }
-    let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
-        store_unknown_atlas(widgets, id, atlas_name);
+    let Some(lookup) = crate::atlas::get_render_atlas_info(&request.name) else {
+        store_unknown_atlas(widgets, id, request.name);
         return Ok(false);
     };
     if let Some(frame) = widgets.get_mut(id) {
-        for (current, given) in frame.wrap_modes.iter_mut().zip(wrap_modes) {
-            *current = given.unwrap_or(*current);
-        }
+        store_atlas_sampling(frame, &request, lookup.info);
     }
-    apply_atlas(widgets, id, &atlas_name, &lookup, use_atlas_size);
+    apply_atlas(widgets, id, &request.name, &lookup, request.use_atlas_size);
     Ok(true)
+}
+
+/// Absent wrap modes stay, and an atlas that tiles repeats on that axis. The
+/// filter stays for the same atlas and wrap modes, where the native client
+/// returns early (INFERRED: the asset of `SetAtlas` is the atlas member).
+fn store_atlas_sampling(
+    frame: &mut crate::widget::Frame,
+    request: &AtlasRequest,
+    info: &crate::atlas::AtlasInfo,
+) {
+    let tiles = [info.tiles_horizontally, info.tiles_vertically];
+    let wrap_modes = std::array::from_fn(|axis| {
+        if tiles[axis] {
+            WrapMode::Repeat
+        } else {
+            request.wrap_modes[axis].unwrap_or(frame.wrap_modes[axis])
+        }
+    });
+    let same_atlas = frame
+        .atlas
+        .as_deref()
+        .is_some_and(|atlas| atlas.eq_ignore_ascii_case(&request.name));
+    if !same_atlas || frame.wrap_modes != wrap_modes {
+        frame.nearest_filter = request.nearest_filter;
+    }
+    frame.wrap_modes = wrap_modes;
 }
 
 fn store_unknown_atlas(widgets: &mut crate::widget::WidgetRegistry, id: u64, atlas_name: String) {
@@ -390,6 +425,7 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         file_data_id,
         secret,
         wrap_modes,
+        nearest_filter: nearest_filter_arg(state, 5),
     };
     store_texture(&mut *borrow_state_mut(state)?, id, assignment);
     state.push(Val::Bool(success));
@@ -401,6 +437,7 @@ struct TextureAssignment {
     file_data_id: Option<i64>,
     secret: bool,
     wrap_modes: [WrapMode; 2],
+    nearest_filter: bool,
 }
 
 /// Whether the source resolves. A secret source fails on an object that refuses secrets.
@@ -459,10 +496,7 @@ fn assign_texture(
     mut assignment: TextureAssignment,
     dimensions: Option<(u32, u32)>,
 ) -> bool {
-    // Clearing the texture keeps its wrap modes.
-    if assignment.path.is_none() && assignment.file_data_id.is_none() {
-        assignment.wrap_modes = frame.wrap_modes;
-    }
+    keep_sampling(frame, &mut assignment);
     let changed = texture_assignment_changed(frame, &assignment)
         || frame.texture_source_dimensions != dimensions;
     frame.texture = assignment.path;
@@ -470,11 +504,31 @@ fn assign_texture(
     frame.texture_file_data_id = assignment.file_data_id;
     frame.secret_texture = assignment.secret;
     frame.wrap_modes = assignment.wrap_modes;
+    frame.nearest_filter = assignment.nearest_filter;
     frame.color_texture = None;
     clear_atlas_owned_tex_coords(frame);
     frame.atlas = None;
     frame.atlas_tex_coords = None;
     changed
+}
+
+/// Clearing the texture keeps its wrap modes and filter. The native client
+/// returns early for the same asset and wrap modes, so the filter stays. A file
+/// that replaces an atlas member or a colour is a new asset (INFERRED for the
+/// atlas member).
+fn keep_sampling(frame: &crate::widget::Frame, assignment: &mut TextureAssignment) {
+    if assignment.path.is_none() && assignment.file_data_id.is_none() {
+        assignment.wrap_modes = frame.wrap_modes;
+        assignment.nearest_filter = frame.nearest_filter;
+        return;
+    }
+    let same_asset = frame.texture == assignment.path
+        && frame.texture_file_data_id == assignment.file_data_id
+        && frame.atlas.is_none()
+        && frame.color_texture.is_none();
+    if same_asset && frame.wrap_modes == assignment.wrap_modes {
+        assignment.nearest_filter = frame.nearest_filter;
+    }
 }
 
 pub(super) fn load_texture_source_dimensions(
@@ -554,9 +608,16 @@ fn texture_assignment_changed(
         || frame.texture_file_data_id != assignment.file_data_id
         || frame.secret_texture != assignment.secret
         || frame.wrap_modes != assignment.wrap_modes
+        || frame.nearest_filter != assignment.nearest_filter
         || frame.color_texture.is_some()
         || frame.atlas.is_some()
         || frame.atlas_tex_coords.is_some()
+}
+
+/// NEAREST in any case. LINEAR, TRILINEAR and unknown names draw linear.
+fn nearest_filter_arg(state: &LuaState, index: i32) -> bool {
+    val_to_string(state, stack_val(state, index))
+        .is_some_and(|name| name.eq_ignore_ascii_case("NEAREST"))
 }
 
 /// `true` selects REPEAT and `false` CLAMP. INFERRED: an unknown name selects CLAMP.
