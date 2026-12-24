@@ -1,5 +1,5 @@
 //! WM65/WM67 cursor item slot compatibility for `C_PaperDollInfo.CanCursorCanGoInSlot`.
-#![cfg(feature = "client-retail")]
+#![cfg(any(feature = "client-retail", feature = "client-ptr"))]
 
 use wow_ui_sim::c_api::item_spell::item_child::ItemChildEquipment;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -27,11 +27,15 @@ fn env_with_bag_item(item_id: u32) -> WowLuaEnv {
     env
 }
 
+/// PTR PaperDollInfoDocumentation.lua:41 names the Retail query `CursorCanGoInSlot`.
+const QUERY: &str = if cfg!(feature = "client-ptr") {
+    "C_PaperDollInfo.CursorCanGoInSlot"
+} else {
+    "C_PaperDollInfo.CanCursorCanGoInSlot"
+};
+
 fn can_go(env: &WowLuaEnv, slot: &str) -> bool {
-    env.eval(&format!(
-        "return C_PaperDollInfo.CanCursorCanGoInSlot({slot})"
-    ))
-    .unwrap()
+    env.eval(&format!("return {QUERY}({slot})")).unwrap()
 }
 
 #[test]
@@ -75,7 +79,7 @@ fn slot_argument_is_decremented_before_truncation() {
     assert!(can_go(&env, "36"));
     assert!(can_go(&env, "4294967295"));
     for rejected in ["nil", "-1", "4294967296", "{}"] {
-        let call = format!("return pcall(C_PaperDollInfo.CanCursorCanGoInSlot, {rejected})");
+        let call = format!("return pcall({QUERY}, {rejected})");
         let accepted: bool = env.eval(&call).unwrap();
         assert!(!accepted, "{rejected} should raise");
     }

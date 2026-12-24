@@ -1,6 +1,6 @@
 # CursorCanGoInSlot (Retail)
 
-`C_PaperDollInfo.CanCursorCanGoInSlot(slotIndex)` is published on Retail only (PaperDollInfoDocumentation.lua:20). It returns one Boolean. The result is a local compatibility decision, not equip eligibility: item locks, combat and input permission do not affect it. VERIFIED (WM65, WM67).
+`C_PaperDollInfo.CanCursorCanGoInSlot(slotIndex)` is published on Retail (PaperDollInfoDocumentation.lua:20). PTR publishes the same query as `C_PaperDollInfo.CursorCanGoInSlot` (PTR PaperDollInfoDocumentation.lua:41; callers Blizzard_FrameXML/Mainline/EquipmentManager.lua:105,122). It returns one Boolean. The result is a local compatibility decision, not equip eligibility: item locks, combat and input permission do not affect it. VERIFIED (WM65, WM67).
 
 ## Argument
 
