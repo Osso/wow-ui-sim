@@ -9,11 +9,10 @@ mod counts;
 
 pub use counts::{admin_set_applicant_counts, admin_set_application_counts};
 
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
-    table_set,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
 use crate::lua_api::state_types::{LfgApplication, PremadeListing};
 use crate::lua_api::timer_layout;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -24,28 +23,20 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
+/// Send the event to every listener. The stack keeps the arguments alive, because the
+/// first listener can start a collection.
 pub(crate) fn fire_event_with_args(
     state: &mut LuaState,
     event_name: &str,
     args: Vec<Val>,
 ) -> LuaResult<()> {
-    for widget_id in get_event_listeners(state, event_name) {
-        let Some(handler) = get_dispatch_script(state, widget_id, "OnEvent") else {
-            continue;
-        };
-        let Ok(frame) = frame_ref(state, widget_id) else {
-            continue;
-        };
-        let event_name_val = create_string(state, event_name);
-        let mut call_args = Vec::with_capacity(2 + args.len());
-        call_args.push(frame);
-        call_args.push(event_name_val);
-        call_args.extend(args.iter().cloned());
-        let _ = run_script_entry(state, &handler, |state, handler| {
-            call_function_state(state, handler, &call_args)
-        });
+    let saved_top = state.top;
+    for &arg in &args {
+        state.push(arg);
     }
-    Ok(())
+    let result = dispatch_event_now(state, event_name, &args);
+    state.top = saved_top;
+    result
 }
 
 /// Fire `dispatch` on the next timer tick, as the server reply would arrive.

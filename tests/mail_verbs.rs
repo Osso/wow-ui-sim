@@ -45,6 +45,207 @@ fn send_mail_with_empty_recipient_is_noop() {
 }
 
 #[test]
+fn unpaid_send_mail_reports_failure_without_an_item() {
+    let env = env();
+    event_log::install(&env);
+    env.exec(r#"A_Admin.SetMoney(0); SendMail("Recipient", "Hello", "Body")"#)
+        .unwrap();
+    let failed = "MAIL_FAILED|nil".to_owned();
+    let expected = if cfg!(feature = "client-wrath") {
+        vec!["MAIL_FAILED".to_owned()]
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        vec![failed]
+    } else if cfg!(feature = "client-mists") {
+        vec![money_error(), failed]
+    } else {
+        vec![failed, money_error()]
+    };
+    assert_eq!(take_refusal_events(&env), expected);
+}
+
+/// The attached money alone is affordable, and the postage makes the price too high.
+#[test]
+fn unpaid_postage_keeps_the_money_and_the_draft() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.ClearInbox()
+        A_Admin.SetMoney(100)
+        A_Admin.AddBagItem(0, 1, 117, 1)
+        C_Container.PickupContainerItem(0, 1)
+        ClickSendMailItemButton(1)
+        assert(SetSendMailMoney(100) == true)
+        SendMail("Recipient", "Subject", "")
+        assert(GetMoney() == 100 and GetSendMailMoney() == 100)
+        assert(HasSendMailItem(1) and GetInboxNumItems() == 0)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The refusal of the client itself. Wrath sends the text only.
+fn money_error() -> String {
+    let text = "You don't have enough money.";
+    if cfg!(feature = "client-wrath") {
+        format!("UI_ERROR_MESSAGE|{text}")
+    } else if cfg!(feature = "client-mists") {
+        format!("UI_ERROR_MESSAGE|43|{text}")
+    } else {
+        format!("UI_ERROR_MESSAGE|48|{text}")
+    }
+}
+
+/// The events of `SetSendMailMoney` since the last read.
+fn take_money_events(env: &WowLuaEnv) -> Vec<String> {
+    event_log::take(env)
+        .into_iter()
+        .filter(|event| {
+            ["MAIL_", "UI_ERROR_MESSAGE|", "SEND_MAIL_MONEY_CHANGED"]
+                .iter()
+                .any(|prefix| event.starts_with(prefix))
+        })
+        .collect()
+}
+
+/// The refusal is clean-room VERIFIED for Mists and Retail (request 109). The event of a success
+/// is VERIFIED for Mists only.
+#[test]
+fn set_send_mail_money_keeps_the_amount_when_the_player_cannot_pay() {
+    let env = env();
+    event_log::install(&env);
+    env.exec("A_Admin.SetMoney(100) assert(SetSendMailMoney(100) == true)")
+        .unwrap();
+    assert_eq!(take_money_events(&env), ["SEND_MAIL_MONEY_CHANGED"]);
+    env.exec("assert(SetSendMailMoney(101) == false and GetSendMailMoney() == 100)")
+        .unwrap();
+    assert_eq!(take_money_events(&env), [money_error()]);
+}
+
+/// Clean-room VERIFIED for Mists (request 109); the exact Retail limit is INFERRED.
+#[test]
+fn set_send_mail_money_refuses_the_limit_without_an_event() {
+    let limit: i64 = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        100_000_000_000
+    } else {
+        10_000_000_000
+    };
+    let env = env();
+    env.state().borrow_mut().player.money = limit;
+    event_log::install(&env);
+    env.exec(&format!(
+        "assert(SetSendMailMoney({limit}) == false and GetSendMailMoney() == 0)"
+    ))
+    .unwrap();
+    assert!(take_money_events(&env).is_empty());
+    env.exec(&format!("assert(SetSendMailMoney({}) == true)", limit - 1))
+        .unwrap();
+}
+
+/// Clean-room VERIFIED for Mists and Retail (request 109).
+#[test]
+fn send_mail_price_is_the_money_and_the_postage_of_each_attachment() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetMoney(1000)
+        A_Admin.ClearBags()
+        assert(GetSendMailPrice() == 30)
+        SetSendMailMoney(500)
+        assert(GetSendMailPrice() == 530)
+        for slot = 1, 2 do
+            A_Admin.AddBagItem(0, slot, 117, 1)
+            C_Container.PickupContainerItem(0, slot)
+            ClickSendMailItemButton(slot)
+            assert(GetSendMailPrice() == 500 + 30 * slot)
+        end
+        SendMail("Recipient", "Subject", "")
+        assert(GetMoney() == 1000 - 560)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The mail and error events since the last read, with their arguments.
+fn take_refusal_events(env: &WowLuaEnv) -> Vec<String> {
+    event_log::take(env)
+        .into_iter()
+        .filter(|event| event.starts_with("MAIL_") || event.starts_with("UI_ERROR_MESSAGE|"))
+        .collect()
+}
+
+/// Clean-room VERIFIED order for Retail, Forever, PTR and Mists.
+#[test]
+fn full_bags_report_the_refused_mail_item() {
+    for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
+        let env = env();
+        env.exec(
+            r#"A_Admin.ClearBags()
+               A_Admin.ClearInbox()
+               for bag = 0, 5 do
+                   for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                       A_Admin.AddBagItem(bag, slot, 6948, 1)
+                   end
+               end
+               A_Admin.AddMail("Thrall", "Copper", "Take it", 0, {{ item_id = 2840, count = 1 }})"#,
+        )
+        .unwrap();
+        event_log::install(&env);
+        env.exec(claim).unwrap();
+        assert_eq!(env.state().borrow().player.inbox[0].items.len(), 1);
+        let failed = "MAIL_FAILED|2840".to_owned();
+        let error = "UI_ERROR_MESSAGE|3|Inventory is full.".to_owned();
+        let expected = if cfg!(feature = "client-wrath") {
+            vec![]
+        } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            vec![failed]
+        } else if cfg!(feature = "client-mists") {
+            vec![error, failed]
+        } else {
+            vec![failed, error]
+        };
+        assert_eq!(take_refusal_events(&env), expected, "{claim}");
+    }
+}
+
+/// The client refuses the claim itself, so there is no `MAIL_FAILED` (clean-room VERIFIED for
+/// Mists, and for `AutoLootMailItem` on Retail; INFERRED for the other cases).
+#[test]
+fn unaffordable_cod_claims_report_only_the_error() {
+    let expected = if cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        Vec::new()
+    } else {
+        vec![money_error()]
+    };
+    for claim in ["TakeInboxItem(1, 1)", "AutoLootMailItem(1)"] {
+        let env = env();
+        env.exec(
+            r#"A_Admin.ClearBags()
+               A_Admin.ClearInbox()
+               A_Admin.SetMoney(99)
+               A_Admin.AddMail("Thrall", "Copper", "Pay me", 0, {{ item_id = 2840, count = 1 }})"#,
+        )
+        .unwrap();
+        env.state().borrow_mut().player.inbox[0].cod_amount = 100;
+        event_log::install(&env);
+        env.exec(claim).unwrap();
+        let state = env.state().borrow();
+        assert_eq!(state.player.inbox[0].items.len(), 1);
+        assert_eq!(state.player.money, 99);
+        drop(state);
+        assert_eq!(take_refusal_events(&env), expected, "{claim}");
+    }
+}
+
+#[test]
 fn send_mail_clears_pending_attachments_and_money() {
     let env = env();
     env.exec(
@@ -151,21 +352,125 @@ fn forward_mail_missing_recipient_is_noop() {
     assert_eq!(env.state().borrow().player.inbox[0].sender, before_sender);
 }
 
-// ── CloseInbox ────────────────────────────────────────────────────────────────
+// ── CloseMail ─────────────────────────────────────────────────────────────────
+
+/// The event that the vendor MailFrame closes on.
+const MAILBOX_CLOSE_EVENT: &str = if cfg!(feature = "client-wrath") {
+    "MAIL_CLOSED"
+} else {
+    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17"
+};
+
+/// Clean-room VERIFIED for Retail, Forever, PTR and Mists: no `CloseInbox` function, and
+/// `CloseMail` returns when no mailbox is open.
+#[test]
+fn close_mail_without_a_mailbox_sends_nothing() {
+    let env = env();
+    env.exec("assert(CloseInbox == nil)").unwrap();
+    event_log::install(&env);
+    env.exec("CloseMail()").unwrap();
+    env.process_timers().unwrap();
+    assert!(event_log::take(&env).is_empty());
+}
 
 #[test]
-fn close_inbox_fires_mail_closed_event_without_clearing_inbox() {
+fn close_mail_ends_an_open_mailbox_once_and_keeps_the_inbox() {
     let env = env();
-    env.exec(
+    env.exec(&format!(
         r#"A_Admin.ClearInbox()
-               A_Admin.SetInboxCount(2)"#,
-    )
+           A_Admin.SetInboxCount(2)
+           A_Admin.OpenMailbox()
+           local frame = CreateFrame("Frame")
+           frame:RegisterEvent("{}")
+           frame:SetScript("OnEvent", function() CloseMail() end)"#,
+        MAILBOX_CLOSE_EVENT.split('|').next().unwrap()
+    ))
     .unwrap();
     event_log::install(&env);
-    env.exec("CloseInbox()").unwrap();
-    let st = env.state().borrow();
-    assert_eq!(st.player.inbox.len(), 2, "CloseInbox must not clear inbox");
-    drop(st);
+    env.exec("CloseMail(); CloseMail()").unwrap();
     env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["MAIL_CLOSED"]);
+    assert_eq!(event_log::take(&env), [MAILBOX_CLOSE_EVENT]);
+    assert_eq!(env.state().borrow().player.inbox.len(), 2);
+}
+
+/// Attach two items to a letter. The close event records if the letter still has them.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const OPEN_LETTER_WITH_ITEMS: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 117, 2)
+    A_Admin.OpenMailbox()
+    C_Container.PickupContainerItem(0, 1)
+    ClickSendMailItemButton(1)
+    A_Admin.SetMoney(50)
+    SetSendMailMoney(50)
+    assert(HasSendMailItem(1))
+    closes = {}
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+    frame:SetScript("OnEvent", function()
+        closes[#closes + 1] = HasSendMailItem(1)
+        CloseMail()
+    end)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CLEAR_MAIL_INTERACTION: &str =
+    "C_PlayerInteractionManager.ClearInteraction(Enum.PlayerInteractionType.MailInfo)";
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_letter_is_empty_after_one_close(env: &WowLuaEnv) {
+    env.exec("assert(#closes == 1 and closes[1] == false)")
+        .unwrap();
+    let state = env.state().borrow();
+    assert!(state.player.send_mail_items.iter().all(Option::is_none));
+    assert_eq!(state.player.send_mail_money, 0);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn each_mailbox_close_unlocks_the_letter_items() {
+    for close in [CLEAR_MAIL_INTERACTION, "CloseMail()"] {
+        let env = env();
+        env.exec(OPEN_LETTER_WITH_ITEMS).unwrap();
+        env.exec("assert(C_Container.GetContainerItemInfo(0, 1).isLocked)")
+            .unwrap();
+        env.exec(close).unwrap();
+        assert_letter_is_empty_after_one_close(&env);
+        env.exec(
+            "local item = C_Container.GetContainerItemInfo(0, 1)
+             assert(item.itemID == 117 and item.stackCount == 2 and not item.isLocked)",
+        )
+        .unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn each_mailbox_close_returns_the_letter_items() {
+    for close in [CLEAR_MAIL_INTERACTION, "CloseMail()"] {
+        let env = env();
+        env.exec(OPEN_LETTER_WITH_ITEMS).unwrap();
+        env.exec("assert(C_Item.GetItemCount(117) == 0)").unwrap();
+        env.exec(close).unwrap();
+        assert_letter_is_empty_after_one_close(&env);
+        env.exec("assert(C_Item.GetItemCount(117) == 2)").unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn each_mailbox_close_cancels_open_all_once() {
+    for close in [CLEAR_MAIL_INTERACTION, "CloseMail()"] {
+        let env = env();
+        env.exec("A_Admin.OpenMailbox() C_Mail.SetOpeningAll(true)")
+            .unwrap();
+        event_log::install(&env);
+        env.exec(close).unwrap();
+        env.exec("CloseMail()").unwrap();
+        assert_eq!(
+            event_log::take(&env),
+            ["MAIL_OPEN_ALL_CANCELED", MAILBOX_CLOSE_EVENT]
+        );
+        assert!(!env.state().borrow().player.opening_all_mail);
+    }
 }

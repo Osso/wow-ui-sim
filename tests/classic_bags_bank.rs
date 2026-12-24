@@ -190,6 +190,38 @@ fn buying_a_bank_slot_charges_money_and_takes_a_bag() {
     );
 }
 
+/// Clean-room VERIFIED for Mists (request 109, Lua error 306), INFERRED for the others.
+#[test]
+fn a_bank_slot_that_costs_too_much_gives_the_bank_error() {
+    let env = classic_env();
+    env.state().borrow_mut().player.money = 999;
+    let number = if cfg!(feature = "client-mists") {
+        "306"
+    } else {
+        "LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS"
+    };
+    let expected = if cfg!(feature = "client-wrath") {
+        "#errors[1] == 1 and errors[1][1] == text".to_owned()
+    } else {
+        format!("#errors[1] == 2 and errors[1][1] == {number} and errors[1][2] == text")
+    };
+    run(
+        &env,
+        &format!(
+            r#"
+        local errors, text = {{}}, ERR_BANKSLOT_INSUFFICIENT_FUNDS
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, ...) errors[#errors + 1] = {{ ... }} end)
+        A_Admin.OpenBank()
+        PurchaseSlot()
+        assert(#errors == 1 and text and {expected}, "bank error")
+        assert(GetMoney() == 999 and GetNumBankSlots() == 0)
+    "#
+        ),
+    );
+}
+
 #[cfg(not(feature = "client-mists"))]
 #[test]
 fn a_key_goes_into_the_keyring_and_shows_there() {

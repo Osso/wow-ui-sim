@@ -1,10 +1,9 @@
 //! Quest surface handler functions registered into the Lua environment.
 
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_string_static,
-    create_table, frame_ref, table_set,
+    borrow_state, borrow_state_mut, create_string, create_string_static, create_table, table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
 use crate::lua_bridge::FromStack;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -234,24 +233,6 @@ pub(super) fn push_optional_bool(state: &mut LuaState, value: Option<bool>) {
     match value {
         Some(value) => state.push(Val::Bool(value)),
         None => state.push(Val::Nil),
-    }
-}
-
-pub(super) fn fire_event_with_args(state: &mut LuaState, event_name: &'static str, args: &[Val]) {
-    for widget_id in get_event_listeners(state, event_name) {
-        let Some(handler) = get_dispatch_script(state, widget_id, "OnEvent") else {
-            continue;
-        };
-        let Ok(frame) = frame_ref(state, widget_id) else {
-            continue;
-        };
-        let mut call_args = Vec::with_capacity(2 + args.len());
-        call_args.push(frame);
-        call_args.push(create_string_static(state, event_name));
-        call_args.extend_from_slice(args);
-        let _ = run_script_entry(state, &handler, |state, handler| {
-            call_function_state(state, handler, &call_args)
-        });
     }
 }
 
@@ -779,10 +760,10 @@ pub fn get_selected_quest(state: &mut LuaState) -> LuaResult<u32> {
 pub fn request_load_quest_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     let success = has_quest_data(state, quest_id)?;
-    fire_event_with_args(
+    dispatch_event_now(
         state,
         "QUEST_DATA_LOAD_RESULT",
         &[Val::Num(quest_id as f64), Val::Bool(success)],
-    );
+    )?;
     Ok(0)
 }

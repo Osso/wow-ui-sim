@@ -1904,12 +1904,19 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     if power_type == Some(super::real::essence::POWER_TYPE) {
         return super::real::essence::supply_pips(state, cur, max);
     }
-    let (power_type, max_changed) = update_player_power(state, cur, max, power_type)?;
-    dispatch_power_events(state, "player", power_type, max_changed)?;
-    if power_type == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
-        super::real::combo_points::dispatch_combo_point_events(state, max_changed)?;
+    let change = update_player_power(state, cur, max, power_type)?;
+    dispatch_power_events(state, "player", change.power_type, change.max)?;
+    if change.power_type == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
+        super::real::combo_points::dispatch_combo_point_events(state, change.max, change.current)?;
     }
     Ok(0)
+}
+
+/// The pool that an input set, and which of its two values changed.
+struct PowerChange {
+    power_type: i32,
+    max: bool,
+    current: bool,
 }
 
 fn update_player_power(
@@ -1917,7 +1924,7 @@ fn update_player_power(
     cur: i32,
     max: i32,
     power_type: Option<i32>,
-) -> LuaResult<(i32, bool)> {
+) -> LuaResult<PowerChange> {
     let mut st = borrow_state_mut(state)?;
     if let Some(pt) = power_type {
         if is_secondary_player_power_type(pt) {
@@ -1928,14 +1935,22 @@ fn update_player_power(
             if pt == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
                 super::real::combo_points::bind_player_combo_points(&mut st);
             }
-            return Ok((pt, previous.is_none_or(|pool| pool.max != max)));
+            return Ok(PowerChange {
+                power_type: pt,
+                max: previous.as_ref().is_none_or(|pool| pool.max != max),
+                current: previous.map_or(0, |pool| pool.current) != cur,
+            });
         }
         st.player.power_type = pt;
     }
-    let max_changed = st.player.power_max != max;
+    let change = PowerChange {
+        power_type: st.player.power_type,
+        max: st.player.power_max != max,
+        current: st.player.power != cur,
+    };
     st.player.power = cur;
     st.player.power_max = max;
-    Ok((st.player.power_type, max_changed))
+    Ok(change)
 }
 
 pub(super) fn dispatch_power_events(

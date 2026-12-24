@@ -518,3 +518,36 @@ fn get_advanced_filter_default_is_permissive() {
         .unwrap();
     assert_eq!(result, "ok", "GetAdvancedFilter: {result}");
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn application_status_reaches_event_callbacks() {
+    let env = env();
+    env.exec(
+        r#"
+        C_LFGList.Search(2)
+        RegisterEventCallback('LFG_LIST_APPLICATION_STATUS_UPDATED', function(_, id, new, old, name)
+            Received = { id, new, old, name }
+        end)
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('LFG_LIST_APPLICATION_STATUS_UPDATED')
+        listener:SetScript('OnEvent', function(_, _, ...) Delivered = { ... } end)
+        C_LFGList.ApplyToGroup(1, false, true, false)
+        "#,
+    )
+    .unwrap();
+    env.exec(
+        r#"
+        for _, values in pairs({ callback = Received, frame = Delivered }) do
+            assert(values[1] == 1 and values[2] == 'applied' and values[3] == 'none')
+            assert(values[4] == ExpectedListing, values[4])
+        end
+        assert(Received and Delivered, 'both routes received the event')
+        "#,
+    )
+    .unwrap();
+}

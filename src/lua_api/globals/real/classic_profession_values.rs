@@ -3,6 +3,7 @@
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::{self, Crafted};
 use crate::c_api::crafting_execution::publish_bag_changes;
+use crate::lua_api::globals::state_backed_queries::dispatch_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
@@ -122,15 +123,11 @@ pub(super) fn push_tools(state: &mut LuaState, recipe: Option<&Recipe>) -> LuaRe
     Ok(count)
 }
 
-fn report_missing_tool(state: &mut LuaState, tool: &str) {
+/// The recipe data names tool items only, so this is the error for a required item. VERIFIED for
+/// Mists (clean room request 111); a required tool category sends `LE_GAME_ERR_SPELL_FAILED_S`.
+fn report_missing_tool(state: &mut LuaState, tool: &str) -> LuaResult<()> {
     let message = create_string(state, &format!("Requires {tool}"));
-    // 3.3.5 passes only the message; later clients pass the error type first.
-    let arguments: &[Val] = if cfg!(feature = "client-wrath") {
-        &[message]
-    } else {
-        &[Val::Num(0.0), message]
-    };
-    fire_named_event_state(state, "UI_ERROR_MESSAGE", arguments);
+    dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_TOTEMS", message)
 }
 
 /// Open the window of a modeled profession. Vanilla and TBC show enchanting in
@@ -169,8 +166,7 @@ pub(super) fn craft(
 ) -> LuaResult<()> {
     let missing = classic_professions::missing_tool(&*borrow_state(state)?, recipe);
     if let Some(tool) = missing {
-        report_missing_tool(state, tool.name);
-        return Ok(());
+        return report_missing_tool(state, tool.name);
     }
     let crafted: Crafted = {
         let mut sim = borrow_state_mut(state)?;

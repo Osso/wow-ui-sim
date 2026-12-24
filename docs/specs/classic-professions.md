@@ -13,7 +13,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
 - [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. Stop when reagents or bag space end.
 - [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
-- [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>".
+- [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>" with the number of `LE_GAME_ERR_SPELL_FAILED_TOTEMS`; Wrath sends the text only.
 
 ### Trainer
 
@@ -28,7 +28,9 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70576, Anniversary 2.5.6.70577 Wrath 3.4.3.53788 and Mists 5.5.4.70268 (`tools/gen_classic_professions.py`).
 - INFERRED: the difficulty boundaries between yellow and grey, the header order and the skill gain of one point for each orange craft.
 - INFERRED: the trainer selection, skill requirement and price. Trainer lists are server data; the client tables do not have them.
-- UNKNOWN: native event order of a craft, and the native error text for a missing tool.
+- VERIFIED on Mists (clean room request 111): a missing tool item gives error 256 (`SPELL_FAILED_TOTEMS`), a missing tool category gives 51 (`SPELL_FAILED_S`). INFERRED: the text, and the item error on Era and Anniversary; its number there is UNKNOWN.
+- Gap: the recipe tables have only the tool items of `SpellTotems`, not its tool categories. Only the Era recipes name tool items, so the other three clients never report a missing tool.
+- UNKNOWN: native event order of a craft.
 
 ## Implementation inventory
 

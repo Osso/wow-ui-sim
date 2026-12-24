@@ -273,7 +273,7 @@ fn report_equipped_repair_shortfall(state: &mut LuaState) -> LuaResult<()> {
     }
     // VERIFIED (R88h235): native reporter ID 47 selects ERR_NOT_ENOUGH_MONEY.
     // INFERRED: use the existing distinct Lua message type and localized text.
-    crate::lua_api::globals::real::game_message_info::dispatch_named_game_error(
+    crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
         state,
         "LE_GAME_ERR_NOT_ENOUGH_MONEY",
         "ERR_NOT_ENOUGH_MONEY",
