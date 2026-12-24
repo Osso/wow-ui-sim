@@ -3,8 +3,11 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::GlyphAtlas;
 use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 
 const HELPERS: &str = r#"
     Parent = CreateFrame("Frame", nil, UIParent)
@@ -154,4 +157,70 @@ fn a_region_below_follows_text_empty_text_and_text_again() {
             "#,
         )
         .unwrap();
+}
+
+/// ClearText is a FontString method on every client with a uiobjects list;
+/// Wrath is INFERRED.
+#[test]
+fn clear_text_reads_like_empty_text_and_belongs_to_font_strings_only() {
+    env()
+        .exec(
+            r#"
+            local cleared, empty = make(), make()
+            for _, fs in ipairs({ cleared, empty }) do
+                fs:SetWidth(20)
+                fs:SetWordWrap(false)
+                fs:SetText("Delve Delve Delve")
+                assert(fs:IsTruncated() == true, "control")
+            end
+            assert(select("#", cleared:ClearText()) == 0)
+            empty:SetText("")
+            assert(cleared:GetText() == empty:GetText(), tostring(cleared:GetText()))
+            assert(cleared:IsTruncated() == false)
+            for _, kind in ipairs({ "Frame", "Button", "EditBox", "MessageFrame",
+                "SimpleHTML", "GameTooltip" }) do
+                assert(CreateFrame(kind).ClearText == nil, kind)
+            end
+            assert(Parent:CreateTexture().ClearText == nil, "Texture")
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn clear_text_removes_the_drawn_glyphs() {
+    let env = env();
+    env.set_screen_size(1024.0, 768.0);
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "DrawnRoot", UIParent)
+        root:SetSize(200, 40)
+        root:SetPoint("CENTER")
+        local text = root:CreateFontString("DrawnText", "OVERLAY")
+        text:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        text:SetPoint("CENTER")
+        text:SetText("Delve")
+        assert(text:GetRect())
+        "#,
+    )
+    .unwrap();
+    assert!(drawn_glyph_vertices(&env) > 0, "control");
+    env.exec("DrawnText:ClearText(); DrawnText:GetRect()")
+        .unwrap();
+    assert_eq!(drawn_glyph_vertices(&env), 0);
+}
+
+fn drawn_glyph_vertices(env: &WowLuaEnv) -> usize {
+    let mut fonts = WowFontSystem::new_without_casc();
+    let mut glyphs = GlyphAtlas::new();
+    let sim = env.state().borrow();
+    let buckets = [vec![sim.widgets.get_id_by_name("DrawnText").unwrap()]];
+    let params = RegistryQuadBatchParams::new(&sim.widgets, (1024.0, 768.0), &buckets)
+        .root_name(Some("DrawnRoot"))
+        .text_ctx(Some((&mut fonts, &mut glyphs)));
+    build_quad_batch_for_registry(params)
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .count()
 }

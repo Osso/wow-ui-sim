@@ -231,7 +231,7 @@ fn hidden_type_specific_method(widget_type: WidgetType, name: &str) -> Option<bo
         "GetFileWidth" | "GetFileHeight" => Some(widget_type != WidgetType::Texture),
         "AllowAttributeChanges" => Some(is_region(widget_type)),
         "GetHitRectThickness" | "SetHitRectThickness" => Some(widget_type != WidgetType::Line),
-        "GetScaleAnimationMode" | "SetScaleAnimationMode" => {
+        "ClearText" | "GetScaleAnimationMode" | "SetScaleAnimationMode" => {
             Some(widget_type != WidgetType::FontString)
         }
         _ => None,

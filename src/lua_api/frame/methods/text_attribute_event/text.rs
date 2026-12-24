@@ -730,46 +730,16 @@ fn push_text_result(
     Ok(1)
 }
 
+/// `FontString:ClearText()` is `SetText("")`, so the automatic size follows.
 pub(super) fn clear_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let text_child_id = borrow_state(state)?
-        .widgets
-        .get(id)
-        .and_then(button_text_child_id);
-    clear_one_text(state, id)?;
-    if let Some(child_id) = text_child_id {
-        clear_one_text(state, child_id)?;
-    }
-    Ok(0)
-}
-
-/// A FontString clears by `SetText("")`, so its automatic size follows.
-fn clear_one_text(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    let font_string = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.widget_type == WidgetType::FontString);
-    if font_string {
-        assign_text(state, id, Some(String::new()), false)?;
-    } else {
-        clear_frame_text(&mut *borrow_state_mut(state)?, id);
-    }
-    Ok(())
+    assign_text(state, id, Some(String::new()), false)
 }
 
 fn button_text_child_id(frame: &crate::widget::Frame) -> Option<u64> {
     BUTTON_TEXT_CHILD_KEYS
         .iter()
         .find_map(|key| frame.children_keys.get(*key).copied())
-}
-
-fn clear_frame_text(sim: &mut SimState, id: u64) {
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.secret_text = false;
-        frame.text = Some(String::new());
-        frame.text_stripped = Some(String::new());
-        frame.text_segments.clear();
-    }
 }
 
 pub(super) fn frame_text_value(
