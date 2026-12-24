@@ -163,8 +163,10 @@ fn test_startup_publishers_load_before_consumers() {
             );
         }
 
-        assert!(
+        // The Mists, Era and Anniversary UIs do not ship Deprecated_PaperDoll.
+        assert_eq!(
             names.contains(&"Deprecated_PaperDoll"),
+            !wow_ui_sim::client_profile::ACTIVE.is_classic(),
             "built-in non-LoD Deprecated_PaperDoll is a Game startup addon"
         );
     }

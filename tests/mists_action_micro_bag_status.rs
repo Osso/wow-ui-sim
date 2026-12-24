@@ -96,7 +96,9 @@ fn mists_action_micro_bag_and_status_bars_are_interactive() {
             if not (CatalogShopFrame and CatalogShopFrame:IsShown()) then
                 error("StoreMicroButton click did not show CatalogShopFrame")
             end
-            if not StoreFrame_IsShown() then
+            -- With C_StorePublic shop 2, ToggleStoreUI opens the catalog shop
+            -- (Blizzard_UIParent/Classic/UIParent.lua:37-59), not StoreFrame.
+            if not CatalogShopInboundInterface.IsShown() then
                 error("StoreMicroButton click did not update store shown state")
             end
 
@@ -153,18 +155,20 @@ fn mists_action_micro_bag_and_status_bars_are_interactive() {
 }
 
 #[test]
-fn mists_objective_tracker_hides_legacy_watch_frame() {
+fn mists_shows_the_watch_frame_and_has_no_objective_tracker() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
             "--no-saved-vars",
             "--exec-lua",
             r#"
-            if ObjectiveTrackerFrame == nil or not ObjectiveTrackerFrame:IsVisible() then
-                error("ObjectiveTrackerFrame is missing or hidden")
+            -- Blizzard_UIPanels_Game_Classic.toc:56 loads Wrath/WatchFrame.lua, and the
+            -- Mists UI has no Blizzard_ObjectiveTracker.
+            if ObjectiveTrackerFrame ~= nil then
+                error("ObjectiveTrackerFrame exists")
             end
-            if WatchFrame ~= nil and WatchFrame:IsVisible() then
-                error("legacy WatchFrame is visible alongside ObjectiveTrackerFrame")
+            if WatchFrame == nil or not WatchFrame:IsVisible() then
+                error("WatchFrame is missing or hidden")
             end
             "#,
             "lua-errors",
@@ -181,4 +185,3 @@ fn mists_objective_tracker_hides_legacy_watch_frame() {
     );
     lua_error_output::assert_no_lua_errors("Mists HUD parity probe", &stdout, &stderr);
 }
-

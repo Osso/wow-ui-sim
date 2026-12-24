@@ -154,6 +154,42 @@ fn test_c_voice_chat_speak_text_noop() {
         .unwrap();
 }
 
+/// The arguments that `Blizzard_ChatFrame/Shared/TextToSpeechFrame.lua:178-184` passes.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn classic_clients_record_speech_requests() {
+    let env = env();
+    env.exec(
+        "C_VoiceChat.SpeakText(1, 'hello', 2, 90, true); C_VoiceChat.SpeakText(1, 'bye', 2, 90)",
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    let requests: Vec<_> = state
+        .voice_chat_speak_requests
+        .iter()
+        .map(|request| {
+            (
+                request.voice_id,
+                request.text.as_str(),
+                request.rate,
+                request.volume,
+                request.overlap,
+            )
+        })
+        .collect();
+    assert_eq!(
+        requests,
+        [
+            (1.0, "hello", 2.0, 90.0, true),
+            (1.0, "bye", 2.0, 90.0, false)
+        ]
+    );
+}
+
 #[test]
 fn test_c_voice_chat_stop_speaking_text_records_each_call() {
     let env = env();

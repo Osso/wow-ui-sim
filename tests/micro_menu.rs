@@ -212,7 +212,9 @@ fn texture_path(env: &WowLuaEnv, texture_expr: &str) -> String {
     env.eval::<String>(&code).unwrap_or_default()
 }
 
-post_wrath_ui_fixture! {
+// No classic cache has Blizzard_ProfessionsBook or Blizzard_HousingDashboard, and
+// Classic/MainMenuBarMicroButtons.xml has no button for them.
+retail_ptr_forever_toc_fixture! {
 /// Camelot/MainMenuBarMicroButtonsOverrides.lua:23-26: "Camelot has no
 /// ProfessionsBookFrame; the button toggles ProfessionsFrame instead", and
 /// Blizzard_ProfessionsBook_Bootstrap.lua:11-18 shows its book page.
@@ -516,6 +518,11 @@ fn micro_menu_layout_stays_locked() {
                 .unwrap();
             return;
         }
+        if cfg!(feature = "client-mists") {
+            env.exec(include_str!("micro_menu/mists_layout.lua"))
+                .unwrap();
+            return;
+        }
         let result: String = env
             .eval(&format!(
                 "{MICRO_MENU_PLACEMENT_LUA}{}",
@@ -633,7 +640,7 @@ fn micro_menu_layout_stays_locked() {
     });
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn micro_menu_professions_button_loads_and_opens_panel() {
     with_grouped_micro_menu(|env| {
@@ -661,7 +668,7 @@ fn micro_menu_professions_button_loads_and_opens_panel() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 fn assert_primary_profession_actions(env: &WowLuaEnv) {
     assert!(professions_primary_spell_button_is_shown(env, "SpellButton1"));
     assert!(professions_primary_spell_button_has_texture(env, "SpellButton1"));
@@ -693,7 +700,9 @@ fn assert_primary_profession_parchment(env: &WowLuaEnv) {
 #[test]
 fn micro_menu_player_spells_button_loads_and_opens_panel() {
     with_grouped_micro_menu(|env| {
-        if cfg!(feature = "client-wrath") {
+        // Blizzard_UIPanels_Game/{Vanilla,Mists}/SpellBookFrame.xml: no classic client
+        // has PlayerSpellsMicroButton.
+        if wow_ui_sim::client_profile::ACTIVE.is_classic() {
             assert!(!frame_is_shown(env, "SpellBookFrame"));
             click_button(env, "SpellbookMicroButton").expect("native spellbook click");
             assert!(frame_is_shown(env, "SpellBookFrame"));
@@ -730,7 +739,7 @@ fn micro_menu_collections_button_loads_and_opens_panel() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 // Forever cannot load the housing dashboard: Blizzard_HousingDashboard.toc:5
 // and Blizzard_HousingEventHandler.toc:3 declare `AllowLoadGameType: standard`,
 // which Camelot (camelot/mainline game types) does not select.
@@ -774,7 +783,10 @@ fn micro_menu_achievement_button_loads_and_opens_panel() {
             "AchievementFrame should be shown after clicking AchievementMicroButton"
         );
 
-        if !cfg!(feature = "client-wrath") {
+        // Blizzard_AchievementUI_Mists.toc loads Cata/Blizzard_AchievementUI.xml, which has
+        // the named header textures and no Background atlas, as Wrath has.
+        let named_regions = cfg!(any(feature = "client-wrath", feature = "client-mists"));
+        if !named_regions {
             let background_atlas: String = env
                 .eval("return AchievementFrame.Background:GetAtlas() or ''")
                 .expect("AchievementFrame background atlas should be readable");
@@ -794,7 +806,7 @@ fn micro_menu_achievement_button_loads_and_opens_panel() {
             "Achievement categories texture should match its native runtime skin"
         );
 
-        let header = if cfg!(feature = "client-wrath") {
+        let header = if named_regions {
             "AchievementFrameHeaderLeft"
         } else {
             "AchievementFrame.Header.Left"
@@ -958,6 +970,19 @@ fn main_menu_performance_bar_uses_seeded_network_stats() {
             onUpdate(MainMenuMicroButton, 0)
             local r, g, b = MainMenuBarPerformanceBar:GetVertexColor()
             assert(r == 0 and g == 1 and b == 0, "native latency bar must stay green")
+        "#,
+            )
+            .unwrap();
+            return;
+        }
+        // Blizzard_MicroMenu/Classic/MainMenuBarMicroButtons.lua:1008-1028.
+        if wow_ui_sim::client_profile::ACTIVE.is_classic() {
+            env.exec(
+                r#"
+            MainMenuMicroButton.updateInterval = 0
+            MainMenuMicroButton:OnUpdate(0)
+            local r, g, b = MainMenuMicroButton.PerformanceIndicator:GetVertexColor()
+            assert(r == 0 and g == 1 and b == 0, "low latency must colour the indicator green")
         "#,
             )
             .unwrap();

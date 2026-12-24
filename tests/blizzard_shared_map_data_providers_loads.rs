@@ -27,7 +27,9 @@ mod toc_layout;
 #[test]
 fn original_area_label_tracks_loaded_pet_team_level() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_WorldMap"], &[], |env, _| {
+        &["Blizzard_WorldMap"],
+        &[],
+        |env, _| {
             env.exec(PET_MAP_LABEL_SETUP).unwrap();
             for level in [2, 15] {
                 let mut sim = env.state().borrow_mut();
@@ -169,12 +171,58 @@ const SHARED_PIN_MIXINS: &[&str] = &[
     "WorldQuestPinMixin",
 ];
 
-// Forever's Mainline TOC line 29 excludes EncounterJournalDataProvider.xml for camelot.
-#[cfg(feature = "client-wowforever")]
-const PROFILE_EXCLUDED_PIN_MIXINS: &[&str] =
-    &["EncounterJournalPinMixin", "EncounterMapTrackingPinMixin"];
-#[cfg(not(feature = "client-wowforever"))]
-const PROFILE_EXCLUDED_PIN_MIXINS: &[&str] = &[];
+/// Forever's Mainline TOC line 29 excludes EncounterJournalDataProvider.xml for camelot.
+const FOREVER_ABSENT_MIXINS: &[&str] = &[
+    "EncounterJournalDataProviderMixin",
+    "EncounterJournalPinMixin",
+    "EncounterMapTrackingPinMixin",
+];
+
+/// No file of the Mists, Era or Anniversary UI defines these. Their
+/// Blizzard_SharedMapDataProviders_Mists.toc and _Classic.toc do not list the files.
+const CLASSIC_ABSENT_MIXINS: &[&str] = &[
+    "AreaPOIEventDataProviderMixin",
+    "ContentTrackingDataProviderMixin",
+    "DelveEntranceDataProviderMixin",
+    "DragonridingRaceDataProviderMixin",
+    "NeighborhoodMapDataProviderMixin",
+    "PlunderstormCircleDataProviderMixin",
+    "QuestOfferDataProviderMixin",
+    "QuestSessionDataProviderMixin",
+    "SuperTrackWaypointDataProviderMixin",
+    "WaypointLocationDataProviderMixin",
+    "AreaPOIEventPinMixin",
+    "ContentTrackingPinMixin",
+    "DelveEntrancePinMixin",
+    "DragonridingRacePinMixin",
+    "EncounterMapTrackingPinMixin",
+    "IconWithHeightIndicatorMapPinMixin",
+    "PlunderstormInnerCirclePinMixin",
+    "PlunderstormOuterCirclePinMixin",
+    "SuperTrackWaypointPinMixin",
+    "SuperTrackablePinMixin",
+    "ThreatObjectivePinMixin",
+    "WaypointLocationPinMixin",
+];
+
+/// The Era and Anniversary _Classic.toc also omits QuestBlobDataProvider.xml and
+/// ScenarioDataProvider.xml, which the Mists TOC lists.
+const VANILLA_ABSENT_MIXINS: &[&str] = &[
+    "QuestBlobDataProviderMixin",
+    "ScenarioDataProviderMixin",
+    "QuestBlobPinMixin",
+    "ScenarioBlobPinMixin",
+    "ScenarioPinMixin",
+];
+
+fn is_absent_on_active_client(mixin: &str) -> bool {
+    if toc_layout::forever() {
+        return FOREVER_ABSENT_MIXINS.contains(&mixin);
+    }
+    toc_layout::classic_cache()
+        && (CLASSIC_ABSENT_MIXINS.contains(&mixin)
+            || (!toc_layout::mists() && VANILLA_ABSENT_MIXINS.contains(&mixin)))
+}
 
 fn load_map_data_providers_closure() -> WowLuaEnv {
     let (env, _) =
@@ -297,14 +345,24 @@ return FlightMapFrame:GetNumActivePinsByTemplate("FlightMap_FlightPointPinTempla
 fn load_taxi_map_addon_closure() -> (WowLuaEnv, Vec<String>) {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    let (map_id, zone_id) = if cfg!(feature = "client-wowforever") { (1436,1426) } else { (2248,1) };
-    env.exec(&format!("TEST_TAXI_MAP={map_id}; TEST_TAXI_ZONE={zone_id}")).unwrap();
+    let (map_id, zone_id) = if cfg!(feature = "client-wowforever") {
+        (1436, 1426)
+    } else {
+        (2248, 1)
+    };
+    env.exec(&format!("TEST_TAXI_MAP={map_id}; TEST_TAXI_ZONE={zone_id}"))
+        .unwrap();
     let input = TAXI_MAP_NODE_INPUT_LUA.replace("2248", &map_id.to_string());
-    env.exec(&input).expect("supply taxi nodes before loading the UI consumers");
+    env.exec(&input)
+        .expect("supply taxi nodes before loading the UI consumers");
     let loaded = load_blizzard_addon_closure_into_env(
         &env,
         &ui,
-        &["Blizzard_GameTooltip", "Blizzard_FlightMap", "Blizzard_WorldMap"],
+        &[
+            "Blizzard_GameTooltip",
+            "Blizzard_FlightMap",
+            "Blizzard_WorldMap",
+        ],
         TAXI_MAP_ADDON_OVERRIDES,
     );
     env.apply_post_load_workarounds();
@@ -370,8 +428,16 @@ assert(WorldMapFrame:GetNumActivePinsByTemplate('FlightPointPinTemplate')==0)
 #[test]
 fn flight_map_hover_displays_profile_rounded_fares() {
     let (env, _) = load_taxi_map_addon_closure();
-    let expected = if cfg!(feature="client-wowforever") { (5, 16777217) } else { (4, 16777216) };
-    env.exec(&format!("ExpectedHalf={}; ExpectedPrecision={}", expected.0, expected.1)).unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        (5, 16777217)
+    } else {
+        (4, 16777216)
+    };
+    env.exec(&format!(
+        "ExpectedHalf={}; ExpectedPrecision={}",
+        expected.0, expected.1
+    ))
+    .unwrap();
     env.exec(FLIGHT_MAP_FARES).unwrap();
 }
 
@@ -670,7 +736,10 @@ fn assert_contribution_addons_loaded(loaded: &[String]) {
         "Blizzard_SharedMapDataProviders",
         "Blizzard_WorldMap",
     ] {
-        assert!(loaded.iter().any(|name| name == addon), "{addon} was not loaded");
+        assert!(
+            loaded.iter().any(|name| name == addon),
+            "{addon} was not loaded"
+        );
     }
 }
 
@@ -1112,6 +1181,12 @@ fn map_pin_tags_enum_published_with_six_canonical_keys() {
     }
 }
 
+// These clients have no FrameCloneManager.lua.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn frame_clone_manager_published_as_table_with_init_method() {
     let env = load_map_data_providers_closure();
@@ -1145,9 +1220,8 @@ fn publishes_profile_selected_data_provider_mixin_tables_for_widget_families() {
     let provider_mixins = PROVIDER_MIXINS
         .iter()
         .copied()
-        .filter(|mixin| !toc_layout::forever() || *mixin != "EncounterJournalDataProviderMixin");
+        .filter(|mixin| !is_absent_on_active_client(mixin));
 
-    // The Forever TOC excludes EncounterJournalDataProvider.xml for camelot.
     for mixin in provider_mixins {
         let kind: String = env
             .eval(&format!("return type({mixin})"))
@@ -1167,7 +1241,7 @@ fn publishes_pin_mixin_tables_for_per_widget_pins() {
     let pin_mixins = SHARED_PIN_MIXINS
         .iter()
         .copied()
-        .filter(|mixin| !PROFILE_EXCLUDED_PIN_MIXINS.contains(mixin));
+        .filter(|mixin| !is_absent_on_active_client(mixin));
 
     for mixin in pin_mixins {
         let kind: String = env
@@ -1287,10 +1361,14 @@ fn quest_hub_pin_uses_current_supplied_area_poi_relations() {
     let env = load_map_data_providers_closure();
     for (related, expected) in [(202, (true, false)), (303, (false, true))] {
         let mut sim = env.state().borrow_mut();
-        sim.quest_hub_related_area_pois.insert(101, [related].into_iter().collect());
-        sim.quest_hub_related_quests.insert(101, [202, 303].into_iter().collect());
+        sim.quest_hub_related_area_pois
+            .insert(101, [related].into_iter().collect());
+        sim.quest_hub_related_quests
+            .insert(101, [202, 303].into_iter().collect());
         drop(sim);
-        let actual: (bool, bool) = env.eval(LINKED_AREA_POI_CONSUMER).expect("original hub pin linkage");
+        let actual: (bool, bool) = env
+            .eval(LINKED_AREA_POI_CONSUMER)
+            .expect("original hub pin linkage");
         assert_eq!(actual, expected);
     }
 }
@@ -1468,7 +1546,13 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
 #[test]
 fn original_scenario_provider_projects_supplied_map_icons() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"], &[], |env, _| {
+        &[
+            "Blizzard_WorldMap",
+            "Blizzard_FrameXML",
+            "Blizzard_UIParentPanelManager",
+        ],
+        &[],
+        |env, _| {
             for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {
                 supply_scenario_map_icon(env, map, x, y);
                 let script = format!("local mapID = {map}\n{}", SCENARIO_ICON_TEST);
@@ -1484,10 +1568,18 @@ fn supply_scenario_map_icon(env: &WowLuaEnv, map: i32, x: f64, y: f64) {
     use wow_ui_sim::lua_api::state::{ScenarioMapIcon, ScenarioMapPois};
     let mut sim = env.state().borrow_mut();
     sim.scenario.in_scenario = true;
-    sim.scenario_presentation.map_pois.insert(map, ScenarioMapPois {
-        icons: vec![ScenarioMapIcon { x, y, atlas: "TaxiNode".into(), description: "An objective".into() }],
-        ..Default::default()
-    });
+    sim.scenario_presentation.map_pois.insert(
+        map,
+        ScenarioMapPois {
+            icons: vec![ScenarioMapIcon {
+                x,
+                y,
+                atlas: "TaxiNode".into(),
+                description: "An objective".into(),
+            }],
+            ..Default::default()
+        },
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

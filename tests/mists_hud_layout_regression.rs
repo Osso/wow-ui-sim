@@ -114,7 +114,7 @@ const HUD_LAYOUT_REGRESSION_LUA: &str = r#"
     for slot = 1, 12 do
         A_Admin.SetActionSlot(slot, 19750)
         local button = requireShown("ActionButton" .. slot)
-        ActionButton_Update(button)
+        button:Update()
         requirePositiveSize(button, "ActionButton" .. slot, 30, 30)
         requireTexture(_G["ActionButton" .. slot .. "Icon"], "ActionButton" .. slot .. " icon")
     end
