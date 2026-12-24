@@ -973,9 +973,9 @@ Both screens work on the simulator roster (two default characters). 3D models an
 - [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (open, select, Cancel, close button).
 - [ ] Keyboard on the realm list (Escape, Enter, Print Screen) has no effect: Glue key input is not modeled for it.
 
-### Known errors on the character screens
+### Print Screen key
 
-- [ ] Any Glue screen, Print Screen key: `Screenshot` is not registered.
+- [ ] A Glue screen calls `Screenshot()` from its own key handler: see [Screenshot](screenshot.md).
 
 ## Forever realm-mode selection and promo text
 
