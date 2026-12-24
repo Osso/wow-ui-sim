@@ -18,13 +18,17 @@ fn run(env: &WowLuaEnv, script: &str) {
     assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
 }
 
-/// The offer panel of the available quest of the multi-quest NPC.
+/// The offer panel of the available quest of the multi-quest NPC, with its complete text.
+/// The stock panel keeps the Accept button disabled until then (`Classic/QuestFrame.lua:784`).
 fn open_offer_panel(env: &WowLuaEnv) {
     run(
         env,
-        "A_Admin.OpenMultiQuestNpc() QuestTitleButton3:Click() \
+        "SetCVar('instantQuestText', '1') \
+         A_Admin.OpenMultiQuestNpc() QuestTitleButton3:Click() \
          assert(QuestFrameDetailPanel:IsShown())",
     );
+    env.fire_on_update(0.1).unwrap();
+    run(env, "assert(QuestFrameAcceptButton:IsEnabled())");
 }
 
 #[test]
