@@ -859,6 +859,10 @@ fn get_spell_autocast_always_false() {
 
 // ── GetSpellLevelLearned ──────────────────────────────────────────────────────
 
+/// Mists reads only its class table and gives 0 for a spell without a row, also when the
+/// player knows it (answer 193).
+const LEVEL_OF_KNOWN_SPELL_WITHOUT_RECORD: i32 = if cfg!(feature = "client-mists") { 0 } else { 1 };
+
 #[test]
 fn get_spell_level_learned_zero_for_unknown_spell() {
     let env = env();
@@ -871,7 +875,7 @@ fn get_spell_level_learned_one_for_known_spell() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(12345);
     let level: i32 = env.eval("return GetSpellLevelLearned(12345)").unwrap();
-    assert_eq!(level, 1);
+    assert_eq!(level, LEVEL_OF_KNOWN_SPELL_WITHOUT_RECORD);
 }
 
 #[test]
@@ -890,5 +894,5 @@ fn c_spell_get_spell_level_learned_one_for_known_spell() {
     let level: i32 = env
         .eval("return C_Spell.GetSpellLevelLearned(12345)")
         .unwrap();
-    assert_eq!(level, 1);
+    assert_eq!(level, LEVEL_OF_KNOWN_SPELL_WITHOUT_RECORD);
 }
