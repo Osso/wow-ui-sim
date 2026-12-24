@@ -30,7 +30,7 @@ A slot argument that is not a number raises a usage error. An index below 1 read
 | Mists | `SetPetSlot(slot, destination)` | swaps two slots, `PET_STABLE_UPDATE` | `Cata/PetStable.lua` `PetStableSlot_OnReceiveDrag` |
 | Mists | `C_PlayerInfo.GetPetStableCreatureDisplayInfoID(slot)` | the record's display ID | `Cata/PetStable.lua:60` |
 | Era, Anniversary | `C_StableInfo.GetNumStablePets()` | pets in the bought slots | `Classic/PetStable.lua:75` |
-| Era, Anniversary | `GetPetFoodTypes()` | the food types of the current pet record | `Classic/PetStable.lua:142` |
+| Mists, Era, Anniversary | `GetPetFoodTypes()` | the food types of the current pet record (Mists: slot 1, INFERRED) | `Classic/PetStable.lua:142`, `Cata/PetPaperDollFrame.xml:185` |
 
 A move takes a destination from 1 to the last bought slot (Era, Anniversary) or 205 (Mists).
 

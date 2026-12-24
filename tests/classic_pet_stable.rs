@@ -150,6 +150,18 @@ fn stabling_the_current_pet_dismisses_it() {
     );
 }
 
+#[test]
+fn get_pet_food_types_reads_the_current_pet() {
+    let env = open_stable(6);
+    run(
+        &env,
+        r##"
+        local foods = { GetPetFoodTypes() }
+        assert(#foods > 0 and #foods == select("#", GetStablePetFoodTypes(1)))
+        "##,
+    );
+}
+
 /// Return shapes of clean-room answer 197, on a stable with pets in slots 1 and `stabled`.
 #[test]
 fn stable_functions_return_the_native_shapes() {

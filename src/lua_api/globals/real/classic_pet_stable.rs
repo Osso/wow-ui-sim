@@ -45,7 +45,7 @@ const MISTS_LAST_SLOT: u32 = 5 + 20 * 10;
 
 #[cfg(classic_client_api)]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let globals: [(&str, rilua::RustFn); 9] = [
+    let globals: [(&str, rilua::RustFn); 10] = [
         ("GetStablePetInfo", get_stable_pet_info),
         ("GetStablePetFoodTypes", get_stable_pet_food_types),
         ("PickupStablePet", pickup_stable_pet),
@@ -55,6 +55,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         ("GetNextStableSlotCost", get_next_stable_slot_cost),
         ("BuyStableSlot", buy_stable_slot),
         ("SetPetStablePaperdoll", set_pet_stable_paperdoll),
+        // Mists calls it from the pet page (`Cata/PetPaperDollFrame.xml:185`).
+        ("GetPetFoodTypes", get_pet_food_types),
     ];
     for (name, function) in globals {
         LuaApiMut::register_function(lua, name, function)?;
@@ -66,10 +68,9 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
 }
 
-/// The pet readers that only the Era and Anniversary window calls.
+/// The pet reader that only the Era and Anniversary window calls.
 #[cfg(classic_client_api)]
 fn register_vanilla(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetPetFoodTypes", get_pet_food_types)?;
     let state = lua.state_mut();
     let namespace = ensure_namespace(state, "C_StableInfo")?;
     table_set_rust_fn_static(state, namespace, "GetNumStablePets", get_num_stable_pets)
