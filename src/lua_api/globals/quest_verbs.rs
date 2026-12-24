@@ -90,16 +90,20 @@ fn confirm_accept_quest(state: &mut LuaState) -> LuaResult<u32> {
 /// `QUEST_ACCEPTED` payload: the retail line sends the quest ID, Mists, Era and
 /// Anniversary send the log row and the quest ID, and Wrath sends its row.
 pub(super) fn quest_accepted_args(log: &QuestLogState, quest_id: i32) -> Vec<EventArg> {
-    let id = EventArg::Number(f64::from(quest_id));
-    let row = EventArg::Number(quest_log_row(log, quest_id).unwrap_or_default() as f64);
+    let values = quest_accepted_values(log, quest_id).into_iter();
+    values.map(EventArg::Number).collect()
+}
+
+/// The numbers of `quest_accepted_args`, for a caller that dispatches at once.
+pub(super) fn quest_accepted_values(log: &QuestLogState, quest_id: i32) -> Vec<f64> {
+    let id = f64::from(quest_id);
+    let row = quest_log_row(log, quest_id).unwrap_or_default() as f64;
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => vec![id],
         ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => vec![row, id],
         ClientProfile::Wrath => {
             let position = log.entries.iter().position(|row| row.quest_id == quest_id);
-            vec![EventArg::Number(
-                position.map_or(0, |index| index + 1) as f64
-            )]
+            vec![position.map_or(0, |index| index + 1) as f64]
         }
     }
 }

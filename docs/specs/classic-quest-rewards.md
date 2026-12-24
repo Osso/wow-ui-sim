@@ -43,6 +43,10 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] The selection belongs to the quest: `GetQuestLogSelection` returns its current row.
 - [ ] All ordinary quests of the log are watched, in log order (simulator policy).
 
+### Accept and turn-in (Mists, Era, Anniversary)
+
+- [ ] `AcceptQuest` sends `QUEST_ACCEPTED(logRow, questID)`; the row is the row of the quest in the log.
+
 ### Currency rewards
 
 | Getter | Clients | Returns |

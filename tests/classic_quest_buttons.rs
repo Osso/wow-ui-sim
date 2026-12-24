@@ -43,6 +43,26 @@ fn the_accept_button_adds_the_offered_quest() {
 }
 
 #[test]
+fn accept_reports_the_log_row_and_the_quest_id() {
+    let env = classic_env();
+    open_offer_panel(&env);
+    run(
+        &env,
+        r#"
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_ACCEPTED')
+        listener:SetScript('OnEvent', function(_, _, row, questID)
+            accepted = { row, questID }
+        end)
+        QuestFrameAcceptButton:Click()
+        local row, questID = unpack(accepted)
+        assert(questID == 80002, tostring(questID))
+        assert(select(8, GetQuestLogTitle(row)) == questID, tostring(row))
+        "#,
+    );
+}
+
+#[test]
 fn a_pvp_quest_is_confirmed_before_it_is_added() {
     let env = classic_env();
     run(

@@ -9,7 +9,8 @@
 //! The offer is the existing `pending_quest_offer` set by
 //! `C_GossipInfo.SelectAvailableQuest`; the claim is the reward dialog opened by
 //! `C_GossipInfo.SelectActiveQuest` / `CompleteQuest` for a ready quest.
-//! INFERRED (R-ag10-8): the server answers an accept with `QUEST_ACCEPTED(questID)`
+//! INFERRED (R-ag10-8): the server answers an accept with `QUEST_ACCEPTED`
+//! (payload of `quest_accepted_values`)
 //! and closes the quest giver; a claim turns the quest in
 //! (`QUEST_TURNED_IN(questID, 0, 0)`, no reward grants) and closes the quest giver. A claim without a valid choice, when the quest offers
 //! choices, changes nothing.
@@ -17,10 +18,10 @@
 use crate::c_api::quest_readiness::{QuestDialogPhase, has_reward_dialog_context, is_ready};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::admin_quests::commit_selected_quest_turn_in;
-use crate::lua_api::globals::quest_verbs::append_quest_log_entry;
+use crate::lua_api::globals::quest_verbs::{append_quest_log_entry, quest_accepted_values};
 use crate::lua_api::globals::real::quest_giver;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -45,7 +46,9 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     quest_giver::clear(&mut *borrow_state_mut(state)?);
-    dispatch_event_now(state, "QUEST_ACCEPTED", &[Val::Num(f64::from(quest_id))])?;
+    let values = quest_accepted_values(&borrow_state(state)?.quest_log_entries, quest_id);
+    let args: Vec<Val> = values.into_iter().map(Val::Num).collect();
+    dispatch_event_now(state, "QUEST_ACCEPTED", &args)?;
     quest_giver::announce(state)?;
     Ok(0)
 }
