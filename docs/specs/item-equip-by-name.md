@@ -16,6 +16,10 @@ Each selected confirmation publishes its corresponding `EQUIP_BIND_CONFIRM`, `EQ
 
 The simulator records local requests and locks only. It does not synthesize a server equip response or alter equipment to claim success. Callback re-entry, exceptional paths, external completion and server results are UNKNOWN (WM44-B, WM57).
 
+### Wrath, Mists, Era and Anniversary
+
+Their `/equip` command and secure `item` action call these functions. Mists, Era and Anniversary register `C_Item.EquipItemByName` and `C_Item.IsEquippedItem` (VERIFIED: `ItemDocumentation.lua:131,839`); Wrath registers the globals `EquipItemByName` and `IsEquippedItem` (VERIFIED: `FrameXML/ChatFrame.lua:850`, `SecureTemplates.lua:358`). The request model is the Retail model (INFERRED). The secure `item` action equips only an item that `IsEquippableItem` reports, from supplied state. Tests: `tests/classic_secure_item_equip.rs`.
+
 ### Retail confirmation responses
 
 VERIFIED (R88h240, Retail 70688): `EquipPendingItem(index)` and `CancelPendingEquip(index)` consume the indexed pending operation and return no values. An unknown or already consumed index has no effect. The selected Mainline popup calls cancel again on hide, including after accept. `ConvertItemToBindToAccount()` submits using a separately staged owned identity, not an inventory slot, and clears its pending identity and cursor. `ClearPendingBindConversionItem()` discards the identity without submitting.
