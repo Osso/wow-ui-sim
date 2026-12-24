@@ -238,9 +238,8 @@ fn editbox_exposes_backing_fontstring_region() {
     assert!(same_as_text_key);
 }
 
-post_wrath_ui_fixture! {
-// Mists has no selected Mainline ReputationFrame.xml consumer in its pinned cache.
-#[cfg(not(feature = "client-mists"))]
+// Only Mainline and Camelot ReputationFrame.xml create `filterDropdown`; no Classic cache does.
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn reputation_filter_dropdown_opens_with_blizzard_menu_renderer() {
     let env = env();

@@ -284,6 +284,9 @@ const ENTER_SOCKET_PRESERVES_TOOLTIPS: &str = r#"
             "comparison tooltip shows the existing gem")
         "#;
 
+// No file that Era and Anniversary load defines ItemSocketingFrame_LoadUI (Vanilla/UIParent.lua:810
+// only calls it), and none of the 24442 rows of the Era ItemSparse table has a SocketType.
+vanilla_absent_panel_fixture! {
 #[test]
 fn item_socketing_frame_loads_and_populates_socket_buttons() {
     test_timeout! {
@@ -299,6 +302,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
             "ItemSocketingFrame should load and populate from seeded C_ItemSocketInfo state: {result}"
         );
     }
+}
 }
 
 const ITEM_SOCKETING_PANEL_SEED: &str = r#"
@@ -844,6 +848,7 @@ fn professions_frame_loads_and_populates_specialization_tab() {
     }
 }
 
+// No Classic cache has Blizzard_Professions or Blizzard_ProfessionsTemplates.
 retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 const PROFESSIONS_FRAME_PAGES_LUA: &str = r#"
@@ -905,6 +910,7 @@ fn professions_frame_xml_pages_are_parent_keyed() {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
     test_timeout! {
@@ -952,6 +958,7 @@ fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
             "LossOfControlFrame should show the seeded loss-of-control overlay: {result}"
         );
     }
+}
 }
 }
 

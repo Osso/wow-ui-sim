@@ -486,6 +486,7 @@ fn hidden_talent_dialogs_do_not_emit_quads_after_opening_talents() {
 
 // Forever Bindings_Camelot.xml has no TOGGLEACHIEVEMENT binding;
 // the Retail binding under test is in Bindings_Standard.xml:1251.
+vanilla_absent_panel_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn keybind_a_opens_achievements() {
@@ -498,8 +499,9 @@ fn keybind_a_opens_achievements() {
         );
     }
 }
+}
 
-// ── L → PVEFrame_ToggleFrame() ──────────────────────────────────────────
+// ── L → PVEFrame_ToggleFrame(), on Era and Anniversary ToggleLFGParentFrame() ──────────────────────────────────────────
 
 group_finder_ui_fixture! {
 #[test]
@@ -514,6 +516,23 @@ fn keybind_l_opens_group_finder() {
             assert_native_binding_caller(&env, 695);
             assert!(frame_is_shown(&env, "LFDParentFrame"), "native dungeon finder should open");
             close_wrath_panel(&env, "L", "LFDParentFrame");
+            return;
+        }
+        if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            // Vanilla/UIParent.lua:1705-1709 loads the addon only for the Vanilla style. Its
+            // Bindings.xml gives TOGGLEGROUPFINDER the body ToggleLFGParentFrame().
+            env.exec(
+                r#"
+                A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Vanilla)
+                SetLookingForGroupUIAvailable(C_LFGInfo.IsGroupFinderEnabled())
+                "#,
+            )
+            .expect("load the vanilla group finder");
+            assert!(!frame_is_shown(&env, "LFGParentFrame"), "group finder starts closed");
+            env.send_key_press("L", None).expect("L keybind failed");
+            assert!(frame_is_shown(&env, "LFGParentFrame"), "L should open the group finder");
+            env.send_key_press("L", None).expect("L keybind failed");
+            assert!(!frame_is_shown(&env, "LFGParentFrame"), "L should close the group finder");
             return;
         }
         env.exec(
@@ -555,6 +574,7 @@ fn keybind_l_opens_group_finder() {
 
 post_wrath_ui_fixture! {
 group_finder_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
     test_timeout! {
@@ -567,6 +587,7 @@ fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
             "#
         ).expect("Raid Finder group button path should not raise Lua errors");
     }
+}
 }
 }
 

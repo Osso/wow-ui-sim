@@ -606,6 +606,7 @@ fn collections_mount_list_count_matches_displayed_mount_count() {
 }
 }
 
+vanilla_absent_panel_fixture! {
 #[test]
 fn toggle_achievement_frame_opens_and_closes_achievement_panel() {
     test_timeout! {
@@ -620,6 +621,7 @@ fn toggle_achievement_frame_opens_and_closes_achievement_panel() {
 
         assert_achievement_panel_toggles(&env);
     }
+}
 }
 
 fn assert_achievement_toggle_loads_on_forever(env: &WowLuaEnv) {
@@ -677,6 +679,7 @@ fn achievement_panel_toggle_result(env: &WowLuaEnv) -> String {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn toggle_encounter_journal_opens_and_closes_panel() {
     test_timeout! {
@@ -719,6 +722,7 @@ fn toggle_encounter_journal_opens_and_closes_panel() {
             "ToggleEncounterJournal() should open and close the encounter journal panel: {result}"
         );
     }
+}
 }
 }
 

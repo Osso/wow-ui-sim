@@ -50,6 +50,24 @@ macro_rules! post_wrath_ui_fixture {
     };
 }
 
+/// Panels that no file selected by the Era and Anniversary caches creates.
+/// Both caches agree, and both clients select the `vanilla` game type:
+/// - `Blizzard_AchievementUI`: `AllowLoadGameType` is `cata`, `tbc, wrath` or `mists`,
+///   and `Blizzard_FrameXML/Bindings_Vanilla.xml` has no achievement binding.
+/// - `Blizzard_EncounterJournal`: `AllowLoadGameType` is `cata` or `mists`.
+/// - `PVEFrame`, `GroupFinderFrame`, `LFDParentFrame` and `RaidFinderFrame`:
+///   `Blizzard_GroupFinder_Vanilla.toc` lists none of their files.
+/// - `LossOfControlFrame.xml`: only in `Blizzard_FrameXML_{Mists,Mainline}.toc`.
+#[macro_export]
+macro_rules! vanilla_absent_panel_fixture {
+    ($($item:item)*) => {
+        $(
+            #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+            $item
+        )*
+    };
+}
+
 /// Select a Retail/Mainline TOC fixture. Use this when the addon is absent
 /// from classic caches or when a shared addon has no Mainline consumer branch
 /// selected by the classic profile. Use `classic_cache_absent_toc_fixture` only

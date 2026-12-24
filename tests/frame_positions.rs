@@ -14,7 +14,8 @@ extern crate wow_ui_sim_dylib;
 
 use std::path::PathBuf;
 use wow_ui_sim::loader::{
-    discover_blizzard_startup_addons_for_screen, load_addon, load_startup_addon,
+    discover_all_blizzard_addons, discover_blizzard_startup_addons_for_screen, load_addon,
+    load_startup_addon, register_load_with_addons,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -27,11 +28,15 @@ fn blizzard_ui_dir() -> PathBuf {
 }
 
 /// Loads the files in the order of wow_sim/addon_loading.rs: Wrath's top-level
-/// FrameXML first, then the startup addons. Unlike the game start it does not
-/// call `register_load_with_addons` first. RaidWarning.xml anchors to
-/// UIErrorsFrame, so Blizzard_UIErrorsFrame must load before it.
+/// FrameXML first, then the startup addons, with the `LoadWith` followers registered
+/// before both. On Era, Anniversary and Mists Blizzard_UIErrorsFrame is such a follower,
+/// and RaidWarning.xml anchors to its UIErrorsFrame.
 fn load_game_ui(env: &WowLuaEnv) {
     env.set_screen_mode(ScreenKind::Game);
+    register_load_with_addons(
+        &env.loader_env(),
+        &discover_all_blizzard_addons(&blizzard_ui_dir()),
+    );
     if let Some(toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
         load_addon(&env.loader_env(), &toc).expect("load the top-level FrameXML");
     }
@@ -242,9 +247,12 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "bags_bar") => {
             // Classic/MainMenuBarBagButtonsConsts.lua:2-4 sets five buttons to 37 and
-            // Classic/EditModePresetLayoutConstants.lua:5-6 sets padding 5 and offset -6:
-            // width 5*37+4*5, BOTTOMRIGHT (-6,2) of the art frame, whose right side is 1312.
-            (name, frame, 1101.0, 1161.0, 205.0, 37.0, 1.0)
+            // Classic/EditModePresetLayoutConstants.lua:5-6 sets padding 5 and offset -6.
+            // Shared/BagsBar.lua:40-67 counts every registered button, and Classic/Keyring.lua:4-9
+            // registers the 18-wide KeyRingButton while IsKeyRingEnabled() is true (native value
+            // INFERRED): width 5*37+18+5*5 = 228. BOTTOMRIGHT (-6,2) of the art frame, whose right
+            // side is 1312: left 1306-228 = 1078.
+            (name, frame, 1078.0, 1161.0, 228.0, 37.0, 1.0)
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "buff_frame") => {
             (name, frame, 1013.0, 13.0, 400.0, 135.0, 1.0)
