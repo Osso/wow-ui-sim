@@ -518,7 +518,7 @@ pub(crate) fn can_non_space_wrap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn read_wrap_attribute(state: &LuaState, id: u64, name: &str) -> LuaResult<bool> {
+pub(super) fn read_wrap_attribute(state: &LuaState, id: u64, name: &str) -> LuaResult<bool> {
     Ok(borrow_state(state)?
         .widgets
         .get(id)

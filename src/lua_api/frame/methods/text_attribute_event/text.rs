@@ -4,6 +4,7 @@ mod formatting;
 mod metrics;
 mod simple_html;
 mod style;
+mod truncation;
 mod update;
 #[cfg(feature = "retail-12-1-0")]
 pub(super) use style::set_desaturate_embedded_textures;
@@ -14,7 +15,7 @@ use update::{store_fontstring_text, update_text_frame};
 
 pub(super) use formatting::{
     apply_default_text, get_font, get_font_height, get_font_object, get_unbounded_string_width,
-    get_wrapped_width, is_truncated, scale_text_to_fit, set_font, set_font_height, set_font_object,
+    get_wrapped_width, scale_text_to_fit, set_font, set_font_height, set_font_object,
     set_font_objects_to_try, set_formatted_text, set_text_height, set_text_to_fit,
     try_apply_default_text,
 };
@@ -27,6 +28,7 @@ pub(super) use style::{
     set_justify_v, set_max_lines, set_non_space_wrap, set_shadow_color, set_shadow_offset,
     set_text_color, set_text_scale, set_word_wrap,
 };
+pub(super) use truncation::is_truncated;
 
 use super::helpers::val_to_f32;
 use crate::lua_api::methods::{
@@ -997,7 +999,12 @@ fn text_measurement_wrap_width(state: &LuaState, id: u64) -> LuaResult<Option<f3
 }
 
 fn resolve_text_wrap_width(sim: &SimState, frame: &crate::widget::Frame) -> Option<f32> {
-    if !frame.word_wrap || !frame.text_width_is_constrained() {
+    constrained_text_width(sim, frame).filter(|&width| frame.word_wrap && width > 0.0)
+}
+
+/// The width the text of `frame` is laid out in; none when the text sets it.
+fn constrained_text_width(sim: &SimState, frame: &crate::widget::Frame) -> Option<f32> {
+    if !frame.text_width_is_constrained() {
         return None;
     }
     let width = if frame.has_pinned_horizontal_span() {
@@ -1011,7 +1018,7 @@ fn resolve_text_wrap_width(sim: &SimState, frame: &crate::widget::Frame) -> Opti
     } else {
         frame.width
     };
-    (width > 0.0).then_some(width)
+    Some(width)
 }
 
 pub(super) fn get_text_width(state: &mut LuaState) -> LuaResult<u32> {
@@ -1101,12 +1108,12 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The lines the text of `id` wraps into at `wrap_width`, the drawn and the
 /// cut ones.
-fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: f32) -> usize {
+fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: Option<f32>) -> usize {
     let Ok(Some(props)) = read_line_count_props(state, id) else {
         return 0;
     };
     let props = LineCountProps {
-        wrap_width: Some(wrap_width),
+        wrap_width,
         ..props
     };
     count_lines(state, id, &props)

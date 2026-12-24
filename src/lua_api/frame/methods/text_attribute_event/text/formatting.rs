@@ -1,7 +1,7 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
-    MeasurementInputChange, frame_text_value, get_string_width, measure_text_height,
-    measure_text_width, refresh_after_measurement_input_change, set_text, wrapped_line_count,
+    MeasurementInputChange, frame_text_value, get_string_width, measure_text_width,
+    refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, is_font_string, read_font_object_fields,
@@ -17,18 +17,9 @@ use crate::lua_api::methods::{
 };
 use crate::lua_bridge::stack_val;
 use crate::render::font::same_font_file;
-use crate::render::indented_wrap::drawn_line_count;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-#[derive(Copy, Clone)]
-struct TruncationProps {
-    width: f64,
-    height: f64,
-    word_wrap: bool,
-    max_lines: u32,
-}
 
 #[derive(Copy, Clone)]
 struct FormattedTextUpdateState {
@@ -40,68 +31,6 @@ struct FormattedTextUpdateState {
 struct CachedFormattedText {
     result: String,
     width_hint: Option<f32>,
-}
-
-pub(crate) fn is_truncated(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let props = read_truncation_props(state, id);
-    let truncated = check_truncated(state, id, props);
-    state.push(Val::Bool(truncated));
-    Ok(1)
-}
-
-fn read_truncation_props(state: &LuaState, id: u64) -> TruncationProps {
-    let sim = borrow_state(state).expect("sim state should exist");
-    let frame = sim.widgets.get(id);
-    TruncationProps {
-        width: frame.map(|f| f.width as f64).unwrap_or(0.0),
-        height: frame.map(truncation_height).unwrap_or(0.0),
-        word_wrap: frame.map(|f| f.word_wrap).unwrap_or(false),
-        max_lines: frame.map(|f| f.max_lines).unwrap_or(0),
-    }
-}
-
-// INFERRED from LFGFrame's height-4 money name: a nonzero FontString
-// viewport shorter than one line still displays one line.
-fn truncation_height(frame: &crate::widget::Frame) -> f64 {
-    let height = frame.height;
-    if frame.widget_type != crate::widget::WidgetType::FontString || height <= 0.0 {
-        return f64::from(height);
-    }
-    let line_height = crate::render::font::line_height_for_font_size(
-        frame.font_size,
-        frame.font_string_smooth_scaling,
-    )
-    .unwrap_or(height);
-    f64::from(height.max(line_height * frame.text_scale as f32))
-}
-
-fn check_truncated(state: &LuaState, id: u64, p: TruncationProps) -> bool {
-    if !p.word_wrap || p.width <= 0.0 {
-        return width_overflows(state, id, &p);
-    }
-    // A line limit cuts wrapped text by its lines: the unwrapped width says
-    // nothing about them. Without a limit the width counts.
-    let cut = match p.max_lines {
-        0 => width_overflows(state, id, &p),
-        limit => limit_cuts_lines(state, id, &p, limit),
-    };
-    cut || height_overflows(state, id, &p)
-}
-
-fn width_overflows(state: &LuaState, id: u64, p: &TruncationProps) -> bool {
-    p.width > 0.0 && measure_text_width(state, id) > p.width + 0.5
-}
-
-fn limit_cuts_lines(state: &LuaState, id: u64, p: &TruncationProps, max_lines: u32) -> bool {
-    let lines = wrapped_line_count(state, id, p.width as f32);
-    drawn_line_count(lines, max_lines) < lines
-}
-
-/// Whether the drawn lines, measured as the automatic height measures them, are
-/// higher than the FontString.
-fn height_overflows(state: &LuaState, id: u64, p: &TruncationProps) -> bool {
-    p.height > 0.0 && measure_text_height(state, id, Some(p.width as f32)) > p.height + 0.5
 }
 
 pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {

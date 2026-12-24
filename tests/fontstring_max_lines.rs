@@ -126,6 +126,99 @@ fn only_text_that_the_line_limit_cuts_is_truncated() {
     .unwrap();
 }
 
+/// A FontString at the center of the screen: `setup` sets its size and wrap,
+/// then `IsTruncated()` reads `text`.
+const TRUNCATION_CASE: &str = r#"
+    local function case(expected, name, text, setup)
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        setup(fs)
+        fs:SetText(text)
+        assert(fs:IsTruncated() == expected, name)
+    end
+    local long = string.rep("Quests ", 12)
+    local word = string.rep("Quests", 12)
+    local function wide(fs) fs:SetWidth(200) end
+    local function box(height, limit)
+        return function(fs) fs:SetSize(200, height); fs:SetMaxLines(limit or 0) end
+    end
+"#;
+
+/// The case table of clean-room answer 203 (a).
+#[test]
+fn text_is_truncated_when_the_permitted_lines_do_not_hold_it() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(&format!(
+        r#"{TRUNCATION_CASE}
+        case(false, "wrapped text without a height or a limit", long, wide)
+        case(false, "a height for all lines", long, box(200))
+        case(true, "a height for fewer lines", long, box(20))
+        case(false, "one line in a height below one line", "Quests", box(4))
+        case(false, "a limit of one line that fits", "Quests", box(4, 1))
+        case(true, "a second line by width", long, box(200, 1))
+        case(true, "a second line by newline", "Quests\nQuests", box(200, 1))
+        case(false, "a newline at the end", "Quests\n", box(200, 1))
+        case(true, "two newlines at the end", "Quests\n\n", box(200, 1))
+        case(false, "a limit that ignores the height", long, box(4, 20))
+        case(true, "unwrapped text wider than the width", long, function(fs)
+            fs:SetWidth(200); fs:SetWordWrap(false)
+        end)
+        case(false, "unwrapped text within the width", "Quests", function(fs)
+            fs:SetWidth(200); fs:SetWordWrap(false)
+        end)
+        case(true, "a word wider than the width", word, wide)
+        case(false, "non-space wrap continues the word", word, function(fs)
+            fs:SetWidth(200); fs:SetNonSpaceWrap(true)
+        end)
+        case(true, "non-space wrap without room for the lines", word, function(fs)
+            fs:SetSize(200, 20); fs:SetNonSpaceWrap(true)
+        end)
+        case(true, "a width from two anchors", word, function(fs)
+            fs:ClearAllPoints()
+            fs:SetPoint("LEFT", UIParent, "CENTER", -100, 0)
+            fs:SetPoint("RIGHT", UIParent, "CENTER", 100, 0)
+        end)
+        case(true, "an inline icon and a word wider than the width",
+            "|TInterface\\Icons\\Temp:12|t" .. word, wide)
+        case(false, "wrapped text with an inline icon",
+            "|TInterface\\Icons\\Temp:12|t " .. long, wide)
+        "#
+    ))
+    .unwrap();
+}
+
+// Answer 203 (b): the answer changes with no other call in between.
+#[test]
+fn truncation_follows_the_text_width_and_limit_at_once() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetWidth(200)
+        fs:SetMaxLines(1)
+        fs:SetText("Quests")
+        assert(not fs:IsTruncated(), "short")
+        fs:SetText(string.rep("Quests ", 12))
+        assert(fs:IsTruncated(), "after SetText")
+        fs:SetWidth(2000)
+        assert(not fs:IsTruncated(), "after SetWidth")
+        fs:SetWidth(200)
+        fs:SetMaxLines(20)
+        assert(not fs:IsTruncated(), "after a higher limit")
+        fs:SetMaxLines(2)
+        assert(fs:IsTruncated(), "after a lower limit")
+        fs:SetMaxLines(0)
+        assert(not fs:IsTruncated(), "after no limit")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn automatic_height_counts_only_the_permitted_lines() {
     let env = WowLuaEnv::new().unwrap();
