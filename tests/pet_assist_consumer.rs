@@ -56,7 +56,6 @@ fn pet_assist_updates_original_action_button(env: &WowLuaEnv) {
 }
 }
 
-
 // Every command goes through the runtime-selected, unmodified Blizzard handler.
 const SLASH_HELPERS: &str = r#"
     function Lane72PetCommand(key, msg)
@@ -78,7 +77,19 @@ const SLASH_HELPERS: &str = r#"
 
 fn set_pet_slots(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
-    for (index, token) in ["PET_MODE_AGGRESSIVE", "PET_MODE_DEFENSIVE", "PET_MODE_PASSIVE", "PET_MODE_ASSIST", "PET_ACTION_ATTACK", "PET_ACTION_FOLLOW", "PET_ACTION_WAIT", "PET_MODE_DEFENSIVEASSIST"].iter().enumerate() {
+    for (index, token) in [
+        "PET_MODE_AGGRESSIVE",
+        "PET_MODE_DEFENSIVE",
+        "PET_MODE_PASSIVE",
+        "PET_MODE_ASSIST",
+        "PET_ACTION_ATTACK",
+        "PET_ACTION_FOLLOW",
+        "PET_ACTION_WAIT",
+        "PET_MODE_DEFENSIVEASSIST",
+    ]
+    .iter()
+    .enumerate()
+    {
         sim.pet_actions[index] = PetActionSlot {
             has_action: true,
             is_token: true,
@@ -106,7 +117,8 @@ fn assert_mode_command(env: &WowLuaEnv, key: &str, index: usize) {
     env.exec(SLASH_HELPERS).unwrap();
     let command = format!("Lane72PetCommand('{key}', '');");
     env.exec(&command).unwrap();
-    env.exec(&format!("assert(not Lane72PetActive({index}))")).unwrap();
+    env.exec(&format!("assert(not Lane72PetActive({index}))"))
+        .unwrap();
     summon_combat_pet(env);
     env.state().borrow_mut().pet.reaction = 3;
     env.exec("assert(Lane72PetActive(4))").unwrap();
@@ -114,9 +126,14 @@ fn assert_mode_command(env: &WowLuaEnv, key: &str, index: usize) {
     env.exec(&command).unwrap();
     env.exec(&command).unwrap();
     env.exec("assert(lane72Updates == 2)").unwrap();
-    env.exec(&format!("assert(Lane72PetActive({index}) and not Lane72PetActive(4))")).unwrap();
-    env.exec("Lane72PetCommand('PET_ASSIST'); assert(Lane72PetActive(4))").unwrap();
-    env.exec(&format!("assert(not Lane72PetActive({index}))")).unwrap();
+    env.exec(&format!(
+        "assert(Lane72PetActive({index}) and not Lane72PetActive(4))"
+    ))
+    .unwrap();
+    env.exec("Lane72PetCommand('PET_ASSIST'); assert(Lane72PetActive(4))")
+        .unwrap();
+    env.exec(&format!("assert(not Lane72PetActive({index}))"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -191,7 +208,8 @@ fn assert_legacy_noop(env: &WowLuaEnv, key: &str, global: &str) {
     env.state().borrow_mut().pet.reaction = 3;
     env.exec(r#"lane72UpdateCount = 0; local frame = CreateFrame('Frame'); frame:RegisterEvent('PET_BAR_UPDATE'); frame:SetScript('OnEvent', function() lane72UpdateCount = lane72UpdateCount + 1 end)"#).unwrap();
     env.exec(&command).unwrap();
-    env.exec("assert(Lane72PetActive(4) and lane72UpdateCount == 0)").unwrap();
+    env.exec("assert(Lane72PetActive(4) and lane72UpdateCount == 0)")
+        .unwrap();
     assert_eq!(env.state().borrow().pet.reaction, 3);
 }
 
@@ -200,16 +218,22 @@ fn assert_order_command(env: &WowLuaEnv, key: &str, index: usize) {
     env.exec(SLASH_HELPERS).unwrap();
     let command = format!("Lane72PetCommand('{key}');");
     env.exec(&command).unwrap();
-    env.exec(&format!("assert(not Lane72PetActive({index}))")).unwrap();
+    env.exec(&format!("assert(not Lane72PetActive({index}))"))
+        .unwrap();
     summon_combat_pet(env);
     {
         let mut sim = env.state().borrow_mut();
-        sim.pet.order = Some(wow_ui_sim::lua_api::state::PetOrder::Attack("Creature-0-0-0-0-17-1".into()));
+        sim.pet.order = Some(wow_ui_sim::lua_api::state::PetOrder::Attack(
+            "Creature-0-0-0-0-17-1".into(),
+        ));
         sim.pet.move_to_pending = true;
     }
     env.exec("assert(Lane72PetActive(5))").unwrap();
     env.exec(&command).unwrap();
-    env.exec(&format!("assert(Lane72PetActive({index}) and not Lane72PetActive(5))")).unwrap();
+    env.exec(&format!(
+        "assert(Lane72PetActive({index}) and not Lane72PetActive(5))"
+    ))
+    .unwrap();
     assert!(!env.state().borrow().pet.move_to_pending);
 }
 
@@ -225,7 +249,6 @@ fn retail_original_pet_wait_command(env: &WowLuaEnv) {
     assert_order_command(env, "PET_STAY", 7);
 }
 }
-
 
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
