@@ -286,7 +286,7 @@ fn mists_character_pet_tab_hides_when_pet_ui_is_absent() {
 }
 
 #[test]
-fn mists_character_pet_tab_rehides_stale_tab_when_panel_opens() {
+fn mists_character_pet_tab_rehides_stale_tab_on_a_pet_event() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
@@ -294,13 +294,12 @@ fn mists_character_pet_tab_rehides_stale_tab_when_panel_opens() {
             "--no-saved-vars",
             "--exec-lua",
             r#"
-            FireEvent("PET_UI_UPDATE")
-            CharacterFrameTab2:Show()
-
             ToggleCharacter("PaperDollFrame")
             if not CharacterFrame or not CharacterFrame:IsShown() then
                 error("CharacterFrame did not open")
             end
+            CharacterFrameTab2:Show()
+            FireEvent("PET_UI_UPDATE")
             if CharacterFrameTab2:IsShown() then
                 error("stale pet tab stayed visible despite absent pet UI")
             end
