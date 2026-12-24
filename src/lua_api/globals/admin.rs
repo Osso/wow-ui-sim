@@ -2061,14 +2061,21 @@ fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResul
     let Some(args) = power_event_args(state, "player", change.power_type) else {
         return Ok(());
     };
+    let mut events = Vec::new();
     if ACTIVE == ClientProfile::WowForever && change.max {
-        dispatch_event_now(state, "UNIT_MAXPOWER", &args)?;
+        events.push("UNIT_MAXPOWER");
     }
     if change.current {
-        dispatch_event_now(state, "UNIT_POWER_UPDATE", &args)?;
-        dispatch_event_now(state, "UNIT_POWER_FREQUENT", &args)?;
+        events.extend(["UNIT_POWER_UPDATE", "UNIT_POWER_FREQUENT"]);
     }
-    Ok(())
+    // A listener can collect garbage: the Lua stack keeps the strings for the next event.
+    let saved_top = state.top;
+    args.iter().for_each(|&arg| state.push(arg));
+    let result = events
+        .into_iter()
+        .try_for_each(|event| dispatch_event_now(state, event, &args));
+    state.top = saved_top;
+    result
 }
 
 /// These clients send their combo point events from the combo point module.
