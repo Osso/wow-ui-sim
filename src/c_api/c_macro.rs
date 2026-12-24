@@ -181,7 +181,7 @@ fn set_macro_icon_catalog(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     sim.macro_icons.loose_spells = catalog.loose_spells;
     sim.macro_icons.loose_items = catalog.loose_items;
-    sim.macro_icons.spells = catalog.spells;
-    sim.macro_icons.items = catalog.items;
+    sim.macro_icons.spells = catalog.spells.into();
+    sim.macro_icons.items = catalog.items.into();
     Ok(0)
 }

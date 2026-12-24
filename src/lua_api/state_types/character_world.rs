@@ -1,5 +1,6 @@
 //! Character stats, player state, world/instance state, and related helpers.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use crate::client_profile::{DEFAULT_MAX_PLAYER_LEVEL, capped_character_level};
@@ -1117,14 +1118,26 @@ pub struct MacroInfo {
     pub body: String,
 }
 
-/// Host-supplied macro picker inputs. Empty represents an unmodeled source,
-/// not an observation of the installed client. Catalog rows are already filtered.
-#[derive(Debug, Default)]
+/// The four icon sources of the macro window. `spells` and `items` start as the
+/// tables of the client; the loose lists (local icon files) start empty.
+#[derive(Debug)]
 pub struct MacroIconInputs {
     pub loose_spells: Vec<Option<String>>,
     pub loose_items: Vec<Option<String>>,
-    pub spells: Vec<i32>,
-    pub items: Vec<i32>,
+    pub spells: Cow<'static, [i32]>,
+    pub items: Cow<'static, [i32]>,
+}
+
+impl Default for MacroIconInputs {
+    fn default() -> Self {
+        let client = &crate::macro_icon_catalog::ICONS;
+        Self {
+            loose_spells: Vec::new(),
+            loose_items: Vec::new(),
+            spells: Cow::Borrowed(client.spells),
+            items: Cow::Borrowed(client.items),
+        }
+    }
 }
 
 /// A single guild rank row. `name` is the display name; `flags` is a bag of

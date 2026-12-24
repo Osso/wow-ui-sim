@@ -273,13 +273,16 @@ fn macro_getters_return_empty_model_state() {
 }
 
 fn assert_empty_macro_state(env: &WowLuaEnv) {
-    env.exec(r##"
+    env.exec(
+        r##"
         local account, character = GetNumMacros()
         local cAccount, cCharacter = C_Macro.GetNumMacros()
         assert(account == 0 and character == 0 and cAccount == 0 and cCharacter == 0)
         assert(select("#", GetMacroInfo(1)) == 0 and GetMacroBody(1) == nil)
-        assert(#GetMacroIcons() == 0 and #GetMacroItemIcons() == 0)
+        assert(GetMacroIcons()[1] == 132089 and GetMacroItemIcons()[1] == 132374)
         assert(#GetLooseMacroIcons() == 0 and #GetLooseMacroItemIcons() == 0)
         assert(C_Macro.GetSelectedMacroIcon(1) == 134400)
-        "##).expect("empty macro model exposes no fixture rows or icon entries");
+        "##,
+    )
+    .expect("empty macro model exposes no rows, and the icon tables of the client");
 }

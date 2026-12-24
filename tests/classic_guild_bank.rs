@@ -92,3 +92,19 @@ fn items_move_from_the_bank_to_bags_and_back() {
         assert(select(2, GetGuildBankItemInfo(1, 2)) == 5)
     "#);
 }
+
+/// The popup lists the question mark, then the item icons of the client.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_tab_popup_saves_a_selected_item_icon() {
+    run(r#"
+        GuildBankTab1.Button:Click("RightButton")
+        assert(GuildBankPopupFrame:IsVisible())
+        local button = GuildBankPopupFrame.Buttons[2]
+        assert(button:IsVisible() and button.Icon:GetTexture() == 132374)
+        button:Click()
+        GuildBankPopupFrame.OkayButton:Click()
+        assert(select(2, GetGuildBankTabInfo(1)) == 132374)
+        assert(GuildBankTab1.Button.IconTexture:GetTexture() == 132374)
+    "#);
+}

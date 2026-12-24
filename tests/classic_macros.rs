@@ -137,8 +137,8 @@ fn icon_count_is_the_list_of_the_macro_window() {
         let mut sim = env.state().borrow_mut();
         sim.macro_icons.loose_spells = vec![Some("loose_spell".into())];
         sim.macro_icons.loose_items = vec![Some("loose_item".into())];
-        sim.macro_icons.spells = vec![135_907];
-        sim.macro_icons.items = vec![134_400, 134_414];
+        sim.macro_icons.spells = vec![135_907].into();
+        sim.macro_icons.items = vec![134_400, 134_414].into();
     }
 
     run(

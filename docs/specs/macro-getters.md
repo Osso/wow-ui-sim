@@ -8,7 +8,10 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 
 - [x] Read macro names, icons, and bodies from the `MacroInfo` rows on each client but Wrath. **INFERRED** for Mists, Era and Anniversary: their consumers read the same return shape.
 - [x] Return account and character counts from the shared rows using the existing 120/30 slot split.
-- [x] Return macro icon lists from supplied `MacroIconInputs` without fabricated fixture entries.
+- [x] Return the macro icon lists from `MacroIconInputs`. They start as the tables of the client; `A_Admin.SetMacroIconCatalog` replaces all four lists.
+- [x] `GetMacroIcons` returns the rows of `ManifestInterfaceActionIcon`, `GetMacroItemIcons` those of `ManifestInterfaceItemIcon`, as icon file IDs in ascending order (counts below). **INFERRED**: these two tables, the order, and that no row is left out.
+- [x] `GetLooseMacroIcons` and `GetLooseMacroItemIcons` return empty lists: the simulator has no local icon files. **INFERRED**.
+- [x] The macro window of each client but Wrath, the Mists equipment set window and the Mists guild bank tab window show these icons and save the selected one.
 - [x] Back `C_Macro.GetNumMacros`, `GetMacroName`, and `GetSelectedMacroIcon` from the same records.
 - [ ] Treat `C_Macro` macro IDs as one-based for the cached MacroFrame consumer. **INFERRED** (R88l.24; native index semantics pending).
 - [x] Show a macro made in the Mists, Era or Anniversary macro window, and let the user edit, run and delete it there.
@@ -16,6 +19,20 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 - [x] `C_Macro.GetNumIcons` on Mists, Era and Anniversary returns the number of entries of the four icon getters of the macro window. **INFERRED**: the question mark of `IconDataProvider.lua` is not counted.
 - [x] `GetMacroSpell(macro)` on Mists, Era and Anniversary returns the ID of the known spell that the `#showtooltip` argument names, else the spell of the first `/cast`, `/spell` or `/use` line, with the macro conditionals of now; else nil. **INFERRED**: the single return value of the modern engine, and that Era and Anniversary have the global as Mists does. `/castsequence` and `/castrandom` lines are **UNKNOWN** and give nil.
 - [x] Let `CreateMacro` fill 30 character slots (18 on Wrath) and raise an error for the next one.
+
+## Icon tables
+
+VERIFIED: exports of https://wago.tools/db2 for the build of the UI files.
+
+| Client | Build | Spell icons | Item icons |
+|---|---|---|---|
+| Retail | 12.1.5.70688 | 2690 | 27560 |
+| PTR | 12.1.7.70493 | 2690 | 27604 |
+| Forever | 1.60.1.70707 | 2688 | 25077 |
+| Mists | 5.5.4.70268 | 1730 | 8873 |
+| Era and Anniversary | 1.15.9.70003 | 1106 | 4532 |
+
+A binary has one table, 4 bytes for each icon (Retail 121 kB, Era 23 kB). It is static data: start-up does no work for it. Only a getter call makes the Lua list, and `IconDataProvider.lua` drops its lists when the last icon window closes.
 
 ## How it works
 
@@ -25,6 +42,7 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 ## Implementation inventory
 
 - `src/lua_api/globals/real/macro_getters.rs` — legacy getter registrations and shared row projections.
+- `src/macro_icon_catalog.rs` — the icon table of the client, from `data/macro_icons/<client>.rs` (`tools/gen_macro_icons.py`).
 - `src/c_api/c_macro.rs` — `C_Macro` getters and macro test-state setters.
 - `src/c_api/c_macro/readers.rs` — the two `C_Macro` readers of each client but Wrath.
 - `src/c_api/c_macro/icon_count.rs` — `C_Macro.GetNumIcons`.
@@ -35,15 +53,18 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 - `tests/macro_getter_consumers.rs`
 - `tests/classic_macros.rs`
 - `tests/macro_icon_consumers.rs`
+- `tests/macro_window_icons.rs`
+- `tests/classic_guild_bank.rs`
 - `tests/test_showuipanel_lod.rs`
 
 ## Known gaps (current cycle)
 
 - [ ] Native `C_Macro` index and missing-row results remain unverified; the one-based adapter serves the pinned MacroFrame consumer and is labeled INFERRED (R88l.24).
-- [ ] Native macro persistence and icon enumeration remain outside this model.
+- [ ] Native macro persistence remains outside this model.
+- [ ] Wrath has no item icon table, and its macro window lists only the icons of the spellbook model. The 12340 source is **UNKNOWN**.
 
 - [ ] On Mists, Era and Anniversary, the events after a macro change are **UNKNOWN**; only Retail `DeleteMacro` sends them.
 
 ## Out of scope
 
-Macro persistence, native creation/editing parity, and native icon enumeration.
+Macro persistence, and native creation/editing parity.

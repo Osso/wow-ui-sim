@@ -1,5 +1,5 @@
 //! Retail legacy macro getter shape from 12.1.5.70688 R88l.18–23, also used by each client but Wrath.
-//! The simulator supplies records, not the native icon enumeration machinery.
+//! The icon lists come from `macro_icon_catalog`.
 
 use crate::c_api::parse_numeric_string;
 use crate::lua_api::methods::{borrow_state, create_string, create_table};
@@ -8,6 +8,7 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::{TableAccess, check_table_access, unwrap_secret};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use std::borrow::Cow;
 
 mod inferred_selection;
 #[cfg(classic_client_api)]
@@ -186,7 +187,7 @@ fn get_item_icon_info(state: &mut LuaState) -> LuaResult<u32> {
 
 enum IconEntries {
     Loose(Vec<Option<String>>),
-    Catalog(Vec<i32>),
+    Catalog(Cow<'static, [i32]>),
 }
 
 fn get_loose_spell_icons(state: &mut LuaState) -> LuaResult<u32> {
@@ -244,8 +245,9 @@ fn append_icons(
             }
         }
         IconEntries::Catalog(entries) => {
-            for (index, value) in (offset..).zip(entries) {
-                output.raw_set(state, Val::Num(index as f64), Val::Num(f64::from(value)))?;
+            for (index, value) in (offset..).zip(entries.iter()) {
+                let value = Val::Num(f64::from(*value));
+                output.raw_set(state, Val::Num(index as f64), value)?;
             }
         }
     }
