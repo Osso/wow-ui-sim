@@ -151,6 +151,7 @@ macro_rules! build_empty_sim_state {
             geometry_layout_computations: std::cell::Cell::new(0),
             source_location_exclusions: Vec::new(),
             events: EventQueue::default(),
+            screenshot: Default::default(),
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
             private_aura_data: Default::default(),
             #[cfg(any(

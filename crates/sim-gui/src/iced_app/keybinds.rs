@@ -83,6 +83,7 @@ const WOW_NAMED_KEYS: &[(Named, &str)] = &[
     (Named::PageUp, "PAGEUP"),
     (Named::PageDown, "PAGEDOWN"),
     (Named::Insert, "INSERT"),
+    (Named::PrintScreen, "PRINTSCREEN"),
     (Named::F1, "F1"),
     (Named::F2, "F2"),
     (Named::F3, "F3"),

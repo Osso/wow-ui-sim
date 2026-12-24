@@ -538,7 +538,8 @@ fn isolated_world_map_current_map_does_not_render_fog_of_war_without_db_entry() 
 
         let mut visible_mgr = make_texture_manager();
         let visible_batch = build_screenshot_like_batch(&env, 1024, 768, Some("WorldMapFrame"));
-        let visible_render = render_to_image(&visible_batch, &mut visible_mgr, 1024, 768, None);
+        let visible_render = render_to_image(&visible_batch, &mut visible_mgr, 1024, 768, None)
+            .expect("headless render");
 
         env.exec(
             r#"
@@ -553,7 +554,8 @@ fn isolated_world_map_current_map_does_not_render_fog_of_war_without_db_entry() 
 
         let mut hidden_mgr = make_texture_manager();
         let hidden_batch = build_screenshot_like_batch(&env, 1024, 768, Some("WorldMapFrame"));
-        let hidden_render = render_to_image(&hidden_batch, &mut hidden_mgr, 1024, 768, None);
+        let hidden_render = render_to_image(&hidden_batch, &mut hidden_mgr, 1024, 768, None)
+            .expect("headless render");
 
         let explored_right_pixel = sample_map_pixel(
             &visible_render,

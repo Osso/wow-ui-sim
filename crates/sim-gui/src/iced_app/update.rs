@@ -109,6 +109,9 @@ impl App {
             Message::CommandInputChanged(input) => self.command_input = input,
             Message::ExecuteCommand => self.handle_execute_command(),
             Message::ScreenshotTaken(ss) => self.handle_screenshot_taken(ss),
+            Message::GameScreenshotCaptured(request, frame) => {
+                self.handle_game_screenshot(request, frame)
+            }
             Message::FpsTick => {}
             Message::InspectorClose
             | Message::InspectorWidthChanged(_)
@@ -664,6 +667,29 @@ impl App {
             };
             let _ = respond.send(Ok(data));
         }
+    }
+
+    /// Take the pending `Screenshot()` call and capture the next window frame for it.
+    pub(super) fn capture_game_screenshot(&self) -> Option<Task<Message>> {
+        let request = self.env.borrow().take_screenshot_request()?;
+        Some(
+            iced::window::latest()
+                .and_then(iced::window::screenshot)
+                .map(move |frame| Message::GameScreenshotCaptured(request, frame)),
+        )
+    }
+
+    fn handle_game_screenshot(
+        &self,
+        request: wow_ui_sim::lua_api::ScreenshotRequest,
+        frame: iced::window::screenshot::Screenshot,
+    ) {
+        let size = frame.size;
+        let pixels = frame.rgba.to_vec();
+        let image = image::RgbaImage::from_raw(size.width, size.height, pixels)
+            .ok_or_else(|| "The window frame has the wrong size".to_string());
+        let picture = image.as_ref().map_err(Clone::clone);
+        self.env.borrow().complete_screenshot(request, picture);
     }
 
     fn handle_inspector_close(&mut self) {

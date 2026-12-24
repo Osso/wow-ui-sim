@@ -21,7 +21,9 @@ fn modulate_and_disable_render_distinct_pixels_in_draw_order() {
     batch.push_solid(bounds(12., 8.), [1., 0., 0., 1.]);
     let mut primitive =
         WowUiPrimitive::new_merged_with_textures(Arc::new(batch), Vec::new(), Vec::new());
-    let image = HeadlessRenderContext::new(32, 16).render(&mut primitive);
+    let image = HeadlessRenderContext::new(32, 16)
+        .expect("headless GPU")
+        .render(&mut primitive);
     assert_eq!(image.get_pixel(5, 8).0, [0, 0, 255, 255]);
     assert_eq!(image.get_pixel(25, 8).0, [0, 255, 255, 255]);
     assert_eq!(image.get_pixel(14, 8).0, [255, 0, 0, 255]);
@@ -42,7 +44,9 @@ fn missing_texture_stays_invisible_in_alpha_independent_modes() {
     }
     let mut primitive =
         WowUiPrimitive::new_merged_with_textures(Arc::new(batch), Vec::new(), Vec::new());
-    let image = HeadlessRenderContext::new(32, 16).render(&mut primitive);
+    let image = HeadlessRenderContext::new(32, 16)
+        .expect("headless GPU")
+        .render(&mut primitive);
     for x in [5, 25] {
         assert_eq!(image.get_pixel(x, 8).0, [255, 0, 255, 255]);
     }
@@ -95,7 +99,9 @@ fn render_checker() -> image::RgbaImage {
     };
     let mut primitive =
         WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
-    HeadlessRenderContext::new(32, 16).render(&mut primitive)
+    HeadlessRenderContext::new(32, 16)
+        .expect("headless GPU")
+        .render(&mut primitive)
 }
 
 fn assert_checker_row(image: &image::RgbaImage, y: u32) {
@@ -150,7 +156,9 @@ fn render_minified_cross() -> image::RgbaImage {
     };
     let mut primitive =
         WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
-    HeadlessRenderContext::new(17, 17).render(&mut primitive)
+    HeadlessRenderContext::new(17, 17)
+        .expect("headless GPU")
+        .render(&mut primitive)
 }
 
 fn minified_cross_pixels() -> Vec<u8> {
@@ -198,7 +206,9 @@ fn downscaled_white_stroke_does_not_darken_white_background() {
     };
     let mut primitive =
         WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
-    let image = HeadlessRenderContext::new(48, 8).render(&mut primitive);
+    let image = HeadlessRenderContext::new(48, 8)
+        .expect("headless GPU")
+        .render(&mut primitive);
 
     // Confirm a partially covered stroke over black, not just a white background.
     let stroke = image.get_pixel(34, 4).0[0];
@@ -230,7 +240,9 @@ fn render_adjacent_slots() -> image::RgbaImage {
     ];
     let mut primitive =
         WowUiPrimitive::new_merged_with_textures(Arc::new(batch), textures, Vec::new());
-    HeadlessRenderContext::new(7, 7).render(&mut primitive)
+    HeadlessRenderContext::new(7, 7)
+        .expect("headless GPU")
+        .render(&mut primitive)
 }
 
 fn solid_texture(path: &str, rgba: [u8; 4]) -> GpuTextureData {

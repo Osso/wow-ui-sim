@@ -273,7 +273,7 @@ fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon(
             render_order_support::make_texture_manager();
         let visible_batch =
             render_order_support::build_screenshot_like_batch(&env, width, height, Some("TargetFrame"));
-        let visible_render = render_to_image(&visible_batch, &mut visible_mgr, width, height, None);
+        let visible_render = render_to_image(&visible_batch, &mut visible_mgr, width, height, None).expect("headless render");
 
         env.exec("TargetFrame.TargetFrameContainer.Portrait:Hide()")
             .expect("target portrait should hide");
@@ -283,7 +283,7 @@ fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon(
             render_order_support::make_texture_manager();
         let hidden_batch =
             render_order_support::build_screenshot_like_batch(&env, width, height, Some("TargetFrame"));
-        let hidden_render = render_to_image(&hidden_batch, &mut hidden_mgr, width, height, None);
+        let hidden_render = render_to_image(&hidden_batch, &mut hidden_mgr, width, height, None).expect("headless render");
 
         let center_visible = sample_rect_pixel(&visible_render, portrait_rect, 0.5, 0.5);
         let center_hidden = sample_rect_pixel(&hidden_render, portrait_rect, 0.5, 0.5);
