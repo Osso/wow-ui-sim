@@ -6,6 +6,7 @@ mod line_data;
 mod line_frames;
 mod merchant_loot;
 mod owner;
+mod pet_totem;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -165,6 +166,7 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         merchant_loot::register(state, metatable)?;
         quest::register(state, metatable)?;
+        pet_totem::register(state, metatable)?;
     }
     Ok(())
 }

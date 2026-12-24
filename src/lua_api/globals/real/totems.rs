@@ -44,7 +44,7 @@ fn read_totem(state: &LuaState) -> LuaResult<Option<Totem>> {
 }
 
 /// The live totem in a 1-based slot; expired and empty slots read as `None`.
-fn active_totem(state: &LuaState, slot: usize) -> LuaResult<Option<Totem>> {
+pub(crate) fn active_totem(state: &LuaState, slot: usize) -> LuaResult<Option<Totem>> {
     let sim = borrow_state(state)?;
     let totem = slot
         .checked_sub(1)

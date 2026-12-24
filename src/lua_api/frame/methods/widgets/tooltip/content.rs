@@ -514,7 +514,7 @@ fn set_tooltip_single_line(
     apply_tooltip_lines(state, tooltip_id, vec![line], None, spell_id, true)
 }
 
-fn plain_tooltip_line(text: String) -> TooltipLine {
+pub(super) fn plain_tooltip_line(text: String) -> TooltipLine {
     TooltipLine {
         left_text: text,
         left_color: (1.0, 1.0, 1.0),
@@ -818,7 +818,7 @@ pub(super) fn replace_then_show(
         return Ok(());
     }
     match script {
-        Some(script) => apply_then_show(state, tooltip_id, tooltip, script)?,
+        Some(script) => apply_then_show(state, tooltip_id, tooltip, None, script)?,
         None => apply_tooltip_table(state, tooltip_id, tooltip, None)?,
     };
     Ok(())
@@ -830,19 +830,36 @@ fn apply_then_show(
     state: &mut LuaState,
     tooltip_id: u64,
     tooltip: Val,
+    spell_id: Option<u32>,
     script: &str,
 ) -> LuaResult<bool> {
     let was_visible = borrow_state(state)?
         .widgets
         .get(tooltip_id)
         .is_some_and(|frame| frame.visible);
-    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
+    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, spell_id)?;
     if has_lines {
         borrow_state_mut(state)?.set_frame_visible(tooltip_id, was_visible);
         fire_tooltip_script(state, tooltip_id, script);
         borrow_state_mut(state)?.set_frame_visible(tooltip_id, true);
     }
     Ok(has_lines)
+}
+
+/// The rows of a spell, with `OnTooltipSetSpell` before the tooltip shows. An unknown
+/// spell keeps the old content. Returns whether the spell shows.
+pub(super) fn replace_with_spell_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    spell_id: u32,
+) -> LuaResult<bool> {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(false);
+    }
+    let args = [Val::Num(f64::from(spell_id))];
+    let tooltip = c_tooltip_info_method(state, "GetSpellByID", &args)?;
+    let script = "OnTooltipSetSpell";
+    apply_then_show(state, tooltip_id, tooltip, Some(spell_id), script)
 }
 
 /// The rows of `SetBagItem` and `SetInventoryItem`. The clients with the Mists rules run
@@ -857,7 +874,7 @@ fn apply_carried_item(
 ) -> LuaResult<bool> {
     let tooltip = c_tooltip_info_method(state, getter, args)?;
     if ACTIVE.follows_mists_tooltip_rules() {
-        return apply_then_show(state, tooltip_id, tooltip, "OnTooltipSetItem");
+        return apply_then_show(state, tooltip_id, tooltip, None, "OnTooltipSetItem");
     }
     let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
     if has_lines && let Some(script) = other_script {
