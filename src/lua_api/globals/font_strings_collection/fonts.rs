@@ -397,6 +397,7 @@ fn register_legacy_font_max_lines(state: &mut LuaState, font_ref: FontTableRef) 
         let font = stack_val(state, 1);
         let lines = i32::from_stack(state, 2)?;
         table_set_static(state, font, "__maxLines", Val::Num(f64::from(lines)));
+        update_font_dependents(state, font, FontProperties::default())?;
         Ok(0)
     })?;
     table_set_rust_fn_static(state, font_ref, "GetMaxLines", |state| {
