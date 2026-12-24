@@ -502,7 +502,22 @@ fn proposal_test_input(script: &str) -> String {
     } else {
         ("SPECIFIC_ID", "\"\"", "false")
     };
+    // Wrath LFDFrame.lua:478 and :649 read 12 values without a subtype.
+    let (keys, subtype, queue, silent) = if cfg!(feature = "client-wrath") {
+        ("typeID, id", "nil", "nil", "nil")
+    } else {
+        (
+            "id, typeID, subtypeID",
+            "select(3, GetLFGDungeonInfo(id))",
+            "LE_LFG_CATEGORY_LFD",
+            "false",
+        )
+    };
     script
+        .replace("PROPOSAL_KEYS", keys)
+        .replace("PROPOSAL_SUBTYPE", subtype)
+        .replace("PROPOSAL_CATEGORY", queue)
+        .replace("PROPOSAL_SILENT", silent)
         .replace("PROPOSAL_ID", id)
         .replace("PROPOSAL_TEXTURE", texture)
         .replace("PROPOSAL_INACTIVE", inactive)
@@ -527,13 +542,13 @@ const PROPOSAL_TRANSITION: &str = r#"
             if mode ~= "proposal" then return "mode=" .. tostring(mode) end
             if submode ~= "unaccepted" then return "submode=" .. tostring(submode) end
 
-            local proposalExists, id, typeID, subtypeID, name, backgroundTexture, role,
+            local proposalExists, PROPOSAL_KEYS, name, backgroundTexture, role,
                 hasResponded, totalEncounters, completedEncounters, numMembers, isLeader,
                 isHoliday, proposalCategory, isSilent = GetLFGProposal()
             if proposalExists ~= true then return "proposalExists=" .. tostring(proposalExists) end
             if id ~= PROPOSAL_ID then return "id=" .. tostring(id) end
             if typeID ~= select(2, GetLFGDungeonInfo(id)) then return "typeID=" .. tostring(typeID) end
-            if subtypeID ~= select(3, GetLFGDungeonInfo(id)) then return "subtypeID=" .. tostring(subtypeID) end
+            if subtypeID ~= PROPOSAL_SUBTYPE then return "subtypeID=" .. tostring(subtypeID) end
             if type(name) ~= "string" or name == "" then return "name=" .. tostring(name) end
             if type(backgroundTexture) ~= "string" or (backgroundTexture == "") ~= PROPOSAL_NO_BACKGROUND then return "backgroundTexture=" .. tostring(backgroundTexture) end
             if role ~= "DAMAGER" then return "role=" .. tostring(role) end
@@ -543,8 +558,8 @@ const PROPOSAL_TRANSITION: &str = r#"
             if numMembers ~= 5 then return "numMembers=" .. tostring(numMembers) end
             if isLeader ~= true then return "isLeader=" .. tostring(isLeader) end
             if isHoliday ~= false then return "isHoliday=" .. tostring(isHoliday) end
-            if proposalCategory ~= LE_LFG_CATEGORY_LFD then return "proposalCategory=" .. tostring(proposalCategory) end
-            if isSilent ~= false then return "isSilent=" .. tostring(isSilent) end
+            if proposalCategory ~= PROPOSAL_CATEGORY then return "proposalCategory=" .. tostring(proposalCategory) end
+            if isSilent ~= PROPOSAL_SILENT then return "isSilent=" .. tostring(isSilent) end
 
             local memberLeader, memberRole, memberLevel, responded, accepted, memberName, memberClass =
                 GetLFGProposalMember(1)
