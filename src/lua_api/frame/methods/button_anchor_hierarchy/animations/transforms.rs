@@ -1,4 +1,5 @@
-//! Supplied transform configuration. No Scale/Rotation rendering is implied.
+//! Supplied transform configuration. No Scale/Rotation rendering is implied;
+//! `line_runtime` draws the Line variants.
 use super::fields::with_animation_state_mut;
 use crate::lua_api::animation::{AnimState, AnimationType};
 use crate::lua_api::methods::{borrow_state, create_string, frame_id_from_stack};
@@ -34,8 +35,8 @@ pub(super) fn attach_transform_methods(
     anim_type: AnimationType,
 ) -> LuaResult<()> {
     let methods = match anim_type {
-        AnimationType::Translation => TRANSLATION_METHODS,
-        AnimationType::Scale => SCALE_METHODS,
+        AnimationType::Translation | AnimationType::LineTranslation => TRANSLATION_METHODS,
+        AnimationType::Scale | AnimationType::LineScale => SCALE_METHODS,
         AnimationType::Rotation => ROTATION_METHODS,
         _ => return Ok(()),
     };

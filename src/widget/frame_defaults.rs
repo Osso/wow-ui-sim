@@ -304,6 +304,7 @@ macro_rules! frame_defaults {
                 line_start: None,
                 line_end: None,
                 line_thickness: 1.0,
+                line_presentation: Default::default(),
 
                 // Rendering effects
                 desaturated: false,

@@ -435,6 +435,13 @@ pub struct FrameQuadEmit<'a> {
     pub eff_alpha: f32,
 }
 
+/// Whether a region can draw outside its rect with triangles that are not
+/// axis-aligned: lines and deformed textures. A clip must cut their triangles,
+/// and their rect alone cannot show that a clip hides them.
+pub(super) fn needs_triangle_clip(frame: &wow_ui_sim::widget::Frame) -> bool {
+    frame.widget_type == WidgetType::Line || texture_is_deformed(frame)
+}
+
 /// Emit quads for a single visible frame based on its widget type.
 ///
 /// `eff_alpha` is the effective alpha from the ancestor chain (`parent_alpha * f.alpha`),
@@ -452,12 +459,8 @@ pub fn emit_frame_quads(
     }
     dispatch_widget_quads(batch, text_ctx, &frame);
 
-    if let Some(clip_bounds) = frame.clip_bounds
-        // clip_recent_quads assumes axis-aligned quad vertex ordering.
-        // Line widgets emit rotated quads and need a different clip path.
-        && frame.widget.widget_type != WidgetType::Line
-    {
-        if texture_is_deformed(frame.widget) {
+    if let Some(clip_bounds) = frame.clip_bounds {
+        if needs_triangle_clip(frame.widget) {
             clip_deformed_texture(batch, vert_before, clip_bounds);
         } else {
             clip_recent_quads(batch, vert_before, clip_bounds);
@@ -496,12 +499,7 @@ fn dispatch_widget_quads(
             frame.eff_alpha,
         ),
         WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, text_ctx, frame),
-        WidgetType::Line => super::quad_builders_line::build_line_quads(
-            batch,
-            frame.widget,
-            frame.registry,
-            frame.eff_alpha,
-        ),
+        WidgetType::Line => emit_line_quads_with_mask(batch, frame),
         _ => {}
     }
 }
@@ -572,8 +570,22 @@ fn emit_texture_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>
     }
 }
 
+/// INFERRED: a mask cuts a line at its screen rect, as it cuts a texture.
+fn emit_line_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
+    let vert_before = batch.vertices.len();
+    super::quad_builders_line::build_line_quads(
+        batch,
+        frame.widget,
+        frame.registry,
+        frame.eff_alpha,
+    );
+    if !frame.widget.mask_textures.is_empty() {
+        apply_frame_masks(batch, frame, vert_before);
+    }
+}
+
 fn apply_frame_masks(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, vert_before: usize) {
-    if texture_is_deformed(frame.widget) {
+    if needs_triangle_clip(frame.widget) {
         apply_mask_to_deformed_texture(
             batch,
             vert_before,

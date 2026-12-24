@@ -1,0 +1,437 @@
+//! Line regions follow their frame's scale, `SetClipsChildren` and the Line
+//! animations (issue #90).
+#![cfg(feature = "gui")]
+
+use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use wow_ui_sim::LayoutRect;
+use wow_ui_sim::loader::load_addon;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::{QuadBatch, QuadVertex};
+
+const SCREEN: (f32, f32) = (1024.0, 768.0);
+
+/// Corner offset across the stroke of a (120, 220) line of thickness 4.
+const PERP: (f32, f32) = (-1.755_79, 0.957_70);
+
+/// The report's example without its clip: three equal lines at three scales.
+/// The clip frame is 600x200 at the screen center, its TOPLEFT at (212, 284).
+const THREE_SCALES: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    local clip = CreateFrame("Frame", "Issue90Clip", root)
+    clip:SetSize(600, 200)
+    clip:SetPoint("CENTER")
+    for i, scale in ipairs({ 1, 30, 0.05 }) do
+        local child = CreateFrame("Frame", nil, clip)
+        child:SetScale(scale)
+        child:SetSize(10, 10)
+        child:SetPoint("TOPLEFT")
+        local line = child:CreateLine("Issue90Line" .. i, "ARTWORK")
+        line:SetColorTexture(i * 0.25, 0.6, 1, 1)
+        line:SetThickness(4 / scale)
+        line:SetStartPoint("TOPLEFT", child, i * 160 / scale, -40 / scale)
+        line:SetEndPoint("TOPLEFT", child, (i * 160 + 120) / scale, -260 / scale)
+    end
+"#;
+
+fn env_with(lua: &str) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(SCREEN.0, SCREEN.1);
+    env.exec(lua).unwrap();
+    env
+}
+
+fn build_batch(env: &WowLuaEnv) -> QuadBatch {
+    let buckets = {
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
+        let _ = state.get_strata_buckets();
+        state.strata_buckets.as_ref().unwrap().clone()
+    };
+    let state = env.state().borrow();
+    build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets)
+            .root_name(Some("Issue90Root")),
+    )
+}
+
+/// The indexed vertices of the test line with this red value.
+fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
+    batch
+        .indices
+        .iter()
+        .map(|&index| batch.vertices[index as usize])
+        .filter(|vertex| vertex.color == [red, 0.6, 1.0, 1.0])
+        .collect()
+}
+
+/// `[min x, min y, max x, max y]` of the drawn vertices.
+fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
+    let empty = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+    vertices.iter().fold(empty, |edges, vertex| {
+        let [x, y] = vertex.position;
+        [
+            edges[0].min(x),
+            edges[1].min(y),
+            edges[2].max(x),
+            edges[3].max(y),
+        ]
+    })
+}
+
+fn assert_close(actual: &[f32], expected: &[f32]) {
+    let close = actual.len() == expected.len()
+        && actual
+            .iter()
+            .zip(expected)
+            .all(|(a, e)| (a - e).abs() < 0.01);
+    assert!(close, "{actual:?} != {expected:?}");
+}
+
+fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).unwrap();
+    wow_ui_sim::layout::compute_frame_rect(&state.widgets, id, SCREEN.0, SCREEN.1)
+}
+
+#[test]
+fn issue90_scaled_lines_have_equal_screen_geometry() {
+    let env = env_with(THREE_SCALES);
+    let batch = build_batch(&env);
+    for (index, red) in [0.25, 0.5, 0.75].into_iter().enumerate() {
+        let start = 212.0 + 160.0 * (index + 1) as f32;
+        let edges = [
+            start + PERP.0,
+            324.0 - PERP.1,
+            start + 120.0 - PERP.0,
+            544.0 + PERP.1,
+        ];
+        assert_close(&bounds(&drawn(&batch, red)), &edges);
+
+        // The layout rect feeds GetRect, hit tests and the dump.
+        let rect = layout_rect(&env, &format!("Issue90Line{}", index + 1));
+        let size = [edges[2] - edges[0], edges[3] - edges[1]];
+        assert_close(
+            &[rect.x, rect.y, rect.width, rect.height],
+            &[edges[0], edges[1], size[0], size[1]],
+        );
+    }
+}
+
+#[test]
+fn issue90_unscaled_unclipped_line_is_one_plain_quad() {
+    let env = env_with(THREE_SCALES);
+    let batch = build_batch(&env);
+    let vertices = drawn(&batch, 0.25);
+    let positions: Vec<f32> = vertices.iter().flat_map(|v| v.position).collect();
+    let (start, end) = ((372.0, 324.0), (492.0, 544.0));
+    let plus = |p: (f32, f32)| [p.0 + PERP.0, p.1 + PERP.1];
+    let minus = |p: (f32, f32)| [p.0 - PERP.0, p.1 - PERP.1];
+    let corners = [
+        plus(start),
+        minus(start),
+        minus(end),
+        plus(start),
+        minus(end),
+        plus(end),
+    ];
+    assert_close(&positions, corners.as_flattened());
+    let uvs: Vec<[f32; 2]> = vertices.iter().map(|v| v.tex_coords).collect();
+    let (top_left, bottom_right) = ([0.0, 0.0], [1.0, 1.0]);
+    let expected = [
+        top_left,
+        [0.0, 1.0],
+        bottom_right,
+        top_left,
+        bottom_right,
+        [1.0, 0.0],
+    ];
+    assert_eq!(uvs, expected);
+}
+
+/// The parent's scale moves the offsets; the scale of the target (3) does not.
+#[test]
+fn issue90_line_follows_a_later_scale_of_its_parent() {
+    let env = env_with(
+        r#"
+        local root = CreateFrame("Frame", "Issue90Root", UIParent)
+        root:SetAllPoints(UIParent)
+        local holder = CreateFrame("Frame", "Issue90Holder", root)
+        holder:SetSize(10, 10)
+        holder:SetPoint("TOPLEFT")
+        local target = CreateFrame("Frame", nil, root)
+        target:SetScale(3)
+        target:SetSize(10, 10)
+        target:SetPoint("TOPLEFT", 100 / 3, -100 / 3)
+        local line = holder:CreateLine(nil, "ARTWORK")
+        line:SetColorTexture(0.25, 0.6, 1, 1)
+        line:SetThickness(4)
+        line:SetStartPoint("BOTTOMRIGHT", target, 10, -10)
+        line:SetEndPoint("BOTTOMRIGHT", target, 110, -10)
+        "#,
+    );
+    let before = bounds(&drawn(&build_batch(&env), 0.25));
+    assert_close(&before, &[140.0, 138.0, 240.0, 142.0]);
+
+    env.exec("Issue90Holder:SetScale(2)").unwrap();
+    let after = bounds(&drawn(&build_batch(&env), 0.25));
+    assert_close(&after, &[150.0, 146.0, 350.0, 154.0]);
+}
+
+/// A parent with scale 0.5 and a target with scale 3, whose screen rect is
+/// (100, 100, 30, 30). The first line has its own scale 2.
+const LINE_SCALE_IN_SCALED_PARENT: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    local holder = CreateFrame("Frame", nil, root)
+    holder:SetScale(0.5)
+    holder:SetSize(10, 10)
+    holder:SetPoint("TOPLEFT")
+    local target = CreateFrame("Frame", nil, root)
+    target:SetScale(3)
+    target:SetSize(10, 10)
+    target:SetPoint("TOPLEFT", 100 / 3, -100 / 3)
+    local function draw(name, red, thickness, y)
+        local line = holder:CreateLine(name, "ARTWORK")
+        line:SetColorTexture(red, 0.6, 1, 1)
+        line:SetThickness(thickness)
+        line:SetStartPoint("BOTTOMRIGHT", target, 20, y)
+        line:SetEndPoint("BOTTOMRIGHT", target, 220, y)
+        return line
+    end
+    draw("Issue90Scaled", 0.25, 4, -20):SetScale(2)
+    draw("Issue90Thin", 0.5, 0.5, -60)
+"#;
+
+/// VERIFIED (clean-room 126): offsets x 0.5 (parent), thickness x 1 (line).
+#[test]
+fn issue90_offsets_skip_the_own_scale_of_the_line() {
+    let env = env_with(LINE_SCALE_IN_SCALED_PARENT);
+    let drawn_bounds = bounds(&drawn(&build_batch(&env), 0.25));
+    assert_close(&drawn_bounds, &[140.0, 138.0, 240.0, 142.0]);
+    let rect = layout_rect(&env, "Issue90Scaled");
+    assert_close(
+        &[rect.x, rect.y, rect.width, rect.height],
+        &[140.0, 138.0, 100.0, 4.0],
+    );
+}
+
+/// VERIFIED (clean-room 126): no minimum of one pixel; 0.5 x 0.5 is 0.25.
+#[test]
+fn issue90_thin_line_is_not_raised_to_one_pixel() {
+    let env = env_with(LINE_SCALE_IN_SCALED_PARENT);
+    let drawn_bounds = bounds(&drawn(&build_batch(&env), 0.5));
+    assert_close(&drawn_bounds, &[140.0, 159.875, 240.0, 160.125]);
+    assert_close(&[layout_rect(&env, "Issue90Thin").height], &[0.25]);
+}
+
+/// Each line of the report's example is cut where its edges cross the clip
+/// bottom at y = 484, and its texture coordinates are cut with it.
+#[test]
+fn issue90_diagonal_lines_are_cut_at_the_clip_edge() {
+    let env = env_with(THREE_SCALES);
+    env.exec("Issue90Clip:SetClipsChildren(true)").unwrap();
+    let batch = build_batch(&env);
+    for (index, red) in [0.25, 0.5, 0.75].into_iter().enumerate() {
+        let start = 212.0 + 160.0 * (index + 1) as f32;
+        let vertices = drawn(&batch, red);
+        let edges = [start + PERP.0, 324.0 - PERP.1, start + 89.551, 484.0];
+        assert_close(&bounds(&vertices), &edges);
+        let max_u = vertices.iter().map(|v| v.tex_coords[0]).fold(0.0, f32::max);
+        assert_close(&[max_u], &[0.7316]);
+    }
+}
+
+/// The clip frame is 600x200 with its TOPLEFT at (212, 284).
+#[test]
+fn issue90_clip_cuts_by_the_stroke_not_by_the_endpoints() {
+    let env = env_with(
+        r#"
+        local root = CreateFrame("Frame", "Issue90Root", UIParent)
+        root:SetAllPoints(UIParent)
+        local clip = CreateFrame("Frame", nil, root)
+        clip:SetSize(600, 200)
+        clip:SetPoint("CENTER")
+        clip:SetClipsChildren(true)
+        local function draw(red, thickness, x1, y1, x2, y2)
+            local line = clip:CreateLine(nil, "ARTWORK")
+            line:SetColorTexture(red, 0.6, 1, 1)
+            line:SetThickness(thickness)
+            line:SetStartPoint("TOPLEFT", clip, x1, y1)
+            line:SetEndPoint("TOPLEFT", clip, x2, y2)
+        end
+        draw(0.25, 4, 20, -260, 300, -300)
+        draw(0.5, 40, 40, -210, 200, -210)
+        "#,
+    );
+    let batch = build_batch(&env);
+    assert!(drawn(&batch, 0.25).is_empty(), "line below the clip");
+    // Both ends are below the clip; the upper half of the stroke reaches in.
+    assert_close(&bounds(&drawn(&batch, 0.5)), &[252.0, 474.0, 412.0, 484.0]);
+}
+
+/// The owner TOPLEFT is at (100, 100). The line runs from (120, 150) to
+/// (320, 150) and is 10 thick.
+const ANIMATED_LINE: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    Owner = CreateFrame("Frame", "Issue90Owner", root)
+    Owner:SetSize(400, 200)
+    Owner:SetPoint("TOPLEFT", root, "TOPLEFT", 100, -100)
+    local line = Owner:CreateLine("Issue90Fill", "ARTWORK")
+    line:SetColorTexture(0.25, 0.6, 1, 1)
+    line:SetThickness(10)
+    line:SetStartPoint("TOPLEFT", Owner, 20, -50)
+    line:SetEndPoint("TOPLEFT", Owner, 220, -50)
+    Owner.Fill = line
+    Group = Owner:CreateAnimationGroup()
+"#;
+
+const AS_SET: [f32; 4] = [120.0, 145.0, 320.0, 155.0];
+
+fn line_bounds(env: &WowLuaEnv) -> [f32; 4] {
+    bounds(&drawn(&build_batch(env), 0.25))
+}
+
+/// Length factor 0.2 to 1 and thickness factor 1 to 3 over 2 s.
+fn line_scale_env(origin: &str) -> WowLuaEnv {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(&format!(
+        r#"
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(0.2, 1)
+        scale:SetScaleTo(1, 3)
+        scale:SetOrigin("{origin}", 0, 0)
+        scale:SetDuration(2)
+        Group:Play()
+        "#
+    ))
+    .unwrap();
+    env
+}
+
+/// INFERRED: x scales the length about the origin point, y the thickness.
+#[test]
+fn issue90_line_scale_changes_the_line_about_its_origin() {
+    for (origin, halfway) in [
+        ("LEFT", [120.0, 140.0, 240.0, 160.0]),
+        ("CENTER", [160.0, 140.0, 280.0, 160.0]),
+        ("RIGHT", [200.0, 140.0, 320.0, 160.0]),
+    ] {
+        let env = line_scale_env(origin);
+        let rect = layout_rect(&env, "Issue90Fill");
+        env.fire_on_update(1.0).unwrap();
+        assert_close(&line_bounds(&env), &halfway);
+        assert_eq!(layout_rect(&env, "Issue90Fill"), rect, "{origin}");
+        env.fire_on_update(1.5).unwrap();
+        assert_close(&line_bounds(&env), &AS_SET);
+    }
+}
+
+/// INFERRED: the offset moves both ends, y up.
+#[test]
+fn issue90_line_translation_moves_both_ends_until_stop() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local move = Group:CreateAnimation("LineTranslation")
+        move:SetChildKey("Fill")
+        move:SetOffset(30, 20)
+        move:SetDuration(2)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+    env.fire_on_update(1.0).unwrap();
+    assert_close(&line_bounds(&env), &[135.0, 135.0, 335.0, 145.0]);
+    env.exec("Group:Stop()").unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+}
+
+#[test]
+fn issue90_line_scale_of_a_later_order_waits_for_its_turn() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local wait = Group:CreateAnimation("Animation")
+        wait:SetDuration(1)
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetOrder(2)
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(0.2, 1)
+        scale:SetScaleTo(1, 1)
+        scale:SetOrigin("LEFT", 0, 0)
+        scale:SetDuration(1)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+    env.fire_on_update(1.0).unwrap();
+    assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
+}
+
+const PATH_LINE_XML: &str = r#"<Ui><Frame name="Issue90PathTemplate" virtual="true">
+    <Layers><Layer level="ARTWORK"><Line parentKey="Fill" thickness="10"/></Layer></Layers>
+    <Animations><AnimationGroup parentKey="Reveal" setToFinalAlpha="true">
+        <LineScale childKey="Fill" duration="2" fromScaleX="0.2" fromScaleY="1" toScaleX="1" toScaleY="1">
+            <Origin point="LEFT"/>
+        </LineScale>
+    </AnimationGroup></Animations></Frame></Ui>"#;
+
+/// The XML shape of the flight map's path line.
+#[test]
+fn issue90_line_scale_from_xml_grows_from_the_start_point() {
+    let env = env_with(ANIMATED_LINE);
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("Issue90.toc");
+    std::fs::write(&toc, "## Title: Issue90\nIssue90.xml\n").unwrap();
+    std::fs::write(addon.path().join("Issue90.xml"), PATH_LINE_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        Owner.Fill:Hide()
+        local path = CreateFrame("Frame", nil, Issue90Root, "Issue90PathTemplate")
+        path:SetAllPoints(Owner)
+        path.Fill:SetColorTexture(0.25, 0.6, 1, 1)
+        path.Fill:SetStartPoint("TOPLEFT", path, 20, -50)
+        path.Fill:SetEndPoint("TOPLEFT", path, 220, -50)
+        path.Reveal:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
+}
+
+/// INFERRED: the mask covers screen x 150 to 250 of the line from 120 to 320.
+#[test]
+fn issue90_mask_cuts_a_line() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local mask = Owner:CreateMaskTexture()
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        mask:SetSize(100, 100)
+        mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
+        Owner.Fill:AddMaskTexture(mask)
+        "#,
+    )
+    .unwrap();
+    let batch = build_batch(&env);
+    let vertices = drawn(&batch, 0.25);
+    assert_close(&bounds(&vertices), &[150.0, 145.0, 250.0, 155.0]);
+    assert!(vertices.iter().all(|vertex| vertex.mask_tex_index == -2));
+    assert!(!batch.mask_texture_requests.is_empty());
+    // The mask coordinates follow the screen position: x 150..250, y 100..200.
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        assert_close(
+            &vertex.mask_tex_coords,
+            &[(x - 150.0) / 100.0, (y - 100.0) / 100.0],
+        );
+    }
+}

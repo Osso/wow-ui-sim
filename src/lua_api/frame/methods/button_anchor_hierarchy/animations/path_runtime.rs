@@ -1,5 +1,6 @@
 //! Path and Translation share target resolution and presentation offsets.
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
+use super::line_runtime::{reset_group_line_presentation, write_group_line_presentation};
 use super::resolve_anim_target_id;
 use super::vertex_color::{animation_progress, elapsed_within_order};
 use crate::lua_api::SimState;
@@ -14,12 +15,23 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
     }
     if !group.playing && group.done {
         restore_group_motion_offsets(sim, group_id);
+        reset_group_line_presentation(sim, group_id);
         return;
     }
     if !group.playing || group.looping != LoopType::None {
         return;
     }
-    let updates: Vec<_> = group
+    write_group_line_presentation(sim, group_id);
+    let updates = collect_motion_updates(sim, group_id);
+    apply_motion_offsets(sim, group_id, updates);
+}
+
+/// Target, current offset and displacement of each Translation and Path.
+fn collect_motion_updates(sim: &SimState, group_id: u64) -> Vec<(u64, [f32; 2], [f32; 2])> {
+    let Some(group) = sim.animation_groups.get(&group_id) else {
+        return Vec::new();
+    };
+    group
         .animations
         .iter()
         .filter_map(|animation| {
@@ -32,8 +44,7 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
             let baseline = [frame.anim_offset_x, frame.anim_offset_y];
             Some((target_id, baseline, displacement))
         })
-        .collect();
-    apply_motion_offsets(sim, group_id, updates);
+        .collect()
 }
 
 fn apply_motion_offsets(

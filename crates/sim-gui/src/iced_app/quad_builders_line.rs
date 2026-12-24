@@ -12,17 +12,55 @@ fn is_talent_arrow_line(f: &wow_ui_sim::widget::Frame) -> bool {
 fn resolve_line_endpoint(
     anchor: &wow_ui_sim::widget::LineAnchor,
     registry: &wow_ui_sim::widget::WidgetRegistry,
+    line: &wow_ui_sim::widget::Frame,
 ) -> Option<(f32, f32)> {
-    use super::layout::anchor_position;
-
-    let target_id = anchor.target_id?;
-    let r = registry.get(target_id)?.layout_rect?;
-    let (ax, ay) = anchor_position(anchor.point, r.x, r.y, r.width, r.height);
+    let target = registry.get(anchor.target_id?)?.layout_rect?;
+    let (x, y) = wow_ui_sim::layout::line_endpoint(registry, line, anchor, target);
     let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
-    Some((
-        (ax + anchor.x_offset) * ui_scale,
-        (ay - anchor.y_offset) * ui_scale,
+    Some((x * ui_scale, y * ui_scale))
+}
+
+/// Screen-space ends of a line as drawn: `LineTranslation` moves both,
+/// `LineScale` changes the length around its pivot. Scroll offsets are not
+/// included.
+pub(super) fn drawn_line_ends(
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<((f32, f32), (f32, f32))> {
+    let presentation = f.line_presentation;
+    let endpoint = |anchor: &wow_ui_sim::widget::LineAnchor| {
+        let mut moved = anchor.clone();
+        moved.x_offset += presentation.offset[0];
+        moved.y_offset += presentation.offset[1];
+        resolve_line_endpoint(&moved, registry, f)
+    };
+    let start = endpoint(f.line_start.as_ref()?)?;
+    let end = endpoint(f.line_end.as_ref()?)?;
+    Some(scale_line_length(
+        start,
+        end,
+        presentation.scale[0],
+        presentation.pivot,
     ))
+}
+
+fn scale_line_length(
+    start: (f32, f32),
+    end: (f32, f32),
+    factor: f32,
+    pivot: f32,
+) -> ((f32, f32), (f32, f32)) {
+    let fixed = (
+        start.0 + (end.0 - start.0) * pivot,
+        start.1 + (end.1 - start.1) * pivot,
+    );
+    let scaled = |point: (f32, f32)| {
+        (
+            fixed.0 + (point.0 - fixed.0) * factor,
+            fixed.1 + (point.1 - fixed.1) * factor,
+        )
+    };
+    (scaled(start), scaled(end))
 }
 
 fn adjust_talent_arrow_line_caps(
@@ -91,11 +129,7 @@ fn resolve_line_quad_inputs(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     alpha: f32,
 ) -> Option<([[f32; 2]; 4], [[f32; 2]; 4], [f32; 4])> {
-    let (Some(start_anchor), Some(end_anchor)) = (&f.line_start, &f.line_end) else {
-        return None;
-    };
-    let sp = resolve_line_endpoint(start_anchor, registry)?;
-    let ep = resolve_line_endpoint(end_anchor, registry)?;
+    let (sp, ep) = drawn_line_ends(f, registry)?;
     // Endpoints anchor to logical geometry, but the line moves with its own subtree.
     let offset = wow_ui_sim::layout::apply_scroll_offsets(
         registry,
@@ -110,7 +144,7 @@ fn resolve_line_quad_inputs(
     let scale = wow_ui_sim::render::texture::UI_SCALE;
     let sp = (sp.0 + offset.x * scale, sp.1 + offset.y * scale);
     let ep = (ep.0 + offset.x * scale, ep.1 + offset.y * scale);
-    let thickness = f.line_thickness * scale;
+    let thickness = f.line_thickness * f.effective_scale * scale * f.line_presentation.scale[1];
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = line_quad_positions(sp, ep, thickness)?;
     Some((positions, line_uvs(f), line_tint(f, alpha)))

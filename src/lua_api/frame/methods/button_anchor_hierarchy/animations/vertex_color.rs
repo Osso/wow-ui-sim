@@ -127,6 +127,11 @@ fn resolve_vertex_color_update(
 }
 
 pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
+    (group.elapsed - order_start(group, order)).max(0.0)
+}
+
+/// Group time at which animations of this order begin.
+pub(super) fn order_start(group: &AnimGroupState, order: u32) -> f64 {
     let mut durations = std::collections::BTreeMap::<u32, f64>::new();
     for animation in &group.animations {
         durations
@@ -134,8 +139,7 @@ pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
             .and_modify(|duration| *duration = duration.max(animation.total_time()))
             .or_insert(animation.total_time());
     }
-    let preceding: f64 = durations.range(..order).map(|(_, duration)| duration).sum();
-    (group.elapsed - preceding).max(0.0)
+    durations.range(..order).map(|(_, duration)| duration).sum()
 }
 
 fn interpolate_rgba_bytes(animation: &AnimState, elapsed: f64) -> [u8; 4] {

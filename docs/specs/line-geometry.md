@@ -1,0 +1,64 @@
+# Line geometry
+
+Screen geometry of `Line` regions. Endpoint and layout code is in
+`src/layout_line.rs`; drawing is in `crates/sim-gui/src/iced_app/`.
+
+## What it must do
+
+- [ ] VERIFIED (clean-room 126, Retail 70688 and Mists 70631): the x and y
+  offsets of `SetStartPoint` and `SetEndPoint` use the effective scale that the
+  line inherits from its parent. The scale of `relativeTo` and the line's own
+  scale do not apply to them. A later `SetScale` of an ancestor moves the ends.
+- [ ] VERIFIED (clean-room 126): the drawn thickness is the set thickness times
+  the effective scale of the line, with no minimum of one pixel.
+- [ ] The anchor point uses the screen rect of the anchor target, which already
+  holds the target's scale.
+- [ ] `GetStartPoint` and `GetEndPoint` return the offsets as set.
+- [ ] VERIFIED (clean-room 126): `SetClipsChildren` clips line regions.
+- [ ] INFERRED: a diagonal stroke is cut at the same rectangle, and its texture
+  coordinates with it. A stroke that reaches into the clip shows even when both
+  ends are outside it.
+
+Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
+line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
+found.
+
+- [ ] INFERRED: in a playing group without looping, `LineScale` x scales the
+  drawn length and y the drawn thickness. A `LEFT` origin keeps the start point,
+  a `RIGHT` origin the end point, another origin the midpoint.
+- [ ] INFERRED: `LineTranslation` moves both drawn ends by its offset, in the
+  units of the point offsets, y up.
+- [ ] INFERRED: an animation of a later order does not change the line before
+  its turn. After finish or stop, the line is drawn as set.
+- [ ] INFERRED: these animations change the drawing only, not `GetStartPoint`,
+  `GetThickness` or `GetRect`.
+- [ ] INFERRED (no vendor use): a mask of `AddMaskTexture` cuts a line at the
+  screen rect of the mask, as it cuts a texture.
+
+## How it works
+
+- [Rendering pipeline](../rendering-pipeline.md)
+
+## Implementation inventory
+
+- `src/layout_line.rs`: endpoint position and layout rect of a line.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/line_runtime.rs`:
+  what the Line animations change.
+- `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
+- `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
+- `crates/sim-gui/src/iced_app/quad_builders.rs`,
+  `quad_builders_clipping.rs`: the triangle clip.
+
+## Tests asserting this spec
+
+- `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
+
+## Known gaps (current cycle)
+
+None.
+
+## Out of scope
+
+- `LineScale` and `LineTranslation` in looping groups.
+- Origin offsets, and `SetScale` on a `LineScale` (only from and to apply).
+- `Translation` and `Scale` on a Line region.
