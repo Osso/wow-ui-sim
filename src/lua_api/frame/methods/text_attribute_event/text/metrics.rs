@@ -1,3 +1,5 @@
+use crate::render::indented_wrap::{Wrap, drawn_line_count};
+
 pub(super) fn approximate_text_width(text: &str, font_size: f32) -> f32 {
     let Some(avg_char_width) = approximate_average_char_width(font_size) else {
         return 0.0;
@@ -11,17 +13,17 @@ pub(super) fn approximate_text_width(text: &str, font_size: f32) -> f32 {
 pub(super) fn approximate_text_height(
     text: &str,
     font_size: f32,
-    wrap_width: Option<f32>,
+    wrap: Wrap,
     spacing: f32,
     smooth_scaling: bool,
 ) -> f32 {
-    approximate_text_layout(text, font_size, wrap_width, spacing, smooth_scaling).0
+    approximate_text_layout(text, font_size, wrap, spacing, smooth_scaling).0
 }
 
 pub(super) fn approximate_text_layout(
     text: &str,
     font_size: f32,
-    wrap_width: Option<f32>,
+    wrap: Wrap,
     spacing: f32,
     smooth_scaling: bool,
 ) -> (f32, usize) {
@@ -34,19 +36,16 @@ pub(super) fn approximate_text_layout(
         return (0.0, 0);
     };
 
-    let positive_wrap_width = wrap_width.filter(|width| *width > 0.0);
+    let positive_wrap_width = wrap.width.filter(|width| *width > 0.0);
     let line_count = text
         .lines()
         .map(|line| approximate_wrapped_line_count(line, avg_char_width, positive_wrap_width))
         .sum::<usize>()
         .max(1);
+    let drawn = drawn_line_count(line_count, wrap.max_lines);
 
     (
-        crate::render::font::spaced_text_height(
-            line_height * line_count as f32,
-            line_count,
-            spacing,
-        ),
+        crate::render::font::spaced_text_height(line_height * drawn as f32, drawn, spacing),
         line_count,
     )
 }

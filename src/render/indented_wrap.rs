@@ -28,16 +28,23 @@ pub(crate) fn line_x(justify: TextJustify, width: f32, line_width: f32, indent: 
     }
 }
 
-/// Where measured text wraps, and its indent, in layout units.
+/// Where measured text wraps and its indent, in layout units, and the line
+/// limit of its height.
 #[derive(Clone, Copy)]
 pub struct Wrap {
     pub width: Option<f32>,
     pub indent: f32,
+    /// Lines that count for the height; 0 is no limit.
+    pub max_lines: u32,
 }
 
 impl From<Option<f32>> for Wrap {
     fn from(width: Option<f32>) -> Self {
-        Self { width, indent: 0.0 }
+        Self {
+            width,
+            indent: 0.0,
+            max_lines: 0,
+        }
     }
 }
 

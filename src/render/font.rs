@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use cosmic_text::fontdb;
 
-use crate::render::indented_wrap::{Wrap, placed_runs, shape_tail};
+use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_tail};
 use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
 
 /// WoW font path constants (as they appear in Lua/XML).
@@ -701,7 +701,7 @@ impl WowFontSystem {
             icon_scale: 1.0,
             wrap_width: width.unwrap_or(0.0),
             word_wrap: width.is_some(),
-            max_lines: 0,
+            max_lines: wrap.max_lines,
             smooth_scaling,
             indent: wrap.indent,
         };
@@ -798,6 +798,7 @@ impl WowFontSystem {
             .collect()
     }
 
+    /// The height of the lines `wrap` permits, and the number of wrapped lines.
     pub(crate) fn measure_text_layout(
         &mut self,
         text: &str,
@@ -814,8 +815,10 @@ impl WowFontSystem {
             return (0.0, 0);
         }
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
-        let line_ys = self.shaped_line_ys(text, font_path, metrics, wrap.into());
+        let wrap = wrap.into();
+        let mut line_ys = self.shaped_line_ys(text, font_path, metrics, wrap);
         let num_lines = line_ys.len();
+        line_ys.truncate(drawn_line_count(num_lines, wrap.max_lines));
         // Smooth measurement uses the same baseline span as glyph layout.
         // Keep the legacy false-mode first-baseline contribution unchanged.
         let first_y = if smooth_scaling {
@@ -824,11 +827,11 @@ impl WowFontSystem {
             0.0
         };
         let base_height = match line_ys.last() {
-            Some(last_y) if num_lines > 1 => last_y - first_y + line_height,
+            Some(last_y) if line_ys.len() > 1 => last_y - first_y + line_height,
             _ => line_height,
         };
         (
-            spaced_text_height(base_height, num_lines, spacing),
+            spaced_text_height(base_height, line_ys.len(), spacing),
             num_lines,
         )
     }

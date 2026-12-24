@@ -126,6 +126,33 @@ fn only_text_that_the_line_limit_cuts_is_truncated() {
     .unwrap();
 }
 
+#[test]
+fn automatic_height_counts_only_the_permitted_lines() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetWidth(200)
+        fs:SetMaxLines(1)
+        fs:SetText("A\nA\nA")
+        local one = fs:GetLineHeight()
+        assert(math.abs(fs:GetHeight() - one) < 0.5, "height " .. fs:GetHeight())
+        assert(math.abs(fs:GetStringHeight() - one) < 0.5, "string height")
+        fs:SetMaxLines(3)
+        assert(math.abs(fs:GetHeight() - one) < 0.5, "SetMaxLines changed the size")
+        fs:SetText("B\nB\nB")
+        assert(fs:GetHeight() > 2 * one, "the next measurement kept one line")
+        fs:SetMaxLines(1)
+        fs:SetText("|TInterface\\Icons\\Temp:12|t A\nA\nA")
+        assert(fs:GetHeight() < 2 * one, "icon text height " .. fs:GetHeight())
+        "#,
+    )
+    .unwrap();
+}
+
 /// The header scales its text down while `IsTruncated()` is true.
 #[cfg(any(
     feature = "client-retail",
