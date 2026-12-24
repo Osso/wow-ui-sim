@@ -23,65 +23,46 @@ pub fn emit_text_quads(
     request: StyledTextRequest<'_>,
     glyph_tex_index: i32,
 ) {
-    let shape = request.shape;
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
-        return;
-    }
-    let stripped = stripped_text(shape.text, request.pre_stripped);
-    if stripped.is_empty() {
-        return;
-    }
-    let bounds = shape.bounds;
-    let layout = cached_text_layout(
-        glyph_atlas,
+    emit_colored_text_quads(
+        batch,
         font_system,
-        TextLayoutCacheRequest {
-            text: &stripped,
-            ..shape
-        },
-    );
-    let style = &request.style;
-    let pass = TextPassContext {
-        runs: &layout.runs,
-        bounds,
-        y_offset: vertical_text_offset(style.justify_v, bounds.height, layout.total_height),
-        justify_h: style.justify_h,
+        glyph_atlas,
+        request,
         glyph_tex_index,
-        alpha_gradient: style.alpha_gradient,
-    };
-    paint_plain_text(batch, glyph_atlas, font_system, &pass, style);
+        &[],
+    );
 }
 
-fn paint_plain_text(
+/// [`emit_text_quads`] for text whose color escapes the caller has already
+/// read into `colors`.
+pub(super) fn emit_colored_text_quads(
     batch: &mut QuadBatch,
-    glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    pass: &TextPassContext<'_>,
-    style: &TextStyle,
+    glyph_atlas: &mut GlyphAtlas,
+    request: StyledTextRequest<'_>,
+    glyph_tex_index: i32,
+    colors: &[sim_render::wow_markup::InlineColorChange],
 ) {
-    emit_outline_text_pass(
+    let Some(stripped) = paintable_text(&request.shape, request.pre_stripped) else {
+        return;
+    };
+    let bounds = request.shape.bounds;
+    let shape = TextLayoutCacheRequest {
+        text: &stripped,
+        ..request.shape
+    };
+    let layout = cached_text_layout(glyph_atlas, font_system, shape);
+    let pass = TextPassContext {
+        glyph_tex_index,
+        ..styled_text_pass(bounds, &layout, &request.style)
+    };
+    paint_styled_text(
         batch,
         glyph_atlas,
         font_system,
-        pass,
-        style.outline,
-        style.color[3],
-    );
-    emit_shadow_text_pass(
-        batch,
-        glyph_atlas,
-        font_system,
-        pass,
-        style.shadow,
-        style.shadow_offset,
-    );
-    emit_text_pass(
-        batch,
-        glyph_atlas,
-        font_system,
-        pass,
-        style.color,
-        (0.0, 0.0),
+        &pass,
+        &request.style,
+        colors,
     );
 }
 
@@ -269,6 +250,17 @@ fn paint_prepared_text(
         request.color,
         (0.0, 0.0),
     );
+}
+
+/// The text to shape, or `None` when the request draws nothing.
+fn paintable_text<'a>(
+    shape: &TextLayoutCacheRequest<'a>,
+    pre_stripped: Option<&'a str>,
+) -> Option<Cow<'a, str>> {
+    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+        return None;
+    }
+    Some(stripped_text(shape.text, pre_stripped)).filter(|text| !text.is_empty())
 }
 
 fn can_emit_text(text: &str, bounds: Rectangle, font_size: f32) -> bool {
