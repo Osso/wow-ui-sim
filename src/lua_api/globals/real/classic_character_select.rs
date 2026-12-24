@@ -217,7 +217,10 @@ fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
-    request_character_list(state)?;
+    // Startup also requests the list on the login screen, where none arrives.
+    if crate::c_api::c_login::is_connected_to_wow(state)? {
+        request_character_list(state)?;
+    }
     Ok(0)
 }
 
