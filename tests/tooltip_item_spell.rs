@@ -186,6 +186,7 @@ fn test_set_unit_aura_populates_lines() {
 #[test]
 fn test_set_unit_aura_colors_like_spell_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     // R81 Q4: remaining-time formula UNKNOWN; final display text is host input.
     let id = env.state().borrow().player.buffs[0].aura_instance_id;
     env.state()
@@ -469,6 +470,7 @@ fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
 #[test]
 fn test_set_spell_by_id_colors_title_and_metadata_lines() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     // R81 Q2: final helper outputs, not a cost or cast-time formula.
     {
         let mut sim = env.state().borrow_mut();
@@ -514,6 +516,7 @@ fn test_set_spell_by_id_colors_title_and_metadata_lines() {
 #[test]
 fn test_set_spell_by_id_colors_cooldown_line() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     // R81 Q3: cooldown helper predicates UNKNOWN; supply its final text.
     env.state()
         .borrow_mut()

@@ -164,6 +164,7 @@ fn test_color_globals_expose_expected_rgb_values() {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
     let env = WowLuaEnv::new().unwrap();
+    super::load_color_globals(&env);
     // GlobalColor rows: ffff2934 on Retail, PTR and Forever, ffe60b10 on Mists and Era;
     // ff0081ff on all of them. Wrath has no such table.
     let expected = if ACTIVE.shares_retail_12_api() {

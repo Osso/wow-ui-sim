@@ -79,6 +79,7 @@ fn mists_player_casting_bar_source_callback_uses_classic_colors() {
 #[test]
 fn mists_named_cast_colors_preserve_literal_argb_channels() {
     let env = WowLuaEnv::new().expect("initialize Mists environment");
+    crate::common::load_color_globals(&env);
     // 0xb3 as GetColors publishes a byte: an f32 product with the f32 reciprocal of 255.
     let b3 = f64::from(179.0_f32 * (1.0_f32 / 255.0_f32));
     for (name, expected) in [

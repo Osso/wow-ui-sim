@@ -1175,6 +1175,7 @@ fn debugstack_uses_wow_bracketed_file_locations() {
 #[test]
 fn test_old_stack_startup_globals_exist_on_rilua_path() {
     let env = WowLuaEnv::new().unwrap();
+    crate::loader::tests::load_color_globals(&env);
     let (
         actionbar_color_method_ty,
         actionbar_r,
@@ -1300,6 +1301,7 @@ type OldStackPowerLfg = (
 #[test]
 fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     let env = WowLuaEnv::new().unwrap();
+    crate::loader::tests::load_color_globals(&env);
     env.exec("C_WowTokenSecure = nil").unwrap();
     env.exec("LE_GAME_ERR_SPELL_COOLDOWN = nil").unwrap();
     env.restore_post_cleanup_globals();

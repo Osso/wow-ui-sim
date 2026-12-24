@@ -32,6 +32,8 @@ No file that a client loads uses `<NormalColor>` or `<DisabledColor>`, so the lo
 
 ## Native colour globals
 
+The simulator publishes no colour globals where the client has GlobalColor rows: `Color.lua` creates them ([contract](c-ui-color-get-colors.md)). XML and native text read the rows, so they do not need the globals.
+
 **UNKNOWN:** whether the native client has a separate publisher that makes Lua colour globals before the first addon.
 
 ## Implementation

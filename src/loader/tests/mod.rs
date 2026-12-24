@@ -30,6 +30,20 @@ use crate::saved_variables::SavedVariablesManager;
 use lua_file::load_lua_file;
 use rilua::{LuaApi, LuaApiMut, Val};
 
+/// Load the vendor `Color.lua`, which creates the colour globals from the
+/// GlobalColor rows. Wrath has no rows and has them from startup.
+pub(super) fn load_color_globals(env: &WowLuaEnv) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Wrath {
+        return;
+    }
+    let path = crate::blizzard_ui_sync::default_cache_addons_path()
+        .expect("Blizzard UI cache")
+        .join("Blizzard_SharedXMLBase/Color.lua");
+    let source = std::fs::read_to_string(path).expect("profile Color.lua should exist");
+    env.exec(&source).expect("profile Color.lua should load");
+}
+
 /// Test context holding environment and temp directory for cleanup.
 pub(super) struct TestCtx {
     pub(super) env: WowLuaEnv,

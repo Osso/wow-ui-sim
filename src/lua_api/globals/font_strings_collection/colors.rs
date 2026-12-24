@@ -404,15 +404,6 @@ fn build_debuff_type_colors(lua: &mut rilua::Lua) -> LuaResult<Val> {
     Ok(debuff_type_colors)
 }
 
-/// Every color constant of the client, before its `Color.lua` publishes them again.
-fn register_client_color_rows(state: &mut LuaState) -> LuaResult<()> {
-    for (tag, [r, g, b, a]) in crate::c_api::c_ui_color::default_colors() {
-        let color = make_rilua_color_table(state, r, g, b, a)?;
-        set_global_val(state, &tag, color);
-    }
-    Ok(())
-}
-
 fn register_named_color_globals(state: &mut LuaState) -> LuaResult<()> {
     for &(name, (r, g, b, a)) in NAMED_COLOR_GLOBALS {
         let color = make_rilua_color_table(state, r, g, b, a)?;
@@ -422,11 +413,10 @@ fn register_named_color_globals(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub fn register_rilua_color_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let state = lua.state_mut();
-    if ACTIVE.publishes_global_color_rows() {
-        register_client_color_rows(state)?;
-    } else {
-        register_named_color_globals(state)?;
+    // Where the client has GlobalColor rows, its `Color.lua` creates the color globals.
+    if !ACTIVE.publishes_global_color_rows() {
+        register_rilua_tooltip_colors(lua)?;
+        register_named_color_globals(lua.state_mut())?;
     }
     let raid_class_colors = crate::c_api::c_class_color::build_cache(lua.state_mut())?;
     set_global_val(lua.state_mut(), "RAID_CLASS_COLORS", raid_class_colors);
@@ -439,7 +429,6 @@ pub fn register_rilua_color_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// Register all color globals and color-related namespaces.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_rilua_tooltip_colors(lua)?;
     register_rilua_item_quality_colors(lua)?;
     register_rilua_class_name_tables(lua)?;
     register_rilua_icon_list(lua)?;

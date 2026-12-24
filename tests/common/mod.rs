@@ -244,6 +244,16 @@ pub fn assert_ui_globals(env: &WowLuaEnv, present: &[&str], tables: &[&str]) {
     }
 }
 
+/// Load the vendor `Color.lua`, which creates the colour globals from the
+/// GlobalColor rows. Wrath has no rows and has them from startup.
+pub fn load_color_globals(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Wrath {
+        let ui = blizzard_ui_dir();
+        load_blizzard_addon_lua_files(env, &ui, "Blizzard_SharedXMLBase", &["Color.lua"]);
+    }
+}
+
 /// Active profile's `AddOns` directory, resolved by production code.
 pub fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(

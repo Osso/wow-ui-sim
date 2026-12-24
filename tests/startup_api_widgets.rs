@@ -581,6 +581,7 @@ fn unit_is_human_player_matches_simulated_player_tokens() {
 #[test]
 fn startup_color_and_event_toast_globals_are_seeded() {
     let env = env();
+    crate::common::load_color_globals(&env);
     let expected = expected_toast_override();
     let (is_absent, is_false, color_type, a): (bool, bool, String, f64) = env
         .eval(

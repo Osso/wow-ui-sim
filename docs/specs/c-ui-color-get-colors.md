@@ -35,7 +35,8 @@
 ### Original consumer and profile scope
 
 - **VERIFIED (active Retail UI cache and consumer test):** after normal Retail startup, `Blizzard_SharedXMLBase/Color.lua` consumes `GetColors()` and publishes catalog-backed globals and `_CODE` values in the current environment. The original-consumer test checks both `_G` and `__secureenv`.
-- [ ] Publish the rows of the client as globals at startup on Retail, PTR, Mists, Era, Anniversary and Forever, before `Color.lua` publishes them again.
+- [ ] On Retail, PTR, Mists, Era, Anniversary and Forever, only `Blizzard_SharedXMLBase/Color.lua` creates the color globals. Before it runs they are nil; `GetColors` creates none. Wrath has the hand-set values from startup.
+- [ ] Before `Color.lua`, `|cnNAME:` markup on those clients does not resolve: no error, and the text keeps the line color.
 - [ ] A color constant that the client does not define is nil on every client. The `_G` index creates no color.
 - **VERIFIED (simulator source):** Retail, PTR, Forever, Mists, Era and Anniversary each use rows of their own client; Anniversary uses the Era table ([below](#mists-era-and-anniversary)). Wrath has no `C_UIColor`.
 - **VERIFIED (PTR pin):** `UIColorDocumentation.lua:11` declares `C_UIColor.GetColors`, and the byte-identical PTR `Blizzard_SharedXMLBase/Color.lua:82` publishes `_G` `*_COLOR` globals from it.
@@ -59,16 +60,16 @@
 - `src/c_api/c_ui_color.rs` — C API implementation; dual publication on Retail and PTR.
 - `data/db2/{era-1.15.9.70003,mists-5.5.4.70268}/GlobalColor.csv` and `global-color-provenance.json` — Classic rows. `wow-cli generate global-colors` writes `crates/sim-data-profile/data/global_colors_{era,mists}.rs` from them.
 - `data/db2/ptr-12.1.7.70493/GlobalColor.csv` and `provenance.json` — PTR rows; output `crates/sim-data-profile/data/global_colors_ptr.rs`.
-- `src/lua_api/globals/font_strings_collection/colors.rs` — startup globals from the client rows; hand-set values only on Wrath.
+- `src/lua_api/globals/font_strings_collection/colors.rs` — the Wrath startup globals; the other clients get theirs from `Color.lua`.
 
 ## Tests
 
 - `tests/c_ui_color_globalcolor.rs` — optional API test for dual publication, ignored arguments, fresh tables, mixin error/copy, count 361, eight literal tag/packed-ARGB sample rows from the pinned CSV with expected f32 channels, and strict tag order. It does not treat generated implementation data as its oracle or assert row IDs through the API.
 - The same file uses `prefork_full_ui_case!` to test the original `Color.lua` consumer after Retail startup in both environments.
 - `tests/ui_fix_64.rs::retail_color_loader_preserves_first_catalog_color`: preservation of the existing first-winner catalog at the stock consumer boundary. The pinned 70783 CSV has `PURE_RED_COLOR` rows 30 and 98 with different packed colors; the selected published color is row 30 (`ffcc0000`). The control is `COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR` (`ff2b9305`). **INFERRED:** the matched 70688 base export has the same single conflicting name; live overrides remain UNKNOWN.
-- `tests/classic_global_colors.rs` — the Mists, Era and Anniversary catalog before and after the original `Color.lua`, nil names, and no namespace on Wrath.
+- `tests/classic_global_colors.rs` — Mists, Era and Anniversary: no color tables before the original `Color.lua`, the catalog after it, nil names, and no namespace on Wrath.
 - `tests/client_color_rows.rs` — a changed Lua global does not change native tooltip text.
-- `tests/color_globals.rs` — an unknown color constant is nil on every client; PTR rows; `NORMAL_FONT_COLOR` of each client.
+- `tests/color_globals.rs` — an unknown color constant is nil on every client; PTR rows; `NORMAL_FONT_COLOR` of each client; `|cnNAME:` before `Color.lua` (Retail and PTR).
 - `tests/script_taint_source.rs` — a read by an addon does not taint a color constant.
 - `src/bin/wow_cli/gen_global_colors.rs` — unit test for main-before-auxiliary duplicate selection, empty-tag preservation, and unsigned-byte ordering.
 
