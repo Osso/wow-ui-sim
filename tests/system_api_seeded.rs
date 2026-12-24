@@ -170,13 +170,12 @@ fn test_bn_connected() {
     );
 }
 
-/// All clients but Wrath derive the counts from the default two-friend fixture, one
-/// online (04eaf48352, docs/admin-api/battle-net.md); Wrath keeps the inert 0.
+/// Retail/PTR/Forever derive the counts from the default two-friend fixture, one
+/// online (04eaf48352, docs/admin-api/battle-net.md); others keep the inert 0.
 fn expected_bnet_total_online() -> (i32, i32) {
     if cfg!(any(
         feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        classic_client_api
+        feature = "client-wowforever"
     )) {
         (2, 1)
     } else {

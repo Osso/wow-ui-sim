@@ -37,10 +37,18 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+/// Mists, Era and Anniversary count no friend: `BNGetFriendInfo` cannot describe
+/// one there, so each counted friend is an "Unknown" row in the friends window.
+/// `lane/classic-missing-4` adds the friend model; `LISTS_FRIENDS` goes then.
+const LISTS_FRIENDS: bool = cfg!(not(classic_client_api));
+
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
     let counts = {
         let sim = borrow_state(state)?;
-        let friends = sim.bnet_friends.iter().filter(|friend| friend.is_friend);
+        let friends = sim
+            .bnet_friends
+            .iter()
+            .filter(|friend| LISTS_FRIENDS && friend.is_friend);
         let mut counts = [0, 0, 0, 0];
         for friend in friends {
             let online = friend.game_accounts.iter().any(|account| account.is_online);
