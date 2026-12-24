@@ -41,13 +41,30 @@ Paths are relative to the client's `blizzard-ui` cache.
 | `OnExternalLink` | `self, url` | retail `Blizzard_HelpFrame/HelpFrame.xml:20` |
 | `OnInputLanguageChanged` | `self, language` | wrath `FrameXML/ChatFrame.xml:167` |
 | `OnTooltipAddMoney` | `self, cost, maxcost` | wrath `FrameXML/GameTooltipTemplate.xml:249` |
+| `OnError` | `self, msg` | retail `Blizzard_HelpFrame/HelpFrame.xml:32` |
+| `OnDressModel` | `self, itemModifiedAppearanceID, invSlot, removed` | retail `Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml:163` |
+
+No vendor inline body reads these names; they are INFERRED from the Lua function
+that the tag calls: `OnMinMaxChanged` `self, min, max`; `OnRequestNewSize`
+`self, width, height`; `OnMovieShowSubtitle` `self, text`; `OnUiMapChanged`
+`self, uiMapID`; `OnGamePadButtonDown`/`Up` `self, button`. The names are UNKNOWN
+for `OnAnimStarted`, `OnCooldownDone`, `OnCharComposition`, `OnPanFinished`,
+`OnMovieFinished`, `OnMovieHideSubtitle`, `OnTooltipSetAchievement` and
+`OnTooltipSetEquipmentSet`: their bodies get `self, ...`.
 
 `method="..."` and `function="..."` handlers, including empty ones, are not
 affected: they bind a Lua function, which declares its own names.
 
 - [ ] Each handler in the table that XML installs gives its body the listed names, on frames from XML and from templates.
-- [ ] Gap: the XML loader does not install `<OnColorSelect>`, `<OnButtonUpdate>` or `<OnExternalLink>`, so their names have no effect yet.
 - [ ] A template body that passes a handler name to a call (`RealmList_OnKeyDown(key)`, `SetItemRef(link, text, button)`) passes the argument, not the global of the same name.
+
+### Installed script tags (all profiles)
+- [ ] One table (`crates/sim-xml/src/types_support.rs`) holds each tag with its parameters. The parser and both XML installers (generated chunk, template fast path) read it, so a parsed tag cannot be dropped.
+- [ ] Exception: PTR does not install `<OnUiMapChanged>`; the Fog of War pin repair replaces it there.
+- [ ] Owner types: `OnButtonUpdate`, `OnError`, `OnExternalLink` on Browser and Checkout; `OnRequestNewSize` on Checkout; `OnMovieFinished`, `OnMovieShowSubtitle`, `OnMovieHideSubtitle` on MovieFrame; `OnMinMaxChanged` on Slider and StatusBar. A handler on another type raises `invalid script handler`.
+- [ ] A script tag outside the client schema gives the load warning `Unrecognized XML: <tag>`. The two subtitle tags are part of the Wrath schema (vendor `UI.xsd`).
+- [ ] `SetColorRGB` and `SetColorHSV` run `OnColorSelect` when the color changes (`SetColorHSV`: INFERRED from the gamepad paths of the Mainline `ColorPickerFrame.lua`).
+- [ ] An installed handler does not imply an event source. The simulator does not fire `OnAnimStarted`, `OnButtonUpdate`, `OnCooldownDone`, `OnDressModel`, `OnError`, `OnExternalLink`, `OnRequestNewSize`, the gamepad buttons or the subtitle tags. It fires `OnMinMaxChanged` for Slider, not for StatusBar.
 
 ### Immediate protected evaluation
 - [ ] The formatted wrapper is protected-called in the same invocation that installs it; extra results are discarded.
@@ -78,6 +95,8 @@ affected: they bind a Lua function, which declares its own names.
 
 ## Tests asserting this spec
 
+- `tests/xml_handler_tags.rs` — every table tag installed with its argument names, color change notification, original `ColorPickerFrame`.
+- `tests/wowless_lua_warnings.rs` — script tag outside the schema warns.
 - `tests/wowless_xml_wrapper.rs` — comment termination, per-stage immediate evaluation, protected errors, per-handler args, scoped-environment inline bodies, method-precall redeclaration, failed-evaluation upvalue closing, fast-path parameter binding, fast-path earlier-local binding, fast-path protected wrap errors (Retail/Forever only).
 
 ## Known gaps (current cycle)
