@@ -146,14 +146,17 @@ fn assert_ordinary_selector_rejections(env: &WowLuaEnv, api: &str) {
 fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
     let env = seed_scalar_map_env();
     if cfg!(client_map_tables) {
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             for _,row in ipairs({{{{1453,{STORMWIND_ART}}},{{1436,{WESTFALL_ART}}}}}) do
                 assert(select('#', C_Map.GetMapArtID(row[1]))==1)
                 local value=C_Map.GetMapArtID(row[1]); assert(type(value)=='number' and value==row[2])
             end
             assert(select('#',C_Map.GetMapArtID(9999))==0)
             assert(select('#',C_Map.GetMapArtID(999999))==0)
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
         assert_ordinary_selector_rejections(&env,"GetMapArtID");
         return;
     }
