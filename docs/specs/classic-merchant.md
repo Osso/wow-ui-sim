@@ -24,6 +24,10 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 - [ ] A second pickup of the same item ID, also at another index, clears the offer. Another offer replaces it. An index without an offer clears it.
 - [ ] INFERRED from Retail: `BuyMerchantItem` releases a held offer, so the confirmation dialog buys one time.
 
+## Tooltips
+
+`docs/specs/classic-item-tooltips.md` gives the offer, buyback and cost setters of `GameTooltip`.
+
 ## Repair
 
 The repair buttons of the original `MerchantFrame.xml:217-275` use the repair model of Retail, Forever and Wrath.
