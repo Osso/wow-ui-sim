@@ -408,8 +408,28 @@ fn register_c_item_inventory_queries(
         register_c_item_retail_inventory_queries(state, table_ref)?;
     } else if ACTIVE == ClientProfile::WowForever {
         register_forever_inventory_queries(state, table_ref)?;
+    } else if ACTIVE != ClientProfile::Wrath {
+        // Mists, Era, Anniversary. Wrath has only the globals.
+        register_classic_item_use_and_equip(state, table_ref)?;
     }
     register_c_item_general_inventory_queries(state, table_ref)
+}
+
+/// Mists, Era and Anniversary ItemDocumentation.lua:131,839,1052. Their
+/// `/equip` command and secure `item` action call these.
+fn register_classic_item_use_and_equip(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    register_item_use_by_name(state, table_ref)?;
+    register_c_item_methods(
+        state,
+        table_ref,
+        &[
+            ("IsEquippedItem", c_item_is_equipped_item),
+            ("EquipItemByName", super::item_equip::equip_item_by_name),
+        ],
+    )
 }
 
 /// ItemDocumentation.lua: Forever declares these supplied-state queries
@@ -581,13 +601,17 @@ fn register_c_item_use_confirmations(
     )
 }
 
-fn register_item_use_and_drop(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+fn register_item_use_by_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         table_ref,
         "UseItemByName",
         super::item_use_by_name::use_item_by_name,
-    )?;
+    )
+}
+
+fn register_item_use_and_drop(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    register_item_use_by_name(state, table_ref)?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -693,7 +717,7 @@ fn c_item_is_current_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn c_item_is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn c_item_is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let item_id = parse_item_id_key(state, value);
     let equipped = {

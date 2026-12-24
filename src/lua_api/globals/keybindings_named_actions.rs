@@ -1,5 +1,5 @@
-//! Binding actions that name a spell, an item or a macro. Each one runs through
-//! the functions that Blizzard's secure templates and macro lines use.
+//! Binding actions that name a spell, an item or a macro. Each one calls the
+//! function that Blizzard's secure action button or `/use` calls.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{call_function_state_multi, create_string, table_get};
@@ -43,12 +43,12 @@ fn use_item_by_name(state: &mut LuaState, name: &str) -> LuaResult<()> {
     call_with_text(state, item_use_function(), name)
 }
 
-/// The classic profiles publish item use only as a global.
+/// Wrath publishes item use only as a global.
 fn item_use_function() -> &'static str {
-    if ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::WowForever {
-        "C_Item.UseItemByName"
-    } else {
+    if ACTIVE == ClientProfile::Wrath {
         "UseItemByName"
+    } else {
+        "C_Item.UseItemByName"
     }
 }
 
@@ -66,17 +66,13 @@ fn call_with_text(state: &mut LuaState, path: &str, text: &str) -> LuaResult<()>
     Ok(())
 }
 
-/// `GetMacroInfo` resolves a name or an index; `RunMacroText` runs the body.
+/// The `macro` action of a secure button makes the same call. `RunMacro`
+/// resolves a name or an index and checks the caller.
 fn run_macro(state: &mut LuaState, reference: &str) -> LuaResult<()> {
-    let get_info = global_at(state, "GetMacroInfo");
-    let run_text = global_at(state, "C_Macro.RunMacroText");
+    let function = global_at(state, "RunMacro");
     let reference = create_string(state, reference);
-    let info = call_function_state_multi(state, get_info, &[reference])?;
-    let Some(&body) = info.get(2) else {
-        return Ok(());
-    };
     // A macro that a key starts sees this mouse button.
     let button = create_string(state, "LeftButton");
-    call_function_state_multi(state, run_text, &[body, button])?;
+    call_function_state_multi(state, function, &[reference, button])?;
     Ok(())
 }

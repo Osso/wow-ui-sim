@@ -6,6 +6,7 @@ mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
 };
@@ -29,6 +30,17 @@ pub struct BindingAction {
     pub action: &'static str,
     pub category: &'static str,
     pub lua_code: &'static str,
+}
+
+/// Mists, Era and Anniversary load no vendor binding body, so this table calls the
+/// functions of their `Bindings_Mists.xml` and `Bindings_Vanilla.xml`.
+const CLASSIC_PANELS: bool = matches!(
+    ACTIVE,
+    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+);
+
+const fn panel_code(classic: &'static str, modern: &'static str) -> &'static str {
+    if CLASSIC_PANELS { classic } else { modern }
 }
 
 /// A simulator default key→action assignment, separate from user bindings.
@@ -225,17 +237,32 @@ pub const BINDING_ACTIONS: &[BindingAction] = &[
     BindingAction {
         action: "TOGGLESPELLBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "PlayerSpellsUtil.ToggleSpellBookFrame()",
+        lua_code: panel_code(
+            "ToggleSpellBook(BOOKTYPE_SPELL)",
+            "PlayerSpellsUtil.ToggleSpellBookFrame()",
+        ),
     },
+    // The Bindings XML of Wrath, Era and Anniversary has no such binding.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     BindingAction {
         action: "TOGGLEPROFESSIONBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleProfessionsBook()",
+        lua_code: panel_code(
+            "ToggleSpellBook(BOOKTYPE_PROFESSION)",
+            "ToggleProfessionsBook()",
+        ),
     },
     BindingAction {
         action: "TOGGLETALENTS",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "PlayerSpellsUtil.ToggleClassTalentFrame()",
+        lua_code: panel_code(
+            "ToggleTalentFrame()",
+            "PlayerSpellsUtil.ToggleClassTalentFrame()",
+        ),
     },
     BindingAction {
         action: "TOGGLEACHIEVEMENT",

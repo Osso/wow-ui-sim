@@ -40,10 +40,17 @@ pub(crate) fn register_legacy_container_globals(state: &mut LuaState) -> LuaResu
     Ok(())
 }
 
-/// `/use` and `/equip` call them: `FrameXML/ChatFrame.lua:1009,1089,1099`.
+/// `/use`, `/equip` and the secure `item` action call them:
+/// `FrameXML/ChatFrame.lua:850,1009,1089,1099` and `SecureTemplates.lua:358`.
 #[cfg(feature = "client-wrath")]
 fn register_item_commands(state: &mut LuaState) -> LuaResult<()> {
-    use crate::c_api::item_spell::{equip_item_by_name, use_item_by_name};
+    use crate::c_api::item_spell::{c_item_is_equipped_item, equip_item_by_name, use_item_by_name};
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "IsEquippedItem",
+        c_item_is_equipped_item,
+    )?;
     table_set_rust_fn_static(state, state.global, "UseItemByName", use_item_by_name)?;
     table_set_rust_fn_static(state, state.global, "EquipItemByName", equip_item_by_name)
 }
