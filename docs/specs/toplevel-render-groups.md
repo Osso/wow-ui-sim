@@ -11,6 +11,7 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 - [x] Keep newly enabled top-level frames at raised level zero. Hide/Show and explicit Raise on a shown top-level frame advance the existing monotonic order; descendants share the active ancestor's value.
 - [x] Preserve raw strata/levels and ordinary non-top-level Raise/Lower behavior, including raised level zero.
 - [x] Keep the real SpellBook paper above the reproduced BetterBlizzFrames HIGH no-portrait overlay while preserving both frames' raw state.
+- [ ] XML `flattenRenderLayers` and `frameBuffer` set the same state as `SetFlattensRenderLayers` and `SetIsFrameBuffer`; each makes a render group. The instance value wins over the last value in the template chain, so `false` overrides an inherited `true`. Wrath ignores both attributes, which its schema does not declare.
 
 ## How it works
 
@@ -28,6 +29,7 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 ## Tests asserting this spec
 
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
+- `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
 - `src/lua_api/state_render_tests.rs` — existing active show-order, nested selection and ordinary Raise boundaries.
 - `tests/frame_level.rs` — existing ordinary Raise/Lower and raw-level behavior.

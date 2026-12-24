@@ -203,6 +203,7 @@ fn is_special_emitter(frame: &Frame) -> bool {
 fn starts_render_group(frame: &Frame, parent: Option<&Frame>) -> bool {
     frame.toplevel
         || frame.flattens_render_layers
+        || frame.is_frame_buffer
         || frame.clips_children
         || is_scroll_child(frame, parent)
 }

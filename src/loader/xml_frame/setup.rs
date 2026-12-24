@@ -413,6 +413,7 @@ fn apply_xml_properties_direct(
     apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, name_parent)?;
     apply_xml_input_properties(env, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
+    direct::apply_xml_render_group_flags(state, frame_id, frame, inherits);
     direct::apply_xml_hit_rect_insets(state, frame_id, frame);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
     #[cfg(feature = "client-wrath")]

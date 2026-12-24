@@ -4,6 +4,7 @@
 //! on the Rust Frame struct, avoiding the ~30-50µs overhead per `lua.load().exec()`
 //! call. Used during template application and XML frame loading.
 
+use crate::client_profile::ClientProfile;
 use crate::lua_api::SimState;
 mod editbox;
 mod frame_level;
@@ -768,6 +769,61 @@ pub fn apply_xml_clips_children(
     {
         f.clips_children = clips;
     }
+}
+
+/// Apply `flattenRenderLayers` and `frameBuffer`, which make a render group.
+/// The Wrath schema declares neither attribute, so Wrath ignores them.
+pub fn apply_xml_render_group_flags(
+    state: &Rc<RefCell<SimState>>,
+    frame_id: u64,
+    frame: &FrameXml,
+    inherits: &str,
+) {
+    if matches!(crate::client_profile::ACTIVE, ClientProfile::Wrath) {
+        return;
+    }
+    let flatten = resolve_xml_flag(frame, inherits, |xml| xml.flatten_render_layers);
+    let buffer = resolve_xml_flag(frame, inherits, |xml| xml.frame_buffer);
+    if flatten.is_some() || buffer.is_some() {
+        set_render_group_flags(&mut state.borrow_mut(), frame_id, flatten, buffer);
+    }
+}
+
+/// The instance value wins, else the last value in the template chain.
+fn resolve_xml_flag(
+    frame: &FrameXml,
+    inherits: &str,
+    value: fn(&FrameXml) -> Option<bool>,
+) -> Option<bool> {
+    value(frame).or_else(|| {
+        if inherits.is_empty() {
+            return None;
+        }
+        crate::xml::get_template_chain(inherits)
+            .iter()
+            .rev()
+            .find_map(|entry| value(&entry.frame))
+    })
+}
+
+fn set_render_group_flags(
+    sim: &mut SimState,
+    frame_id: u64,
+    flatten: Option<bool>,
+    buffer: Option<bool>,
+) {
+    let Some(frame) = sim.widgets.get_mut(frame_id) else {
+        return;
+    };
+    let flatten = flatten.unwrap_or(frame.flattens_render_layers);
+    let buffer = buffer.unwrap_or(frame.is_frame_buffer);
+    if (frame.flattens_render_layers, frame.is_frame_buffer) == (flatten, buffer) {
+        return;
+    }
+    frame.flattens_render_layers = flatten;
+    frame.is_frame_buffer = buffer;
+    sim.widgets.mark_visual_dirty(frame_id);
+    sim.invalidate_strata_buckets();
 }
 
 /// Apply hitRectInsets from instance XML (no template chain resolution).

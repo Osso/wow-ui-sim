@@ -721,6 +721,7 @@ fn apply_runtime_child_input_and_layers(
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
     direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
+    direct::apply_xml_render_group_flags(state, frame_id, frame, inherits);
     direct::apply_xml_frame_level(state, frame_id, frame, inherits);
     direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
     normalize_edit_mode_selection_layers(state, frame_id, inherits);

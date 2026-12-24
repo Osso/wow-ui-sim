@@ -209,12 +209,13 @@ fn equal_level_regions_share_order_across_ordinary_roots() {
 
 #[test]
 fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
-    for group in ["top-level", "flattened", "clipped"] {
+    for group in ["top-level", "flattened", "frame-buffer", "clipped"] {
         let mut state = equal_level_regions();
         let child = state.widgets.get_mut(2).unwrap();
         match group {
             "top-level" => child.toplevel = true,
             "flattened" => child.flattens_render_layers = true,
+            "frame-buffer" => child.is_frame_buffer = true,
             "clipped" => child.clips_children = true,
             _ => unreachable!(),
         }

@@ -188,6 +188,10 @@ pub struct FrameXml {
     pub hide_countdown_numbers: Option<bool>,
     #[serde(rename = "@clipChildren")]
     pub clip_children: Option<bool>,
+    #[serde(rename = "@flattenRenderLayers")]
+    pub flatten_render_layers: Option<bool>,
+    #[serde(rename = "@frameBuffer")]
+    pub frame_buffer: Option<bool>,
     #[serde(rename = "@resizeToFitContents")]
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]

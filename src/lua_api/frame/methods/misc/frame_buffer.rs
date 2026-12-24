@@ -67,8 +67,12 @@ pub fn set_is_frame_buffer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let enabled = bool::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id) {
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.is_frame_buffer != enabled
+    {
         frame.is_frame_buffer = enabled;
+        sim.widgets.mark_visual_dirty(id);
+        sim.invalidate_strata_buckets();
     }
     Ok(0)
 }
