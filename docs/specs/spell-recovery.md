@@ -33,8 +33,14 @@ Item numbers are those of clean room answer 147.
 - [ ] The charge queries and the cooldown events follow clean room answer 156: VERIFIED on Retail and
   Mists, INFERRED on the other clients.
   - A spell without a charge category gives no value (`select("#", ...)` is 0) from
-    `C_Spell.GetSpellCharges` and from the global. UNKNOWN: if the action and spell book queries
-    give nil; the simulator gives nil.
+    `C_Spell.GetSpellCharges` and from the global. `C_SpellBook.GetSpellBookItemCharges` also gives
+    no value (VERIFIED on Retail, INFERRED on PTR and Forever; clean room answer 158).
+  - `C_ActionBar.GetActionCharges` gives one table for such a spell: all numbers are 0, `chargeModRate`
+    is 1 and `isActive` is false. VERIFIED on Mists, Retail and Forever (answer 158), INFERRED on PTR,
+    Era and Anniversary. UNKNOWN: the result of both queries for a slot without a spell; the simulator
+    gives nil.
+  - No native global `GetActionCharges` was found. The vendor wrapper `Deprecated_ActionBar.lua` defines
+    it with five numbers; the simulator does not.
   - A spell with a maximum of 1 gives charge information. `isActive` needs a maximum of more than 1,
     a spent charge, a start and a duration. The global gives five numbers and no Boolean.
   - With all charges, the start is 0, the duration is that of one recovery, the rate is 1 and

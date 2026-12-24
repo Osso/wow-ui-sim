@@ -444,7 +444,7 @@ fn get_action_charges(state: &mut LuaState) -> LuaResult<u32> {
         any(feature = "profile-retail", feature = "client-ptr")
     )))]
     let spell_id = read_action_charge_spell(state)?;
-    crate::c_api::charge_state::push_charge_info_or_nil(state, spell_id)
+    crate::c_api::charge_state::push_action_charge_info(state, spell_id)
 }
 
 /// `C_ActionBar.PutActionInSlot(slot, targetSlot)` → `bool`.

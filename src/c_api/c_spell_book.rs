@@ -759,7 +759,7 @@ fn c_spell_book_get_spell_book_item_charges(state: &mut LuaState) -> LuaResult<u
         slot.map_or(Val::Nil, Val::Num),
         bank.map_or(Val::Nil, Val::Num),
     );
-    super::charge_state::push_charge_info_or_nil(state, spell_id)
+    super::charge_state::push_book_charge_info(state, spell_id)
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

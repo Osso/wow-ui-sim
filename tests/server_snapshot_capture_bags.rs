@@ -151,3 +151,42 @@ fn delayed_bag_events_refresh_snapshot_without_per_item_updates() {
         "coalesced bag and container events must refresh snapshot"
     );
 }
+
+/// The vendor Lua of the Classic clients defines only `NUM_BAG_SLOTS`.
+#[test]
+fn captures_the_bags_of_a_client_without_a_reagent_bag() {
+    let env = load_with_bag_api();
+    env.exec(
+        r#"
+        NUM_TOTAL_EQUIPPED_BAG_SLOTS, NUM_BAG_SLOTS = nil, 4
+        local bags = ServerSnapshot:Snapshot("classic").bags
+        assert(bags.maxBagID == 4 and bags.containers[4].numSlots == 0)
+        assert(bags.containers[5] == nil and bags.containers[0].items[1].itemID == 100)
+        "#,
+    )
+    .expect("capture bags 0 to 4");
+}
+
+#[test]
+fn captures_the_action_charges_of_the_table_and_of_the_global() {
+    let env = load_with_bag_api();
+    env.exec(
+        r#"
+        GetActionInfo = function(slot) if slot == 1 then return "spell", 642 end end
+        local function check(rate)
+            local charges = ServerSnapshot:Snapshot("charges").actionBars.slots[1].charges
+            assert(charges.current == 1 and charges.max == 2 and charges.cooldownStart == 3)
+            assert(charges.cooldownDuration == 4 and charges.chargeModRate == rate)
+        end
+        C_ActionBar = {GetActionCharges = function()
+            return {currentCharges = 1, maxCharges = 2, cooldownStartTime = 3,
+                cooldownDuration = 4, chargeModRate = 5, isActive = true}
+        end}
+        check(5)
+        C_ActionBar = nil
+        GetActionCharges = function() return 1, 2, 3, 4, 6 end
+        check(6)
+        "#,
+    )
+    .expect("capture charges from both forms");
+}

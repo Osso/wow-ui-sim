@@ -19,6 +19,16 @@ pub struct SpellChargeState {
 }
 
 impl SpellChargeState {
+    /// The values of an action whose spell has no charge category. VERIFIED on Retail, Mists and
+    /// Forever (clean room answer 158, item 2).
+    const NONE: Self = Self {
+        current_charges: 0,
+        max_charges: 0,
+        recharge_start: 0.0,
+        recharge_duration: 0.0,
+        charge_mod_rate: 1.0,
+    };
+
     /// With all charges, the start is 0 and the duration is that of one recovery. VERIFIED on
     /// Retail and Mists (clean room answer 156, item 3).
     fn full(row: ChargeRecovery) -> Self {
@@ -163,16 +173,51 @@ pub(crate) fn read_charge_selector_number(state: &LuaState, index: i32) -> LuaRe
 /// The table of `C_Spell.GetSpellCharges`. VERIFIED on Retail and Mists (item 1): no value for a
 /// spell without charges.
 pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
-    let (charge, restricted) = {
+    let charge = read_charge_state(&borrow_state(state)?, spell_id);
+    match charge {
+        Some(charge) => push_charge_table(state, charge),
+        None => Ok(0),
+    }
+}
+
+/// The table of `C_ActionBar.GetActionCharges`: zeros for a spell without charges. VERIFIED on
+/// Retail, Mists and Forever (answer 158, item 2), INFERRED on the other clients. UNKNOWN: the
+/// result for a slot without a spell; the simulator gives nil.
+pub(crate) fn push_action_charge_info(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+) -> LuaResult<u32> {
+    if spell_id.is_none() {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    let charge = read_charge_state(&borrow_state(state)?, spell_id);
+    push_charge_table(state, charge.unwrap_or(SpellChargeState::NONE))
+}
+
+/// The table of `C_SpellBook.GetSpellBookItemCharges`: no value for a spell without charges.
+/// VERIFIED on Retail (answer 158, item 2), INFERRED on PTR and Forever. UNKNOWN: the result for a
+/// slot without a spell; the simulator gives nil.
+#[cfg(any(
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    ),
+    feature = "client-wowforever"
+))]
+pub(crate) fn push_book_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
+    if spell_id.is_none() {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    push_charge_info(state, spell_id)
+}
+
+fn push_charge_table(state: &mut LuaState, charge: SpellChargeState) -> LuaResult<u32> {
+    let restricted = {
         let sim = borrow_state(state)?;
-        (
-            read_charge_state(&sim, spell_id),
-            cooldowns_are_restricted(&sim)
-                || (ACTIVE == ClientProfile::WowForever && sim.cooldowns_restricted),
-        )
-    };
-    let Some(charge) = charge else {
-        return Ok(0);
+        cooldowns_are_restricted(&sim)
+            || (ACTIVE == ClientProfile::WowForever && sim.cooldowns_restricted)
     };
     let info = create_table_with_capacity(state, 6);
     // Keep the result reachable while host-secret wrappers allocate.
@@ -212,17 +257,6 @@ const HAS_ACTIVE_FIELD: bool = cfg!(feature = "retail-12-0-5")
             | ClientProfile::Era
             | ClientProfile::Anniversary
     );
-
-/// The action and spell book queries. UNKNOWN: if they give nil or no value without charges.
-pub(crate) fn push_charge_info_or_nil(
-    state: &mut LuaState,
-    spell_id: Option<u32>,
-) -> LuaResult<u32> {
-    if push_charge_info(state, spell_id)? == 0 {
-        state.push(Val::Nil);
-    }
-    Ok(1)
-}
 
 fn charge_is_active(charge: SpellChargeState) -> bool {
     let recharging = charge.max_charges > 1 && charge.current_charges < charge.max_charges;

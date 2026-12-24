@@ -431,6 +431,49 @@ fn assert_cast_bar_shows(env: &WowLuaEnv) {
     assert!(shown, "PlayerCastingBarFrame should be visible during cast");
 }
 
+// Wrath has no charge cooldown on its buttons.
+#[cfg(not(feature = "client-wrath"))]
+prefork_full_ui_case! {
+fn original_action_button_shows_charges_only_for_a_charge_spell(env: &WowLuaEnv) {
+    let slot: u32 = env.eval("return ActionButton1.action").unwrap();
+    let start: f64 = env.eval("return GetTime()").unwrap();
+    env.state().borrow_mut().action_bars.insert(slot, 642);
+    let draw = r#"
+        local button = ActionButton1
+        ActionButton_UpdateCooldown(button)
+        button:UpdateCount()
+        return (button.Count:GetText() or "") .. "/" .. tostring(button.chargeCooldown:IsShown())
+    "#;
+    let maximum: i32 = env
+        .eval(&format!("return C_ActionBar.GetActionCharges({slot}).maxCharges"))
+        .unwrap();
+    assert_eq!(maximum, 0);
+    assert_eq!(env.eval::<String>(draw).unwrap(), "/false");
+
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        wow_ui_sim::c_api::charge_state::SpellChargeState {
+            current_charges: 2,
+            max_charges: 3,
+            recharge_start: start,
+            recharge_duration: 1000.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    assert_eq!(env.eval::<String>(draw).unwrap(), "2/true");
+
+    env.state().borrow_mut().spell_charges.clear();
+    assert_eq!(env.eval::<String>(draw).unwrap(), "/false");
+}
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wrath")))]
+#[test]
+fn original_action_button_shows_charges_only_for_a_charge_spell() {
+    let env = env_with_full_blizzard_ui();
+    original_action_button_shows_charges_only_for_a_charge_spell::run(&env);
+}
+
 prefork_full_ui_case! {
 fn cast_bar_visible_during_cast(env: &WowLuaEnv) {
     wrath_action_case!(callbacks::casting_visible);

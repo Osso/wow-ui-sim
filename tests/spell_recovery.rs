@@ -407,6 +407,44 @@ fn a_spell_without_a_charge_category_has_no_charges() {
     );
 }
 
+/// Retail, Mists and Forever give this table for an action without a charge category.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_action_without_a_charge_category_has_a_table_of_zeros() {
+    let env = caster(0);
+    env.state().borrow_mut().action_bars.insert(17, 642);
+    run(
+        &env,
+        r#"
+        assert(select('#', C_ActionBar.GetActionCharges(17)) == 1)
+        local info = C_ActionBar.GetActionCharges(17)
+        assert(info.currentCharges == 0 and info.maxCharges == 0)
+        assert(info.cooldownStartTime == 0 and info.cooldownDuration == 0)
+        assert(info.chargeModRate == 1 and info.isActive == false)
+    "#,
+    );
+}
+
+/// The book query gives no value, as `C_Spell.GetSpellCharges`.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_book_spell_without_a_charge_category_gives_no_value() {
+    let env = caster(0);
+    run(
+        &env,
+        r#"
+        local book = Enum.SpellBookSpellBank.Player
+        local spell = C_SpellBook.GetSpellBookItemInfo(5, book).spellID
+        assert(spell and C_Spell.GetSpellCharges(spell) == nil, "control: no charges")
+        assert(select('#', C_SpellBook.GetSpellBookItemCharges(5, book)) == 0)
+    "#,
+    );
+}
+
 /// The host gives Divine Shield charges. The cast and the time change them.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
