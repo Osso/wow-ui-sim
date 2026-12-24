@@ -1,17 +1,17 @@
 //! Integration tests for `src/lua_api/globals/faction_probes.rs`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::state::FactionEntry;
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 fn seed_factions(env: &WowLuaEnv) {
     let mut st = env.state().borrow_mut();
     let entries = vec![kirin_tor_entry(), wyrmrest_accord_entry()];
@@ -40,7 +40,7 @@ fn mists_row(entry: &FactionEntry) -> wow_ui_sim::c_api::reputation_model::Reput
     }
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 fn kirin_tor_entry() -> FactionEntry {
     FactionEntry {
         faction_id: 1090,
@@ -62,7 +62,7 @@ fn kirin_tor_entry() -> FactionEntry {
     }
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 fn wyrmrest_accord_entry() -> FactionEntry {
     FactionEntry {
         faction_id: 1091,

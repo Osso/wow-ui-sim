@@ -25,7 +25,7 @@ pub(crate) mod prefork_process;
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
 mod timeout_reexec;
-#[cfg(classic_client_api)]
+#[cfg(not(modern_retail_api))]
 pub mod watched_faction;
 pub(crate) mod workload_gate;
 mod workload_gate_core;
@@ -656,7 +656,7 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
     }
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     {
         fill_watched_reputation(&mut env.state().borrow_mut());
         env.fire_event("UPDATE_FACTION")
@@ -681,7 +681,7 @@ fn fill_watched_reputation(state: &mut wow_ui_sim::lua_api::state::SimState) {
 }
 
 /// Wrath, Era and Anniversary read `SimState.factions`.
-#[cfg(all(classic_client_api, not(feature = "client-mists")))]
+#[cfg(all(not(modern_retail_api), not(feature = "client-mists")))]
 fn fill_watched_reputation(state: &mut wow_ui_sim::lua_api::state::SimState) {
     state.factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
         faction_id: 72,
