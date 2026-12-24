@@ -300,7 +300,7 @@ fn retail_original_pet_move_to_arms_selection(env: &WowLuaEnv) {
 }
 }
 
-/// The spellbook status "is the ability on a bar?" follows the pet bar and the player bars.
+// The spellbook status "is the ability on a bar?" follows the pet bar and the player bars.
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn retail_action_bar_status_finds_a_pet_ability(env: &WowLuaEnv) {
