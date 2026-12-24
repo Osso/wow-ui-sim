@@ -59,7 +59,7 @@ struct EquipPlan {
 enum Outcome {
     Move(EquipPlan),
     Refused(Refusal),
-    /// No modeled equipment slot takes the item, such as a bag: only the request is kept.
+    /// No modeled equipment slot takes the item, such as a bag: the reply moves nothing.
     NoSlot,
 }
 
@@ -70,9 +70,8 @@ pub(super) fn submit_request(
     destination: Option<i32>,
 ) -> LuaResult<()> {
     match outcome(state, staged, destination)? {
-        Outcome::Move(_) => move_item(state, staged, destination),
+        Outcome::Move(_) | Outcome::NoSlot => answer_request(state, staged, destination),
         Outcome::Refused(refusal) => refuse(state, staged.identity, refusal),
-        Outcome::NoSlot => send_request(state, staged, destination).map(drop),
     }
 }
 
@@ -302,8 +301,13 @@ fn holds_after_swap(sim: &SimState, source: ItemSlot, target: i32, hand: i32) ->
     sim.player.equipped_items.contains_key(&slot)
 }
 
-/// Lock, send, then the simulated server's reply: unlock and move.
-fn move_item(state: &mut LuaState, staged: StagedEquip, destination: Option<i32>) -> LuaResult<()> {
+/// Lock, send, then the simulated server's reply: unlock, and move if a slot takes
+/// the item. INFERRED: the reply also unlocks an item that does not move.
+fn answer_request(
+    state: &mut LuaState,
+    staged: StagedEquip,
+    destination: Option<i32>,
+) -> LuaResult<()> {
     let Some(source) = send_request(state, staged, destination)? else {
         return Ok(());
     };

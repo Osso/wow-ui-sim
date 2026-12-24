@@ -130,6 +130,64 @@ fn an_equip_request_sends_one_lock_and_unlock_cycle() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// `/equip` of a carried Traveler's Backpack (4500), then of a weapon. No modeled
+/// slot takes a bag, so nothing moves and the lock of the request ends.
+const EQUIP_A_CARRIED_BAG: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.EquipItem(16, 25)
+    A_Admin.EquipItem(17, 876)
+    A_Admin.AddBagItem(0, 2, 1009)
+    A_Admin.AddBagItem(0, 5, 4500)
+    local seen, listener = {}, CreateFrame("Frame")
+    listener:RegisterEvent("ITEM_LOCK_CHANGED")
+    listener:RegisterEvent("ITEM_UNLOCKED")
+    listener:SetScript("OnEvent", function(_, event, bag, slot)
+        seen[#seen + 1] = event..","..bag..","..slot
+    end)
+    typeLine("/equip Traveler's Backpack")
+    listener:UnregisterAllEvents()
+    lockEvents = table.concat(seen, ";")
+    assert(C_Container.GetContainerItemID(0, 5) == 4500, "the bag stays")
+    assert(not C_Container.GetContainerItemInfo(0, 5).isLocked, "the bag is free")
+    typeLine("/equip Compact Hammer")
+    assert(GetInventoryItemID("player", 16) == 1009, "the weapon is equipped")
+    typeLine("/equip Traveler's Backpack")
+    assert(not C_Container.GetContainerItemInfo(0, 5).isLocked, "the bag is free again")
+"#;
+
+fn requested_items(env: &WowLuaEnv) -> Vec<u32> {
+    let sim = env.state().borrow();
+    let requests = sim.item_equip.requests.iter();
+    requests.map(|request| request.item_id).collect()
+}
+
+#[test]
+fn an_equip_line_for_a_bag_leaves_no_lock() {
+    let env = vendor_env();
+    env.exec(TYPE_LINE).expect("chat helper");
+    clear_recorded_lua_errors(&env);
+    env.exec(EQUIP_A_CARRIED_BAG)
+        .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(
+        env.eval::<String>("return lockEvents").unwrap(),
+        "ITEM_LOCK_CHANGED,0,5;ITEM_LOCK_CHANGED,0,5;ITEM_UNLOCKED,0,5"
+    );
+    assert_eq!(requested_items(&env), [4500, 1009, 4500]);
+    // Only the Mainline clients and Forever model the bag sort.
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        env.exec(
+            "C_Container.SortBags() \
+             assert(C_Container.GetContainerItemID(0, 5) == nil, 'the sort takes the bag')",
+        )
+        .unwrap_or_else(|error| panic!("{error}"));
+    }
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 /// The client checks the level before it asks for a binding.
 #[test]
 fn a_weapon_above_the_player_level_asks_no_binding_question() {
