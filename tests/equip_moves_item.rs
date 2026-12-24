@@ -3,7 +3,9 @@
 //! item. Each client runs its own frames.
 
 use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
+use wow_ui_sim::c_api::item_spell::item_equip::OwnedItemEquipInputs;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::BagItem;
 
 #[cfg(any(
     feature = "client-retail",
@@ -264,6 +266,49 @@ fn typed_use_line_with_an_unworn_on_use_trinket() {
              or GetInventoryItemID('player', 14) == 18820, 'the bag click equips it')",
     )
     .unwrap_or_else(|error| panic!("{error}"));
+}
+
+/// Clean room answer 164: a bag click on a refundable bind-on-use item asks only the
+/// binding. Wrath takes no prompt from the item data and uses it.
+#[test]
+fn a_bag_click_asks_the_first_use_prompt_that_applies() {
+    const HEARTHSTONE: u32 = 6948;
+    let env = vendor_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        let row = wow_ui_sim::items::get_item(HEARTHSTONE).unwrap().clone();
+        let bind_on_use = wow_ui_sim::items::ItemInfo { bonding: 3, ..row };
+        sim.item_overrides.insert(HEARTHSTONE, bind_on_use);
+        sim.container_actions.usable_items.insert(HEARTHSTONE);
+        let item = BagItem {
+            owned_identity: Some(63),
+            item_id: HEARTHSTONE,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        };
+        sim.bag_items.insert((0, 1), item);
+        let refundable = OwnedItemEquipInputs {
+            refund_timer_delta: Some(0),
+            ..Default::default()
+        };
+        sim.item_equip.inputs.insert(63, refundable);
+    }
+    env.exec(WATCH_USE).expect("listener");
+    env.exec("C_Container.UseContainerItem(0, 1)")
+        .unwrap_or_else(|error| panic!("{error}"));
+    let seen: String = env.eval("return table.concat(seen, ';')").expect("events");
+    let (events, uses) = if cfg!(feature = "client-wrath") {
+        ("", 1)
+    } else {
+        ("USE_BIND_CONFIRM", 0)
+    };
+    assert_eq!(seen, events);
+    assert_eq!(
+        env.state().borrow().container_actions.use_requests.len(),
+        uses
+    );
 }
 
 /// Skinning Knife (7005) is one-handed on these clients. It goes beside the sword only

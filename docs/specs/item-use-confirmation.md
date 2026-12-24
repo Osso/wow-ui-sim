@@ -17,7 +17,7 @@ Equip and use are separate operations: an operation asks only its own confirmati
 3. `USE_NO_REFUND_CONFIRM`: the item is refundable. The further exclusion checks are UNKNOWN and not modeled.
 4. `END_BOUND_TRADEABLE`: only from a supplied input; its condition is UNKNOWN.
 
-A supplied input can also select prompts 1 and 3. The selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume` (VERIFIED, WM68). Without a prompt, the item enters the accepted-use request model, including its usability input. A confirmed use does not bind the item. The special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
+A supplied input can also select prompts 1 and 3. On Wrath only supplied inputs select a prompt: its `USE_BIND` popup calls `ConfirmBindOnUse`, which is not published (UNKNOWN), and no frame handles `USE_NO_REFUND_CONFIRM` (INFERRED gap). The selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume` (VERIFIED, WM68). Test: `tests/equip_moves_item.rs::a_bag_click_asks_the_first_use_prompt_that_applies`. Without a prompt, the item enters the accepted-use request model, including its usability input. A confirmed use does not bind the item. The special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
 
 ## Confirmed use
 

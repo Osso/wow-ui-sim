@@ -9,6 +9,7 @@ use super::item_equip::{
 };
 use crate::c_api::container_inventory::submit_item_use;
 use crate::c_api::item_location::ItemSlot;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -55,21 +56,29 @@ fn select_prompt(sim: &SimState, slot: ItemSlot) -> Option<UsePrompt> {
     let inputs = identity_at(sim, slot)
         .and_then(|identity| sim.item_equip.inputs.get(&identity))
         .unwrap_or(&default_inputs);
-    let bonding = sim.item_info(item_id).map(|item| item.bonding);
-    // INFERRED: the binding guard is that the item is not bound yet.
-    let binds = bonding == Some(BIND_ON_USE) && inputs.bound_marker == 0;
+    let (binds, refundable) = item_prompts(sim, item_id, inputs);
     let supplied = inputs.use_prompts;
     [
         (supplied.bind || binds, UsePrompt::Bind),
         (supplied.before_use, UsePrompt::BeforeUse),
-        (
-            supplied.no_refund || is_refundable(inputs),
-            UsePrompt::NoRefund,
-        ),
+        (supplied.no_refund || refundable, UsePrompt::NoRefund),
         (supplied.end_bound_tradeable, UsePrompt::EndBoundTradeable),
     ]
     .into_iter()
     .find_map(|(selected, prompt)| selected.then_some(prompt))
+}
+
+/// Whether the item itself asks for the binding and the refund prompt. Not on Wrath:
+/// its `USE_BIND` popup calls `ConfirmBindOnUse`, which is not published (UNKNOWN,
+/// answer 163), and no frame handles `USE_NO_REFUND_CONFIRM`.
+fn item_prompts(sim: &SimState, item_id: u32, inputs: &OwnedItemEquipInputs) -> (bool, bool) {
+    if ACTIVE == ClientProfile::Wrath {
+        return (false, false);
+    }
+    let bonding = sim.item_info(item_id).map(|item| item.bonding);
+    // INFERRED: the binding guard is that the item is not bound yet.
+    let binds = bonding == Some(BIND_ON_USE) && inputs.bound_marker == 0;
+    (binds, is_refundable(inputs))
 }
 
 /// The first three prompts have no arguments; END_BOUND_TRADEABLE has one.
