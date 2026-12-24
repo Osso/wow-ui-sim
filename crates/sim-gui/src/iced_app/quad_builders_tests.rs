@@ -26,13 +26,24 @@ fn button_highlight_frame(
         .get(2)
         .expect("highlight texture should be registered");
     FrameQuadEmit {
-        id: 2,
+        hovered_frame,
+        ..button_highlight_frame_with(registry, widget)
+    }
+}
+
+/// `widget` in a 100x20 rectangle, neither pressed nor hovered.
+fn button_highlight_frame_with<'a>(
+    registry: &'a WidgetRegistry,
+    widget: &'a Frame,
+) -> FrameQuadEmit<'a> {
+    FrameQuadEmit {
+        id: widget.id,
         widget,
         bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(100.0, 20.0)),
         clip_bounds: None,
         bar_fill: None,
         pressed_frame: None,
-        hovered_frame,
+        hovered_frame: None,
         message_frames: None,
         tooltip_data: None,
         quest_blobs: None,
@@ -530,4 +541,45 @@ fn tooltip_line_fontstrings_do_not_render_as_generic_fontstrings() {
             .all(|vertex| vertex.tex_index != GLYPH_ATLAS_TEX_INDEX),
         "tooltip line backing FontStrings should not emit their own glyphs"
     );
+}
+
+/// A CheckButton with the label "AB" and, after `SetText`, a Text FontString
+/// with the same text.
+fn registry_with_check_button_label() -> WidgetRegistry {
+    let mut registry = WidgetRegistry::new();
+    let mut button = Frame::new(WidgetType::CheckButton, None, None);
+    button.id = 1;
+    button.text = Some("AB".to_string());
+    button.children_keys.insert("Text".to_string(), 2);
+    let mut label = Frame::new(WidgetType::FontString, None, Some(1));
+    label.id = 2;
+    label.text = button.text.clone();
+    registry.register(button);
+    registry.register(label);
+    registry
+}
+
+fn check_button_part(registry: &WidgetRegistry, id: u64) -> FrameQuadEmit<'_> {
+    let widget = registry.get(id).expect("part should be registered");
+    button_highlight_frame_with(registry, widget)
+}
+
+#[test]
+fn check_button_with_a_text_child_draws_its_label_once() {
+    let registry = registry_with_check_button_label();
+    let mut font_sys = WowFontSystem::new_without_casc();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let mut text_ctx = Some((&mut font_sys, &mut glyph_atlas));
+    let mut batch = QuadBatch::new();
+
+    let button_part = check_button_part(&registry, 1);
+    button::emit_checkbutton_quads(&mut batch, &mut text_ctx, &button_part);
+    emit_fontstring_quads(&mut batch, &mut text_ctx, &check_button_part(&registry, 2));
+
+    let glyph_vertices = batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .count();
+    assert_eq!(glyph_vertices, 2 * 4, "one quad for each of the two glyphs");
 }

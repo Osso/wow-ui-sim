@@ -429,7 +429,9 @@ pub(super) fn emit_checkbutton_quads(
         frame.hovered_frame == Some(frame.id),
         frame.eff_alpha,
     );
-    if let Some((fs, ga)) = text_ctx
+    // A Text child draws the label itself.
+    if !has_button_text_child(frame.widget)
+        && let Some((fs, ga)) = text_ctx
         && let Some(ref txt) = frame.widget.text
     {
         let label_bounds = Rectangle::new(
