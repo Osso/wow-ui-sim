@@ -1279,9 +1279,7 @@ fn register_battlefield_arena_admin<'lua>(b: TableBuilder<'lua>) -> LuaResult<Ta
             return b
                 .set_function("SetGuildPerks", set_guild_perks)?
                 .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
-                .set_function("SetBattlefieldQueue", set_battlefield_queue)?
-                .set_function("SetPlayerPresent", set_player_present)?
-                .set_function("SetPVPTimer", set_pvp_timer);
+                .set_function("SetBattlefieldQueue", set_battlefield_queue);
         }
         return Ok(b);
     }
@@ -1324,7 +1322,9 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("CollectCampsite", collect_campsite),
     ("UncollectCampsite", uncollect_campsite),
     ("EarnAchievement", earn_achievement),
+    ("SetPlayerPresent", set_player_present),
     ("SetPvPEnabled", set_pvp_enabled),
+    ("SetPVPTimer", set_pvp_timer),
     ("SetHonorLevel", set_honor_level),
     ("SetPVPLifetimeStats", set_pvp_lifetime_stats),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
