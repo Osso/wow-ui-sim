@@ -238,7 +238,7 @@ fn world_pvp_area(sim: &SimState, row: usize) -> Option<&WorldPvpBattlegroundInf
 pub(super) fn get_world_pvp_area_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
     let row = index.saturating_sub(1) as usize;
-    let Some(area) = world_pvp_area(&borrow_state(state)?, row).cloned() else {
+    let Some(area) = world_pvp_area(&*borrow_state(state)?, row).cloned() else {
         return Ok(0);
     };
     let table = create_table(state);
