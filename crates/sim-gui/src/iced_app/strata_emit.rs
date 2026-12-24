@@ -281,22 +281,10 @@ fn has_own_renderable_rect(
 ) -> bool {
     wow_ui_sim::layout::resolved_slider_thumb_rect(registry, frame).is_some()
         || !frame.anchors.is_empty()
-        || has_line_endpoint_geometry(frame)
+        || wow_ui_sim::layout::line_anchor_targets(frame).is_some()
         || frame.name.as_deref() == Some("UIParent")
         || id == 1
         || is_statusbar_bar_child(registry, frame)
-}
-
-fn has_line_endpoint_geometry(frame: &wow_ui_sim::widget::Frame) -> bool {
-    matches!(frame.widget_type, WidgetType::Line)
-        && frame
-            .line_start
-            .as_ref()
-            .is_some_and(|anchor| anchor.target_id.is_some())
-        && frame
-            .line_end
-            .as_ref()
-            .is_some_and(|anchor| anchor.target_id.is_some())
 }
 
 // An anchor to a sibling is not independent if that sibling also relies
@@ -308,10 +296,8 @@ fn has_parent_independent_geometry(
 ) -> bool {
     let renderable =
         |target| independent_target_is_renderable(registry, target, frame.parent_id, remaining);
-    if has_line_endpoint_geometry(frame)
-        && [&frame.line_start, &frame.line_end]
-            .into_iter()
-            .all(|anchor| renderable(anchor.as_ref().and_then(|a| a.target_id)))
+    if wow_ui_sim::layout::line_anchor_targets(frame)
+        .is_some_and(|targets| targets.into_iter().all(|target| renderable(Some(target))))
     {
         return true;
     }
