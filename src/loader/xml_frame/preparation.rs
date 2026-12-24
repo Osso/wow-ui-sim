@@ -7,6 +7,8 @@ use crate::loader::helpers::rand_id;
 pub(super) struct PreparedFrameCreation {
     pub(super) name: String,
     pub(super) subst_parent: String,
+    /// `$parent` text for the name and the anchors of the frame itself.
+    pub(super) name_parent: String,
     pub(super) explicit_parent: Option<String>,
     pub(super) parent: String,
     pub(super) inherits: String,
@@ -44,9 +46,11 @@ pub(super) fn prepare_frame_creation(
         .unwrap_or(frame.inherits.as_deref().unwrap_or(""))
         .to_string();
 
+    let name_parent = parent_for_name.unwrap_or(&parent).to_string();
     Some(PreparedFrameCreation {
         name,
         subst_parent,
+        name_parent,
         explicit_parent,
         parent,
         inherits,

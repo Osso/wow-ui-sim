@@ -20,6 +20,7 @@ use crate::lua_api::methods::{borrow_state, call_function_state, create_string, 
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -30,6 +31,8 @@ enum RuntimeTemplateOverrides<'a> {
     Frame(&'a crate::xml::FrameXml),
     Initializer(Val),
     Options(super::InitialFrameFlags),
+    /// Child frame of a template, with the `$parent` text of its name.
+    Child(&'a str),
 }
 
 // ---------------------------------------------------------------------------
@@ -88,6 +91,17 @@ pub(crate) fn apply_runtime_template_chain(
 ) -> LuaResult<()> {
     let overrides = RuntimeTemplateOverrides::None;
     apply_runtime_template_chain_impl(state, frame_id, inherits, fire_on_load, overrides)
+}
+
+/// Apply the chain of a template child. `name_parent` is the `$parent` text of its name.
+fn apply_child_template_chain(
+    state: &mut LuaState,
+    child_id: u64,
+    inherits: &str,
+    name_parent: &str,
+) -> LuaResult<()> {
+    let overrides = RuntimeTemplateOverrides::Child(name_parent);
+    apply_runtime_template_chain_impl(state, child_id, Some(inherits), false, overrides)
 }
 
 pub(crate) fn replay_runtime_template_parent_links(
@@ -157,7 +171,9 @@ fn apply_runtime_template_chain_impl(
     apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
-    apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
+    let name_parent = anchor_name_parent(state, frame_id, overrides)?;
+    let names = (&*frame_name, &*name_parent);
+    apply_template_nodes(state, &state_rc, frame_id, names, &chain)?;
     // Button textures, animations and bar textures follow all entries, and
     // the key repair needs the regions of every entry.
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
@@ -171,7 +187,7 @@ fn apply_runtime_template_overrides(
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
     match overrides {
-        RuntimeTemplateOverrides::None => Ok(()),
+        RuntimeTemplateOverrides::None | RuntimeTemplateOverrides::Child(_) => Ok(()),
         RuntimeTemplateOverrides::Options(flags) => flags.apply_forbidden(state, frame_id),
         RuntimeTemplateOverrides::Frame(frame) => {
             crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
@@ -200,13 +216,30 @@ fn apply_options_hidden(
     }
 }
 
+/// `$parent` text for the anchors of the frame itself: the one that named it.
+fn anchor_name_parent<'a>(
+    state: &LuaState,
+    frame_id: u64,
+    overrides: RuntimeTemplateOverrides<'a>,
+) -> LuaResult<Cow<'a, str>> {
+    if let RuntimeTemplateOverrides::Child(name_parent) = overrides {
+        return Ok(Cow::Borrowed(name_parent));
+    }
+    let sim = borrow_state(state)?;
+    let parent_id = sim.widgets.get(frame_id).and_then(|frame| frame.parent_id);
+    Ok(Cow::Owned(super::apply_parent_sub(
+        "$parent", parent_id, &sim,
+    )))
+}
+
 /// Apply the layout, regions and child frames of each template node before the
-/// next node, as the native client does.
+/// next node, as the native client does. `frame_name` is the `$parent` text for
+/// the content of the frame, `name_parent` the one for its own anchors.
 fn apply_template_nodes(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
-    frame_name: &str,
+    (frame_name, name_parent): (&str, &str),
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
     // Only the last node with anchors positions the frame.
@@ -224,7 +257,7 @@ fn apply_template_nodes(
             state_rc,
             frame_id,
             &entry.frame,
-            frame_name,
+            name_parent,
             anchor_node == Some(index),
         )?;
         // Taken before the regions: a slot draws below the regions of its own

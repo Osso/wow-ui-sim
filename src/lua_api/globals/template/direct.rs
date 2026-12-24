@@ -25,13 +25,13 @@ pub(super) fn set_single_anchor(
     state: &mut SimState,
     frame_id: u64,
     anchor: &AnchorXml,
-    frame_name: &str,
+    name_parent: &str,
 ) {
     let Some((point, relative_point)) = anchor_points(anchor) else {
         return;
     };
     let (relative_to_id, unresolved_relative) =
-        match anchor_binding(state, frame_id, anchor, frame_name) {
+        match anchor_binding(state, frame_id, anchor, name_parent) {
             Ok(binding) => binding,
             Err(reason) => {
                 warn_anchor_binding_failure(state, frame_id, &reason);
@@ -67,14 +67,14 @@ fn anchor_binding(
     state: &mut SimState,
     frame_id: u64,
     anchor: &AnchorXml,
-    frame_name: &str,
+    name_parent: &str,
 ) -> Result<(Option<u64>, Option<String>), String> {
     let parent_id = state
         .widgets
         .get(frame_id)
         .and_then(|frame| frame.parent_id);
     if let Some(relative) = anchor.relative_to.as_deref() {
-        return bind_named_relative(state, frame_id, parent_id, relative, frame_name);
+        return bind_named_relative(state, frame_id, parent_id, relative, name_parent);
     }
     let Some(key) = anchor.relative_key.as_deref() else {
         return Ok((parent_id, None));
@@ -185,9 +185,9 @@ fn bind_named_relative(
     frame_id: u64,
     parent_id: Option<u64>,
     relative: &str,
-    frame_name: &str,
+    name_parent: &str,
 ) -> Result<(Option<u64>, Option<String>), String> {
-    let (target, deferred) = resolve_named_relative(state, parent_id, relative, frame_name);
+    let (target, deferred) = resolve_named_relative(state, parent_id, relative, name_parent);
     match target {
         Some(id) if id == frame_id => Err(format!("anchored to itself: {relative}")),
         Some(id) => Ok((Some(id), None)),
@@ -200,7 +200,7 @@ fn resolve_named_relative(
     state: &SimState,
     parent_id: Option<u64>,
     relative: &str,
-    frame_name: &str,
+    name_parent: &str,
 ) -> (Option<u64>, Option<String>) {
     let private = crate::loader::helpers::private_xml_children();
     if relative.eq_ignore_ascii_case("$parent") {
@@ -217,26 +217,10 @@ fn resolve_named_relative(
     if private {
         return resolve_private_named_relative(state, parent_id, relative);
     }
-    let parent_name = substitution_parent_name(state, parent_id).unwrap_or(frame_name);
     let target = state
         .widgets
-        .get_id_by_name(&format!("{parent_name}{}", &relative[7..]));
+        .get_id_by_name(&format!("{name_parent}{}", &relative[7..]));
     (target, None)
-}
-
-/// Name that `$parent` stands for on the clients that publish anonymous XML
-/// frames: a loader-generated `__` name is not a name, so the search continues
-/// upwards, as child naming does. A frame without any name ends the search:
-/// its template children are named after the caller's `frame_name`.
-fn substitution_parent_name(state: &SimState, mut parent_id: Option<u64>) -> Option<&str> {
-    while let Some(frame) = parent_id.and_then(|id| state.widgets.get(id)) {
-        let name = frame.name.as_deref()?;
-        if !name.starts_with("__") {
-            return Some(name);
-        }
-        parent_id = frame.parent_id;
-    }
-    None
 }
 
 fn resolve_private_named_relative(
@@ -424,17 +408,21 @@ pub fn apply_xml_size(
 }
 
 /// Resolve and apply anchors from template chain + instance XML.
+///
+/// `name_parent` is the text that `$parent` had in the name of this frame and
+/// its siblings. The tree cannot tell it: below an unnamed owner, inline
+/// children and template children can have different texts.
 pub fn apply_xml_anchors(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
-    parent_name: &str,
+    name_parent: &str,
 ) {
     if let Some(anchors) = frame.anchors() {
         let mut s = state.borrow_mut();
         for anchor in &anchors.anchors {
-            set_single_anchor(&mut s, frame_id, anchor, parent_name);
+            set_single_anchor(&mut s, frame_id, anchor, name_parent);
         }
     } else if !inherits.is_empty() {
         // No direct anchors — most derived template with anchors wins
@@ -443,7 +431,7 @@ pub fn apply_xml_anchors(
             if let Some(anchors) = entry.frame.anchors() {
                 let mut s = state.borrow_mut();
                 for anchor in &anchors.anchors {
-                    set_single_anchor(&mut s, frame_id, anchor, parent_name);
+                    set_single_anchor(&mut s, frame_id, anchor, name_parent);
                 }
                 break;
             }

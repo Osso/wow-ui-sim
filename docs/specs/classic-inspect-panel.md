@@ -4,7 +4,7 @@
 
 - [ ] `NotifyInspect(unit)` for an inspectable unit signals `INSPECT_READY` with `UnitGUID(unit)` at the next timer boundary. VERIFIED consumer: `Blizzard_InspectUI/TBC/Blizzard_InspectUI.lua:40-46` shows `InspectFrame` only for that GUID. UNKNOWN: native reply delay.
 - [ ] The Mists PvP tab: `RequestInspectHonorData` signals `INSPECT_HONOR_UPDATE` at the next timer boundary, then `HasInspectHonorData` is true. `GetInspectArenaData(1..3)` and `C_PaperDollInfo.GetInspectRatedBGData` read the ratings supplied for the inspected GUID. INFERRED: brackets 1-3 are 2v2, 3v3, 5v5, and the reply delay.
-- [ ] A `$parent…` anchor target skips unnamed XML owners, as `$parent` region and frame names do (Mists `InspectTalentFrame.xml:185-219`).
+- [ ] A `$parent…` anchor target uses the text that named the frame and its siblings, also below unnamed owners (Mists `InspectTalentFrame.xml:185-219`, `Classic/PartyFrameTemplates.xml:97`; [rule](xml-load-order.md)).
 - [ ] A template child frame that anchors to a named layer region of its owner finds it (Mists `PVPFrame.xml:200-250`).
 
 ## Implementation inventory
