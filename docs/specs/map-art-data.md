@@ -8,8 +8,11 @@
 - [x] Return layer dimensions and tile IDs from the same generated map-art record.
 - [x] Return `0` for a known map without generated art data, and no values for an unknown map.
 - [ ] Era: 54 maps from build 1.15.9.70576; no art, and `MapHasArt` false, for a map that is not in the export.
-- [ ] Era and Forever: `C_Map.GetMapInfo` returns nothing for an ID that is not in the export (INFERRED).
-- [ ] Era and Forever: `GetMapRectOnMap` and `GetMapInfoAtPosition` use the `UiMapAssignment` world regions. The rect is calculated directly from the rows of the two maps, also over several levels. INFERRED: a region is cut at the edge of the region that the upper map shows, and the smaller map wins where regions overlap.
+- [ ] Era and Forever: `C_Map.GetMapInfo` returns nothing for 0 and for an ID that is not in the export (INFERRED).
+- [ ] `GetMapRectOnMap` starts with the whole map and places it in each parent up to the top map, without a cut at the edges. It returns `0, 0, 0, 0` when the top map is not an ancestor or a map between has no rectangle, and nothing for an unknown map ID. VERIFIED: calculation for Forever, Mists and Retail (clean-room answer 135). INFERRED: return values, and all of it for the other clients.
+- [ ] Era and Forever: the rectangle of a map in its parent is the first pair of a child and a parent row of `UiMapAssignment` with the same `MapID`. UNKNOWN: the native row order; the simulator uses the file order.
+- [ ] `GetMapInfoAtPosition` returns the child whose rectangle contains the point (edges included) and whose center is nearest; the first child wins a tie. Map types 4, 5 and 6 are excluded. Without a child it returns nothing.
+- [ ] `MapHasArt` is `false` for an unknown map (Retail, Forever, Era).
 - [ ] Era: the player starts on map 1429 at (0.42, 0.65), in Elwynn Forest, Goldshire. The position is INFERRED from the example quests.
 - [x] Keep the ID, layer dimensions, and tile count consistent for maps 947 and 2248 on Retail and WoW Forever.
 
@@ -22,7 +25,8 @@
 
 - `src/c_api/c_map.rs` — map-art API lookups.
 - `src/client_map_tables.rs` — table exports of Era and Forever; `src/map_art.rs` and `src/map_exploration.rs` read them.
-- `src/c_api/c_map/assignments.rs` — world regions, player position, and the only place for the rules of map rectangles and child choice.
+- `src/c_api/c_map/map_rects.rs` — the rules of map rectangles and child choice, for all clients.
+- `src/c_api/c_map/assignments.rs` — world regions, rectangle in the parent, and player position of Era and Forever.
 - `src/c_api/c_map/seeded_rects.rs` — supplied rectangles of the other clients.
 - `src/lua_api/state/defaults/maps_client.rs` — map list of Era and Forever.
 - `src/lua_api/state/defaults/maps.rs` — seeded map identity and hierarchy; art IDs are not stored here.
@@ -41,7 +45,11 @@
 
 ## Known gaps (current cycle)
 
-- Forever still falls back to the shared catalog for a map that is not in its export.
+- Forever still falls back to the shared catalog for the art of a map that is not in its export.
+- `UiMapLink` can replace a rectangle. Forever 1.60.1.70707 has no rows in it. The Era table is not available, so its links are not modeled.
+- Natively, zone position data decides before a calculated rectangle does; the simulator does not have it. A point near the edge of a zone can therefore give the neighbor zone.
+- The flag that lets Retail and Forever select a map of type 4, 5 or 6 is not known. On Forever no such map has a rectangle.
+- Mists and Wrath: `MapHasArt` is true for each positive ID, and `GetMapInfo` gives generic details for an unknown positive ID.
 - Anniversary, Mists and Wrath use the shared map list and art.
 
 ## Out of scope

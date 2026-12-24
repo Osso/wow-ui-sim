@@ -1,4 +1,5 @@
 //! Map rectangles and child maps from the client's own `UiMapAssignment` world regions.
+//! The rules are in `src/c_api/c_map/map_rects.rs`.
 #![cfg(client_map_tables)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -11,7 +12,7 @@ const ELWYNN_FOREST: i32 = 1429;
 const WESTFALL: i32 = 1436;
 const STORMWIND: i32 = 1453;
 
-/// `left, right, top, bottom`, calculated from the two assignment rows.
+/// `left, right, top, bottom`, calculated from the assignment rows.
 const STORMWIND_ON_EASTERN_KINGDOMS: [f64; 4] = if cfg!(feature = "client-wowforever") {
     [0.4056, 0.454961, 0.658912, 0.708273]
 } else {
@@ -42,9 +43,14 @@ fn map_rects_follow_the_world_regions_at_every_level() {
             [0.410927, 0.50953, 0.656515, 0.755148],
         ),
         (STORMWIND, EASTERN_KINGDOMS, STORMWIND_ON_EASTERN_KINGDOMS),
-        (KALIMDOR, AZEROTH, [0.0399, 0.4083, 0.0855, 0.887744]),
-        (EASTERN_KINGDOMS, AZEROTH, [0.5505, 0.8966, 0.0994, 0.8691]),
-        // Two levels: not the zone rect scaled into the cut continent rect.
+        // Both continents reach outside their part of the world map: no cut.
+        (KALIMDOR, AZEROTH, [-0.185893, 0.634091, 0.067677, 0.887744]),
+        (
+            EASTERN_KINGDOMS,
+            AZEROTH,
+            [0.371483, 1.159155, 0.081501, 0.8691],
+        ),
+        // Two levels: the zone rect placed in the continent rect above.
         (
             ELWYNN_FOREST,
             AZEROTH,
@@ -78,10 +84,33 @@ fn child_map_is_found_at_the_center_of_its_region() {
 }
 
 #[test]
-fn battleground_has_no_rect_on_azeroth() {
+fn nearest_center_wins_where_child_regions_overlap() {
     let env = WowLuaEnv::new().unwrap();
-    let results: i32 = env
-        .eval("return select('#', C_Map.GetMapRectOnMap(1460, 947))")
-        .unwrap();
-    assert_eq!(results, 0);
+    // A corner of Stormwind's rectangle, close to the center of Elwynn Forest. Neither
+    // the smaller map nor the first map ID (Dun Morogh, 1426) decides.
+    let [_, right, _, bottom] = rect_on_map(&env, STORMWIND, EASTERN_KINGDOMS);
+    assert!(0.453 < right && 0.708 < bottom);
+    assert_eq!(map_at(&env, EASTERN_KINGDOMS, 0.453, 0.708), ELWYNN_FOREST);
+}
+
+#[test]
+fn battleground_without_a_region_has_a_zero_rect_on_azeroth() {
+    let env = WowLuaEnv::new().unwrap();
+    assert_eq!(rect_on_map(&env, 1460, AZEROTH), [0.0; 4]);
+}
+
+#[test]
+fn unknown_map_has_no_rect_and_no_art() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        -- Isle of Dorn, a Retail map.
+        assert(select('#', C_Map.GetMapRectOnMap(2248, 2248)) == 0)
+        assert(select('#', C_Map.GetMapRectOnMap(1429, 2248)) == 0)
+        assert(select('#', C_Map.GetMapInfo(2248)) == 0)
+        assert(select('#', C_Map.GetMapInfo(0)) == 0)
+        assert(C_Map.MapHasArt(2248) == false and C_Map.MapHasArt(1429) == true)
+        "#,
+    )
+    .unwrap();
 }

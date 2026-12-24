@@ -837,7 +837,7 @@ fn get_map_info_at_position_is_inclusive_at_rect_edges() {
 
 #[cfg(not(client_map_tables))]
 #[test]
-fn get_map_info_at_position_picks_first_rect_when_overlapping() {
+fn get_map_info_at_position_picks_nearest_center_when_overlapping() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
@@ -852,21 +852,24 @@ fn get_map_info_at_position_picks_first_rect_when_overlapping() {
             },
             MapChildRect {
                 map_id: STORMWIND,
-                left: 0.4,
-                right: 0.6,
-                top: 0.4,
-                bottom: 0.6,
+                left: 0.5,
+                right: 0.9,
+                top: 0.5,
+                bottom: 0.9,
             },
         ];
     }
 
-    let map_id: i32 = env
-        .eval("return C_Map.GetMapInfoAtPosition(947, 0.5, 0.5).mapID")
+    let picks: (i32, i32, i32) = env
+        .eval(
+            r#"
+            local function at(value) return C_Map.GetMapInfoAtPosition(947, value, value).mapID end
+            -- The last point is equally far from both centers: the first rect wins.
+            return at(0.55), at(0.8), at(0.6)
+            "#,
+        )
         .unwrap();
-    assert_eq!(
-        map_id, EASTERN_KINGDOMS,
-        "First-match wins when child rects overlap (data order is authoritative)"
-    );
+    assert_eq!(picks, (EASTERN_KINGDOMS, STORMWIND, EASTERN_KINGDOMS));
 }
 
 #[cfg(not(client_map_tables))]
@@ -975,19 +978,19 @@ fn get_map_rect_on_map_composes_rect_up_through_grandparent() {
 }
 
 #[test]
-fn get_map_rect_on_map_returns_nothing_when_top_is_not_an_ancestor() {
+fn get_map_rect_on_map_returns_zeros_when_top_is_not_an_ancestor() {
     let env = env();
     seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
 
-    let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, FIXTURE_DUN_MOROGH))")
+    let rect: (f64, f64, f64, f64) = env
+        .eval("return C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, FIXTURE_DUN_MOROGH)")
         .unwrap();
-    assert_eq!(nret, 0, "Dun Morogh is not an ancestor of Stormwind");
+    assert_eq!(rect, (0.0, 0.0, 0.0, 0.0));
 }
 
 #[cfg(not(client_map_tables))]
 #[test]
-fn get_map_rect_on_map_returns_nothing_when_chain_link_missing_rect() {
+fn get_map_rect_on_map_returns_zeros_when_chain_link_missing_rect() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
@@ -1003,10 +1006,10 @@ fn get_map_rect_on_map_returns_nothing_when_chain_link_missing_rect() {
             .unwrap()
             .rect_on_parent = None;
     }
-    let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, 947))")
+    let rect: (f64, f64, f64, f64) = env
+        .eval("return C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, 947)")
         .unwrap();
-    assert_eq!(nret, 0, "Eastern Kingdoms missing rect must abort the walk");
+    assert_eq!(rect, (0.0, 0.0, 0.0, 0.0));
 }
 
 #[test]

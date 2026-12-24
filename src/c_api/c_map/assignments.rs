@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use crate::client_map_tables as tables;
 use crate::lua_api::SimState;
-use crate::lua_api::state::MapRect;
+use crate::lua_api::state::{MapData, MapRect};
 
 type Point = (f64, f64);
 #[derive(Clone, Copy, Debug)]
@@ -53,8 +53,12 @@ pub(crate) fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
         .map(|row| row.continent)
 }
 
+fn ratio(value: f64, start: f64, end: f64) -> f64 {
+    (value - start) / (end - start)
+}
+
 fn fraction(value: f64, start: f64, end: f64) -> Option<f64> {
-    let fraction = (value - start) / (end - start);
+    let fraction = ratio(value, start, end);
     (0.0..=1.0).contains(&fraction).then_some(fraction)
 }
 
@@ -88,68 +92,55 @@ impl Assignment {
         ))
     }
 
-    /// The part of `child`'s world region that this map shows, in this map's coordinates.
+    /// Where `child`'s world region is on this map; it can reach outside 0..1.
     fn child_rect(&self, child: &Assignment) -> Option<MapRect> {
-        let clip = |(x, y): Point| {
-            (
-                x.clamp(self.region_min.0, self.region_max.0),
-                y.clamp(self.region_min.1, self.region_max.1),
-            )
-        };
-        let corner = |world| {
-            self.project(PlayerWorldPosition {
-                ui_map: child.ui_map,
-                continent: child.continent,
-                world: clip(world),
-            })
-        };
-        let (left, top) = corner(child.region_max)?;
-        let (right, bottom) = corner(child.region_min)?;
-        (left < right && top < bottom).then_some(MapRect {
+        let same_world = self.continent >= 0 && self.continent == child.continent;
+        if !(same_world && self.has_world_span() && child.has_world_span()) {
+            return None;
+        }
+        let (left, top) = self.map_point(child.region_max);
+        let (right, bottom) = self.map_point(child.region_min);
+        Some(MapRect {
             left,
             right,
             top,
             bottom,
         })
     }
+
+    fn has_world_span(&self) -> bool {
+        self.region_max.0 > self.region_min.0 && self.region_max.1 > self.region_min.1
+    }
+
+    fn map_point(&self, (world_x, world_y): Point) -> Point {
+        let u = ratio(world_y, self.region_max.1, self.region_min.1);
+        let v = ratio(world_x, self.region_max.0, self.region_min.0);
+        (
+            interpolate(self.ui_min.0, self.ui_max.0, u),
+            interpolate(self.ui_min.1, self.ui_max.1, v),
+        )
+    }
 }
 
-/// INFERRED: a map covers its world region on every map above it, cut at the edge of
-/// the region that the upper map shows. The maps between the two have no effect.
-fn region_on_map(map: i32, top_map: i32) -> Option<MapRect> {
+/// The rectangle of a map in its parent: the first pair of a child row and a parent
+/// row of the same world, child rows in the outer loop (VERIFIED for Forever and Mists,
+/// INFERRED for Era). The native row order is UNKNOWN; this is the file order.
+///
+/// A `UiMapLink` row can replace this rectangle. Forever has no such row; the table of
+/// Era is not available.
+pub(super) fn rect_on_parent(map: &MapData) -> Option<MapRect> {
     let rows_of = |id| assignments().iter().filter(move |row| row.ui_map == id);
-    rows_of(top_map).find_map(|top| rows_of(map).find_map(|row| top.child_rect(row)))
+    rows_of(map.ui_map_id)
+        .find_map(|child| rows_of(map.parent_map_id).find_map(|parent| parent.child_rect(child)))
 }
 
-pub(super) fn map_rect_on_map(sim: &SimState, map: i32, top_map: i32) -> Option<MapRect> {
-    if map == top_map {
-        return Some(MapRect {
-            left: 0.0,
-            right: 1.0,
-            top: 0.0,
-            bottom: 1.0,
-        });
-    }
-    if !is_ancestor(sim, map, top_map) {
-        return None;
-    }
-    region_on_map(map, top_map)
-}
-
-/// INFERRED: where child regions overlap, the smallest one is chosen, so a city
-/// wins over the zone around it.
-pub(super) fn child_map_at(sim: &SimState, parent_map: i32, (x, y): Point) -> Option<i32> {
-    let area = |rect: &MapRect| (rect.right - rect.left) * (rect.bottom - rect.top);
-    sim.maps
-        .get(&parent_map)?
+/// The children of `parent` that have a rectangle on it, in map ID order.
+pub(super) fn child_rects(sim: &SimState, parent: &MapData) -> Vec<(i32, MapRect)> {
+    parent
         .child_map_ids
         .iter()
-        .filter_map(|&child| Some((child, region_on_map(child, parent_map)?)))
-        .filter(|(_, rect)| {
-            (rect.left..=rect.right).contains(&x) && (rect.top..=rect.bottom).contains(&y)
-        })
-        .min_by(|(_, a), (_, b)| area(a).total_cmp(&area(b)))
-        .map(|(child, _)| child)
+        .filter_map(|id| Some((*id, rect_on_parent(sim.maps.get(id)?)?)))
+        .collect()
 }
 
 fn is_ancestor(sim: &SimState, mut child: i32, ancestor: i32) -> bool {
