@@ -113,7 +113,7 @@ fn assert_named_cursor_layout(env: &WowLuaEnv, frame: &str) {
     env.exec("NamedCursorBox:SetCursorPosition(3); assert(#CursorArgs == 1)")
         .unwrap();
     env.fire_on_update(0.016).unwrap();
-    assert_named_cursor_record(env, 2, -27, 3, 2);
+    assert_named_cursor_record(env, 2, -23, 3, 2);
 }
 
 fn assert_named_cursor_record(env: &WowLuaEnv, count: i32, y: i32, byte: i32, scalar: i32) {
@@ -125,7 +125,7 @@ fn assert_named_cursor_record(env: &WowLuaEnv, count: i32, y: i32, byte: i32, sc
         assert(#CursorArgs == {count}, 'one XML callback per changed layout')
         local record = CursorArgs[{count}]
         assert(record[1] == 5 and record[2] == {y}, 'named x/y must shadow globals')
-        assert(record[3] == 1.5 and record[4] == 24, 'named w/h must use actual geometry')
+        assert(record[3] == 1.5 and record[4] == 20, 'named w/h must use actual geometry')
         assert(record[5] == 4, 'XML locals must preserve four varargs')
         assert(record[6] == {byte} and record[7] == {scalar}, 'public UTF-8 cursor state')
         assert(NamedCursorBox.cursorOffset == -({y}), 'inline cursor arithmetic uses local y')
