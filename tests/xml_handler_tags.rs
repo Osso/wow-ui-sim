@@ -106,9 +106,17 @@ const CASES: &[Case] = &[
     #[cfg(not(feature = "client-wrath"))]
     case("Frame", "OnGamePadButtonUp", "button", "'PAD2'", "PAD2"),
     // The Mainline schema has no achievement or equipment-set tooltip tag.
-    #[cfg(any(feature = "client-mists", feature = "client-era"))]
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     bare("GameTooltip", "OnTooltipSetAchievement"),
-    #[cfg(any(feature = "client-mists", feature = "client-era"))]
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     bare("GameTooltip", "OnTooltipSetEquipmentSet"),
 ];
 
