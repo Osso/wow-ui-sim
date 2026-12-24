@@ -15,7 +15,7 @@ Minimap tracking on Wrath, Mists, Era and Anniversary. Source: `src/c_api/classi
 
 ### API
 
-- [ ] `GetTrackingTexture()` returns the icon of the active spell. Without one it returns nil (Mists, Era, Anniversary) or `Interface\Minimap\Tracking\None` (Wrath) (INFERRED).
+- [ ] `GetTrackingTexture()` returns the icon of the active spell: a file ID, or on Wrath a path, as its other textures. The stock Wrath button shines only when the icon changes. Without an active spell it returns nil (Mists, Era, Anniversary) or `Interface\Minimap\Tracking\None` (Wrath) (INFERRED).
 - [ ] Wrath: `GetNumTrackingTypes()`, `GetTrackingInfo(index)` returns `name, texture, active, "spell"`, `SetTracking(index)` activates a row and `SetTracking(nil)` turns tracking off.
 - [ ] Mists, Era, Anniversary: `C_Minimap.GetNumTrackingTypes`, `GetTrackingInfo`, `SetTracking(index, on)`, `ClearAllTracking` and `CancelTrackingBuff` use the same rows. `GetTrackingInfo` gives `subType = -1` (INFERRED).
 

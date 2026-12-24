@@ -176,7 +176,7 @@ fn slot_record(spell_id: u32) -> SpellSlot {
 }
 
 /// Wrath spell queries give the icon as a path without extension.
-pub(super) fn icon_path(file_id: u32) -> String {
+pub(crate) fn icon_path(file_id: u32) -> String {
     let path = crate::limited_listfile::lookup_filename(file_id).unwrap_or_default();
     let name = path.rsplit('/').next().unwrap_or_default();
     match name.strip_suffix(".blp") {

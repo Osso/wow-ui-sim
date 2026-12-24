@@ -129,7 +129,20 @@ fn name_and_icon(state: &mut LuaState, id: u32) -> (Val, Val) {
         return (Val::Nil, Val::Nil);
     };
     let name = create_string(state, spell.name);
-    (name, Val::Num(f64::from(spell.icon_file_data_id)))
+    (name, icon_value(state, spell.icon_file_data_id))
+}
+
+/// Wrath textures are paths, which `Texture:GetTexture` returns there. The stock button
+/// compares the two to detect a new icon.
+#[cfg(feature = "client-wrath")]
+fn icon_value(state: &mut LuaState, file_id: u32) -> Val {
+    let path = crate::lua_api::globals::real::wrath_spellbook::icon_path(file_id);
+    create_string(state, &path)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn icon_value(_state: &mut LuaState, file_id: u32) -> Val {
+    Val::Num(f64::from(file_id))
 }
 
 /// `name, texture, active, category`; an unknown row returns no value.
