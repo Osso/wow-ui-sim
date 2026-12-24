@@ -1766,13 +1766,10 @@ fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
         }
         was_known
     };
+    #[cfg(not(modern_retail_api))]
+    crate::c_api::classic_tracking::forget_unknown(state)?;
     if was_known {
         notify_classic_spells_changed(state)?;
-    }
-    #[cfg(not(modern_retail_api))]
-    {
-        drop(sim);
-        crate::c_api::classic_tracking::forget_unknown(state)?;
     }
     Ok(0)
 }
