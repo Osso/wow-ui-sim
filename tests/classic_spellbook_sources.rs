@@ -1,6 +1,7 @@
 //! The class sources of the Classic spell queries, with classes other than the default
 //! paladin. See `docs/specs/spell-usability.md`.
 #![cfg(any(
+    feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
@@ -42,6 +43,7 @@ fn a_class_race_or_level_change_sends_spells_changed() {
 
 /// 114154 names Ardent Defender (31850, a paladin spell) or Divine Protection.
 /// 394062 has a Thunder Clap (6343) sentence for a player who knows it.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn a_description_conditional_reads_the_spells_of_the_active_class() {
     let env = env(WARRIOR);
@@ -58,6 +60,42 @@ fn a_description_conditional_reads_the_spells_of_the_active_class() {
         assert(not text:find("Thunder Clap affects", 1, true), text)
     "#,
     );
+}
+
+#[cfg(not(feature = "client-mists"))]
+mod class_table_book {
+    use super::{MAGE, env, run};
+
+    /// The legacy spell name of a book slot.
+    const LEGACY_NAME: &str = if cfg!(feature = "client-wrath") {
+        "legacyName = GetSpellName"
+    } else {
+        "legacyName = GetSpellBookItemName"
+    };
+
+    /// `data/spellbook/{era,wrath}.tsv`: a mage has Arcane, Fire and Frost; 133 is
+    /// Fireball and 635 is the paladin's Holy Light.
+    #[test]
+    fn c_spell_book_and_the_legacy_slots_read_the_mage_table() {
+        let env = env(MAGE);
+        run(&env, LEGACY_NAME);
+        run(
+            &env,
+            r#"
+            local bank = Enum.SpellBookSpellBank.Player
+            local lines = {}
+            for index = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+                table.insert(lines, C_SpellBook.GetSpellBookSkillLineInfo(index).name)
+            end
+            local names = table.concat(lines, ",")
+            assert(names == "General,Arcane,Fire,Frost,Blacksmithing,Mining", names)
+            assert(C_SpellBook.FindSpellBookSlotForSpell(635) == nil)
+            local slot = C_SpellBook.FindSpellBookSlotForSpell(133)
+            assert(C_SpellBook.GetSpellBookItemName(slot, bank) == "Fireball")
+            assert(legacyName(slot, "spell") == "Fireball", legacyName(slot, "spell"))
+        "#,
+        );
+    }
 }
 
 #[cfg(feature = "client-mists")]
@@ -144,6 +182,36 @@ mod mists {
             end
             assert(displays(63, 108853) and displays(64, 116))
             assert(C_SpecializationInfo.GetSpellsDisplay(66) == nil)
+        "#,
+        );
+    }
+
+    /// The in-game path and the host path. The seeded paladin bar holds Avenger's
+    /// Shield (31935) with Protection and Templar's Verdict (85256) with Retribution.
+    #[test]
+    fn a_specialization_change_sends_spells_changed_after_the_spells_and_the_bar() {
+        run(
+            &env(""),
+            r#"
+            local function onBar(spell)
+                for slot = 1, 12 do
+                    local kind, id = GetActionInfo(slot)
+                    if kind == "spell" and id == spell then return true end
+                end
+                return false
+            end
+            assert(onBar(31935) and not onBar(85256))
+            local seen = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("SPELLS_CHANGED")
+            frame:SetScript("OnEvent", function()
+                table.insert(seen, IsSpellKnown(85256) and onBar(85256))
+            end)
+            SetSpecialization(3)
+            assert(#seen == 1 and seen[1], "in game: " .. #seen)
+            A_Admin.SetSpec(2)
+            assert(#seen == 2 and not seen[2], "host: " .. #seen)
+            assert(onBar(31935) and not onBar(85256))
         "#,
         );
     }
