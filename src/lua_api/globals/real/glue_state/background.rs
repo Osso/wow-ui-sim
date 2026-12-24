@@ -2,6 +2,7 @@
 //! the high-resolution ID selects it; otherwise the low-resolution ID is used.
 
 use crate::c_api::read_untainted_signed32_argument;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -14,10 +15,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     LuaApiMut::register_function(state, "IsTestBuild", is_test_build)
 }
 
-/// INFERRED (R88ad.9): the 70688 result initialized to false reaches the
-/// Boolean publication; no CVar, server or account input selects it.
+/// INFERRED (R88ad.9): the client image selects the value, not a CVar, server
+/// or account; the 70688 public image returns false. PTR is the test image.
 fn is_test_build(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(ACTIVE == ClientProfile::Ptr));
     Ok(1)
 }
 
