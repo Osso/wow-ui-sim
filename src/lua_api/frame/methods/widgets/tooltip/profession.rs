@@ -13,6 +13,7 @@ use crate::lua_api::globals::real::classic_craft::recipe_at;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::classic_spellbook::spell_in_slot;
 use crate::lua_api::globals::real::classic_trainer;
+#[cfg(classic_client_api)]
 use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::frame_id_from_stack;
 use crate::lua_api::tooltip::TooltipLine;
@@ -75,6 +76,7 @@ pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The spell in the pet book slot of `SetSpellBookItem(slot, "pet")`.
+#[cfg(classic_client_api)]
 pub(super) fn set_pet_spell(state: &mut LuaState, tooltip_id: u64) -> LuaResult<u32> {
     let spell = pet_spell_book::slot_spell(state, 2)?;
     if let Some(spell) = &spell {
