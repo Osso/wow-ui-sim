@@ -233,7 +233,8 @@ fn a_gem_from_the_cursor_goes_into_the_socket_of_the_item() {
         C_Container.PickupContainerItem(0, 2)
         container.Socket1:Click('LeftButton')
         assert(C_ItemSocketInfo.GetNewSocketInfo(1) == 'Bold Blood Garnet')
-        assert(not CursorHasItem() and C_Container.GetContainerItemID(0, 2) == 23095)
+        assert(not CursorHasItem(), 'the gem is in the bag and on the cursor')
+        assert(C_Container.GetContainerItemID(0, 2) == 23095, 'the gem is back in its slot')
         assert(container.ApplySocketsButton:IsEnabled())
 
         container.ApplySocketsButton:Click()

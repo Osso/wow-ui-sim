@@ -5,6 +5,7 @@
 use super::container_socketing as panel;
 use super::item_spell::{is_gem_item, item_link_for_id, set_link_gem};
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::inventory_verbs::clear_cursor_payload;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get, table_set};
@@ -57,7 +58,7 @@ pub(crate) fn propose_held_gem(state: &mut LuaState, index: i32) -> LuaResult<bo
     let Some((gem, bag, slot)) = held_gem(state)? else {
         return Ok(false);
     };
-    if !super::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
+    if !super::cursor_return::return_then(state, |state| clear_cursor_payload(state).map(|_| ()))? {
         return Ok(false);
     }
     let proposal = panel::item_info(state, gem)?;
