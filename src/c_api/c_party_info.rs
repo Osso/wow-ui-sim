@@ -172,21 +172,13 @@ fn convert_to_raid(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED (simulator mapping): the invite is server-mediated, so local membership changes only on acceptance.
-/// Events, confirmation and taint behavior are UNKNOWN pending R88bl.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let _target_name = String::from_stack(state, 1)?;
-    Ok(0)
-}
-
 pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_PartyInfo")?;
     #[cfg(not(feature = "client-wrath"))]
     pending_invites::register(state)?;
     #[cfg(modern_retail_api)]
     outgoing_invites::register(state, table_ref)?;
-    #[cfg(classic_client_api)]
+    #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -256,8 +248,7 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", convert_to_raid)?;
-    register_conversion_confirmations(state, table_ref)?;
-    table_set_rust_fn_static(state, table_ref, "InviteUnit", invite_unit)
+    register_conversion_confirmations(state, table_ref)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

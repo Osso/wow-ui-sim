@@ -83,10 +83,10 @@ fn invite_to_group(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `C_PartyInfo.InviteUnit(targetName)` of the classics. The simulator has no other
+/// `C_PartyInfo.InviteUnit(targetName)` of all clients except Wrath. The simulator has no other
 /// player, so the invited one accepts at once, as with `InviteToGroup`.
 /// INFERRED: a member who is not the leader, a full group and a present member change nothing.
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     if !name.is_empty() && invite_member(&mut *borrow_state_mut(state)?, name) {
@@ -95,7 +95,7 @@ pub(crate) fn invite_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> bool {
     const PARTY_PEERS: usize = 4;
     const RAID_PEERS: usize = 39;
