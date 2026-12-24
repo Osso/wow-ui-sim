@@ -46,9 +46,10 @@ fn make_macro_in_the_window(env: &WowLuaEnv) {
         MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText("Made")
         MacroPopupFrame:OkayButton_OnClick()
         MacroFrameText:SetText("/cast Flash of Light")
-        MacroSaveButton:Click()
         "#,
     );
+    // `OnTextChanged` marks the text as changed after the Lua call returns.
+    run(env, "MacroSaveButton:Click()");
 }
 
 #[test]
