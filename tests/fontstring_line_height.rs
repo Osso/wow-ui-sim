@@ -113,3 +113,17 @@ fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
         )
         .unwrap();
 }
+
+#[test]
+fn set_text_to_fit_gives_a_height_0_font_string_one_line() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local fs = CreateFrame('Frame'):CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+            fs:SetTextToFit('')
+            assert(math.abs(fs:GetHeight() - 12) < .001, fs:GetHeight())
+        "#,
+        )
+        .unwrap();
+}

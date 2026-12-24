@@ -63,7 +63,7 @@ fn approximate_wrapped_line_count(
     (line_width / wrap_width).ceil().max(1.0) as usize
 }
 
-/// A width estimate for text without a font: 0.6 of the size, rounded up.
+/// A width estimate for a character without a font: 0.6 of the size.
 fn approximate_average_char_width(font_size: f32) -> Option<f32> {
-    (font_size > 0.0).then(|| ((font_size * 1.2).ceil() * 0.5).max(1.0))
+    (font_size > 0.0).then(|| (font_size * 0.6).max(1.0))
 }
