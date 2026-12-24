@@ -38,9 +38,10 @@ the spells of each client. Anniversary uses the tables of Era.
 
 ## Known gaps
 
-- [ ] Charge categories have no model (request 147, item 5). On Retail and PTR these supplied spells
-  show no cooldown of their own: 1022, 1044, 4987, 8690, 20473, 35395, 53595, 62124, 86659, 184575,
-  190784, 204019, 213644, 255937, 275779, 387174; also 24275.
+- [ ] Charge categories have no model (request 147, item 5), so on Retail and PTR the charge recovery
+  of these supplied spells does not show: 1022, 1044, 4987, 8690, 20473, 35395, 53595, 62124, 86659,
+  184575, 190784, 204019, 213644, 255937, 275779, 387174; also 24275. Four of them have a shorter
+  cooldown in `SpellCooldowns`, which shows: 1022 and 1044 (1.5 s), 86659 (8 s), 190784 (0.75 s).
 - [ ] Other start recovery categories than 133 have no model (Crusader Aura 32223 on Mists).
 - [ ] A cooldown that starts when the aura of the spell ends (Stealth) starts with the cast.
 - [ ] `ManaCostPerLevel` has no effect. No class spell of the Classic tables uses it.
