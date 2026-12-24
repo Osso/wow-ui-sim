@@ -11,7 +11,10 @@
 - [ ] Era, Anniversary and Forever: `C_Map.GetMapInfo` returns nothing for 0 and for an ID that is not in the export (INFERRED).
 - [ ] `GetMapRectOnMap` starts with the whole map and places it in each parent up to the top map, without a cut at the edges. It returns `0, 0, 0, 0` when the top map is not an ancestor or a map between has no rectangle, and nothing for an unknown map ID. VERIFIED: calculation for Forever, Mists and Retail (clean-room answer 135). INFERRED: return values, and all of it for the other clients.
 - [ ] Era, Anniversary and Forever: the rectangle of a map in its parent is the first pair of a child and a parent row of `UiMapAssignment` with the same `MapID`. UNKNOWN: the native row order; the simulator uses the file order.
-- [ ] `GetMapInfoAtPosition` returns the child whose rectangle contains the point (edges included) and whose center is nearest; the first child wins a tie. Map types 4, 5 and 6 are excluded. Without a child it returns nothing.
+- [ ] Era, Anniversary and Forever: `GetMapInfoAtPosition` reads the zone position grid of the world map. It converts the UI position to a world position, takes the area of the grid cell, then the map assigned to that area or its nearest parent area, and goes up to the map below the queried map. The result can be the queried map or a map beside it. An empty cell gives nothing. VERIFIED for Forever by static analysis (clean-room answer 138); INFERRED for Era and Anniversary.
+- [ ] A map whose world region contains the position goes before a map that does not. INFERRED: this also decides against a nearer parent area. UNKNOWN: the weight of order index, scale and distance; the rows of these clients never differ in them for one area.
+- [ ] `ignoreZoneMapPositionData` (argument 4) gives nothing where the world map has a grid.
+- [ ] Without a grid, `GetMapInfoAtPosition` returns the child whose rectangle contains the point (edges included) and whose center is nearest; the first child wins a tie. Map types 4, 5 and 6 are excluded. Without a child it returns nothing.
 - [ ] `MapHasArt` is `false` for an unknown map (Retail, Forever, Era, Anniversary).
 - [ ] Era and Anniversary: the player starts on map 1429 at (0.42, 0.65), in Elwynn Forest, Goldshire. The position is INFERRED from the example quests.
 - [x] Keep the ID, layer dimensions, and tile count consistent for maps 947 and 2248 on Retail and WoW Forever.
@@ -26,6 +29,8 @@
 - `src/c_api/c_map.rs` — map-art API lookups.
 - `src/client_map_tables.rs` — table exports of Era (also Anniversary) and Forever; `src/map_art.rs` and `src/map_exploration.rs` read them.
 - `src/c_api/c_map/map_rects.rs` — the rules of map rectangles and child choice, for all clients.
+- `src/c_api/c_map/zone_grid.rs` — zone position grid of Era, Anniversary and Forever: UI to world, world to cell, area to map.
+- `tools/gen_zone_position_grid.py` — generates `ZonePositionRuns.csv` and `ZonePositionAreas.csv` in `data/db2/<build>/`.
 - `src/c_api/c_map/assignments.rs` — world regions, rectangle in the parent, and player position of Era, Anniversary and Forever.
 - `src/c_api/c_map/seeded_rects.rs` — supplied rectangles of the other clients.
 - `src/lua_api/state/defaults/maps_client.rs` — map list of Era, Anniversary and Forever.
@@ -47,7 +52,8 @@
 
 - Forever still falls back to the shared catalog for the art of a map that is not in its export.
 - `UiMapLink` can replace a rectangle. Forever 1.60.1.70707 has no rows in it. The Era table is not available, so its links are not modeled.
-- Natively, zone position data decides before a calculated rectangle does; the simulator does not have it. A point near the edge of a zone can therefore give the neighbor zone.
+- Only the world maps 0 and 1 name a grid; the battlegrounds and the Forever maps 2991 and 2997 have none. One cell is 267 yards, so a point near a zone edge can still give the neighbor: about half of the Forest's Edge rectangle in Elwynn Forest gives Westfall (calculated from the grid).
+- Mists and Retail have no zone position data here: the repository has no `Map` export (`ZmpFileDataID`) and no grid for them. They use rectangles. There, a point in Jerod's Landing or at Ridgepoint Tower can give Duskwood, and a point in Forest's Edge can give Westfall, when the supplied rectangles overlap (INFERRED from the Era regions).
 - The flag that lets Retail and Forever select a map of type 4, 5 or 6 is not known. On Forever no such map has a rectangle.
 - Mists and Wrath: `MapHasArt` is true for each positive ID, and `GetMapInfo` gives generic details for an unknown positive ID.
 - Mists and Wrath use the shared map list and art.

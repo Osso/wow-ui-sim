@@ -21,6 +21,8 @@ pub(crate) const UI_MAP_X_MAP_ART: &str = map_table!("UiMapXMapArt.csv");
 pub(crate) const UI_MAP_ART: &str = map_table!("UiMapArt.csv");
 pub(crate) const UI_MAP_ART_TILE: &str = map_table!("UiMapArtTile.csv");
 pub(crate) const UI_MAP_ART_STYLE_LAYER: &str = map_table!("UiMapArtStyleLayer.csv");
+pub(crate) const ZONE_POSITION_RUNS: &str = map_table!("ZonePositionRuns.csv");
+pub(crate) const ZONE_POSITION_AREAS: &str = map_table!("ZonePositionAreas.csv");
 pub(crate) const WORLD_MAP_OVERLAY: &str = map_table!("WorldMapOverlay.csv");
 pub(crate) const WORLD_MAP_OVERLAY_TILE: &str = map_table!("WorldMapOverlayTile.csv");
 

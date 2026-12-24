@@ -15,13 +15,15 @@ pub struct PlayerWorldPosition {
     pub world: Point,
 }
 
-struct Assignment {
-    ui_map: i32,
-    continent: i32,
-    ui_min: Point,
-    ui_max: Point,
-    region_min: Point,
-    region_max: Point,
+pub(super) struct Assignment {
+    pub(super) ui_map: i32,
+    pub(super) continent: i32,
+    /// `AreaTable` ID; 0 for a map of the whole world map.
+    pub(super) area: i32,
+    pub(super) ui_min: Point,
+    pub(super) ui_max: Point,
+    pub(super) region_min: Point,
+    pub(super) region_max: Point,
 }
 
 fn parse_assignment(row: Vec<&str>) -> Assignment {
@@ -29,6 +31,7 @@ fn parse_assignment(row: Vec<&str>) -> Assignment {
     Assignment {
         ui_map: tables::number(&row, 11),
         continent: tables::number(&row, 13),
+        area: tables::number(&row, 14),
         ui_min: (coordinate(0), coordinate(1)),
         ui_max: (coordinate(2), coordinate(3)),
         region_min: (coordinate(4), coordinate(5)),
@@ -36,7 +39,7 @@ fn parse_assignment(row: Vec<&str>) -> Assignment {
     }
 }
 
-fn assignments() -> &'static [Assignment] {
+pub(super) fn assignments() -> &'static [Assignment] {
     static ROWS: OnceLock<Vec<Assignment>> = OnceLock::new();
     ROWS.get_or_init(|| {
         tables::rows(tables::UI_MAP_ASSIGNMENT)
