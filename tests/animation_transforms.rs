@@ -120,17 +120,17 @@ fn a1_scale_pairs_and_origin_round_trip() {
         pair(x, y, 3, 4)
         origin(other, 'RIGHT', 5, -6)
 
-        -- Legacy pair is independent supplied state for this simulator stage.
-        -- It must not invoke the scalar Frame:SetScale on the animation wrapper.
+        -- SetScale selects the other mode of the same storage. It must not
+        -- invoke the scalar Frame:SetScale on the animation wrapper.
         scale:SetScale(2, 3)
         assert(select('#', scale:GetScale()) == 2)
         x, y = scale:GetScale()
         pair(x, y, 2, 3)
         near(owner:GetScale(), 1)
         x, y = scale:GetScaleFrom()
-        pair(x, y, 0.5, 0.75)
+        pair(x, y, 0, 0)
         x, y = scale:GetScaleTo()
-        pair(x, y, 1.25, 1.5)
+        pair(x, y, 0, 0)
         "#,
     )
     .unwrap();
@@ -190,7 +190,7 @@ fn a1_xml_transform_values_reach_queries() {
         x, y = motion.Grow:GetScaleTo()
         pair(x, y, 0.2, 2)
         x, y = motion.Grow:GetScale()
-        pair(x, y, 2, 3)
+        pair(x, y, 0, 0)
         origin(motion.Grow, 'LEFT', -3, 4)
         near(motion.Turn:GetDegrees(), -180)
         near(motion.Turn:GetRadians(), -math.pi)
@@ -412,4 +412,130 @@ fn later_color_and_flipbook_orders_wait_for_their_turn() {
         "#,
     )
     .unwrap();
+}
+
+/// VERIFIED (clean-room 140): one storage with a mode, for both Scale types.
+#[test]
+fn scale_getters_follow_the_mode() {
+    let env = new_env();
+    env.exec(
+        r#"
+        local S, A, B, I, Z = { 2, 3 }, { 0.5, 0.75 }, { 1.25, 1.5 }, { 1, 1 }, { 0, 0 }
+        local function plain(anim) anim:SetScale(unpack(S)) end
+        local function from(anim) anim:SetScaleFrom(unpack(A)) end
+        local function to(anim) anim:SetScaleTo(unpack(B)) end
+        -- Calls on a fresh animation, then GetScale, GetScaleFrom, GetScaleTo.
+        local rows = {
+            { {}, I, Z, Z },
+            { { plain }, S, Z, Z },
+            { { from }, Z, A, I },
+            { { to }, Z, I, B },
+            { { from, to }, Z, A, B },
+            { { plain, from }, Z, A, S },
+            { { plain, to }, Z, I, B },
+            { { from, to, plain }, S, Z, Z },
+        }
+        for _, kind in ipairs({ 'Scale', 'LineScale' }) do
+            for _, row in ipairs(rows) do
+                local anim = group:CreateAnimation(kind)
+                for _, call in ipairs(row[1]) do call(anim) end
+                for index, name in ipairs({ 'GetScale', 'GetScaleFrom', 'GetScaleTo' }) do
+                    assert(select('#', anim[name](anim)) == 2, name)
+                    local x, y = anim[name](anim)
+                    pair(x, y, unpack(row[index + 1]))
+                end
+            end
+        end
+        local anim = group:CreateAnimation('Scale')
+        anim:SetScale(0, -4)
+        local x, y = anim:GetScale()
+        pair(x, y, 0.001, 0.001)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 140): the attribute table of XML `Scale`.
+#[test]
+fn scale_xml_attributes_follow_the_native_table() {
+    let env = new_env();
+    load_xml(
+        &env,
+        r#"<Ui><Frame name="A1ScaleXml" parent="UIParent">
+        <Animations><AnimationGroup parentKey="Motion">
+            <Scale parentKey="PlainX" scaleX="2"/>
+            <Scale parentKey="PlainY" scaleY="2"/>
+            <Scale parentKey="FromX" fromScaleX="2"/>
+            <Scale parentKey="ToX" toScaleX="2"/>
+            <Scale parentKey="Both" fromScaleX="2" toScaleX="3"/>
+            <Scale parentKey="Mixed" toScaleX="3" scaleX="2" scaleY="4"/>
+        </AnimationGroup></Animations></Frame></Ui>"#,
+    );
+    env.exec(
+        r#"
+        local motion = A1ScaleXml.Motion
+        local function check(name, getter, x, y)
+            local actualX, actualY = motion[name][getter](motion[name])
+            pair(actualX, actualY, x, y)
+        end
+        check('PlainX', 'GetScale', 2, 0.001)
+        check('PlainY', 'GetScale', 0.001, 2)
+        check('FromX', 'GetScaleFrom', 2, 0.001)
+        check('FromX', 'GetScaleTo', 1, 1)
+        check('ToX', 'GetScaleFrom', 1, 1)
+        check('ToX', 'GetScaleTo', 2, 0.001)
+        check('Both', 'GetScaleFrom', 2, 0.001)
+        check('Both', 'GetScaleTo', 3, 0.001)
+        check('Mixed', 'GetScaleFrom', 1, 1)
+        check('Mixed', 'GetScaleTo', 3, 4)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Factors of screen x and y with which a 20x30 quad of the child is drawn.
+fn drawn_factors(env: &WowLuaEnv, key: &str) -> [f32; 2] {
+    let state = env.state().borrow();
+    let owner = state.widgets.get_id_by_name("A1Owner").unwrap();
+    let id = state.widgets.get(owner).unwrap().children_keys[key];
+    let quad = [[0.0, 0.0], [20.0, 0.0], [20.0, 30.0], [0.0, 30.0]];
+    let map = state.widgets.drawn_transform(id, quad).unwrap();
+    let [left, top] = map.apply(quad[0]);
+    let [right, bottom] = map.apply(quad[2]);
+    [(right - left) / 20.0, (bottom - top) / 30.0]
+}
+
+/// VERIFIED (clean-room 140): factors of successive orders multiply on a
+/// texture; a FontString takes the current X factor only.
+#[test]
+fn scale_factors_of_successive_orders_multiply() {
+    let env = new_env();
+    env.exec(
+        r#"
+        owner.Label = owner:CreateFontString('A1Label', 'OVERLAY')
+        for _, key in ipairs({ 'Icon', 'Label' }) do
+            for order, factors in ipairs({ { 1.5, 3 }, { 0.667, 4 } }) do
+                local scale = group:CreateAnimation('Scale')
+                scale:SetChildKey(key)
+                scale:SetOrder(order)
+                scale:SetScale(unpack(factors))
+                scale:SetDuration(1)
+            end
+        end
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    for (tick, icon, label) in [(1.0, [1.5, 3.0], 1.0), (0.5, [1.25025, 7.5], 0.8335)] {
+        env.fire_on_update(tick).unwrap();
+        for (key, expected) in [("Icon", icon), ("Label", [label; 2])] {
+            let actual = drawn_factors(&env, key);
+            for axis in 0..2 {
+                assert!(
+                    (actual[axis] - expected[axis]).abs() < 0.0001,
+                    "{key} {actual:?}"
+                );
+            }
+        }
+    }
 }

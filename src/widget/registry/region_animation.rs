@@ -41,6 +41,8 @@ impl PivotTransform {
     /// VERIFIED (clean-room 136): each recipient takes the origin from its own
     /// current quad and scales in screen axes. A FontString turns its glyphs
     /// and ignores the origin and the offsets of a rotation.
+    /// VERIFIED (clean-room 140): a FontString takes the X factor for its text
+    /// size. UNKNOWN: the point its text grows from; the selected origin is used.
     fn map(&self, quad: Quad, is_text: bool) -> Affine2 {
         let (origin, offset) = match self.change {
             // UNKNOWN: where the text-local zero is; the rect centre is used.
@@ -51,7 +53,10 @@ impl PivotTransform {
         let [dx, dy] = raw_offset_in_quad(quad, offset);
         let pivot = [x + dx, y + dy];
         match self.change {
-            PivotChange::Scale([sx, sy]) => Affine2::about(pivot, [[sx, 0.0], [0.0, sy]]),
+            PivotChange::Scale([sx, sy]) => {
+                let sy = if is_text { sx } else { sy };
+                Affine2::about(pivot, [[sx, 0.0], [0.0, sy]])
+            }
             PivotChange::Rotate(angle) => {
                 let (sin, cos) = angle.sin_cos();
                 Affine2::about(pivot, [[cos, sin], [-sin, cos]])
@@ -169,6 +174,27 @@ impl WidgetRegistry {
         [x * scale, -y * scale]
     }
 
+    /// The changes that act on the region, in the order they apply.
+    ///
+    /// VERIFIED (clean-room 140): a quad takes every factor, so factors
+    /// multiply; a FontString takes only the current one.
+    fn applied_pivots(&self, id: u64, is_text: bool) -> Vec<&PivotTransform> {
+        let is_scale = |pivot: &PivotTransform| matches!(pivot.change, PivotChange::Scale(_));
+        let mut pivots: Vec<_> = self
+            .region_transforms(id)
+            .flat_map(|transform| &transform.pivots)
+            .collect();
+        if is_text && let Some(current) = pivots.iter().rposition(|pivot| is_scale(pivot)) {
+            let mut index = 0;
+            pivots.retain(|pivot| {
+                let keep = index == current || !is_scale(pivot);
+                index += 1;
+                keep
+            });
+        }
+        pivots
+    }
+
     /// The map from where region `id` with corners `quad` is laid out to where
     /// it is drawn: the offsets, then each pivot change about a point of the
     /// quad as moved so far. `None` when no animation changes the region.
@@ -180,8 +206,8 @@ impl WidgetRegistry {
         }
         let is_text = self.get(id)?.widget_type == WidgetType::FontString;
         let moved = Affine2::translation(self.drawn_offset(id));
-        let pivots = self.region_transforms(id).flat_map(|t| &t.pivots);
-        Some(pivots.fold(moved, |map, pivot| {
+        let pivots = self.applied_pivots(id, is_text);
+        Some(pivots.into_iter().fold(moved, |map, pivot| {
             let current = quad.map(|corner| map.apply(corner));
             map.then(pivot.map(current, is_text))
         }))

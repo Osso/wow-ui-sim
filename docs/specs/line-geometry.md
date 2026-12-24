@@ -23,6 +23,8 @@ Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
 found.
 
+- [ ] VERIFIED (clean-room 140): `LineScale` has the storage, modes, XML
+  attributes and factors of `Scale` ([animation transforms](animation-transforms.md)).
 - [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): `LineScale`
   rotates the stroke to the axes of the line, scales it and rotates it back.
   INFERRED from that: x scales the length, y the thickness.
@@ -85,6 +87,3 @@ The renderer applies only the first mask of a region, line or texture.
 ## Out of scope
 
 - `LineScale`, `LineTranslation`, `Scale` and `Translation` in looping groups.
-- `SetScale` on a `LineScale` (only from and to apply).
-- `SetScale` on a plain `Scale` (only from and to apply, as for the model of
-  [animation transforms](animation-transforms.md)).

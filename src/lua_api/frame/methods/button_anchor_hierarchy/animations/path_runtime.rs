@@ -41,6 +41,9 @@ enum Change {
 }
 
 /// Per target, what the started animations of the group draw differently.
+///
+/// VERIFIED (clean-room 140): finished orders apply at progress 1 before the
+/// current order, so their scale factors multiply.
 fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionTransform)> {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return Vec::new();
@@ -81,15 +84,16 @@ fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &m
 fn sampled_change(animation: &AnimState, group: &AnimGroupState) -> Option<Change> {
     match animation.anim_type {
         AnimationType::Translation => interpolate_translation(animation, group).map(Change::Move),
-        AnimationType::Scale => sampled_scale(animation, group).map(Change::Pivot),
+        AnimationType::Scale => Some(Change::Pivot(sampled_scale(animation, group))),
         AnimationType::Rotation => sampled_rotation(animation, group).map(Change::Pivot),
         _ => interpolate_path(animation).map(Change::Move),
     }
 }
 
-fn sampled_scale(animation: &AnimState, group: &AnimGroupState) -> Option<PivotTransform> {
+/// A factor of 1 stays a change: a FontString takes only the current one.
+fn sampled_scale(animation: &AnimState, group: &AnimGroupState) -> PivotTransform {
     let factors = scale_at(animation, sampled_progress(animation, group));
-    (factors != [1.0; 2]).then(|| pivot_transform(animation, PivotChange::Scale(factors)))
+    pivot_transform(animation, PivotChange::Scale(factors))
 }
 
 fn sampled_rotation(animation: &AnimState, group: &AnimGroupState) -> Option<PivotTransform> {

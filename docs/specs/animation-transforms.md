@@ -7,7 +7,7 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 ## What it must do
 
 - [ ] Translation `SetOffset(x,y)` / `GetOffset()` preserve signed/fractional supplied values, exactly two returns, independent per animation.
-- [ ] Scale `SetScaleFrom/To(x,y)` / `GetScaleFrom/To()` preserve separate supplied pairs. `SetScale/GetScale` preserve a separate legacy two-number pair; **stage policy:** no inferred linkage to endpoint pairs and no scalar Frame-scale mutation. Scale/Rotation `SetOrigin(point,x,y)` / `GetOrigin()` preserve the three supplied values independently.
+- [ ] Scale/Rotation `SetOrigin(point,x,y)` / `GetOrigin()` preserve the three supplied values independently. The `Scale` setters do not change the scalar Frame scale.
 - [ ] Rotation `SetDegrees/GetDegrees` and `SetRadians/GetRadians` address one angle: degree/radian conversion, without wrapping. This mutual conversion is a simulator policy, not inferred from Wowless's independent stored fields.
 - [ ] Normal addon XML loading applies `offsetX/Y`, `scaleX/Y`, `fromScaleX/Y`, `toScaleX/Y`, `degrees` and `<Origin point x y>` through the same public state. No synthetic `fromScale`/`toScale` scalar XML aliases are introduced.
 - [ ] VERIFIED (clean-room 132, 136, Retail 70688 and Mists 70631): `Translation` moves only what is drawn. `GetRect`, `GetLeft`, `GetCenter`, `IsMouseOver` and the mouse hit test use the layout, also during the animation. `dump-tree` and other tools that read layout rects show the layout.
@@ -19,13 +19,33 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
 - [ ] INFERRED: translation offsets of successive orders and of several groups add.
 
-Plain `Scale` (from and to apply):
+`Scale` and `LineScale` factors (VERIFIED, clean-room 140, Retail 70688 and Mists 70631):
+
+- [ ] A supplied factor is at least 0.001. Plain mode: `1 + (factor - 1) * p` per axis. Endpoint mode: `from + (to - from) * p`. The result has no minimum, and `p` is not clamped.
+- [ ] One storage has a mode. `SetScale` selects plain mode, sets From to (1,1) and replaces To. `SetScaleFrom` and `SetScaleTo` select endpoint mode and replace only their pair. The getters return two numbers, zeros for the inactive mode:
+
+| Calls on a new animation | `GetScale` | `GetScaleFrom` | `GetScaleTo` |
+|---|---|---|---|
+| none | (1,1) | (0,0) | (0,0) |
+| `SetScale(S)` | S | (0,0) | (0,0) |
+| `SetScaleFrom(A)` | (0,0) | A | (1,1) |
+| `SetScaleTo(B)` | (0,0) | (1,1) | B |
+| From, To | (0,0) | A | B |
+| `SetScale(S)`, From | (0,0) | A | S |
+| `SetScale(S)`, To | (0,0) | (1,1) | B |
+| From, To, `SetScale(S)` | S | (0,0) | (0,0) |
+
+- [ ] XML: `scaleX/Y` apply first, `fromScaleX/Y` second and `toScaleX/Y` third, in any attribute order. A missing axis of a supplied pair is 0 before the minimum, so `scaleX="2"` is (2, 0.001). A missing To axis takes the plain attribute if there is one. An absent From or To pair stays (1,1).
+- [ ] VERIFIED: finished orders apply at progress 1 before the current order. INFERRED: so factors multiply, within an order and over successive orders: `SetScale(1.5)` then `SetScale(0.667)` is `1.5 * (1 + (0.667 - 1) * p)` during order 2.
+- [ ] VERIFIED: a `FontString` takes its text size times the current X factor and does not multiply factors. The simulator draws this as the current X factor on both axes of the glyphs.
+- [ ] UNKNOWN: the point a `FontString` grows from (here the origin point of its rect), and which factor wins when its own and an ancestor's `Scale` play (here the ancestor's).
+
+Where a `Scale` draws:
 
 - [ ] VERIFIED (clean-room 132, 136): `Scale` changes only what is drawn. A texture and a line scale around a point of their current quad, in screen x and y. A line's quad is its stroke, thickness included, not the upright rect around it.
 - [ ] VERIFIED (clean-room 136): a frame passes the origin, the origin offsets and the factors to its regions and child frames. Each recipient takes the point from its own quad.
 - [ ] INFERRED: `TOPLEFT` of a line is the corner at the start on the left of the direction from start to end.
-- [ ] INFERRED: successive factors multiply. UNKNOWN: the order of several changes; the offsets apply first, then each change about the point of the quad as changed so far, the region's own before its ancestors'.
-- [ ] UNKNOWN: how a `FontString` takes a `Scale`. It scales like a texture.
+- [ ] UNKNOWN: the order of several changes; the offsets apply first, then each change about the point of the quad as changed so far, the region's own before its ancestors'.
 - [ ] A mask that a `Scale` or `Translation` changes cuts where it is drawn.
 - [ ] VERIFIED (clean-room 136): the origin offsets of `Scale`, `LineScale` and `Rotation` are raw internal coordinates: one unit is 1280 unscaled UI units, without an effective scale, in the axes of the quad. VERIFIED for the vendor XML and Lua of the seven profiles: no animation sets a non-zero offset (the only non-zero XML values are inside a comment in `PVPHonorSystem.xml`).
 - [ ] Simulator limit: the quad of a region is its rect; vertex offsets and `SetRotation` of a texture do not move the origin point.
@@ -91,7 +111,6 @@ Historical tests/passive scaffold: `680a35a1e`; producer: `269ed6f17`. The indep
 
 - [x] Saved passive-scaffold value/layout RED accepted; exact reached boundaries are above. Existing setter-callability tests in `animation_anim.rs` earn no new A1 credit.
 - [ ] Producer and preservation acceptance is bounded by the resolved receipts above; format/check/startup and other profiles remain separate.
-- [ ] `SetScale` / XML `scaleX`, `scaleY` of a `Scale` draw nothing.
 
 ## Out of scope
 
