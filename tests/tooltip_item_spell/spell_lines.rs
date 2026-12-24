@@ -91,6 +91,7 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
 
     env.exec(
         r#"
+        A_Admin.SetActionSlot(5, 53600)
         local info = { tooltipData = C_TooltipInfo.GetAction(5) }
         GameTooltip.processingInfo = info
         GameTooltip:ClearLines()
