@@ -42,9 +42,7 @@ pub mod atlas_elements;
 )]
 pub mod global_strings;
 
-#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
-#[path = "../data/global_strings_flags_retail.rs"]
-pub mod global_string_flags_retail;
+pub mod global_string_flags;
 
 /// One generated `Enum` table: its name and members.
 pub type EnumTable<Value> = (&'static str, &'static [(&'static str, Value)]);
