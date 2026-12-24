@@ -76,10 +76,16 @@ fn skill_line_name(sim: &SimState, slot: i32) -> Option<&'static str> {
         .get(&slot)
         .and_then(|equipped| sim.item_kind(equipped.item_id))
         .filter(|kind| kind.class == WEAPON_CLASS);
-    let Some(weapon) = weapon else {
-        return Some("Unarmed");
-    };
-    match weapon.subclass {
+    match weapon {
+        Some(weapon) => weapon_line_name(weapon.subclass),
+        None => Some("Unarmed"),
+    }
+}
+
+/// Skill line of a weapon subclass. `None`: a weapon type without a skill line.
+#[cfg(not(feature = "client-mists"))]
+pub(crate) fn weapon_line_name(subclass: u8) -> Option<&'static str> {
+    match subclass {
         0 => Some("Axes"),
         1 => Some("Two-Handed Axes"),
         4 => Some("Maces"),

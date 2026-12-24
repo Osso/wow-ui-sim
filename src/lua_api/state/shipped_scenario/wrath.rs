@@ -3,6 +3,7 @@
 //! VERIFIED from client build 3.4.3.53788: item, spell, creature and icon identities, and
 //! skill descriptions. The amounts and standings are scenario values.
 
+use super::skills::{header, skill};
 use super::*;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::legacy_skills::Skill;
@@ -124,19 +125,6 @@ fn companion_metadata(companion: Companion, name: Option<String>) -> CompanionMe
 
 fn wrath_skills(level: i32) -> Vec<Skill> {
     let cap = level * 5;
-    let skill = |name: &str, rank: i32, max_rank: i32, description: &str| Skill {
-        name: name.into(),
-        rank,
-        max_rank,
-        description: description.into(),
-        ..Skill::default()
-    };
-    let header = |name: &str| Skill {
-        name: name.into(),
-        is_header: true,
-        is_expanded: true,
-        ..Skill::default()
-    };
     vec![
         header("Weapon Skills"),
         skill(

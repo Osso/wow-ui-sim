@@ -35,7 +35,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
 #[cfg(not(modern_retail_api))]
-mod weapon_skill;
+pub(crate) mod weapon_skill;
 
 /// Snapshot of the stats we expose for a unit. Every field is derivable
 /// from `PlayerState` / `TargetInfo` / `PartyMember`; callers pick out

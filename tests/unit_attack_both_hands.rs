@@ -132,6 +132,33 @@ mod classic {
         use crate::classic_bags_bank::classic_env;
         use crate::common::panel_fixtures::recorded_lua_errors;
 
+        /// SIMULATOR SCENARIO DATA: the default character wears a two-handed mace.
+        #[test]
+        fn the_shipped_character_has_the_skills_of_its_weapons() {
+            let env = classic_env();
+            env.state().borrow_mut().populate_shipped_scenario();
+            env.exec(
+                r#"
+                local cap = UnitLevel('player') * 5
+                assert(GetNumSkillLines() == 4)
+                local header, isHeader = GetSkillLineInfo(1)
+                assert(header == 'Weapon Skills' and isHeader)
+                for row, expected in ipairs({'Defense', 'Two-Handed Maces', 'Unarmed'}) do
+                    local name, _, _, rank, temporary, modifier, maxRank = GetSkillLineInfo(row + 1)
+                    assert(name == expected, tostring(name))
+                    assert(rank == cap and maxRank == cap and temporary == 0 and modifier == 0, name)
+                    assert(select(13, GetSkillLineInfo(row + 1)):find('^Higher'), name)
+                end
+                ToggleCharacter('SkillFrame')
+                assert(SkillFrame:IsVisible())
+                assert(SkillRankFrame2SkillName:GetText() == 'Defense')
+                assert(SkillRankFrame2SkillRank:GetText() == cap .. '/' .. cap)
+                "#,
+            )
+            .unwrap();
+            assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+        }
+
         #[test]
         fn the_character_key_shows_the_attack_value() {
             let env = classic_env();

@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{csv_fields, ensure_namespace};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -134,26 +134,4 @@ where
     fields[index]
         .parse()
         .unwrap_or_else(|error| panic!("invalid Encounter Journal DB2 field {index}: {error:?}"))
-}
-
-fn csv_fields(line: &str) -> Vec<&str> {
-    let bytes = line.as_bytes();
-    let mut fields = Vec::new();
-    let mut start = 0;
-    let mut quoted = false;
-    let mut index = 0;
-    while index < bytes.len() {
-        match bytes[index] {
-            b'"' if quoted && bytes.get(index + 1) == Some(&b'"') => index += 1,
-            b'"' => quoted = !quoted,
-            b',' if !quoted => {
-                fields.push(&line[start..index]);
-                start = index + 1;
-            }
-            _ => {}
-        }
-        index += 1;
-    }
-    fields.push(&line[start..]);
-    fields
 }
