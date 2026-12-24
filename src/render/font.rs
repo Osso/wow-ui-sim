@@ -180,6 +180,8 @@ pub struct WowFontSystem {
     font_map: HashMap<String, FontEntry>,
     /// Addon font paths that resolved to no readable font file.
     missing_addon_fonts: HashSet<String>,
+    /// [`face_ascender_share`] of each face, read once.
+    ascender_shares: HashMap<fontdb::ID, Option<f32>>,
 }
 
 impl std::fmt::Debug for WowFontSystem {
@@ -458,6 +460,7 @@ impl WowFontSystem {
             swash_cache,
             font_map,
             missing_addon_fonts: HashSet::new(),
+            ascender_shares: HashMap::new(),
         };
         crate::logging::eprintln_elapsed(&format!(
             "[Startup] WowFontSystem::new complete in {:.2?}",
@@ -516,7 +519,7 @@ impl WowFontSystem {
 
     /// [`baseline_offset`] of the lines of `buffer` in the face of its font.
     pub(crate) fn line_baseline(
-        &self,
+        &mut self,
         buffer: &cosmic_text::Buffer,
         rule: LineRule,
     ) -> Option<f32> {
@@ -528,7 +531,11 @@ impl WowFontSystem {
             stretch: attrs.stretch,
             style: attrs.style,
         })?;
-        let share = db.with_face_data(face, face_ascender_share).flatten()?;
+        let share = *self
+            .ascender_shares
+            .entry(face)
+            .or_insert_with(|| db.with_face_data(face, face_ascender_share).flatten());
+        let share = share?;
         Some(baseline_offset(buffer.metrics().line_height, share, rule))
     }
 
