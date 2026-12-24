@@ -230,20 +230,21 @@ fn get_activity_info_table_for_seeded_activities() {
     assert_eq!(result, "ok", "GetActivityInfoTable: {result}");
 }
 
-/// 1.15.9.71313 `GroupFinderActivity`: Eastern Plaguelands is 53-63 in the client data, the
-/// level cap is 60. Every name, group and level comes from that catalog.
+/// 1.15.9.71313 `GroupFinderActivity`. Four suggested maximums are above the level cap of 60 in
+/// the client table; they stay as they are.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
-fn the_catalog_has_vanilla_names_and_no_level_above_the_cap() {
+fn the_catalog_has_the_vanilla_names_and_levels_of_the_client_table() {
     env()
         .exec(
             r#"
-            local names, activities = {}, 0
+            local names, activities, above = {}, 0, {}
             for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
                 names[C_LFGList.GetLfgCategoryInfo(category).name] = true
                 for _, id in ipairs(C_LFGList.GetAvailableActivities(category)) do
                     local info = C_LFGList.GetActivityInfoTable(id)
-                    assert(info.minLevelSuggestion <= 60 and info.maxLevelSuggestion <= 60, info.fullName)
+                    assert(info.minLevelSuggestion <= 60, info.fullName)
+                    if info.maxLevelSuggestion > 60 then above[id] = info.maxLevelSuggestion end
                     activities = activities + 1
                 end
             end
@@ -252,7 +253,12 @@ fn the_catalog_has_vanilla_names_and_no_level_above_the_cap() {
             assert(activities == 98, activities)
             local plaguelands = C_LFGList.GetActivityInfoTable(870)
             assert(plaguelands.fullName == 'Eastern Plaguelands')
-            assert(plaguelands.minLevelSuggestion == 53 and plaguelands.maxLevelSuggestion == 60)
+            assert(plaguelands.minLevelSuggestion == 53)
+            for id, level in pairs({ [870] = 63, [890] = 63, [924] = 69, [930] = 69 }) do
+                assert(above[id] == level, id)
+                above[id] = nil
+            end
+            assert(next(above) == nil, next(above))
             "#,
         )
         .unwrap();
