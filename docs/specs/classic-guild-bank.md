@@ -11,6 +11,14 @@ Wrath and Mists publish the same guild bank globals as Retail, over the same sta
 - Wrath defines no `MAX_BUY_GUILDBANK_TABS`; the tab purchase stops at `MAX_GUILDBANK_TABS`.
 - Wrath tab icons are picked by index into the supplied macro item icons. The list is empty until it is supplied, and the tab then keeps its icon.
 
+## Tab permissions
+
+Clients: Mists, Era, Anniversary (Wrath: [wrath-guild-bank-rank-permissions.md](wrath-guild-bank-rank-permissions.md)).
+
+INFERRED, as on Retail ([guild-bank-retail-split-and-permissions.md](guild-bank-retail-split-and-permissions.md)): `GetGuildBankTabPermissions(tab)` returns view, deposit, edit text (booleans) and stacks per day of the selected rank; `SetGuildBankTabPermissions(tab, permission, checked)` and `SetGuildBankTabItemWithdraw(tab, count)` change them. Callers: `Classic/FriendsFrame.lua:2576,2794,2798`, `Blizzard_GuildControlUI.lua:97,105,160`. Test: `tests/classic_guild_bank_permissions.rs`.
+
+Era and Anniversary publish no other guild bank function: their tab count stays at the zero default.
+
 ## Not modeled
 
 Picking up a stored item with the left button, money on the cursor, and per-item log entries written by these actions.

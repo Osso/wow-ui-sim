@@ -645,6 +645,8 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wrath"
     ))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
+    #[cfg(classic_client_api)]
+    super::bank_storage_verbs::register_guild_bank_permission_globals(lua)?;
     super::real::legacy_auction::register_all(lua)?;
     #[cfg(feature = "client-mists")]
     super::bank_storage_verbs::register_all(lua)?;

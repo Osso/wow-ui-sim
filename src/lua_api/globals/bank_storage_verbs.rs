@@ -106,6 +106,16 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
 
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    register_guild_bank_permission_globals(lua)?;
+    crate::c_api::guild_bank_capability::register(lua.state_mut())
+}
+
+/// Tab permissions of the selected rank, for the guild control panels
+/// (`Blizzard_GuildControlUI.lua:97,105,160` and, on Classic,
+/// `FriendsFrame.lua:2576,2794,2798`). Wrath has its own getter in
+/// `real::wrath_guild_bank`.
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+pub fn register_guild_bank_permission_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
         "GetGuildBankTabPermissions",
@@ -120,12 +130,11 @@ fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         lua,
         "SetGuildBankTabItemWithdraw",
         set_guild_bank_tab_item_withdraw,
-    )?;
-    crate::c_api::guild_bank_capability::register(lua.state_mut())
+    )
 }
 
 // INFERRED from GuildControlUI.lua:141–151 and BankTabPermissionTemplate ids 1/2.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let permission = u32::from_stack(state, 2)?;
@@ -144,7 +153,7 @@ fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let stacks = match crate::lua_bridge::stack_val(state, 2) {
@@ -161,7 +170,7 @@ fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn edit_guild_tab_permission(
     state: &mut LuaState,
     tab: u32,
@@ -192,7 +201,7 @@ fn edit_guild_tab_permission(
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let tab = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
