@@ -16,6 +16,7 @@
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::container_inventory::matching_stack_room;
+use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -149,12 +150,13 @@ fn get_merchant_item_max_stack(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn bag_item_count(sim: &SimState, item_id: u32) -> u64 {
+/// Items that can pay an offer: those that the character carries.
+pub(super) fn bag_item_count(sim: &SimState, item_id: u32) -> u64 {
     let stacks = sim
         .bag_items
-        .values()
-        .filter(|item| item.item_id == item_id);
-    stacks.map(|item| item.stack_count.max(0) as u64).sum()
+        .iter()
+        .filter(|((bag, _), item)| item.item_id == item_id && is_carried_container(*bag));
+    stacks.map(|(_, item)| item.stack_count.max(0) as u64).sum()
 }
 
 fn currency_amount(sim: &SimState, currency_id: u32) -> u64 {
@@ -197,7 +199,7 @@ fn take_bag_items(sim: &mut SimState, item_id: u32, mut needed: i32) {
     let mut locations: Vec<_> = sim
         .bag_items
         .iter()
-        .filter(|(_, item)| item.item_id == item_id)
+        .filter(|((bag, _), item)| item.item_id == item_id && is_carried_container(*bag))
         .map(|(location, _)| *location)
         .collect();
     locations.sort();

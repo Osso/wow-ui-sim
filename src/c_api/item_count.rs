@@ -55,6 +55,12 @@ impl CountScope {
     }
 }
 
+/// The container belongs to what the character carries: a carried bag or the
+/// keyring.
+pub(crate) fn is_carried_container(bag: i32) -> bool {
+    store_of_container(bag) == Some(Store::Carried)
+}
+
 fn store_of_container(bag: i32) -> Option<Store> {
     if CARRIED_BAG_IDS.contains(&bag) {
         return Some(Store::Carried);
