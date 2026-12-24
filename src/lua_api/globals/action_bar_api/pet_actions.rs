@@ -2,44 +2,50 @@
 //!
 //! `ActionBarFrameDocumentation.lua` declares the four functions for every client with API
 //! documentation. The two list functions return nothing without a match (`MayReturnNothing`), and
-//! `ActionButtonUtil.GetActionBarsForPetAction` relies on that. INFERRED: the pet action ID is the
-//! low 24 bits of the action, which is the spell ID of an ability.
+//! `ActionButtonUtil.GetActionBarsForPetAction` relies on that. The argument is a packed pet action
+//! (clean-room answer 162, points 4 and 5).
 
 use super::*;
 use crate::c_api::helpers::set_table_array;
-use crate::lua_api::state::PetActionSlot;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::pet_spell_book::actions;
 use crate::lua_bridge::FromStack;
 
-const PET_ACTION_ID_MASK: u32 = 0x00FF_FFFF;
+/// VERIFIED on Retail: the last action slot that the search reads.
+const LAST_ACTION_SLOT: u32 = 228;
 
+/// VERIFIED on Mists: the functions do not search the player bars and find nothing. INFERRED: an
+/// action slot with a spell of the pet book holds the pet action of that spell.
 fn player_bar_slots(state: &LuaState) -> LuaResult<Vec<u32>> {
     let action_id = u32::from_stack(state, 1)?;
-    let sim = borrow_state(state)?;
-    if sim.pet.spell(action_id).is_none() {
+    if ACTIVE == ClientProfile::Mists {
         return Ok(Vec::new());
     }
+    let sim = borrow_state(state)?;
     let mut slots: Vec<u32> = sim
         .action_bars
         .iter()
-        .filter(|&(_, &spell_id)| spell_id == action_id)
+        .filter(|&(&slot, _)| slot <= LAST_ACTION_SLOT)
+        .filter(|&(_, &spell_id)| {
+            sim.pet.spell(spell_id).is_some()
+                && actions::is_same_action(actions::ability_action(spell_id), action_id)
+        })
         .map(|(&slot, _)| slot)
         .collect();
     slots.sort_unstable();
     Ok(slots)
 }
 
-fn is_pet_action(slot: &PetActionSlot, action_id: u32) -> bool {
-    let packed_id = slot.packed_action & PET_ACTION_ID_MASK;
-    slot.has_action
-        && (slot.spell_id == Some(action_id) || (packed_id != 0 && packed_id == action_id))
-}
-
+/// VERIFIED on Mists and Retail, INFERRED on the others: without an active pet there is no search.
 fn pet_bar_slots(state: &LuaState) -> LuaResult<Vec<u32>> {
     let action_id = u32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
+    if !sim.pet.is_present() {
+        return Ok(Vec::new());
+    }
     Ok((1..)
         .zip(sim.pet_actions.iter())
-        .filter(|(_, slot)| is_pet_action(slot, action_id))
+        .filter(|(_, slot)| actions::holds_action(slot, action_id))
         .map(|(index, _)| index)
         .collect())
 }

@@ -5,10 +5,13 @@
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "client-mists")]
+use wow_ui_sim::lua_api::state::PetActionSlot;
 
 #[cfg(feature = "client-mists")]
 const ROWS: &str = r#"
     PET_TAB, GROWL_SUBTEXT, PASSIVE_NAME = SpellBookFrameTabButton3, 'Basic Ability', 'Avoidance'
+    BOOK_COUNT, GROWL_ACTION, BITE_ACTION = 10, 0x01000A59, 0x01004365
     PET_ROWS = [=[[
         {"spellId": 2649, "name": "Growl", "subtext": "Basic Ability", "icon": 132270},
         {"spellId": 17253, "name": "Bite", "subtext": "Basic Attack", "icon": 132127},
@@ -18,6 +21,7 @@ const ROWS: &str = r#"
 #[cfg(not(feature = "client-mists"))]
 const ROWS: &str = r#"
     PET_TAB, GROWL_SUBTEXT, PASSIVE_NAME = SpellBookFrameTabButton2, 'Rank 1', 'Bestial Swiftness'
+    BOOK_COUNT, GROWL_ACTION, BITE_ACTION = 3, 2649, 17253
     PET_ROWS = [=[[
         {"spellId": 2649, "name": "Growl", "subtext": "Rank 1", "icon": 132270},
         {"spellId": 17253, "name": "Bite", "subtext": "Rank 1", "icon": 132278},
@@ -59,7 +63,8 @@ fn the_pet_tab_lists_the_supplied_pet_spells() {
     env.exec(
         r#"
         local count, token = HasPetSpells()
-        assert(count == 3 and token == 'PET')
+        assert(count == BOOK_COUNT and token == 'PET')
+        assert(select(2, GetSpellBookItemInfo(1, 'pet')) == GROWL_ACTION)
         ToggleSpellBook(BOOKTYPE_PET)
         assert(SpellBookFrame:IsShown() and SpellBookFrame.bookType == BOOKTYPE_PET)
         assert(PET_TAB:IsShown(), 'the pet tab')
@@ -96,17 +101,85 @@ fn the_action_bar_queries_find_a_pet_spell() {
     let env = pet_env();
     env.exec(
         r#"
-        assert(C_ActionBar.HasPetActionPetBarIndices(2649))
-        assert(C_ActionBar.GetPetActionPetBarIndices(2649)[1] == 1)
-        assert(not C_ActionBar.HasPetActionPetBarIndices(17253))
-        assert(select('#', C_ActionBar.GetPetActionPetBarIndices(17253)) == 0)
-        assert(not C_ActionBar.HasPetActionButtons(2649))
+        assert(C_ActionBar.HasPetActionPetBarIndices(GROWL_ACTION))
+        assert(C_ActionBar.GetPetActionPetBarIndices(GROWL_ACTION)[1] == 1)
+        assert(not C_ActionBar.HasPetActionPetBarIndices(BITE_ACTION))
+        assert(select('#', C_ActionBar.GetPetActionPetBarIndices(BITE_ACTION)) == 0)
+        assert(not C_ActionBar.HasPetActionButtons(GROWL_ACTION))
         A_Admin.SetActionSlot(3, 2649)
-        assert(C_ActionBar.HasPetActionButtons(2649))
-        assert(C_ActionBar.FindPetActionButtons(2649)[1] == 3)
         "#,
     )
     .unwrap();
+    #[cfg(not(feature = "client-mists"))]
+    env.exec(
+        r#"
+        assert(C_ActionBar.HasPetActionButtons(GROWL_ACTION))
+        assert(C_ActionBar.FindPetActionButtons(GROWL_ACTION)[1] == 3)
+        "#,
+    )
+    .unwrap();
+    // The Mists client does not search the player bars (clean-room answer 162, point 4).
+    #[cfg(feature = "client-mists")]
+    env.exec(
+        r#"
+        assert(C_ActionBar.HasPetActionButtons(GROWL_ACTION) == false)
+        assert(select('#', C_ActionBar.FindPetActionButtons(GROWL_ACTION)) == 0)
+        assert(not C_ActionBar.HasPetActionPetBarIndices(2649), 'a spell ID is no pet action')
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 162, point 3.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_commands_and_modes_follow_the_pet_spells() {
+    let env = pet_env();
+    env.exec(
+        r#"
+        local expected = {
+            { PET_ACTION_ATTACK, PET_ATTACK_TEXTURE, 0x07000002 },
+            { PET_ACTION_FOLLOW, PET_FOLLOW_TEXTURE, 0x07000001 },
+            { PET_ACTION_MOVE_TO, PET_MOVE_TO_TEXTURE, 0x07000004 },
+            { PET_ACTION_WAIT, PET_WAIT_TEXTURE, 0x07000000 },
+            { PET_MODE_ASSIST, PET_ASSIST_TEXTURE, 0x06000003 },
+            { PET_MODE_DEFENSIVE, PET_DEFENSIVE_TEXTURE, 0x06000001 },
+            { PET_MODE_PASSIVE, PET_PASSIVE_TEXTURE, 0x06000000 },
+        }
+        for index, entry in ipairs(expected) do
+            local slot = 3 + index
+            local kind, action = GetSpellBookItemInfo(slot, 'pet')
+            assert(kind == 'PETACTION' and action == entry[3], 'action of slot ' .. slot)
+            assert(entry[1] and GetSpellBookItemName(slot, 'pet') == entry[1], 'name of ' .. slot)
+            assert(entry[2] and GetSpellBookItemTexture(slot, 'pet') == entry[2], 'icon of ' .. slot)
+        end
+        assert(select('#', GetSpellBookItemInfo(11, 'pet')) == 0)
+        ToggleSpellBook(BOOKTYPE_PET)
+        assert(shownText(petButton(4), 'SpellName') == PET_ACTION_ATTACK)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_mode_in_the_book_uses_its_slot_on_the_pet_bar() {
+    let env = pet_env();
+    env.state().borrow_mut().pet_actions[9] = PetActionSlot {
+        has_action: true,
+        name: Some("PET_MODE_PASSIVE".into()),
+        is_token: true,
+        ..PetActionSlot::default()
+    };
+    env.exec(
+        r#"
+        assert(C_ActionBar.GetPetActionPetBarIndices(0x06000000)[1] == 10)
+        CastSpell(10, 'pet')
+        "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().pet_actions[9].is_active);
 }
 
 #[cfg(feature = "client-mists")]
@@ -133,7 +206,7 @@ fn without_a_pet_there_is_no_pet_book() {
     }
     env.exec(
         r#"
-        assert(select('#', HasPetSpells()) == 0)
+        assert(HasPetSpells() == nil)
         ToggleSpellBook(BOOKTYPE_PET)
         assert(not SpellBookFrame:IsShown())
         assert(not pcall(A_Admin.SetPetSpells, PET_ROWS), 'no pet to teach')

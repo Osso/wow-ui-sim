@@ -6,7 +6,9 @@ Retail/PTR `C_Item.IsDressableItemByID(itemInfo)` projects an explicit host-supp
 
 VERIFIED declaration: `C_Item.IsDressableItem(itemInfo) -> bool`, `ItemDocumentation.lua:811` of Mists, Era and Anniversary. Wrath `FrameXML/DressUpFrame.lua:3` calls the global `IsDressableItem`. Retail, PTR and Forever do not declare it.
 
-- [x] INFERRED: the result comes from the inventory type of the item row of that client. Head, shoulder, shirt, chest, robe, waist, legs, feet, wrist, hands, back, tabard, weapons, shield, held in off-hand and ranged are dressable. Neck, finger, trinket, bag, ammo, quiver, relic, items without a type and unknown items are not.
+- [x] VERIFIED on Mists (clean-room answer 162): every item with an inventory type is dressable, also neck, finger, trinket and bag; an unknown item is not.
+- [ ] Mists, gap: an item without an inventory type can be dressable through its spell effects; the simulator gives false.
+- [x] UNKNOWN on Era, Anniversary and Wrath (simulator rule): the result comes from the inventory type of the item row of that client. Head, shoulder, shirt, chest, robe, waist, legs, feet, wrist, hands, back, tabard, weapons, shield, held in off-hand and ranged are dressable. Neck, finger, trinket, bag, ammo, quiver, relic, items without a type and unknown items are not.
 - [x] `DressUpItemLink` opens the dressing room only for a dressable item.
 
 Source: `src/c_api/item_spell/dressable_item.rs`. Tests: `tests/classic_dress_up.rs` and the unit test in the source file.

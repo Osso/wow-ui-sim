@@ -250,11 +250,13 @@ fn test_spellbook_get_item_power_cost_has_expected_fields() {
 #[test]
 fn test_spellbook_has_pet_spells() {
     let env = env();
-    // SpellBookDocumentation: "Returns nothing if player has no pet spells".
+    // SpellBookDocumentation: "Returns nothing if player has no pet spells". The Mists client
+    // returns two nils (clean-room answer 162, point 3).
     let results: i64 = env
         .eval("return select('#', C_SpellBook.HasPetSpells())")
         .unwrap();
-    assert_eq!(results, 0);
+    let expected = if cfg!(feature = "client-mists") { 2 } else { 0 };
+    assert_eq!(results, expected);
 }
 
 #[cfg(feature = "client-retail")]

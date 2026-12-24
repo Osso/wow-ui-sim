@@ -309,12 +309,12 @@ fn retail_action_bar_status_finds_a_pet_ability(env: &WowLuaEnv) {
     supply_pet_spell(env, GROWL, "Growl");
     env.state().borrow_mut().pet_actions.fill(PetActionSlot::default());
     env.exec(r#"
-        assert(select('#', C_ActionBar.FindPetActionButtons(2649)) == 0)
-        assert(select('#', C_ActionBar.GetPetActionPetBarIndices(2649)) == 0)
-        assert(not C_ActionBar.HasPetActionButtons(2649))
-        assert(not C_ActionBar.HasPetActionPetBarIndices(2649))
-        assert(ActionButtonUtil.GetActionBarsForPetAction(2649) == nil)
-        assert(ActionButtonUtil.GetActionBarStatusForPetAction(2649)
+        assert(select('#', C_ActionBar.FindPetActionButtons(0x01000A59)) == 0)
+        assert(select('#', C_ActionBar.GetPetActionPetBarIndices(0x01000A59)) == 0)
+        assert(not C_ActionBar.HasPetActionButtons(0x01000A59))
+        assert(not C_ActionBar.HasPetActionPetBarIndices(0x01000A59))
+        assert(ActionButtonUtil.GetActionBarsForPetAction(0x01000A59) == nil)
+        assert(ActionButtonUtil.GetActionBarStatusForPetAction(0x01000A59)
             == ActionButtonUtil.ActionBarActionStatus.MissingFromAllBars)
     "#).unwrap();
     env.state().borrow_mut().pet_actions[3] = PetActionSlot {
@@ -323,14 +323,14 @@ fn retail_action_bar_status_finds_a_pet_ability(env: &WowLuaEnv) {
         ..PetActionSlot::default()
     };
     env.exec(r#"
-        local slots = C_ActionBar.GetPetActionPetBarIndices(2649)
-        assert(#slots == 1 and slots[1] == 4 and C_ActionBar.HasPetActionPetBarIndices(2649))
-        local bars = ActionButtonUtil.GetActionBarsForPetAction(2649)
+        local slots = C_ActionBar.GetPetActionPetBarIndices(0x01000A59)
+        assert(#slots == 1 and slots[1] == 4 and C_ActionBar.HasPetActionPetBarIndices(0x01000A59))
+        local bars = ActionButtonUtil.GetActionBarsForPetAction(0x01000A59)
         assert(bars.pet and next(bars, next(bars)) == nil, 'only the pet bar')
         A_Admin.SetActionSlot(1, 2649)
-        slots = C_ActionBar.FindPetActionButtons(2649)
-        assert(#slots == 1 and slots[1] == 1 and C_ActionBar.HasPetActionButtons(2649))
-        bars = ActionButtonUtil.GetActionBarsForPetAction(2649)
+        slots = C_ActionBar.FindPetActionButtons(0x01000A59)
+        assert(#slots == 1 and slots[1] == 1 and C_ActionBar.HasPetActionButtons(0x01000A59))
+        bars = ActionButtonUtil.GetActionBarsForPetAction(0x01000A59)
         assert(bars.pet and next(bars, next(bars)) ~= nil, 'the pet bar and a player bar')
     "#).unwrap();
 }

@@ -1,24 +1,43 @@
 //! The pet spellbook: `HasPetSpells` and the book argument `"pet"` of the spellbook globals.
 //!
-//! The rows are `SimState.pet.spells`, thus they go away with the pet. INFERRED: the book keeps the
-//! order of the rows and counts passive spells.
+//! The rows are `SimState.pet.spells`, thus they go away with the pet. VERIFIED on Mists (clean-room
+//! answer 162), UNKNOWN on Era: the book keeps the order of the rows and counts passive spells. On
+//! Mists the commands and modes of the pet follow.
 
+pub(crate) mod actions;
+
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::PetSpell;
+use crate::lua_api::state::{PetSpell, SimState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 const WARLOCK_CLASS_INDEX: i32 = 9;
 
-/// `HasPetSpells() -> numPetSpells, petNameToken`; nothing without pet spells
-/// (`SpellBookDocumentation.lua:53` of Mists, Era and Anniversary, 482 of Retail).
+/// VERIFIED on Mists: the pet book has the commands. INFERRED: only with a summoned pet.
+fn book_commands(sim: &SimState) -> &'static [actions::PetCommand] {
+    if ACTIVE == ClientProfile::Mists && sim.pet.is_present() {
+        &actions::BOOK_COMMANDS
+    } else {
+        &[]
+    }
+}
+
+/// `HasPetSpells() -> numPetSpells, petNameToken`. Without entries: two nils on Mists (VERIFIED),
+/// nothing on the other clients (`SpellBookDocumentation.lua:482` of Retail).
 pub(crate) fn has_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
     let (count, class) = {
         let sim = borrow_state(state)?;
-        (sim.pet.spells.len(), sim.player.class_index)
+        let count = sim.pet.spells.len() + book_commands(&sim).len();
+        (count, sim.player.class_index)
     };
+    if count == 0 && ACTIVE == ClientProfile::Mists {
+        state.push(Val::Nil);
+        state.push(Val::Nil);
+        return Ok(2);
+    }
     if count == 0 {
         return Ok(0);
     }
@@ -57,22 +76,46 @@ pub(crate) fn is_pet_book(state: &LuaState, position: i32) -> bool {
         && val_to_string(state, book).is_some_and(|book| book.eq_ignore_ascii_case("pet"))
 }
 
-/// The pet spell in the one-based book slot at `position`.
-pub(crate) fn slot_spell(state: &LuaState, position: i32) -> LuaResult<Option<PetSpell>> {
-    let index = match stack_val(state, position) {
-        Val::Num(slot) if slot >= 1.0 => slot as usize - 1,
-        _ => return Ok(None),
-    };
-    Ok(borrow_state(state)?.pet.spells.get(index).cloned())
+fn book_index(state: &LuaState, position: i32) -> Option<usize> {
+    match stack_val(state, position) {
+        Val::Num(slot) if slot >= 1.0 => Some(slot as usize - 1),
+        _ => None,
+    }
 }
 
-/// `CastSpell(slot, "pet")` uses the action of the spell on the pet bar.
+/// The pet spell in the one-based book slot at `position`.
+pub(crate) fn slot_spell(state: &LuaState, position: i32) -> LuaResult<Option<PetSpell>> {
+    let sim = borrow_state(state)?;
+    Ok(book_index(state, position).and_then(|index| sim.pet.spells.get(index).cloned()))
+}
+
+/// The command or mode in the one-based book slot at `position`.
+#[cfg(not(feature = "client-wrath"))]
+fn slot_command(
+    state: &LuaState,
+    position: i32,
+) -> LuaResult<Option<&'static actions::PetCommand>> {
+    let sim = borrow_state(state)?;
+    let index =
+        book_index(state, position).and_then(|index| index.checked_sub(sim.pet.spells.len()));
+    Ok(index.and_then(|index| book_commands(&sim).get(index)))
+}
+
+/// `CastSpell(slot, "pet")` uses the action of the book entry on the pet bar.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn cast_from_book(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(spell) = slot_spell(state, 1)? else {
+    let action = match slot_spell(state, 1)? {
+        Some(spell) => Some(actions::ability_action(spell.spell_id)),
+        None => slot_command(state, 1)?.map(|command| command.action),
+    };
+    let Some(action) = action else {
         return Ok(0);
     };
-    match crate::c_api::c_spell::autocast::pet_slot(state, spell.spell_id)? {
+    let index = borrow_state(state)?
+        .pet_actions
+        .iter()
+        .position(|slot| slot.has_action && actions::holds_action(slot, action));
+    match index {
         Some(index) => super::pet_bar::use_pet_action(state, index),
         None => Ok(0),
     }
@@ -81,7 +124,31 @@ pub(crate) fn cast_from_book(state: &mut LuaState) -> LuaResult<u32> {
 /// The spellbook item globals of Mists, Era and Anniversary with the pet book.
 #[cfg(classic_client_api)]
 pub(crate) mod book_items {
-    use super::{LuaResult, LuaState, PetSpell, Val, create_string, slot_spell};
+    use super::{
+        ACTIVE, ClientProfile, LuaResult, LuaState, PetSpell, Val, actions, create_string,
+        slot_command, slot_spell,
+    };
+    use crate::lua_api::methods::table_get;
+
+    /// `PET_ACTION_WAIT` -> `PET_WAIT_TEXTURE` (`Blizzard_ActionBar/Shared/PetActionBar.lua:3-12`).
+    fn texture_global(command: &actions::PetCommand) -> String {
+        let name = command.name.replacen("_ACTION_", "_", 1);
+        format!("{}_TEXTURE", name.replacen("_MODE_", "_", 1))
+    }
+
+    /// The value of a global of the pet bar, for a command or a mode.
+    fn command_global(
+        state: &mut LuaState,
+        global: fn(&actions::PetCommand) -> String,
+    ) -> LuaResult<u32> {
+        let globals = Val::Table(state.global);
+        let value = match slot_command(state, 1)? {
+            Some(command) => table_get(state, globals, &global(command)),
+            None => Val::Nil,
+        };
+        state.push(value);
+        Ok(1)
+    }
 
     fn with_spell(
         state: &mut LuaState,
@@ -96,8 +163,11 @@ pub(crate) mod book_items {
         }
     }
 
-    /// `name, subtext, spellID`.
+    /// `name, subtext, spellID`. INFERRED: a command has only a name.
     pub(crate) fn name(state: &mut LuaState) -> LuaResult<u32> {
+        if slot_command(state, 1)?.is_some() {
+            return command_global(state, |command| command.name.into());
+        }
         with_spell(state, |state, spell| {
             let name = create_string(state, &spell.name);
             let subtext = create_string(state, &spell.subtext);
@@ -108,17 +178,30 @@ pub(crate) mod book_items {
         })
     }
 
-    /// `"PETACTION", actionID`. INFERRED: the action ID of a pet spell is its spell ID.
+    /// `"PETACTION", petActionID`. VERIFIED on Mists: the packed action, and nothing for a slot
+    /// outside the book. UNKNOWN on Era and Anniversary: the spell ID.
     pub(crate) fn info(state: &mut LuaState) -> LuaResult<u32> {
-        with_spell(state, |state, spell| {
-            let kind = create_string(state, "PETACTION");
-            state.push(kind);
-            state.push(Val::Num(f64::from(spell.spell_id)));
-            2
-        })
+        let is_mists = ACTIVE == ClientProfile::Mists;
+        let action = match (slot_spell(state, 1)?, slot_command(state, 1)?) {
+            (Some(spell), _) if is_mists => actions::ability_action(spell.spell_id),
+            (Some(spell), _) => spell.spell_id,
+            (None, Some(command)) => command.action,
+            (None, None) if is_mists => return Ok(0),
+            (None, None) => {
+                state.push(Val::Nil);
+                return Ok(1);
+            }
+        };
+        let kind = create_string(state, "PETACTION");
+        state.push(kind);
+        state.push(Val::Num(f64::from(action)));
+        Ok(2)
     }
 
     pub(crate) fn texture(state: &mut LuaState) -> LuaResult<u32> {
+        if slot_command(state, 1)?.is_some() {
+            return command_global(state, texture_global);
+        }
         with_spell(state, |state, spell| {
             state.push(Val::Num(f64::from(spell.icon)));
             1
