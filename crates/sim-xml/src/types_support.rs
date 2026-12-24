@@ -462,6 +462,9 @@ pub struct BindingXml {
     pub hidden: bool,
     #[serde(rename = "@platform")]
     pub platform: Option<String>,
+    /// Key that the file binds to the command, `Blizzard_PTRFeedback/Bindings.xml`.
+    #[serde(rename = "@default")]
+    pub default: Option<String>,
     #[serde(rename = "$text")]
     pub body: Option<String>,
     #[serde(skip)]

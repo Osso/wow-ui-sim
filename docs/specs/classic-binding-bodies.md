@@ -8,22 +8,31 @@ A key runs the body that the client's own binding file declares for its action.
 - [ ] PTR runs its own bodies where they differ from Retail: TOGGLEGROUPFINDER and TOGGLEDUNGEONSANDRAIDS call `ToggleGroupFinderFrame`.
 - [ ] On Mists, Era and Anniversary, S, N and O open and close `SpellBookFrame`, `PlayerTalentFrame` and `FriendsFrame` through `ToggleSpellBook`, `ToggleTalentFrame` and `ToggleFriendsFrame`. These clients have no `PlayerSpellsUtil`.
 - [ ] TARGETNEARESTENEMY starts the priority highlight on key-down and ends it on key-up. VERIFIED callers: the TARGETNEARESTENEMY body of the files; the functions are in each client's `TargetScriptDocumentation.lua`.
-- [ ] The `Bindings.xml` in an addon directory loads with the addon, on every client and also for third-party addons. No TOC lists it and no flavor subfolder has a copy (VERIFIED in the client file manifests). A load-on-demand addon declares its actions when it loads. When two loaded files declare one action, the later body replaces the earlier one (INFERRED). `Keybindings.xml` of the Settings addons is not a binding file.
-- [ ] An action exists only if a loaded binding file declares it, or it is one of the simulator actions TOGGLESIMCOMMANDS and QUIT. A default key whose action is not declared is not bound: it has no action, no row in the binding list and raises no error. A on Era and Anniversary does nothing. L does nothing on Wrath, and on Era and Anniversary until `Blizzard_GroupFinder_VanillaStyle` loads.
+- [ ] The `Bindings.xml` in an addon directory loads with the addon, on every client and also for third-party addons. No TOC lists it and no flavor subfolder has a copy (VERIFIED in the client file manifests). A load-on-demand addon declares its actions when it loads. It loads after the files of the TOC and before `ADDON_LOADED`. `Keybindings.xml` of the Settings addons is not a binding file.
+- [ ] When two loaded files declare one action, the first declaration wins: the later body is not compiled and the load adds the warning `Binding %s was attempted to be loaded more than once. Source: %s`. UNKNOWN: the channel of the client. ReloadUI and world entry discard all declarations.
+- [ ] `GetNumBindings`, `GetBinding` and `C_KeyBindings.GetBindingIndex` list the visible declared entries in XML order, with their `category`, then the simulator actions TOGGLESIMCOMMANDS and QUIT. An addon that is not loaded and a key of an undeclared action add no row.
+- [ ] For a default key of an undeclared action, `GetBindingKey(action)` returns the key and `GetBindingAction(key)` returns `""`. The key runs nothing and raises no error. SPELL, ITEM, MACRO and CLICK commands need no declaration. INFERRED: a `SetBinding` of another undeclared command behaves as the default key.
+- [ ] `<Binding default="KEY">` puts the key in the default table only if the table does not have it. The active bindings get the key only if the action has no key, also when another action has it. Loading a binding file fires no `UPDATE_BINDINGS` (INFERRED).
 - [ ] L on Forever runs the body of `Blizzard_GroupFinder_VanillaStyle`, which loads at `PLAYER_ENTERING_WORLD`.
 - [ ] Exception until the owner decides: Forever keeps a simulator body for TOGGLEACHIEVEMENT. Bindings_Camelot.xml does not declare it, but the client loads `Blizzard_AchievementUI`.
 - [ ] The default keys, S and A among them, are defaults of the simulator, not of a client.
 
+## Evidence
+
+The first-declaration, row, default-key and `default` rules have evidence for Retail and Mists. They are INFERRED for PTR, Forever, Era and Anniversary. Wrath 3.3.5a is UNKNOWN: it keeps the later body, binds a default key only for a declared action, reports each bound command and ignores `default`.
+
 ## Known gaps
 
 - The simulator's default keys are one table for all clients. S opens the spellbook and A the achievements where the client declares these actions; no movement key is bound by default, so movement bodies run only for a key that the user binds.
-- The binding list has rows only for the simulator's own action list (Wrath: for the rows of its file). A declared action outside this list, for example COMMENTATORRESET, gets a row only when a key is bound to it.
-- The `default` attribute of a binding (`Blizzard_PTRFeedback`) is ignored.
+- The binding list has no `PREFACE_` row for the `preface` attribute.
+- An addon directory loads `Bindings.xml` only, not a variant `Bindings_<name>.xml`. No supported client or known addon has one outside `Blizzard_FrameXML`.
+- Saved WTF bindings are not applied at startup. A ReloadUI binds an XML default again also after the user unbound that key.
 - Other actions of these files that have no default key here still call functions that the simulator does not have on Mists, for example `ToggleSheath`, `ToggleAutoRun` and `NextView` (VERIFIED by probe on Mists).
 
 ## Tests
 
 - `tests/addon_bindings.rs`
+- `tests/keybindings.rs`
 - `tests/ptr_world_bindings.rs`
 - `tests/chat_enter_binding.rs`
 - `tests/test_keybindings_spellbook_talents.rs::default_keys_run_the_bodies_of_the_classic_binding_file`

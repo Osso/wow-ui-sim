@@ -38,6 +38,7 @@ fn default_store_reports_empty_lookups() {
 #[test]
 fn set_binding_round_trips_key_and_action() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let (k1, action): (Option<String>, String) = env
         .eval(
             r#"
@@ -102,6 +103,10 @@ fn set_binding_with_empty_action_unbinds_key() {
 #[test]
 fn set_binding_same_key_replaces_action() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="TOGGLEAUTORUN">return</Binding>"#,
+    );
     let action: String = env
         .eval(
             r#"
@@ -132,7 +137,7 @@ fn get_binding_key_for_action_returns_first_match() {
 // Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn get_num_bindings_counts_user_set_entries() {
+fn set_bindings_of_undeclared_actions_add_no_row() {
     let env = env();
     let (base_count, after_count): (i64, i64) = env
         .eval(
@@ -145,7 +150,8 @@ fn get_num_bindings_counts_user_set_entries() {
             "#,
         )
         .unwrap();
-    assert_eq!(after_count, base_count + 1);
+    // Only declared entries are rows.
+    assert_eq!(after_count, base_count);
 }
 
 // Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
@@ -153,6 +159,10 @@ fn get_num_bindings_counts_user_set_entries() {
 #[test]
 fn get_binding_returns_1_indexed_pair() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="ACTIONA">return</Binding><Binding name="ACTIONB">return</Binding>"#,
+    );
     let (a1, k1, a2, k2): (String, String, String, String) = env
         .eval(
             r#"
@@ -172,6 +182,7 @@ fn get_binding_returns_1_indexed_pair() {
 #[test]
 fn override_shadows_base_for_get_binding_action() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let (base_then, override_then): (String, String) = env
         .eval(
             r#"
@@ -198,6 +209,7 @@ fn override_shadows_base_for_get_binding_action() {
 #[test]
 fn clear_overrides_restores_base_bindings() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let action: String = env
         .eval(
             r#"
@@ -373,7 +385,7 @@ fn c_keybindings_index_resolves_registry_rows() {
     let env = env();
     crate::common::declare_bindings(
         &env,
-        r#"<Binding name="INTERACTTARGET">InteractUnit('target')</Binding>"#,
+        r#"<Binding name="INTERACTTARGET" category="BINDING_HEADER_TARGETING">InteractUnit('target')</Binding>"#,
     );
     let (has_index, action, category, key, custom_type_is_nil, tags_empty): (
         bool,

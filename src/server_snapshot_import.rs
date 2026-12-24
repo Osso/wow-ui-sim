@@ -294,7 +294,7 @@ mod tests {
     #[test]
     fn apply_loaded_snapshot_imports_keybindings_before_action_bars() {
         let env = WowLuaEnv::new().expect("env");
-        declare_bindings(&env, &["TARGETSELF"]);
+        declare_bindings(&env, &["TARGETSELF", "TOGGLEWORLDMAP"]);
         env.exec(
             r#"
             ServerSnapshotDB = {
@@ -329,7 +329,10 @@ mod tests {
     #[test]
     fn apply_loaded_snapshot_ignores_binding_rows_for_key_actions() {
         let env = WowLuaEnv::new().expect("env");
-        declare_bindings(&env, &["TOGGLECHARACTER0", "TOGGLESPELLBOOK"]);
+        declare_bindings(
+            &env,
+            &["TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLEWORLDMAP"],
+        );
         env.exec(BINDING_ROWS_SNAPSHOT).expect("seed snapshot");
         let original_c: String = env.eval(r#"return GetBindingAction("C")"#).unwrap();
         assert_eq!(original_c, "TOGGLECHARACTER0");

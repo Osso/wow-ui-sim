@@ -263,6 +263,7 @@ fn process_element(
         XmlElement::ScopedModifier(scoped) => {
             process_scoped_modifier(env, scoped, xml_dir, declared_path, ctx, timing, warnings)
         }
+        XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx, warnings).map(|()| 0),
         _ => apply_xml_declaration(env, element, ctx, timing).map(|()| 0),
     }
 }
@@ -289,7 +290,6 @@ fn apply_xml_declaration(
         XmlElement::Texture(texture) => register_virtual_texture(texture),
         XmlElement::FontString(text) => register_virtual_font_string(text),
         XmlElement::AnimationGroup(group) => register_virtual_anim_group(group),
-        XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx)?,
         XmlElement::ModifiedClick(_) => (),
         _ => {
             process_timed_frame(env, element, ctx, timing)?;
@@ -302,48 +302,78 @@ fn apply_xml_binding(
     env: &LoaderEnv<'_>,
     binding: &crate::xml::BindingXml,
     ctx: &AddonContext<'_>,
+    warnings: &mut Vec<String>,
 ) -> Result<(), LoadError> {
     let Some(name) = &binding.name else {
         return Ok(());
     };
-    if let (Some(body), Some(path)) = (&binding.body, &binding.source_path) {
-        let body = body.trim_start();
-        if !body.is_empty() {
-            let source = format!(
-                "{}{body}",
-                "\n".repeat(binding.source_line.saturating_sub(1))
-            );
-            let chunk_name = format!("@{}", path.display());
-            let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
-            env.state().borrow_mut().keybindings.bodies.insert(
-                name.clone(),
-                crate::lua_api::sim_substates::BindingBody {
-                    function,
-                    run_on_up: binding.run_on_up,
-                },
-            );
-        }
-    }
-    declare_binding_rows(env, binding, name);
     mark_addon_has_bindings(env, ctx.name);
+    if !env.state().borrow_mut().keybindings.declare_command(name) {
+        warnings.push(duplicate_binding_warning(name, binding));
+        return Ok(());
+    }
+    install_binding_body(env, binding, name, ctx)?;
+    declare_binding_rows(env, binding, name);
+    if let Some(key) = &binding.default {
+        env.state()
+            .borrow_mut()
+            .keybindings
+            .declare_default(key, name);
+    }
     Ok(())
 }
 
-/// Rows of the Wrath key binding panel, in XML order. A header row has the name `HEADER_<header>`
+/// The text of the client. The channel that the client uses is UNKNOWN: the sim adds it to the
+/// load warnings of the addon.
+fn duplicate_binding_warning(name: &str, binding: &crate::xml::BindingXml) -> String {
+    let source = binding
+        .source_path
+        .as_ref()
+        .map(|path| path.display().to_string())
+        .unwrap_or_default();
+    format!("Binding {name} was attempted to be loaded more than once. Source: {source}")
+}
+
+fn install_binding_body(
+    env: &LoaderEnv<'_>,
+    binding: &crate::xml::BindingXml,
+    name: &str,
+    ctx: &AddonContext<'_>,
+) -> Result<(), LoadError> {
+    let (Some(body), Some(path)) = (&binding.body, &binding.source_path) else {
+        return Ok(());
+    };
+    let body = body.trim_start();
+    if body.is_empty() {
+        return Ok(());
+    }
+    let source = format!(
+        "{}{body}",
+        "\n".repeat(binding.source_line.saturating_sub(1))
+    );
+    let chunk_name = format!("@{}", path.display());
+    let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
+    env.state().borrow_mut().keybindings.bodies.insert(
+        name.to_string(),
+        crate::lua_api::sim_substates::BindingBody {
+            function,
+            run_on_up: binding.run_on_up,
+        },
+    );
+    Ok(())
+}
+
+/// Rows of the key binding panel, in XML order. A header row has the name `HEADER_<header>`
 /// (Blizzard_BindingUI.lua:87). INFERRED: hidden and platform rows are not in the list.
 fn declare_binding_rows(env: &LoaderEnv<'_>, binding: &crate::xml::BindingXml, name: &str) {
     if binding.hidden || binding.platform.is_some() {
         return;
     }
-    let mut state = env.state().borrow_mut();
-    let rows = &mut state.keybindings.declared_rows;
-    if rows.iter().any(|row| row == name) {
-        return;
-    }
-    if let Some(header) = &binding.header {
-        rows.push(format!("HEADER_{header}"));
-    }
-    rows.push(name.to_string());
+    env.state().borrow_mut().keybindings.declare_rows(
+        name,
+        binding.header.as_deref(),
+        binding.category.as_deref(),
+    );
 }
 
 fn mark_addon_has_bindings(env: &LoaderEnv<'_>, name: &str) {

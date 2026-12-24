@@ -73,6 +73,7 @@ mod tests {
     #[test]
     fn apply_bindings_cache_imports_none_as_explicit_unbind() {
         let mut keybindings = Keybindings::default();
+        keybindings.declare_command("TARGETPARTYMEMBER1");
         let entries = parse_bindings_cache("bind F1 NONE\nbind F2 TARGETPARTYMEMBER1\n");
 
         apply_bindings_cache(&mut keybindings, &entries);
