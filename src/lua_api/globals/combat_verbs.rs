@@ -298,7 +298,7 @@ pub(crate) fn execute_spell_on_unit(
     let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
     let target_type = game_data::spell_target_type(spell_id);
     let target = super::targeting_verbs::cast_target_for_unit(
-        &borrow_state(state)?,
+        &*borrow_state(state)?,
         &token,
         target_type == SpellTargetType::Harmful,
     );
@@ -350,10 +350,10 @@ fn execute_spell(
     }
     // UNKNOWN: native can also queue the cast (clean room answer 119, item 1). INFERRED: the player
     // sees "Another action is in progress", and the running cast continues.
-    if spell_cast_in_progress(&borrow_state(state)?) {
+    if spell_cast_in_progress(&*borrow_state(state)?) {
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET");
     }
-    if !spell_is_ready(&borrow_state(state)?, spell_id, recipient) {
+    if !spell_is_ready(&*borrow_state(state)?, spell_id, recipient) {
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
     let cast_id = send_cast(state, spell_id, recipient)?;
@@ -412,7 +412,7 @@ fn send_cast(
     let cast_id = reserve_cast_id(state)?;
     let target_name = match recipient {
         Some(unit) => Some(unit.name.clone()),
-        None => current_target_for(&borrow_state(state)?, spell_id).map(|unit| unit.name.clone()),
+        None => current_target_for(&*borrow_state(state)?, spell_id).map(|unit| unit.name.clone()),
     };
     crate::lua_api::spellcast_events::fire_player_cast_sent(
         state,
