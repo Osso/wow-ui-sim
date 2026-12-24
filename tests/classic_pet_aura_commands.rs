@@ -110,7 +110,6 @@ fn a_pet_needs_both_capabilities_for_a_new_name() {
     env.exec("assert(PetCanBeRenamed() == false)").unwrap();
 }
 
-/// `PetFrame` stays hidden, because `PetUsesPetFrame` has no model; its name text updates.
 #[test]
 fn the_original_dialogs_rename_and_abandon_the_pet() {
     with_timeout(120, || {
@@ -128,6 +127,7 @@ fn the_original_dialogs_rename_and_abandon_the_pet() {
                 assert(StaticPopup_FindVisible(which), which):GetButton1():Click()
             end
             A_Admin.SetPetActionSlot(1, "Growl", "icon", 2649)
+            assert(PetFrame:IsShown())
             assert(UnitPopupPetRenameButtonMixin:CanShow(menu))
             UnitPopupPetRenameButtonMixin:OnClick(menu)
             StaticPopup_FindVisible("RENAME_PET"):GetEditBox():SetText("Rex")
@@ -141,6 +141,7 @@ fn the_original_dialogs_rename_and_abandon_the_pet() {
             UnitPopupPetAbandonButtonMixin:OnClick(menu)
             confirm("ABANDON_PET")
             assert(not UnitExists("pet") and not UnitIsVisible("pet"))
+            assert(not PetFrame:IsShown())
             assert(not UnitPopupPetAbandonButtonMixin:CanShow(menu))
             "#,
         )

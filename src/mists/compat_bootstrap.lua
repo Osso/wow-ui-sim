@@ -885,10 +885,6 @@ if rawget(_G, "GetUnitSpeed") == nil then
   function GetUnitSpeed(unit) return 0, 7, 7, 4.722222 end
 end
 
-if rawget(_G, "HasPetUI") == nil then
-  function HasPetUI() return false, false end
-end
-
 if rawget(_G, "SelectQuestLogEntry") == nil then
   local selectedQuestLogEntry = 0
   function SelectQuestLogEntry(index)

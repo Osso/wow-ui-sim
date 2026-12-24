@@ -118,6 +118,8 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "IsThreatWarningEnabled",
     "NeedToDisplayDisclaimer",
+    // SimState-backed in globals::real::pet_bar on Mists, Era and Anniversary.
+    #[cfg(not(classic_client_api))]
     "PetUsesPetFrame",
     "PlayerIsPVPInactive",
     "SupportsClipCursor",

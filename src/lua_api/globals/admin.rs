@@ -1181,6 +1181,13 @@ fn register_classic_bank_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("OpenBank", super::real::classic_bank::open_bank_frame)
 }
 
+fn register_classic_pet_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    if !crate::client_profile::ACTIVE.is_classic() {
+        return Ok(b);
+    }
+    super::real::pet_bar::change::register_admin(b)
+}
+
 fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetPossessActionSlot", set_possess_action_slot)?;
@@ -1190,6 +1197,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
         .set_function("OpenContributionCollector", open_contribution_collector)?;
     let b = register_mists_openers(b)?;
+    let b = register_classic_pet_admin(b)?;
     b.set_function("OpenGuildBank", open_guild_bank)?
         .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?
