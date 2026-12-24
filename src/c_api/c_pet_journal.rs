@@ -548,16 +548,11 @@ fn retail_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "retail-12-1-5")]
 fn encode_retail_battle_pet_link(pet: &PetData) -> String {
-    use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
     let Some(display) = pet.journal_display_id() else {
         return String::new();
     };
     let (health, power, speed, stats_quality) = pet_stats(pet);
     let raw = stats_quality - 1;
-    let Some(&(_, _, _, _, color)) = ITEM_QUALITY_COLORS_DATA.iter().find(|row| row.0 == raw)
-    else {
-        return String::new();
-    };
     let PetData {
         species_id,
         level,
@@ -565,8 +560,9 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
         name,
         ..
     } = pet;
+    // VERIFIED (clean-room answer 177, Retail 70688): the named quality token.
     format!(
-        "|c{color}|Hbattlepet:{species_id}:{level}:{raw}:{health}:{power}:{speed}:{pet_id}:{display}|h[{name}]|h|r"
+        "|cnIQ{raw}:|Hbattlepet:{species_id}:{level}:{raw}:{health}:{power}:{speed}:{pet_id}:{display}|h[{name}]|h|r"
     )
 }
 
