@@ -54,11 +54,11 @@ const USER_CHANGE: &str = r#"
     ProbeEvents = {}
 "#;
 
-/// Order of one send: the window event, then color and class flag per record.
+/// Order of the last send: the window event, then color and class flag per record.
 const SEND_ORDER: &str = r#"
     local first
     for index, event in ipairs(ProbeEvents) do
-        if event[1] == "UPDATE_CHAT_WINDOWS" then first = index break end
+        if event[1] == "UPDATE_CHAT_WINDOWS" then first = index end
     end
     assert(first, "no UPDATE_CHAT_WINDOWS")
     assert(ProbeEvents[first + 1][2] == "SYSTEM", "first record")
@@ -69,11 +69,16 @@ const SEND_ORDER: &str = r#"
     end
 "#;
 
-fn game_env() -> WowLuaEnv {
+fn loaded_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
+    env
+}
+
+fn game_env() -> WowLuaEnv {
+    let env = loaded_env();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -135,3 +140,67 @@ fn assert_resets(env: &WowLuaEnv) {
 /// These clients have no reset function in the simulator.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn assert_resets(_: &WowLuaEnv) {}
+
+const LOGIN_PROBE: &str = r#"
+    LoginOrder = {}
+    local probe = CreateFrame("Frame")
+    for _, event in ipairs({
+        "UPDATE_CHAT_WINDOWS", "UPDATE_CHAT_COLOR", "VARIABLES_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD",
+    }) do
+        probe:RegisterEvent(event)
+    end
+    probe:SetScript("OnEvent", function(_, event)
+        if LoginOrder[#LoginOrder] ~= event then LoginOrder[#LoginOrder + 1] = event end
+        if event == "PLAYER_ENTERING_WORLD" then GuildAtWorldEntry = ChatTypeInfo.GUILD.b end
+    end)
+"#;
+
+/// The login events in order, without repeats of one event in a row.
+fn login_order(reload: bool) -> (Vec<String>, WowLuaEnv) {
+    let env = loaded_env();
+    env.exec("ChangeChatColor('GUILD', 0, 0, 0.25)").unwrap();
+    env.exec(LOGIN_PROBE).unwrap();
+    env.state().borrow_mut().ui_reloaded = reload;
+    wow_ui_sim::startup::fire_startup_events(&env);
+    let order: String = env.eval("return table.concat(LoginOrder, ' ')").unwrap();
+    (order.split(' ').map(str::to_owned).collect(), env)
+}
+
+fn place(order: &[String], event: &str) -> usize {
+    let found = order.iter().position(|name| name == event);
+    found.unwrap_or_else(|| panic!("no {event} in {order:?}"))
+}
+
+fn assert_loader_send(order: &[String]) {
+    assert_eq!(order[0], "UPDATE_CHAT_WINDOWS", "{order:?}");
+    assert_ne!(order[1], "UPDATE_CHAT_COLOR", "the loader sends no colors");
+    let windows = order.iter().filter(|name| *name == "UPDATE_CHAT_WINDOWS");
+    assert_eq!(windows.count(), 2, "{order:?}");
+    let colors = place(order, "UPDATE_CHAT_COLOR");
+    assert_eq!(order[colors - 1], "UPDATE_CHAT_WINDOWS", "{order:?}");
+}
+
+/// The loader send is VERIFIED on Retail, the rest is INFERRED: without a chat cache the time
+/// of the colors is UNKNOWN.
+#[test]
+fn a_first_login_sends_the_windows_first_and_the_colors_after_world_entry() {
+    let (order, _env) = login_order(false);
+    assert_loader_send(&order);
+    assert!(
+        place(&order, "PLAYER_ENTERING_WORLD") < place(&order, "UPDATE_CHAT_COLOR"),
+        "{order:?}"
+    );
+}
+
+/// VERIFIED on Retail and Mists (clean room 121), INFERRED on the others.
+#[test]
+fn a_reload_sends_the_saved_windows_and_colors_before_world_entry() {
+    let (order, env) = login_order(true);
+    assert_loader_send(&order);
+    assert!(
+        place(&order, "UPDATE_CHAT_COLOR") < place(&order, "PLAYER_ENTERING_WORLD"),
+        "{order:?}"
+    );
+    let guild: f64 = env.eval("return GuildAtWorldEntry").unwrap();
+    assert!((guild - 0.25).abs() < 1e-6, "saved color: {guild}");
+}

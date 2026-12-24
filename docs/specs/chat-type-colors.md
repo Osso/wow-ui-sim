@@ -16,7 +16,9 @@ Colors:
 Events:
 
 - [ ] **VERIFIED:** `UPDATE_CHAT_WINDOWS` comes first. Then each record sends `UPDATE_CHAT_COLOR(name, r, g, b)` and `UPDATE_CHAT_COLOR_NAME_BY_CLASS(name, flag)`, in row order, then the channel slots, then the separate record.
-- [ ] **INFERRED:** login sends this after `UPDATE_BINDINGS`. The native time relative to `PLAYER_LOGIN` and `PLAYER_ENTERING_WORLD` is **UNKNOWN**.
+- [ ] The UI loader sends one `UPDATE_CHAT_WINDOWS` without colors before `VARIABLES_LOADED` and `PLAYER_LOGIN`. **VERIFIED** on Retail (clean room 121), **INFERRED** on the other clients.
+- [ ] With a chat cache the full send comes before `PLAYER_ENTERING_WORLD`. **VERIFIED** on Retail and Mists (clean room 121), **INFERRED** on the other clients. The simulator has no cache file; a UI reload keeps the windows and colors, so it is this case. The place after `PLAYER_LOGIN` is **INFERRED**.
+- [ ] Without a chat cache (first login) the native time is **UNKNOWN**. The simulator sends after `UPDATE_BINDINGS` (**INFERRED**).
 - [ ] Until the send, the `ChatTypeInfo` entries keep the white that the vendor files set.
 - [ ] The class-color flag is false until `SetChatColorNameByClass` sets it (**VERIFIED** default).
 

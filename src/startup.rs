@@ -408,6 +408,9 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
 fn fire_loaded_events(env: &WowLuaEnv) {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
+    // VERIFIED on Retail (clean room 121), INFERRED on the others: the UI loader sends the
+    // windows, without colors, before VARIABLES_LOADED and PLAYER_LOGIN.
+    fire_simple_event(env, "UPDATE_CHAT_WINDOWS");
     if ACTIVE == ClientProfile::Wrath {
         if let Err(error) = env.register_account_variables_callback() {
             log_with_timestamp(env, &format!("Error firing VARIABLES_LOADED: {error}"));
@@ -558,6 +561,9 @@ fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
 
 /// Fire TIME_PLAYED_MSG and PLAYER_ENTERING_WORLD.
 fn fire_world_enter_sequence(env: &WowLuaEnv) {
+    if has_chat_cache(env) {
+        fire_chat_settings(env);
+    }
     log_with_timestamp(
         env,
         "[Startup] Firing TIME_PLAYED_MSG via RequestTimePlayed",
@@ -616,12 +622,21 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
     fire("UPDATE_BINDINGS");
-    fire_chat_settings(env);
+    if !has_chat_cache(env) {
+        fire_chat_settings(env);
+    }
     finish_post_login_events(env);
 }
 
+/// The simulator has no chat cache file. Only a UI reload keeps the windows and the colors.
+fn has_chat_cache(env: &WowLuaEnv) -> bool {
+    env.state().borrow().ui_reloaded
+}
+
 /// Chat windows, then every chat-type color. The window event registers the model's
-/// message groups. VERIFIED order; INFERRED point in the login sequence.
+/// message groups. VERIFIED on Retail and Mists (clean room 121), INFERRED on the others:
+/// the order, and with a chat cache a time before PLAYER_ENTERING_WORLD. Without a cache the
+/// native time is UNKNOWN; the time after UPDATE_BINDINGS is INFERRED.
 fn fire_chat_settings(env: &WowLuaEnv) {
     use crate::lua_api::globals::chat_window_verbs::chat_colors;
     log_with_timestamp(env, "[Startup] Firing UPDATE_CHAT_WINDOWS and chat colors");
