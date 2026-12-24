@@ -25,7 +25,7 @@ const NO_OVERRIDE_FLAG: i32 = 0x80;
 pub(super) fn get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map = read_id(state, 1, WORLD_POS_USAGE)?;
     let point = read_position(state, 2, WORLD_POS_USAGE)?;
-    let is_known = map_link(&borrow_state(state)?, ui_map).is_some();
+    let is_known = map_link(&*borrow_state(state)?, ui_map).is_some();
     let converted = is_known.then(|| row_at(ui_map, point)).flatten();
     let result = converted.and_then(|row| Some((world_map(row)?, world_position(row, point))));
     push_result(state, result)
