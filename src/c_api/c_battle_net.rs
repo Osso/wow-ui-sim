@@ -172,41 +172,57 @@ fn register_texture_methods(state: &mut LuaState, table_ref: BattleNetTable) -> 
 
 fn register_friend_query_methods(state: &mut LuaState, table_ref: BattleNetTable) -> LuaResult<()> {
     #[cfg(feature = "bnet-friend-social")]
+    register_friend_social_queries(state, table_ref)?;
+    register_friend_account_queries(state, table_ref)?;
+    register_documented_friend_methods(state, table_ref)?;
+    register_friend_game_account_queries(state, table_ref)
+}
+
+#[cfg(feature = "bnet-friend-social")]
+fn register_friend_social_queries(
+    state: &mut LuaState,
+    table_ref: BattleNetTable,
+) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetFriendInviteInfo",
         c_bnet_get_friend_invite_info,
     )?;
-    #[cfg(feature = "bnet-friend-social")]
-    register_patch_12_1_friend_query_methods(state, table_ref)?;
-    table_set_rust_fn_static(state, table_ref, "InviteFriend", c_bnet_invite_friend)?;
-    table_set_rust_fn_static(state, table_ref, "GetNumFriends", c_bnet_get_num_friends)?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetFriendAccountInfo",
-        c_bnet_get_friend_account_info,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetAccountInfoByGUID",
-        c_bnet_get_account_info_by_guid,
-    )?;
-    register_documented_friend_methods(state, table_ref)?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetGameAccountInfoByGUID",
-        c_bnet_get_game_account_info_by_guid,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetFriendNumAccounts",
-        c_bnet_get_friend_num_accounts,
-    )
+    register_patch_12_1_friend_query_methods(state, table_ref)
+}
+
+fn register_friend_account_queries(
+    state: &mut LuaState,
+    table_ref: BattleNetTable,
+) -> LuaResult<()> {
+    let methods: [(&str, rilua::RustFn); 4] = [
+        ("InviteFriend", c_bnet_invite_friend),
+        ("GetNumFriends", c_bnet_get_num_friends),
+        ("GetFriendAccountInfo", c_bnet_get_friend_account_info),
+        ("GetAccountInfoByGUID", c_bnet_get_account_info_by_guid),
+    ];
+    for (name, method) in methods {
+        table_set_rust_fn_static(state, table_ref, name, method)?;
+    }
+    Ok(())
+}
+
+fn register_friend_game_account_queries(
+    state: &mut LuaState,
+    table_ref: BattleNetTable,
+) -> LuaResult<()> {
+    let methods: [(&str, rilua::RustFn); 2] = [
+        (
+            "GetGameAccountInfoByGUID",
+            c_bnet_get_game_account_info_by_guid,
+        ),
+        ("GetFriendNumAccounts", c_bnet_get_friend_num_accounts),
+    ];
+    for (name, method) in methods {
+        table_set_rust_fn_static(state, table_ref, name, method)?;
+    }
+    Ok(())
 }
 
 #[cfg(feature = "bnet-friend-social")]

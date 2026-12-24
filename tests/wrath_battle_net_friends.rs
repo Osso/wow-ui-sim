@@ -69,52 +69,54 @@ fn add_online_friend(env: &WowLuaEnv) {
     sim.bnet_friends.insert(1, friend);
 }
 
+const SHOW_FRIEND_ROW_SCRIPT: &str = r#"
+ToggleFriendsFrame(1)
+FriendsFrame:GetScript("OnEvent")(FriendsFrame, "BN_FRIEND_INFO_CHANGED", 1)
+local total, online = BNGetNumFriends()
+assert(total == 2 and online == 1)
+
+local row = FriendsFrameFriendsScrollFrame.buttons[1]
+assert(row.buttonType == FRIENDS_BUTTON_TYPE_BNET and row.id == 1)
+local _, given, surname, toonName, toonID = BNGetFriendInfo(1)
+assert(given == "Uther" and surname == "" and toonID == 200001)
+local name = row.name:GetText()
+assert(name:find("Uther", 1, true) and name:find("("..toonName..")", 1, true), name)
+assert(row.info:GetText() == "Stormwind City", row.info:GetText())
+assert(row.broadcastMessage:IsShown() and row.broadcastMessage:GetText() == "Raiding tonight")
+
+FriendsFrameTooltip_Show(row)
+assert(FriendsTooltipHeader:GetText():find("Uther", 1, true))
+assert(FriendsTooltipToon1Name:GetText():find("Paladin", 1, true))
+assert(FriendsTooltipToon1Info:GetText():find("Stormwind City", 1, true))
+assert(BNGetNumFriendToons(1) == 1)
+local focus, toon, client, realm, faction = BNGetFriendToonInfo(1, 1)
+assert(focus == true and toon == toonName and client == "WoW")
+assert(realm == "Stormwind" and PLAYER_FACTION_GROUP[faction] == "Alliance")
+
+row:Click("RightButton")
+assert(DropDownList1:IsShown(), "Battle.net friend menu")
+CloseDropDownMenus()
+"#;
+
+const NOTE_AND_INVITE_SCRIPT: &str = r#"
+BNSetFriendNote(100001, "tank")
+assert(select(12, BNGetFriendInfoByID(100001)) == "tank")
+assert(BNIsFriend(100001) == true and BNIsSelf(100001) == false)
+assert(BNGetFriendInfo(3) == nil and BNGetToonInfo(200002) == nil)
+
+A_Admin.SetBattleNetFriendInvite(1, 9, "New Person", "New#1", 1, 100)
+assert(BNGetNumFriendInvites() == 1)
+local invite, first, last = BNGetFriendInviteInfo(1)
+assert(invite == 9 and first == "New" and last == "Person")
+"#;
+
 #[test]
 fn wrath_friends_list_shows_battle_net_rows() {
     common::with_timeout(90, || {
         let env = load_game_ui();
         env.state().borrow_mut().bnet_friends[0].custom_message = "Raiding tonight".into();
-        run(
-            &env,
-            r#"
-            ToggleFriendsFrame(1)
-            FriendsFrame:GetScript("OnEvent")(FriendsFrame, "BN_FRIEND_INFO_CHANGED", 1)
-            local total, online = BNGetNumFriends()
-            assert(total == 2 and online == 1)
-
-            local row = FriendsFrameFriendsScrollFrame.buttons[1]
-            assert(row.buttonType == FRIENDS_BUTTON_TYPE_BNET and row.id == 1)
-            local _, given, surname, toonName, toonID = BNGetFriendInfo(1)
-            assert(given == "Uther" and surname == "" and toonID == 200001)
-            local name = row.name:GetText()
-            assert(name:find("Uther", 1, true) and name:find("("..toonName..")", 1, true), name)
-            assert(row.info:GetText() == "Stormwind City", row.info:GetText())
-            assert(row.broadcastMessage:IsShown() and row.broadcastMessage:GetText() == "Raiding tonight")
-
-            FriendsFrameTooltip_Show(row)
-            assert(FriendsTooltipHeader:GetText():find("Uther", 1, true))
-            assert(FriendsTooltipToon1Name:GetText():find("Paladin", 1, true))
-            assert(FriendsTooltipToon1Info:GetText():find("Stormwind City", 1, true))
-            assert(BNGetNumFriendToons(1) == 1)
-            local focus, toon, client, realm, faction = BNGetFriendToonInfo(1, 1)
-            assert(focus == true and toon == toonName and client == "WoW")
-            assert(realm == "Stormwind" and PLAYER_FACTION_GROUP[faction] == "Alliance")
-
-            row:Click("RightButton")
-            assert(DropDownList1:IsShown(), "Battle.net friend menu")
-            CloseDropDownMenus()
-
-            BNSetFriendNote(100001, "tank")
-            assert(select(12, BNGetFriendInfoByID(100001)) == "tank")
-            assert(BNIsFriend(100001) == true and BNIsSelf(100001) == false)
-            assert(BNGetFriendInfo(3) == nil and BNGetToonInfo(200002) == nil)
-
-            A_Admin.SetBattleNetFriendInvite(1, 9, "New Person", "New#1", 1, 100)
-            assert(BNGetNumFriendInvites() == 1)
-            local invite, first, last = BNGetFriendInviteInfo(1)
-            assert(invite == 9 and first == "New" and last == "Person")
-        "#,
-        );
+        run(&env, SHOW_FRIEND_ROW_SCRIPT);
+        run(&env, NOTE_AND_INVITE_SCRIPT);
     });
 }
 
@@ -162,42 +164,44 @@ fn wrath_battle_net_counts_follow_the_connection() {
     .unwrap();
 }
 
+const STORE_STATUS_AND_TOON_BLOCK_SCRIPT: &str = r#"
+BNSetAFK(true)
+BNSetDND(true)
+local _, _, _, afk, dnd = BNGetInfo()
+assert(afk == false and dnd == true)
+BNSetCustomMessage("Raiding tonight")
+assert(select(3, BNGetInfo()) == "Raiding tonight")
+
+BNSetToonBlocked(999, true)
+assert(BNGetNumBlockedToons() == 0)
+BNSetToonBlocked(200001, true)
+assert(BNIsToonBlocked(200001) and BNGetNumBlockedToons() == 1)
+BNSetSelectedToonBlock(1)
+local id, name = BNGetBlockedToonInfo(BNGetSelectedToonBlock())
+assert(id == 200001 and name ~= nil)
+BNSetToonBlocked(id, false)
+assert(BNGetSelectedToonBlock() == 0 and BNGetBlockedToonInfo(1) == nil)
+"#;
+
+const REPORT_AND_REQUEST_FRIEND_SCRIPT: &str = r#"
+BNSetBlocked(100001, true)
+assert(BNGetNumBlocked() == 1)
+BNReportPlayer(100001, "ABUSE", "spam")
+
+A_Admin.SetBattleNetFriendOfFriend(100001, 300, "Jaina Proudmoore", false)
+BNRequestFOFInfo(100001)
+local mutual, potential = BNGetNumFOF(100001)
+assert(mutual == 0 and potential == 1)
+local friend, given, surname, isMutual = BNGetFOFInfo(100001, false, true, 1)
+assert(friend == 300 and given == "Jaina" and surname == "Proudmoore" and not isMutual)
+BNSendFriendInviteByID(friend, "hi")
+"#;
+
 #[test]
 fn wrath_status_broadcast_and_character_blocks_are_stored() {
     let env = WowLuaEnv::new().expect("Wrath environment");
-    env.exec(
-        r#"
-        BNSetAFK(true)
-        BNSetDND(true)
-        local _, _, _, afk, dnd = BNGetInfo()
-        assert(afk == false and dnd == true)
-        BNSetCustomMessage("Raiding tonight")
-        assert(select(3, BNGetInfo()) == "Raiding tonight")
-
-        BNSetToonBlocked(999, true)
-        assert(BNGetNumBlockedToons() == 0)
-        BNSetToonBlocked(200001, true)
-        assert(BNIsToonBlocked(200001) and BNGetNumBlockedToons() == 1)
-        BNSetSelectedToonBlock(1)
-        local id, name = BNGetBlockedToonInfo(BNGetSelectedToonBlock())
-        assert(id == 200001 and name ~= nil)
-        BNSetToonBlocked(id, false)
-        assert(BNGetSelectedToonBlock() == 0 and BNGetBlockedToonInfo(1) == nil)
-
-        BNSetBlocked(100001, true)
-        assert(BNGetNumBlocked() == 1)
-        BNReportPlayer(100001, "ABUSE", "spam")
-
-        A_Admin.SetBattleNetFriendOfFriend(100001, 300, "Jaina Proudmoore", false)
-        BNRequestFOFInfo(100001)
-        local mutual, potential = BNGetNumFOF(100001)
-        assert(mutual == 0 and potential == 1)
-        local friend, given, surname, isMutual = BNGetFOFInfo(100001, false, true, 1)
-        assert(friend == 300 and given == "Jaina" and surname == "Proudmoore" and not isMutual)
-        BNSendFriendInviteByID(friend, "hi")
-        "#,
-    )
-    .unwrap();
+    env.exec(STORE_STATUS_AND_TOON_BLOCK_SCRIPT).unwrap();
+    env.exec(REPORT_AND_REQUEST_FRIEND_SCRIPT).unwrap();
     let sim = env.state().borrow();
     assert_eq!(
         sim.legacy_bnet.player_reports,
@@ -240,28 +244,27 @@ fn wrath_friends_frame_runs_its_battle_net_controls() {
     });
 }
 
+const SEND_MESSAGE_BUTTON_SCRIPT: &str = r#"
+ToggleFriendsFrame(1)
+FriendsFrame_SelectFriend(FRIENDS_BUTTON_TYPE_BNET, 1)
+FriendsList_Update()
+FriendsFrameSendMessageButton_OnClick(FriendsFrameSendMessageButton)
+local box = ChatEdit_GetActiveWindow()
+ChatEdit_OnUpdate(box, 0)
+assert(box:GetAttribute("chatType") == "BN_WHISPER", box:GetAttribute("chatType"))
+assert(box:GetAttribute("tellTarget") == "Uther Lightbringer")
+box:SetText("see you at eight")
+ChatEdit_SendText(box)
+assert(printed("To ", "Uther Lightbringer", "see you at eight"))
+"#;
+
 #[test]
 fn wrath_send_message_button_whispers_the_battle_net_friend() {
     common::with_timeout(90, || {
         let env = load_game_ui();
         // Real ID names have two words; the chat box must keep both.
         env.state().borrow_mut().bnet_friends[0].account_name = "Uther Lightbringer".into();
-        run(
-            &env,
-            r#"
-            ToggleFriendsFrame(1)
-            FriendsFrame_SelectFriend(FRIENDS_BUTTON_TYPE_BNET, 1)
-            FriendsList_Update()
-            FriendsFrameSendMessageButton_OnClick(FriendsFrameSendMessageButton)
-            local box = ChatEdit_GetActiveWindow()
-            ChatEdit_OnUpdate(box, 0)
-            assert(box:GetAttribute("chatType") == "BN_WHISPER", box:GetAttribute("chatType"))
-            assert(box:GetAttribute("tellTarget") == "Uther Lightbringer")
-            box:SetText("see you at eight")
-            ChatEdit_SendText(box)
-            assert(printed("To ", "Uther Lightbringer", "see you at eight"))
-        "#,
-        );
+        run(&env, SEND_MESSAGE_BUTTON_SCRIPT);
         let sim = env.state().borrow();
         let sent = sim.message_log.last().expect("logged whisper");
         assert_eq!(
@@ -275,50 +278,48 @@ fn wrath_send_message_button_whispers_the_battle_net_friend() {
     });
 }
 
+const CREATE_CONVERSATION_SCRIPT: &str = r#"
+assert(BNGetConversationInfo(1) == nil and BNGetNumConversationMembers(1) == 0)
+BNConversationInvite_NewConversation(100001, 100003)
+BNConversationInviteDialogInviteButton:Click()
+assert(BNConversationInviteDialog.actionsLocked == true)
+"#;
+
+const USE_CONVERSATION_SCRIPT: &str = r#"
+assert(BNConversationInviteDialog.actionsLocked == false)
+assert(BNGetNumConversationMembers(1) == 2)
+local account, toon, name = BNGetConversationMemberInfo(1, 2)
+assert(account == 100003 and toon == 200003 and name == "Jaina")
+assert(printed("You joined ", "[11. Conversation]"))
+
+SlashCmdList["LIST_CHANNEL"]("11")
+assert(printed("[11. Conversation]", "Uther, Jaina"))
+
+typed("/11 ready")
+SlashCmdList["LEAVE"]("11")
+assert(printed("You left ", "[11. Conversation]"))
+assert(BNGetConversationInfo(1) == nil)
+"#;
+
 #[test]
 fn wrath_invite_dialog_creates_a_conversation_and_slash_commands_use_it() {
     common::with_timeout(90, || {
         let env = load_game_ui();
         add_online_friend(&env);
-        run(
-            &env,
-            r#"
-            assert(BNGetConversationInfo(1) == nil and BNGetNumConversationMembers(1) == 0)
-            BNConversationInvite_NewConversation(100001, 100003)
-            BNConversationInviteDialogInviteButton:Click()
-            assert(BNConversationInviteDialog.actionsLocked == true)
-        "#,
-        );
+        run(&env, CREATE_CONVERSATION_SCRIPT);
         process_pending_timers(&env);
-        run(
-            &env,
-            r#"
-            assert(BNConversationInviteDialog.actionsLocked == false)
-            assert(BNGetNumConversationMembers(1) == 2)
-            local account, toon, name = BNGetConversationMemberInfo(1, 2)
-            assert(account == 100003 and toon == 200003 and name == "Jaina")
-            assert(printed("You joined ", "[11. Conversation]"))
-
-            SlashCmdList["LIST_CHANNEL"]("11")
-            assert(printed("[11. Conversation]", "Uther, Jaina"))
-
-            typed("/11 ready")
-            SlashCmdList["LEAVE"]("11")
-            assert(printed("You left ", "[11. Conversation]"))
-            assert(BNGetConversationInfo(1) == nil)
-        "#,
-        );
-        let sim = env.state().borrow();
-        let sent = sim.message_log.last().expect("logged conversation message");
-        assert_eq!(
-            (
-                sent.kind.as_str(),
-                sent.channel.as_str(),
-                sent.message.as_str()
-            ),
-            ("bnet_conversation", "1", "ready")
-        );
+        run(&env, USE_CONVERSATION_SCRIPT);
+        assert_logged_conversation_message(&env);
     });
+}
+
+fn assert_logged_conversation_message(env: &WowLuaEnv) {
+    let sim = env.state().borrow();
+    let sent = sim.message_log.last().expect("logged conversation message");
+    assert_eq!(
+        (&*sent.kind, &*sent.channel, &*sent.message),
+        ("bnet_conversation", "1", "ready")
+    );
 }
 
 #[test]

@@ -36,6 +36,12 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
     register_wrath(lua)?;
     let state = lua.state_mut();
+    register_friend_requests(state)?;
+    register_friend_list(state)
+}
+
+/// The friends-of-friends reads and the invite that Retail sends by name.
+fn register_friend_requests(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wrath",
@@ -49,7 +55,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         "BNSendFriendInvite",
         crate::c_api::c_battle_net::send_friend_request,
     )?;
-    register_friend_list(state)
+    Ok(())
 }
 
 /// Counts and selection of the friend list, on every client.

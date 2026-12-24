@@ -66,40 +66,40 @@ fn stable_pet_info_returns_the_supplied_slot_in_the_stock_order() {
 }
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+const SELECT_AND_BUY_SLOT_SCRIPT: &str = r#"
+assert(PetStableCurrentPet.tooltip == "Fang", PetStableCurrentPet.tooltip)
+assert(PetStableLevelText:GetText():find("Fang"), PetStableLevelText:GetText())
+assert(PetStableLoyaltyText:GetText() == "Best Friend")
+-- The stock loop calls ClickStablePet(0), which selects no pet.
+assert(GetSelectedStablePet() == 0 and C_StableInfo.GetNumStablePets() == 1)
+assert(GetNumStableSlots() == 0 and GetNextStableSlotCost() == 500)
+
+PetStablePurchaseButton:Click()
+assert(GetNumStableSlots() == 1 and GetMoney() == 500, GetMoney())
+assert(PetStableStabledPet1.tooltip == "Shadow", PetStableStabledPet1.tooltip)
+
+PetStableStabledPet1:Click()
+assert(GetSelectedStablePet() == 2)
+assert(PetStableLevelText:GetText():find("Shadow"), PetStableLevelText:GetText())
+"#;
+
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+const SWAP_BY_DRAG_SCRIPT: &str = r#"
+PetStableStabledPet1:GetScript("OnDragStart")(PetStableStabledPet1)
+local kind, slot = GetCursorInfo()
+assert(kind == "pet" and slot == 2, tostring(kind))
+PetStableCurrentPet:GetScript("OnReceiveDrag")(PetStableCurrentPet)
+assert(GetCursorInfo() == nil)
+assert(PetStableCurrentPet.tooltip == "Shadow", PetStableCurrentPet.tooltip)
+assert(PetStableStabledPet1.tooltip == "Fang", PetStableStabledPet1.tooltip)
+"#;
+
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
 fn stable_window_lists_selects_buys_and_swaps() {
     let env = open_stable(2);
-    run(
-        &env,
-        r#"
-        assert(PetStableCurrentPet.tooltip == "Fang", PetStableCurrentPet.tooltip)
-        assert(PetStableLevelText:GetText():find("Fang"), PetStableLevelText:GetText())
-        assert(PetStableLoyaltyText:GetText() == "Best Friend")
-        -- The stock loop calls ClickStablePet(0), which selects no pet.
-        assert(GetSelectedStablePet() == 0 and C_StableInfo.GetNumStablePets() == 1)
-        assert(GetNumStableSlots() == 0 and GetNextStableSlotCost() == 500)
-
-        PetStablePurchaseButton:Click()
-        assert(GetNumStableSlots() == 1 and GetMoney() == 500, GetMoney())
-        assert(PetStableStabledPet1.tooltip == "Shadow", PetStableStabledPet1.tooltip)
-
-        PetStableStabledPet1:Click()
-        assert(GetSelectedStablePet() == 2)
-        assert(PetStableLevelText:GetText():find("Shadow"), PetStableLevelText:GetText())
-        "#,
-    );
-    run(
-        &env,
-        r#"
-        PetStableStabledPet1:GetScript("OnDragStart")(PetStableStabledPet1)
-        local kind, slot = GetCursorInfo()
-        assert(kind == "pet" and slot == 2, tostring(kind))
-        PetStableCurrentPet:GetScript("OnReceiveDrag")(PetStableCurrentPet)
-        assert(GetCursorInfo() == nil)
-        assert(PetStableCurrentPet.tooltip == "Shadow", PetStableCurrentPet.tooltip)
-        assert(PetStableStabledPet1.tooltip == "Fang", PetStableStabledPet1.tooltip)
-        "#,
-    );
+    run(&env, SELECT_AND_BUY_SLOT_SCRIPT);
+    run(&env, SWAP_BY_DRAG_SCRIPT);
 }
 
 #[cfg(feature = "client-mists")]
@@ -202,57 +202,55 @@ fn swapping_in_a_stabled_pet_dismisses_the_summoned_pet() {
     );
 }
 
+const READ_STABLE_SHAPES_SCRIPT: &str = r##"
+assert(select("#", GetStablePetInfo(3)) == 5)
+local icon, name, level, family, fifth = GetStablePetInfo(3)
+assert(icon == nil and name == nil and level == 0 and family == nil and fifth == nil)
+assert(select(2, GetStablePetInfo(0)) == "Fang", "index 0 is the current pet")
+assert(not pcall(A_Admin.SetStablePetInfo, 0, nil), "slot 0 takes no record")
+assert(select("#", GetStablePetFoodTypes(3)) == 0)
+for _, reader in ipairs({ GetStablePetInfo, GetStablePetFoodTypes,
+        PickupStablePet, ClickStablePet }) do
+    assert(not pcall(reader, "x"))
+end
+
+assert(ClickStablePet(1) == true and GetSelectedStablePet() == 1)
+assert(ClickStablePet(3) == true and GetSelectedStablePet() == 0, "empty slot")
+assert(ClickStablePet(1) == true and ClickStablePet(0) == true)
+assert(GetSelectedStablePet() == 0)
+
+assert(select("#", SetPetStablePaperdoll(CreateFrame("PlayerModel"))) == 0)
+assert(not pcall(SetPetStablePaperdoll, CreateFrame("Frame")))
+"##;
+
+const MOVE_STABLE_PETS_SCRIPT: &str = r##"
+assert(select("#", BuyStableSlot()) == 0)
+ClickStablePet(stabled)
+assert(select("#", PickupStablePet(1)) == 0)
+assert(select("#", ClickStablePet(1)) == 1)
+assert(GetCursorInfo() == nil and GetSelectedStablePet() == stabled)
+
+PickupStablePet(1)
+assert(ClickStablePet(1) == nil and GetCursorInfo() == nil)
+
+-- A refused move still returns true and selects the source pet.
+PickupStablePet(1)
+assert(ClickStablePet(300) == true and GetSelectedStablePet() == 1)
+
+PickupStablePet(1)
+assert(ClickStablePet(stabled) == true and GetCursorInfo() == nil)
+assert(select(2, GetStablePetInfo(1)) == "Shadow")
+assert(GetSelectedStablePet() == stabled, "the selected pet moved")
+"##;
+
 /// Return shapes of clean-room answer 197, on a stable with pets in slots 1 and `stabled`.
 #[test]
 fn stable_functions_return_the_native_shapes() {
     let stabled = if ACTIVE.is_vanilla_client() { 2 } else { 6 };
     let env = open_stable(stabled);
+    run(&env, READ_STABLE_SHAPES_SCRIPT);
     run(
         &env,
-        r##"
-        assert(select("#", GetStablePetInfo(3)) == 5)
-        local icon, name, level, family, fifth = GetStablePetInfo(3)
-        assert(icon == nil and name == nil and level == 0 and family == nil and fifth == nil)
-        assert(select(2, GetStablePetInfo(0)) == "Fang", "index 0 is the current pet")
-        assert(not pcall(A_Admin.SetStablePetInfo, 0, nil), "slot 0 takes no record")
-        assert(select("#", GetStablePetFoodTypes(3)) == 0)
-        for _, reader in ipairs({ GetStablePetInfo, GetStablePetFoodTypes,
-                PickupStablePet, ClickStablePet }) do
-            assert(not pcall(reader, "x"))
-        end
-
-        assert(ClickStablePet(1) == true and GetSelectedStablePet() == 1)
-        assert(ClickStablePet(3) == true and GetSelectedStablePet() == 0, "empty slot")
-        assert(ClickStablePet(1) == true and ClickStablePet(0) == true)
-        assert(GetSelectedStablePet() == 0)
-
-        assert(select("#", SetPetStablePaperdoll(CreateFrame("PlayerModel"))) == 0)
-        assert(not pcall(SetPetStablePaperdoll, CreateFrame("Frame")))
-        "##,
-    );
-    run(
-        &env,
-        &format!(
-            r##"
-            local stabled = {stabled}
-            assert(select("#", BuyStableSlot()) == 0)
-            ClickStablePet(stabled)
-            assert(select("#", PickupStablePet(1)) == 0)
-            assert(select("#", ClickStablePet(1)) == 1)
-            assert(GetCursorInfo() == nil and GetSelectedStablePet() == stabled)
-
-            PickupStablePet(1)
-            assert(ClickStablePet(1) == nil and GetCursorInfo() == nil)
-
-            -- A refused move still returns true and selects the source pet.
-            PickupStablePet(1)
-            assert(ClickStablePet(300) == true and GetSelectedStablePet() == 1)
-
-            PickupStablePet(1)
-            assert(ClickStablePet(stabled) == true and GetCursorInfo() == nil)
-            assert(select(2, GetStablePetInfo(1)) == "Shadow")
-            assert(GetSelectedStablePet() == stabled, "the selected pet moved")
-            "##
-        ),
+        &format!("local stabled = {stabled}\n{MOVE_STABLE_PETS_SCRIPT}"),
     );
 }

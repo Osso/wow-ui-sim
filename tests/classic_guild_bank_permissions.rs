@@ -21,38 +21,41 @@ fn load_game_ui() -> WowLuaEnv {
     env
 }
 
+const SHOW_AND_SAVE_PERMISSIONS_SCRIPT: &str = r##"
+A_Admin.SetGuildInfo("Vault Keepers", "Officer", 3)
+A_Admin.SetGuildBankRankPermissions(2, 0, {3,0,0,0,0,0}, {5,0,0,0,0,0}, false)
+GuildControlSetRank(2)
+ClearPendingGuildBankPermissions()
+GuildControlPopupFrameTabPermissions.selectedTab = 1
+GuildControlPopupframe_UpdateItemWithdrawalOptions(false, false)
+assert(GuildControlTabPermissionsViewTab:GetChecked())
+assert(GuildControlTabPermissionsDepositItems:GetChecked())
+assert(not GuildControlTabPermissionsUpdateText:GetChecked())
+assert(GuildControlWithdrawItemsEditBox:GetText() == "5")
+
+SetPendingGuildBankTabPermissions(1, GuildControlTabPermissionsDepositItems:GetID(), false)
+SetPendingGuildBankTabPermissions(1, GuildControlTabPermissionsUpdateText:GetID(), true)
+SetPendingGuildBankTabWithdraw(1, 9)
+SavePendingGuildBankTabPermissions()
+local view, deposit, edit, withdrawals = GetGuildBankTabPermissions(1)
+assert(view and not deposit and edit and withdrawals == 9)
+"##;
+
+const READ_PERMISSION_SHAPES_SCRIPT: &str = r##"
+-- Clean-room answer 197: booleans, false for a tab outside 1..8, usage for a non-number.
+local view, deposit = GetGuildBankTabPermissions(1)
+assert(view == true and deposit == false and select("#", GetGuildBankTabPermissions(9)) == 4)
+local a, b, c, d = GetGuildBankTabPermissions(9)
+assert(a == false and b == false and c == false and d == 0)
+local ok, message = pcall(GetGuildBankTabPermissions, "x")
+assert(not ok and message:find("Usage: GetGuildBankTabPermissions(tab)", 1, true), message)
+"##;
+
 #[test]
 fn guild_control_popup_shows_and_saves_the_selected_rank_tab_permissions() {
     let env = load_game_ui();
-    env.exec(
-        r##"
-        A_Admin.SetGuildInfo("Vault Keepers", "Officer", 3)
-        A_Admin.SetGuildBankRankPermissions(2, 0, {3,0,0,0,0,0}, {5,0,0,0,0,0}, false)
-        GuildControlSetRank(2)
-        ClearPendingGuildBankPermissions()
-        GuildControlPopupFrameTabPermissions.selectedTab = 1
-        GuildControlPopupframe_UpdateItemWithdrawalOptions(false, false)
-        assert(GuildControlTabPermissionsViewTab:GetChecked())
-        assert(GuildControlTabPermissionsDepositItems:GetChecked())
-        assert(not GuildControlTabPermissionsUpdateText:GetChecked())
-        assert(GuildControlWithdrawItemsEditBox:GetText() == "5")
-
-        SetPendingGuildBankTabPermissions(1, GuildControlTabPermissionsDepositItems:GetID(), false)
-        SetPendingGuildBankTabPermissions(1, GuildControlTabPermissionsUpdateText:GetID(), true)
-        SetPendingGuildBankTabWithdraw(1, 9)
-        SavePendingGuildBankTabPermissions()
-        local view, deposit, edit, withdrawals = GetGuildBankTabPermissions(1)
-        assert(view and not deposit and edit and withdrawals == 9)
-
-        -- Clean-room answer 197: booleans, false for a tab outside 1..8, usage for a non-number.
-        assert(view == true and deposit == false and select("#", GetGuildBankTabPermissions(9)) == 4)
-        local a, b, c, d = GetGuildBankTabPermissions(9)
-        assert(a == false and b == false and c == false and d == 0)
-        local ok, message = pcall(GetGuildBankTabPermissions, "x")
-        assert(not ok and message:find("Usage: GetGuildBankTabPermissions(tab)", 1, true), message)
-        "##,
-    )
-    .unwrap();
+    env.exec(SHOW_AND_SAVE_PERMISSIONS_SCRIPT).unwrap();
+    env.exec(READ_PERMISSION_SHAPES_SCRIPT).unwrap();
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
 

@@ -171,6 +171,14 @@ fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+fn selected_rank_offset(selected_rank: i32) -> LuaResult<usize> {
+    let offset = selected_rank.checked_sub(1);
+    offset
+        .and_then(|offset| usize::try_from(offset).ok())
+        .ok_or_else(|| rilua::runtime_error("no selected guild bank rank"))
+}
+
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn edit_guild_tab_permission(
     state: &mut LuaState,
     tab: u32,
@@ -178,16 +186,10 @@ fn edit_guild_tab_permission(
 ) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let world = &mut sim.world;
-    let rank = world
-        .guild_selected_rank
-        .checked_sub(1)
-        .filter(|rank| *rank >= 0);
-    let Some(rank) = rank else {
-        return Err(rilua::runtime_error("no selected guild bank rank"));
-    };
+    let rank = selected_rank_offset(world.guild_selected_rank)?;
     let mut row = world
         .guild_bank_rank_permissions
-        .get(&(rank as usize))
+        .get(&rank)
         .cloned()
         .unwrap_or_default();
     let Some(index) = tab
@@ -197,7 +199,7 @@ fn edit_guild_tab_permission(
         return Err(rilua::runtime_error("invalid guild bank tab"));
     };
     edit(&mut row, index as usize);
-    world.guild_bank_rank_permissions.insert(rank as usize, row);
+    world.guild_bank_rank_permissions.insert(rank, row);
     drop(sim);
     crate::lua_api::script_helpers::fire_named_event_state(state, "GUILDBANK_UPDATE_TABS", &[]);
     Ok(0)

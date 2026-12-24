@@ -240,33 +240,36 @@ fn add_friend_and_friends_of_friends_record_requests() {
     assert_eq!(sent, [("Jaina#1234", "from the raid"), ("Arthas", "")]);
 }
 
+const SEND_BATTLE_TAG_INVITE_SCRIPT: &str = r##"
+A_Admin.SetPartySize(1)
+A_Admin.SetPartyMember(1, "Jaina", 8, 60)
+local payload
+local listener = CreateFrame("Frame")
+listener:RegisterEvent("BATTLETAG_INVITE_SHOW")
+listener:SetScript("OnEvent", function(_, _, ...) payload = { select("#", ...), ... } end)
+UnitPopupAddBtagFriendButtonMixin:OnClick({ unit = "party1" })
+assert(payload[1] == 1 and payload[2] == "Jaina", "one string, the character name")
+assert(BattleTagInviteFrame:IsShown() and BattleTagInviteFrame.BattleTag:GetText() == "Jaina")
+for _, child in ipairs({ BattleTagInviteFrame:GetChildren() }) do
+    if child:IsObjectType("Button") and child:GetText() == SEND_REQUEST then
+        child:Click()
+    end
+end
+assert(not BattleTagInviteFrame:IsShown(), "the send button closes the frame")
+UnitPopupAddGuildBtagFriendButtonMixin:OnClick({ name = "Muradin" })
+assert(BattleTagInviteFrame.BattleTag:GetText():find("Muradin", 1, true))
+BNCheckBattleTagInviteToUnit("player")
+"##;
+
 #[test]
 fn unit_menus_offer_and_send_a_battle_tag_invite() {
     let env = load_game_ui();
     env.exec(OWN_BATTLE_TAG).unwrap();
-    run(
-        &env,
-        r##"
-        A_Admin.SetPartySize(1)
-        A_Admin.SetPartyMember(1, "Jaina", 8, 60)
-        local payload
-        local listener = CreateFrame("Frame")
-        listener:RegisterEvent("BATTLETAG_INVITE_SHOW")
-        listener:SetScript("OnEvent", function(_, _, ...) payload = { select("#", ...), ... } end)
-        UnitPopupAddBtagFriendButtonMixin:OnClick({ unit = "party1" })
-        assert(payload[1] == 1 and payload[2] == "Jaina", "one string, the character name")
-        assert(BattleTagInviteFrame:IsShown() and BattleTagInviteFrame.BattleTag:GetText() == "Jaina")
-        for _, child in ipairs({ BattleTagInviteFrame:GetChildren() }) do
-            if child:IsObjectType("Button") and child:GetText() == SEND_REQUEST then
-                child:Click()
-            end
-        end
-        assert(not BattleTagInviteFrame:IsShown(), "the send button closes the frame")
-        UnitPopupAddGuildBtagFriendButtonMixin:OnClick({ name = "Muradin" })
-        assert(BattleTagInviteFrame.BattleTag:GetText():find("Muradin", 1, true))
-        BNCheckBattleTagInviteToUnit("player")
-        "##,
-    );
+    run(&env, SEND_BATTLE_TAG_INVITE_SCRIPT);
+    assert_sent_and_offered_invite(&env);
+}
+
+fn assert_sent_and_offered_invite(env: &WowLuaEnv) {
     let state = env.state().borrow();
     let sent = &state.bnet_outgoing_friend_requests;
     assert_eq!(sent.len(), 1, "only the sent invite is recorded: {sent:?}");
