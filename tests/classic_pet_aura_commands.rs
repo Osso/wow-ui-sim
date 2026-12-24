@@ -6,6 +6,7 @@
     feature = "client-anniversary"
 ))]
 
+use crate::common::{panel_fixtures::setup_env, with_timeout};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{EquippedItem, PetOrder};
 
@@ -76,6 +77,44 @@ fn a_pet_needs_both_capabilities_for_a_new_name() {
     }
     env.state().borrow_mut().pet.icon = None;
     env.exec("assert(PetCanBeRenamed() == false)").unwrap();
+}
+
+/// `PetFrame` stays hidden, because `PetUsesPetFrame` has no model; its name text updates.
+#[test]
+fn the_original_dialogs_rename_and_abandon_the_pet() {
+    with_timeout(120, || {
+        let env = setup_env();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+            sim.pet.can_abandon = true;
+            sim.pet.can_rename = true;
+        }
+        env.exec(
+            r#"
+            local menu = { unit = "pet" }
+            local function confirm(which)
+                assert(StaticPopup_FindVisible(which), which):GetButton1():Click()
+            end
+            A_Admin.SetPetActionSlot(1, "Growl", "icon", 2649)
+            assert(UnitPopupPetRenameButtonMixin:CanShow(menu))
+            UnitPopupPetRenameButtonMixin:OnClick(menu)
+            StaticPopup_FindVisible("RENAME_PET"):GetEditBox():SetText("Rex")
+            confirm("RENAME_PET")
+            confirm("PETRENAMECONFIRM")
+            assert(UnitName("pet") == "Rex" and PetName:GetText() == "Rex", PetName:GetText())
+            assert(UnitName("player") ~= "Rex")
+            assert(not UnitPopupPetRenameButtonMixin:CanShow(menu))
+
+            assert(UnitPopupPetAbandonButtonMixin:CanShow(menu))
+            UnitPopupPetAbandonButtonMixin:OnClick(menu)
+            confirm("ABANDON_PET")
+            assert(not UnitExists("pet") and not UnitIsVisible("pet"))
+            assert(not UnitPopupPetAbandonButtonMixin:CanShow(menu))
+            "#,
+        )
+        .unwrap();
+    });
 }
 
 #[test]

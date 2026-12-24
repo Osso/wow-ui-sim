@@ -659,7 +659,8 @@ pub(super) fn unit_is_visible(state: &mut LuaState) -> LuaResult<u32> {
         let st = borrow_state(state)?;
         match unit.as_str() {
             "" => false,
-            "player" | "pet" | "vehicle" => true,
+            "player" | "vehicle" => true,
+            "pet" => st.pet.icon.is_some(),
             "target" => st.current_target.is_some(),
             "focus" => st.current_focus.is_some(),
             other => visible_party_member(&st, other).is_some(),

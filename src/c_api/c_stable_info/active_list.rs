@@ -77,12 +77,10 @@ impl PetInfo {
             .map_or("", |(_, family)| family.as_str())
     }
 
-    #[cfg(feature = "client-retail")]
-    pub(super) fn rename(&mut self, name: &str) {
+    pub(crate) fn rename(&mut self, name: &str) {
         self.set_text("name", name);
     }
 
-    #[cfg(feature = "client-retail")]
     fn set_text(&mut self, field: &str, text: &str) {
         if let Some((_, value)) = self.text_fields.iter_mut().find(|(key, _)| *key == field) {
             *value = text.to_owned();

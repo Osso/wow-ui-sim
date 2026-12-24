@@ -19,7 +19,8 @@ fn unit_name_for(state: &mut LuaState, unit: &str) -> String {
         return "Unknown".to_string();
     };
     match unit {
-        "player" | "pet" | "vehicle" => sim.player.name.clone(),
+        "player" | "vehicle" => sim.player.name.clone(),
+        "pet" => super::unit_api::pet_name(&sim),
         "npc" => sim.merchant_npc_name(),
         "target" => sim
             .current_target

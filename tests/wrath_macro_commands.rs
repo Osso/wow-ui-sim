@@ -420,6 +420,78 @@ fn the_pet_menu_offers_a_new_name_only_once() {
     }
 }
 
+/// Clicks an entry of the original pet menu and defines `confirm(which)` for its dialogs.
+fn choose_pet_entry(env: &WowLuaEnv, entry: &str) {
+    run(
+        env,
+        r#"
+        function confirm(which)
+            local dialog = assert(StaticPopup_FindVisible(which), which)
+            _G[dialog:GetName() .. "Button1"]:Click()
+        end
+        UIDROPDOWNMENU_INIT_MENU = PetFrameDropDown
+        PetFrameDropDown.which, PetFrameDropDown.unit = "PET", "pet"
+        "#,
+    );
+    run(
+        env,
+        &format!(r#"UnitPopup_OnClick({{ value = "{entry}" }})"#),
+    );
+}
+
+/// A visible pet that its owner can rename and abandon.
+fn tame_pet(env: &WowLuaEnv) {
+    summon_pet(env);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pet.can_abandon = true;
+        sim.pet.can_rename = true;
+    }
+    env.fire_event("PET_UI_UPDATE").expect("pet frame update");
+    run(env, "assert(PetFrame:IsShown())");
+}
+
+#[test]
+fn the_rename_dialog_gives_the_pet_its_name_once() {
+    let env = macro_env();
+    tame_pet(&env);
+    choose_pet_entry(&env, "PET_RENAME");
+    run(
+        &env,
+        r#"
+        StaticPopup_FindVisible("RENAME_PET").editBox:SetText("Rex")
+        confirm("RENAME_PET")
+        assert(UnitName("pet") ~= "Rex", "the second dialog is still open")
+        confirm("PETRENAMECONFIRM")
+        assert(#errors == 0, errors[1])
+        assert(UnitName("pet") == "Rex" and PetName:GetText() == "Rex", PetName:GetText())
+        assert(UnitName("player") ~= "Rex")
+        assert(PetCanBeAbandoned() and not PetCanBeRenamed(), "no second rename")
+        PetRename("Fang")
+        assert(UnitName("pet") == "Rex")
+        "#,
+    );
+}
+
+#[test]
+fn the_abandon_dialog_removes_the_pet() {
+    let env = macro_env();
+    tame_pet(&env);
+    choose_pet_entry(&env, "PET_ABANDON");
+    run(
+        &env,
+        r#"
+        assert(UnitExists("pet"), "the dialog is still open")
+        confirm("ABANDON_PET")
+        assert(#errors == 0, errors[1])
+        assert(not UnitExists("pet") and not UnitIsVisible("pet"))
+        assert(not PetFrame:IsShown() and not PetHasActionBar())
+        A_Admin.SetPetActionSlot(1, "Growl", "icon", 2649)
+        assert(PetHasActionBar(), "the slots stay usable for the next pet")
+        "#,
+    );
+}
+
 #[test]
 fn pet_autocast_lines_and_the_pet_book_change_one_action() {
     let env = macro_env();

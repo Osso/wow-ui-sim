@@ -3,7 +3,7 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{PetActionSlot, PetOrder, PetState};
 use crate::lua_bridge::FromStack;
@@ -18,6 +18,8 @@ const AGGRESSIVE: u8 = 2;
 const ASSIST: u8 = 3;
 const DEFENSIVE_ASSIST: u8 = 4;
 const DISMISS_DELAY: f64 = 10_000.0;
+/// Stable slot of the current pet; only Wrath has supplied stable records here.
+const CURRENT_PET_SLOT: u32 = 0;
 
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let functions: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
@@ -46,6 +48,8 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetCanBeRenamed", can_rename)?;
     LuaApiMut::register_function(lua, "PetCanBeDismissed", can_dismiss)?;
     LuaApiMut::register_function(lua, "PetDismiss", dismiss)?;
+    LuaApiMut::register_function(lua, "PetRename", rename)?;
+    LuaApiMut::register_function(lua, "PetAbandon", abandon)?;
     if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
         LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;
@@ -219,5 +223,46 @@ fn dismiss(state: &mut LuaState) -> LuaResult<u32> {
         sim.pet.dismiss_requested = true;
     }
     fire_named_event_state(state, "PET_DISMISS_START", &[Val::Num(DISMISS_DELAY)]);
+    Ok(0)
+}
+
+/// The dialog `PETRENAMECONFIRM` calls this: Wrath `StaticPopup.lua:1115`, others
+/// `Classic/GameDialogDefs.lua:281`. INFERRED: the event, and that a blank name has no effect.
+fn rename(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.pet.icon.is_none() || !sim.pet.can_rename || name.trim().is_empty() {
+            return Ok(0);
+        }
+        if let Some(Some(record)) = sim.stable_pet_slots.get_mut(&CURRENT_PET_SLOT) {
+            record.rename(&name);
+        }
+        sim.pet.can_rename = false;
+        sim.pet.name = Some(name);
+    }
+    let unit = create_string(state, "pet");
+    fire_named_event_state(state, "UNIT_NAME_UPDATE", &[unit]);
+    Ok(0)
+}
+
+/// The dialog `ABANDON_PET` calls this: Wrath `StaticPopup.lua:1676`, others
+/// `Classic/GameDialogDefs.lua:745`. INFERRED: the events, those of a supplied pet action.
+fn abandon(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.pet.icon.is_none() || !sim.pet.can_abandon {
+            return Ok(0);
+        }
+        sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
+        sim.pet_actions.fill(PetActionSlot::default());
+        // The companion pet is a different unit and stays.
+        sim.pet = PetState {
+            summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),
+            ..PetState::default()
+        };
+    }
+    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
+    fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
     Ok(0)
 }

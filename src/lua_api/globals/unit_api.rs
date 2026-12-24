@@ -42,6 +42,11 @@ pub(crate) fn active_group_member_index(sim: &SimState, unit: &str) -> Option<us
     (index < sim.party_members.len()).then_some(index)
 }
 
+/// Gap: a pet without a supplied name has the name of the player.
+pub(crate) fn pet_name(sim: &SimState) -> String {
+    sim.pet.name.as_ref().unwrap_or(&sim.player.name).clone()
+}
+
 /// Resolve the local player's raid alias using the same order as GetRaidRosterInfo.
 pub(crate) fn canonical_raid_player<'a>(sim: &SimState, unit: &'a str) -> &'a str {
     if is_raid_group(sim) && parse_raid_index(unit) == Some(0) {

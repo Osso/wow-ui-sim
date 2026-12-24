@@ -697,7 +697,8 @@ pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<Strin
     let name = {
         let st = borrow_state(state)?;
         match canonical_raid_player(&st, unit) {
-            "player" | "pet" | "vehicle" => st.player.name.clone(),
+            "player" | "vehicle" => st.player.name.clone(),
+            "pet" => super::unit_api::pet_name(&st),
             "npc" => st.merchant_npc_name(),
             "questnpc" => {
                 if st.gossip.active {
