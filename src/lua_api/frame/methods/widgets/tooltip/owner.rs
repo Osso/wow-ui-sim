@@ -179,8 +179,7 @@ fn reindex_tooltip_owner_anchors(
     cursor_position_missing: bool,
 ) {
     if uses_retail_clamp_producers() && anchor_kind != "ANCHOR_PRESERVE" {
-        sim.widgets
-            .resolve_named_anchor_targets_for_frame(tooltip_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(tooltip_id);
         if is_cursor_tooltip_anchor(anchor_kind) && cursor_position_missing {
             sim.widgets.request_anchor_propagation(tooltip_id, false);
         }
@@ -251,8 +250,7 @@ pub(super) fn set_object_tooltip_position(state: &mut LuaState) -> LuaResult<u32
     };
     anchor_object_tooltip(tooltip, owner_id);
     if uses_retail_clamp_producers() {
-        sim.widgets
-            .resolve_named_anchor_targets_for_frame(tooltip_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(tooltip_id);
     }
     sim.widgets.mark_rect_dirty(tooltip_id);
     Ok(0)
@@ -264,7 +262,6 @@ fn anchor_object_tooltip(tooltip: &mut crate::widget::Frame, owner_id: u64) {
     tooltip.anchors.clear();
     tooltip.anchors.push(Anchor {
         point: AnchorPoint::Bottom,
-        relative_to: None,
         relative_to_id: Some(owner_id as usize),
         relative_point: AnchorPoint::Top,
         x_offset: 0.0,
@@ -317,7 +314,6 @@ fn push_owner_tooltip_anchor(
     };
     tooltip.anchors.push(crate::widget::Anchor {
         point,
-        relative_to: None,
         relative_to_id: Some(owner_id as usize),
         relative_point,
         x_offset,

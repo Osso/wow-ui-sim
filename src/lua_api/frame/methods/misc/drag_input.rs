@@ -248,7 +248,7 @@ fn reanchor_resolved_movement(
             layout.rect.x / scale,
             -layout.rect.y / scale,
         );
-        sim.widgets.resolve_named_anchor_targets_for_frame(id);
+        sim.widgets.reindex_anchor_dependents_for_frame(id);
         sim.widgets.mark_anchor_rect_dirty(id);
     }
 }

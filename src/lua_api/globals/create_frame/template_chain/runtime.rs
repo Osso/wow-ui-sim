@@ -189,7 +189,7 @@ fn finish_direct_child(
     crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
         state, child_id,
     )?;
-    super::resolve_runtime_template_named_anchors(state, child_id)
+    super::reindex_runtime_template_anchors(state, child_id)
 }
 
 fn publish_anonymous_wrapper_layer_keys_to_parent(

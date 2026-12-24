@@ -69,16 +69,15 @@ fn anchor_binding(
     anchor: &AnchorXml,
     name_parent: &str,
 ) -> Result<Option<u64>, String> {
-    let parent_id = state
-        .widgets
-        .get(frame_id)
-        .and_then(|frame| frame.parent_id);
     if let Some(relative) = anchor.relative_to.as_deref() {
-        return bind_named_relative(state, frame_id, parent_id, relative, name_parent).map(Some);
+        return bind_named_relative(state, frame_id, relative, name_parent).map(Some);
     }
     match anchor.relative_key.as_deref() {
         Some(key) => relative_key_target(state, frame_id, key).map(Some),
-        None => Ok(parent_id),
+        None => Ok(state
+            .widgets
+            .get(frame_id)
+            .and_then(|frame| frame.parent_id)),
     }
 }
 
@@ -180,11 +179,10 @@ fn update_anchor_dependents(
 fn bind_named_relative(
     state: &SimState,
     frame_id: u64,
-    parent_id: Option<u64>,
     relative: &str,
     name_parent: &str,
 ) -> Result<u64, String> {
-    match resolve_named_relative(state, parent_id, relative, name_parent) {
+    match resolve_named_relative(state, frame_id, relative, name_parent) {
         Some(id) if id == frame_id => Err(format!("anchored to itself: {relative}")),
         Some(id) => Ok(id),
         None => Err(missing_relative_frame(relative)),
@@ -198,12 +196,14 @@ fn missing_relative_frame(relative: &str) -> String {
 
 fn resolve_named_relative(
     state: &SimState,
-    parent_id: Option<u64>,
+    frame_id: u64,
     relative: &str,
     name_parent: &str,
 ) -> Option<u64> {
+    use crate::lua_api::globals::create_frame::{expand_parent_name, naming_parent};
     let private = crate::loader::helpers::private_xml_children();
     if relative.eq_ignore_ascii_case("$parent") {
+        let parent_id = state.widgets.get(frame_id)?.parent_id;
         return if private {
             find_named_parent(state, parent_id)
         } else {
@@ -214,8 +214,7 @@ fn resolve_named_relative(
         return state.widgets.get_id_by_name(relative);
     }
     if private {
-        let name =
-            crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
+        let name = expand_parent_name(state, naming_parent(state, frame_id), relative);
         return state.widgets.get_id_by_name(&name);
     }
     state

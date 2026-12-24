@@ -88,9 +88,7 @@ pub(super) fn reanchor_moving_drag_frame(
     }
     set_moving_drag_frame_anchor(state, drag_id, parent_id, x_offset, y_offset);
     if uses_retail_clamp_producers() {
-        state
-            .widgets
-            .resolve_named_anchor_targets_for_frame(drag_id);
+        state.widgets.reindex_anchor_dependents_for_frame(drag_id);
     }
     state.widgets.mark_rect_dirty(drag_id);
 }

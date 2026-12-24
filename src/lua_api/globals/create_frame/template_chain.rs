@@ -226,10 +226,8 @@ fn anchor_name_parent<'a>(
         return Ok(Cow::Borrowed(name_parent));
     }
     let sim = borrow_state(state)?;
-    let parent_id = sim.widgets.get(frame_id).and_then(|frame| frame.parent_id);
-    Ok(Cow::Owned(super::apply_parent_sub(
-        "$parent", parent_id, &sim,
-    )))
+    let parent_id = super::naming_parent(&sim, frame_id);
+    Ok(super::expand_parent_name(&sim, parent_id, "$parent"))
 }
 
 /// Apply the layout, regions and child frames of each template node before the
@@ -313,7 +311,7 @@ fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaR
     for child_id in child_ids {
         runtime::fire_frame_on_load(state, *child_id)?;
         runtime::fire_frame_on_show(state, *child_id)?;
-        resolve_runtime_template_named_anchors(state, *child_id)?;
+        reindex_runtime_template_anchors(state, *child_id)?;
     }
     Ok(())
 }
@@ -457,7 +455,7 @@ fn finalize_template_frame(
         flags.apply_forbidden(state, frame_id)?;
     }
     repair_template_frame_aliases(state, frame_id)?;
-    resolve_runtime_template_named_anchors(state, frame_id)?;
+    reindex_runtime_template_anchors(state, frame_id)?;
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
         if !dispatches_initial_show_separately(overrides) {
@@ -465,10 +463,8 @@ fn finalize_template_frame(
         }
     }
 
-    // `OnLoad` handlers can re-anchor using named keys (for example after
-    // reading runtime state). Re-resolve one more time after hooks run so late
-    // named-key anchors are still fixed against freshly created sibling layers.
-    resolve_runtime_template_named_anchors(state, frame_id)?;
+    // `OnLoad` handlers can change anchors.
+    reindex_runtime_template_anchors(state, frame_id)?;
     Ok(())
 }
 
@@ -485,10 +481,9 @@ fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
-/// Re-resolve `$parent` strings that Lua handlers of a runtime template
-/// subtree passed to `SetPoint`, and index the anchor dependents of the
-/// subtree. XML anchors have their final target already.
-pub(crate) fn resolve_runtime_template_named_anchors(
+/// Index the anchor dependents of a runtime template subtree and mark its
+/// rectangles dirty. Each anchor has its final target already.
+pub(crate) fn reindex_runtime_template_anchors(
     state: &mut LuaState,
     frame_id: u64,
 ) -> LuaResult<()> {
@@ -500,8 +495,7 @@ pub(crate) fn resolve_runtime_template_named_anchors(
         if !seen.insert(current_id) {
             continue;
         }
-        sim.widgets
-            .resolve_named_anchor_targets_for_frame(current_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(current_id);
         sim.widgets.mark_rect_dirty(current_id);
         let child_ids = sim
             .widgets
@@ -933,7 +927,7 @@ mod tests {
 // ---------------------------------------------------------------------------
 
 pub(super) fn template_child_name(name: Option<&str>, subst_parent: &str) -> String {
-    name.map(|name| name.replace("$parent", subst_parent))
+    name.map(|name| super::replace_parent_prefix(name, subst_parent).into_owned())
         .unwrap_or_else(|| format!("__tpl_{}", crate::loader::helpers::rand_id()))
 }
 
@@ -954,7 +948,7 @@ fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
         return Ok(frame_lookup_name(state, id));
     }
     let sim = borrow_state(state)?;
-    Ok(super::apply_parent_sub("$parent", Some(id), &sim))
+    Ok(super::expand_parent_name(&sim, Some(id), "$parent").into_owned())
 }
 
 pub(super) fn frame_lookup_name(state: &LuaState, frame_id: u64) -> String {

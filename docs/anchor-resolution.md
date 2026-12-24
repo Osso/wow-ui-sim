@@ -6,9 +6,7 @@
 pub struct Anchor {
     /// The point on this widget to anchor (e.g., CENTER)
     pub point: AnchorPoint,
-    /// The widget name to anchor to (used for XML parsing)
-    pub relative_to: Option<String>,
-    /// The widget ID to anchor to (used for Lua API)
+    /// The widget ID to anchor to (None = parent)
     pub relative_to_id: Option<usize>,
     /// The point on the relative widget to anchor to (e.g., LEFT)
     pub relative_point: AnchorPoint,

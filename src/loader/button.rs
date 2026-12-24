@@ -58,7 +58,9 @@ fn generate_texture_global_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlL
         return String::new();
     };
     let publish = args.bind_region_publisher();
-    let name = args.bind_string(&name.replace("$parent", slot.button_name));
+    let name = args.bind_string(
+        &crate::lua_api::globals::create_frame::replace_parent_prefix(name, slot.button_name),
+    );
     let ButtonTextureSlot { button, get, .. } = slot;
     format!("do local t = {get}({button}) if t then {publish}(t, {name}) end end\n")
 }

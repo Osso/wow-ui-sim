@@ -139,9 +139,8 @@ impl XmlLuaArgs {
             None | Some("$parent") => return "parent".into(),
             Some(name) => name,
         };
-        let expanded = name
-            .replace("$parent", parent_name)
-            .replace("$Parent", parent_name);
+        let expanded =
+            crate::lua_api::globals::create_frame::replace_parent_prefix(name, parent_name);
         let global = self.bind_frame_ref(&expanded);
         let lookup = self.bind_native_function("__relativeFrame", direct::relative_frame_for_xml);
         format!(

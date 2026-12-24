@@ -306,7 +306,6 @@ fn tooltip_line_anchor(
 ) -> crate::widget::Anchor {
     crate::widget::Anchor {
         point,
-        relative_to: None,
         relative_to_id: Some(relative_id as usize),
         relative_point,
         x_offset,
@@ -566,7 +565,6 @@ mod tests {
         };
         frame.anchors.push(crate::widget::Anchor {
             point: crate::widget::AnchorPoint::Left,
-            relative_to: None,
             relative_to_id: None,
             relative_point: crate::widget::AnchorPoint::Left,
             x_offset: 0.0,
