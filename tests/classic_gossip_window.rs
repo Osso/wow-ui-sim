@@ -169,6 +169,56 @@ fn a_gossip_quest_opens_its_offer() {
     assert_no_lua_errors(&env);
 }
 
+/// The stock window enables the Accept button when the text is complete.
+#[test]
+fn the_accept_button_of_an_offer_adds_the_quest() {
+    let env = classic_env();
+    env.exec("SetCVar('instantQuestText', '1')").unwrap();
+    supply_dialog(&env, Vec::new(), vec![quest(60, "Kobold Candles")]);
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec(
+        r#"
+        gossipButton('Kobold Candles'):Click()
+        assert(QuestFrameDetailPanel:IsVisible())
+        assert(not QuestFrameAcceptButton:IsEnabled(), 'the text is not complete')
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        assert(QuestFrameAcceptButton:IsEnabled(), 'the text is complete')
+        QuestFrameAcceptButton:Click()
+        "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().quest_log.contains(&60));
+    assert_no_lua_errors(&env);
+}
+
+/// `Classic/QuestFrame.lua:763`: zero hides the portrait, every other value shows it.
+#[test]
+fn an_offer_shows_only_a_supplied_portrait() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local portrait = QuestModelScene or QuestNPCModel
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(QuestFrameDetailPanel:IsVisible() and GetQuestPortraitGiver() == 0)
+        assert(not portrait:IsShown(), 'no portrait')
+        HideUIPanel(QuestFrame)
+
+        A_Admin.SetQuestPortraitGiver(60, 50523, 'First greeting', 'First giver', 0)
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(portrait:IsVisible(), 'the supplied portrait')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn a_quest_giver_without_gossip_opens_the_quest_window() {
     let env = classic_env();

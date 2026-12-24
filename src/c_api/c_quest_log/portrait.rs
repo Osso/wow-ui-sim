@@ -3,17 +3,17 @@
 use super::{QuestLogIndexKind, classify_quest_log_index};
 #[cfg(modern_retail_api)]
 use crate::c_api::helpers::read_untainted_signed32_argument;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(modern_retail_api)]
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::LuaResult;
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -37,7 +37,7 @@ pub(super) fn register(state: &mut LuaState, ns: super::LogNamespace) -> LuaResu
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE != ClientProfile::Wrath {
         builder.set_function("SetQuestPortraitGiver", set_portrait)
     } else {
         Ok(builder)
@@ -108,7 +108,7 @@ fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
     Ok(portrait.map_or(0, |portrait| push_portrait(state, portrait)))
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", classic_client_api))]
 pub(crate) fn get_offer_portrait(state: &mut LuaState) -> LuaResult<u32> {
     let portrait = {
         let sim = borrow_state(state)?;
@@ -122,12 +122,13 @@ pub(crate) fn get_offer_portrait(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(portrait) = portrait {
         return Ok(push_portrait(state, portrait));
     }
-    // Mainline/QuestFrame.lua:585–591 uses zero to omit the portrait.
+    // Mainline/QuestFrame.lua:585–591 and Classic/QuestFrame.lua:763–768 use zero to omit
+    // the portrait.
     state.push(Val::Num(0.0));
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn push_portrait(state: &mut LuaState, portrait: QuestLogPortrait) -> u32 {
     state.push(Val::Num(f64::from(portrait.display_id)));
     let text = create_string(state, &portrait.text);
