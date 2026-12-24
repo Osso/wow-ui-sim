@@ -57,6 +57,9 @@ if type(keybindings) == "table" then
     if type(keys) == "table" then
         for key, action in pairs(keys) do
             if type(key) == "string" and type(action) == "string" then
+                -- A free key takes every command; `SetBinding` refuses an undeclared
+                -- command on a key with a customized binding.
+                SetBinding(key)
                 SetBinding(key, action)
             end
         end
@@ -324,6 +327,28 @@ mod tests {
         assert_eq!(imported, 0);
         assert_eq!(f1_action, "");
         assert_eq!(map_action, "TOGGLEWORLDMAP");
+    }
+
+    #[test]
+    fn apply_loaded_snapshot_replaces_a_customized_key_with_an_undeclared_command() {
+        let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TOGGLEWORLDMAP"]);
+        env.exec(
+            r#"
+            SetBinding("CTRL-M", "TOGGLEWORLDMAP")
+            local keys = { ["CTRL-M"] = "ABSENTADDON_TOGGLE" }
+            ServerSnapshotDB = {
+                lastCharacterKey = "Realm/Character",
+                characters = { ["Realm/Character"] = { keybindings = { keys = keys } } },
+            }
+            "#,
+        )
+        .expect("seed snapshot");
+
+        apply_loaded_snapshot(&env).expect("apply snapshot");
+
+        env.exec(r#"assert(GetBindingKey("ABSENTADDON_TOGGLE") == "CTRL-M")"#)
+            .expect("the snapshot key is imported");
     }
 
     #[test]

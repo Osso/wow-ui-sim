@@ -182,7 +182,10 @@ fn get_binding_returns_1_indexed_pair() {
 #[test]
 fn override_shadows_base_for_get_binding_action() {
     let env = env();
-    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="TOGGLEAUTORUN">return</Binding>"#,
+    );
     let (base_then, override_then): (String, String) = env
         .eval(
             r#"
@@ -226,6 +229,7 @@ fn clear_overrides_restores_base_bindings() {
 #[test]
 fn override_appears_in_get_binding_key() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let (k1, k2): (Option<String>, Option<String>) = env
         .eval(
             r#"
@@ -288,6 +292,106 @@ fn save_load_bindings_are_noops_but_do_not_error() {
         )
         .unwrap();
     assert!(ok);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+const UNDECLARED_PRELUDE: &str = r#"
+    updates = 0
+    local listener = CreateFrame("Frame")
+    listener:RegisterEvent("UPDATE_BINDINGS")
+    listener:SetScript("OnEvent", function() updates = updates + 1 end)
+    -- `SetBinding` with the result and the number of UPDATE_BINDINGS it must give.
+    function bind(expected, ...)
+        local before = updates
+        local result = SetBinding(...)
+        local key, command = ...
+        local label = key .. " " .. tostring(command)
+        assert(result == expected, "result for " .. label)
+        assert(updates - before == (expected and 1 or 0), "events for " .. label)
+    end
+    function stored(key, command)
+        assert(GetBindingAction(key) == "" and GetBindingAction(key, true) == "", key)
+        local first, second = GetBindingKey(command)
+        assert(first == key or second == key, "GetBindingKey of " .. key)
+    end
+"#;
+
+/// VERIFIED on Retail and Mists (request 182 part A); Wrath refuses no command.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_binding_of_an_undeclared_command_needs_a_free_or_untouched_key() {
+    let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="SHIPPED" default="F7">return</Binding>"#,
+    );
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        bind(true, "SPACE", "ABSENT")
+        stored("SPACE", "ABSENT")
+        bind(true, "SPACE", "ABSENT")
+        stored("SPACE", "ABSENT")
+
+        -- Untouched defaults: of the simulator table and of a binding file.
+        bind(true, "F1", "ABSENT_F1")
+        stored("F1", "ABSENT_F1")
+        bind(true, "F7", "ABSENT_F7")
+        stored("F7", "ABSENT_F7")
+
+        -- Customized: a set binding, and a default key that the user rebound.
+        for _, key in ipairs({ "X", "F2" }) do
+            bind(true, key, "JUMP")
+            bind(false, key, "OTHER")
+            assert(GetBindingAction(key) == "JUMP" and GetBindingKey("OTHER") == nil, key)
+        end
+
+        -- An unbound default key is free.
+        bind(true, "F3")
+        bind(true, "F3", "ABSENT_F3")
+        stored("F3", "ABSENT_F3")
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail and Mists (request 182 part A); Wrath refuses no command.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_binding_refuses_an_undeclared_command_in_modes_1_to_9() {
+    let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        for mode = 1, 9 do
+            bind(false, "Y", "ABSENT", mode)
+        end
+        assert(GetBindingKey("ABSENT") == nil)
+        bind(true, "Y", "ABSENT", 0)
+        bind(true, "Z", "JUMP", 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The unbind forms of the vendor key-binding panels work on a customized binding.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn unbinding_a_customized_key_succeeds() {
+    let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        for _, unbind in ipairs({ { "X" }, { "X", nil, 1 }, { "X", "NONE" } }) do
+            bind(true, "X", "JUMP")
+            bind(true, unpack(unbind, 1, 3))
+            assert(GetBindingAction("X") == "" and GetBindingKey("JUMP") == nil)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

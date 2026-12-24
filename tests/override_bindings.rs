@@ -136,6 +136,7 @@ fn every_override_setter_belongs_to_its_owner() {
         ),
     ];
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     for (setter, expected) in setters {
         env.exec(&format!("{setter}; ClearOverrideBindings(ownerB)"))
             .unwrap();
@@ -165,6 +166,48 @@ fn get_binding_key_reports_only_the_winning_override() {
         env.eval::<Option<String>>(key).unwrap().as_deref(),
         Some("F10")
     );
+}
+
+/// VERIFIED on Retail and Mists (request 182 part B); Wrath treats each command as declared.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_override_of_an_undeclared_command_masks_the_key_and_runs_nothing() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(select('#', SetOverrideBinding(ownerA, false, "F9", "ABSENT")) == 0)
+        assert(GetBindingAction("F9") == "CLICK Base:LeftButton")
+        assert(GetBindingKey("ABSENT") == nil)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(press(&env), (String::new(), String::new()));
+    // INFERRED: a chord with more modifiers does not fall back to the masked key.
+    env.send_key_down("LSHIFT", None).expect("hold SHIFT");
+    assert_eq!(press(&env), (String::new(), String::new()));
+
+    // Without the override, SHIFT-F9 falls back to F9.
+    env.exec("ClearOverrideBindings(ownerA)").unwrap();
+    assert_eq!(press(&env), click_of("Base"));
+}
+
+#[test]
+fn the_override_setters_return_no_value() {
+    let env = env();
+    env.exec(
+        r#"
+        local results = {
+            select('#', SetOverrideBinding(ownerA, false, "F9", "JUMP")),
+            select('#', SetOverrideBinding(ownerA, false, "F9")),
+            select('#', SetOverrideBindingClick(ownerA, false, "F9", "First")),
+            select('#', SetOverrideBindingSpell(ownerA, false, "F9", "Fireball")),
+            select('#', SetOverrideBindingItem(ownerA, false, "F9", 6948)),
+            select('#', SetOverrideBindingMacro(ownerA, false, "F9", 1)),
+        }
+        assert(table.concat(results) == "000000", table.concat(results))
+        "#,
+    )
+    .unwrap();
 }
 
 /// Action bar addons rewrite their overrides from `UPDATE_BINDINGS`, so the
@@ -221,7 +264,8 @@ fn spell_item_and_macro_setters_store_numbers_as_lua_text() {
     assert_eq!(stored, "SPELL 0.3");
 }
 
-/// INFERRED (request 182 part C): the owner frames do not exist after a reload.
+/// VERIFIED (request 182 part C, Retail and Mists; INFERRED for the other clients): the
+/// client empties the override table on a reload.
 #[test]
 fn reload_removes_overrides_and_keeps_the_normal_binding() {
     let mut env = env();

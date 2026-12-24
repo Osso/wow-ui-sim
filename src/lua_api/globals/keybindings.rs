@@ -537,10 +537,24 @@ pub fn is_binding_for_game_pad(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_binding(state: &mut LuaState) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let action = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    if key.is_empty() {
+    if key.is_empty() || refuses_command(state, &key, &action)? {
         return false.into_stack(state);
     }
     update_working_binding(state, &key, &action)
+}
+
+/// Whether `SetBinding` refuses `command`. VERIFIED (request 182 part A, Retail and Mists): an
+/// undeclared command is refused for a binding mode 1 to 9 and on a key with a customized
+/// binding. `NONE` is not a command: the PTR panel unbinds with it
+/// (`Blizzard_Keybindings.lua:463`) and expects `true` (INFERRED).
+fn refuses_command(state: &LuaState, key: &str, command: &str) -> LuaResult<bool> {
+    if command.is_empty() || command == "NONE" {
+        return Ok(false);
+    }
+    let in_mode = matches!(stack_val(state, 3), Val::Num(mode) if (1.0..=9.0).contains(&mode));
+    let sim = borrow_state(state)?;
+    let bindings = &sim.keybindings;
+    Ok(!bindings.is_command(command) && (in_mode || !bindings.accepts_undeclared(key, command)))
 }
 
 fn update_working_binding(state: &mut LuaState, key: &str, action: &str) -> LuaResult<u32> {

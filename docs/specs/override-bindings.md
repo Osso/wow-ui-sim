@@ -13,11 +13,20 @@
 - [ ] `C_KeyBindings.GetBindingByKey` includes overrides (UNKNOWN natively).
 - [ ] The override functions and `ClearOverrideBindings` do not fire `UPDATE_BINDINGS`, so a handler of that event can rewrite its overrides. No later event follows (INFERRED).
 
-- [ ] ReloadUI removes all overrides and forgets the releases of held keys. Normal bindings stay (INFERRED).
+- [ ] ReloadUI removes all overrides before the new addons load (VERIFIED on Retail and Mists, answer 182). It forgets the releases of held keys, and normal bindings stay (INFERRED).
+- [ ] No override function returns a value.
+
+## Undeclared commands
+
+A command is declared when a binding file declares it. `SPELL`, `ITEM`, `MACRO` and `CLICK` actions and the simulator actions need no declaration. The rules are VERIFIED on Retail and Mists (answer 182) unless marked INFERRED; they are INFERRED on PTR, Forever, Era and Anniversary. Wrath is UNKNOWN and treats each command as declared.
+
+- [ ] `SetOverrideBinding` stores an undeclared command. `GetBindingAction(key, true)` returns `""`, `GetBindingAction(key)` returns the normal binding, and `GetBindingKey(command)` does not change.
+- [ ] While that override wins, the key runs nothing: not the normal binding, and not the binding of a chord with fewer modifiers (INFERRED). The input goes on as an unbound key does.
 
 ## Tests asserting this spec
 
 - [override_bindings.rs](../../tests/override_bindings.rs)
+- [classic-binding-bodies.md](classic-binding-bodies.md) has the `SetBinding` rules.
 
 ## Implementation inventory
 

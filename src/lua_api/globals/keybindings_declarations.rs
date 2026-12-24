@@ -91,6 +91,16 @@ impl Keybindings {
         simulator.chain(declared)
     }
 
+    /// Whether `key` takes the undeclared `command`: the key is free, has `command`, or has its
+    /// default binding. VERIFIED (request 182 part A): the last case is the native default flag.
+    /// INFERRED: the flag means an untouched default, here the binding of the default table.
+    pub(crate) fn accepts_undeclared(&self, key: &str, command: &str) -> bool {
+        let default = self.default_keys().find(|(default, _)| *default == key);
+        self.bindings()
+            .find(|(bound_key, _)| *bound_key == key)
+            .is_none_or(|(_, bound)| bound == command || default.map(|(_, a)| a) == Some(bound))
+    }
+
     /// Default keys that no set binding and no unbind shadows.
     fn unshadowed_defaults(&self) -> impl Iterator<Item = (&str, &str)> {
         self.default_keys()

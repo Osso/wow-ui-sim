@@ -11,7 +11,11 @@ A key runs the body that the client's own binding file declares for its action.
 - [ ] The `Bindings.xml` in an addon directory loads with the addon, on every client and also for third-party addons. No TOC lists it and no flavor subfolder has a copy (VERIFIED in the client file manifests). A load-on-demand addon declares its actions when it loads. It loads after the files of the TOC and before `ADDON_LOADED`. `Keybindings.xml` of the Settings addons is not a binding file.
 - [ ] When two loaded files declare one action, the first declaration wins: the later body is not compiled and one `LUA_WARNING` with one string, `Binding %s was attempted to be loaded more than once. Source: %s`, is queued. It is not delivered at the check. The client can put a location before the text; the sim does not. ReloadUI and world entry discard all declarations.
 - [ ] `GetNumBindings`, `GetBinding` and `C_KeyBindings.GetBindingIndex` list the visible declared entries in XML order, with their `category`, then the simulator actions TOGGLESIMCOMMANDS and QUIT. An addon that is not loaded and a key of an undeclared action add no row.
-- [ ] For a default key of an undeclared action, `GetBindingKey(action)` returns the key and `GetBindingAction(key)` returns `""`. The key runs nothing and raises no error. SPELL, ITEM, MACRO and CLICK commands need no declaration. INFERRED: a `SetBinding` of another undeclared command behaves as the default key.
+- [ ] For a default key of an undeclared action, `GetBindingKey(action)` returns the key and `GetBindingAction(key)` returns `""`. The key runs nothing and raises no error. SPELL, ITEM, MACRO and CLICK commands need no declaration.
+- [ ] `SetBinding(key, command)` with another undeclared command returns `true` and stores it on a free key, on a key that has that command, and on a key with its default binding. On a key with a customized binding it returns `false` and changes nothing (answer 182). The default binding is that of the default table (INFERRED: the native flag means untouched). After a stored one, `GetBindingAction(key)` and `(key, true)` return `""` and `GetBindingKey(command)` includes the key.
+- [ ] A binding mode 1 to 9 with an undeclared command returns `false` (answer 182).
+- [ ] `UPDATE_BINDINGS` follows each `true` result, also when the key had the command, and no `false` result (answer 182).
+- [ ] `SetBinding(key)` unbinds each key. `SetBinding(key, "NONE")` is not refused: the PTR key-binding panel unbinds with it (INFERRED).
 - [ ] `<Binding default="KEY">` puts the key in the default table only if the table does not have it. The active bindings get the key only if the action has no key, also when another action has it. Loading a binding file fires no `UPDATE_BINDINGS` (INFERRED).
 - [ ] L on Forever runs the body of `Blizzard_GroupFinder_VanillaStyle`, which loads at `PLAYER_ENTERING_WORLD`.
 - [ ] Exception until the owner decides: Forever keeps a simulator body for TOGGLEACHIEVEMENT. Bindings_Camelot.xml does not declare it, but the client loads `Blizzard_AchievementUI`.
@@ -19,7 +23,7 @@ A key runs the body that the client's own binding file declares for its action.
 
 ## Evidence
 
-The first-declaration, row, default-key and `default` rules have evidence for Retail and Mists. They are INFERRED for PTR, Forever, Era and Anniversary. Wrath 3.3.5a is UNKNOWN: it keeps the later body without a warning, binds a default key only for a declared action, reports each bound command and ignores `default`.
+The first-declaration, row, default-key and `default` rules and the `SetBinding` rules of answer 182 have evidence for Retail and Mists. They are INFERRED for PTR, Forever, Era and Anniversary. Wrath 3.3.5a is UNKNOWN: it keeps the later body without a warning, binds a default key only for a declared action, reports each bound command, refuses no command and ignores `default`.
 
 ## Known gaps
 

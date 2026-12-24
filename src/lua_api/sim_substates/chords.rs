@@ -131,28 +131,29 @@ fn ordered_chord_text(text: &str) -> String {
 impl Keybindings {
     /// The actions that a press of `chord` can run, in lookup order, each with
     /// the chord that found it. Per chord, the override precedes the normal
-    /// binding.
+    /// binding. An override of an undeclared command ends the lookup: the key
+    /// runs nothing. VERIFIED (request 182 part B): the normal binding of the
+    /// same chord does not run. INFERRED: no chord with fewer modifiers runs.
     pub(crate) fn actions_for_chord(&self, chord: &BindingChord) -> Vec<(String, String)> {
-        chord
-            .candidates()
-            .into_iter()
-            .flat_map(|candidate| {
-                let names = |key: &str| ordered_chord_text(key) == candidate;
-                let priority = self
-                    .overrides
-                    .iter()
-                    .filter(|entry| names(&entry.key))
-                    .max_by_key(|entry| entry.is_priority)
-                    .map(|entry| entry.action.clone());
-                let normal = self
-                    .bindings()
-                    .find(|(key, _)| names(key))
-                    .map(|(_, action)| action.to_string());
-                priority
-                    .into_iter()
-                    .chain(normal)
-                    .map(move |action| (candidate.clone(), action))
-            })
-            .collect()
+        let mut actions = Vec::new();
+        for candidate in chord.candidates() {
+            let names = |key: &str| ordered_chord_text(key) == candidate;
+            let priority = self
+                .overrides
+                .iter()
+                .filter(|entry| names(&entry.key))
+                .max_by_key(|entry| entry.is_priority)
+                .map(|entry| entry.action.as_str());
+            if priority.is_some_and(|action| !self.is_command(action)) {
+                break;
+            }
+            let normal = self
+                .bindings()
+                .find(|(key, _)| names(key))
+                .map(|(_, action)| action);
+            let found = priority.into_iter().chain(normal);
+            actions.extend(found.map(|action| (candidate.clone(), action.to_string())));
+        }
+        actions
     }
 }

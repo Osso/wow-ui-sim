@@ -1028,7 +1028,9 @@ impl Keybindings {
         let mut found: Vec<String> = self
             .overrides
             .iter()
-            .filter(|entry| entry.action == action && self.is_effective_override(entry))
+            // An override of an undeclared command adds no key (request 182 part B).
+            .filter(|entry| entry.action == action && self.is_command(action))
+            .filter(|entry| self.is_effective_override(entry))
             .map(|entry| entry.key.clone())
             .collect();
         for (k, a) in self.bindings() {
@@ -1042,9 +1044,10 @@ impl Keybindings {
     }
 
     /// Return the action that `key` runs, preferring an override. Empty
-    /// string when unbound.
+    /// string when unbound or when the command is not declared.
     pub fn action_for_key(&self, key: &str) -> String {
         match self.override_for_key(key) {
+            Some(entry) if !self.is_command(&entry.action) => String::new(),
             Some(entry) => entry.action.clone(),
             None => self.normal_action_for_key(key),
         }
