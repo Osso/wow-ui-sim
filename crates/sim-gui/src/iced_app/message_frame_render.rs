@@ -381,7 +381,7 @@ pub(super) fn link_line_at(
     bounds: Rectangle,
     pos: Point,
 ) -> Option<LinkLine> {
-    if !data.messages.iter().any(|msg| msg.text.contains("|H")) || !bounds.contains(pos) {
+    if !bounds.contains(pos) || !data.messages.iter().any(|msg| msg.text.contains("|H")) {
         return None;
     }
     let shown = visible_messages(text, f, data, bounds).into_iter();
