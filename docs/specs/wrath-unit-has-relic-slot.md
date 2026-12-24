@@ -8,8 +8,9 @@ Status: staged, edit-only; no compilation or runtime acceptance claimed.
 
 ## What it must do
 
-- [ ] Register only when runtime `client_profile::ACTIVE == ClientProfile::Wrath`;
-  leave Forever and all other profiles unchanged.
+- [ ] Register on Wrath, Mists, Era and Anniversary; leave Retail, PTR and Forever unchanged.
+- [ ] INFERRED: on Era and Anniversary, Paladin, Shaman and Druid have the relic flag from the
+  start. INFERRED: on Mists no class has it. On Wrath the flags are host inputs.
 - [ ] Accept strings and Lua 5.1 numbers; missing/nil, boolean, table and function
   arguments raise `Usage: UnitHasRelicSlot("unit")`. Ignore extra arguments.
 - [ ] Return exactly one value: numeric `1` for a resolved player with supplied
@@ -35,6 +36,7 @@ Status: staged, edit-only; no compilation or runtime acceptance claimed.
 - `src/lua_api/globals/real/wrath_relic_slot.rs` — class flags, unit inputs and global.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — shared module/registration.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — environment-local state and empty initialization.
+- `tests/classic_relic_slot.rs` — class rule and character window of the other Classic clients.
 - `tests/wrath_relic_slot.rs` — original consumer and native contract specimens.
 
 ## Tests asserting this spec

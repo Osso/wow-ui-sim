@@ -1,8 +1,8 @@
-//! Wrath relic capability from supplied ChrClasses flags, not equipment.
+//! Relic capability of the Classic clients from ChrClasses flags, not equipment.
 
 use std::collections::HashMap;
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::globals::unit_misc::guid_for_unit;
 use crate::lua_api::methods::borrow_state;
@@ -12,13 +12,35 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use sim_input::TargetInfo;
 
-/// Host inputs, empty until supplied. Native Q1 does not establish class mappings.
-#[derive(Default)]
+/// Class flag of a relic slot in the ranged position.
+const RELIC_SLOT_FLAG: u32 = 8;
+
+/// INFERRED: Paladin, Shaman and Druid carry relics in Vanilla content.
+#[cfg(vanilla_client_api)]
+const RELIC_CLASSES: &[i32] = &[2, 7, 11];
+/// Wrath: native Q1 does not establish class mappings, so the flags are host inputs.
+/// Mists, INFERRED: it has no relic slot, so no class has the flag.
+#[cfg(not(vanilla_client_api))]
+const RELIC_CLASSES: &[i32] = &[];
+
+/// Class flags of the client and host inputs.
 pub struct RelicSlotState {
     pub class_flags: HashMap<i32, u32>,
     /// Resolved native tokens/complete chains not represented by shared unit state.
     /// Keys are lowercase; snapshots carry player identity and class, not gear.
     pub units: HashMap<String, TargetInfo>,
+}
+
+impl Default for RelicSlotState {
+    fn default() -> Self {
+        Self {
+            class_flags: RELIC_CLASSES
+                .iter()
+                .map(|&class| (class, RELIC_SLOT_FLAG))
+                .collect(),
+            units: HashMap::new(),
+        }
+    }
 }
 
 fn recognizes_token(token: &str) -> bool {
@@ -104,14 +126,15 @@ fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
         .and_then(|token| resolve_native_unit(&sim, token))
         .filter(|unit| unit.is_player)
         .and_then(|unit| sim.wrath_relic_slot.class_flags.get(&unit.class_index))
-        .is_some_and(|flags| flags & 8 != 0);
+        .is_some_and(|flags| flags & RELIC_SLOT_FLAG != 0);
     drop(sim);
     state.push(if capable { Val::Num(1.0) } else { Val::Nil });
     Ok(1)
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::Wrath {
+    // The Retail family registers its own version in `combat_stats`.
+    if !ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "UnitHasRelicSlot", unit_has_relic_slot)?;
     }
     Ok(())

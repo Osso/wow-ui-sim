@@ -200,15 +200,15 @@ The [group-count contract](../../specs/group-member-role-counts.md) distinguishe
 ## Wrath relic class capability
 
 `real::wrath_relic_slot` publishes `UnitHasRelicSlot` from shared registration
-only under a runtime `ACTIVE == Wrath` predicate. It does not alter Forever's
+on Wrath, Mists, Era and Anniversary. It does not alter Forever's
 separate, native-unverified implementation. This is a modeled non-C_* global,
 not a C API namespace or a compatibility stub.
 
 `SimState.wrath_relic_slot.class_flags` holds explicit class DB flags keyed by
 class index. The producer reads the resolved player's current class and bit 8,
 never gear. Missing records return one nil; present capability returns numeric
-1. No class mask is seeded because the accepted native Q1 leaves that mapping
-unknown. GREEN's original-panel fixture supplies its two flag records explicitly.
+1. Era and Anniversary seed Paladin, Shaman and Druid (INFERRED); Mists seeds no
+class. Wrath seeds none because the accepted native Q1 leaves that mapping unknown. GREEN's original-panel fixture supplies its two flag records explicitly.
 
 The native vocabulary is filtered before shared player/target/focus/party
 resolution. `units` holds supplied lowercase token or complete-chain snapshots
