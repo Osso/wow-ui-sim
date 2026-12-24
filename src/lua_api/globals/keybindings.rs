@@ -6,7 +6,6 @@ mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
 };
@@ -27,22 +26,31 @@ use std::time::Instant;
 
 // ── Binding action registry ───────────────────────────────────────────────────
 
-/// A binding action definition: action name → the Lua statement(s) to execute.
+/// A row of the binding lists. The client's binding file declares the body.
 pub struct BindingAction {
     pub action: &'static str,
     pub category: &'static str,
-    pub lua_code: &'static str,
 }
 
-/// Mists, Era and Anniversary load no vendor binding body, so this table calls the
-/// functions of their `Bindings_Mists.xml` and `Bindings_Vanilla.xml`.
-const CLASSIC_PANELS: bool = matches!(
-    ACTIVE,
-    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-);
-
-const fn panel_code(classic: &'static str, modern: &'static str) -> &'static str {
-    if CLASSIC_PANELS { classic } else { modern }
+/// The body of an action that a client's binding file does not declare. A
+/// declared body runs instead of it.
+fn builtin_body(action: &str) -> Option<&'static str> {
+    Some(match action {
+        // Not declared on Forever, Era and Anniversary.
+        "TOGGLEACHIEVEMENT" => "ToggleAchievementFrame()",
+        // Not declared by the FrameXML file of Forever, Era, Anniversary and Wrath.
+        "TOGGLEGROUPFINDER" => {
+            "if not PVEFrame_ToggleFrame then C_AddOns.LoadAddOn('Blizzard_GroupFinder') end if PVEFrame_ToggleFrame then PVEFrame_ToggleFrame() end"
+        }
+        // Not declared on Era, Anniversary and Wrath.
+        "TOGGLECOLLECTIONS" => "ToggleCollectionsJournal()",
+        // Not declared on Forever, Era, Anniversary and Wrath.
+        "TOGGLEENCOUNTERJOURNAL" => "ToggleEncounterJournal()",
+        // Simulator actions, in no client file.
+        "TOGGLESIMCOMMANDS" => "if SimCommands then SimCommands:Toggle() end",
+        "QUIT" => "Quit()",
+        _ => return None,
+    })
 }
 
 /// A simulator default key→action assignment, separate from user bindings.
@@ -89,160 +97,127 @@ fn dispatch_noarg_function_path(lua: &mut rilua::Lua, path: &[&str]) -> crate::R
     Ok(true)
 }
 
-/// Full set of binding actions (mirrors master `keybindings.rs`).
+/// Binding actions of the lists (mirrors master `keybindings.rs`).
 pub const BINDING_ACTIONS: &[BindingAction] = &[
     BindingAction {
         action: "OPENCHAT",
         category: "BINDING_HEADER_CHAT",
-        lua_code: "ChatFrame_OpenChat(\"\")",
     },
     BindingAction {
         action: "ACTIONBUTTON1",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(1) ActionButtonUp(1)",
     },
     BindingAction {
         action: "ACTIONBUTTON2",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(2) ActionButtonUp(2)",
     },
     BindingAction {
         action: "ACTIONBUTTON3",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(3) ActionButtonUp(3)",
     },
     BindingAction {
         action: "ACTIONBUTTON4",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(4) ActionButtonUp(4)",
     },
     BindingAction {
         action: "ACTIONBUTTON5",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(5) ActionButtonUp(5)",
     },
     BindingAction {
         action: "ACTIONBUTTON6",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(6) ActionButtonUp(6)",
     },
     BindingAction {
         action: "ACTIONBUTTON7",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(7) ActionButtonUp(7)",
     },
     BindingAction {
         action: "ACTIONBUTTON8",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(8) ActionButtonUp(8)",
     },
     BindingAction {
         action: "ACTIONBUTTON9",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(9) ActionButtonUp(9)",
     },
     BindingAction {
         action: "ACTIONBUTTON10",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(10) ActionButtonUp(10)",
     },
     BindingAction {
         action: "ACTIONBUTTON11",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(11) ActionButtonUp(11)",
     },
     BindingAction {
         action: "ACTIONBUTTON12",
         category: "BINDING_HEADER_ACTIONBAR",
-        lua_code: "ActionButtonDown(12) ActionButtonUp(12)",
     },
     BindingAction {
         action: "TARGETNEARESTENEMY",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "TargetUnit('enemy1')",
     },
     BindingAction {
         action: "TARGETSELF",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "TargetUnit('player')",
     },
     BindingAction {
         action: "TARGETPARTYMEMBER1",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "TargetUnit('party1')",
     },
     BindingAction {
         action: "TARGETPARTYMEMBER2",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "TargetUnit('party2')",
     },
     BindingAction {
         action: "TARGETPARTYMEMBER3",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "TargetUnit('party3')",
     },
     BindingAction {
         action: "TARGETPARTYMEMBER4",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "TargetUnit('party4')",
     },
     BindingAction {
         action: "INTERACTTARGET",
         category: "BINDING_HEADER_TARGETING",
-        lua_code: "",
     },
     BindingAction {
         action: "TOGGLEGAMEMENU",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleGameMenu()",
     },
     BindingAction {
         action: "TOGGLEBACKPACK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleBackpack()",
     },
     BindingAction {
         action: "TOGGLEBAG1",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleBag(4)",
     },
     BindingAction {
         action: "TOGGLEBAG2",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleBag(3)",
     },
     BindingAction {
         action: "TOGGLEBAG3",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleBag(2)",
     },
     BindingAction {
         action: "TOGGLEBAG4",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleBag(1)",
     },
     BindingAction {
         action: "OPENALLBAGS",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleAllBags()",
     },
     BindingAction {
         action: "TOGGLECHARACTER0",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleCharacter(\"PaperDollFrame\")",
     },
     BindingAction {
         action: "TOGGLECHARACTER2",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleCharacter(\"ReputationFrame\")",
     },
     BindingAction {
         action: "TOGGLESPELLBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: panel_code(
-            "ToggleSpellBook(BOOKTYPE_SPELL)",
-            "PlayerSpellsUtil.ToggleSpellBookFrame()",
-        ),
     },
     // The Bindings XML of Wrath, Era and Anniversary has no such binding.
     #[cfg(not(any(
@@ -253,68 +228,50 @@ pub const BINDING_ACTIONS: &[BindingAction] = &[
     BindingAction {
         action: "TOGGLEPROFESSIONBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: panel_code(
-            "ToggleSpellBook(BOOKTYPE_PROFESSION)",
-            "ToggleProfessionsBook()",
-        ),
     },
     BindingAction {
         action: "TOGGLETALENTS",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: panel_code(
-            "ToggleTalentFrame()",
-            "PlayerSpellsUtil.ToggleClassTalentFrame()",
-        ),
     },
     BindingAction {
         action: "TOGGLEACHIEVEMENT",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleAchievementFrame()",
     },
     BindingAction {
         action: "TOGGLEQUESTLOG",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleQuestLog()",
     },
     BindingAction {
         action: "TOGGLEWORLDMAP",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleWorldMap()",
     },
     BindingAction {
         action: "TOGGLEGUILDTAB",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleGuildFrame()",
     },
     BindingAction {
         action: "TOGGLESOCIAL",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "if not FriendsFrame then C_AddOns.LoadAddOn('Blizzard_FriendsFrame') end if ToggleFriendsFrame then ToggleFriendsFrame() end",
     },
     BindingAction {
         action: "TOGGLEGROUPFINDER",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "if not PVEFrame_ToggleFrame then C_AddOns.LoadAddOn('Blizzard_GroupFinder') end if PVEFrame_ToggleFrame then PVEFrame_ToggleFrame() end",
     },
     BindingAction {
         action: "TOGGLECOLLECTIONS",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleCollectionsJournal()",
     },
     BindingAction {
         action: "TOGGLEENCOUNTERJOURNAL",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleEncounterJournal()",
     },
     BindingAction {
         action: "TOGGLESIMCOMMANDS",
         category: "BINDING_HEADER_OTHER",
-        lua_code: "if SimCommands then SimCommands:Toggle() end",
     },
     BindingAction {
         action: "QUIT",
         category: "BINDING_HEADER_OTHER",
-        lua_code: "Quit()",
     },
 ];
 
@@ -585,7 +542,7 @@ fn release_binding_action(lua: &mut rilua::Lua, action: &str) -> crate::Result<b
         named_actions::run_named_action(lua, action);
         return Ok(true);
     }
-    Ok(BINDING_ACTIONS.iter().any(|entry| entry.action == action))
+    Ok(builtin_body(action).is_some())
 }
 
 /// A binding that names no button cannot run.
@@ -619,17 +576,17 @@ fn release_key_binding(lua: &mut rilua::Lua, chord: &BindingChord) -> crate::Res
 }
 
 fn dispatch_builtin_binding(lua: &mut rilua::Lua, key: &str, action: &str) -> crate::Result<bool> {
-    let Some(ba) = BINDING_ACTIONS.iter().find(|b| b.action == action) else {
+    let Some(code) = builtin_body(action) else {
         return Ok(false);
     };
-    crate::logging::eprintln_elapsed(&format!("[keybind] {key} → {action} → {}", ba.lua_code));
+    crate::logging::eprintln_elapsed(&format!("[keybind] {key} → {action} → {code}"));
     let exec_started = Instant::now();
-    let handled = if let Some(path) = parse_noarg_function_path(ba.lua_code) {
+    let handled = if let Some(path) = parse_noarg_function_path(code) {
         dispatch_noarg_function_path(lua, &path)?
     } else {
         false
     };
-    if !handled && let Err(error) = lua.exec(ba.lua_code) {
+    if !handled && let Err(error) = lua.exec(code) {
         call_error_handler_state(lua.state_mut(), &error.to_string());
     }
     crate::logging::eprintln_elapsed(&format!(

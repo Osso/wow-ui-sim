@@ -1171,10 +1171,6 @@ fn load_profile_game_bindings(
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
 ) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE == ClientProfile::Ptr {
-        return;
-    }
     let Some(filename) = profile_binding_file() else {
         return;
     };

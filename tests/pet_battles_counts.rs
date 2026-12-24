@@ -45,6 +45,12 @@ fn default_pet_battle_state_is_not_active() {
 #[test]
 fn action_key_does_not_route_to_pet_battle_when_not_active() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="ACTIONBUTTON1" runOnUp="true">
+            if keystate == "down" then ActionButtonDown(1) else ActionButtonUp(1) end
+        </Binding>"#,
+    );
     env.exec(
         r#"
         _G.pet_battle_button_up_calls = 0
