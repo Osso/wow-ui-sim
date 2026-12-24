@@ -28,17 +28,37 @@ pub(super) fn drawn_line_ends(
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<DrawnLine> {
     let presentation = f.line_presentation;
-    let endpoint = |anchor: &wow_ui_sim::widget::LineAnchor| {
-        let mut moved = anchor.clone();
-        moved.x_offset += presentation.offset[0];
-        moved.y_offset += presentation.offset[1];
-        resolve_line_endpoint(&moved, registry, f)
-    };
-    let start = endpoint(f.line_start.as_ref()?)?;
-    let end = endpoint(f.line_end.as_ref()?)?;
-    let scale = wow_ui_sim::render::texture::UI_SCALE;
-    let thickness = f.line_thickness * f.effective_scale * scale;
-    Some(scale_line((start, end, thickness), &presentation))
+    let start = resolve_line_endpoint(f.line_start.as_ref()?, registry, f)?;
+    let end = resolve_line_endpoint(f.line_end.as_ref()?, registry, f)?;
+    let scale = f.effective_scale * wow_ui_sim::render::texture::UI_SCALE;
+    let shift = line_translation_shift((start, end), presentation.offset, scale);
+    let thickness = f.line_thickness * scale;
+    let (start, end, thickness) = scale_line((start, end, thickness), &presentation);
+    Some((moved(start, shift), moved(end, shift), thickness))
+}
+
+fn moved(point: (f32, f32), by: (f32, f32)) -> (f32, f32) {
+    (point.0 + by.0, point.1 + by.1)
+}
+
+/// Screen movement of a `LineTranslation` on the line between these ends.
+///
+/// VERIFIED (clean-room 132): the offsets use the effective scale of the line, and
+/// positive y moves a horizontal line down. INFERRED from the native arithmetic:
+/// with slope `s` (y up) the movement (y up) is `(x + s*y, s*x - y) / sqrt(1 +
+/// s*s)`, and a vertical line does not move.
+fn line_translation_shift(
+    (start, end): ((f32, f32), (f32, f32)),
+    [x, y]: [f32; 2],
+    scale: f32,
+) -> (f32, f32) {
+    let dx = end.0 - start.0;
+    if dx.abs() < 0.001 {
+        return (0.0, 0.0);
+    }
+    let slope = (start.1 - end.1) / dx;
+    let factor = scale / (1.0 + slope * slope).sqrt();
+    ((x + slope * y) * factor, -(slope * x - y) * factor)
 }
 
 pub(super) type DrawnLine = ((f32, f32), (f32, f32), f32);

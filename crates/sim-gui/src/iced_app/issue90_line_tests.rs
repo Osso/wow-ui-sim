@@ -329,7 +329,7 @@ fn issue90_line_scale_changes_the_line_about_its_origin() {
     }
 }
 
-/// INFERRED: the offset moves both ends, y up.
+/// VERIFIED (clean-room 132): positive y moves a horizontal line down.
 #[test]
 fn issue90_line_translation_moves_both_ends_until_stop() {
     let env = env_with(ANIMATED_LINE);
@@ -345,7 +345,7 @@ fn issue90_line_translation_moves_both_ends_until_stop() {
     .unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
     env.fire_on_update(1.0).unwrap();
-    assert_close(&line_bounds(&env), &[135.0, 135.0, 335.0, 145.0]);
+    assert_close(&line_bounds(&env), &[135.0, 155.0, 335.0, 165.0]);
     env.exec("Group:Stop()").unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
 }
@@ -490,4 +490,49 @@ fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
         &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 40, 10"#),
         &[200.0, 130.0, 300.0, 150.0],
     );
+}
+
+/// Ends of the drawn stroke: the midpoints of its two short sides.
+fn drawn_ends(env: &WowLuaEnv) -> [f32; 4] {
+    let vertices = drawn(&build_batch(env), 0.25);
+    // Indices are TL, BL, BR, TL, BR, TR of the stroke.
+    let middle = |a: usize, b: usize| {
+        let (a, b) = (vertices[a].position, vertices[b].position);
+        [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
+    };
+    let [start, end] = [middle(0, 1), middle(2, 5)];
+    [start[0], start[1], end[0], end[1]]
+}
+
+/// VERIFIED (clean-room 132): the line's own effective scale applies. INFERRED:
+/// the slope formula, and no movement of a vertical line.
+#[test]
+fn issue90_line_translation_depends_on_the_slope_and_own_scale() {
+    // Screen ends before the animation, and after half of (30, 40) at scale 2.
+    for (ends, expected) in [
+        // Slope 4/3 (y up): (15 + 4/3 * 20, 4/3 * 15 - 20) * 3/5 * 2 = (50, 0).
+        ([20, -90, 50, -50], [170.0, 190.0, 200.0, 150.0]),
+        // Vertical: no movement.
+        ([20, -90, 20, -50], [120.0, 190.0, 120.0, 150.0]),
+        // Horizontal from right to left: (30, 40) on the screen.
+        ([220, -50, 20, -50], [350.0, 190.0, 150.0, 190.0]),
+    ] {
+        let env = env_with(ANIMATED_LINE);
+        let [x1, y1, x2, y2] = ends;
+        env.exec(&format!(
+            r#"
+            Owner.Fill:SetScale(2)
+            Owner.Fill:SetStartPoint("TOPLEFT", Owner, {x1}, {y1})
+            Owner.Fill:SetEndPoint("TOPLEFT", Owner, {x2}, {y2})
+            local move = Group:CreateAnimation("LineTranslation")
+            move:SetChildKey("Fill")
+            move:SetOffset(30, 40)
+            move:SetDuration(2)
+            Group:Play()
+            "#
+        ))
+        .unwrap();
+        env.fire_on_update(1.0).unwrap();
+        assert_close(&drawn_ends(&env), &expected);
+    }
 }

@@ -34,8 +34,12 @@ found.
 - [ ] VERIFIED (clean-room 132): origin offsets act along the axes of the line,
   without the offset unit conversion of `SetOffset` and without a scale.
   INFERRED: they are screen layout units.
-- [ ] INFERRED: `LineTranslation` moves both drawn ends by its offset, in the
-  units of the point offsets, y up.
+- [ ] VERIFIED (clean-room 132): `LineTranslation` uses the effective scale of
+  the line, its own scale included, and positive y moves a horizontal line
+  down.
+- [ ] INFERRED from the native arithmetic: for slope `s = dy/dx` (y up) the
+  drawn movement is `(x + s*y, s*x - y) / sqrt(1 + s*s)`. A vertical line does
+  not move.
 - [ ] INFERRED: an animation of a later order does not change the line before
   its turn. After finish or stop, the line is drawn as set.
 - [ ] INFERRED: these animations change the drawing only, not `GetStartPoint`,
