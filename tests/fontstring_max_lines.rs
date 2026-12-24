@@ -773,3 +773,26 @@ fn a_line_that_starts_at_the_height_is_not_laid_out() {
         }
     }
 }
+
+// Answer 216 (b): the line counter reads the width only, and with `maxLines`
+// the string height ignores the region height.
+#[test]
+fn the_region_height_limits_neither_line_count_nor_string_height_with_max_lines() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetSize(200, 20)
+        fs:SetMaxLines(3)
+        for _, case in ipairs({ { "H\nH\nH", 3 }, { "H\nH\nH\nH\nH", 5 } }) do
+            fs:SetText(case[1])
+            assert(fs:GetNumLines() == case[2], "lines " .. fs:GetNumLines())
+            assert(math.abs(fs:GetStringHeight() - 42) < .001, fs:GetStringHeight())
+        end
+        "#,
+    )
+    .unwrap();
+}
