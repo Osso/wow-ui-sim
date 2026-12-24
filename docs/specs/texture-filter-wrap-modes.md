@@ -44,6 +44,7 @@ The tests of this spec were written without a build and have not run, so no item
 - `tests/methods_texture.rs` (`test_set_atlas_unknown`)
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`
 - `src/render/headless_sampler_tests.rs`
+- `crates/sim-gui/src/iced_app/issue89_render_tests.rs` (`reversed_tex_coords_with_a_border_mirror_the_file`)
 
 ## Known gaps
 
