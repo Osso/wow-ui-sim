@@ -66,6 +66,23 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `GetSpellInfo` applies the modifiers and the cast speed (clean room request 106, item 1,
   VERIFIED on Mists): known gap.
 
+## Consumers of the end events
+
+VERIFIED in the vendor files. They limit the answer to the first two known gaps; they do not
+prove the native events.
+
+| Consumer | Replaced cast | Refused cast |
+|---|---|---|
+| Casting bar (`CastingBarFrame.lua`) | Nothing: START of the new cast sets the bar and its cast ID. An end event of the old cast after that START has no effect. | Nothing: FAILED with a different cast ID does not change the bar. |
+| `/castsequence` (`CastSequenceManager.lua:54-105`) | An end event with the cast ID of SENT, else the sequence waits. | Nothing without SENT; after SENT, FAILED or FAILED_QUIET with the same cast ID. |
+| `/castsequence` of Wrath (`ChatFrame.lua:722-752`) | An end event with the unit and the spell name. | The same. There is no cast ID in the comparison. |
+| `/castrandom` (`CastRandomManager.lua`) | Nothing: only SUCCEEDED selects the next spell. | Nothing. |
+| Action button (`ActionButton.lua:1066-1077`; not Wrath) | STOP or INTERRUPTED for the old spell ends its cast animation. | FAILED ends the ground target animation. |
+| Specialization frame (`Blizzard_ClassSpecializationsFrame.lua:185`; Retail, PTR, Forever) | FAILED or INTERRUPTED with the activation spell, else the frame stays in progress. | The same. |
+| Professions page (`Blizzard_ProfessionsCrafting.lua:261`; Retail, PTR, Forever) | FAILED or INTERRUPTED. | A FAILED of any spell also resets the page. |
+
+`SecureCmdOptionParse` reads no cast event.
+
 ## Known gaps
 
 - [ ] A cast during another cast replaces it without an end event for the old one. UNKNOWN:
