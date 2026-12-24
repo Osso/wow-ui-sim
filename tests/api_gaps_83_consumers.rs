@@ -98,7 +98,7 @@ fn bind_conversion_accepts_the_locked_owned_item(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
         click_conversion_popup(env, 1);
-        env.exec("assert(not CursorHasItem())").unwrap();
+        env.exec(&format!("assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
         let sim = env.state().borrow();
         assert_eq!(sim.item_equip.conversion_requests.last(), Some(&u64::from(id)));
     }
@@ -109,13 +109,32 @@ fn bind_conversion_accepts_the_locked_owned_item(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
-fn bind_conversion_cancel_unlocks_each_selected_item(env: &WowLuaEnv) {
+fn bind_conversion_cancel_keeps_the_item_until_the_cursor_is_cleared(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
         click_conversion_popup(env, 2);
-        env.exec(&format!("assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
+        env.exec(&format!("assert(C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(CursorHasItem()); ClearCursor(); assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
     }
     assert!(env.state().borrow().item_equip.requests.is_empty());
+    assert!(env.state().borrow().item_equip.conversion_requests.is_empty());
+}
+}
+
+prefork_full_ui_case! {
+fn right_click_conversion_holds_the_item_so_the_popup_stays(env: &WowLuaEnv) {
+    seed_equip_item(env, 7, 25);
+    env.state().borrow_mut().item_equip.inputs.insert(
+        25,
+        OwnedItemEquipInputs {
+            account_conversion: true,
+            confirmation_eligible: Some(false),
+            ..Default::default()
+        },
+    );
+    env.exec(&format!("C_Container.UseContainerItem(0, 7); A_Admin.AdvanceTime(.1); assert(CursorHasItem()); assert({CONVERSION_POPUP}, 'the popup stays')")).unwrap();
+    click_conversion_popup(env, 1);
+    env.exec("assert(not CursorHasItem()); assert(not C_Container.GetContainerItemInfo(0, 7).isLocked)").unwrap();
+    assert_eq!(env.state().borrow().item_equip.conversion_requests, vec![25]);
 }
 }
 

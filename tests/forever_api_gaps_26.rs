@@ -80,11 +80,11 @@ const ACCEPT_CONVERSION: &str = r#"
     local dialog = assert(StaticPopup_FindVisible('CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM'))
     dialog:GetButton1():Click()
     assert(not dialog:IsShown() and not CursorHasItem())
-    assert(C_Container.GetContainerItemInfo(0, 1).isLocked)
+    assert(not C_Container.GetContainerItemInfo(0, 1).isLocked)
 "#;
 
 #[test]
-fn account_conversion_popup_accept_keeps_only_the_request_lock() {
+fn account_conversion_popup_accept_sends_the_request_and_unlocks() {
     let env = forever_game_env();
     for (id, identity) in [(7005, 61), (5956, 62)] {
         open_equip_confirmation(&env, id, identity, true);
@@ -100,8 +100,10 @@ const CANCEL_CONVERSION: &str = r#"
     local dialog = assert(StaticPopup_FindVisible('CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM'))
     assert(C_Container.GetContainerItemInfo(0, 1).isLocked)
     dialog:GetButton2():Click()
-    assert(not dialog:IsShown() and not CursorHasItem())
-    assert(not C_Container.GetContainerItemInfo(0, 1).isLocked)
+    assert(not dialog:IsShown() and CursorHasItem())
+    assert(C_Container.GetContainerItemInfo(0, 1).isLocked)
+    ClearCursor()
+    assert(not CursorHasItem() and not C_Container.GetContainerItemInfo(0, 1).isLocked)
 "#;
 
 #[test]
