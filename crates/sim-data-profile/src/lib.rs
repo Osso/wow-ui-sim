@@ -98,6 +98,7 @@ pub mod api_profile;
     path = "../data/item_effects_wowforever.rs"
 )]
 pub mod item_effects;
+pub mod item_table;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 #[path = "../data/scripted_animation_effects_retail.rs"]
