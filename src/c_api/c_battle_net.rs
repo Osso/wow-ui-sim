@@ -35,7 +35,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(modern_retail_api, classic_client_api))]
+#[cfg(any(modern_retail_api, classic_client_api, feature = "client-wrath"))]
 pub(crate) mod blocked;
 #[cfg(any(feature = "bnet-chat", feature = "client-wrath"))]
 pub(crate) mod outgoing;
@@ -45,7 +45,6 @@ type BattleNetTable = GcRef<Table>;
 /// Local account presence commands. Remote presence propagation is unmodeled.
 /// One status value, so AFK and DND are never both true. VERIFIED on Retail (clean-room answer
 /// 191); INFERRED on the other clients.
-#[cfg(feature = "bnet-presence")]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Presence {
     #[default]
@@ -109,8 +108,7 @@ fn register_presence_methods(state: &mut LuaState, table_ref: BattleNetTable) ->
 
 /// `SetAFK(isAFK = true)` and `SetDND(isDND = true)`. To clear a status that is not set does nothing.
 /// INFERRED: `BN_INFO_CHANGED` follows a change, not a repeated value.
-#[cfg(feature = "bnet-presence")]
-fn set_presence(state: &mut LuaState, status: Presence) -> LuaResult<u32> {
+pub(crate) fn set_presence(state: &mut LuaState, status: Presence) -> LuaResult<u32> {
     let enable = Option::<bool>::from_stack(state, 1)?.unwrap_or(true);
     let previous = borrow_state(state)?.bnet_presence;
     let next = match enable {
@@ -126,7 +124,6 @@ fn set_presence(state: &mut LuaState, status: Presence) -> LuaResult<u32> {
 }
 
 /// An event about the local account; it has no account ID.
-#[cfg(feature = "bnet-presence")]
 fn queue_account_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push(crate::event::Event {
         name: name.to_string(),

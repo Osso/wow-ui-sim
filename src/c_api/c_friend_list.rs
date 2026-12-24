@@ -26,12 +26,22 @@ pub(crate) fn friends_in_display_order(friends: &[SocialFriend]) -> Vec<SocialFr
 /// a game online come first, each group in record order, and other records are not listed.
 /// The other clients list the records in their order.
 pub(crate) fn bnet_friends_in_display_order(sim: &SimState) -> Vec<&BnetFriend> {
+    #[cfg(feature = "client-wrath")]
+    if !wrath_bnet_is_connected(sim) {
+        return Vec::new();
+    }
     let mut listed: Vec<&BnetFriend> = sim.bnet_friends.iter().collect();
     if cfg!(any(feature = "client-wrath", classic_client_api)) {
         listed.retain(|friend| friend.is_friend);
         listed.sort_by_key(|friend| !friend.game_accounts.iter().any(|a| a.is_online));
     }
     listed
+}
+
+/// Wrath lists no friend and no invite while Battle.net is off or not connected.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn wrath_bnet_is_connected(sim: &SimState) -> bool {
+    sim.bnet_connection.features_enabled && sim.bnet_connection.connected
 }
 
 /// The friend at a 1-based index of that order.

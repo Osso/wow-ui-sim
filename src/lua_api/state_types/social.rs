@@ -108,6 +108,15 @@ pub struct LegacyBattleNet {
     /// Wrath conversations whose creation events are not yet delivered.
     #[cfg(feature = "client-wrath")]
     pub unannounced_conversations: Vec<i32>,
+    /// Wrath characters that the player blocked.
+    #[cfg(feature = "client-wrath")]
+    pub blocked_toons: Vec<BnetBlockedEntry>,
+    /// Identity of the selected blocked character.
+    #[cfg(feature = "client-wrath")]
+    pub selected_toon_block: Option<i32>,
+    /// Wrath reports of `BNReportPlayer`: presence ID, report type and comment.
+    #[cfg(feature = "client-wrath")]
+    pub player_reports: Vec<(i32, String, String)>,
 }
 
 /// Supplied Forever name-composition mode; native live mode selection is unknown.
@@ -187,8 +196,12 @@ pub struct PlayerBattleNetInfo {
     pub is_appear_offline: bool,
 }
 
-/// Supplied Battle.net connection gates for Retail/Forever legacy globals.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// Supplied Battle.net connection gates for the legacy globals of Retail, Forever and Wrath.
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 #[derive(Debug, Clone, Copy)]
 pub struct BattleNetConnectionState {
     /// INFERRED: false represents the native excluded connection mode.
@@ -197,12 +210,17 @@ pub struct BattleNetConnectionState {
     pub connected: bool,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 impl Default for BattleNetConnectionState {
     fn default() -> Self {
         Self {
             features_enabled: true,
-            connected: false,
+            // Wrath lists its Battle.net friends by default.
+            connected: cfg!(feature = "client-wrath"),
         }
     }
 }

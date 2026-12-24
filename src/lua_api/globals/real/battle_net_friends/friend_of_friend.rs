@@ -7,7 +7,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let supported = cfg!(classic_client_api) || crate::client_profile::is_active_retail_12_1_5();
+    let supported = cfg!(any(feature = "client-wrath", classic_client_api))
+        || crate::client_profile::is_active_retail_12_1_5();
     if !supported {
         return Ok(());
     }
@@ -45,10 +46,14 @@ fn counts(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// Wrath passes the account ID before the two filters and the index
+/// (`FriendsFrame.lua:2720`); the reply is that of the last request.
+const FIRST_FILTER_ARG: i32 = if cfg!(feature = "client-wrath") { 2 } else { 1 };
+
 fn account_info(state: &mut LuaState) -> LuaResult<u32> {
-    let show_mutual = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-    let show_potential = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
-    let Some(index) = u32::from_stack(state, 3)?.checked_sub(1) else {
+    let show_mutual = Option::<bool>::from_stack(state, FIRST_FILTER_ARG)?.unwrap_or(false);
+    let show_potential = Option::<bool>::from_stack(state, FIRST_FILTER_ARG + 1)?.unwrap_or(false);
+    let Some(index) = u32::from_stack(state, FIRST_FILTER_ARG + 2)?.checked_sub(1) else {
         return Ok(0);
     };
     let row = {
@@ -56,11 +61,28 @@ fn account_info(state: &mut LuaState) -> LuaResult<u32> {
         select_row(&sim.world, show_mutual, show_potential, index as usize).cloned()
     };
     let Some(row) = row else { return Ok(0) };
-    let name = create_string(state, &row.account_name);
     state.push(Val::Num(f64::from(row.id)));
-    state.push(name);
+    let name_results = push_name(state, &row.account_name);
     state.push(Val::Bool(row.mutual));
-    Ok(3)
+    Ok(name_results + 2)
+}
+
+/// Wrath reads the given name and the surname (`FriendsFrame.lua:2720`).
+#[cfg(feature = "client-wrath")]
+fn push_name(state: &mut LuaState, account_name: &str) -> u32 {
+    let (given, surname) = super::wrath::split_name(account_name);
+    for part in [given, surname] {
+        let part = create_string(state, part);
+        state.push(part);
+    }
+    2
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn push_name(state: &mut LuaState, account_name: &str) -> u32 {
+    let name = create_string(state, account_name);
+    state.push(name);
+    1
 }
 
 fn select_row(

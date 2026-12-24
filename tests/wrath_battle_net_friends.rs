@@ -140,6 +140,107 @@ fn wrath_friend_indices_put_online_friends_first_and_the_selection_follows() {
 }
 
 #[test]
+fn wrath_battle_net_counts_follow_the_connection() {
+    let env = WowLuaEnv::new().expect("Wrath environment");
+    env.exec(
+        r#"
+        assert(BNFeaturesEnabled() and BNConnected() and BNFeaturesEnabledAndConnected())
+        A_Admin.SetBattleNetFriendInvite(1, 9, "New Person", "New#1", 1, 100)
+        assert(BNGetNumFriends() == 2 and BNGetNumFriendInvites() == 1)
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().bnet_connection.connected = false;
+    env.exec(
+        r#"
+        assert(BNFeaturesEnabled() and not BNConnected() and not BNFeaturesEnabledAndConnected())
+        local total, online = BNGetNumFriends()
+        assert(total == 0 and online == 0 and BNGetNumFriendInvites() == 0)
+        assert(BNGetFriendInfo(1) == nil and BNGetFriendInfoByID(100001) == 100001)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn wrath_status_broadcast_and_character_blocks_are_stored() {
+    let env = WowLuaEnv::new().expect("Wrath environment");
+    env.exec(
+        r#"
+        BNSetAFK(true)
+        BNSetDND(true)
+        local _, _, _, afk, dnd = BNGetInfo()
+        assert(afk == false and dnd == true)
+        BNSetCustomMessage("Raiding tonight")
+        assert(select(3, BNGetInfo()) == "Raiding tonight")
+
+        BNSetToonBlocked(999, true)
+        assert(BNGetNumBlockedToons() == 0)
+        BNSetToonBlocked(200001, true)
+        assert(BNIsToonBlocked(200001) and BNGetNumBlockedToons() == 1)
+        BNSetSelectedToonBlock(1)
+        local id, name = BNGetBlockedToonInfo(BNGetSelectedToonBlock())
+        assert(id == 200001 and name ~= nil)
+        BNSetToonBlocked(id, false)
+        assert(BNGetSelectedToonBlock() == 0 and BNGetBlockedToonInfo(1) == nil)
+
+        BNSetBlocked(100001, true)
+        assert(BNGetNumBlocked() == 1)
+        BNReportPlayer(100001, "ABUSE", "spam")
+
+        A_Admin.SetBattleNetFriendOfFriend(100001, 300, "Jaina Proudmoore", false)
+        BNRequestFOFInfo(100001)
+        local mutual, potential = BNGetNumFOF(100001)
+        assert(mutual == 0 and potential == 1)
+        local friend, given, surname, isMutual = BNGetFOFInfo(100001, false, true, 1)
+        assert(friend == 300 and given == "Jaina" and surname == "Proudmoore" and not isMutual)
+        BNSendFriendInviteByID(friend, "hi")
+        "#,
+    )
+    .unwrap();
+    let sim = env.state().borrow();
+    assert_eq!(
+        sim.legacy_bnet.player_reports,
+        vec![(100001, "ABUSE".to_string(), "spam".to_string())]
+    );
+    assert_eq!(sim.bnet_outgoing_friend_requests[0].0, "Jaina Proudmoore");
+}
+
+/// The broadcast box, the ignore list and the friends-of-friends window call the account
+/// globals only while Battle.net is on.
+#[test]
+fn wrath_friends_frame_runs_its_battle_net_controls() {
+    common::with_timeout(90, || {
+        let env = load_game_ui();
+        run(
+            &env,
+            r#"
+            ToggleFriendsFrame(1)
+            FriendsFrame_CheckBattlenetStatus()
+            assert(FriendsFrameBroadcastInput:IsShown())
+            FriendsFrameBroadcastInput:SetText("Raiding tonight")
+            FriendsFrameBroadcastInput_OnEnterPressed(FriendsFrameBroadcastInput)
+            assert(select(3, BNGetInfo()) == "Raiding tonight")
+            FriendsFrameBroadcastInput_OnClearPressed(FriendsFrameBroadcastInput)
+            assert(select(3, BNGetInfo()) == "")
+
+            BNSetToonBlocked(200001, true)
+            ToggleIgnorePanel()
+            IgnoreList_Update()
+            FriendsFrame_SelectSquelched(SQUELCH_TYPE_BLOCK_TOON, 1)
+            IgnoreList_Update()
+            FriendsFrameUnsquelchButton:Click()
+            assert(BNGetNumBlockedToons() == 0)
+
+            FriendsFriendsFrame_Show(100001)
+            assert(FriendsFriendsFrame:IsShown())
+            FriendsFriendsFrame_Close()
+        "#,
+        );
+    });
+}
+
+#[test]
 fn wrath_send_message_button_whispers_the_battle_net_friend() {
     common::with_timeout(90, || {
         let env = load_game_ui();

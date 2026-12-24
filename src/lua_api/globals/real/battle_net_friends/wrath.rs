@@ -35,7 +35,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 /// The model holds one account name; the stock formats it as `"%s %s"` and tests
 /// both parts, so the second part is empty for a one-word name.
-fn split_name(account_name: &str) -> (&str, &str) {
+pub(super) fn split_name(account_name: &str) -> (&str, &str) {
     account_name.split_once(' ').unwrap_or((account_name, ""))
 }
 

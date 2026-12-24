@@ -1,21 +1,18 @@
 //! Legacy Battle.net requests of the Mists, Era and Anniversary friends panel and unit menus.
 //! No Battle.net server is contacted. INFERRED: each call records its local request.
 
+use super::requests::record_invite;
 use super::{friend_at, primary_account};
 use crate::lua_api::globals::group_queries::unit_name_for;
-use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_probes::resolve_unit_is_player;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let functions: [(&str, rilua::RustFn); 7] = [
-        ("BNSendFriendInvite", send_invite),
-        ("BNSendFriendInviteByID", send_invite_by_id),
+    let functions: [(&str, rilua::RustFn); 5] = [
         ("BNCheckBattleTagInviteToUnit", check_unit),
         ("BNCheckBattleTagInviteToGuildMember", check_guild_member),
         ("BNSendVerifiedBattleTagInvite", send_verified),
@@ -26,43 +23,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, state.global, name, function)?;
     }
     Ok(())
-}
-
-/// Records one outgoing request for each recipient.
-fn record_invite(sim: &mut SimState, recipient: &str, message: String) {
-    let recipient = recipient.trim();
-    let sent = sim
-        .bnet_outgoing_friend_requests
-        .iter()
-        .any(|(name, _)| name.eq_ignore_ascii_case(recipient));
-    if !recipient.is_empty() && !sent {
-        sim.bnet_outgoing_friend_requests
-            .push((recipient.to_string(), message));
-    }
-}
-
-fn send_invite(state: &mut LuaState) -> LuaResult<u32> {
-    let recipient = String::from_stack(state, 1)?;
-    let message = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    record_invite(&mut *borrow_state_mut(state)?, &recipient, message);
-    Ok(0)
-}
-
-/// The ID comes from `BNGetFOFInfo`.
-fn send_invite_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let id = account_id(state)?;
-    let mut sim = borrow_state_mut(state)?;
-    let name = sim
-        .world
-        .friend_of_friend_rows
-        .values()
-        .flatten()
-        .find(|row| row.id == id)
-        .map(|row| row.account_name.clone());
-    if let Some(name) = name {
-        record_invite(&mut sim, &name, String::new());
-    }
-    Ok(0)
 }
 
 /// INFERRED: the event names the character, because no BattleTag is modeled for a unit.

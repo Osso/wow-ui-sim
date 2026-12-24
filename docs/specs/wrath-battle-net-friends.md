@@ -2,9 +2,13 @@
 
 ## Scope
 
-Wrath only. The stock 3.3.5 `BN*` globals read the Battle.net friend, game-account and invite records that the other clients use. No Battle.net server is contacted. No Wrath image was available: every result and event below is INFERRED from the stock Wrath Lua and public API lists unless marked UNKNOWN. `BNFeaturesEnabled` and `BNConnected` stay false. The default records make the friends list show their Battle.net rows.
+Wrath only. The stock 3.3.5 `BN*` globals read the Battle.net friend, game-account and invite records that the other clients use. No Battle.net server is contacted. No Wrath image was available: every result and event below is INFERRED from the stock Wrath Lua and public API lists unless marked UNKNOWN.
 
 An unknown index or ID returns no values.
+
+## Connection
+
+`BNFeaturesEnabled`, `BNConnected` and `BNFeaturesEnabledAndConnected` read one connection state, which is on by default (`SimState.bnet_connection`; no `A_Admin` input on Wrath). While it is off or not connected, `BNGetNumFriends` and `BNGetNumFriendInvites` report 0 and no friend index exists; reads by ID still answer.
 
 ## Friends and toons
 
@@ -44,6 +48,23 @@ A conversation has a number and the account IDs of its friends. The local player
 
 `A_Admin.SetBattleNetConversation(number, accountID...)` supplies another player's conversation that holds the local player; no account ID removes it. A new one fires `BN_CHAT_CHANNEL_JOINED` and the joined notice. An invalid number or unknown account is an error.
 
-## Not published
+## Local account
 
-No supported start reaches these, because Battle.net features stay disabled or no block can exist: `BNSetAFK`, `BNSetDND`, `BNSetCustomMessage`, `BNReportPlayer`, `BNIsToonBlocked`, `BNSetToonBlocked`, `BNGetBlockedToonInfo`, `BNSetSelectedToonBlock`. `BNSendFriendInvite`, `BNSendFriendInviteByID` and the friends-of-friends functions are also absent.
+| Function | Effect or results |
+|---|---|
+| `BNGetInfo()` | presence ID (`A_Admin.SetBattleNetLocalAccountID`, else nil), toon ID (nil: no local toon is modeled), broadcast, AFK, DND (`FriendsFrame.lua:2346`, `BNet.lua:297`) |
+| `BNSetAFK(flag)`, `BNSetDND(flag)` | One status, so never both |
+| `BNSetCustomMessage(text)` | Stores the broadcast; `BN_CUSTOM_MESSAGE_CHANGED` follows |
+| `BNReportPlayer(presenceID, type, comment)` | Records the report |
+
+## Blocks
+
+`BNSetBlocked(presenceID, blocked)` changes the [account block list](bnet-legacy-friend-operations.md). `BNSetToonBlocked(presenceID, blocked)` changes a second list for characters: the name is the character of a game account ID, else the account name of a friend or invite ID; another ID adds no row. `BNIsToonBlocked`, `BNGetNumBlockedToons`, `BNGetBlockedToonInfo(index)` (presence ID, name), `BNSetSelectedToonBlock(index)` and `BNGetSelectedToonBlock` read it. A change fires `BN_BLOCK_LIST_UPDATED`.
+
+## Requests
+
+`BNSendFriendInvite` and `BNSendFriendInviteByID` record one outgoing request per recipient. The friends-of-friends functions follow [bnet-friend-of-friend.md](bnet-friend-of-friend.md); `BNGetFOFInfo(presenceID, mutual, potential, index)` returns ID, given name, surname, isMutual (`FriendsFrame.lua:2720`).
+
+## Tests
+
+`tests/wrath_battle_net_friends.rs`.

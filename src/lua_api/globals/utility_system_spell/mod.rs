@@ -464,13 +464,21 @@ pub fn bn_features_enabled_and_connected(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn player_bnet_features_enabled(state: &mut LuaState) -> LuaResult<bool> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     {
         return Ok(crate::lua_api::methods::borrow_state(state)?
             .bnet_connection
             .features_enabled);
     }
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    )))]
     {
         let _ = state;
         Ok(false)
@@ -478,23 +486,39 @@ fn player_bnet_features_enabled(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn player_bnet_connected(state: &mut LuaState) -> LuaResult<bool> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     {
         let connection = crate::lua_api::methods::borrow_state(state)?.bnet_connection;
         return Ok(connection.features_enabled && connection.connected);
     }
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    )))]
     {
         let _ = state;
         Ok(false)
     }
 }
 
-/// INFERRED R88fi: BNConnected aliases BNFeaturesEnabledAndConnected on Retail/Forever.
+/// INFERRED R88fi: BNConnected aliases BNFeaturesEnabledAndConnected on Retail/Forever/Wrath.
 pub fn bn_connected(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let connected = player_bnet_connected(state)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    )))]
     let connected = {
         let _ = state;
         true

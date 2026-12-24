@@ -4,10 +4,18 @@
 mod classic;
 #[cfg(classic_client_api)]
 mod classic_requests;
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wrath",
+    classic_client_api
+))]
 mod friend_of_friend;
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+mod requests;
 #[cfg(feature = "client-wrath")]
 mod wrath;
+#[cfg(feature = "client-wrath")]
+mod wrath_account;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_conversations;
 
@@ -15,6 +23,7 @@ use crate::c_api::c_friend_list::{
     bnet_friend_at, bnet_friend_display_index, bnet_friends_in_display_order,
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state::SimState;
 #[cfg(any(feature = "client-wrath", classic_client_api))]
 use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -27,9 +36,12 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
     register_wrath(lua)?;
     let state = lua.state_mut();
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wrath",
+        classic_client_api
+    ))]
     friend_of_friend::register(state)?;
-    table_set_rust_fn_static(state, state.global, "BNGetNumFriends", get_num_friends)?;
     #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
@@ -37,6 +49,12 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         "BNSendFriendInvite",
         crate::c_api::c_battle_net::send_friend_request,
     )?;
+    register_friend_list(state)
+}
+
+/// Counts and selection of the friend list, on every client.
+fn register_friend_list(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(state, state.global, "BNGetNumFriends", get_num_friends)?;
     table_set_rust_fn_static(
         state,
         state.global,
@@ -63,6 +81,7 @@ fn register_classic(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::bnet_friend_actions::register(lua)?;
     super::bnet_friend_index::register_all(lua)?;
     classic::register(lua.state_mut())?;
+    requests::register(lua.state_mut())?;
     classic_requests::register(lua.state_mut())
 }
 
@@ -70,6 +89,8 @@ fn register_classic(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn register_wrath(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::bnet_friend_actions::register(lua)?;
     wrath::register(lua.state_mut())?;
+    wrath_account::register(lua.state_mut())?;
+    requests::register(lua.state_mut())?;
     wrath_conversations::register(lua.state_mut())
 }
 
@@ -95,6 +116,14 @@ fn friend_at(state: &LuaState, index: i32) -> LuaResult<Option<BnetFriend>> {
     Ok(bnet_friend_at(&*borrow_state(state)?, index).cloned())
 }
 
+fn listed_invite_count(sim: &SimState) -> usize {
+    #[cfg(feature = "client-wrath")]
+    if !crate::c_api::c_friend_list::wrath_bnet_is_connected(sim) {
+        return 0;
+    }
+    sim.bnet_friend_invites.len()
+}
+
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
     let counts = {
         let sim = borrow_state(state)?;
@@ -117,7 +146,7 @@ fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_friend_invites(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.bnet_friend_invites.len();
+    let count = listed_invite_count(&*borrow_state(state)?);
     state.push(Val::Num(count as f64));
     Ok(1)
 }

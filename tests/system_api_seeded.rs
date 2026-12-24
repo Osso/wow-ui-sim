@@ -143,9 +143,10 @@ fn test_bn_features_enabled() {
         val,
         cfg!(any(
             feature = "retail-12-1-5",
-            feature = "client-wowforever"
+            feature = "client-wowforever",
+            feature = "client-wrath"
         )),
-        "Retail/Forever start in the normal Battle.net feature mode"
+        "Retail/Forever/Wrath start in the normal Battle.net feature mode"
     );
 }
 
@@ -153,7 +154,11 @@ fn test_bn_features_enabled() {
 fn test_bn_features_enabled_and_connected() {
     let env = env();
     let val: bool = env.eval("return BNFeaturesEnabledAndConnected()").unwrap();
-    assert!(!val);
+    assert_eq!(
+        val,
+        cfg!(feature = "client-wrath"),
+        "only Wrath starts connected"
+    );
 }
 
 #[test]

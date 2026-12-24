@@ -74,8 +74,7 @@ fn publish_whisper_inform(
 
 /// `SetCustomMessage(text) -> success`. `BN_CUSTOM_MESSAGE_CHANGED` has no account
 /// for the player's own text (`Classic/FriendsFrame.lua:342-348`).
-#[cfg(feature = "bnet-chat")]
-fn set_custom_message(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_custom_message(state: &mut LuaState) -> LuaResult<u32> {
     let text = read_text(state, 1)?;
     // INFERRED: bounded local broadcast, not a remote Battle.net acknowledgement.
     let accepted = text.len() <= BNET_BYTE_LIMIT && !chat_is_locked(&*borrow_state(state)?);

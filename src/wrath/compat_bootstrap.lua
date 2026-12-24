@@ -569,15 +569,7 @@ if type(SetCVar) == "function" and (GetCVar == nil or GetCVar("voiceChatMode") =
   SetCVar("voiceChatMode", "0")
 end
 
--- Battle.net character blocks and guild members' last-online time are not modeled.
-if rawget(_G, "BNGetNumBlockedToons") == nil then
-  function BNGetNumBlockedToons() return 0 end
-end
-
-if rawget(_G, "BNGetSelectedToonBlock") == nil then
-  function BNGetSelectedToonBlock() return 0 end
-end
-
+-- Guild members' last-online time is not modeled.
 if rawget(_G, "GetGuildRosterLastOnline") == nil then
   -- years, months, days, hours; the panel then shows "< an hour".
   function GetGuildRosterLastOnline() return 0, 0, 0, 0 end

@@ -11,7 +11,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "BNGetInfo", get_info)
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
 fn get_info(state: &mut LuaState) -> LuaResult<u32> {
     let (info, eligible) = {
         let sim = borrow_state(state)?;
@@ -51,7 +51,18 @@ fn get_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(8)
 }
 
-/// Results 4 to 6: the broadcast text, AFK and DND.
+/// Wrath reads `presenceID, toonID, broadcast, AFK, DND` (`FriendsFrame.lua:2346`,
+/// `BNet.lua:297`). The presence ID is the supplied local account. No local toon is modeled.
+#[cfg(feature = "client-wrath")]
+fn get_info(state: &mut LuaState) -> LuaResult<u32> {
+    let account_id = borrow_state(state)?.legacy_bnet.local_account_id;
+    state.push(account_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    state.push(Val::Nil);
+    push_broadcast_and_presence(state)?;
+    Ok(5)
+}
+
+/// The broadcast text, AFK and DND.
 fn push_broadcast_and_presence(state: &mut LuaState) -> LuaResult<()> {
     let (broadcast, is_afk, is_dnd) = {
         let sim = borrow_state(state)?;
