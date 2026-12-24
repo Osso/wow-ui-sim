@@ -630,6 +630,26 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
     }
+    #[cfg(vanilla_client_api)]
+    supply_vanilla_watched_reputation(env);
+}
+
+/// Era and Anniversary read `SimState.factions`. Their seeded player is at the level cap,
+/// so without a watched faction no status bar is shown.
+#[cfg(vanilla_client_api)]
+fn supply_vanilla_watched_reputation(env: &WowLuaEnv) {
+    env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 72,
+        name: "Stormwind".into(),
+        standing: 5,
+        bottom: 3000,
+        top: 9000,
+        earned: 4500,
+        is_watched: true,
+        ..Default::default()
+    }];
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
+        .expect("the original manager reads the watched faction");
 }
 
 /// The seeded Forever player is at the level cap, where the XP bar is hidden
