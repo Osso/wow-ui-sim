@@ -44,7 +44,7 @@ Wrath's legacy spellbook globals expose full and compact views of existing `SimS
 - `src/lua_api/globals/real/wrath_globals/spellbook.rs` — spell queries by slot, name or ID.
 - `src/lua_api/globals/real/spell_tabs.rs` — Wrath registration selects its own producer; other-profile function bodies remain unchanged.
 - `src/lua_api/globals/real/mod.rs` — Wrath-only module gate.
-- `src/lua_api/state/sim_state.rs` — existing known_spells membership; `learn_wrath_class_spells` fills it.
+- `src/lua_api/state/sim_state.rs` — existing known_spells membership; `refresh_class_kit` fills it.
 
 ## Tests asserting this spec
 

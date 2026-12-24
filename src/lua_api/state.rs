@@ -1758,6 +1758,7 @@ pub use super::frame_substates::{
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
 mod attribute_permissions;
+mod class_kit;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
@@ -2137,6 +2138,7 @@ impl SimState {
         self.spell_id_aliases.insert("119467".to_string(), 119467);
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
         self.action_bars = default_action_bars();
+        self.player.seeded_action_bars = default_action_bars();
         self.party_members = default_party();
         self.party_group_active = false;
         self.allied_races = default_allied_races();
@@ -2157,6 +2159,7 @@ impl SimState {
             self.engraving =
                 crate::c_api::engraving_inputs::EngravingInputs::mists_native_defaults();
         }
+        self.refresh_class_kit();
     }
 
     fn seed_titles(&mut self) {

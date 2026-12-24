@@ -169,6 +169,20 @@ pub(crate) fn learn_class_spells(sim: &mut SimState) {
     sim.known_spells.extend(available.map(|spell| spell.id));
 }
 
+/// `(level, spell, name)` of the known active spells of the class tabs.
+pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
+    let catalog = catalog();
+    let class_id = sim.player.class_index;
+    let spells = catalog.spells.iter().filter(|spell| {
+        !spell.passive
+            && catalog.tabs[spell.tab].class_id == class_id
+            && sim.known_spells.contains(&spell.id)
+    });
+    spells
+        .map(|spell| (spell.level, spell.id, spell.info.name))
+        .collect()
+}
+
 fn race_bit(race_index: usize) -> u32 {
     let file_name = RACE_DATA.get(race_index).map_or("", |race| race.1);
     let race_id = match file_name {

@@ -2,12 +2,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Hammer of Justice (853) costs mana on every client. 635 is in no paladin catalogue.
+/// Hammer of Justice (853) costs mana on every client. Fireball (133) is a mage spell.
 const HELPERS: &str = r#"
     A_Admin.SetManualClock(1000)
     A_Admin.SetPlayerPower(100000, 100000, 0)
     A_Admin.SetActionSlot(1, 853)
-    A_Admin.SetActionSlot(2, 635)
+    A_Admin.SetActionSlot(2, 133)
     local function pair(usable, short, label, u, p)
         assert(u == usable and p == short, label .. ": " .. tostring(u) .. ", " .. tostring(p))
     end
@@ -52,12 +52,12 @@ fn a_spell_that_is_not_known_is_unusable_and_never_short_of_power() {
     run(
         &env(),
         r#"
-        expectSpell(635, 2, false, false)
+        expectSpell(133, 2, false, false)
         A_Admin.SetPlayerPower(0, 100000, 0)
-        expectSpell(635, 2, false, false)
+        expectSpell(133, 2, false, false)
         A_Admin.SetPlayerPower(100000, 100000, 0)
-        A_Admin.LearnSpell(635)
-        expectSpell(635, 2, true, false)
+        A_Admin.LearnSpell(133)
+        expectSpell(133, 2, true, false)
     "#,
     );
 }
@@ -103,10 +103,10 @@ fn the_legacy_spell_query_has_the_same_three_results() {
         end
         A_Admin.SetSpellCooldown(853, 30)
         expectLegacy(853, true, false)
-        expectLegacy(635, false, false)
+        expectLegacy(133, false, false)
         A_Admin.SetPlayerPower(0, 100000, 0)
         expectLegacy(853, false, true)
-        expectLegacy(635, false, false)
+        expectLegacy(133, false, false)
     "#,
     );
 }
@@ -140,6 +140,55 @@ fn a_missing_reagent_makes_a_spell_unusable() {
         expectSpell(853, 1, false, false)
         A_Admin.SetReagentCount(19751, 2)
         expectSpell(853, 1, false, true)
+    "#,
+    );
+}
+
+/// Each spell of the seeded main bar must read usable with full power.
+const SEEDED_BAR: &str = r#"
+    function seededBar(powerType)
+        A_Admin.SetPlayerPower(100000, 100000, powerType)
+        local spells = {}
+        for slot = 1, 12 do
+            local kind, id = GetActionInfo(slot)
+            if kind then
+                assert(kind == "spell", "slot " .. slot .. " holds a " .. kind)
+                local usable, short = C_ActionBar.IsUsableAction(slot)
+                assert(usable and not short, "slot " .. slot .. ": spell " .. id .. " is not usable")
+                spells[#spells + 1] = id
+            end
+        end
+        assert(#spells >= 2, "the seeded bar holds " .. #spells .. " spells")
+        return table.concat(spells, ",")
+    end
+"#;
+
+/// Mists has no class spell data, so it has no seeded bar of its own to assert.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn the_seeded_bar_holds_usable_spells_of_the_class() {
+    let env = WowLuaEnv::new().expect("create env");
+    run(&env, SEEDED_BAR);
+    run(
+        &env,
+        r#"
+        local paladin = seededBar(0)
+        A_Admin.SetPlayerClass(1)
+        assert(seededBar(1) ~= paladin, "the warrior has a bar of its own")
+        A_Admin.SetPlayerClass(2)
+        assert(seededBar(0) == paladin, "the paladin bar returns")
+    "#,
+    );
+}
+
+#[test]
+fn a_bar_that_the_user_changed_stays_and_its_unknown_spell_is_unusable() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetPlayerClass(1)
+        assert(select(2, GetActionInfo(1)) == 853 and select(2, GetActionInfo(2)) == 133)
+        expectSpell(133, 2, false, false)
     "#,
     );
 }

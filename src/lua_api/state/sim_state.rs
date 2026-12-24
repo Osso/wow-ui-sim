@@ -2129,12 +2129,7 @@ impl SimState {
 
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
-        #[cfg(feature = "client-wowforever")]
-        if changed {
-            self.reseed_class_action_fixture(class_index);
-        }
         self.player.class_index = class_index;
-        self.learn_wrath_class_spells();
         #[cfg(feature = "retail-12-1-5")]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
@@ -2154,13 +2149,8 @@ impl SimState {
                 self.talents.switch_camelot_class(spec.id);
             }
         }
+        self.refresh_class_kit();
         changed
-    }
-
-    /// Wrath: the spellbook follows the class, race and level of the player.
-    pub fn learn_wrath_class_spells(&mut self) {
-        #[cfg(feature = "client-wrath")]
-        crate::lua_api::globals::real::wrath_spellbook::catalog::learn_class_spells(self);
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.
@@ -2212,14 +2202,6 @@ impl SimState {
             super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
         self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
-    }
-
-    #[cfg(feature = "client-wowforever")]
-    fn reseed_class_action_fixture(&mut self, class_index: i32) {
-        use crate::lua_api::game_data::default_action_bars_for_class;
-        if self.action_bars == default_action_bars_for_class(self.player.class_index) {
-            self.action_bars = default_action_bars_for_class(class_index);
-        }
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing

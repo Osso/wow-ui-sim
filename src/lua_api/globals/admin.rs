@@ -1460,7 +1460,7 @@ fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.player.race_index = race_index as usize;
-        sim.learn_wrath_class_spells();
+        sim.refresh_class_kit();
     }
     notify_wrath_spells_changed(state)?;
     Ok(0)
@@ -1502,7 +1502,7 @@ fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
         let previous = std::mem::replace(&mut sim.player.level, level);
         #[cfg(feature = "client-wowforever")]
         sim.update_class_stances();
-        sim.learn_wrath_class_spells();
+        sim.refresh_class_kit();
         previous
     };
     notify_wrath_spells_changed(state)?;

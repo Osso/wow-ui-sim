@@ -107,6 +107,12 @@ pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
     ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 60,
 };
 
+/// Vanilla and Wrath players know the spells in `known_spells`, not a spellbook catalogue.
+pub const LEARNS_FROM_CLASS_DATA: bool = matches!(
+    ACTIVE,
+    ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
+);
+
 /// Character level of a seeded row, lowered to the cap of the active client.
 pub(crate) const fn capped_character_level(level: i32) -> i32 {
     if level > DEFAULT_MAX_PLAYER_LEVEL {

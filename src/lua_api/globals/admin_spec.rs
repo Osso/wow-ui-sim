@@ -54,6 +54,7 @@ pub(super) fn set_spec(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         sim.player.active_spec_index = spec_index;
+        sim.refresh_class_kit();
     }
     if ACTIVE != ClientProfile::Wrath {
         let player = create_string(state, "player");

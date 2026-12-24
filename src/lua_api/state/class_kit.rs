@@ -1,0 +1,78 @@
+//! The known spells and the starter action bar of the player, from the class data
+//! of the client. See `docs/specs/spell-usability.md`.
+
+use super::SimState;
+use std::collections::HashMap;
+
+impl SimState {
+    /// Call after a change of class, race, level or specialization.
+    pub fn refresh_class_kit(&mut self) {
+        source::learn_class_spells(self);
+        self.reseed_action_bar();
+    }
+
+    /// A bar that differs from the last seeded bar is the user's and stays.
+    fn reseed_action_bar(&mut self) {
+        if self.action_bars != self.player.seeded_action_bars {
+            return;
+        }
+        self.action_bars = source::starter_bar(self);
+        self.player.seeded_action_bars.clone_from(&self.action_bars);
+    }
+}
+
+#[cfg(not(feature = "client-mists"))]
+fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
+    // The main action bar has twelve slots.
+    (1..).zip(spells.take(12)).collect()
+}
+
+/// Vanilla and Wrath: the class spells of the level are learned. The bar holds the
+/// first learned active spells, one rank for each name.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod source {
+    use super::{HashMap, SimState, numbered};
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    use crate::c_api::classic_class_trainer as class_data;
+    #[cfg(feature = "client-wrath")]
+    use crate::lua_api::globals::real::wrath_spellbook::catalog as class_data;
+    use std::collections::HashSet;
+
+    pub(super) use class_data::learn_class_spells;
+
+    pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
+        let mut spells = class_data::bar_candidates(sim);
+        spells.sort_unstable();
+        let mut names = HashSet::new();
+        spells.retain(|&(_, _, name)| names.insert(name));
+        numbered(spells.into_iter().map(|(_, spell, _)| spell))
+    }
+}
+
+/// Retail, PTR and Forever know the spells of their class catalogue. Mists has no
+/// class data, so it keeps the seeded paladin bar.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+mod source {
+    use super::{HashMap, SimState};
+    use crate::lua_api::game_data::default_action_bars;
+
+    pub(super) fn learn_class_spells(_sim: &mut SimState) {}
+
+    pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        if sim.player.class_index != 2 {
+            use crate::lua_api::globals::spellbook_data::starter_class_actions;
+            return super::numbered(starter_class_actions(sim));
+        }
+        let _ = sim;
+        default_action_bars()
+    }
+}

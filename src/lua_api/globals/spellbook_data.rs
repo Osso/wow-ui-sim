@@ -232,14 +232,22 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
     SKILL_LINES
 }
 
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn starter_class_actions(class_index: i32) -> impl Iterator<Item = u32> {
-    forever::class_catalogue(class_index)
-        .and_then(|lines| lines.get(1))
+/// Active spells of the class tab that the player knows.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn starter_class_actions(
+    sim: &crate::lua_api::state::SimState,
+) -> impl Iterator<Item = u32> + '_ {
+    #[cfg(feature = "client-wowforever")]
+    let lines = forever::class_catalogue(sim.player.class_index);
+    #[cfg(feature = "retail-12-1-5")]
+    let lines = retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index);
+    let class_line = lines.and_then(|lines| lines.get(1));
+    class_line
         .into_iter()
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| player_knows_spell(sim, spell_id))
 }
 
 pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static [SkillLineData] {
@@ -296,7 +304,10 @@ pub(crate) fn player_knows_catalogue_spell(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,
 ) -> bool {
-    if !is_known_in_catalogue(player_catalogue(sim), spell_id) {
+    // Vanilla and Wrath know what they learned from their class data.
+    if crate::client_profile::LEARNS_FROM_CLASS_DATA
+        || !is_known_in_catalogue(player_catalogue(sim), spell_id)
+    {
         return false;
     }
     #[cfg(feature = "retail-12-1-5")]

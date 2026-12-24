@@ -358,7 +358,7 @@ impl App {
             {
                 let mut state = env.state().borrow_mut();
                 state.player.class_index = index;
-                state.learn_wrath_class_spells();
+                state.refresh_class_kit();
             }
             self.fire_portrait_update(&env);
         }
@@ -378,7 +378,7 @@ impl App {
             {
                 let mut state = env.state().borrow_mut();
                 state.player.race_index = index;
-                state.learn_wrath_class_spells();
+                state.refresh_class_kit();
             }
             self.fire_portrait_update(&env);
         }
