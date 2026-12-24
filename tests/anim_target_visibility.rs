@@ -229,6 +229,50 @@ fn a_dotted_child_key_animates_only_the_nested_texture() {
     .unwrap();
 }
 
+/// A path field can come from a mixin or from a metatable.
+#[test]
+fn key_paths_read_fields_of_a_mixin_and_of_a_metatable() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "PathFieldRoot", UIParent)
+        local icon, glow = root:CreateTexture(), root:CreateTexture()
+        Mixin(root, { Icon = icon })
+        local native = getmetatable(root)
+        setmetatable(root, {
+            __index = function(_, key)
+                return key == "Glow" and glow or native.__index[key]
+            end,
+            __newindex = native.__newindex,
+        })
+        local group = root:CreateAnimationGroup()
+        local function fade(setKey, key)
+            local anim = group:CreateAnimation("Alpha")
+            anim:SetDuration(1)
+            anim:SetFromAlpha(0)
+            anim:SetToAlpha(1)
+            anim[setKey](anim, key)
+            return anim:GetTarget()
+        end
+        assert(fade("SetChildKey", "Icon") == icon)
+        assert(fade("SetTargetKey", "$parent.$parent.Glow") == glow)
+        group:Play()
+        PathFieldTextures = { icon, glow }
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        for _, texture in ipairs(PathFieldTextures) do
+            assert(math.abs(texture:GetAlpha() - 0.5) < 0.1, texture:GetAlpha())
+        end
+        assert(PathFieldRoot:GetAlpha() == 1)
+        "#,
+    )
+    .unwrap();
+}
+
 /// `$parent` of an animation is its group, `$parent.$parent` the group owner.
 #[test]
 fn set_target_key_animates_the_named_child_and_not_the_owner() {

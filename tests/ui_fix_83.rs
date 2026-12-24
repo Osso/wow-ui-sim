@@ -224,7 +224,7 @@ const OWNED_BARE: &str = r#"
     assert(bare and bare.type == Enum.TooltipDataType.Item and bare.lines
         and bare.lines[1] and bare.lines[1].leftText == 'Hearthstone',
         'known catalog item must publish its bare tooltip when unowned')
-    local unknown = C_TooltipInfo.GetOwnedItemByID(25)
+    local unknown = C_TooltipInfo.GetOwnedItemByID(1)
     assert(unknown and unknown.type == Enum.TooltipDataType.Item
         and #unknown.lines == 0,
         'unknown catalog id must stay an empty miss')
