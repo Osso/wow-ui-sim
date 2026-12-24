@@ -404,3 +404,28 @@ fn anchor_dependents_keep_forward_and_reverse_indexes_in_sync() {
     assert!(registry.get_anchor_dependents(11).is_none());
     assert!(registry.frame_anchor_targets.get(&2).is_none());
 }
+
+#[test]
+fn releasing_one_point_keeps_a_dependency_another_point_uses() {
+    use crate::widget::AnchorPoint;
+
+    let mut registry = WidgetRegistry::default();
+    registry.register(frame(1, WidgetType::Frame, None, FrameStrata::Medium));
+    registry.register(frame(2, WidgetType::Frame, None, FrameStrata::Medium));
+    for point in [AnchorPoint::TopLeft, AnchorPoint::BottomRight] {
+        let anchored = registry.get_mut(2).unwrap();
+        anchored.set_point(point, Some(1), point, 0.0, 0.0);
+    }
+    registry.add_anchor_dependent(1, 2);
+
+    registry.release_anchor_point_dependency(2, AnchorPoint::TopLeft);
+    assert_eq!(
+        registry.get_anchor_dependents(1),
+        Some(&FxHashSet::from_iter([2]))
+    );
+
+    let anchored = registry.get_mut(2).unwrap();
+    anchored.anchors.retain(|a| a.point != AnchorPoint::TopLeft);
+    registry.release_anchor_point_dependency(2, AnchorPoint::BottomRight);
+    assert!(registry.get_anchor_dependents(1).is_none());
+}

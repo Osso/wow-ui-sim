@@ -930,8 +930,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
-            secure_attribute_drivers: $collections.secure_attribute_drivers,
-            secure_state_dispatch_ready: false,
             rot_damage_level: $runtime.rot_damage_level,
             fps: $runtime.fps,
             start_time: $runtime.start_time,
@@ -1835,7 +1833,6 @@ struct EmptyStateCollections {
     addon_base_paths: Vec<PathBuf>,
     spell_cooldowns: HashMap<u32, SpellCooldownState>,
     action_ui_buttons: Vec<(u64, u32)>,
-    secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     party_members: Vec<PartyMember>,
     bag_items: HashMap<(i32, i32), BagItem>,
     tracked_recipes: TrackedRecipes,

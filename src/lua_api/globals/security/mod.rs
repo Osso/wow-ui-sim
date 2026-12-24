@@ -3,8 +3,8 @@
 //! # Security functions (security_api.rs counterpart)
 //!
 //! `securecallmethod`, taint helpers (`issecretvalue`, `canaccessvalue`,
-//! `canaccessallvalues`, `canaccesstable`), scrub pass-throughs, SecureHandler
-//! stubs, state/attribute driver stubs, and `SecureCmdOptionParse`.
+//! `canaccessallvalues`, `canaccesstable`), scrub pass-throughs, and
+//! `SecureCmdOptionParse`.
 //!
 //! Functions provided by Elune's C runtime (`issecure`, `issecurevariable`,
 //! `securecall`, `securecallfunction`, `forceinsecure`, `hooksecurefunc`,
@@ -31,9 +31,7 @@ mod loader_env;
 mod retail_secret_helpers;
 pub(super) mod secret_values;
 mod secure_env;
-mod secure_handler;
 mod securecallmethod;
-mod state_drivers;
 mod value_access;
 
 pub use loader_env::{compile_chunk_rilua, exec_chunk_rilua};
@@ -60,7 +58,6 @@ pub(crate) fn register_environment_helpers(lua: &mut rilua::Lua) -> LuaResult<()
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_secure_callmethod(lua)?;
     register_secure_value_access(lua)?;
-    register_secure_handler_stubs(lua)?;
     register_secure_command_option_parse(lua)
 }
 
@@ -110,11 +107,6 @@ fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
         retail_secret_helpers::register(lua)?;
     }
     secret_values::register_scrub_fallbacks(lua)
-}
-
-fn register_secure_handler_stubs(lua: &mut rilua::Lua) -> LuaResult<()> {
-    secure_handler::register_secure_handler_stubs(lua)?;
-    state_drivers::register_state_driver_stubs(lua)
 }
 
 fn register_secure_command_option_parse(lua: &mut rilua::Lua) -> LuaResult<()> {

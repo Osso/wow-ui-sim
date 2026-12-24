@@ -1144,9 +1144,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
-    pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
-    /// The current UI environment has installed the untainted secure state template.
-    pub(crate) secure_state_dispatch_ready: bool,
     pub rot_damage_level: usize,
     pub fps: f32,
     pub start_time: Instant,

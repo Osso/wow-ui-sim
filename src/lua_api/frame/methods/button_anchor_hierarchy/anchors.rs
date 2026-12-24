@@ -3,7 +3,7 @@
 #[cfg(feature = "forbidden-aspects")]
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_protected_state_for, emit_addon_action_blocked,
+    can_change_protected_state_for, emit_addon_action_blocked, frame_blocks_protected_state,
 };
 use crate::lua_api::frame::methods::text_attribute_event::refresh_auto_text_height_after_width_change;
 use crate::lua_api::methods::{
@@ -318,14 +318,7 @@ fn clear_anchor_dependency_for_point(
     if uses_retail_clamp_producers() {
         return;
     }
-    let target_id = sim
-        .widgets
-        .get(id)
-        .and_then(|frame| frame.anchors.iter().find(|anchor| anchor.point == point))
-        .and_then(|anchor| anchor.relative_to_id);
-    if let Some(target) = target_id {
-        sim.widgets.remove_anchor_dependent(target as u64, id);
-    }
+    sim.widgets.release_anchor_point_dependency(id, point);
 }
 
 fn finish_clear_point_retail(sim: &mut crate::lua_api::SimState, id: u64) {
@@ -533,9 +526,7 @@ pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
         point,
         [arguments[1], arguments[2], arguments[3], arguments[4]],
     )?;
-    if protected_anchor_reaches_region(state, id, request.relative_to)? {
-        return Ok(0);
-    }
+    refuse_protected_anchor_to_region(state, id, request.relative_to, "SetPoint")?;
     if is_set_point_unchanged(state, id, &request)? {
         update_point_secret_origin(state, id, point, secret)?;
         return Ok(0);
@@ -546,17 +537,33 @@ pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn protected_anchor_reaches_region(
+/// A protected frame cannot anchor to a Texture or FontString, directly or
+/// through the target's anchor chain (clean-room 144). The action label stays
+/// `SetPoint` for `SetAllPoints`.
+fn refuse_protected_anchor_to_region(
     state: &LuaState,
     id: u64,
     target: Option<usize>,
-) -> LuaResult<bool> {
+    method: &str,
+) -> LuaResult<()> {
     let Some(target) = target else {
-        return Ok(false);
+        return Ok(());
     };
     let sim = borrow_state(state)?;
-    Ok(sim.widgets.get(id).is_some_and(|frame| frame.is_protected)
-        && sim.widgets.anchor_chain_reaches_region(target as u64))
+    // The chain walk is the cheaper test: derive protection only for a region.
+    if !sim.widgets.anchor_chain_reaches_region(target as u64)
+        || !frame_blocks_protected_state(&sim.widgets, id)
+    {
+        return Ok(());
+    }
+    // The label of an unnamed object is INFERRED.
+    let object = sim.widgets.get(id).map_or("", |frame| {
+        let name = frame.name.as_deref();
+        name.unwrap_or_else(|| frame.widget_type.as_str())
+    });
+    Err(runtime_error(format!(
+        "Action[SetPoint] failed because[Cannot anchor protected frames to regions]: attempted from: {object}:{method}."
+    )))
 }
 
 fn apply_validated_set_point(
@@ -777,14 +784,8 @@ fn reindex_legacy_point_dependency(
     id: u64,
     request: &SetPointRequest,
 ) {
-    if let Some(old_target) = sim.widgets.get(id).and_then(|f| {
-        f.anchors
-            .iter()
-            .find(|a| a.point == request.point)
-            .and_then(|a| a.relative_to_id)
-    }) {
-        sim.widgets.remove_anchor_dependent(old_target as u64, id);
-    }
+    sim.widgets
+        .release_anchor_point_dependency(id, request.point);
     if let Some(rel_id) = request.relative_to {
         sim.widgets.add_anchor_dependent(rel_id as u64, id);
     }
@@ -808,6 +809,7 @@ pub(super) fn set_all_points(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         resolve_set_all_points_target(state, id, arg, has_target_arg)?
     };
+    refuse_protected_anchor_to_region(state, id, relative_to_id, "SetAllPoints")?;
     ensure_no_anchor_cycle(state, id, relative_to_id, "SetAllPoints")?;
     let mut sim = borrow_state_mut(state)?;
     apply_set_all_points(&mut sim, id, relative_to_id);
