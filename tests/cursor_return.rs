@@ -161,7 +161,6 @@ fn delete_cursor_item_still_destroys_the_held_part() {
     assert_eq!(places(&env).0[&(0, 1)], (2840, 5));
 }
 
-/// INFERRED: `SetTradeCurrency` leaves the copper in the wallet until the trade.
 #[test]
 fn delete_cursor_item_keeps_held_copper() {
     let env = supplied_env();
@@ -190,6 +189,7 @@ fn each_copper_pickup_sends_one_money_event() {
     .unwrap();
 }
 
+/// INFERRED: `SetTradeCurrency` leaves the copper in the wallet until the trade.
 #[test]
 fn copper_from_a_trade_offer_is_not_doubled() {
     let env = supplied_env();
