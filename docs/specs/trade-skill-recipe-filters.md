@@ -89,5 +89,5 @@ learned-only list; native startup defaults are UNKNOWN (INFERRED).
 
 ## Known gaps
 
-- Skill-up is stored only: the catalogue has no relative difficulty.
+- Skill-up is stored only: it does not filter by the relative difficulty.
 - Source-type filters never exclude a recipe: the catalogue has no recipe source data.

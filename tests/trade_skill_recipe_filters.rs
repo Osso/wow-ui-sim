@@ -37,7 +37,7 @@ prefork_full_ui_case! {
         .eval(
             r#"
             Professions.SetDefaultFilters(true)
-            C_TradeSkillUI.SetRecipeCategoryFilter(3, true)
+            C_TradeSkillUI.SetRecipeCategoryFilter(2019, true)
             local withoutIngots = #C_TradeSkillUI.GetFilteredRecipeIDs()
             local changed = Professions.IsUsingDefaultFilters(true)
             C_TradeSkillUI.ClearRecipeCategoryFilter()

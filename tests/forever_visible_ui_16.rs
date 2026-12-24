@@ -520,7 +520,10 @@ end
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_learned_recipe_rows_insert_distinct_chat_links() {
-    startup().exec(RECIPE_CHAT_LINKS).unwrap();
+    let env = startup();
+    env.exec(include_str!("fixtures/recipe_list_rows.lua"))
+        .unwrap();
+    env.exec(RECIPE_CHAT_LINKS).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -531,13 +534,7 @@ local page=ProfessionsFrame.CraftingPage
 assert(page:IsVisible())
 SetModifiedClick('CHATLINK','SHIFT'); SetModifiedClick('EXPANDITEM','ALT')
 for _, recipe in ipairs({{2662,'Copper Chain Pants'}, {2660,'Rough Sharpening Stone'}}) do
-    local row
-    for _, frame in ipairs(page.RecipeList.ScrollBox:GetFrames()) do
-        if frame:IsVisible() and frame.Label and frame.Label:GetText()==recipe[2] then
-            row=frame; break
-        end
-    end
-    assert(row, 'original visible recipe row '..recipe[2])
+    local row=assert(recipeListRows(recipe[2])[1], 'original visible recipe row '..recipe[2])
     row:Click('LeftButton'); A_Admin.AdvanceTime(.4)
     local selected=page.SchematicForm:GetRecipeInfo()
     assert(selected.recipeID==recipe[1] and selected.learned)

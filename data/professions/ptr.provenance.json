@@ -10,10 +10,12 @@
     "ModifiedCraftingItem": "e5c71a0c6dbc28d34eb734a80d96aa04c109dc38be0f54d5f28dbdb3ca8fb56c",
     "ModifiedCraftingReagentSlot": "4a7c96204efb79305f408fe5f65ec81b2a083a5a3545dfaa1acb8ec6d6c5d281",
     "ModifiedCraftingSpellSlot": "2aa2303652679aae2981cde5f3ca9b22904c218117eb185dc7a30bca37a92dfe",
+    "SkillLineAbility": "731d27032ed8ec2499e6b35d5d66a142d72cad05db480d90bf720a379b0607c7",
     "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
     "SpellName": "506173317f588e4b0f6adfcd2c84f7267709eb3563c3e84d964563dd3ceff375",
-    "SpellReagents": "96de75eec498f77d4c0a89584a8ffc14db5ccdf563ebb269372abf9ec3266d6c"
+    "SpellReagents": "96de75eec498f77d4c0a89584a8ffc14db5ccdf563ebb269372abf9ec3266d6c",
+    "TradeSkillCategory": "28d38f55ab7fc8e70d296745923c3567d4f3a4d6de7352ff0ce50069d66dea2c"
   },
-  "records": 34,
-  "sha256": "2759faaee4aeaf82624fbf01698f50f26eb657641fc8bf480218a1a36c7dfcb0"
+  "records": 80,
+  "sha256": "bb97e932ba8639202a7beb575fa2ef6a37f96a07e500553d74962d7bacc26f14"
 }

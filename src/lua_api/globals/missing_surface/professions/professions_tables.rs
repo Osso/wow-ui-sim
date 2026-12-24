@@ -15,7 +15,7 @@ use rilua::{LuaResult, Val};
 
 const PROFESSION_TABLE_HASH_FIELDS: usize = 9;
 const CATEGORY_TABLE_HASH_FIELDS: usize = 4;
-const RECIPE_INFO_HASH_FIELDS: usize = 10;
+const RECIPE_INFO_HASH_FIELDS: usize = 13;
 const REAGENT_INFO_HASH_FIELDS: usize = 5;
 const RECIPE_SCHEMATIC_HASH_FIELDS: usize = 6;
 
@@ -81,15 +81,21 @@ pub(crate) fn profession_table(
     table
 }
 
+/// Write the category to the supplied table, or to a new one. VERIFIED on Retail (clean-room
+/// answer 150, item 6): a root has no `parentCategoryID`, and an old value of a supplied table stays.
 pub(super) fn category_table(
     state: &mut LuaState,
     category: Option<&profession_data::RecipeCategory>,
+    supplied: Val,
 ) -> Val {
     let Some(category) = category else {
         return Val::Nil;
     };
 
-    let table = create_table_with_capacity(state, CATEGORY_TABLE_HASH_FIELDS);
+    let table = match supplied {
+        Val::Table(_) => supplied,
+        _ => create_table_with_capacity(state, CATEGORY_TABLE_HASH_FIELDS),
+    };
     let name = create_string(state, category.name);
     table_set_static(
         state,
@@ -98,12 +104,10 @@ pub(super) fn category_table(
         Val::Num(category.category_id as f64),
     );
     table_set_static(state, table, "name", name);
-    table_set_static(
-        state,
-        table,
-        "parentCategoryID",
-        Val::Num(category.parent_category_id as f64),
-    );
+    if category.parent_category_id > 0 {
+        let parent = Val::Num(category.parent_category_id as f64);
+        table_set_static(state, table, "parentCategoryID", parent);
+    }
     table_set_static(state, table, "uiOrder", Val::Num(category.ui_order as f64));
     table
 }
@@ -242,10 +246,9 @@ fn populate_recipe_info_table(
         // R88h142: schema default for catalog recipes without an overriding capability.
         set_bool_field(state, table, "canCreateMultiple", true);
     }
-    set_number_field(state, table, "difficulty", recipe.difficulty as f64);
     set_number_field(state, table, "categoryID", recipe.category_id as f64);
     set_number_field(state, table, "itemLevel", recipe.item_level as f64);
-    set_number_field(state, table, "maxTrivialLevel", recipe.difficulty as f64);
+    populate_recipe_difficulty(state, table, recipe);
     set_bool_field(state, table, "favorite", favorite);
     let first_craft = crate::c_api::c_trade_skill_first_craft::is_first_craft(
         &borrow_state(state)
@@ -254,6 +257,19 @@ fn populate_recipe_info_table(
         recipe.recipe_id,
     );
     set_bool_field(state, table, "firstCraft", first_craft);
+}
+
+/// VERIFIED on Retail (clean-room answer 150, item 2): `maxTrivialLevel` is the grey rank.
+fn populate_recipe_difficulty(
+    state: &mut LuaState,
+    table: Val,
+    recipe: &profession_data::RecipeEntry,
+) {
+    let difficulty = f64::from(recipe.relative_difficulty() as i32);
+    set_number_field(state, table, "relativeDifficulty", difficulty);
+    set_number_field(state, table, "maxTrivialLevel", recipe.grey_rank as f64);
+    set_number_field(state, table, "numSkillUps", recipe.num_skill_ups() as f64);
+    set_bool_field(state, table, "canSkillUp", recipe.can_skill_up());
 }
 
 fn populate_recipe_schematic_table(

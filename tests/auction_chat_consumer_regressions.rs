@@ -266,10 +266,12 @@ header:Click(); tick(); check(ascending)
 #[test]
 fn original_first_craft_label_clears_on_success() {
     replay(&format!(
-        "{HELPERS}\nlocal forever={}\n{FIRST_CRAFT}",
+        "{HELPERS}\n{RECIPE_ROWS}\nlocal forever={}\n{FIRST_CRAFT}",
         cfg!(feature = "client-wowforever")
     ));
 }
+
+const RECIPE_ROWS: &str = include_str!("fixtures/recipe_list_rows.lua");
 
 const FIRST_CRAFT: &str = r#"
 A_Admin.ClearBags()
@@ -283,13 +285,8 @@ local form = page.SchematicForm
 assert(page:IsVisible())
 local samples = {{2662,'Copper Chain Pants',2840,2852,4}, {2660,'Rough Sharpening Stone',2835,2862,1}}
 local function selectRecipe(sample)
-    for _, row in page.RecipeList.ScrollBox:EnumerateFrames() do
-        if row:IsVisible() and row.Label and row.Label:GetText() == sample[2] then
-            row:Click(); tick()
-            assert(form:GetRecipeInfo().recipeID == sample[1]); return
-        end
-    end
-    error('missing recipe row '..sample[2])
+    assert(recipeListRows(sample[2])[1], 'missing recipe row '..sample[2]):Click(); tick()
+    assert(form:GetRecipeInfo().recipeID == sample[1])
 end
 local function first(sample, expected)
     assert(C_TradeSkillUI.IsRecipeFirstCraft(sample[1]) == expected, 'first craft state '..sample[1])
@@ -388,7 +385,7 @@ fn first_craft_filter(
     other_name: &str,
 ) {
     replay(&format!(
-        "{HELPERS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
+        "{HELPERS}\n{RECIPE_ROWS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
         cfg!(feature = "client-wowforever")
     ));
 }
@@ -402,9 +399,7 @@ local page = ProfessionsFrame.CraftingPage
 local list = page.RecipeList
 assert(page:IsVisible())
 local function row(label)
-    for _, r in list.ScrollBox:EnumerateFrames() do
-        if r:IsVisible() and r.Label and r.Label:GetText() == label then return r end
-    end
+    return recipeListRows(label)[1]
 end
 local function check(completedVisible)
     local seen = {}

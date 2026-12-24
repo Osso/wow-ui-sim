@@ -55,7 +55,12 @@ pub struct RecipeEntry {
     pub name: &'static str,
     pub learned: bool,
     pub craftable: bool,
-    pub difficulty: i32,
+    /// Skill rank at which the recipe turns yellow.
+    pub yellow_rank: i32,
+    /// Skill rank at which the recipe turns grey.
+    pub grey_rank: i32,
+    pub skill_ups: i32,
+    /// Row of `TradeSkillCategory`; zero without one.
     pub category_id: i32,
     pub item_level: i32,
     pub output_item_id: u32,
@@ -88,33 +93,94 @@ pub static PROFESSIONS: &[ProfessionInfo] = &[
     },
 ];
 
-const fn recipe_category(category_id: i32, name: &'static str, ui_order: i32) -> RecipeCategory {
+/// The trade skill categories of the listed recipes and their parents, by ID.
+/// Empty on Era, Anniversary and Wrath: these clients have no category table.
+pub static RECIPE_CATEGORIES: LazyLock<Vec<RecipeCategory>> = LazyLock::new(|| {
+    let rows = client_recipes::TABLE.lines();
+    rows.filter_map(|row| row.strip_prefix("C\t"))
+        .map(parse_category)
+        .collect()
+});
+
+fn parse_category(row: &'static str) -> RecipeCategory {
+    let columns: Vec<&'static str> = row.split('\t').collect();
+    let &[id, parent, order, name] = columns.as_slice() else {
+        panic!("generated category row: {row}");
+    };
+    let number = |value: &str| value.parse().expect("generated category number");
     RecipeCategory {
-        category_id,
+        category_id: number(id),
         name,
-        parent_category_id: 0,
-        ui_order,
+        parent_category_id: number(parent),
+        ui_order: number(order),
     }
 }
 
-pub static RECIPE_CATEGORIES: &[RecipeCategory] = &[
-    recipe_category(101, "Classic Blacksmithing", 1),
-    recipe_category(102, "Outland Blacksmithing", 2),
-    recipe_category(103, "Northrend Blacksmithing", 3),
-    recipe_category(104, "Cataclysm Blacksmithing", 4),
-    recipe_category(105, "Pandaria Blacksmithing", 5),
-    recipe_category(106, "Draenor Blacksmithing", 6),
-    recipe_category(107, "Legion Blacksmithing", 7),
-    recipe_category(108, "Kul Tiran Blacksmithing", 8),
-    recipe_category(109, "Shadowlands Blacksmithing", 9),
-    recipe_category(110, "Dragon Isles Blacksmithing", 10),
-    recipe_category(111, "Khaz Algar Blacksmithing", 11),
-    recipe_category(112, "Midnight Blacksmithing", 12),
-    recipe_category(1, "Armor", 20),
-    recipe_category(2, "Weapons", 21),
-    recipe_category(3, "Reagents", 22),
-    recipe_category(4, "Miscellaneous", 23),
-];
+/// `Enum.TradeskillRelativeDifficulty`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RelativeDifficulty {
+    Optimal = 0,
+    Medium = 1,
+    Easy = 2,
+    Trivial = 3,
+}
+
+impl RelativeDifficulty {
+    /// The color of a recipe at a skill rank.
+    ///
+    /// VERIFIED on Retail (clean-room answer 150, item 1): the ranks are
+    /// `TrivialSkillLineRankLow` and `TrivialSkillLineRankHigh`. INFERRED on the other clients.
+    pub fn at_rank(yellow: i32, grey: i32, rank: i32) -> Self {
+        let yellow = if yellow == 0 {
+            (grey - 25).max(0)
+        } else {
+            yellow
+        };
+        if rank >= grey {
+            Self::Trivial
+        } else if rank >= (yellow + grey) / 2 {
+            Self::Easy
+        } else if rank >= yellow {
+            Self::Medium
+        } else {
+            Self::Optimal
+        }
+    }
+
+    /// The name in the trade skill and craft APIs of the Classic clients.
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Optimal => "optimal",
+            Self::Medium => "medium",
+            Self::Easy => "easy",
+            Self::Trivial => "trivial",
+        }
+    }
+}
+
+impl RecipeEntry {
+    /// The native client uses the rank of the skill line of the ability (clean-room answer 150,
+    /// item 4). The simulator has one rank for the recipes of all expansions.
+    pub fn relative_difficulty(&self) -> RelativeDifficulty {
+        let rank = get_profession_for_recipe(self.recipe_id).map_or(0, |skill| skill.skill_level);
+        RelativeDifficulty::at_rank(self.yellow_rank, self.grey_rank, rank)
+    }
+
+    /// VERIFIED on Retail (clean-room answer 150, item 3): only the rank of the skill line
+    /// counts, not the difficulty and not whether the recipe is learned.
+    pub fn can_skill_up(&self) -> bool {
+        get_profession_for_recipe(self.recipe_id)
+            .is_some_and(|skill| skill.skill_level > 0 && skill.skill_level < skill.max_skill_level)
+    }
+
+    /// The skill points of one craft, at most 1 below the difficulty Optimal (item 3).
+    pub fn num_skill_ups(&self) -> i32 {
+        match self.relative_difficulty() {
+            RelativeDifficulty::Optimal => self.skill_ups,
+            _ => self.skill_ups.min(1),
+        }
+    }
+}
 
 /// The recipes of the active client.
 pub static BLACKSMITHING_RECIPES: LazyLock<Vec<RecipeEntry>> =
@@ -172,11 +238,17 @@ pub fn get_filtered_recipe_ids() -> Vec<i32> {
         .collect()
 }
 
-pub fn get_category_ids() -> Vec<i32> {
-    RECIPE_CATEGORIES
+/// The categories without a parent, by order, then by name.
+///
+/// VERIFIED on Retail (clean-room answer 150, item 5). UNKNOWN: the native comparison of names;
+/// this one compares bytes.
+pub fn get_top_level_category_ids() -> Vec<i32> {
+    let mut roots: Vec<&RecipeCategory> = RECIPE_CATEGORIES
         .iter()
-        .map(|category| category.category_id)
-        .collect()
+        .filter(|category| category.parent_category_id == 0)
+        .collect();
+    roots.sort_by_key(|category| (category.ui_order, category.name));
+    roots.iter().map(|category| category.category_id).collect()
 }
 
 pub fn get_category(category_id: i32) -> Option<&'static RecipeCategory> {
@@ -198,4 +270,17 @@ pub fn find_reagent_dependents(item_id: u32) -> &'static [ReagentSlot] {
         .find(|slot| slot.item_id == item_id)
         .map(|slot| slot.dependent_reagents)
         .unwrap_or(&[])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RelativeDifficulty::{self, Easy, Medium, Optimal, Trivial};
+
+    #[test]
+    fn a_low_rank_of_zero_is_25_below_the_high_rank() {
+        let colors =
+            [74, 75, 86, 87, 99, 100].map(|rank| RelativeDifficulty::at_rank(0, 100, rank));
+        assert_eq!(colors, [Optimal, Medium, Medium, Easy, Easy, Trivial]);
+        assert_eq!(RelativeDifficulty::at_rank(0, 20, 0), Medium);
+    }
 }

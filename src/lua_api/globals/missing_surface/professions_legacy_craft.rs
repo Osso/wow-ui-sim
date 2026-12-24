@@ -308,12 +308,7 @@ fn recipe_string_field(
 }
 
 fn legacy_craft_difficulty(recipe: &profession_data::RecipeEntry) -> &str {
-    match recipe.difficulty {
-        4.. => "optimal",
-        3 => "medium",
-        2 => "easy",
-        _ => "trivial",
-    }
+    recipe.relative_difficulty().token()
 }
 
 fn legacy_craft_available_count(recipe: Option<&profession_data::RecipeEntry>) -> i32 {

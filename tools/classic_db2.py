@@ -70,6 +70,22 @@ class Tables:
         return lines
 
 
+def category_rows(tables, category_ids):
+    """`C` rows of the trade skill categories and their parents: ID, parent, order, name.
+
+    Era, Anniversary and Wrath have no category table; their recipes have the category 0.
+    """
+    wanted = set()
+    for category in category_ids:
+        while category and category not in wanted:
+            wanted.add(category)
+            category = int(tables.by_id("TradeSkillCategory")[category]["ParentTradeSkillCategoryID"])
+    for category in sorted(wanted):
+        row = tables.by_id("TradeSkillCategory")[category]
+        fields = (category, row["ParentTradeSkillCategoryID"], row["OrderIndex"], row["Name_lang"])
+        yield "\t".join(["C", *map(str, fields)])
+
+
 OPERATORS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -152,7 +168,8 @@ class SpellText:
         effect = self.effects.get((spell, index))
         if effect is None:
             return None
-        if "EffectBasePointsF" in effect:
+        # Era, Anniversary and Mists have both columns; there the F column is empty.
+        if "EffectBasePoints" not in effect:
             base = float(effect["EffectBasePointsF"])
             spread = abs(base) * float(effect["Variance"]) / 2
             return (base - spread, base + spread)

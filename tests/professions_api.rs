@@ -431,6 +431,19 @@ const RECIPE_COUNT: i32 = if cfg!(any(feature = "client-retail", feature = "clie
     20
 };
 
+/// The category name of Rough Sharpening Stone, as a Lua value.
+const STONE_CATEGORY: &str = if cfg!(feature = "client-wowforever") {
+    "'Weapon Stones'"
+} else if cfg!(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+)) {
+    "'Weapon Mods'"
+} else {
+    "nil"
+};
+
 /// A recipe with more than one reagent: its ID, the reagent items and the second quantity.
 const MULTI_REAGENT_RECIPE: (i32, &[i32], i32) =
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
@@ -459,23 +472,26 @@ fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
     } else {
         1
     };
-    env.exec(&format!("KNOWN_ROWS = {known_rows}")).unwrap();
+    env.exec(&format!(
+        "KNOWN_ROWS = {known_rows}; STONE_CATEGORY = {STONE_CATEGORY}"
+    ))
+    .unwrap();
     let result: String = env
         .eval(
             r#"
             local expected = {
-                {2660, "Rough Sharpening Stone", "Classic Blacksmithing"},
-                {29545, "Fel Iron Plate Gloves", "Outland Blacksmithing"},
-                {52567, "Cobalt Legplates", "Northrend Blacksmithing"},
-                {76178, "Folded Obsidium", "Cataclysm Blacksmithing"},
-                {122568, "Spiritguard Helm", "Pandaria Blacksmithing"},
-                {171690, "Truesteel Ingot", "Draenor Blacksmithing"},
-                {182928, "Leystone Armguards", "Legion Blacksmithing"},
-                {253110, "Monel-Hardened Hoofplates", "Kul Tiran Blacksmithing"},
-                {307611, "Shadowghast Ingot", "Shadowlands Blacksmithing"},
-                {365729, "Primal Molten Warglaive", "Dragon Isles Blacksmithing"},
-                {438914, "Algari Competitor's Plate Breastplate", "Khaz Algar Blacksmithing"},
-                {1229598, "Sun-Blessed Blacksmith's Hammer", "Midnight Blacksmithing"},
+                {2660, "Rough Sharpening Stone", "Weapon Mods"},
+                {29545, "Fel Iron Plate Gloves", "Armor"},
+                {52567, "Cobalt Legplates", "Armor"},
+                {76178, "Folded Obsidium", "Materials"},
+                {122568, "Spiritguard Helm", "Helms"},
+                {171690, "Truesteel Ingot", "Reagents and Research"},
+                {182928, "Leystone Armguards", "Armor"},
+                {253110, "Monel-Hardened Hoofplates", "Other"},
+                {307611, "Shadowghast Ingot", "Reagents"},
+                {365729, "Primal Molten Warglaive", "Weapons"},
+                {438914, "Algari Competitor's Plate Breastplate", "Competitor's Plate (PvP)"},
+                {1229598, "Sun-Blessed Blacksmith's Hammer", "Profession Equipment"},
             }
 
             for row = #expected, KNOWN_ROWS + 1, -1 do
@@ -495,7 +511,9 @@ fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
                 end
 
                 local category = C_TradeSkillUI.GetCategoryInfo(recipe.categoryID)
-                if not category or category.name ~= item[3] then
+                local name = item[3]
+                if item[1] == 2660 then name = STONE_CATEGORY end
+                if (category and category.name) ~= name then
                     return "category=" .. item[1] .. ":" .. tostring(category and category.name)
                 end
             end
@@ -515,23 +533,6 @@ fn trade_skill_recipes_are_visible_in_blacksmithing_skill_line() {
     let result: String = env
         .eval(
             r#"
-            local categories = { C_TradeSkillUI.GetCategories() }
-            if #categories == 0 then
-                return "categories=0"
-            end
-
-            local sawClassic = false
-            for _, categoryID in ipairs(categories) do
-                local category = C_TradeSkillUI.GetCategoryInfo(categoryID)
-                if category and category.name == "Classic Blacksmithing" then
-                    sawClassic = true
-                    break
-                end
-            end
-            if not sawClassic then
-                return "missing_classic_category"
-            end
-
             if not C_TradeSkillUI.IsRecipeInSkillLine(2660, 164) then
                 return "classic_recipe_hidden"
             end
@@ -824,16 +825,68 @@ fn test_recipe_reagent_info_and_links_are_seeded() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
-fn test_category_info() {
+fn recipe_categories_come_from_the_client_table() {
     let env = env();
-    let (id, name): (i32, String) = env
+    // `TradeSkillCategory` of the client: number of roots, then the parent of the stone's row.
+    let expected = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (12, 590)
+    } else if cfg!(feature = "client-wowforever") {
+        (1, 2425)
+    } else if cfg!(feature = "client-mists") {
+        (10, -1)
+    } else {
+        (0, -1)
+    };
+    let actual: (i32, i32) = env
         .eval(
-            "local c = C_TradeSkillUI.GetCategoryInfo(1); \
-             return c.categoryID, c.name",
+            "local recipe = C_TradeSkillUI.GetRecipeInfo(2660); \
+             local category = C_TradeSkillUI.GetCategoryInfo(recipe.categoryID); \
+             local count = select('#', C_TradeSkillUI.GetCategories()); \
+             return count, category and category.parentCategoryID or -1",
         )
         .unwrap();
-    assert_eq!(id, 1);
-    assert_eq!(name, "Armor");
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn categories_are_roots_in_order_without_a_parent() {
+    let env = env();
+    env.exec(
+        r#"
+        local lastOrder, lastName = -1, ""
+        for _, id in ipairs({C_TradeSkillUI.GetCategories()}) do
+            local info = C_TradeSkillUI.GetCategoryInfo(id)
+            assert(info.parentCategoryID == nil, info.name)
+            assert(info.uiOrder > lastOrder or info.uiOrder == lastOrder and info.name > lastName, info.name)
+            lastOrder, lastName = info.uiOrder, info.name
+            local supplied = {parentCategoryID = 7}
+            assert(C_TradeSkillUI.GetCategoryInfo(id, supplied) == supplied)
+            assert(supplied.categoryID == id and supplied.parentCategoryID == 7, "an old parent stays")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// The skill rank is 80 of 100.
+#[test]
+fn recipe_difficulty_follows_the_skill_line_ranks() {
+    let env = env();
+    let read = |recipe: i32| -> (i32, i32, i32, bool) {
+        env.eval(&format!(
+            "local r = C_TradeSkillUI.GetRecipeInfo({recipe}); \
+             return r.relativeDifficulty, r.maxTrivialLevel, r.numSkillUps, r.canSkillUp"
+        ))
+        .unwrap()
+    };
+    assert_eq!(read(2660), (3, 55, 1, true));
+    assert_eq!(read(2662), (2, 90, 1, true));
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        // Three skill points in the table.
+        assert_eq!(read(307663), (3, 35, 1, true));
+        assert_eq!(read(253110), (1, 100, 1, true));
+        assert_eq!(read(450224), (0, 100, 3, true));
+    }
 }
 
 #[cfg(trade_skill_ui_api)]

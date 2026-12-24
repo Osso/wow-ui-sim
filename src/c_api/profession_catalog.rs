@@ -6,13 +6,13 @@ use std::sync::OnceLock;
 use crate::items::ItemInfo;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const TABLE: &str = include_str!("../../data/professions/era.tsv");
+pub(crate) const TABLE: &str = include_str!("../../data/professions/era.tsv");
 #[cfg(feature = "client-mists")]
-const TABLE: &str = include_str!("../../data/professions/mists.tsv");
+pub(crate) const TABLE: &str = include_str!("../../data/professions/mists.tsv");
 #[cfg(feature = "client-wowforever")]
-const TABLE: &str = include_str!("../../data/professions/wowforever.tsv");
+pub(crate) const TABLE: &str = include_str!("../../data/professions/wowforever.tsv");
 #[cfg(feature = "client-wrath")]
-const TABLE: &str = include_str!("../../data/professions/wrath.tsv");
+pub(crate) const TABLE: &str = include_str!("../../data/professions/wrath.tsv");
 
 pub struct Item {
     pub id: u32,
@@ -45,6 +45,9 @@ pub struct Recipe {
     /// `(item ID, count)`.
     pub reagents: Vec<(u32, u32)>,
     pub description: &'static str,
+    /// Row of `TradeSkillCategory`; zero without one.
+    pub category: u32,
+    pub skill_ups: u32,
     /// Known only after a trainer taught it.
     pub from_trainer: bool,
 }
@@ -174,6 +177,8 @@ fn parse_recipe(fields: &mut std::str::Split<'static, char>, from_trainer: bool)
             .map(|(item, count)| (number(item), number(count)))
             .collect(),
         description: text(fields),
+        category: number(text(fields)),
+        skill_ups: number(text(fields)),
         from_trainer,
     }
 }

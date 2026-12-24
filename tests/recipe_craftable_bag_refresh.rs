@@ -11,6 +11,8 @@ fn original_recipe_row_refreshes_after_two_stock_changes() {
     } else {
         env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
     }
+    env.exec(include_str!("fixtures/recipe_list_rows.lua"))
+        .unwrap();
     env.exec(CRAFTING).unwrap();
 }
 
@@ -27,19 +29,16 @@ fn game_env() -> WowLuaEnv {
 const CRAFTING: &str = r#"
     A_Admin.AdvanceTime(0.5)
     local page = ProfessionsFrame.CraftingPage
-    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants not selected')
+    assert(page:IsVisible())
+    page:SelectRecipe(C_TradeSkillUI.GetRecipeInfo(2662))
+    assert(page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants not selected')
     local function assertCount(count)
         local expected = ('[%d]'):format(count)
         assert(C_TradeSkillUI.GetCraftableCount(2662) == count)
         assert(page.CreateAllButton:IsVisible() and page.CreateAllButton:GetText():find(expected, 1, true), 'bulk control expected '..expected)
-        for _, row in ipairs(page.RecipeList.ScrollBox:GetFrames()) do
-            if row:IsVisible() and row.Label and row.Label:GetText() == 'Copper Chain Pants' then
-                assert(row.Count:IsVisible() and row.Count:GetText():find(expected, 1, true),
-                    'recipe row expected '..expected..', got '..tostring(row.Count:GetText()))
-                return
-            end
-        end
-        error('visible Copper Chain Pants row missing')
+        local row = assert(recipeListRows('Copper Chain Pants')[1], 'visible Copper Chain Pants row missing')
+        assert(row.Count:IsVisible() and row.Count:GetText():find(expected, 1, true),
+            'recipe row expected '..expected..', got '..tostring(row.Count:GetText()))
     end
     assertCount(7)
     for _, sample in ipairs({{4, 1}, {20, 5}}) do
@@ -54,6 +53,8 @@ const CRAFTING: &str = r#"
 fn have_materials_filter(item_id: i32, count: i32, pants: i32, stone: i32) {
     let env = game_env();
     env.exec(&format!("auditItem = {item_id}; auditCount = {count}; auditPants = {pants}; auditStone = {stone}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/recipe_list_rows.lua"))
+        .unwrap();
     env.exec(include_str!("fixtures/ui_fix_50_have_materials.lua"))
         .unwrap();
 }
@@ -81,6 +82,8 @@ fn open_blacksmithing() -> WowLuaEnv {
     } else {
         env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
     }
+    env.exec(include_str!("fixtures/recipe_list_rows.lua"))
+        .unwrap();
     env.exec(include_str!("fixtures/forever_fix_37_professions.lua")).unwrap();
     env
 }
