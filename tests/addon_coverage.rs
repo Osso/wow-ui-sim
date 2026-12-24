@@ -487,7 +487,8 @@ fn garrison_mission_frames_use_db2_currency_types() {
     panic!("GarrisonUI missing from Game coverage");
 }
 
-#[cfg(feature = "client-retail")]
+// Forever does not load Blizzard_GarrisonUI: its TOC has `ExcludeLoadGameType: camelot`.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn garrison_consumers_clear_and_read_empty_mission_lists() {
     let _full_ui = lock_full_ui();
@@ -542,7 +543,7 @@ fn garrison_consumers_clear_and_read_empty_mission_lists() {
     );
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn load_garrison_original_consumers() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
@@ -558,7 +559,7 @@ fn load_garrison_original_consumers() -> WowLuaEnv {
     panic!("GarrisonUI missing from Game coverage");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn shipyard_consumer_reads_empty_in_progress_missions() {
     let _full_ui = lock_full_ui();
@@ -579,7 +580,7 @@ fn shipyard_consumer_reads_empty_in_progress_missions() {
     assert!(ok);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn landing_page_consumer_reads_empty_available_missions() {
     let _full_ui = lock_full_ui();
