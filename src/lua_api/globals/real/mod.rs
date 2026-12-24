@@ -67,6 +67,7 @@ pub(crate) mod classic_pet_stable;
     feature = "client-anniversary"
 ))]
 pub(crate) mod classic_profession_values;
+pub(crate) mod classic_quest_rewards;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_spellbook;
 #[cfg(any(
@@ -325,12 +326,19 @@ pub(crate) mod quest_dialog;
     feature = "client-wowforever"
 ))]
 pub(crate) mod quest_faction_group;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod quest_giver;
 #[cfg(feature = "quest-giver-requests")]
 pub(crate) mod quest_giver_requests;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod quest_objective_info;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod quest_reward_reads;
+pub(crate) mod quest_reward_values;
 pub(crate) mod quest_spell_target;
 #[cfg(feature = "raid-target-removal")]
 pub(crate) mod raid_targets;

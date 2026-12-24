@@ -525,6 +525,7 @@ fn original_selection_renders_supplied_spell_and_points() {
         let mut sim = env.state().borrow_mut();
         let row = &mut sim.quest_log_entries.entries[0];
         row.reward_spell = Some(wow_ui_sim::lua_api::state::QuestRewardSpell {
+            spell_id: 133,
             texture: "Interface/Icons/Spell_Holy_MagicalSentry".into(),
             name: "Wrath supplied spell".into(),
             is_trade_skill: false,

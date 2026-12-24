@@ -17,9 +17,16 @@ Wrath legacy selection/confirmation and reward presentation use the existing ric
 - [x] `GetDailyQuestsCompleted` counts nonzero entries in the player's 25-slot daily store, never active/completed quest-log rows; empty store returns zero. `GetMaxDailyQuests` returns 25. Both return exactly one number. Original `QuestLog_UpdateQuestCount` displays supplied progress and hides zero progress. This field/binding addition is Wrath-only.
 - [x] Wrath `GetQuestGreenRange` returns one number driven only by current engine player level; ignores arguments. Its client table has 20 level/5 entries, capped at index 19: levels 0–9 yield 4, 10–19 yield 5, 20–29 yield 6, 30–39 yield 7, 40+ yield 8. Original `GetQuestDifficultyColor` consumes it at green/gray boundaries; no `GetGrayLevel`, expansion input or level-cap input is added.
 
+### Quest items (Wrath, Mists, Era, Anniversary)
+
+- [ ] `A_Admin.SetQuestAbandonItems(questID, jsonIDs)` supplies the items that the quest owns.
+- [ ] `GetAbandonQuestItems` returns the names of the marked quest's items that are in the bags, separated by commas (INFERRED), and nil when the bags hold none.
+- [ ] `AbandonQuest` destroys these items and sends the bag events before the quest log events (INFERRED order).
+
 ### Cross-profile preservation
 
 - [x] Retail, PTR and Forever retain their existing destructive `SetAbandonQuest` and shared reward-read contracts.
+- [ ] Mists, Era and Anniversary use the same mark-then-confirm selection. Their events are in [classic quest rewards](classic-quest-rewards.md).
 
 ## Consumer grounding and source limits
 
@@ -45,6 +52,7 @@ Quest-dialog reward setup also rebuilds the shared faction output before detail/
 
 - `tests/wrath_quest_abandon.rs` — whole pinned original consumers/full startup, real XML button/popup, visible log refresh, noncatalog rows, supplied rewards, shared faction output and state/event controls.
 - `tests/common/wrath_full_ui.rs` — original FrameXML TOC/startup addon ordering.
+- `tests/quest_abandon_items_legacy.rs` (Wrath, Mists, Era, Anniversary) — popup item names and destruction.
 - `tests/quest_verbs.rs`, `tests/quest_abandon_membership.rs`, `tests/c_quest_log_rewards.rs` — affected legacy/shared preservation contracts.
 
 ## Proof status
@@ -57,4 +65,4 @@ The delayed Wrath check already covered exact source `f1e2d22ce`; final integrat
 
 ## Out of scope
 
-Item destruction, watch-index modeling, headers, absent-player/cache lifecycles, daily reset/population/refresh producers, acceptance, turn-in, reward acquisition, native event timing and whole W1/profile acceptance. Existing nil `GetAbandonQuestItems` only supports the no-items branch. No Blizzard/vendor code or callback replacement, added workarounds or shims.
+Watch-index modeling, headers, absent-player/cache lifecycles, daily reset/population/refresh producers, acceptance, turn-in, reward acquisition, native event timing and whole W1/profile acceptance. No Blizzard/vendor code or callback replacement, added workarounds or shims.

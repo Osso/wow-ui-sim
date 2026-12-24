@@ -146,6 +146,24 @@ pub(super) fn add_line(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Adds prepared rows below the present rows.
+pub(super) fn append_rows(
+    state: &mut LuaState,
+    id: u64,
+    lines: Vec<crate::lua_api::tooltip::TooltipLine>,
+) -> LuaResult<()> {
+    for line in lines {
+        let line_index = next_tooltip_line_index(state, id);
+        let double = line.right_text.is_some();
+        let mut sim = borrow_state_mut(state)?;
+        sim.tooltips.entry(id).or_default().lines.push(line);
+        invalidate_tooltip_line_layout(&mut sim, id);
+        drop(sim);
+        show_reused_tooltip_line(state, id, double, line_index)?;
+    }
+    Ok(())
+}
+
 /// Register the SetText title before later rows can anchor to it.
 pub(crate) fn sync_tooltip_title(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if native_sizing_timing() {

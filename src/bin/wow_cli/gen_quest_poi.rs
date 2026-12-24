@@ -41,7 +41,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 /// Collect quest IDs the simulator actually references.
 ///
 /// Sources:
-/// - `src/lua_api/globals/c_quest_api.rs`: quest_id fields in QUEST_LOG
+/// - `src/lua_api/globals/quest_surface/data.rs`: quest_id fields in AUTHORED_QUESTS
 /// - `src/quest_poi_blobs.rs`: quest_id fields in POI blob data
 fn collect_required_quest_ids() -> Result<BTreeSet<u32>, Box<dyn std::error::Error>> {
     let mut ids = BTreeSet::new();

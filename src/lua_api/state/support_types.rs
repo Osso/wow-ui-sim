@@ -240,7 +240,6 @@ pub struct ActionHighlightState {
 }
 
 /// Supplied data for one slot in Blizzard's two-slot PossessActionBar.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Debug)]
 pub struct PossessActionSlot {
     pub texture: String,
@@ -268,9 +267,8 @@ pub struct ActionBarStateInfo {
     /// (when true and not currently shown) or `:Hide()` it (when false
     /// and currently shown). Default false — no possession active.
     pub possess_bar_visible: bool,
-    /// Supplies Retail/Forever `GetPossessInfo`; R88ea is VERIFIED for Retail
-    /// and INFERRED for Forever.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Supplies `GetPossessInfo`. The two-slot projection of Retail is VERIFIED (R88ea)
+    /// and INFERRED for Forever; the other clients return the supplied values.
     pub possess_slots: [Option<PossessActionSlot>; 2],
 }
 
@@ -281,7 +279,6 @@ impl Default for ActionBarStateInfo {
             busy: false,
             current_state: 1,
             possess_bar_visible: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             possess_slots: std::array::from_fn(|_| None),
         }
     }

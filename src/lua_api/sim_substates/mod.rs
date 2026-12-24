@@ -26,7 +26,7 @@ pub use quest_log::WrathQuestRow;
 pub(crate) use quest_log::WrathRow;
 pub use quest_log::{
     QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
-    QuestRewardSpell,
+    QuestRewardSpell, QuestRewardValues,
 };
 pub use viewed_artifact::{
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,
@@ -619,6 +619,25 @@ pub struct GossipState {
     pub option_actions: crate::c_api::c_gossip_dialog::GossipOptionActions,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
+    /// The quest of a `DeclineQuest` request that waits for the server answer.
+    #[cfg(not(feature = "client-wrath"))]
+    pub pending_decline: Option<i32>,
+}
+
+impl GossipState {
+    /// Ends the NPC interaction: no `questnpc` and no gossip or quest rows.
+    pub(crate) fn end_npc(&mut self) {
+        self.active = false;
+        self.presentation = Default::default();
+        self.option_actions.reset_dialog();
+        self.text.clear();
+        self.options.clear();
+        self.active_quests.clear();
+        self.available_quests.clear();
+        self.num_options = 0;
+        self.num_active_quests = 0;
+        self.num_available_quests = 0;
+    }
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

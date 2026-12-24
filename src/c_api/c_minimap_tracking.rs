@@ -221,16 +221,26 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         )?;
     }
     table_set_rust_fn_static(state, namespace, "GetViewRadius", get_view_radius)?;
+    table_set_rust_fn_static(state, namespace, "GetTrackingFilter", get_tracking_filter)?;
+    // Mists, Era and Anniversary track with spells: `classic_tracking` publishes these.
+    if !cfg!(classic_client_api) {
+        register_row_queries(state, namespace)?;
+    }
+    Ok(())
+}
+
+fn register_row_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetNumTrackingTypes", |state| {
         let count = eligible_rows(state)?.count();
         state.push(Val::Num(count as f64));
         Ok(1)
     })?;
-    table_set_rust_fn_static(state, namespace, "GetTrackingFilter", get_tracking_filter)?;
     table_set_rust_fn_static(state, namespace, "GetTrackingInfo", get_tracking_info)?;
     table_set_rust_fn_static(state, namespace, "SetTracking", set_tracking)?;
-    table_set_rust_fn_static(state, namespace, "ClearAllTracking", clear_tracking)?;
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "ClearAllTracking", clear_tracking)
 }
 
 fn register_filter_queries(
@@ -511,6 +521,8 @@ mod tests {
     )))]
     fn installs_minimap_tracking_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
+        // A mage has no tracking spell; the default paladin knows Sense Undead.
+        env.exec("A_Admin.SetPlayerClass(8)").expect("class");
 
         let result: String = env
             .eval(

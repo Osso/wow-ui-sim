@@ -80,6 +80,10 @@ fn apply_spell_effect(
                 crate::logging::eprintln_elapsed(&format!("[UNIT_AURA] payload: {error}"))
             }
         }
+        #[cfg(not(modern_retail_api))]
+        Some(crate::lua_api::game_data::SpellEffectResult::TrackingChanged) => {
+            let _ = env.fire_event(crate::c_api::classic_tracking::UPDATE_EVENT);
+        }
         None => {}
     }
 }

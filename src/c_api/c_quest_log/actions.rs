@@ -43,13 +43,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if enabled() {
-        builder
-            .set_function("SetQuestAbandonItems", set_abandon_items)?
-            .set_function("SetQuestMajorFactionRewards", set_major_rewards)
-    } else {
-        Ok(builder)
+    // The Wrath and Classic popups name the same supplied items.
+    let legacy = cfg!(any(feature = "client-wrath", classic_client_api));
+    if !enabled() && !legacy {
+        return Ok(builder);
     }
+    let builder = builder.set_function("SetQuestAbandonItems", set_abandon_items)?;
+    if !enabled() {
+        return Ok(builder);
+    }
+    builder.set_function("SetQuestMajorFactionRewards", set_major_rewards)
 }
 
 fn active_quest(sim: &SimState, id: i32) -> bool {
@@ -127,7 +130,23 @@ fn abandon_selected(sim: &mut SimState) -> LuaResult<Option<(u32, BTreeSet<i32>)
     Ok(Some((id, bags)))
 }
 
-fn remove_quest_items(sim: &mut SimState, id: i32) -> BTreeSet<i32> {
+/// Names of the marked quest's items that are in the bags, in supplied order.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) fn held_abandon_item_names(sim: &SimState) -> Vec<&'static str> {
+    let marked = sim.abandon_quest_id;
+    let items = marked.and_then(|id| sim.quest_log_entries.abandon_items.get(&(id as i32)));
+    let held = |id: &u32| sim.bag_items.values().any(|item| item.item_id == *id);
+    items
+        .into_iter()
+        .flatten()
+        .filter(|id| held(id))
+        .filter_map(|id| crate::items::get_item(*id))
+        .map(|item| item.name)
+        .collect()
+}
+
+/// Destroys the quest's supplied items and returns the changed bags.
+pub(crate) fn remove_quest_items(sim: &mut SimState, id: i32) -> BTreeSet<i32> {
     let items = sim
         .quest_log_entries
         .abandon_items

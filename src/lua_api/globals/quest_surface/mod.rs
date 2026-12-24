@@ -6,16 +6,24 @@
 
 pub mod data;
 mod handlers;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use handlers::push_quest_reward_item;
+#[cfg(feature = "client-wrath")]
+pub(crate) use handlers::push_required_item;
+#[cfg(any(modern_retail_api, classic_client_api))]
+pub(crate) use handlers::push_reward_row;
+#[cfg(feature = "client-wrath")]
+pub(crate) use handlers::select_log_row;
 mod legacy_globals;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use legacy_globals::legacy_quest_green_range;
+#[cfg(classic_client_api)]
+mod classic_quest_watch;
 mod register;
 #[cfg(any(
     feature = "retail-12-1-5",
     feature = "client-wrath",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
 ))]
 mod reward_factions;
 mod task_quest;

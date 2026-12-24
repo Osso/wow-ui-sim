@@ -7,9 +7,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use crate::c_api::quest_readiness::{complete_quest, is_quest_completable};
 
 pub(crate) fn register_progress_requirement_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::c_api::quest_objectives::ENABLED {
-        return Ok(());
-    }
     let functions: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
         ("GetQuestMoneyToGet", read_progress_money),
         ("GetNumQuestItems", count_progress_items),
@@ -24,10 +21,11 @@ pub(crate) fn register_progress_requirement_globals(lua: &mut rilua::Lua) -> cra
     Ok(())
 }
 
+/// Read by the progress panel and by the complete button of the reward panel.
 pub(crate) fn read_progress_money(state: &mut LuaState) -> LuaResult<u32> {
     let money = {
         let sim = borrow_state(state)?;
-        crate::c_api::quest_objectives::progress_requirements_for_active_dialog(&sim)
+        crate::c_api::quest_objectives::requirements_for_active_dialog(&sim)
             .map(|requirements| requirements.money)
             .unwrap_or(0)
     };

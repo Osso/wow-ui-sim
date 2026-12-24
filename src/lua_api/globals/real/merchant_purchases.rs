@@ -48,23 +48,14 @@ pub(crate) fn costs(record: &MerchantCostRecord) -> Vec<Cost> {
     let currencies = currencies
         .filter(|(id, _)| **id != 0)
         .map(|(id, n)| Cost::Currency(*id, n));
-    if currencies_first() {
+    // Mists 5.5.4 lists the currencies of a cost before its items (clean room answer 195,
+    // on `SetMerchantCostItem`). INFERRED: `GetMerchantItemCostItem` has the same index,
+    // because the stock button passes one index to both. The Wrath getters index the items only.
+    if crate::client_profile::ACTIVE.follows_mists_tooltip_rules() {
         currencies.chain(items).collect()
     } else {
         items.chain(currencies).collect()
     }
-}
-
-/// Mists 5.5.4 lists the currencies of a cost before its items (clean room answer 195, on
-/// `SetMerchantCostItem`). INFERRED: `GetMerchantItemCostItem` has the same index, because
-/// the stock button passes one index to both; Era and Anniversary were not examined. The
-/// Wrath getters index the items only.
-fn currencies_first() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(
-        ACTIVE,
-        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-    )
 }
 
 /// The merchant row's offer slot, item and cost record.

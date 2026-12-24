@@ -229,6 +229,33 @@ pub(crate) fn has_reward_dialog_context(sim: &SimState, quest_id: i32) -> bool {
         && is_ready(sim, quest_id)
 }
 
+/// The quest of the open NPC dialog, while it is the selected quest.
+pub(crate) fn active_dialog_quest_id(state: &LuaState) -> LuaResult<Option<i32>> {
+    let sim = borrow_state(state)?;
+    let Some((quest_id, _)) = sim.quest_log_entries.readiness.dialog else {
+        return Ok(None);
+    };
+    let selected = sim
+        .selected_quest_log_id
+        .and_then(|id| i32::try_from(id).ok());
+    Ok(
+        (selected == Some(quest_id) && has_reward_dialog_context(&sim, quest_id))
+            .then_some(quest_id),
+    )
+}
+
+/// The quest whose rows the dialog getters and links read: the selected quest for its fixed
+/// rewards, the quest of the open reward dialog for its choices.
+pub(crate) fn dialog_row_quest_id(state: &LuaState, selector: &str) -> LuaResult<Option<i32>> {
+    match selector {
+        "reward" => Ok(borrow_state(state)?
+            .selected_quest_log_id
+            .and_then(|id| i32::try_from(id).ok())),
+        "choice" => active_dialog_quest_id(state),
+        _ => Ok(None),
+    }
+}
+
 pub(crate) fn has_active_npc_quest(sim: &SimState, quest_id: i32) -> bool {
     sim.gossip.active
         && sim

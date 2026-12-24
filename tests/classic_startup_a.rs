@@ -255,6 +255,10 @@ fn classic_a_r13_original_watch_login_and_sixth_watch_boundary() {
     env.exec(
         r#"
         assert(MAX_WATCHABLE_QUESTS == 5)
+        -- The seeded log has two watched quests; the third is supplied and then
+        -- watched, as a quest of the log is not watched by itself.
+        A_Admin.SetQuestLogEntry(80002, 'Supply Run', false)
+        AddQuestWatch(GetQuestLogIndexByID(80002))
         QuestWatch_OnLogin()
         assert(#QUEST_WATCH_LIST == 3)
         assert(QUEST_WATCH_LIST[1].id == 80000)

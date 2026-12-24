@@ -43,6 +43,8 @@ pub struct QuestProgressItem {
     pub required_amount: i32,
     /// INFERRED from QuestFrame.lua:252; zero from IsQuestItemHidden shows the row.
     pub hidden: bool,
+    /// Supplied required item ID; absent when the scenario does not name one.
+    pub item_id: Option<u32>,
 }
 
 /// Supplied currency row for the original quest-giver progress panel.
@@ -73,7 +75,7 @@ pub fn valid_progress_requirements(requirements: &QuestProgressRequirements) -> 
     let valid_items = requirements
         .items
         .iter()
-        .all(|item| item.required_amount > 0);
+        .all(|item| item.required_amount > 0 && item.item_id != Some(0));
     let valid_currencies = requirements.currencies.iter().all(|currency| {
         let valid_identity = currency.currency_id > 0 && currency.texture > 0;
         let valid_details = currency.quality >= 0 && currency.required_amount > 0;
@@ -121,6 +123,12 @@ pub fn progress_requirements_for_active_dialog(
         return None;
     }
     requirements_for_active_dialog(sim)
+}
+
+/// The row of the open progress dialog at a one-based index.
+pub fn required_item(sim: &crate::lua_api::SimState, index: usize) -> Option<&QuestProgressItem> {
+    let items = &progress_requirements_for_active_dialog(sim)?.items;
+    items.get(index.checked_sub(1)?)
 }
 
 pub fn objectives_for_quest(log: &QuestLogState, quest_id: i32) -> &[QuestObjective] {
@@ -195,8 +203,8 @@ pub(crate) fn changed_criteria(
 }
 
 pub(crate) fn seeded_progress() -> HashMap<i32, QuestObjectiveProgress> {
-    use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, WORLD_QUESTS};
-    let ordinary = QUEST_LOG.iter().filter_map(seed_ordinary_progress);
+    use crate::lua_api::globals::quest_surface::data::{AUTHORED_QUESTS, WORLD_QUESTS};
+    let ordinary = AUTHORED_QUESTS.iter().map(seed_ordinary_progress);
     let world = WORLD_QUESTS.iter().map(|quest| {
         (
             quest.quest_id,
@@ -210,25 +218,13 @@ pub(crate) fn seeded_progress() -> HashMap<i32, QuestObjectiveProgress> {
 }
 
 fn seed_ordinary_progress(
-    entry: &crate::lua_api::globals::quest_surface::data::QuestLogEntry,
-) -> Option<(i32, QuestObjectiveProgress)> {
-    use crate::lua_api::globals::quest_surface::data::QuestLogEntry;
-    let QuestLogEntry::Quest {
-        quest_id,
-        objectives,
-        ..
-    } = entry
-    else {
-        return None;
+    quest: &crate::lua_api::globals::quest_surface::data::AuthoredQuest,
+) -> (i32, QuestObjectiveProgress) {
+    let progress = QuestObjectiveProgress {
+        objectives: quest.objectives.iter().map(seed_objective).collect(),
+        ..Default::default()
     };
-    let rows = objectives.iter().map(seed_objective).collect();
-    Some((
-        *quest_id,
-        QuestObjectiveProgress {
-            objectives: rows,
-            ..Default::default()
-        },
-    ))
+    (quest.quest_id, progress)
 }
 
 fn seed_objective(

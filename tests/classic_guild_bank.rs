@@ -108,3 +108,16 @@ fn the_tab_popup_saves_a_selected_item_icon() {
         assert(GuildBankTab1.Button.IconTexture:GetTexture() == 132374)
     "#);
 }
+
+#[test]
+fn hovering_a_vault_slot_shows_its_item() {
+    run(r#"
+        local button = GuildBankColumn1Button1
+            or GuildBankFrame.Column1.Button1
+        GameTooltip:Hide()
+        button:GetScript('OnEnter')(button)
+        assert(GameTooltip:IsShown())
+        assert(GameTooltipTextLeft1:GetText() == "Refreshing Spring Water",
+            GameTooltipTextLeft1:GetText())
+    "#);
+}

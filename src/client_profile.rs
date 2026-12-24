@@ -350,6 +350,12 @@ impl ClientProfile {
         matches!(self, Self::Mists | Self::Era | Self::Anniversary)
     }
 
+    /// Clients that take the tooltip rules of Mists 5.5.4 (clean room answer 195):
+    /// VERIFIED for Mists, INFERRED for Era and Anniversary. Wrath was not examined.
+    pub(crate) const fn follows_mists_tooltip_rules(self) -> bool {
+        matches!(self, Self::Mists | Self::Era | Self::Anniversary)
+    }
+
     /// Expansion that the client runs: wowless `LE_EXPANSION_LEVEL_CURRENT`.
     /// Wrath has no wowless product; 2 is the 3.3.5a expansion. Anniversary
     /// follows the loaded 1.15.9 data, not the live 2.5 client.

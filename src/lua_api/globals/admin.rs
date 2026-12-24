@@ -26,13 +26,12 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 // Focused sub-modules — each holds one A_Admin section and keeps the
 // entry-point file small. The parent TableBuilder chain wires these up.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use super::admin_actionbars_bags::set_possess_action_slot;
 use super::admin_actionbars_bags::{
     add_bag_item, add_guild_bank_item, add_guild_bank_tab, clear_action_bars, clear_action_slot,
     clear_bags, clear_guild_bank, clear_guild_bank_tabs, remove_bag_item, set_action_slot,
     set_bag_item_durability, set_guild_bank_money, set_guild_bank_rank_permissions,
-    set_guild_bank_tab_cost, set_merchant_items, set_pet_action_slot, set_possess_bar_visible,
+    set_guild_bank_tab_cost, set_merchant_items, set_pet_action_slot, set_possess_action_slot,
+    set_possess_bar_visible,
 };
 use super::admin_addons::register_test_addon;
 use super::admin_auction_house::{
@@ -1202,8 +1201,6 @@ fn register_classic_bank_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let b = b.set_function("SetPossessActionSlot", set_possess_action_slot)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b
         .set_function("OpenGuildRename", open_guild_rename)?
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
@@ -1211,6 +1208,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_mists_openers(b)?;
     let b = super::real::pet_bar::change::register_admin(b)?;
     b.set_function("OpenGuildBank", open_guild_bank)?
+        .set_function("SetPossessActionSlot", set_possess_action_slot)?
         .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?
         .set_function(
@@ -1486,6 +1484,11 @@ pub(crate) fn change_and_compare_bar<T>(
         .collect();
     slots.sort_unstable();
     slots.dedup();
+    #[cfg(not(modern_retail_api))]
+    {
+        drop(sim);
+        crate::c_api::classic_tracking::forget_unknown(state)?;
+    }
     Ok((result, slots))
 }
 
@@ -1765,6 +1768,11 @@ fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     };
     if was_known {
         notify_classic_spells_changed(state)?;
+    }
+    #[cfg(not(modern_retail_api))]
+    {
+        drop(sim);
+        crate::c_api::classic_tracking::forget_unknown(state)?;
     }
     Ok(0)
 }

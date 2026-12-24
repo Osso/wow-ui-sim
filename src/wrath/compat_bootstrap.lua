@@ -199,12 +199,6 @@ if GetNumBattlegroundTypes == nil then
   end
 end
 
-if GetNumTrackingTypes == nil then
-  function GetNumTrackingTypes()
-    return 0
-  end
-end
-
 if GetNumVoiceSessions == nil then
   function GetNumVoiceSessions()
     return 0
@@ -247,12 +241,6 @@ end
 if GetTextHeight == nil then
   function GetTextHeight()
     return 12
-  end
-end
-
-if GetTrackingTexture == nil then
-  function GetTrackingTexture()
-    return nil
   end
 end
 

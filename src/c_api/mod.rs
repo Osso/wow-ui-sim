@@ -434,6 +434,8 @@ pub(crate) mod chat_channel_observations;
 mod chat_channel_settings;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod chat_lines;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod classic_tracking;
 pub(crate) mod collection_name_search;
 #[cfg(any(
     feature = "retail-12-0-0",
@@ -1003,6 +1005,8 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     ))]
     pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
+    #[cfg(not(modern_retail_api))]
+    classic_tracking::register(state)?;
     c_calendar::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_behavioral_messaging::register(state)?;
