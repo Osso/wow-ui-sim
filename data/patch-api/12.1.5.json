@@ -18867,7 +18867,7 @@
           "kind": "source",
           "reference": "src/lua_api/frame/methods/widgets/cooldown.rs",
           "source_hash": "557c5191f77a0a8eafcbc1b40ab9ee999886e2d14a0ce1c6ea9f86be8e9ee095",
-          "summary": "Cooldown SetCooldownDuration preserves stored start while replacing duration, rate, and display-duration state."
+          "summary": "Cooldown SetCooldownDuration starts the cooldown now (clean-room read 202) and replaces duration, rate, and display-duration state."
         },
         {
           "kind": "source",
@@ -18877,13 +18877,13 @@
         },
         {
           "kind": "test",
-          "reference": "tests/cooldown_widget.rs::cooldown_set_duration_preserves_start_and_defaults_rate",
+          "reference": "tests/cooldown_widget.rs::cooldown_set_duration_starts_now_and_defaults_rate",
           "source_hash": "456a30ac8b6e6b289387d74146107438a525ee2f5b3cf9c8be67797082899149",
-          "summary": "Focused cooldown proof verifies preserved start, replaced duration/display state, explicit rate, and omitted-rate default one. Proof commits 9b2ddae68 through e70762b3b."
+          "summary": "Start at the current time, replaced duration/display state, explicit rate, omitted-rate default one, and zero as a no-op. Not built or run at this change."
         }
       ],
       "tests": [
-        "tests/cooldown_widget.rs::cooldown_set_duration_preserves_start_and_defaults_rate"
+        "tests/cooldown_widget.rs::cooldown_set_duration_starts_now_and_defaults_rate"
       ],
       "assertions": [],
       "commit": "e70762b3b",

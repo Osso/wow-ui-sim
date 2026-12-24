@@ -5,6 +5,9 @@ use super::{cooldown_countdown_text, cooldown_remaining_seconds};
 use std::time::{Duration, Instant};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+// A start of 0 sets nothing, so the cooldowns start at 1 and the clock is shifted.
+const START: f64 = 1.0;
+
 fn setup(code: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec("cooldown = CreateFrame('Cooldown', 'FormatterRenderCooldown'); cooldown:GetCountdownFontString()")
@@ -15,7 +18,7 @@ fn setup(code: &str) -> WowLuaEnv {
 }
 
 fn tick_at(env: &WowLuaEnv, seconds: f64) -> Option<String> {
-    env.state().borrow_mut().start_time = Instant::now() - Duration::from_secs_f64(seconds);
+    env.state().borrow_mut().start_time = Instant::now() - Duration::from_secs_f64(START + seconds);
     env.fire_on_update(0.125).expect("real engine tick");
     rendered_text(env, "FormatterRenderCooldown")
 }
@@ -36,64 +39,64 @@ fn rendered_text_at(env: &WowLuaEnv, elapsed_seconds: f64) -> Option<String> {
         .get_id_by_name("FormatterRenderCooldown")
         .unwrap();
     let cooldown = sim.widgets.get(id).unwrap();
-    let remaining = cooldown_remaining_seconds(cooldown, elapsed_seconds)?;
+    let remaining = cooldown_remaining_seconds(cooldown, START + elapsed_seconds)?;
     cooldown_countdown_text(cooldown, remaining)
 }
 
 #[test]
 fn countdown_abbreviation_strictly_below_threshold_uses_minutes_seconds() {
-    let env = setup("cooldown:SetCooldown(0, 91); cooldown:SetCountdownAbbrevThreshold(92)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(92)");
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:31"));
 }
 
 #[test]
 fn countdown_abbreviation_at_threshold_retains_default_whole_seconds() {
-    let env = setup("cooldown:SetCooldown(0, 91); cooldown:SetCountdownAbbrevThreshold(91)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(91)");
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
 }
 
 #[test]
 fn countdown_abbreviation_above_threshold_retains_default_whole_seconds() {
-    let env = setup("cooldown:SetCooldown(0, 91); cooldown:SetCountdownAbbrevThreshold(90)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(90)");
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
 }
 
 #[test]
 fn countdown_abbreviation_threshold_below_one_minute_disables_abbreviation() {
-    let env = setup("cooldown:SetCooldown(0, 91); cooldown:SetCountdownAbbrevThreshold(59)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(59)");
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
 }
 
 #[test]
 fn countdown_abbreviation_threshold_above_one_hour_disables_abbreviation() {
-    let env = setup("cooldown:SetCountdownAbbrevThreshold(3601); cooldown:SetCooldown(0, 91)");
+    let env = setup("cooldown:SetCountdownAbbrevThreshold(3601); cooldown:SetCooldown(1, 91)");
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
-    env.exec("cooldown:SetCooldown(0, 4000)").unwrap();
+    env.exec("cooldown:SetCooldown(1, 4000)").unwrap();
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("4000"));
 }
 
 #[test]
 fn countdown_abbreviation_threshold_endpoints_enable_subminute_remaining() {
-    let env = setup("cooldown:SetCooldown(0, 59); cooldown:SetCountdownAbbrevThreshold(60)");
+    let env = setup("cooldown:SetCooldown(1, 59); cooldown:SetCountdownAbbrevThreshold(60)");
     // The documented range applies to configuration, not remaining time.
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("0:59"));
-    env.exec("cooldown:SetCooldown(0, 3599); cooldown:SetCountdownAbbrevThreshold(3600)")
+    env.exec("cooldown:SetCooldown(1, 3599); cooldown:SetCountdownAbbrevThreshold(3600)")
         .unwrap();
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("59:59"));
 }
 
 #[test]
 fn countdown_abbreviation_uses_existing_ceil_rounding_policy() {
-    let env = setup("cooldown:SetCooldown(0, 90.25); cooldown:SetCountdownAbbrevThreshold(100)");
+    let env = setup("cooldown:SetCooldown(1, 90.25); cooldown:SetCountdownAbbrevThreshold(100)");
     // Inference: retain ceil, including carry into the next minute.
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:31"));
-    env.exec("cooldown:SetCooldown(0, 59.25)").unwrap();
+    env.exec("cooldown:SetCooldown(1, 59.25)").unwrap();
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:00"));
 }
 
 #[test]
 fn countdown_abbreviation_observes_live_threshold_changes() {
-    let env = setup("cooldown:SetCooldown(0, 91)");
+    let env = setup("cooldown:SetCooldown(1, 91)");
     for (threshold, expected) in [
         (92, "1:31"),
         (91, "91"),
@@ -117,7 +120,7 @@ fn countdown_abbreviation_observes_live_threshold_changes() {
 
 #[test]
 fn countdown_threshold_controls_preserve_default_outputs() {
-    let env = setup("cooldown:SetCooldown(0, 91); cooldown:SetCountdownMillisecondsThreshold(3)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownMillisecondsThreshold(3)");
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
     assert_eq!(rendered_text_at(&env, 88.6).as_deref(), Some("2.4"));
 }
@@ -133,7 +136,7 @@ fn countdown_abbreviation_custom_formatter_takes_precedence_until_clear() {
         }})
         cooldown:SetCountdownFormatter(formatter)
         cooldown:SetCountdownAbbrevThreshold(2000)
-        cooldown:SetCooldown(0, 1234.5)
+        cooldown:SetCooldown(1, 1234.5)
         "#,
     );
     assert_eq!(tick_at(&env, 0.25).as_deref(), Some("1.2 charges"));
@@ -147,7 +150,7 @@ fn countdown_abbreviation_custom_formatter_takes_precedence_until_clear() {
 
 #[test]
 fn countdown_minimum_duration_fractional_boundary_uses_total_milliseconds() {
-    let env = setup("cooldown:SetCooldown(0, 91)");
+    let env = setup("cooldown:SetCooldown(1, 91)");
     // Inference: equality remains eligible under the current >= policy.
     for (minimum_ms, expected) in [
         (90999.5, Some("91")),
@@ -168,7 +171,7 @@ fn countdown_minimum_duration_fractional_boundary_uses_total_milliseconds() {
 
 #[test]
 fn countdown_minimum_duration_eligibility_survives_remaining_time_ticks() {
-    let env = setup("cooldown:SetCooldown(0, 91); cooldown:SetMinimumCountdownDuration(91000)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetMinimumCountdownDuration(91000)");
     assert_eq!(tick_at(&env, 0.25).as_deref(), Some("91"));
     assert_eq!(tick_at(&env, 60.25).as_deref(), Some("31"));
     assert_eq!(tick_at(&env, 90.25).as_deref(), Some("1"));
@@ -210,7 +213,7 @@ fn configured_renderer_curve_replaces_another_attachment_during_collection() {
             formatter:SetDefaultAbbreviation(2)
             formatter:SetMaxIntervalCurve({Evaluate = replacement_curve(pair[2])})
             pair[1]:SetCountdownFormatter(formatter)
-            pair[1]:SetCooldown(0, 1234.5)
+            pair[1]:SetCooldown(1, 1234.5)
         end
         "#,
     );
@@ -234,7 +237,7 @@ fn configured_numeric_rule_renderer_ticks_mod_rate_and_live_rules() {
         formatter = C_StringUtil.CreateNumericRuleFormatter()
         formatter:SetBreakpoints({{threshold = 0, format = '%.0f ticks'}})
         cooldown:SetCountdownFormatter(formatter)
-        cooldown:SetCooldown(0, 10, 2)
+        cooldown:SetCooldown(1, 10, 2)
     "#,
     );
     assert_eq!(tick_at(&env, 1.1).as_deref(), Some("8 ticks"));
@@ -261,7 +264,7 @@ fn configured_abbreviated_renderer_uses_live_breakpoints() {
             significandDivisor = 100, fractionDivisor = 10,
         }})
         cooldown:SetCountdownFormatter(formatter)
-        cooldown:SetCooldown(0, 1234.5)
+        cooldown:SetCooldown(1, 1234.5)
     "#,
     );
     assert_eq!(tick_at(&env, 0.25).as_deref(), Some("1.2 charges"));
@@ -285,7 +288,7 @@ fn configured_native_seconds_renderer_ticks_and_live_unit_configuration() {
         formatter:SetDesiredUnitCount(2)
         formatter:SetDefaultAbbreviation(2)
         cooldown:SetCountdownFormatter(formatter)
-        cooldown:SetCooldown(0, 1234.5)
+        cooldown:SetCooldown(1, 1234.5)
     "#,
     );
     assert_eq!(tick_at(&env, 0.25).as_deref(), Some("20m 34s"));
@@ -303,7 +306,7 @@ fn configured_renderer_clear_restores_existing_default_thresholds() {
         cooldown:SetCountdownFormatter(formatter)
         cooldown:SetCountdownAbbrevThreshold(5)
         cooldown:SetCountdownMillisecondsThreshold(3)
-        cooldown:SetCooldown(0, 10)
+        cooldown:SetCooldown(1, 10)
     "#,
     );
     assert_eq!(tick_at(&env, 1.25).as_deref(), Some("8s"));
@@ -323,7 +326,7 @@ fn configured_renderer_preserves_hide_minimum_and_expiry_gates() {
         formatter = C_StringUtil.CreateSecondsFormatter()
         formatter:SetDefaultAbbreviation(2)
         cooldown:SetCountdownFormatter(formatter)
-        cooldown:SetCooldown(0, 10)
+        cooldown:SetCooldown(1, 10)
     "#,
     );
     assert_eq!(tick_at(&env, 1.25).as_deref(), Some("8s"));
@@ -349,7 +352,7 @@ fn configured_renderer_roots_handle_after_caller_release_and_collection() {
         formatter:SetDesiredUnitCount(2)
         formatter:SetDefaultAbbreviation(2)
         cooldown:SetCountdownFormatter(formatter)
-        cooldown:SetCooldown(0, 1234.5)
+        cooldown:SetCooldown(1, 1234.5)
         formatter = nil
         collectgarbage('collect')
         assert(cooldown:GetCountdownFormatter():FormatNumber(1234) == '20m 34s')
@@ -379,7 +382,7 @@ fn configured_renderer_ignores_public_frame_formatter_callbacks_for_secret_timin
         debug.setobjecttaint(curve, 'CooldownCurveProbe')
         formatter:SetMaxIntervalCurve({Evaluate = curve})
         local duration = C_DurationUtil.CreateDuration()
-        duration:SetTimeFromStart(secretwrap(0), secretwrap(10))
+        duration:SetTimeFromStart(secretwrap(1), secretwrap(10))
         cooldown:SetCooldownFromDurationObject(duration)
         calls = 0
         local impostor = {FormatNumber = function(_, value)

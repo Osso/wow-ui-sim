@@ -83,6 +83,8 @@ pub struct WidgetRegistry {
     pending_layout_ids: FxHashSet<u64>,
     /// Cooldown widget IDs, so per-tick cooldown checks skip the full registry.
     cooldown_ids: FxHashSet<u64>,
+    /// Cooldowns that run or wait to hide: the only ones the update visits.
+    armed_cooldown_ids: std::collections::BTreeSet<u64>,
     /// EditBox widget IDs, so presentation updates skip the full registry.
     editbox_ids: FxHashSet<u64>,
     /// Pre-edit anchor state for frames anchor-edited since the last dirty read.
@@ -505,6 +507,21 @@ impl WidgetRegistry {
     /// IDs of all registered `Cooldown` widgets.
     pub fn cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.cooldown_ids.iter().copied()
+    }
+
+    pub(crate) fn arm_cooldown(&mut self, id: u64) {
+        self.armed_cooldown_ids.insert(id);
+    }
+
+    pub(crate) fn disarm_cooldown(&mut self, id: u64) {
+        self.armed_cooldown_ids.remove(&id);
+        if let Some(frame) = self.widgets.get_mut(&id) {
+            frame.cooldown_bling_end = None;
+        }
+    }
+
+    pub(crate) fn armed_cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.armed_cooldown_ids.iter().copied()
     }
 
     /// IDs of all registered `EditBox` widgets.

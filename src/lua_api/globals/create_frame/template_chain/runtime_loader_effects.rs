@@ -112,8 +112,10 @@ fn apply_loader_frame_xml_extras(
     crate::loader::xml_frame_extras::apply_animation_groups(loader_env, frame, frame_id, inherits)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
     use crate::loader::xml_frame_extras::{
-        apply_bar_texture, apply_colorselect_textures, apply_thumb_texture, init_action_bar_tables,
+        apply_bar_texture, apply_colorselect_textures, apply_cooldown_xml, apply_thumb_texture,
+        init_action_bar_tables,
     };
+    apply_cooldown_xml(loader_env, frame, inherits, frame_id);
     apply_bar_texture(loader_env, frame, frame_name, inherits, frame_id)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
     apply_thumb_texture(loader_env, frame, frame_name, inherits, frame_id)

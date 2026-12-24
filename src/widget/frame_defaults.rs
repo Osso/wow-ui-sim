@@ -284,6 +284,7 @@ macro_rules! frame_defaults {
                 cooldown_swipe_texture: None,
                 cooldown_edge_texture: None,
                 cooldown_bling_texture: None,
+                cooldown_bling_end: None,
                 cooldown_display_duration_ms: 0.0,
                 cooldown_mod_rate: 1.0,
                 cooldown_edge_scale: 1.0,

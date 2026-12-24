@@ -126,6 +126,55 @@ fn apply_bar_color(
         .map_err(|e| LoadError::Lua(format!("Failed to apply BarColor: {e}")))
 }
 
+/// Give a Cooldown the XML values of its own element, else of the nearest
+/// template. It blings at its end only with a `<BlingTexture>` and `drawBling`.
+pub(crate) fn apply_cooldown_xml(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    id: u64,
+) {
+    use crate::widget::WidgetType;
+    let mut state = env.state().borrow_mut();
+    let widget_type = state.widgets.get(id).map(|widget| widget.widget_type);
+    if widget_type != Some(WidgetType::Cooldown) {
+        return;
+    }
+    let chain = crate::xml::get_template_chain(inherits);
+    let templates = chain.iter().rev().map(|entry| &entry.frame);
+    let nearest_first: Vec<_> = std::iter::once(frame).chain(templates).collect();
+    if let Some(widget) = state.widgets.get_mut_visual(id) {
+        set_cooldown_xml_values(widget, &nearest_first);
+    }
+}
+
+fn set_cooldown_xml_values(
+    widget: &mut crate::widget::Frame,
+    nearest_first: &[&crate::xml::FrameXml],
+) {
+    type Flag = fn(&crate::xml::FrameXml) -> Option<bool>;
+    let flags: [(&mut bool, Flag); 5] = [
+        (&mut widget.cooldown_draw_bling, |f| f.draw_bling),
+        (&mut widget.cooldown_draw_swipe, |f| f.draw_swipe),
+        (&mut widget.cooldown_draw_edge, |f| f.draw_edge),
+        (&mut widget.cooldown_reverse, |f| f.reverse),
+        (&mut widget.cooldown_hide_countdown, |f| {
+            f.hide_countdown_numbers
+        }),
+    ];
+    for (field, read) in flags {
+        if let Some(value) = nearest_first.iter().find_map(|source| read(source)) {
+            *field = value;
+        }
+    }
+    let bling = nearest_first
+        .iter()
+        .find_map(|source| source.bling_texture()?.file.clone());
+    if let Some(file) = bling {
+        widget.cooldown_bling_texture = Some(file);
+    }
+}
+
 /// Create and apply the thumb texture declared by a Slider's `<ThumbTexture>`.
 pub(crate) fn apply_thumb_texture(
     env: &LoaderEnv<'_>,

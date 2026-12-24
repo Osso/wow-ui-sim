@@ -548,6 +548,8 @@ pub struct FrameCold {
     pub cooldown_edge_texture: Option<String>,
     /// Optional bling overlay texture path.
     pub cooldown_bling_texture: Option<String>,
+    /// End of the bling after a finished cooldown, in seconds of the UI clock.
+    pub cooldown_bling_end: Option<f64>,
     /// Countdown display duration in milliseconds, unaffected by modRate.
     pub cooldown_display_duration_ms: f64,
     /// Cooldown modRate value from SetCooldown* APIs.

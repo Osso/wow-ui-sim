@@ -85,6 +85,45 @@ pub(super) fn resolve_anim_target_id(
     }
 }
 
+/// `Some` when a key path keeps the region of its last resolve.
+fn kept_path_target(animation: &crate::lua_api::animation::AnimState) -> Option<Option<u64>> {
+    animation.path_target.filter(|_| {
+        matches!(
+            animation.target,
+            AnimationTarget::ChildKey(_) | AnimationTarget::TargetKey { .. }
+        )
+    })
+}
+
+/// The region that playback changes.
+pub(super) fn sampled_target_id(
+    sim: &crate::lua_api::SimState,
+    owner_id: u64,
+    animation: &crate::lua_api::animation::AnimState,
+) -> Option<u64> {
+    match kept_path_target(animation) {
+        Some(kept) => kept.filter(|&id| sim.widgets.get(id).is_some()),
+        None => resolve_anim_target_id(sim, owner_id, &animation.target),
+    }
+}
+
+/// Keep the regions of the key paths of a group for its playback.
+fn cache_path_targets(sim: &mut crate::lua_api::SimState, group_id: u64) {
+    let Some(group) = sim.animation_groups.get(&group_id) else {
+        return;
+    };
+    let targets: Vec<Option<u64>> = group
+        .animations
+        .iter()
+        .map(|animation| resolve_anim_target_id(sim, group.owner_frame_id, &animation.target))
+        .collect();
+    if let Some(group) = sim.animation_groups.get_mut(&group_id) {
+        for (animation, target) in group.animations.iter_mut().zip(targets) {
+            animation.path_target = Some(target);
+        }
+    }
+}
+
 /// Walk a dotted key: `$parent` is the parent, any other segment a field. A missing field
 /// stops at the last object, a missing parent gives no target. Only a region is a target.
 fn last_region_on_path(sim: &crate::lua_api::SimState, start: u64, key: &str) -> Option<u64> {
@@ -144,15 +183,17 @@ fn refresh_path_fields(state: &mut LuaState, start: u64, key: &str) -> LuaResult
     Ok(())
 }
 
+/// The frame in a field. A field that holds no frame any more drops its key.
 fn refresh_child_key(state: &mut LuaState, parent_id: u64, key: &str) -> LuaResult<Option<u64>> {
     let parent = frame_ref(state, parent_id)?;
     let field_name = Val::Str(state.gc.intern_string(key.as_bytes()));
     let field = state.gettable(parent, field_name)?;
     let child_id = extract_frame_id(state, field);
-    if let Some(child_id) = child_id
-        && let Some(parent) = borrow_state_mut(state)?.widgets.get_mut(parent_id)
-    {
-        parent.children_keys.insert(key.to_string(), child_id);
+    if let Some(parent) = borrow_state_mut(state)?.widgets.get_mut(parent_id) {
+        match child_id {
+            Some(child_id) => parent.children_keys.insert(key.to_string(), child_id),
+            None => parent.children_keys.remove(key),
+        };
     }
     Ok(child_id)
 }
@@ -406,6 +447,7 @@ pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
             }
         }
         refresh_active_animation_group(&mut sim, group_id);
+        cache_path_targets(&mut sim, group_id);
         apply_group_flipbook_state(&mut sim, group_id);
         apply_group_vertex_color_state(&mut sim, group_id);
         apply_group_motion_state(&mut sim, group_id);
