@@ -61,6 +61,8 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
         super::admin_quest_objectives::set_quest_progress_requirements,
     )?;
     let b = register_turn_in_responses(b)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let b = b.set_function("SetQuestAutoLaunched", set_quest_auto_launched)?;
     b.set_function("OpenQuestNpc", open_quest_npc)?
         .set_function("OpenMultiQuestNpc", open_multi_quest_npc)?
         .set_function("CloseQuestNpc", close_quest_npc)
@@ -381,6 +383,26 @@ fn set_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `A_Admin.SetQuestAutoLaunched(questID, launched)`: `DeclineQuest` of that quest
+/// closes the quest giver at once.
+#[cfg(not(feature = "client-wrath"))]
+fn set_quest_auto_launched(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    let launched = bool::from_stack(state, 2)?;
+    if quest_id <= 0 {
+        return Err(runtime_error(
+            "SetQuestAutoLaunched: expected positive quest ID",
+        ));
+    }
+    let ids = &mut borrow_state_mut(state)?.quest_log_entries.auto_launched;
+    if launched {
+        ids.insert(quest_id);
+    } else {
+        ids.remove(&quest_id);
+    }
+    Ok(0)
+}
+
 pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?
         .filter(|id| *id > 0.0)
@@ -393,7 +415,7 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
 
     {
         let mut sim = borrow_state_mut(state)?;
-        open_npc_gossip(&mut sim.gossip, greeting);
+        open_npc_gossip(&mut sim, greeting);
         sim.gossip.active_quests.clear();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.available_quests = vec![GossipQuestRow {
@@ -431,7 +453,11 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let greeting = read_greeting(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        open_npc_gossip(&mut sim.gossip, greeting);
+        open_npc_gossip(&mut sim, greeting);
+        // The greeting has no offer or dialog, only the quest-giver interaction.
+        #[cfg(not(feature = "client-wrath"))]
+        sim.active_player_interactions
+            .insert(crate::c_api::c_player_interaction_manager::QUEST_GIVER_INTERACTION);
         #[cfg(feature = "client-wowforever")]
         supply_multi_quest_npc_rows(&mut sim);
         sim.gossip.active_quests = vec![
@@ -456,17 +482,10 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn close_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.gossip.active = false;
-        sim.gossip.presentation = Default::default();
-        sim.gossip.option_actions.reset_dialog();
+        sim.gossip.end_npc();
         sim.quest_log_entries.readiness.dialog = None;
-        sim.gossip.text.clear();
-        sim.gossip.options.clear();
-        sim.gossip.active_quests.clear();
-        sim.gossip.available_quests.clear();
-        sim.gossip.num_options = 0;
-        sim.gossip.num_active_quests = 0;
-        sim.gossip.num_available_quests = 0;
+        #[cfg(not(feature = "client-wrath"))]
+        super::real::quest_giver::forget(&mut sim);
     }
 
     dispatch_event_now(state, "GOSSIP_CLOSED", &[])?;
@@ -577,7 +596,10 @@ fn quest_row(quest_id: u32, is_complete: bool) -> GossipQuestRow {
     }
 }
 
-fn open_npc_gossip(gossip: &mut GossipState, greeting: String) {
+fn open_npc_gossip(sim: &mut crate::lua_api::SimState, greeting: String) {
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::quest_giver::forget(sim);
+    let gossip = &mut sim.gossip;
     gossip.active = true;
     gossip.presentation = Default::default();
     gossip.option_actions.reset_dialog();

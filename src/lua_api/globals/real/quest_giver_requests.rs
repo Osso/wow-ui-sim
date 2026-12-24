@@ -1,5 +1,5 @@
-//! Quest-giver requests of every client but Wrath: `AcceptQuest`, `DeclineQuest` and
-//! `GetQuestReward(choice)`.
+//! Quest-giver requests of every client with a server answer modeled at the call:
+//! `AcceptQuest` and `GetQuestReward(choice)`. Declines are in `quest_giver.rs`.
 //!
 //! Declarations: Retail `_G` secure-publication rows (no documentation block).
 //! Consumers: `Blizzard_StaticPopup_Game/GameDialogDefs.lua`
@@ -10,15 +10,15 @@
 //! `C_GossipInfo.SelectAvailableQuest`; the claim is the reward dialog opened by
 //! `C_GossipInfo.SelectActiveQuest` / `CompleteQuest` for a ready quest.
 //! INFERRED (R-ag10-8): the server answers an accept with `QUEST_ACCEPTED(questID)`
-//! and closes the dialog (`QUEST_FINISHED`); a decline only closes the dialog; a
-//! claim turns the quest in (`QUEST_TURNED_IN(questID, 0, 0)`, no reward grants)
-//! and closes the dialog. A claim without a valid choice, when the quest offers
+//! and closes the quest giver; a claim turns the quest in
+//! (`QUEST_TURNED_IN(questID, 0, 0)`, no reward grants) and closes the quest giver. A claim without a valid choice, when the quest offers
 //! choices, changes nothing.
 
 use crate::c_api::quest_readiness::{QuestDialogPhase, has_reward_dialog_context, is_ready};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::admin_quests::commit_selected_quest_turn_in;
 use crate::lua_api::globals::quest_verbs::append_quest_log_entry;
+use crate::lua_api::globals::real::quest_giver;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
@@ -44,21 +44,9 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest_id) = take_offer_into_log(&mut *borrow_state_mut(state)?) else {
         return Ok(0);
     };
+    quest_giver::clear(&mut *borrow_state_mut(state)?);
     dispatch_event_now(state, "QUEST_ACCEPTED", &[Val::Num(f64::from(quest_id))])?;
-    dispatch_event_now(state, "QUEST_FINISHED", &[])?;
-    Ok(0)
-}
-
-fn decline_quest(state: &mut LuaState) -> LuaResult<u32> {
-    let had_dialog = {
-        let mut sim = borrow_state_mut(state)?;
-        let offer = sim.pending_quest_offer.take();
-        let dialog = sim.quest_log_entries.readiness.dialog.take();
-        offer.is_some() || dialog.is_some()
-    };
-    if had_dialog {
-        dispatch_event_now(state, "QUEST_FINISHED", &[])?;
-    }
+    quest_giver::announce(state)?;
     Ok(0)
 }
 
@@ -80,19 +68,21 @@ fn choice_is_valid(sim: &SimState, quest_id: i32, choice: Option<i64>) -> bool {
     choices == 0 || choice.is_some_and(|choice| (1..=choices).contains(&choice))
 }
 
+/// Turns the claimable quest in and clears the quest giver.
+fn claim_reward(sim: &mut SimState, choice: Option<i64>) -> Option<i32> {
+    let quest_id = claimable_quest(sim)?;
+    if !choice_is_valid(sim, quest_id, choice) {
+        return None;
+    }
+    sim.quest_log_entries.readiness.dialog = None;
+    let turned_in = commit_selected_quest_turn_in(sim)?;
+    quest_giver::clear(sim);
+    Some(turned_in)
+}
+
 fn get_quest_reward(state: &mut LuaState) -> LuaResult<u32> {
     let choice = Option::<i64>::from_stack(state, 1)?;
-    let turned_in = {
-        let mut sim = borrow_state_mut(state)?;
-        let Some(quest_id) = claimable_quest(&sim) else {
-            return Ok(0);
-        };
-        if !choice_is_valid(&sim, quest_id, choice) {
-            return Ok(0);
-        }
-        sim.quest_log_entries.readiness.dialog = None;
-        commit_selected_quest_turn_in(&mut sim)
-    };
+    let turned_in = claim_reward(&mut *borrow_state_mut(state)?, choice);
     let Some(quest_id) = turned_in else {
         return Ok(0);
     };
@@ -102,7 +92,7 @@ fn get_quest_reward(state: &mut LuaState) -> LuaResult<u32> {
         "QUEST_TURNED_IN",
         &[id, Val::Num(0.0), Val::Num(0.0)],
     )?;
-    dispatch_event_now(state, "QUEST_FINISHED", &[])?;
+    quest_giver::announce(state)?;
     Ok(0)
 }
 
@@ -112,6 +102,5 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "AcknowledgeAutoAcceptQuest", accept_quest)?;
     }
     LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
-    LuaApiMut::register_function(lua, "DeclineQuest", decline_quest)?;
     LuaApiMut::register_function(lua, "GetQuestReward", get_quest_reward)
 }

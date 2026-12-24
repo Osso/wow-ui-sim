@@ -312,6 +312,8 @@ pub(crate) mod quest_dialog;
     feature = "client-wowforever"
 ))]
 pub(crate) mod quest_faction_group;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod quest_giver;
 #[cfg(feature = "quest-giver-requests")]
 pub(crate) mod quest_giver_requests;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

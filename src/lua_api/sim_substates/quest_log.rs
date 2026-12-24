@@ -159,6 +159,9 @@ pub struct QuestLogState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) offer_classifications:
         HashMap<i32, crate::c_api::c_quest_log::offer_classification::QuestOfferClassification>,
+    /// Supplied quests that the server launched itself; a decline closes them at once.
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) auto_launched: std::collections::HashSet<i32>,
     /// Supplied catalog records for map tasks, including tasks outside the log.
     pub(crate) map_tasks: Option<Vec<QuestLogEntry>>,
     /// Supplied cache details independent of active log membership.

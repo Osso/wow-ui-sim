@@ -6,7 +6,7 @@
 //! - `ConfirmAcceptQuest()`               — consumes `pending_quest_offer`,
 //!                                            publishes rich/lightweight membership,
 //!                                            fires `QUEST_ACCEPTED`.
-//! - `CloseQuestFrame()`                  — fires `QUEST_FINISHED`.
+//! - `CloseQuestFrame()`                  — Wrath; `real/quest_giver.rs` otherwise.
 //! - `AcknowledgeAutoQuestPopUp(id)`      — silent dismiss. Accepts any arg.
 //! - `QuestChoiceFrame_SetActiveChoice(id)` — write `quest_choice_id`.
 //! - `QuestMapLogTitleButton_OnClick(id)` — write `selected_quest_log_id`.
@@ -205,6 +205,7 @@ pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `CloseQuestFrame()` — clear the pending offer and dialog. `QUEST_FINISHED`
 /// is sent at the call, and only when one of them was open.
+#[cfg(feature = "client-wrath")]
 fn close_quest_frame(state: &mut LuaState) -> LuaResult<u32> {
     let had_dialog = {
         let mut sim = borrow_state_mut(state)?;
@@ -462,14 +463,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "client-wrath")]
 fn register_close_quest(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CloseQuestFrame", close_quest_frame)?;
-    #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "CloseQuest", close_wrath_quest)?;
-    // Stock `QuestFrame_OnHide` calls CloseQuest.
-    if crate::c_api::quest_objectives::ENABLED || cfg!(classic_client_api) {
-        LuaApiMut::register_function(lua, "CloseQuest", close_quest_frame)?;
-    }
+    Ok(())
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn register_close_quest(lua: &mut rilua::Lua) -> crate::Result<()> {
+    super::real::quest_giver::register_all(lua)?;
     Ok(())
 }
 

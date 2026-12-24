@@ -23,7 +23,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ### NPC quest window (Mists, Era, Anniversary)
 
 - [ ] The greeting panel of a quest giver without gossip opens without a Lua error. `IsActiveQuestLegendary(index)` answers from the legendary flag of that active quest.
-- [ ] `CloseQuest` ends the open offer or dialog and sends `QUEST_FINISHED` once, as on Retail. The close button of the quest window calls it.
+- [ ] The close button of the quest window calls `CloseQuest` ([contract](quest-giver-close.md)).
 - [ ] The greeting title button of an active quest opens the progress panel, or the reward panel for a ready quest.
 - [ ] The progress panel shows the required rows. Its complete button opens the reward panel for a ready quest.
 - [ ] The complete button of the reward panel claims the quest with the clicked choice. Without a choice, when the quest has two or more, it does nothing else than report the error.
@@ -31,7 +31,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ### Quest window and log buttons (Mists, Era, Anniversary)
 
 - [ ] Accept adds the offered quest to the log. On Mists, a quest with record flag 8192 first asks `CONFIRM_ACCEPT_PVP_QUEST` (INFERRED from the Retail predicate). Era and Anniversary stock code does not ask.
-- [ ] Decline drops the offer.
+- [ ] Decline drops the offer. Mists closes the window at once; Era and Anniversary call `DeclineQuest` and wait for the answer ([contract](quest-giver-close.md)).
 - [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest. `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED).
 
 ### Currency rewards
@@ -67,7 +67,6 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 ## Known gaps (current cycle)
 
-- [ ] `CloseQuest` on the greeting panel, with no offer and no dialog, sends no event and keeps the NPC interaction. Native behaviour of these clients is unknown.
 - [ ] No input supplies honor or skill point rewards: the getters give 0 or nil.
 - [ ] The Mists and Era quest log rows come from static sample data, so a supplied quest has no row. `GetNumQuestLogEntries` counts the supplied quests.
 - [ ] `GetAbandonQuestItems` is nil, so the popup never lists quest items.

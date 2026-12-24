@@ -77,10 +77,19 @@ fn a_pvp_quest_is_confirmed_before_it_is_added() {
 fn the_decline_button_drops_the_offer() {
     let env = classic_env();
     open_offer_panel(&env);
-    run(
-        &env,
-        "QuestFrameDeclineButton:Click() assert(not QuestFrame:IsShown())",
-    );
+    run(&env, "QuestFrameDeclineButton:Click()");
+    // Mists hides the frame, which calls CloseQuest. Era and Anniversary call
+    // DeclineQuest and wait for the server answer.
+    if cfg!(not(feature = "client-mists")) {
+        run(&env, "assert(QuestFrameDetailPanel:IsShown())");
+        env.fire_on_update(0.1).unwrap();
+        run(
+            &env,
+            "assert(QuestFrameGreetingPanel:IsShown() and not QuestFrameDetailPanel:IsShown())",
+        );
+    } else {
+        run(&env, "assert(not QuestFrame:IsShown())");
+    }
     let sim = env.state().borrow();
     assert!(sim.pending_quest_offer.is_none());
     assert!(!sim.quest_log.contains(&OFFERED_QUEST));
