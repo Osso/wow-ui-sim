@@ -4,7 +4,7 @@ use super::{
     SimpleHtmlData, TextStyle,
     document::{Block, parse_document},
 };
-use crate::render::font::{LineRule, WowFontSystem, line_metrics};
+use crate::render::font::{LineRule, WowFontSystem, ceil_to_pixel, line_metrics};
 #[cfg(feature = "gui")]
 use crate::render::glyph::{InlineTextRequest, InlineTextRun};
 #[cfg(feature = "gui")]
@@ -66,14 +66,10 @@ pub fn layout_document(
         blocks: Vec::new(),
         height: 0.0,
     };
-    let data = frame.simple_html.as_ref();
-    let format = data.map_or_else(
-        || SimpleHtmlData::default().hyperlink_format,
-        |data| data.hyperlink_format.clone(),
-    );
-    for block in parse_document(frame.text.as_deref().unwrap_or_default(), &format) {
+    for block in frame_blocks(frame) {
         let style = block_style(frame, &block.role);
-        let height = shape_block(&block, &style, (width, rule), fonts);
+        let string_height = shape_block(&block, &style, (width, rule), fonts);
+        let height = block_height(frame, string_height, style.spacing, px_per_unit);
         layout.blocks.push(LaidOutBlock {
             block,
             style,
@@ -83,6 +79,25 @@ pub fn layout_document(
         layout.height += height;
     }
     layout
+}
+
+/// The blocks of the text of `frame`.
+fn frame_blocks(frame: &Frame) -> Vec<Block> {
+    let format = frame.simple_html.as_ref().map_or_else(
+        || SimpleHtmlData::default().hyperlink_format,
+        |data| data.hyperlink_format.clone(),
+    );
+    parse_document(frame.text.as_deref().unwrap_or_default(), &format)
+}
+
+/// The height of a block: its string height and one more spacing, rounded up
+/// to a pixel at scale 1 (answer 213). `px_per_unit` includes the frame scale.
+fn block_height(frame: &Frame, string_height: f32, spacing: f32, px_per_unit: f32) -> f32 {
+    if string_height <= 0.0 {
+        return 0.0;
+    }
+    let unscaled = px_per_unit / frame.effective_scale.max(f32::EPSILON);
+    ceil_to_pixel(string_height + spacing, unscaled)
 }
 
 fn shape_block(

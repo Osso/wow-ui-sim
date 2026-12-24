@@ -76,12 +76,12 @@ pub fn baseline_offset(line_height: f32, ascender_share: f32, rule: LineRule) ->
 /// The slot pitch of a native MessageFrame: the height and the spacing of its
 /// font, each rounded up to a pixel (answer 213).
 pub fn message_slot_pitch(height: f32, spacing: f32, px_per_unit: f32) -> f32 {
-    (pixels_up(height, px_per_unit) + pixels_up(spacing, px_per_unit)) / px_per_unit
+    ceil_to_pixel(height, px_per_unit) + ceil_to_pixel(spacing, px_per_unit)
 }
 
-/// The whole pixels that hold `value` units.
-fn pixels_up(value: f32, px_per_unit: f32) -> f32 {
-    (value * px_per_unit + 0.99995).floor()
+/// `value` units rounded up to a whole number of screen pixels.
+pub fn ceil_to_pixel(value: f32, px_per_unit: f32) -> f32 {
+    (value * px_per_unit + 0.99995).floor() / px_per_unit
 }
 
 fn pixel_metrics(size: f32, spacing: f32, px_per_unit: f32) -> Option<LineMetrics> {
@@ -91,7 +91,7 @@ fn pixel_metrics(size: f32, spacing: f32, px_per_unit: f32) -> Option<LineMetric
     let face = (size * px_per_unit + 0.5).floor();
     Some(LineMetrics {
         height: face.clamp(MIN_FACE_PIXELS, MAX_FACE_PIXELS) / px_per_unit,
-        spacing: pixels_up(spacing, px_per_unit) / px_per_unit,
+        spacing: ceil_to_pixel(spacing, px_per_unit),
     })
 }
 

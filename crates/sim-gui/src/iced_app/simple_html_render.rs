@@ -34,15 +34,11 @@ pub(super) fn emit_simple_html(
         font_sys: fonts,
         glyph_atlas: atlas,
     };
+    let presentation = (scale, frame.eff_alpha, rule);
     for block in layout.blocks {
         let bounds = block_bounds(frame.bounds, &block, scale);
         let start = renderer.batch.vertices.len();
-        emit_block(
-            &mut renderer,
-            &block,
-            bounds,
-            (scale, frame.eff_alpha, rule),
-        );
+        emit_block(&mut renderer, &block, bounds, presentation);
         clip_text_sides(renderer.batch, start, bounds);
     }
 }

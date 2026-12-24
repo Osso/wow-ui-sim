@@ -410,3 +410,26 @@ fn native_hyperlink_markup_keeps_its_enclosing_color() {
     );
     assert_eq!(blocks[0].text, "[Axe] and [text]");
 }
+
+// Answer 213: each block is its string height and one more spacing, rounded up
+// to a pixel. Size 14 and spacing 2.5 on a screen of 1 pixel per unit: two
+// lines are 14 + 3 + 14 = 31 and the block is 34; one line is 14 and the block
+// is 17.
+#[test]
+fn a_block_is_its_string_height_and_one_more_spacing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", "TestHTMLBlocks", UIParent)
+        f:SetSize(400, 300)
+        f:SetSpacing(2.5)
+        f:SetText("<html><body><p>a<br/>b</p><p>c</p></body></html>")
+    "#,
+    )
+    .unwrap();
+
+    let height: f64 = env
+        .eval("return TestHTMLBlocks:GetContentHeight()")
+        .unwrap();
+    assert_eq!(height, 51.0);
+}
