@@ -31,6 +31,9 @@ const HELPERS: &str = r#"
             index = index + 1
         end
     end
+    function tracked(title)
+        return shows(WatchFrame or QuestWatchFrame, title)
+    end
     function titles()
         local names = {}
         for row = 1, (GetNumQuestLogEntries()) do names[row] = tostring((GetQuestLogTitle(row))) end
@@ -62,7 +65,11 @@ fn assert_both_quests_listed(env: &WowLuaEnv) {
         env,
         "assert(QuestLogFrame:IsShown()) \
          assert(rowShown('The Lost Expedition'), 'first quest row') \
-         assert(rowShown('Defending the Gates'), 'second quest row')",
+         assert(rowShown('Defending the Gates'), 'second quest row') \
+         assert(not rowShown('Supply Run'), 'an offered quest is not in the log') \
+         assert(tracked('The Lost Expedition'), 'first tracked quest') \
+         assert(tracked('Defending the Gates'), 'second tracked quest') \
+         assert(not tracked('Supply Run'), 'an offered quest is not tracked')",
     );
     assert_eq!(
         text(env, "return titles()"),
@@ -112,7 +119,8 @@ fn the_confirmed_abandon_button_removes_exactly_the_selected_quest() {
     assert_both_quests_listed(&env);
 
     click_abandon(&env, 1);
-    env.fire_on_update(0.1).unwrap();
+    // The queued QUEST_LOG_UPDATE draws the window and the tracker again.
+    env.process_timers().unwrap();
     assert_eq!(model(&env), [80_001]);
     assert_eq!(text(&env, "return table.concat(removed, ',')"), "80000");
     assert_eq!(
@@ -122,8 +130,8 @@ fn the_confirmed_abandon_button_removes_exactly_the_selected_quest() {
     run(
         &env,
         r#"
-        QuestLog_Update()
         assert(rowShown('Defending the Gates') and not rowShown('The Lost Expedition'))
+        assert(tracked('Defending the Gates') and not tracked('The Lost Expedition'))
         assert(GetQuestLogIndexByID(80001) == 2 and GetQuestLogIndexByID(80000) == 0)
         assert(select(8, GetQuestLogTitle(2)) == 80001)
         SelectQuestLogEntry(2)
@@ -131,4 +139,25 @@ fn the_confirmed_abandon_button_removes_exactly_the_selected_quest() {
         assert(GetNumQuestWatches() == 1 and GetQuestIndexForWatch(1) == 2)
         "#,
     );
+}
+
+#[test]
+fn an_accepted_offer_of_the_catalogue_is_listed() {
+    let env = classic_env();
+    run(&env, HELPERS);
+    run(
+        &env,
+        "SetCVar('instantQuestText', '1') \
+         A_Admin.OpenQuestNpc(80002, 'Supply Run') \
+         C_GossipInfo.SelectAvailableQuest(80002)",
+    );
+    env.fire_on_update(0.1).unwrap();
+    run(&env, "QuestFrameAcceptButton:Click()");
+    env.process_timers().unwrap();
+    assert_eq!(model(&env), [80_000, 80_001, 80_002]);
+    assert_eq!(
+        text(&env, "return titles()"),
+        "Elwynn Forest/The Lost Expedition/Defending the Gates/Supply Run"
+    );
+    run(&env, "ToggleQuestLog() assert(rowShown('Supply Run'))");
 }
