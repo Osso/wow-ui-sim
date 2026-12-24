@@ -612,7 +612,7 @@ pub use event_helpers::fire_player_entering_world;
 /// Host input for one watched ordinary faction. Retail and Forever back
 /// `C_Reputation` with the empty host-fed model since 8fd3fd2819, so tests that
 /// need a watched reputation supply it through `A_Admin.SetReputationFactions`
-/// (docs/admin-api/reputation.md). Other profiles keep their seeded fixture.
+/// (docs/admin-api/reputation.md).
 pub const WATCHED_REPUTATION_LUA: &str = r#"
     A_Admin.SetReputationFactions({ {
         factionID = 2590, name = "Council of Dornogal", reaction = 5,
@@ -630,6 +630,26 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
     }
+    #[cfg(feature = "client-mists")]
+    supply_mists_watched_reputation(env);
+}
+
+/// Mists has no admin input for its list and starts without a watched faction.
+#[cfg(feature = "client-mists")]
+fn supply_mists_watched_reputation(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::reputation_model::ReputationFaction;
+    env.state().borrow_mut().reputation.factions = vec![ReputationFaction {
+        faction_id: 1269,
+        name: Some("Golden Lotus".to_owned()),
+        reaction: 5,
+        bottom: 3_000,
+        top: 9_000,
+        standing: 4_500,
+        reputation_index: Some(167),
+        ..Default::default()
+    }];
+    env.exec("SetWatchedFactionIndex(1)")
+        .expect("the reputation bar shows the first row");
 }
 
 /// The seeded Forever player is at the level cap, where the XP bar is hidden

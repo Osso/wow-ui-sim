@@ -195,11 +195,11 @@ fn read_optional_string(
     }
 }
 
-fn read_reputation_index(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<Option<u16>> {
+fn read_reputation_index(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<Option<i32>> {
     match table_get(state, Val::Table(table), "reputationIndex") {
         Val::Nil => Ok(None),
         Val::Num(value) if value.fract() == 0.0 && (0.0..=f64::from(u16::MAX)).contains(&value) => {
-            Ok(Some(value as u16))
+            Ok(Some(value as i32))
         }
         _ => Err(invalid("reputationIndex")),
     }

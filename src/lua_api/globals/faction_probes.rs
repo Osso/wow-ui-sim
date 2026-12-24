@@ -219,6 +219,8 @@ fn register_reputation_namespace(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(vanilla_client_api)]
     crate::c_api::vanilla_reputation::register(lua.state_mut(), reputation_ref)?;
+    #[cfg(feature = "client-mists")]
+    crate::c_api::mists_reputation::register(lua.state_mut(), reputation_ref)?;
     LuaApiMut::set_global_val(lua, "C_Reputation", reputation)?;
     Ok(())
 }

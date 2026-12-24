@@ -15,7 +15,7 @@ unit tests supply predicate outcomes without asserting comparison direction.
 `merchant_offer_categories` supplies explicit offer categories; absent entries
 use category0 as a simulator policy, not a native default. Item records are
 explicit in `merchant_item_requirements`. The MinFactionID/MinReputation names,
-reading the existing `__wow_reputation_state.factions` reaction rank, and the
+reading the existing reaction rank of the reputation list, and the
 `>=` comparison are INFERRED. No duplicate faction model is created. Likewise,
 `merchant_player_ratings` and the cost fields' RequiredArenaRating/ArenaBracket
 interpretation and `>=` comparison are INFERRED. Missing scenario values do not

@@ -205,9 +205,15 @@ fn seed_watched_faction(env: &WowLuaEnv) {
         standing: WATCHED_CURRENT_STANDING as i32,
         bottom: 0,
         top: WATCHED_NEXT_THRESHOLD as i32,
+        reputation_index: Some(WATCHED_FACTION_ID as i32),
         ..Default::default()
     }];
     state.reputation.watched_faction_id = Some(WATCHED_FACTION_ID as i32);
+    // The Mists player watches a reputation index, not a faction ID.
+    #[cfg(feature = "client-mists")]
+    {
+        state.last_watched_reputation_slot_request = Some(WATCHED_FACTION_ID as i16);
+    }
 }
 
 fn assert_cold_globals_resolve(env: &WowLuaEnv) {

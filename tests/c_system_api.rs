@@ -326,7 +326,7 @@ fn test_c_tts_settings_set_voice_option_noop() {
 // C_Reputation
 // ============================================================================
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn test_c_reputation_get_faction_data_by_id_nil() {
     let env = env();
@@ -352,7 +352,7 @@ fn test_c_reputation_get_faction_paragon_info_nil() {
     assert!(is_nil);
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn test_c_reputation_get_num_factions() {
     let env = env();
@@ -361,6 +361,8 @@ fn test_c_reputation_get_num_factions() {
     assert!(count > 0, "expected faction list to have entries");
 }
 
+// Wrath has no list or watch member in the namespace.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_c_reputation_get_watched_faction_data() {
     let env = env();
@@ -371,7 +373,7 @@ fn test_c_reputation_get_watched_faction_data() {
     assert!(!name.is_empty(), "expected watched faction to have a name");
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn test_c_reputation_set_watched_faction_by_id_noop() {
     let env = env();
@@ -885,17 +887,15 @@ fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     }];
 }
 
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    vanilla_client_api
-)))]
+#[cfg(feature = "client-mists")]
 fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    env.exec(
-        r#"
-        __wow_reputation_state.factions = { { factionID = 899101, name = "Fixture reputation" } }
-        __wow_reputation_state.watchedFactionID = 899101
-        "#,
-    )
-    .expect("supply reputation row");
+    use wow_ui_sim::c_api::reputation_model::ReputationFaction;
+    let mut state = env.state().borrow_mut();
+    state.reputation.factions.push(ReputationFaction {
+        faction_id: 899_101,
+        name: Some("Fixture reputation".to_owned()),
+        reputation_index: Some(1),
+        ..Default::default()
+    });
+    state.last_watched_reputation_slot_request = Some(1);
 }

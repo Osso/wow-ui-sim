@@ -566,10 +566,14 @@ pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
 pub(crate) mod c_trait_system;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_faction_catalog;
 #[cfg(classic_client_api)]
 pub(crate) mod mists_r88ah;
 #[cfg(classic_client_api)]
 pub(crate) mod mists_r88ai;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_reputation;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_reputation_list;
 pub(crate) mod reputation_admin;

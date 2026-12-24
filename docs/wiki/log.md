@@ -1,3 +1,7 @@
+## [2026-12-23] implementation | Reputation state in Rust
+
+No client has a Lua reputation state. Mists shows the factions of its own client table, and its `C_Reputation` has only the native members ([spec](../specs/mists-reputation-fixture.md)).
+
 ## [2026-12-23] implementation | GlobalColor rows of each client
 
 Mists, Era, Anniversary and PTR have their own `C_UIColor.GetColors` rows. On every client a color constant that the client does not define is nil; the white default is gone ([catalog](systems/global-color-catalog.md)).
