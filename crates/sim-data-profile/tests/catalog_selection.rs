@@ -7,7 +7,12 @@ use sim_data_profile::global_strings::get_global_string;
 fn atlas_elements_and_geometry_select_the_same_client() {
     assert_eq!(get_atlas_name_by_element_id(35032), Some("common-sidetab"));
     let tab = get_atlas_info("common-sidetab").unwrap().info;
-    assert_eq!((tab.width, tab.height), (45, 60));
+    let tab_width = if cfg!(feature = "client-wowforever") {
+        55
+    } else {
+        45
+    };
+    assert_eq!((tab.width, tab.height), (tab_width, 60));
 
     let name = "ui-character-info-stat-stonebg3";
     let geometry = get_atlas_info(name).map(|row| (row.info.width, row.info.height));
@@ -42,7 +47,7 @@ fn forever_atlas_rows_without_a_community_path_use_the_file_id() {
             file("character-create-icon-mask"),
             Some(r"filedataid\8203433")
         );
-        // FDID 8532526 stays unmapped: its zero rectangle would take this name.
+        // The empty member of FDID 8532526 does not take this name.
         assert_eq!(
             file("bags-item-slot-blank"),
             Some(r"Interface\gamepad\gamepadbagcomponents")
