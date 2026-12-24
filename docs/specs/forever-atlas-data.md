@@ -20,13 +20,22 @@ The native rule, from the decompiled client (clean-room answer 216). It holds fo
 4. The first member on the preferred canvas in the wanted set wins. Else the members of the wanted set come before those of set `0`; in that group the largest canvas height not above the preferred one wins, else the smallest; of equal heights the first.
 5. Logical size is the pixel size scaled by `1024 / canvas width` and `768 / canvas height`. `OverrideWidth` and `OverrideHeight` are logical sizes and replace it.
 6. A member with no name or an empty rectangle is not used if the element has another member.
-7. An element whose chosen file has no listfile path has no entry; no other member takes its place.
+7. The client does not look at the texture file when it chooses (clean-room answer 218). A chosen file with no listfile path keeps its entry and size, as `filedataid\<FDID>`; only the picture can be absent. No other member takes its place.
+8. A chosen atlas with file ID `0`, or a member with no atlas row, gives no entry, as for an unknown name.
 
 The preferred canvas of the table is `1`. A `hires:<element>` entry holds the choice for preferred canvas `2`, where that is another member on canvas `2`; the renderer draws it at the size of the element.
 
 Known limit: the Retail and Forever clients can prefer the high resolution canvas. The table then gives the size, file and crop of the canvas `1` member.
 
-"First" is the first row of the member export. The order the native client has is UNKNOWN; it matters where members of equal rank differ, for example the Retail `redbutton-exit` pair (18×19 and 36×38, both canvas `1`).
+### Order
+
+"First" is the order of the member records in the `UiTextureAtlasMember` DB2 file. The plain Retail records are in ascending row ID order (VERIFIED), so the generator sorts the members of an element by row ID. That the files of the other clients have the same order is INFERRED. It matters where members of equal rank differ, for example the Retail `redbutton-exit` pair (18×19 and 36×38, both canvas `1`): the 36×38 member has the lower ID.
+
+### Known limits
+
+- Encrypted sections follow the plain section in the DB2 file. The exports do not mark their rows, so these rows are sorted by ID with the others.
+- Hotfixes change the order: a member that a hotfix adds or changes goes behind the unchanged members, and a removed member leaves the list. The pinned exports are default Wago exports, and the tables apply no hotfix. A Wago export with `useHotfixes=true` differs from the pinned one where hotfixes exist; no column marks the rows. Forever 70707 differs in nameplate art (25 elements on 2026-12-24); Retail 70448 and PTR 70493 do not differ.
+- A member with no atlas row is left out before the choice, so another member of the element can take its place. No pinned export has such a member.
 
 ## Reproduction
 
@@ -36,7 +45,7 @@ Source exports (with `UiCanvas.csv` and `UiTextureAtlasSet.csv`) and a relevant 
 wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
 ```
 
-The committed tables are older than this contract until they are generated again. Two atlas FDIDs lack mappings. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+The committed tables are older than this contract until they are generated again. Two atlas FDIDs lack mappings; this is not complete asset coverage.
 
 - 5193786 and 7929539: delivery is UNKNOWN; the installed `1.60.1.71139` local CASC does not deliver them and the CDN was not tested.
 - 8532526: the local CASC delivers it; mapped to `filedataid/8532526.blp`. Its member with an empty name and a zero rectangle (element 37860) does not replace `bags-item-slot-blank`.

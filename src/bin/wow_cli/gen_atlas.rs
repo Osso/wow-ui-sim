@@ -382,7 +382,7 @@ fn write_atlas_entries(
     Ok((count, skipped))
 }
 
-/// The members of each named element, in table order, with their table position.
+/// The members of each named element, in row ID order, with their table position.
 fn candidates_by_element(
     data: &AtlasData,
 ) -> Result<BTreeMap<u32, Vec<(usize, Candidate<'_>)>>, Box<dyn std::error::Error>> {
@@ -413,11 +413,16 @@ fn candidates_by_element(
             .or_default()
             .push((position, candidate));
     }
+    // The client keeps the order of the DB2 file. Its plain records are in
+    // ascending row ID order.
+    for members in by_element.values_mut() {
+        members.sort_by_key(|(_, candidate)| candidate.member.id);
+    }
     Ok(by_element)
 }
 
 /// The table lines of one element, keyed for output order; `None` if the client
-/// can use no member or the chosen file has no listfile path.
+/// can use no member or the chosen atlas has file ID 0.
 fn element_entries(
     data: &AtlasData,
     name: &str,
@@ -514,9 +519,17 @@ fn format_atlas_entry(
         canvas,
         ..
     } = *chosen;
-    let file_path = listfile.get(&atlas.file_data_id)?;
+    // File ID 0 names no file, so SetAtlas fails. A file without a listfile path
+    // keeps its member and size, and is named by its ID.
+    if atlas.file_data_id == 0 {
+        return None;
+    }
+    let file_path = listfile
+        .get(&atlas.file_data_id)
+        .cloned()
+        .unwrap_or_else(|| format!("filedataid/{}.blp", atlas.file_data_id));
 
-    let wow_path = normalize_atlas_path(file_path);
+    let wow_path = normalize_atlas_path(&file_path);
     let (left, right, top, bottom) = compute_tex_coords(member, atlas);
     let tiles_h = (member.flags & 0x4) != 0;
     let tiles_v = (member.flags & 0x2) != 0;
@@ -585,6 +598,7 @@ struct AtlasEntry {
 }
 
 struct MemberEntry {
+    id: u32,
     name: String,
     element_id: u32,
     atlas_id: u32,
@@ -810,6 +824,7 @@ fn load_members(path: &Path) -> Result<Vec<MemberEntry>, Box<dyn std::error::Err
             .into());
         }
         entries.push(MemberEntry {
+            id: fields[1].parse()?,
             name: fields[0].clone(),
             element_id: fields[9].parse()?,
             atlas_id: fields[2].parse()?,

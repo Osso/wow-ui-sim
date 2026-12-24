@@ -15,7 +15,7 @@ Source exports and the listfile subset are in `data/db2/ptr-12.1.7.70493/`; `atl
 wow-cli generate atlas --csv-dir data/db2/ptr-12.1.7.70493 --listfile data/db2/ptr-12.1.7.70493/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/atlas_ptr.rs --elements-output crates/sim-data-profile/data/atlas_elements_ptr.rs
 ```
 
-The committed tables are older than the member selection rule until they are generated again. Five FDIDs have no community path; this is not complete asset coverage.
+The committed tables are older than the member selection rule until they are generated again. Five FDIDs have no community path and keep their entries as `filedataid` paths; this is not complete asset coverage.
 
 ## Proof
 

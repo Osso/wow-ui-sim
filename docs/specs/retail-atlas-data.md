@@ -16,7 +16,7 @@ Source exports, listfile subset, URLs and hashes are in `data/db2/retail-12.1.5.
 wow-cli generate atlas --csv-dir data/db2/retail-12.1.5.70448 --listfile data/db2/retail-12.1.5.70448/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/atlas.rs --elements-output crates/sim-data-profile/data/atlas_elements.rs
 ```
 
-Member selection, element names and logical sizes follow the [member selection rule](forever-atlas-data.md#member-selection), including its known limit at high resolution. The committed tables are older than that rule until they are generated again. Three distinct FDIDs lack file mappings.
+Member selection, element names and logical sizes follow the [member selection rule](forever-atlas-data.md#member-selection), including its known limit at high resolution. The committed tables are older than that rule until they are generated again. Three distinct FDIDs lack file mappings and keep their entries as `filedataid` paths.
 
 `kiosk-bg` and `kiosk-button` use `interface/glues/charactercreate/kioskassets.blp` (FDID 5426612), a community-listfile path that the subset lacked.
 

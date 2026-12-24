@@ -81,9 +81,11 @@ const WITH_SET_1: Option<&str> = Some("ID\n1\n");
 const WITHOUT_SET_1: Option<&str> = Some("ID\n");
 
 /// Atlas 1 is set 0, atlas 2 set 1, atlas 4 set 2. Atlas 3 is on canvas 2 and
-/// atlas 5 names no canvas.
+/// atlas 5 names no canvas. The file of atlas 6 has no listfile path and atlas 7
+/// has file ID 0.
 const ATLASES: &str = "ID,FileDataID,UiTextureAtlasSetID,AtlasWidth,AtlasHeight,UiCanvasID\n\
-1,800,0,512,512,1\n2,800,1,512,512,1\n3,800,0,512,512,2\n4,800,2,512,512,1\n5,800,0,512,512,0\n";
+1,800,0,512,512,1\n2,800,1,512,512,1\n3,800,0,512,512,2\n4,800,2,512,512,1\n5,800,0,512,512,0\n\
+6,900,0,512,512,1\n7,0,0,512,512,1\n";
 
 /// A square member of `size` pixels, so that the size says which one was chosen.
 fn member(name: &str, atlas: u32, size: u32, element: u32, canvas: u32) -> String {
@@ -212,6 +214,47 @@ fn the_first_of_members_with_equal_height_wins() {
     );
     assert_eq!(width_of(&generated, "a"), Some(40));
     assert_eq!(width_of(&generated, "b"), Some(30));
+}
+
+#[test]
+fn the_member_with_the_lowest_row_id_wins_a_tie() {
+    let with_id = |row: String, id: u32| row.replacen(",1,", &format!(",{id},"), 1);
+    let generated = generate(
+        "Name,ID\nA,10\n",
+        &[
+            with_id(member("a-later", 1, 40, 10, 1), 9),
+            with_id(member("a-first", 1, 50, 10, 1), 3),
+        ],
+        None,
+    );
+    assert_eq!(width_of(&generated, "a"), Some(50));
+}
+
+#[test]
+fn a_file_without_a_listfile_path_keeps_its_member_and_size() {
+    let generated = generate(
+        "Name,ID\nA,10\n",
+        &[member("a", 6, 40, 10, 1), member("a-listed", 1, 50, 10, 1)],
+        None,
+    );
+    assert_eq!(width_of(&generated, "a"), Some(40));
+    let line = entry_line(&generated, "a").unwrap();
+    assert!(line.contains(r"filedataid\900"), "{line}");
+}
+
+#[test]
+fn file_id_0_or_no_atlas_row_gives_no_entry() {
+    let generated = generate(
+        "Name,ID\nA,10\nB,11\n",
+        &[
+            member("a", 7, 40, 10, 1),
+            member("a-listed", 1, 50, 10, 1),
+            member("b", 99, 40, 11, 1),
+        ],
+        None,
+    );
+    assert_eq!(entry_line(&generated, "a"), None);
+    assert_eq!(entry_line(&generated, "b"), None);
 }
 
 #[test]

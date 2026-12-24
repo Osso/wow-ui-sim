@@ -37,7 +37,7 @@ pub(super) fn drop_placeholders(candidates: &mut Vec<Candidate>) {
     }
 }
 
-/// `candidates` are the members of one element in table order.
+/// `candidates` are the members of one element in row ID order.
 pub(super) fn choose<'a>(
     candidates: &[Candidate<'a>],
     wanted_set: u32,
