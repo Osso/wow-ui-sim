@@ -678,7 +678,7 @@ fn stage_removed_keystone_cursor(
 }
 
 /// VERIFIED (clean room 126, Retail 70688): the keystone goes on the cursor while it stays
-/// locked in its bag slot. Only the cursor events follow, no lock or bag event.
+/// locked in its bag slot, without a lock event. INFERRED: no bag event.
 fn hold_removed_keystone(
     state: &mut LuaState,
     item_id: u32,

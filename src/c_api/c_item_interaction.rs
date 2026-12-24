@@ -406,7 +406,7 @@ fn update_pending_selection(
     crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)
 }
 
-/// VERIFIED (clean room 126, Retail 70688): a closed interaction forgets the pending item and
+/// VERIFIED (clean room 125, Retail 70688): a closed interaction forgets the pending item and
 /// releases its lock. The item does not go on the cursor. INFERRED: no selection event.
 pub(super) fn release_pending_item(state: &mut LuaState) -> LuaResult<()> {
     let pending = selected_pending_item(state)?;

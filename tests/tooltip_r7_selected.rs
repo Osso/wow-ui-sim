@@ -1693,23 +1693,50 @@ fn slot_keystone_rejects_unmatched_or_missing_inputs_before_publication() {
     }
 }
 
+fn assert_removal_events(env: &WowLuaEnv, expected: &str) {
+    env.exec(&format!(
+        r##"
+        local events = {{}}
+        local probe = CreateFrame("Frame")
+        for _, event in ipairs({{"ACTIONBAR_SHOWGRID", "CURSOR_CHANGED", "ITEM_LOCK_CHANGED",
+            "ITEM_LOCKED", "ITEM_UNLOCKED", "BAG_UPDATE", "CHALLENGE_MODE_KEYSTONE_SLOTTED"}}) do
+            probe:RegisterEvent(event)
+        end
+        probe:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        assert(C_ChallengeMode.RemoveKeystone())
+        probe:UnregisterAllEvents()
+        local log = table.concat(events, ",")
+        assert(log == "{expected}", log)
+        "##
+    ))
+    .unwrap();
+}
+
+/// VERIFIED (clean room 126, Retail 70688): the grid event comes before the cursor event if the
+/// item is eligible. No known keystone is, so the host selects a Hearthstone, which has a use spell.
+#[test]
+fn remove_keystone_shows_the_grid_before_the_cursor_change() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    let guid = add_bag_item(&env, 0, 3, 6_948);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.keystone.selected_guid = Some(guid);
+        sim.keystone.selected_item_id = Some(6_948);
+        sim.keystone.selected_location = Some(KeystoneLocation::Bag(0, 3));
+        sim.player.present = true;
+    }
+    assert_removal_events(&env, "ACTIONBAR_SHOWGRID,CURSOR_CHANGED");
+}
+
 /// VERIFIED (clean room 126, Retail 70688): the keystone is on the cursor and stays locked in
 /// its bag slot until the cursor lets it go. No lock event; no bag event is INFERRED.
 #[test]
 fn remove_keystone_holds_the_locked_item_until_the_cursor_clears() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     slot_keystone_from_bag(&env, 3, 158_923);
+    assert_removal_events(&env, "CURSOR_CHANGED");
     env.exec(
         r##"
-        R7RemovalEvents = {}
-        local probe = CreateFrame("Frame")
-        for _, event in ipairs({"CURSOR_CHANGED", "ITEM_LOCK_CHANGED", "ITEM_LOCKED",
-            "ITEM_UNLOCKED", "BAG_UPDATE", "CHALLENGE_MODE_KEYSTONE_SLOTTED"}) do
-            probe:RegisterEvent(event)
-        end
-        probe:SetScript("OnEvent", function(_, event) table.insert(R7RemovalEvents, event) end)
-        assert(C_ChallengeMode.RemoveKeystone())
-        assert(table.concat(R7RemovalEvents, ",") == "CURSOR_CHANGED")
         assert(not C_ChallengeMode.HasSlottedKeystone())
         local kind, cursorItemID = GetCursorInfo()
         assert(kind == "item" and cursorItemID == 158923)
