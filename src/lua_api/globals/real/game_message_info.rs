@@ -75,19 +75,7 @@ fn register_forever_voice_indices(lua: &mut rilua::Lua) {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if ACTIVE == ClientProfile::WowForever {
-        register_forever_voice_indices(lua);
-        crate::lua_api::globals::security::register_native_function_with_flags(
-            lua,
-            "NotWhileDeadError",
-            not_while_dead_error,
-            3,
-        )?;
-        return crate::lua_api::globals::security::register_native_function_with_flags(
-            lua,
-            "GetGameMessageInfo",
-            query,
-            3,
-        );
+        return register_forever(lua);
     }
     // The stock complete button without a choice (`QuestFrame.lua`).
     if cfg!(classic_client_api) || crate::client_profile::ACTIVE.uses_retail_model() {
@@ -105,6 +93,22 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
     }
     crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
+}
+
+fn register_forever(lua: &mut rilua::Lua) -> LuaResult<()> {
+    register_forever_voice_indices(lua);
+    crate::lua_api::globals::security::register_native_function_with_flags(
+        lua,
+        "NotWhileDeadError",
+        not_while_dead_error,
+        3,
+    )?;
+    crate::lua_api::globals::security::register_native_function_with_flags(
+        lua,
+        "GetGameMessageInfo",
+        query,
+        3,
+    )
 }
 
 // INFERRED: GameErrorDocumentation.lua:28; the panel manager rejects dead players.

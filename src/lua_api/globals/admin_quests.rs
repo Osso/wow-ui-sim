@@ -44,6 +44,16 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
     )?;
     let b = register_quest_state_inputs(b)?;
     let b = crate::c_api::c_quest_log::actions::register_admin(b)?;
+    let b = register_quest_objective_inputs(b)?;
+    let b = register_turn_in_responses(b)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let b = b.set_function("SetQuestAutoLaunched", set_quest_auto_launched)?;
+    b.set_function("OpenQuestNpc", open_quest_npc)?
+        .set_function("OpenMultiQuestNpc", open_multi_quest_npc)?
+        .set_function("CloseQuestNpc", close_quest_npc)
+}
+
+fn register_quest_objective_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = if crate::c_api::quest_objectives::ENABLED || cfg!(classic_client_api) {
         b.set_function(
             "SetQuestObjectives",
@@ -68,12 +78,7 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetQuestRequiredMoney",
         super::admin_quest_objectives::set_quest_required_money,
     )?;
-    let b = register_turn_in_responses(b)?;
-    #[cfg(not(feature = "client-wrath"))]
-    let b = b.set_function("SetQuestAutoLaunched", set_quest_auto_launched)?;
-    b.set_function("OpenQuestNpc", open_quest_npc)?
-        .set_function("OpenMultiQuestNpc", open_multi_quest_npc)?
-        .set_function("CloseQuestNpc", close_quest_npc)
+    Ok(b)
 }
 
 fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
