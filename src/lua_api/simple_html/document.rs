@@ -1,4 +1,5 @@
 //! Bounded p/h1/h2/h3/a tokenizer. Not an HTML browser or validator.
+use crate::render::inline_markup::has_inline_icons;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -56,7 +57,7 @@ impl DocumentParser {
     fn finish_block(&mut self, next_role: &str) {
         self.finish_anchor();
         let block = std::mem::replace(&mut self.current, Block::new(next_role));
-        if !block.text.trim().is_empty() {
+        if !block.text.trim().is_empty() || has_inline_icons(&block.marked) {
             self.blocks.push(block);
         }
     }
@@ -65,8 +66,10 @@ impl DocumentParser {
         let marked = decode_entities(token);
         let text = crate::render::strip_wow_markup(&marked);
         // Ignore formatting whitespace between top-level blocks, not content
-        // whitespace. A lone color escape has no text and stays in `marked`.
-        if self.current.text.is_empty() && !text.is_empty() && text.trim().is_empty() {
+        // whitespace. A lone color escape has no text and stays in `marked`,
+        // as does an icon with the whitespace around it.
+        let formatting = !text.is_empty() && text.trim().is_empty() && !has_inline_icons(&marked);
+        if self.current.text.is_empty() && formatting {
             return;
         }
         self.push_text(&marked, &text);
