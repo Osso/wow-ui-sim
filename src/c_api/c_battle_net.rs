@@ -42,12 +42,15 @@ pub(crate) mod outgoing;
 type BattleNetTable = GcRef<Table>;
 
 /// Local account presence commands. Remote presence propagation is unmodeled.
-/// INFERRED: initially false, independent flags; no undocumented mutual clearing.
+/// One status value, so AFK and DND are never both true. VERIFIED on Retail (clean-room answer
+/// 191); INFERRED on the other clients.
 #[cfg(feature = "bnet-presence")]
-#[derive(Debug, Default)]
-pub struct Presence {
-    pub is_afk: bool,
-    pub is_dnd: bool,
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Presence {
+    #[default]
+    Available,
+    Afk,
+    Dnd,
 }
 
 pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -96,20 +99,26 @@ fn register_profile_battle_net_methods(
 #[cfg(feature = "bnet-presence")]
 fn register_presence_methods(state: &mut LuaState, table_ref: BattleNetTable) -> LuaResult<()> {
     table_set_rust_fn_static(state, table_ref, "SetAFK", |s| {
-        set_presence(s, |presence| &mut presence.is_afk)
+        set_presence(s, Presence::Afk)
     })?;
     table_set_rust_fn_static(state, table_ref, "SetDND", |s| {
-        set_presence(s, |presence| &mut presence.is_dnd)
+        set_presence(s, Presence::Dnd)
     })
 }
 
-/// `SetAFK(isAFK = true)` and `SetDND(isDND = true)`.
+/// `SetAFK(isAFK = true)` and `SetDND(isDND = true)`. To clear a status that is not set does nothing.
 /// INFERRED: `BN_INFO_CHANGED` follows a change, not a repeated value.
 #[cfg(feature = "bnet-presence")]
-fn set_presence(state: &mut LuaState, flag: fn(&mut Presence) -> &mut bool) -> LuaResult<u32> {
-    let value = Option::<bool>::from_stack(state, 1)?.unwrap_or(true);
-    let previous = std::mem::replace(flag(&mut borrow_state_mut(state)?.bnet_presence), value);
-    if previous != value {
+fn set_presence(state: &mut LuaState, status: Presence) -> LuaResult<u32> {
+    let enable = Option::<bool>::from_stack(state, 1)?.unwrap_or(true);
+    let previous = borrow_state(state)?.bnet_presence;
+    let next = match enable {
+        true => status,
+        false if previous == status => Presence::Available,
+        false => previous,
+    };
+    if next != previous {
+        borrow_state_mut(state)?.bnet_presence = next;
         queue_account_event(state, "BN_INFO_CHANGED")?;
     }
     Ok(0)

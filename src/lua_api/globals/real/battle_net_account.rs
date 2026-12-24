@@ -1,5 +1,6 @@
 //! INFERRED local Battle.net account identity from supplied simulator state.
 
+use crate::c_api::c_battle_net::Presence;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -52,11 +53,10 @@ fn get_info(state: &mut LuaState) -> LuaResult<u32> {
 fn push_broadcast_and_presence(state: &mut LuaState) -> LuaResult<()> {
     let (broadcast, is_afk, is_dnd) = {
         let sim = borrow_state(state)?;
-        let presence = &sim.bnet_presence;
         (
             sim.bnet_custom_message.clone(),
-            presence.is_afk,
-            presence.is_dnd,
+            sim.bnet_presence == Presence::Afk,
+            sim.bnet_presence == Presence::Dnd,
         )
     };
     let broadcast = create_string(state, &broadcast);

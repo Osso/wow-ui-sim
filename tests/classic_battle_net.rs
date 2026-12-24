@@ -96,17 +96,17 @@ fn the_battle_net_status_and_broadcast_reach_the_account_info() {
         A_Admin.AdvanceTime(.1)
         assert(#seen == 1, 'the same value changes nothing')
 
-        C_BattleNet.SetAFK(false)
         C_BattleNet.SetDND(true)
         A_Admin.AdvanceTime(.1)
         afk, dnd = status()
-        assert(afk == false and dnd == true and #seen == 3)
+        assert(afk == false and dnd == true and #seen == 2, 'DND ends AFK')
+        assert(seen[2].event == 'BN_INFO_CHANGED' and #seen[2].args == 0)
 
         assert(C_BattleNet.SetCustomMessage('Ready for raid') == true)
         A_Admin.AdvanceTime(.1)
         assert(select(4, BNGetInfo()) == 'Ready for raid')
-        assert(#seen == 4 and seen[4].event == 'BN_CUSTOM_MESSAGE_CHANGED')
-        assert(#seen[4].args == 0, 'the own text has no account')
+        assert(#seen == 3 and seen[3].event == 'BN_CUSTOM_MESSAGE_CHANGED')
+        assert(#seen[3].args == 0, 'the own text has no account')
         "#,
     )
     .unwrap();
