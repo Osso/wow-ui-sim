@@ -310,7 +310,8 @@ const ATTRIBUTE_XML: &str = r#"<Ui>
             <Cooldown parentKey="cooldown" inherits="CooldownFrameTemplate" drawBling="false"/>
             <Cooldown parentKey="plain" inherits="CooldownFrameTemplate"/>
             <Cooldown parentKey="charge" inherits="CooldownFrameTemplate" drawSwipe="false"
-                drawEdge="true" reverse="true" hideCountdownNumbers="true"/>
+                drawEdge="true" reverse="true" hideCountdownNumbers="true"
+                minimumCountdownDuration="0"/>
         </Frames>
     </Button>
     <Button name="CooldownAttributeButton" inherits="CooldownAttributeButtonTemplate"
@@ -341,6 +342,8 @@ fn xml_cooldown_attributes_apply_and_no_draw_bling_hides_at_expiry() {
                 assert(not plain:GetReverse() and not plain:GetHideCountdownNumbers())
                 assert(not charge:GetDrawSwipe() and charge:GetDrawEdge())
                 assert(charge:GetReverse() and charge:GetHideCountdownNumbers())
+                assert(plain:GetMinimumCountdownDuration() == 2000)
+                assert(charge:GetMinimumCountdownDuration() == 0)
             end
             local silent, plain = created.cooldown, created.plain
             silent:SetCooldown(GetTime(), 1.5)

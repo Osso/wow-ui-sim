@@ -42,7 +42,7 @@ All rows below run through `cooldown_widget::` on PTR and retail. Existing cover
 | `SetCooldownUNIX` | `cooldown_set_unix_stores_whole_unix_seconds` | Whole Unix seconds, explicit/default rate, display duration |
 | `GetCooldownTimes` / `GetCooldownDuration` | `cooldown_set_cooldown_stores_timing_and_defaults_rate` | `SetCooldown(12.5, 6.25, 2.5)` → `12500,6250`, duration `6250`, display `6250`; RuneFrame end-time arithmetic |
 | `SetCooldownFromExpirationTime` | `cooldown_widget_methods_persist_runtime_state` | Expiration 20, duration 8 → start 12, display 8000 |
-| `GetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Default zero and round-trip 2500 |
+| `GetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Default 2000 and round-trip 2500 |
 | `SetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Stores 2500 |
 | `SetCountdownAbbrevThreshold` | `cooldown_widget_methods_persist_runtime_state` | Stores 5 |
 

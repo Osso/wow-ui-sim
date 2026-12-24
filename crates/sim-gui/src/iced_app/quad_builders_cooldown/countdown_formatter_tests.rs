@@ -179,11 +179,22 @@ fn countdown_number_and_minimum_duration_are_divided_by_the_mod_rate() {
         let text = rendered_text_at(&env, elapsed);
         assert_eq!(text.as_deref(), expected, "after {elapsed} s");
     }
-    env.exec("cooldown:SetMinimumCountdownDuration(2000); cooldown:SetCooldown(1, 4, 2)")
-        .unwrap();
+    env.exec("cooldown:SetCooldown(1, 4, 2)").unwrap();
     assert_eq!(rendered_text_at(&env, 0.0), None);
     env.exec("cooldown:SetCooldown(1, 4.5, 2)").unwrap();
     assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("3"));
+}
+
+/// VERIFIED for Retail and Mists (clean-room answer 221), INFERRED for the others.
+#[test]
+fn countdown_shows_no_number_for_two_seconds_or_less_by_default() {
+    let env = setup("cooldown:SetCooldown(1, 2)");
+    assert_eq!(rendered_text_at(&env, 0.0), None);
+    env.exec("cooldown:SetCooldown(1, 2.1)").unwrap();
+    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("3"));
+    env.exec("cooldown:SetCooldown(1, 2); cooldown:SetMinimumCountdownDuration(0)")
+        .unwrap();
+    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("2"));
 }
 
 #[test]

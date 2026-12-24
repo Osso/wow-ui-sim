@@ -384,7 +384,7 @@ fn cooldown_threshold_storage_preserves_fractional_units_and_independence() {
     env.exec(
         r#"
         local cd = CreateFrame('Cooldown')
-        assert(cd:GetMinimumCountdownDuration() == 0)
+        assert(cd:GetMinimumCountdownDuration() == 2000)
         assert(cd:GetCountdownAbbrevThreshold() == 0)
         cd:SetCountdownMillisecondsThreshold(3.25)
         cd:SetMinimumCountdownDuration(91000.5)
@@ -439,8 +439,8 @@ fn cooldown_widget_methods_persist_runtime_state() {
             if cd:GetEdgeScale() ~= 1 then
                 return "edge_scale_should_default_one"
             end
-            if cd:GetMinimumCountdownDuration() ~= 0 then
-                return "minimum_countdown_should_default_zero"
+            if cd:GetMinimumCountdownDuration() ~= 2000 then
+                return "minimum_countdown_should_default_to_2000_ms"
             end
             if cd:GetUseAuraDisplayTime() ~= false then
                 return "use_aura_display_time_should_default_false"
