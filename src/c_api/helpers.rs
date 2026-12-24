@@ -20,6 +20,34 @@ pub(crate) fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
         .then_some(number)
 }
 
+/// Fields of one record of a DB2 CSV export. A quoted field keeps its quotes.
+#[cfg(any(
+    feature = "retail-12-1-0",
+    feature = "client-wowforever",
+    vanilla_client_api
+))]
+pub(crate) fn csv_fields(line: &str) -> Vec<&str> {
+    let bytes = line.as_bytes();
+    let mut fields = Vec::new();
+    let mut start = 0;
+    let mut quoted = false;
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'"' if quoted && bytes.get(index + 1) == Some(&b'"') => index += 1,
+            b'"' => quoted = !quoted,
+            b',' if !quoted => {
+                fields.push(&line[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    fields.push(&line[start..]);
+    fields
+}
+
 pub(crate) fn bad_argument(index: i32, function: &str, reason: &str) -> rilua::LuaError {
     rilua::runtime_error(format!("bad argument #{index} to '{function}' ({reason})"))
 }

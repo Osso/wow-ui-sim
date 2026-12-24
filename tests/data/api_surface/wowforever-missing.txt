@@ -467,7 +467,6 @@ OpeningCinematic # not-yet
 OutageDetected # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
-ResistancePercent # not-yet
 RestartGx # not-yet
 Screenshot # not-yet
 SendSubscriptionInterstitialResponse # not-yet
