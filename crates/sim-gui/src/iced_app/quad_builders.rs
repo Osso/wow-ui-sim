@@ -10,6 +10,9 @@ use wow_ui_sim::render::glyph::{
 };
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use wow_ui_sim::render::single_line::{
+    DrawnLine, Line, bounding_height, constrained_width, draws_one_line, permitted_lines,
+};
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
 
@@ -254,7 +257,11 @@ fn plain_text_request<'a>(
             justify_v: layout.justify_v,
             alpha_gradient: fontstring_alpha_gradient(frame),
         },
-        pre_stripped: frame.text_stripped.as_deref(),
+        // The stored stripped text is that of the whole text.
+        pre_stripped: frame
+            .text_stripped
+            .as_deref()
+            .filter(|_| frame.text.as_deref() == Some(layout.text)),
     }
 }
 
@@ -763,7 +770,11 @@ fn emit_fontstring_quads(
         && let Some(ref txt) = frame.widget.text
     {
         let bounds = button::button_text_bounds(frame);
-        let layout = fontstring_text_layout(frame.widget, txt, bounds, frame.eff_alpha);
+        let line = one_line((fs, ga), frame.widget, txt, bounds);
+        let mut layout = fontstring_text_layout(frame.widget, txt, bounds, frame.eff_alpha);
+        if let Some(line) = &line {
+            show_one_line(&mut layout, frame.widget, line);
+        }
         let mut text_renderer = WidgetTextRenderer {
             batch,
             font_sys: fs,
@@ -771,6 +782,48 @@ fn emit_fontstring_quads(
         };
         emit_widget_text_quads(&mut text_renderer, frame.widget, layout);
     }
+}
+
+/// What FontString `f` with the rectangle `bounds` draws when it draws one
+/// line (answer 205). The limits are those of `IsTruncated()`.
+fn one_line(
+    (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
+    f: &wow_ui_sim::widget::Frame,
+    text: &str,
+    bounds: Rectangle,
+) -> Option<std::sync::Arc<DrawnLine>> {
+    if !draws_one_line(f) {
+        return None;
+    }
+    let width = constrained_width(f, || bounds.width);
+    let line = Line {
+        text,
+        font: f.font.as_deref(),
+        font_size: f.font_size,
+        width: width.map(|width| width / (f.text_scale as f32).max(f32::MIN_POSITIVE)),
+        lines: permitted_lines(f, bounding_height(f, bounds.height)),
+    };
+    Some(atlas.drawn_line(fonts, &line))
+}
+
+/// Draw `line` in place of the text. A cut line of a FontString whose width
+/// the text sets can be wider than it: nothing clips it then.
+fn show_one_line<'a>(
+    layout: &mut WidgetTextLayout<'a>,
+    f: &wow_ui_sim::widget::Frame,
+    line: &'a DrawnLine,
+) {
+    layout.text = &line.text;
+    let extra = line.width * text_pixel_scale(f) - layout.bounds.width;
+    if line.kept.is_none() || f.text_width_is_constrained() || extra <= 0.0 {
+        return;
+    }
+    layout.bounds.x -= match layout.justify_h {
+        TextJustify::Left => 0.0,
+        TextJustify::Center => extra / 2.0,
+        TextJustify::Right => extra,
+    };
+    layout.bounds.width += extra;
 }
 
 /// The layout of the text of FontString `f` with the rectangle `bounds`.
@@ -803,7 +856,13 @@ pub(super) fn fontstring_span_rects(
     let Some(text) = f.text.as_deref() else {
         return Vec::new();
     };
+    let line = one_line((&mut *fonts, &mut *atlas), f, text, bounds);
     let mut layout = fontstring_text_layout(f, text, bounds, 1.0);
+    if let Some(line) = &line {
+        show_one_line(&mut layout, f, line);
+    }
+    let spans = &clamp_spans(spans, line.as_ref().and_then(|line| line.kept));
+    let text = layout.text;
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
     let raster_scale = atlas.raster_scale();
@@ -817,6 +876,17 @@ pub(super) fn fontstring_span_rects(
     } else {
         Vec::new()
     }
+}
+
+/// Keep the spans of hidden text off the "..." that follows `kept` characters.
+fn clamp_spans(
+    spans: &[std::ops::Range<usize>],
+    kept: Option<usize>,
+) -> Vec<std::ops::Range<usize>> {
+    let kept = kept.unwrap_or(usize::MAX);
+    // A link that the cut runs through keeps its visible part.
+    let clamp = |span: &std::ops::Range<usize>| span.start.min(kept)..span.end.min(kept);
+    spans.iter().map(clamp).collect()
 }
 
 // A FontString with an explicit sub-line height still paints one full line,

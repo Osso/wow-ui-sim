@@ -943,12 +943,18 @@ fn wrap_before_text_scale(state: &LuaState, id: u64, width: Option<f32>) -> Wrap
     }
 }
 
-/// The line limit of the FontString whose text is measured.
+/// The line limit of the FontString whose text is measured. Word wrap off
+/// without non-space wrap measures one line (answer 205).
 fn measured_max_lines(state: &LuaState, id: u64) -> u32 {
     let sim = borrow_state(state).expect("sim state should exist");
-    sim.widgets
-        .get(id)
-        .map_or(0, |frame| text_measurement_frame(&sim, frame).max_lines)
+    sim.widgets.get(id).map_or(0, |frame| {
+        let frame = text_measurement_frame(&sim, frame);
+        if crate::render::single_line::draws_one_line(frame) {
+            1
+        } else {
+            frame.max_lines
+        }
+    })
 }
 
 /// The indented-wrap offset of a FontString in its local units.
@@ -1011,21 +1017,10 @@ fn resolve_text_wrap_width(sim: &SimState, frame: &crate::widget::Frame) -> Opti
 
 /// The width the text of `frame` is laid out in; none when the text sets it.
 fn constrained_text_width(sim: &SimState, frame: &crate::widget::Frame) -> Option<f32> {
-    if !frame.text_width_is_constrained() {
-        return None;
-    }
-    let width = if frame.has_pinned_horizontal_span() {
-        let rect = crate::layout::compute_frame_rect(
-            &sim.widgets,
-            frame.id,
-            sim.screen_width,
-            sim.screen_height,
-        );
-        rect.width / frame.effective_scale.max(1e-6)
-    } else {
-        frame.width
-    };
-    Some(width)
+    crate::render::single_line::constrained_width(frame, || {
+        let size = (sim.screen_width, sim.screen_height);
+        crate::layout::compute_frame_rect(&sim.widgets, frame.id, size.0, size.1).width
+    })
 }
 
 pub(super) fn get_text_width(state: &mut LuaState) -> LuaResult<u32> {

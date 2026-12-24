@@ -49,6 +49,13 @@ const SETUP_LUA: &str = r#"
             end)
         end
     end
+    function times(name)
+        local count = 0
+        for _, call in ipairs(calls) do
+            if call.name == name then count = count + 1 end
+        end
+        return count
+    end
     function log()
         local out = {}
         for _, call in ipairs(calls) do
@@ -112,6 +119,35 @@ fn a_link_in_a_child_font_string_takes_the_pointer_of_a_frame_without_mouse() {
         "calls[1].self == Owner and calls[1][3] == Text \
          and math.abs(calls[1][4]) < 1.5 and math.abs(calls[1][5]) < 1.5",
     ));
+}
+
+#[test]
+fn a_link_that_the_dots_cut_is_clickable_on_its_drawn_part_only() {
+    let mut app = app_with(
+        r#"
+        Owner = make("Frame")
+        Owner:SetHyperlinksEnabled(true)
+        record(Owner)
+        Text = linkText(Owner)
+        Text:SetWordWrap(false)
+        Text:SetText("[Ite...")
+        local width = Text:GetStringWidth()
+        Text:SetText("|Hitem:1|h[Item of the Northrend]|h")
+        Text:SetWidth(width)
+        DotsAt = 20 + width - 2
+    "#,
+    );
+    click(&mut app, ON_LINK);
+    let dots: f64 = app.env.borrow().eval("return DotsAt").unwrap();
+    click(&mut app, Point::new(dots as f32, ON_LINK.y));
+    assert!(
+        holds(
+            &app,
+            "times('OnHyperlinkClick') == 1 and times('Below') == 1"
+        ),
+        "{}",
+        log(&app)
+    );
 }
 
 #[test]
