@@ -49,6 +49,8 @@ fn item_info_classification_uses_the_shared_conversion() {
     }
     env.exec(
         r#"
+        -- A name resolves only for an item of the player.
+        A_Admin.AddBagItem(0, 2, 25, 1)
         for _, value in ipairs({6948, 'item:6948', 'Hearthstone'}) do
             assert(not C_Item.IsEquippableItem(value))
             assert(C_Item.IsConsumableItem(value))

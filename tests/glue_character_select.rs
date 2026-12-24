@@ -4404,7 +4404,7 @@ fn original_upgrade_banner_follows_supplied_account_offer() {
         A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
         local _, show, title = AccountUpgradePanel_GetBannerInfo()
         assert(not show and title == nil)
-        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":true}')
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":true,"upgradeExpansionLevel":11}')
         local _, show, title, features = AccountUpgradePanel_GetBannerInfo()
         assert(show and title == UPGRADE_ACCOUNT_SHORT and type(features) == 'table')
         A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')

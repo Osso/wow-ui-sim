@@ -280,6 +280,8 @@ post_wrath_ui_fixture! {
 fn toggle_collections_journal_opens_mounts_pets_and_toys_tabs_and_accepts_search_text() {
     test_timeout! {
         let env = setup_env();
+        // The default Forever character has no toys, and the journal then hides the tab.
+        crate::common::collection_rows::supply_toys(&env);
 
         let result: String = env.eval(r#"
             if not ToggleCollectionsJournal then
@@ -1526,6 +1528,7 @@ fn set_journal_collection_counts(
 fn journal_only_show_collected_cvar_gates_tabs_on_collectible_state() {
     test_timeout! {
         let env = setup_env();
+        crate::common::collection_rows::supply_toys(&env);
         let loaded: bool = env
             .eval(
                 r#"
