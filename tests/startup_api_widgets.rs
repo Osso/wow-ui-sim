@@ -585,11 +585,11 @@ fn startup_color_and_event_toast_globals_are_seeded() {
     let (is_absent, is_false, color_type, a): (bool, bool, String, f64) = env
         .eval(
             r#"
-            local _, _, _, a = POWERBAR_PREDICTION_COLOR_FURY:GetRGBA()
+            local color = POWERBAR_PREDICTION_COLOR_FURY
             return rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
                    EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false,
-                   type(POWERBAR_PREDICTION_COLOR_FURY),
-                   a
+                   type(color),
+                   color and color.a or 0
             "#,
         )
         .unwrap();
@@ -602,8 +602,13 @@ fn startup_color_and_event_toast_globals_are_seeded() {
         matches,
         "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE must be exactly {expected} on this profile"
     );
-    assert_eq!(color_type, "table");
-    assert_eq!(a, 1.0);
+    // Only the Retail, PTR and Forever GlobalColor tables have this row.
+    let expected_color = if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
+        ("table", 1.0)
+    } else {
+        ("nil", 0.0)
+    };
+    assert_eq!((color_type.as_str(), a), expected_color);
 }
 
 fn expected_toast_override() -> &'static str {

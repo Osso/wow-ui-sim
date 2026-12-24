@@ -1,3 +1,7 @@
+## [2026-12-23] implementation | GlobalColor rows of each client
+
+Mists, Era, Anniversary and PTR have their own `C_UIColor.GetColors` rows. On every client a color constant that the client does not define is nil; the white default is gone ([catalog](systems/global-color-catalog.md)).
+
 ## [2026-12-23] implementation | Mists wardrobe
 
 The Mists Appearances tab loads its vendor files and uses 5.5.4 rows ([investigation](investigations/appearances-wardrobe-api.md#mists)).

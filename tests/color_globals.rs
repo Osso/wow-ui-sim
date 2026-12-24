@@ -1,19 +1,56 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// `NORMAL_FONT_COLOR`: GlobalColor row 1 is `ffffd200` on Retail, PTR and Forever and
+/// `ffffd100` on Mists, Era and Anniversary; Wrath `Constants.lua` has g = 0.82.
+const NORMAL_GREEN: i64 = if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
+    210
+} else {
+    209
+};
+
+#[test]
+fn a_color_constant_that_the_client_does_not_define_is_nil() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({ "UNKNOWN_PROBE_COLOR", "UNKNOWN_COLOR_PROBE" }) do
+            assert(_G[name] == nil, name)
+            assert(rawget(_G, name) == nil, name .. " was created by the read")
+        end
+        assert(UNKNOWN_PROBE_COLOR == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Rows that only the 12.1.7 table has; the PTR gamepad and profession files read them.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_has_the_colors_of_its_own_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(SCRIBE_POINTS_COLOR:GenerateHexColor() == "ff69ebdd")
+        assert(GAMEPAD_SMARTNAV_CURSOR_COLOR:GenerateHexColor() == "ffffe600")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn color_globals_register_format_and_equality_methods() {
     let env = WowLuaEnv::new().unwrap();
 
     let methods_ok: bool = env
-        .eval(
+        .eval(&format!(
             r#"
-            local color = NORMAL_FONT_COLOR
-            return color:GenerateHexColor() == "ffffd100"
-                and color:WrapTextInColorCode("Ready") == "|cffffd100Ready|r"
+            local color, hex = NORMAL_FONT_COLOR, "ffff{NORMAL_GREEN:02x}00"
+            return color:GenerateHexColor() == hex
+                and color:WrapTextInColorCode("Ready") == "|c" .. hex .. "Ready|r"
                 and color:IsRGBEqualTo(NORMAL_FONT_COLOR)
                 and color:IsEqualTo(NORMAL_FONT_COLOR)
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert!(methods_ok);
@@ -51,7 +88,10 @@ fn rust_created_color_tables_expose_byte_channel_methods() {
         )
         .unwrap();
 
-    assert_eq!(channels, (255, 209, 0, 255, "FFD100".to_string()));
+    assert_eq!(
+        channels,
+        (255, NORMAL_GREEN, 0, 255, format!("FF{NORMAL_GREEN:02X}00"))
+    );
 }
 
 #[test]
@@ -68,5 +108,14 @@ fn item_quality_colors_include_color_objects_for_all_retail_qualities() {
         )
         .unwrap();
 
-    assert_eq!(quality, ("|cffff8000".to_string(), "ffff7f00".to_string(), 1.0, 0.5, 0.0));
+    assert_eq!(
+        quality,
+        (
+            "|cffff8000".to_string(),
+            "ffff7f00".to_string(),
+            1.0,
+            0.5,
+            0.0
+        )
+    );
 }

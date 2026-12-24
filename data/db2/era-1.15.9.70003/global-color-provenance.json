@@ -1,0 +1,11 @@
+{
+  "build": "1.15.9.70003",
+  "fetched": "2026-12-23",
+  "locale": "enUS",
+  "files": {
+    "GlobalColor.csv": {
+      "url": "https://wago.tools/db2/GlobalColor/csv?build=1.15.9.70003",
+      "sha256": "7fc6206f28ffe3840593485cf474867295695bd51814439b457402d73708edec"
+    }
+  }
+}

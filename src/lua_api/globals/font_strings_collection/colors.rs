@@ -1,6 +1,7 @@
 //! Color tables — make_rilua_color_table, named color globals, RAID_CLASS_COLORS,
 //! C_ClassColor, and tooltip / item-quality / class-name / icon-list stubs.
 
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
 use crate::lua_api::methods::{create_string, create_table, table_get, table_set, table_set_num};
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -14,6 +15,7 @@ type ColorTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
+/// Startup colors of Wrath, which has no GlobalColor table.
 pub(super) const NAMED_COLOR_GLOBALS: &[(&'static str, (f64, f64, f64, f64))] = &[
     (
         "PLAYER_FACTION_COLOR_HORDE",
@@ -84,28 +86,6 @@ pub(super) const NAMED_COLOR_GLOBALS: &[(&'static str, (f64, f64, f64, f64))] = 
     ("DEBUFF_TYPE_POISON_COLOR", (0.0, 0.6, 0.0, 1.0)),
     ("DEBUFF_TYPE_BLEED_COLOR", (1.0, 0.0, 0.0, 1.0)),
     ("DEBUFF_TYPE_NONE_COLOR", (1.0, 1.0, 1.0, 0.0)),
-];
-
-fn classic_castbar_colors() -> &'static [(&'static str, (f64, f64, f64, f64))] {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    match ACTIVE {
-        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => {
-            CLASSIC_CASTBAR_COLORS
-        }
-        _ => &[],
-    }
-}
-
-const CLASSIC_CASTBAR_COLORS: &[(&str, (f64, f64, f64, f64))] = &[
-    // Mists 5.5.4.70268 GlobalColor rows 395–398, literal AARRGGBB.
-    // Preserve encoded alpha 0; native GetRGBA parity remains unproven.
-    ("CASTBAR_CLASSIC_YELLOW", (1.0, 179.0 / 255.0, 0.0, 0.0)), // 0x00ffb300
-    ("CASTBAR_CLASSIC_GREEN", (0.0, 1.0, 0.0, 0.0)),            // 0x0000ff00
-    (
-        "CASTBAR_CLASSIC_GRAY",
-        (179.0 / 255.0, 179.0 / 255.0, 179.0 / 255.0, 0.0),
-    ), // 0x00b3b3b3
-    ("CASTBAR_CLASSIC_RED", (1.0, 0.0, 0.0, 0.0)),              // 0x00ff0000
 ];
 
 const DEBUFF_TYPE_COLORS_DATA: &[(&str, (f64, f64, f64, f64))] = &[
@@ -424,11 +404,29 @@ fn build_debuff_type_colors(lua: &mut rilua::Lua) -> LuaResult<Val> {
     Ok(debuff_type_colors)
 }
 
-pub fn register_rilua_color_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let state = lua.state_mut();
-    for &(name, (r, g, b, a)) in NAMED_COLOR_GLOBALS.iter().chain(classic_castbar_colors()) {
+/// Every color constant of the client, before its `Color.lua` publishes them again.
+fn register_client_color_rows(state: &mut LuaState) -> LuaResult<()> {
+    for (tag, [r, g, b, a]) in crate::c_api::c_ui_color::default_colors() {
+        let color = make_rilua_color_table(state, r, g, b, a)?;
+        set_global_val(state, &tag, color);
+    }
+    Ok(())
+}
+
+fn register_named_color_globals(state: &mut LuaState) -> LuaResult<()> {
+    for &(name, (r, g, b, a)) in NAMED_COLOR_GLOBALS {
         let color = make_rilua_color_table(state, r, g, b, a)?;
         set_global_val(state, name, color);
+    }
+    Ok(())
+}
+
+pub fn register_rilua_color_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    let state = lua.state_mut();
+    if ACTIVE.publishes_global_color_rows() {
+        register_client_color_rows(state)?;
+    } else {
+        register_named_color_globals(state)?;
     }
     let raid_class_colors = crate::c_api::c_class_color::build_cache(lua.state_mut())?;
     set_global_val(lua.state_mut(), "RAID_CLASS_COLORS", raid_class_colors);

@@ -6,6 +6,7 @@ The item quality color API resolves named color globals at call time. The implem
 
 - [ ] Resolve qualities 0–8 in order from `ITEM_POOR_COLOR`, `ITEM_STANDARD_COLOR`, `ITEM_GOOD_COLOR`, `ITEM_SUPERIOR_COLOR`, `ITEM_EPIC_COLOR`, `ITEM_LEGENDARY_COLOR`, `ITEM_ARTIFACT_COLOR`, `ITEM_SCALING_STAT_COLOR`, and `ITEM_WOW_TOKEN_COLOR`.
 - [ ] Return red, green, blue and a color string or nil. Missing named colors and out-of-range qualities return magenta RGB. VERIFIED (Retail 70688, Forever 70707): default text is `ffff00ff`; a provider record with nil text publishes nil, and empty text remains empty.
+- [ ] Wrath has no `ITEM_*_COLOR` constants. Its getter returns the native quality colors, and the string starts with `|c` because `FrameXML/UIParent.lua:583` puts it directly before an item name.
 - [ ] Make changes to the named globals visible to the original Mists UIParent consumer.
 - [ ] Publish `C_Item.GetItemQualityColor` on Retail, PTR, Mists, Era, Anniversary and Forever; their pinned `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua` declares it at lines 899, 921, 628, 628, 628 and 921 respectively. Wrath's original `FrameXML/UIParent.lua:102` calls the legacy global.
 
@@ -21,6 +22,7 @@ The item quality color API resolves named color globals at call time. The implem
 ## Tests asserting this spec
 
 - `tests/item_quality_color.rs`: mutable globals, token, fallback and Mists UIParent consumer.
+- `tests/classic_item_quality_color.rs`: the color of each quality on Wrath, Mists, Era and Anniversary.
 
 ## Known gaps (current cycle)
 
