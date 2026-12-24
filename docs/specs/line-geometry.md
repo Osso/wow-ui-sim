@@ -18,7 +18,7 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
   holds the target's scale.
 - [ ] `GetStartPoint` and `GetEndPoint` return the offsets as set.
 - [ ] VERIFIED (clean-room 152, Retail and Forever), INFERRED for other clients:
-  with both ends set and no `SetPoint`, the rect is the bounds of the two ends
+  with both ends set and no anchor of the main layout, the rect is the bounds of the two ends
   without the thickness. `GetRect`, `GetLeft`, `GetRight`, `GetBottom`, `GetTop`,
   `GetCenter`, `GetWidth` and `GetHeight` divide it by the line's effective
   scale. A horizontal line has zero height, a vertical line zero width.
@@ -40,6 +40,29 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
   ends are outside it.
 - [ ] A line whose drawn corners (thickness, arrow caps and `Scale` included) are
   all outside the clip is not drawn and asks for no texture.
+
+Anchor methods and XML. "Main layout" means the anchors that other regions use;
+the ends are separate from it.
+
+- [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
+  `SetPoint`, `SetAllPoints`, `GetPoint` and `GetNumPoints` on a Line raise
+  "Wrong object type for function".
+- [ ] VERIFIED (clean-room 154): `ClearAllPoints` clears both ends and keeps the
+  explicit size. Anchors of the main layout, which only XML sets, stay.
+- [ ] VERIFIED (clean-room 157, Retail, Mists and Forever), INFERRED for other
+  clients: a `<Line>` of a layer has no implied `SetAllPoints`. `<Anchors>`, or
+  `setAllPoints="true"` without them, anchor the main layout and set no end.
+- [ ] VERIFIED (clean-room 157): `<StartAnchor>` and `<EndAnchor>` anchor an end
+  to the `relativePoint` of the region, else to `point`, with the offsets.
+  Without `relativeTo` and `relativeKey` the region is the parent.
+- [ ] VERIFIED (clean-room 157): an end without an element, or whose assignment
+  failed, goes to the parent with offsets 0: the start to `TOPLEFT`, the end to
+  `BOTTOMRIGHT`. A failed assignment is not tried again.
+- [ ] VERIFIED (clean-room 157): failures report `has relativeTo AND relativeKey
+  (bad dog, no biscuit!)`, `Couldn't find relative frame: %s` or `anchored to
+  itself: %s`, each after the name of the line.
+- [ ] VERIFIED (clean-room 157): the `relativeKey` walk starts at the Line and
+  keeps the last region it resolved when a component is missing.
 
 Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
@@ -94,6 +117,10 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 ## Implementation inventory
 
 - `src/layout_line.rs`: endpoint position and layout rect of a line.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: the refused
+  methods and the ends.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/line_xml.rs`: the ends of
+  an XML `<Line>`.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/line_runtime.rs`:
   what the Line animations change.
 - `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
@@ -110,9 +137,13 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 ## Known gaps (current cycle)
 
 - The renderer applies only the first mask of a region, line or texture.
-- `SetPoint` and both ends: UNKNOWN. In the simulator the bounds of the ends
-  replace the anchored rect, and the `SetPoint` anchors decide whether the
-  getters return values.
+- Both ends and anchors of the main layout (XML): UNKNOWN. In the simulator the
+  bounds of the ends replace the anchored rect.
+- The XML rules apply to a `<Line>` of a layer only. `CreateLine` with a
+  template and a frame-type `Line` element get no default ends.
+- The reports `Couldn't find relative key` and `Attempt to anchor to
+  non-region` of clean-room 157 do not occur: the simulator's keys hold regions
+  only.
 - UNKNOWN: native layout rounding, and native `IsRectValid`, `IsMouseOver`,
   `GetBoundsRect` and hit tests of a line.
 

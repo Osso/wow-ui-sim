@@ -944,3 +944,157 @@ fn issue90_line_with_one_end_takes_its_size_from_atlas_or_file() {
     )
     .unwrap();
 }
+
+/// VERIFIED (clean-room 154): the `SetPoint` family refuses a Line.
+#[test]
+fn issue90_line_refuses_point_methods() {
+    let env = line_on_anchor("");
+    env.exec(
+        r#"
+        for _, name in ipairs({ "SetPoint", "SetAllPoints", "GetPoint", "GetNumPoints" }) do
+            local ok, message = pcall(Line[name], Line, "CENTER")
+            assert(not ok, name)
+            assert(message:find("Wrong object type for function", 1, true), message)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 154): `ClearAllPoints` clears both ends of a Line and
+/// keeps its size.
+#[test]
+fn issue90_clear_all_points_clears_the_ends_of_a_line() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetSize(30, 10)
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
+        "#,
+    );
+    assert!(!drawn(&build_batch(&env), 0.25).is_empty());
+    env.exec(
+        r##"
+        Line:ClearAllPoints()
+        assert(select("#", Line:GetStartPoint()) == 0)
+        assert(select("#", Line:GetEndPoint()) == 0)
+        assert(Line:GetWidth() == 30 and Line:GetHeight() == 10)
+        Near({}, Line:GetRect())
+        "##,
+    )
+    .unwrap();
+    assert!(drawn(&build_batch(&env), 0.25).is_empty());
+}
+
+const LINE_ENDS_XML: &str = r#"<Ui><Frame name="Issue90EndsTemplate" virtual="true">
+    <Size x="200" y="100"/>
+    <Layers><Layer level="ARTWORK">
+        <Texture parentKey="Mark">
+            <Size x="10" y="10"/><Anchors><Anchor point="TOPLEFT"/></Anchors>
+        </Texture>
+        <Line parentKey="Plain"/>
+        <Line parentKey="Authored">
+            <StartAnchor point="TOP" relativeKey="$parent.Mark" relativePoint="BOTTOM" x="4" y="-2"/>
+            <EndAnchor point="LEFT" relativeTo="$parent"><Offset x="1" y="3"/></EndAnchor>
+        </Line>
+        <Line parentKey="Anchored">
+            <Size x="30" y="20"/>
+            <Anchors><Anchor point="TOPLEFT" x="5" y="-5"/></Anchors>
+        </Line>
+        <Line parentKey="All" setAllPoints="true"/>
+        <Line parentKey="Unresolved">
+            <StartAnchor point="CENTER" relativeTo="Issue90Nothing" x="9"/>
+            <EndAnchor point="CENTER" relativeTo="$parent" relativeKey="$parent"/>
+        </Line>
+        <Line parentKey="Itself"><StartAnchor point="CENTER" relativeKey="Nothing"/></Line>
+    </Layer></Layers></Frame></Ui>"#;
+
+fn line_ends_env() -> WowLuaEnv {
+    let env = line_on_anchor("");
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("Issue90.toc");
+    std::fs::write(&toc, "## Title: Issue90\nIssue90.xml\n").unwrap();
+    std::fs::write(addon.path().join("Issue90.xml"), LINE_ENDS_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        Warnings = {}
+        local collector = CreateFrame("Frame")
+        collector:RegisterEvent("LUA_WARNING")
+        collector:SetScript("OnEvent", function(_, _, message)
+            table.insert(Warnings, message)
+        end)
+        Path = CreateFrame("Frame", nil, Anchor, "Issue90EndsTemplate")
+        Path:SetPoint("TOPLEFT")
+        function Ends(line, startPoint, startTarget, sx, sy, endPoint, endTarget, ex, ey)
+            local point, target, x, y = line:GetStartPoint()
+            assert(point == startPoint and target == startTarget and x == sx and y == sy,
+                "start " .. tostring(point))
+            point, target, x, y = line:GetEndPoint()
+            assert(point == endPoint and target == endTarget and x == ex and y == ey,
+                "end " .. tostring(point))
+        end
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+/// VERIFIED (clean-room 157): an XML end without an element goes to a corner of
+/// the parent. An element anchors to `relativePoint`, or to `point` without it.
+#[test]
+fn issue90_xml_line_ends() {
+    let env = line_ends_env();
+    env.exec(
+        r#"
+        for _, line in ipairs({ Path.Plain, Path.Anchored, Path.All }) do
+            Ends(line, "TOPLEFT", Path, 0, 0, "BOTTOMRIGHT", Path, 0, 0)
+        end
+        Ends(Path.Authored, "BOTTOM", Path.Mark, 4, -2, "LEFT", Path, 1, 3)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 157): a failed assignment reports and is not retried;
+/// the default corner follows, without the offsets.
+#[test]
+fn issue90_xml_line_end_failures() {
+    let env = line_ends_env();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        for _, line in ipairs({ Path.Unresolved, Path.Itself }) do
+            Ends(line, "TOPLEFT", Path, 0, 0, "BOTTOMRIGHT", Path, 0, 0)
+        end
+        local all = table.concat(Warnings, "\n")
+        for _, text in ipairs({
+            ": Couldn't find relative frame: Issue90Nothing",
+            ": has relativeTo AND relativeKey (bad dog, no biscuit!)",
+            ": anchored to itself: Nothing",
+        }) do
+            assert(all:find(text, 1, true), all)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 157): `<Anchors>` and `setAllPoints` anchor the main
+/// layout, which places the line once its ends are cleared.
+#[test]
+fn issue90_xml_line_keeps_its_main_anchors() {
+    let env = line_ends_env();
+    // `Path` is 200x100 at screen (100, 100), 568 above the bottom.
+    env.exec(
+        r#"
+        Path.Anchored:ClearAllPoints()
+        Path.All:ClearAllPoints()
+        Path.Plain:ClearAllPoints()
+        Near({ 105, 643, 30, 20 }, Path.Anchored:GetRect())
+        Near({ 100, 568, 200, 100 }, Path.All:GetRect())
+        Near({}, Path.Plain:GetRect())
+        "#,
+    )
+    .unwrap();
+}
