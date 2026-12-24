@@ -448,7 +448,7 @@ return "ok"
     }
 
     fn expected_bnet_counts() -> (i32, i32, i32, i32) {
-        if is_model_profile() {
+        if is_model_profile() || cfg!(classic_client_api) {
             (2, 1, 1, 0)
         } else {
             (0, 0, 0, 0)
