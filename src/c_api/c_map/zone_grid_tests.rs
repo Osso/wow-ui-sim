@@ -1,4 +1,5 @@
 use super::*;
+use crate::c_api::c_map::assignment_choice::NO_AREA;
 
 const EASTERN_KINGDOMS: i32 = 0;
 const ELWYNN: i32 = 12;
@@ -64,6 +65,8 @@ fn region(ui_map: i32, area: i32, min: f64, max: f64) -> Assignment {
         order_index: 0,
         continent: EASTERN_KINGDOMS,
         area,
+        wmo_group: 0,
+        wmo_doodad: 0,
         ui_min: (0.0, 0.0),
         ui_max: (1.0, 1.0),
         region_min: (min, min),
@@ -85,8 +88,11 @@ fn candidate(row: &Assignment) -> Option<Candidate<'_>> {
     Some(Candidate { row, area_depth })
 }
 
+/// The choice of `assigned_map`, which rejects a winner outside its region.
 fn winning_map(rows: &[Assignment]) -> Option<i32> {
-    choose(rows.iter().filter_map(candidate), WORLD).map(|row| row.ui_map)
+    choose(rows.iter().filter_map(candidate), WORLD)
+        .filter(|row| is_inside(row, WORLD))
+        .map(|row| row.ui_map)
 }
 
 #[test]
