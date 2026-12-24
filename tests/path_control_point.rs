@@ -56,31 +56,19 @@ fn frame_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
 }
 
 /// `dx` and `dy` are animation offsets: y points up, screen y points down.
+/// The layout keeps `baseline`; the region is drawn moved by `dx` and `dy`:
+/// animation y points up, screen y points down.
 fn assert_shift(env: &WowLuaEnv, name: &str, baseline: LayoutRect, dx: f32, dy: f32) {
-    let actual = frame_rect(env, name);
-    let expected_x = baseline.x + dx;
-    let expected_y = baseline.y - dy;
+    assert_eq!(frame_rect(env, name), baseline, "{name}: layout");
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).unwrap();
+    let [x, y] = state.widgets.drawn_offset(id);
+    assert!((x - dx).abs() < 0.0001, "{name}: drawn x {x} expected {dx}");
     assert!(
-        (actual.x - expected_x).abs() < 0.0001,
-        "{name}: x={} expected {expected_x}",
-        actual.x
+        (y + dy).abs() < 0.0001,
+        "{name}: drawn y {y} expected {}",
+        -dy
     );
-    assert!(
-        (actual.y - expected_y).abs() < 0.0001,
-        "{name}: y={} expected {expected_y}",
-        actual.y
-    );
-    assert_eq!(actual.width, baseline.width);
-    assert_eq!(actual.height, baseline.height);
-}
-
-// Fixture injection only: existing pre-play presentation state, not a new public API.
-fn seed_icon_offset(env: &WowLuaEnv, x: f32, y: f32) {
-    let mut state = env.state().borrow_mut();
-    let id = state.widgets.get_id_by_name("PathStageIcon").unwrap();
-    let icon = state.widgets.get_mut(id).unwrap();
-    icon.anim_offset_x = x;
-    icon.anim_offset_y = y;
 }
 
 #[test]
@@ -345,7 +333,7 @@ fn path_actual_cached_smooth_xml_configures_points_and_restores_playback() {
 }
 
 #[test]
-fn path_stop_and_natural_finish_restore_each_playbacks_existing_offset() {
+fn path_stop_and_natural_finish_clear_the_offset_of_each_playback() {
     let env = new_env();
     create_path_scene(&env);
     env.exec(
@@ -360,29 +348,26 @@ fn path_stop_and_natural_finish_restore_each_playbacks_existing_offset() {
     )
     .unwrap();
     let anchored = frame_rect(&env, "PathStageIcon");
-    seed_icon_offset(&env, 3.0, -5.0);
-    assert_shift(&env, "PathStageIcon", anchored, 3.0, -5.0);
     env.exec("group:Play()").unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 13.0, -9.0);
+    assert_shift(&env, "PathStageIcon", anchored, 10.0, -4.0);
     env.fire_on_update(1.0).unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 23.0, -3.0);
+    assert_shift(&env, "PathStageIcon", anchored, 20.0, 2.0);
     env.exec("group:Stop(); assert(group:IsDone() and not group:IsPlaying())")
         .unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 3.0, -5.0);
+    assert_shift(&env, "PathStageIcon", anchored, 0.0, 0.0);
 
-    seed_icon_offset(&env, -7.0, 11.0);
     env.exec("group:Play()").unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 3.0, 7.0);
+    assert_shift(&env, "PathStageIcon", anchored, 10.0, -4.0);
     env.fire_on_update(1.0).unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 13.0, 13.0);
+    assert_shift(&env, "PathStageIcon", anchored, 20.0, 2.0);
     env.fire_on_update(1.0).unwrap();
     env.exec("assert(group:IsDone() and not group:IsPlaying())")
         .unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, -7.0, 11.0);
+    assert_shift(&env, "PathStageIcon", anchored, 0.0, 0.0);
 }
 
 #[test]
-fn path_hiding_owner_subtree_stops_playback_and_restores_existing_offset() {
+fn path_hiding_owner_subtree_stops_playback_and_clears_the_offset() {
     let env = new_env();
     create_path_scene(&env);
     env.exec(
@@ -398,11 +383,10 @@ fn path_hiding_owner_subtree_stops_playback_and_restores_existing_offset() {
     )
     .unwrap();
     let anchored = frame_rect(&env, "PathStageIcon");
-    seed_icon_offset(&env, 3.0, -5.0);
     env.exec("group:Play()").unwrap();
     env.fire_on_update(1.0).unwrap();
     env.exec("assert(group:IsPlaying())").unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 23.0, -3.0);
+    assert_shift(&env, "PathStageIcon", anchored, 20.0, 2.0);
     env.exec(
         r#"
         owner:Hide()
@@ -412,7 +396,7 @@ fn path_hiding_owner_subtree_stops_playback_and_restores_existing_offset() {
         "#,
     )
     .unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 3.0, -5.0);
+    assert_shift(&env, "PathStageIcon", anchored, 0.0, 0.0);
     env.exec(
         r#"
         group:Stop()
@@ -421,7 +405,7 @@ fn path_hiding_owner_subtree_stops_playback_and_restores_existing_offset() {
         "#,
     )
     .unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 3.0, -5.0);
+    assert_shift(&env, "PathStageIcon", anchored, 0.0, 0.0);
 }
 
 #[test]

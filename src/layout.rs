@@ -533,15 +533,15 @@ fn resolve_adjusted_rect(
         screen_height,
         cache,
     );
-    let mut rect = apply_frame_layout_adjustments(
-        base,
-        registry,
+    let line_rect = resolve_line_frame_rect(
         frame,
+        registry,
         frame.effective_scale,
         screen_width,
         screen_height,
         cache,
     );
+    let mut rect = line_rect.unwrap_or(base);
     maybe_clamp_frame_rect(frame, &mut rect, screen_width, screen_height);
     rect
 }
@@ -819,75 +819,6 @@ fn is_statusbar_bar_child(registry: &WidgetRegistry, frame: &crate::widget::Fram
         return false;
     };
     parent.statusbar_bar_id == Some(frame.id)
-}
-
-/// Screen movement (y down) of a region by `Translation` and `Path` animations,
-/// beyond what the rect of its parent already holds.
-///
-/// VERIFIED (clean-room 132) for `Translation`: positive y moves up, both offsets
-/// use the effective scale of the region itself, and a frame passes the
-/// translation to its regions and children. `Path` shares the offsets (INFERRED).
-pub fn translation_shift(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
-    let scale = frame.effective_scale;
-    let (mut x, mut y) = (frame.anim_offset_x * scale, frame.anim_offset_y * scale);
-    if let Some(parent) = rescaled_parent(registry, frame) {
-        // The parent rect moved at the parent's scale; this region moves at its own.
-        let (inherited_x, inherited_y) = inherited_offsets(registry, parent);
-        x += inherited_x * (scale - parent.effective_scale);
-        y += inherited_y * (scale - parent.effective_scale);
-    }
-    (x, -y)
-}
-
-/// The parent of a region that follows it but has another effective scale.
-fn rescaled_parent<'a>(
-    registry: &'a WidgetRegistry,
-    frame: &crate::widget::Frame,
-) -> Option<&'a crate::widget::Frame> {
-    let parent = registry.get(frame.parent_id?)?;
-    let rescaled = parent.effective_scale != frame.effective_scale;
-    (rescaled && is_anchored_to_parent(frame)).then_some(parent)
-}
-
-fn is_anchored_to_parent(frame: &crate::widget::Frame) -> bool {
-    let to_parent = |target: Option<u64>| target.is_none_or(|id| Some(id) == frame.parent_id);
-    let ends = [&frame.line_start, &frame.line_end];
-    frame
-        .anchors
-        .iter()
-        .all(|anchor| to_parent(anchor.relative_to_id.map(|id| id as u64)))
-        && ends
-            .into_iter()
-            .flatten()
-            .all(|end| to_parent(end.target_id))
-}
-
-/// Sum of the offsets of `frame` and of its ancestors.
-fn inherited_offsets(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
-    std::iter::successors(Some(frame), |frame| registry.get(frame.parent_id?))
-        .fold((0.0, 0.0), |(x, y), frame| {
-            (x + frame.anim_offset_x, y + frame.anim_offset_y)
-        })
-}
-
-fn apply_frame_layout_adjustments(
-    mut rect: LayoutRect,
-    registry: &WidgetRegistry,
-    frame: &crate::widget::Frame,
-    scale: f32,
-    screen_width: f32,
-    screen_height: f32,
-    cache: &mut LayoutCache,
-) -> LayoutRect {
-    let (shift_x, shift_y) = translation_shift(registry, frame);
-    rect.x += shift_x;
-    rect.y += shift_y;
-    if let Some(line_rect) =
-        resolve_line_frame_rect(frame, registry, scale, screen_width, screen_height, cache)
-    {
-        return line_rect;
-    }
-    rect
 }
 
 fn maybe_clamp_frame_rect(

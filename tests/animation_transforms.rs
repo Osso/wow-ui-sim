@@ -47,29 +47,15 @@ fn frame_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
     compute_frame_rect(&state.widgets, id, 1024.0, 768.0)
 }
 
-/// `dx` and `dy` are animation offsets: y points up, screen y points down.
+/// The layout keeps `baseline`; the region is drawn moved by the animation
+/// offsets `dx` and `dy`: y points up, screen y points down.
 fn assert_shift(env: &WowLuaEnv, name: &str, baseline: LayoutRect, dx: f32, dy: f32) {
-    let actual = frame_rect(env, name);
-    assert!(
-        (actual.x - baseline.x - dx).abs() < 0.0001,
-        "{name}: x={}",
-        actual.x
-    );
-    assert!(
-        (actual.y - baseline.y + dy).abs() < 0.0001,
-        "{name}: y={}",
-        actual.y
-    );
-    assert_eq!(actual.width, baseline.width, "{name}: width");
-    assert_eq!(actual.height, baseline.height, "{name}: height");
-}
-
-// Fixture injection, as in Path tests: pre-play presentation state, not a new Lua API.
-fn seed_icon_offset(env: &WowLuaEnv, offset: [f32; 2]) {
-    let mut state = env.state().borrow_mut();
-    let id = state.widgets.get_id_by_name("A1Icon").unwrap();
-    let icon = state.widgets.get_mut(id).unwrap();
-    [icon.anim_offset_x, icon.anim_offset_y] = offset;
+    assert_eq!(frame_rect(env, name), baseline, "{name}: layout");
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).unwrap();
+    let [x, y] = state.widgets.drawn_offset(id);
+    assert!((x - dx).abs() < 0.0001, "{name}: drawn x offset {x}");
+    assert!((y + dy).abs() < 0.0001, "{name}: drawn y offset {y}");
 }
 
 fn load_xml(env: &WowLuaEnv, xml: &str) {
@@ -217,7 +203,6 @@ fn a1_xml_transform_values_reach_queries() {
 #[test]
 fn a1_translation_ticks_restore_and_replay() {
     let env = new_env();
-    seed_icon_offset(&env, [3.0, -7.0]);
     env.exec(
         r#"
         move = group:CreateAnimation('Translation')
@@ -247,7 +232,6 @@ fn a1_translation_ticks_restore_and_replay() {
     assert_shift(&env, "A1Icon", icon, -30.0, 15.0);
     env.exec("group:Stop()").unwrap();
     assert_shift(&env, "A1Icon", icon, 0.0, 0.0);
-    seed_icon_offset(&env, [-9.0, 11.0]);
     let replay = frame_rect(&env, "A1Icon");
     env.exec("group:Play()").unwrap();
     env.fire_on_update(0.5).unwrap();

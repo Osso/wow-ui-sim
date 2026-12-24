@@ -1,11 +1,14 @@
-//! Path and Translation share target resolution and presentation offsets.
+//! Path and Translation move the drawing of a region, not its layout.
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
 use super::line_runtime::{reset_group_line_presentation, write_group_line_presentation};
 use super::resolve_anim_target_id;
 use super::vertex_color::{animation_progress, elapsed_within_order, has_started};
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, LoopType};
+use crate::widget::RegionTransform;
 
+/// Write what the group draws differently. A stopped or finished group draws
+/// nothing differently; a paused one keeps what it drew last.
 pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
@@ -14,7 +17,8 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
         return;
     }
     if !group.playing && group.done {
-        restore_group_motion_offsets(sim, group_id);
+        sim.widgets
+            .set_group_region_transforms(group_id, Vec::new());
         reset_group_line_presentation(sim, group_id);
         return;
     }
@@ -22,83 +26,46 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
         return;
     }
     write_group_line_presentation(sim, group_id);
-    let updates = collect_motion_updates(sim, group_id);
-    apply_motion_offsets(sim, group_id, updates);
+    let transforms = collect_region_transforms(sim, group_id);
+    sim.widgets
+        .set_group_region_transforms(group_id, transforms);
 }
 
-/// Target, current offset and summed displacement of the Translation and Path
-/// animations. A target without a started animation has no displacement.
-fn collect_motion_updates(sim: &SimState, group_id: u64) -> Vec<(u64, [f32; 2], [f32; 2])> {
+/// Per target, the summed displacement of the started Translation and Path
+/// animations of the group.
+fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionTransform)> {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return Vec::new();
     };
-    let mut updates: Vec<(u64, [f32; 2], [f32; 2])> = Vec::new();
-    for animation in &group.animations {
+    let mut transforms: Vec<(u64, RegionTransform)> = Vec::new();
+    let started = group.animations.iter().filter(|a| has_started(group, a));
+    for animation in started {
         let Some(displacement) = motion_displacement(animation, group) else {
             continue;
         };
         let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
-        let Some(frame) = target.and_then(|id| sim.widgets.get(id)) else {
+        let Some(target) = target.filter(|id| sim.widgets.get(*id).is_some()) else {
             continue;
         };
-        let index = updates.iter().position(|(id, ..)| *id == frame.id);
-        let index = index.unwrap_or_else(|| {
-            let baseline = [frame.anim_offset_x, frame.anim_offset_y];
-            updates.push((frame.id, baseline, [0.0; 2]));
-            updates.len() - 1
-        });
-        if has_started(group, animation) {
-            let sum = &mut updates[index].2;
-            *sum = [sum[0] + displacement[0], sum[1] + displacement[1]];
-        }
+        let sum = &mut transform_of(&mut transforms, target).offset;
+        *sum = [sum[0] + displacement[0], sum[1] + displacement[1]];
     }
-    updates
+    transforms
+}
+
+fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &mut RegionTransform {
+    let index = transforms.iter().position(|(id, _)| *id == target);
+    let index = index.unwrap_or_else(|| {
+        transforms.push((target, RegionTransform::default()));
+        transforms.len() - 1
+    });
+    &mut transforms[index].1
 }
 
 fn motion_displacement(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
     match animation.anim_type {
         AnimationType::Translation => interpolate_translation(animation, group),
         _ => interpolate_path(animation),
-    }
-}
-
-fn apply_motion_offsets(
-    sim: &mut SimState,
-    group_id: u64,
-    updates: Vec<(u64, [f32; 2], [f32; 2])>,
-) {
-    for (target_id, baseline, displacement) in updates {
-        let Some(group) = sim.animation_groups.get_mut(&group_id) else {
-            return;
-        };
-        let saved = *group
-            .saved_motion_offsets
-            .entry(target_id)
-            .or_insert(baseline);
-        let offset = [saved[0] + displacement[0], saved[1] + displacement[1]];
-        write_motion_offset(sim, target_id, offset);
-    }
-}
-
-fn restore_group_motion_offsets(sim: &mut SimState, group_id: u64) {
-    let saved = sim
-        .animation_groups
-        .get_mut(&group_id)
-        .map(|group| std::mem::take(&mut group.saved_motion_offsets))
-        .unwrap_or_default();
-    for (target_id, offset) in saved {
-        write_motion_offset(sim, target_id, offset);
-    }
-}
-
-fn write_motion_offset(sim: &mut SimState, target_id: u64, offset: [f32; 2]) {
-    let changed = sim
-        .widgets
-        .get(target_id)
-        .is_some_and(|frame| [frame.anim_offset_x, frame.anim_offset_y] != offset);
-    if changed && let Some(frame) = sim.widgets.get_mut_visual(target_id) {
-        [frame.anim_offset_x, frame.anim_offset_y] = offset;
-        sim.widgets.mark_rect_dirty(target_id);
     }
 }
 

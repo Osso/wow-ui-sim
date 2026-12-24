@@ -1,8 +1,8 @@
-# Supplied animation transforms and Translation layout motion
+# Animation transforms
 
 Status: producer `269ed6f17` replaces the passive scaffold; historical behavioral RED accepted. Bounded producer GREEN accepted from the sealed component receipts below. No native, full-profile, startup, format or type-check acceptance is implied.
 
-Translation, Scale and Rotation preserve supplied Lua/XML configuration. Translation uses the simulator's existing presentation-offset layout model. This contract is **simulator policy, not native parity**; historical behavioral RED and post-GREEN receipts are recorded below. Public sources establish signatures and consumption, not interpolation/restoration semantics. See [Path](path-control-point.md), [VertexColor](vertex-color-animation.md) and [query lifecycle](animation-query-lifecycle.md) for existing model boundaries.
+Translation, Scale and Rotation preserve supplied Lua/XML configuration. Translation changes only the drawing. Items without VERIFIED or INFERRED are **simulator policy, not native parity**; historical behavioral RED and post-GREEN receipts are recorded below. Public sources establish signatures and consumption, not interpolation/restoration semantics. See [Path](path-control-point.md), [VertexColor](vertex-color-animation.md) and [query lifecycle](animation-query-lifecycle.md) for existing model boundaries.
 
 ## What it must do
 
@@ -10,11 +10,14 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] Scale `SetScaleFrom/To(x,y)` / `GetScaleFrom/To()` preserve separate supplied pairs. `SetScale/GetScale` preserve a separate legacy two-number pair; **stage policy:** no inferred linkage to endpoint pairs and no scalar Frame-scale mutation. Scale/Rotation `SetOrigin(point,x,y)` / `GetOrigin()` preserve the three supplied values independently.
 - [ ] Rotation `SetDegrees/GetDegrees` and `SetRadians/GetRadians` address one angle: degree/radian conversion, without wrapping. This mutual conversion is a simulator policy, not inferred from Wowless's independent stored fields.
 - [ ] Normal addon XML loading applies `offsetX/Y`, `scaleX/Y`, `fromScaleX/Y`, `toScaleX/Y`, `degrees` and `<Origin point x y>` through the same public state. No synthetic `fromScale`/`toScale` scalar XML aliases are introduced.
-- [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): positive `Translation` y moves up. Both offsets use the effective scale of the affected region, its own scale included. A frame passes the translation to its regions and children.
-- [ ] **Stage policy:** one positive-duration, order-1 Translation on a target in a NONE-looping group adds interpolated displacement to its pre-play presentation offset (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner/sibling rectangles and target dimensions unchanged. Pause freezes, resume preserves baseline, Stop/natural finish/hidden-owner stop restore baseline, and replay snapshots changed baseline. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets. No native restoration claim.
+- [ ] VERIFIED (clean-room 132, 136, Retail 70688 and Mists 70631): `Translation` moves only what is drawn. `GetRect`, `GetLeft`, `GetCenter`, `IsMouseOver` and the mouse hit test use the layout, also during the animation. `dump-tree` and other tools that read layout rects show the layout.
+- [ ] VERIFIED (clean-room 132, 136): positive `Translation` y moves up. The offsets use the effective scale of each region that is drawn, its own scale included. A frame passes the translation to its regions and child frames, wherever they are anchored. A region anchored to a translated region does not move with it.
+- [ ] The offset is applied in one drawing step for every region type, its button highlight included. Masks move with their own frames.
+- [ ] UNKNOWN: whether the clip rect of a translating frame with `SetClipsChildren` moves with it. Here it does.
+- [ ] A region that no animation moves costs one emptiness check of the animation table per drawn region and per clipping ancestor.
+- [ ] **Stage policy:** one positive-duration, order-1 Translation on a target in a NONE-looping group draws the target moved by the interpolated displacement (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner and siblings unmoved. Pause freezes, Stop/natural finish/hidden-owner stop draw the layout again. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets.
 - [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
-- [ ] INFERRED: translation offsets of successive orders add.
-- [ ] Simulator limit: translation is part of the computed rect. A descendant anchored outside its translated ancestor does not move, and a region anchored to a translated region moves with it.
+- [ ] INFERRED: translation offsets of successive orders and of several groups add.
 
 ## How it works
 
@@ -29,16 +32,17 @@ Producer `269ed6f17` replaces the tests-stage neutral queries with per-animation
 
 | Path | Role |
 |---|---|
-| `src/lua_api/animation.rs` | Supplied transform fields and shared saved motion offsets. |
+| `src/lua_api/animation.rs` | Supplied transform fields. |
 | `src/lua_api/frame/methods/button_anchor_hierarchy/animations/transforms.rs` | Type-local configuration/query methods. |
-| `animations/{creation,path_runtime,play,runtime}.rs` and `animations.rs` | Attach endpoints before template application; reuse target resolution, offset application/restoration and existing lifecycle. |
+| `animations/{creation,path_runtime,play,runtime}.rs` and `animations.rs` | Attach endpoints before template application; write what each group draws differently. |
+| `src/widget/registry/region_animation.rs` | Per target and group: what is drawn differently, and what each region takes from its ancestors. |
+| `crates/sim-gui/src/iced_app/quad_builders_animation.rs` | The drawing step. |
 | `animations/vertex_color.rs` | Share the already-modeled progress/easing calculation without changing color output. |
 | `src/xml/types_animation.rs`, `src/loader/helpers_anim.rs` | Existing parsed attributes and setter emission, unchanged. |
-| `src/layout.rs` | `translation_shift`: offsets (y up) times the effective scale of the region, in computed rects. |
 
 ## Tests asserting this spec
 
-`tests/animation_transforms.rs`, discovered into `--test integration`, seven cases:
+`crates/sim-gui/src/iced_app/animation_draw_tests.rs` asserts drawn vertices. `tests/animation_transforms.rs`, discovered into `--test integration`:
 
 | Test | Observable assertions |
 |---|---|
@@ -46,8 +50,8 @@ Producer `269ed6f17` replaces the tests-stage neutral queries with per-animation
 | `a1_scale_pairs_and_origin_round_trip` | Distinct from/to/legacy pairs, mutation, independent origins, owner scale unchanged. |
 | `a1_rotation_units_and_origin_round_trip` | Signed/unwrapped angle conversions, origin mutation, independent instance. |
 | `a1_xml_transform_values_reach_queries` | Real addon TOC/XML loader, all listed attributes and explicit Scale/Rotation origins. |
-| `a1_translation_ticks_restore_and_replay` | Child layout at quarter/half/three-quarter time, nonzero baseline, owner/sibling isolation, pause/resume, Stop/natural finish, changed-baseline replay, final-alpha independence. |
-| `a1_translation_xml_out_moves_only_declared_child` | Literal CatalogShop Translation tag in reduced fixture, half-time OUT layout, owner isolation and natural restoration. |
+| `a1_translation_ticks_restore_and_replay` | Child drawn offset at quarter/half/three-quarter time with unchanged layout, owner/sibling isolation, pause/resume, Stop/natural finish, replay, final-alpha independence. |
+| `a1_translation_xml_out_moves_only_declared_child` | Literal CatalogShop Translation tag in reduced fixture, half-time OUT drawn offset, owner isolation and natural restoration. |
 | `a1_translation_owner_and_hidden_stop` | Default owner target moves; Hide stops/restores before explicit Stop. |
 
 All cases are shared-source and ungated. Retail first; other profiles require separate execution. Reduced public-tag fixture is not whole-vendor lifecycle proof.

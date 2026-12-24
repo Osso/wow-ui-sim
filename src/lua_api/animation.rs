@@ -186,8 +186,6 @@ pub struct AnimGroupState {
     pub animations: Vec<AnimState>,
     pub scripts: HashMap<String, ()>,
     pub saved_alphas: HashMap<u64, f32>,
-    /// Simulator policy: Path/Translation restore pre-play presentation offsets.
-    pub saved_motion_offsets: HashMap<u64, [f32; 2]>,
 }
 
 impl AnimGroupState {
@@ -208,7 +206,6 @@ impl AnimGroupState {
             animations: Vec::new(),
             scripts: HashMap::new(),
             saved_alphas: HashMap::new(),
-            saved_motion_offsets: HashMap::new(),
         }
     }
 

@@ -34,7 +34,7 @@ const THREE_SCALES: &str = r#"
     end
 "#;
 
-fn env_with(lua: &str) -> WowLuaEnv {
+pub(super) fn env_with(lua: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(SCREEN.0, SCREEN.1);
     env.exec(lua).unwrap();
@@ -42,6 +42,10 @@ fn env_with(lua: &str) -> WowLuaEnv {
 }
 
 fn build_batch(env: &WowLuaEnv) -> QuadBatch {
+    build_batch_of(env, "Issue90Root")
+}
+
+pub(super) fn build_batch_of(env: &WowLuaEnv, root: &str) -> QuadBatch {
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
@@ -50,13 +54,12 @@ fn build_batch(env: &WowLuaEnv) -> QuadBatch {
     };
     let state = env.state().borrow();
     build_quad_batch_for_registry(
-        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets)
-            .root_name(Some("Issue90Root")),
+        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets).root_name(Some(root)),
     )
 }
 
 /// The indexed vertices of the test line with this red value.
-fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
+pub(super) fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
     batch
         .indices
         .iter()
@@ -66,7 +69,7 @@ fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
 }
 
 /// `[min x, min y, max x, max y]` of the drawn vertices.
-fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
+pub(super) fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
     let empty = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     vertices.iter().fold(empty, |edges, vertex| {
         let [x, y] = vertex.position;
@@ -79,7 +82,7 @@ fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
     })
 }
 
-fn assert_close(actual: &[f32], expected: &[f32]) {
+pub(super) fn assert_close(actual: &[f32], expected: &[f32]) {
     let close = actual.len() == expected.len()
         && actual
             .iter()
@@ -88,7 +91,7 @@ fn assert_close(actual: &[f32], expected: &[f32]) {
     assert!(close, "{actual:?} != {expected:?}");
 }
 
-fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
+pub(super) fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name(name).unwrap();
     wow_ui_sim::layout::compute_frame_rect(&state.widgets, id, SCREEN.0, SCREEN.1)

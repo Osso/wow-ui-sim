@@ -2,7 +2,7 @@
 
 use iced::Rectangle;
 
-use super::quad_builders::{clip_deformed_texture_to_cells, slice_source_size};
+use super::quad_builders::{clip_deformed_texture_to_cells, drawn_rect, slice_source_size};
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{QuadBatch, TextureRequest};
 
@@ -130,7 +130,7 @@ fn resolve_mask_info(
     let path = mask_frame.texture.clone()?;
     let mask_rect =
         wow_ui_sim::layout::apply_scroll_offsets(registry, mask_frame.id, mask_frame.layout_rect?);
-    let mask_screen = mask_to_screen_rect(mask_rect);
+    let mask_screen = drawn_rect(registry, mask_frame.id, mask_to_screen_rect(mask_rect));
     if !rects_overlap(icon_bounds, mask_screen) {
         truncate_masked_vertices(batch, vert_before);
         return None;

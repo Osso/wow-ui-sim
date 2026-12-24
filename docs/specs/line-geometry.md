@@ -48,7 +48,8 @@ found.
   the finish the line has its set geometry, also with `setToFinalAlpha`.
 - [ ] VERIFIED (clean-room 132): during and after a line animation,
   `GetStartPoint`, `GetThickness` and `GetRect` keep the set values. INFERRED:
-  the same for plain `Translation` and `Scale` on a line.
+  the same for plain `Translation` and `Scale` on a line. A region anchored to
+  a translated region, a line end included, stays at its layout place.
 - [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
   screen space, as on a texture, and is not stretched along the line.
 - [ ] VERIFIED (clean-room 132): a region takes at most three masks. INFERRED:

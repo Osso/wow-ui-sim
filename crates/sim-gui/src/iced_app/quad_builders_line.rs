@@ -20,15 +20,15 @@ fn resolve_line_endpoint(
     Some((x * ui_scale, y * ui_scale))
 }
 
-/// Screen-space ends and thickness of a line as drawn: `LineTranslation` and
-/// `Translation` move both ends, `LineScale` changes the stroke in its own axes.
-/// Scroll offsets and plain `Scale` are not included.
+/// Screen-space ends and thickness of a line as drawn: `LineTranslation` moves
+/// both ends, `LineScale` changes the stroke in its own axes. Scroll offsets,
+/// plain `Scale` and `Translation` are not included.
 pub(super) fn drawn_line_ends(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<DrawnLine> {
     let (start, end) = set_line_ends(f, registry)?;
-    let shift = line_movement(f, registry, (start, end));
+    let shift = line_movement(f, (start, end));
     let (start, end, thickness) = scale_line((start, end, set_thickness(f)), &f.line_presentation);
     Some((moved(start, shift), moved(end, shift), thickness))
 }
@@ -46,18 +46,10 @@ fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
     f.line_thickness * f.effective_scale * wow_ui_sim::render::texture::UI_SCALE
 }
 
-/// `LineTranslation` moves along the line's slope, plain `Translation` in screen
-/// axes (VERIFIED, clean-room 132).
-fn line_movement(
-    f: &wow_ui_sim::widget::Frame,
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-    ends: ((f32, f32), (f32, f32)),
-) -> (f32, f32) {
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
-    let scale = f.effective_scale * ui_scale;
-    let along_slope = line_translation_shift(ends, f.line_presentation.offset, scale);
-    let (x, y) = wow_ui_sim::layout::translation_shift(registry, f);
-    moved(along_slope, (x * ui_scale, y * ui_scale))
+/// `LineTranslation` moves along the line's slope (VERIFIED, clean-room 132).
+fn line_movement(f: &wow_ui_sim::widget::Frame, ends: ((f32, f32), (f32, f32))) -> (f32, f32) {
+    let scale = f.effective_scale * wow_ui_sim::render::texture::UI_SCALE;
+    line_translation_shift(ends, f.line_presentation.offset, scale)
 }
 
 /// Apply a plain `Scale` to the corners of the drawn stroke.
@@ -93,7 +85,7 @@ fn screen_scale_origin(
     let line = f.line_presentation;
     let scale = f.effective_scale * wow_ui_sim::render::texture::UI_SCALE;
     let [x, y] = line.screen_origin_offset;
-    let shift = line_movement(f, registry, (start, end));
+    let shift = line_movement(f, (start, end));
     let at = |axis: usize| min(axis) + (max(axis) - min(axis)) * line.screen_origin[axis];
     Some([at(0) + x * scale + shift.0, at(1) - y * scale + shift.1])
 }

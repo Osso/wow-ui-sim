@@ -18,6 +18,9 @@ use super::tooltip::TooltipRenderData;
 #[path = "quad_builders_clipping.rs"]
 mod clipping;
 
+#[path = "quad_builders_animation.rs"]
+mod animation;
+
 #[path = "quad_builders_textures.rs"]
 mod textures;
 pub(super) use textures::{slice_source_size, texture_is_deformed, texture_render_alpha};
@@ -28,6 +31,7 @@ mod cooldown;
 #[path = "quad_builders_button.rs"]
 mod button;
 
+pub(super) use animation::{animate_region_quads, drawn_rect};
 pub(super) use button::emit_button_highlight;
 pub(super) use clipping::{
     clip_deformed_texture, clip_deformed_texture_to_cells, clip_recent_quads,
@@ -464,6 +468,8 @@ pub fn emit_frame_quads(
 ) {
     let vert_before = batch.vertices.len();
     dispatch_widget_quads(batch, text_ctx, &frame);
+    animate_region_quads(batch, frame.registry, frame.id, vert_before);
+    apply_region_masks(batch, &frame, vert_before);
 
     if let Some(clip_bounds) = frame.clip_bounds {
         if needs_triangle_clip(frame.widget) {
@@ -473,7 +479,9 @@ pub fn emit_frame_quads(
         }
     }
 
+    let blob_start = batch.vertices.len();
     emit_quest_blob_quads(batch, &frame);
+    animate_region_quads(batch, frame.registry, frame.id, blob_start);
 }
 
 fn dispatch_widget_quads(
@@ -491,7 +499,7 @@ fn dispatch_widget_quads(
             build_minimap_quads(batch, frame.bounds, frame.widget, frame.eff_alpha)
         }
         WidgetType::Button => button::emit_button_quads_with_text(batch, text_ctx, frame),
-        WidgetType::Texture => emit_texture_quads_with_mask(batch, frame),
+        WidgetType::Texture => emit_texture_region_quads(batch, frame),
         WidgetType::FontString => emit_fontstring_quads(batch, text_ctx, frame),
         WidgetType::SimpleHTML => {
             super::simple_html_render::emit_simple_html(batch, text_ctx, frame)
@@ -505,7 +513,12 @@ fn dispatch_widget_quads(
             frame.eff_alpha,
         ),
         WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, text_ctx, frame),
-        WidgetType::Line => emit_line_quads_with_mask(batch, frame),
+        WidgetType::Line => super::quad_builders_line::build_line_quads(
+            batch,
+            frame.widget,
+            frame.registry,
+            frame.eff_alpha,
+        ),
         _ => {}
     }
 }
@@ -555,14 +568,13 @@ fn emit_message_frame_quads(
     }
 }
 
-fn emit_texture_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
+fn emit_texture_region_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     if frame.widget.is_mask {
         return;
     }
     if is_inactive_button_highlight_texture(frame) {
         return;
     }
-    let vert_before = batch.vertices.len();
     build_texture_quads(
         batch,
         frame.bounds,
@@ -570,21 +582,18 @@ fn emit_texture_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>
         frame.bar_fill,
         texture_render_alpha(frame.widget, frame.registry, frame.eff_alpha),
     );
-    if !frame.widget.mask_textures.is_empty() {
-        apply_frame_masks(batch, frame, vert_before);
-    }
 }
 
+/// Cut a drawn texture or line by its masks.
+///
 /// INFERRED: a mask cuts a line at its screen rect, as it cuts a texture.
-fn emit_line_quads_with_mask(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
-    let vert_before = batch.vertices.len();
-    super::quad_builders_line::build_line_quads(
-        batch,
-        frame.widget,
-        frame.registry,
-        frame.eff_alpha,
+fn apply_region_masks(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, vert_before: usize) {
+    let maskable = matches!(
+        frame.widget.widget_type,
+        WidgetType::Texture | WidgetType::Line
     );
-    if !frame.widget.mask_textures.is_empty() {
+    let drawn = batch.vertices.len() > vert_before;
+    if maskable && drawn && !frame.widget.mask_textures.is_empty() {
         apply_frame_masks(batch, frame, vert_before);
     }
 }
@@ -601,7 +610,7 @@ fn apply_frame_masks(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, vert_befo
         apply_mask_texture(
             batch,
             vert_before,
-            frame.bounds,
+            drawn_rect(frame.registry, frame.id, frame.bounds),
             &frame.widget.mask_textures,
             frame.registry,
         );

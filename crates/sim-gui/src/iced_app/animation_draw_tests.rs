@@ -1,0 +1,103 @@
+//! Animations move what is drawn and keep the layout (clean-room 132, 136).
+#![cfg(feature = "gui")]
+
+use super::issue90_line_tests::{
+    assert_close, bounds, build_batch_of, drawn, env_with, layout_rect,
+};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::QuadVertex;
+
+/// A frame at (200, 200), 100x100, under a root that fills the screen.
+const SCENE: &str = r#"
+    Root = CreateFrame("Frame", "AnimRoot", UIParent)
+    Root:SetAllPoints(UIParent)
+    Owner = CreateFrame("Frame", "AnimOwner", Root)
+    Owner:SetSize(100, 100)
+    Owner:SetPoint("TOPLEFT", Root, "TOPLEFT", 200, -200)
+    function Square(owner, name, red, relative, x, y)
+        local texture = owner:CreateTexture(name)
+        texture:SetColorTexture(red, 0.6, 1, 1)
+        texture:SetSize(20, 20)
+        texture:SetPoint("TOPLEFT", relative, "TOPLEFT", x, y)
+        return texture
+    end
+    Group = Owner:CreateAnimationGroup()
+"#;
+
+/// Run `setup` on the scene, play `Group` for half of its two seconds.
+fn played(setup: &str) -> WowLuaEnv {
+    let env = env_with(SCENE);
+    env.exec(setup).unwrap();
+    env.exec("Group:Play()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env
+}
+
+fn square(env: &WowLuaEnv, red: f32) -> Vec<QuadVertex> {
+    drawn(&build_batch_of(env, "AnimRoot"), red)
+}
+
+const MOVE: &str = r#"
+    local move = Group:CreateAnimation("Translation")
+    move:SetOffset(30, 40)
+    move:SetDuration(2)
+"#;
+
+#[test]
+fn translation_moves_descendants_wherever_they_are_anchored() {
+    let env = played(&format!(
+        r#"
+        Square(Owner, "AnimInside", 0.25, Owner, 10, -10)
+        Square(Owner, "AnimOutside", 0.5, Root, 500, -100)
+        {MOVE}
+        "#
+    ));
+    assert_close(&bounds(&square(&env, 0.25)), &[225.0, 190.0, 245.0, 210.0]);
+    assert_close(&bounds(&square(&env, 0.5)), &[515.0, 80.0, 535.0, 100.0]);
+    assert_eq!(layout_rect(&env, "AnimInside").x, 210.0);
+    assert_eq!(layout_rect(&env, "AnimOutside").y, 100.0);
+    env.exec("assert(AnimInside:GetLeft() == 210 and AnimOwner:GetLeft() == 200)")
+        .unwrap();
+    env.exec("Group:Stop()").unwrap();
+    assert_close(&bounds(&square(&env, 0.25)), &[210.0, 210.0, 230.0, 230.0]);
+}
+
+#[test]
+fn a_mask_moves_with_its_translated_frame() {
+    let env = played(&format!(
+        r#"
+        local texture = Square(Owner, "AnimMasked", 0.25, Owner, 10, -10)
+        local mask = Owner:CreateMaskTexture()
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        mask:SetSize(20, 20)
+        mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 10, -10)
+        texture:AddMaskTexture(mask)
+        {MOVE}
+        "#
+    ));
+    let vertices = square(&env, 0.25);
+    assert_close(&bounds(&vertices), &[225.0, 190.0, 245.0, 210.0]);
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        assert_close(
+            &vertex.mask_tex_coords,
+            &[(x - 225.0) / 20.0, (y - 190.0) / 20.0],
+        );
+    }
+}
+
+#[test]
+fn a_region_moved_into_a_clip_is_drawn() {
+    let env = played(&format!(
+        r#"
+        Owner:SetClipsChildren(true)
+        local child = CreateFrame("Frame", nil, Owner)
+        child:SetAllPoints(Owner)
+        Square(child, "AnimEntering", 0.25, Owner, -30, -10)
+        Group = child:CreateAnimationGroup()
+        {MOVE}
+        move:SetOffset(100, 0)
+        "#
+    ));
+    assert_close(&bounds(&square(&env, 0.25)), &[220.0, 210.0, 240.0, 230.0]);
+}

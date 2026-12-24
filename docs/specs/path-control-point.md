@@ -10,7 +10,7 @@ Path/ControlPoint configuration, XML loading and actual computed layout must agr
 - [ ] **Simulator policy:** curve token NONE is a round-tripping string. With smoothing/looping NONE and duration2, playback immediately starts at first point, interpolates each adjacent ordered pair over equal time regardless of distance/order gaps, and has no implicit origin point.
 - [x] Accept and round-trip SMOOTH without aborting XML point configuration. Reject unknown curve tokens explicitly.
 - [ ] **Simulator policy, not native parity:** SMOOTH uses uniform Catmull–Rom interpolation through ordered supplied points, duplicating endpoints for missing neighbors. Adjacent segments receive equal time; no implicit origin. Existing smoothing/looping NONE requirements remain.
-- [ ] INFERRED: Path offsets share the `Translation` model: UI units, y up, times the effective scale of the region ([animation transforms](animation-transforms.md)).
+- [ ] INFERRED: Path offsets share the `Translation` model: UI units, y up, times the effective scale of the region, drawing only ([animation transforms](animation-transforms.md)).
 - [ ] **Simulator policy:** displacement adds to the saved pre-play presentation offset. Child-key target alone moves; owner/sibling positions and target dimensions remain unchanged. XML case targets group owner.
 - [ ] **Simulator policy:** Stop/natural finish restore pre-play offsets; replay snapshots a changed baseline. Duration-expiry post-tick state is restored, not retained terminal point. No callback ordering specified.
 
