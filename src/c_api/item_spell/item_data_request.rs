@@ -3,6 +3,9 @@
 //! Retail ItemDocumentation.lua:1673 and Forever :1710 declare the request;
 //! the `ITEM_DATA_LOAD_RESULT(itemID, success)` event that Blizzard_ObjectAPI
 //! `AsyncCallbackSystem.lua` listens for is declared `SynchronousEvent = true`.
+//! The Classic `Blizzard_ObjectAPI/Classic/Item.lua:257` listens for the same event. VERIFIED on
+//! Mists and Retail (clean room answer 113, item 14): this request sends no
+//! `GET_ITEM_INFO_RECEIVED`.
 //! INFERRED R88g9 (native evidence pending): the catalog is the only item
 //! cache, so the result fires during the call and `success` reports whether the
 //! catalog has the item.

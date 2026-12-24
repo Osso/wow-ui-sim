@@ -87,32 +87,30 @@ fn get_item_info_returns_placeholder_for_missing_positive_item_id() {
 /// Covers the Lua request fallback. Retail and Forever fire the documented
 /// ITEM_DATA_LOAD_RESULT from Rust instead (ad9e1bbcad); tests/item_data_request.rs
 /// covers that through the original Item:ContinueOnItemLoad consumer.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+/// Clean room answer 113, item 14: the request has its own event, also for a missing item.
 #[test]
-fn request_load_item_data_fires_for_synthetic_item_data() {
+fn an_item_data_request_sends_only_its_load_result() {
     let env = env();
-    let callbacks: (bool, bool) = env
-        .eval(&format!(
-            r#"
-            local knownLoaded = false
-            local missingLoaded = false
-            ItemEventListener = {{
-                FireCallbacks = function(_, itemID)
-                    if itemID == {KNOWN_ITEM_ID} then
-                        knownLoaded = true
-                    elseif itemID == 999999999 then
-                        missingLoaded = true
-                    end
-                end
-            }}
-            C_Item.RequestLoadItemDataByID({KNOWN_ITEM_ID})
-            C_Item.RequestLoadItemDataByID(999999999)
-            return knownLoaded, missingLoaded
-            "#
-        ))
-        .unwrap();
-    assert!(callbacks.0);
-    assert!(callbacks.1);
+    env.exec(&format!(
+        r#"
+        results = {{}}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+        watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        watcher:SetScript("OnEvent", function(_, event, item, success)
+            results[#results + 1] = event .. ":" .. item .. ":" .. tostring(success)
+        end)
+        C_Item.RequestLoadItemDataByID({KNOWN_ITEM_ID})
+        C_Item.RequestLoadItemDataByID(999999999)
+        "#
+    ))
+    .unwrap();
+    env.process_timers().unwrap();
+    let results: String = env.eval("return table.concat(results, ',')").unwrap();
+    assert_eq!(
+        results,
+        format!("ITEM_DATA_LOAD_RESULT:{KNOWN_ITEM_ID}:true,ITEM_DATA_LOAD_RESULT:999999999:false")
+    );
 }
 
 #[test]
