@@ -356,6 +356,14 @@ impl WidgetRegistry {
         self.anchor_dependents.get(&target_id)
     }
 
+    /// Frames whose layout reads the rect of `target_id`: the frames anchored to
+    /// it and the lines with an end on it.
+    pub(crate) fn layout_dependents(&self, target_id: u64) -> impl Iterator<Item = u64> + '_ {
+        let anchored = self.anchor_dependents.get(&target_id);
+        let lines = self.line_endpoint_dependents.get(&target_id);
+        anchored.into_iter().chain(lines).flatten().copied()
+    }
+
     fn frame_needs_geometry(&self, id: u64) -> bool {
         let Some(frame) = self.widgets.get(&id) else {
             return false;
@@ -456,10 +464,7 @@ impl WidgetRegistry {
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
-        let Some(dependents) = self.get_anchor_dependents(target_id) else {
-            return;
-        };
-        let ids: Vec<u64> = dependents.iter().copied().collect();
+        let ids: Vec<u64> = self.layout_dependents(target_id).collect();
         for dependent_id in ids {
             if self
                 .get(dependent_id)

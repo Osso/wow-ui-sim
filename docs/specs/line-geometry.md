@@ -22,6 +22,8 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
   without the thickness. `GetRect`, `GetLeft`, `GetRight`, `GetBottom`, `GetTop`,
   `GetCenter`, `GetWidth` and `GetHeight` divide it by the line's effective
   scale. A horizontal line has zero height, a vertical line zero width.
+- [ ] The rect, the drawn stroke, the hit area and the regions anchored to a line
+  follow a target of an end that moves later, also after a tick.
 - [ ] VERIFIED (clean-room 152, Retail and Forever), INFERRED for other clients:
   with one end set and no explicit size or texture size, the position getters,
   `GetRect` and `GetCenter` return no values, `GetWidth` and `GetHeight` return

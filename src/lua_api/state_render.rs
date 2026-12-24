@@ -706,7 +706,7 @@ impl SimState {
     }
 
     fn queue_hit_grid_layout_changes(&mut self, root_id: u64) {
-        if self.widgets.get_anchor_dependents(root_id).is_none() {
+        if self.widgets.layout_dependents(root_id).next().is_none() {
             self.pending_hit_grid_changes.push((root_id, true));
             return;
         }
@@ -1187,20 +1187,15 @@ fn push_anchor_dependents(
     }
     // The reverse index is static during a layout pass: a target with no
     // dependents never pushes, so it needs no walk-depth claim.
-    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
-        return;
-    };
-    if !cache.claim_anchor_walk(target_id, depth) {
+    let mut dependents = widgets.layout_dependents(target_id).peekable();
+    if dependents.peek().is_none() || !cache.claim_anchor_walk(target_id, depth) {
         return;
     }
     let next_depth = depth + 1;
     // Push in reverse iteration order so pops visit DFS order (the original
     // recursive order), in one pass with no intermediate reversal.
     let base = stack.len();
-    stack.reserve(dependents.len());
-    for &id in dependents.iter() {
-        stack.push((id, next_depth));
-    }
+    stack.extend(dependents.map(|id| (id, next_depth)));
     stack[base..].reverse();
 }
 
@@ -1217,9 +1212,8 @@ fn collect_hit_grid_layout_roots(
     for _ in 0..=16 {
         let end = ids.len();
         for index in start..end {
-            if let Some(dependents) = widgets.get_anchor_dependents(ids[index]) {
-                ids.extend(dependents.iter().copied().filter(|id| visited.insert(*id)));
-            }
+            let dependents = widgets.layout_dependents(ids[index]);
+            ids.extend(dependents.filter(|id| visited.insert(*id)));
         }
         if ids.len() == end {
             break;

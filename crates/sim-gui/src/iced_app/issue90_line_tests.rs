@@ -2,7 +2,9 @@
 //! animations (issue #90).
 #![cfg(feature = "gui")]
 
+use super::render::{DirtyStrataRebuildParams, rebuild_dirty_strata_batches_for_registry};
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use std::collections::HashMap;
 use wow_ui_sim::LayoutRect;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -740,8 +742,8 @@ fn issue90_axis_line_has_a_rect_of_zero_thickness() {
         .unwrap();
 }
 
-/// A line without `SetPoint` follows its anchor targets, and a region can be
-/// anchored to it.
+/// A line without `SetPoint` follows its anchor targets, also after a tick has
+/// resolved the moved target, and a region anchored to the line moves with it.
 #[test]
 fn issue90_line_rect_follows_its_anchor_target() {
     let env = line_on_anchor(
@@ -756,8 +758,65 @@ fn issue90_line_rect_follows_its_anchor_target() {
         Anchor:SetPoint("TOPLEFT", Issue90Root, "TOPLEFT", 200, -100)
         "#,
     );
+    env.fire_on_update(0.1).unwrap();
+    // The mark first: a query of the line would resolve the line.
+    env.exec("Near({ 435, 513, 10, 10 }, Mark:GetRect())")
+        .unwrap();
     env.exec("Near({ 120, 234, 200, 50 }, Line:GetRect())")
         .unwrap();
+}
+
+/// The window reuses the quads of clean frames, so a moved target must re-emit
+/// its line.
+#[test]
+fn issue90_drawn_line_follows_its_anchor_target() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
+        "#,
+    );
+    let mut batches = std::array::from_fn(|_| None);
+    let mut snapshots = std::array::from_fn(|_| None);
+    let mut window_bounds = |first_frame: bool| {
+        let buckets = {
+            let mut state = env.state().borrow_mut();
+            state.ensure_layout_rects();
+            state.get_strata_buckets().unwrap().clone()
+        };
+        let state = env.state().borrow();
+        let (mask, ids) = state.widgets.take_render_dirty_with_ids();
+        assert!(first_frame || ids.is_some(), "an incremental rebuild");
+        rebuild_dirty_strata_batches_for_registry(
+            &mut batches,
+            &mut snapshots,
+            &mut None,
+            DirtyStrataRebuildParams {
+                dirty: if first_frame { u16::MAX } else { mask },
+                dirty_ids: ids.as_ref().filter(|_| !first_frame),
+                size: iced::Size::new(SCREEN.0, SCREEN.1),
+                strata_buckets: &buckets,
+                widgets: &state.widgets,
+                pressed_frame: None,
+                hovered_frame: None,
+                message_frames: &HashMap::new(),
+                tooltip_data: &HashMap::new(),
+                quest_blobs: &HashMap::new(),
+                elapsed_secs: 0.0,
+            },
+        );
+        let vertices: Vec<QuadVertex> = batches
+            .iter()
+            .flatten()
+            .flat_map(|batch| drawn(batch, 0.25))
+            .collect();
+        bounds(&vertices)
+    };
+    assert_close(&window_bounds(true), &[139.03, 196.12, 540.97, 303.88]);
+    env.exec(r#"Anchor:SetPoint("TOPLEFT", Issue90Root, "TOPLEFT", 200, -100)"#)
+        .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    assert_close(&window_bounds(false), &[239.03, 196.12, 640.97, 303.88]);
 }
 
 /// VERIFIED (clean-room 152): with one end the position getters return no
