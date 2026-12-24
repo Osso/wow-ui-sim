@@ -97,7 +97,7 @@ fn id_for_identifier_finds_only_spellbook_names() {
         "#,
     )
     .unwrap();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     env.exec(
         r#"
         A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)

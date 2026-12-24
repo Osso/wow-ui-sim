@@ -477,9 +477,8 @@ const STATUS_CONTAINER_LAYOUT_CHECKS: &str = r#"
 
 /// Retail, PTR and Forever start with no reputation rows; the host supplies them
 /// (docs/specs/modern-reputation-host-state.md, docs/admin-api/reputation.md).
-/// Era and Anniversary read the watched row of `SimState.factions`; the other
-/// profiles keep their seeded legacy fixture.
-#[cfg(vanilla_client_api)]
+/// The Classic clients read the watched row of their own list.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn supply_watched_reputation_row(env: &WowLuaEnv) {
     supply_distinct_reputation_row(
         env,
@@ -491,21 +490,16 @@ fn supply_watched_reputation_row(env: &WowLuaEnv) {
     settle_status_bar_fades(env);
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn supply_watched_reputation_row(env: &WowLuaEnv) {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        env.exec(
-            r#"A_Admin.SetReputationFactions({
-                { factionID = 72, name = "Stormwind", reaction = 5,
-                  currentReactionThreshold = 3000, nextReactionThreshold = 9000,
-                  currentStanding = 4500 },
-            })"#,
-        )
-        .expect("reputation row input should be accepted");
-    }
+    env.exec(
+        r#"A_Admin.SetReputationFactions({
+            { factionID = 72, name = "Stormwind", reaction = 5,
+              currentReactionThreshold = 3000, nextReactionThreshold = 9000,
+              currentStanding = 4500 },
+        })"#,
+    )
+    .expect("reputation row input should be accepted");
     env.exec("C_Reputation.SetWatchedFactionByID(72); StatusTrackingBarManager:UpdateBarsShown()")
         .expect("original status tracking update should run");
     settle_status_bar_fades(env);
@@ -537,7 +531,35 @@ fn original_status_manager_uses_distinct_host_supplied_reputation_rows() {
     assert_eq!((without_name, with_name), (false, true));
 }
 
-#[cfg(vanilla_client_api)]
+#[cfg(feature = "client-mists")]
+fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
+    use wow_ui_sim::c_api::reputation_model::ReputationFaction;
+    let number = |field: &str| -> i32 {
+        env.eval(&format!("return ({row}).{field}"))
+            .expect("reputation row field")
+    };
+    let name = env
+        .eval(&format!("return ({row}).name"))
+        .expect("reputation row name");
+    let faction = ReputationFaction {
+        faction_id: watched_id,
+        name: Some(name),
+        reaction: number("reaction"),
+        bottom: number("currentReactionThreshold"),
+        top: number("nextReactionThreshold"),
+        standing: number("currentStanding"),
+        reputation_index: Some(watched_id),
+        ..Default::default()
+    };
+    env.state().borrow_mut().reputation.factions = vec![faction];
+    env.exec("SetWatchedFactionIndex(1)")
+        .expect("watch the row");
+    env.process_timers().expect("the watch changes");
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
+        .expect("original status tracking update should run");
+}
+
+#[cfg(any(vanilla_client_api, feature = "client-wrath"))]
 fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
     let number = |field: &str| -> i32 {
         env.eval(&format!("return ({row}).{field}"))
@@ -560,24 +582,10 @@ fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
         .expect("original status tracking update should run");
 }
 
-#[cfg(not(vanilla_client_api))]
-fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        env.exec(&format!("A_Admin.SetReputationFactions({{ {row} }})"))
-            .expect("supplied reputation row should be accepted");
-    } else {
-        // Classic profiles keep the documented seeded legacy
-        // C_Reputation surface; docs/admin-api/reputation.md does not register
-        // the host-fed admin function there.
-        env.exec(&format!(
-            "__wow_reputation_state.factions = {{ {row} }}; \
-             __wow_reputation_state.watchedFactionID = {watched_id}"
-        ))
-        .expect("legacy reputation row should be accepted");
-    }
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, _watched_id: i32) {
+    env.exec(&format!("A_Admin.SetReputationFactions({{ {row} }})"))
+        .expect("supplied reputation row should be accepted");
     env.exec("StatusTrackingBarManager:UpdateBarsShown()")
         .expect("original status tracking update should run");
 }

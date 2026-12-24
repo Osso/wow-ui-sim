@@ -10,6 +10,7 @@ const UNKNOWN: i32 = 31999;
 
 fn fixture() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create isolated LFG environment");
+    crate::common::load_color_globals(&env);
     {
         let mut state = env.state().borrow_mut();
         // Clone an existing catalog row, avoiding any new production fields.

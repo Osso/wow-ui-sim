@@ -10,7 +10,7 @@ fn env() -> WowLuaEnv {
     env
 }
 
-// ── AcceptDuel / DeclineDuel ──────────────────────────────────────────────────
+// ── AcceptDuel / CancelDuel ───────────────────────────────────────────────────
 
 #[test]
 fn accept_duel_consumes_offer_and_fires_duel_finished() {
@@ -29,11 +29,13 @@ fn accept_duel_without_offer_is_silent() {
     assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 0);
 }
 
+/// The Decline button of the duel popup calls `CancelDuel`.
+#[cfg(not(modern_retail_api))]
 #[test]
 fn decline_duel_consumes_offer_and_fires_duel_finished() {
     let env = env();
     env.state().borrow_mut().pending_duel = Some("Arthas".into());
-    env.exec("DeclineDuel()").unwrap();
+    env.exec("CancelDuel()").unwrap();
     assert!(env.state().borrow().pending_duel.is_none());
     assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 1);
 }

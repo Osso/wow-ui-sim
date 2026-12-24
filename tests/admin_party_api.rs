@@ -496,6 +496,24 @@ fn default_party_members_respect_the_level_cap() {
     .unwrap();
 }
 
+/// Group code keys members by name.
+#[test]
+fn padded_party_members_have_distinct_names() {
+    env()
+        .exec(
+            r#"
+            A_Admin.SetPartySize(7)
+            local seen = {}
+            for index = 1, 8 do
+                local name = GetRaidRosterInfo(index)
+                assert(name and not seen[name], 'raid'..index..' '..tostring(name))
+                seen[name] = true
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_set_party_member_second_slot() {
     let env = env();

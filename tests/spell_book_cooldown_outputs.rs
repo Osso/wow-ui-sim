@@ -729,9 +729,10 @@ fn forever_supplied_ordinary_book_cooldown_has_five_required_fields() {
     public_spell_cooldown_fixture()
         .exec(
             r#"
-        local _, id = C_SpellBook.GetSpellBookItemType(5, 0)
+        local slot = assert(C_SpellBook.FindSpellBookSlotForSpell(19750))
+        local _, id = C_SpellBook.GetSpellBookItemType(slot, 0)
         assert(id == 19750)
-        local book = C_SpellBook.GetSpellBookItemCooldown(5, 0)
+        local book = C_SpellBook.GetSpellBookItemCooldown(slot, 0)
         assert(not issecretvalue(book.startTime))
         assert(book.startTime == 312 and book.duration == 237)
         assert(book.modRate == 1 and book.isEnabled == true)

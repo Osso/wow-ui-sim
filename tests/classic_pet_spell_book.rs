@@ -3,10 +3,12 @@
 #![cfg(classic_client_api)]
 
 use crate::classic_bags_bank::classic_env;
+use crate::common::event_log;
 use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-mists")]
 use wow_ui_sim::lua_api::state::PetActionSlot;
+use wow_ui_sim::lua_api::state::{ShapeshiftForm, SpellCooldownState};
 
 #[cfg(feature = "client-mists")]
 const ROWS: &str = r#"
@@ -93,6 +95,33 @@ fn a_pet_spell_button_uses_the_action_on_the_pet_bar() {
 
     env.exec("petButton(1):Click('RightButton')").unwrap();
     assert!(env.state().borrow().pet_actions[0].auto_cast_enabled);
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// Bite has a cooldown of its own (Mists) or of its category (Era), so the second cast fails.
+#[test]
+fn the_pet_casts_a_book_spell_that_is_on_no_bar() {
+    let env = pet_env();
+    env.exec("ToggleSpellBook(BOOKTYPE_PET)").unwrap();
+    event_log::install(&env);
+    let casts = || -> Vec<String> {
+        let events = event_log::take(&env);
+        let fields = events.iter().map(|event| event.split('|').collect());
+        fields
+            .filter(|fields: &Vec<&str>| fields[0].starts_with("UNIT_SPELLCAST_"))
+            .map(|fields| format!("{} {} {}", fields[0], fields[1], fields[3]))
+            .collect()
+    };
+    env.exec("petButton(2):Click('LeftButton')").unwrap();
+    assert_eq!(casts(), ["UNIT_SPELLCAST_SUCCEEDED pet 17253"]);
+    assert!(env.state().borrow().casting.is_none());
+    assert!(env.state().borrow().gcd.is_none());
+
+    env.exec("petButton(2):Click('LeftButton')").unwrap();
+    assert_eq!(casts(), ["UNIT_SPELLCAST_FAILED pet 17253"]);
+
+    env.exec("CastSpell(3, BOOKTYPE_PET)").unwrap();
+    assert_eq!(casts(), Vec::<String>::new(), "a passive spell");
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
@@ -213,4 +242,149 @@ fn without_a_pet_there_is_no_pet_book() {
         "#,
     )
     .unwrap();
+}
+
+/// `ActionButton.lua:85` and `SpellBookFrame.lua:425` of Mists read these queries.
+#[test]
+fn the_action_bar_queries_find_a_player_spell() {
+    let env = pet_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.clear();
+        sim.shapeshift_forms = vec![ShapeshiftForm {
+            name: "Stance".into(),
+            texture: "icon".into(),
+            spell_id: 2457,
+            is_active: false,
+            is_castable: true,
+        }];
+    }
+    env.exec(
+        r#"
+        A_Admin.SetActionSlot(14, 635)
+        A_Admin.SetActionSlot(3, 635)
+        local slots = C_ActionBar.FindSpellActionButtons(635)
+        assert(#slots == 2 and slots[1] == 3 and slots[2] == 14)
+        assert(C_ActionBar.HasSpellActionButtons(635) == true)
+        assert(C_ActionBar.IsOnBarOrSpecialBar(635) == true)
+        assert(#C_ActionBar.FindSpellActionButtons(133) == 0)
+        assert(C_ActionBar.HasSpellActionButtons(133) == false)
+        assert(C_ActionBar.IsOnBarOrSpecialBar(133) == false)
+        for _, special in ipairs({ 2457, 2649 }) do
+            assert(C_ActionBar.IsOnBarOrSpecialBar(special) == true, 'stance and pet bar')
+            assert(C_ActionBar.HasSpellActionButtons(special) == false, 'no action slot')
+        end
+        UpdateOnBarHighlightMarksBySpell(635)
+        assert(GetOnBarHighlightMark(14) and not GetOnBarHighlightMark(15))
+        "#,
+    )
+    .unwrap();
+}
+
+/// `ActionButton.lua:1320` and the right-click at line 1374.
+#[test]
+fn a_pet_spell_in_an_action_slot_has_the_autocast_of_the_pet_bar() {
+    let env = pet_env();
+    env.state().borrow_mut().pet_actions[0].auto_cast_allowed = true;
+    env.exec(
+        r#"
+        A_Admin.SetActionSlot(3, 2649)
+        A_Admin.SetActionSlot(4, 17253)
+        A_Admin.SetActionSlot(5, 635)
+        updates = 0
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('PET_BAR_UPDATE')
+        watcher:SetScript('OnEvent', function() updates = updates + 1 end)
+        assert(C_ActionBar.IsAutoCastPetAction(3) == true)
+        assert(C_ActionBar.IsEnabledAutoCastPetAction(3) == false)
+        C_ActionBar.ToggleAutoCastPetAction(3)
+        assert(C_ActionBar.IsEnabledAutoCastPetAction(3) == true and updates == 1)
+        for _, slot in ipairs({ 4, 5, 6 }) do
+            assert(C_ActionBar.IsAutoCastPetAction(slot) == false, 'slot ' .. slot)
+            C_ActionBar.ToggleAutoCastPetAction(slot)
+        end
+        assert(updates == 1, 'the other slots change nothing')
+        "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().pet_actions[0].auto_cast_enabled);
+}
+
+/// The spellbook button calls `GetSpellCooldown(slot, bookType)`.
+#[test]
+fn the_cooldown_of_a_book_slot_is_the_one_of_its_spell() {
+    let env = classic_env();
+    let (slot, spell_id): (i32, i32) = env
+        .eval(
+            r#"
+            for slot = 1, 200 do
+                local kind, id = GetSpellBookItemInfo(slot, BOOKTYPE_SPELL)
+                if kind == 'SPELL' and id > 200 then return slot, id end
+            end
+            "#,
+        )
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let start = sim.clock_elapsed().as_secs_f64();
+        sim.spell_cooldowns.clear();
+        for (id, duration) in [(spell_id, 30.0), (slot, 60.0)] {
+            sim.spell_cooldowns
+                .insert(id as u32, SpellCooldownState { start, duration });
+        }
+    }
+    let durations: (f64, f64, f64) = env
+        .eval(&format!(
+            "return (select(2, GetSpellCooldown({slot}, BOOKTYPE_SPELL))), \
+             (select(2, GetSpellCooldown({spell_id}))), \
+             (select(2, GetSpellCooldown(100000, BOOKTYPE_SPELL)))"
+        ))
+        .unwrap();
+    assert_eq!(durations, (30.0, 30.0, 0.0));
+}
+
+#[test]
+fn the_book_changes_when_the_pet_goes_away() {
+    let env = pet_env();
+    event_log::install(&env);
+    env.exec("PetAbandon()").unwrap();
+    let events = event_log::take(&env);
+    let position = |name: &str| events.iter().position(|event| event.starts_with(name));
+    assert!(position("UNIT_PET").is_some());
+    assert!(position("SPELLS_CHANGED") > position("PET_BAR_UPDATE"));
+    assert!(env.eval::<bool>("return HasPetSpells() == nil").unwrap());
+}
+
+#[test]
+fn a_pet_with_spells_has_a_book_without_an_action_on_the_bar() {
+    let env = pet_env();
+    env.state()
+        .borrow_mut()
+        .pet_actions
+        .fill(Default::default());
+    env.exec(
+        r#"
+        assert(not PetHasActionBar() and PetHasSpellbook() == true)
+        ToggleSpellBook(BOOKTYPE_PET)
+        assert(SpellBookFrame:IsShown() and PET_TAB:IsShown())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// Only the pet book of Mists has the commands.
+#[test]
+fn a_pet_without_spells_has_a_book_only_for_its_commands() {
+    let env = classic_env();
+    env.exec("assert(PetHasSpellbook() == false)").unwrap();
+    env.exec(
+        "A_Admin.SetPet({icon = 'Pet', name = 'Wolf', level = 10, health = 1, healthMax = 1})",
+    )
+    .unwrap();
+    let (has_bar, has_book): (bool, bool) = env
+        .eval("return PetHasActionBar(), PetHasSpellbook()")
+        .unwrap();
+    assert!(has_bar);
+    assert_eq!(has_book, cfg!(feature = "client-mists"));
 }

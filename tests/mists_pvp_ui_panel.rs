@@ -1,5 +1,8 @@
 #![cfg(feature = "client-mists")]
 
+#[path = "common/lua_error_output.rs"]
+mod lua_error_output;
+
 use std::process::Command;
 
 #[path = "common/bounded_process.rs"]
@@ -66,14 +69,7 @@ fn mists_pvp_ui_supports_honor_battleground_and_conquest_panels() {
         )
         .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    assert_no_lua_errors(&stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("PvP panel", &output);
 }
 
 #[test]
@@ -101,28 +97,5 @@ fn mists_toggle_pvp_frame_routes_through_group_finder_without_errors() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    assert_no_lua_errors(&stdout, &stderr);
-}
-
-fn assert_no_lua_errors(stdout: &str, stderr: &str) {
-    // The `lua-errors` subcommand prints the unique error array last on stdout
-    // and always writes a final summary to stderr (`=== Final observed Lua error
-    // summary ===`, `Lua errors: N unique`). A substring search for "Lua error"
-    // therefore matches that summary even when no error was recorded.
-    assert_eq!(
-        stdout.trim(),
-        "[]",
-        "PvP panel flow reported Lua errors\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    assert!(
-        !stderr.contains("[exec-lua] error"),
-        "the exec-lua probe failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
+    lua_error_output::assert_no_lua_errors("PvP panel", &output);
 }

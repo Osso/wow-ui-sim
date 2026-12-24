@@ -16,11 +16,12 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 
 ## What it must do
 
+- [ ] Only the client's Lua defines `NUM_BAG_SLOTS` (4). The simulator does not seed it, or `NUM_TOTAL_EQUIPPED_BAG_SLOTS`, which no classic Lua file defines. INFERRED: the classic native client does not define it.
 - [ ] Every carried bag opens with its name, portrait, 16 slots, item icons, counts and tooltips. The character starts with a Traveler's Backpack in each carried bag slot.
 - [ ] VERIFIED (Mists): `C_Container.ContainerIDToInventoryID` returns nothing for a container without an inventory slot.
 - [ ] VERIFIED (Mists): `BankButtonIDToInvSlotID(id, isBag)` reads a bank bag only when `isBag` is a number.
 - [ ] VERIFIED (Mists): `GetFirstBagBankSlotIndex()` is 28. `GetNumBankSlots()` returns the bought count and whether no slot is left.
-- [ ] Bank bag slot prices come from `BankBagSlotPrices` (wago.tools: Era 1.15.9.71313, Mists 5.5.4.71317, 3.4.3.54261 for Wrath, INFERRED).
+- [ ] Bank bag slot prices come from `BankBagSlotPrices` (wago.tools: Era 1.15.9.70003, Mists 5.5.4.70268, 3.4.3.54261 for Wrath, INFERRED).
 - [ ] VERIFIED (Mists): `PurchaseSlot()` sends a request and fires no event. The answer takes the money, adds the slot and fires `PLAYERBANKBAGSLOTS_CHANGED` (no argument) and `PLAYER_MONEY` on the next timer pass (order INFERRED). Too little money raises `UI_ERROR_MESSAGE` with `ERR_BANKSLOT_INSUFFICIENT_FUNDS`, Lua value 306 (clean room request 109). INFERRED: the same error on Wrath, Era and Anniversary; its number there is UNKNOWN.
 - [ ] VERIFIED (Mists): a change of bank item slot `s` fires `PLAYERBANKSLOTS_CHANGED(s)` and no `BAG_UPDATE(-1)`; a change of bank bag slot `k` fires it with `28 + k`; a change inside a bank bag fires `BAG_UPDATE(container)`.
 - [ ] VERIFIED (Mists): a change of a bag slot fires `BAG_CLOSED` if a bag left, `BAG_UPDATE` if a bag entered, then `BAG_CONTAINER_UPDATE` (not on Wrath). INFERRED: `BAG_UPDATE_DELAYED` follows.
@@ -43,6 +44,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 ## Tests asserting this spec
 
 - `tests/classic_bags_bank.rs`: original frames of the four clients.
+- `tests/carried_bag_range.rs`: the two bag slot constants before and after the client UI loads, all clients. Not run yet.
 - `tests/bag_slot_changes.rs`: bags on and off, all clients. Not run yet.
 - `tests/inventory_counts.rs`, `tests/close_frames.rs`: container numbers and bank close.
 
@@ -52,7 +54,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 - The catalog holds two bags (4500, 21841). Sizes and families of all bags come from `ItemSparse` (`tools/gen_bag_capacities.py`); a bag that a client lacks has its Retail values.
 - Retail, PTR and Forever: only a reagent bag goes into the reagent bag slot, and a received item does not go into that bag. The item data has no crafting-reagent flag, so the bag does not refuse another item that the player puts there, and a received reagent goes into a general bag.
 - UNKNOWN: a native swap of two bags with contents. Here the slot keeps its bag.
-- `GetContainerItemPurchaseInfo`, `ShowContainerSellCursor` and `SocketContainerItem` are not modeled on the classic clients.
+- `GetContainerItemPurchaseInfo` and `ShowContainerSellCursor` are not modeled on the classic clients.
 - Mists `ContainerFrame_Shared.lua:944` calls `SetTexture` on a string when it opens the keyring. No Mists button opens it.
 
 ## Out of scope

@@ -446,7 +446,7 @@ fn blizzard_professions_loads_explicitly_after_dependencies(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 prefork_full_ui_case! {
 fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();

@@ -1,6 +1,7 @@
 //! Local request lifecycle only; cancellation and security policies are inferred.
 //! See docs/specs/party-countdown.md. Visual expiry belongs to the GetTime consumer.
 
+#[cfg(modern_retail_api)]
 use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -25,6 +26,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn do_countdown(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     reject_chat_messaging_lockdown(state, "DoCountdown")?;
     let seconds = read_seconds(state)?;
     if let Some(request) = commit_request(state, seconds)? {

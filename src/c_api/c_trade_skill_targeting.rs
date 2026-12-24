@@ -10,6 +10,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_inventory::CARRIED_BAG_IDS;
 use std::collections::{BTreeSet, HashMap};
 
 type Allocations = Vec<CraftingReagentInfo>;
@@ -250,7 +251,9 @@ fn carried_targets(state: &LuaState, ids: &[i32]) -> LuaResult<Vec<TargetItem>> 
         .bag_items
         .iter()
         .filter(|((bag, _), item)| {
-            (0..=5).contains(bag) && ids.contains(&(item.item_id as i32)) && item.stack_count > 0
+            CARRIED_BAG_IDS.contains(bag)
+                && ids.contains(&(item.item_id as i32))
+                && item.stack_count > 0
         })
         .collect();
     locations.sort_by_key(|(location, _)| **location);

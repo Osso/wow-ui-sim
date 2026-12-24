@@ -832,6 +832,56 @@ mod tests {
         assert_gradient_rebuilds_strata(&app, texture_id, Size::new(320.0, 240.0));
     }
 
+    /// The left edge of the drawn masked square in the GUI strata cache.
+    fn masked_square_left_edge(app: &App) -> f32 {
+        let strata = app.cached_strata_quads.borrow();
+        let vertices = strata
+            .iter()
+            .flatten()
+            .flat_map(|batch| crate::iced_app::issue90_line_tests::drawn(batch, 0.25))
+            .collect::<Vec<_>>();
+        crate::iced_app::issue90_line_tests::bounds(&vertices)[0]
+    }
+
+    #[test]
+    fn a_changed_mask_redraws_the_cached_region_it_cuts() {
+        let app = build_test_app();
+        app.env
+            .borrow()
+            .exec(
+                r#"
+                CutOwner = CreateFrame('Frame', nil, UIParent)
+                CutOwner:SetFrameStrata('TOOLTIP')
+                CutOwner:SetAllPoints()
+                local texture = CutOwner:CreateTexture()
+                texture:SetColorTexture(0.25, 0.6, 1, 1)
+                texture:SetSize(20, 20)
+                texture:SetPoint('TOPLEFT', CutOwner, 'TOPLEFT', 10, -10)
+                CutMask = CutOwner:CreateMaskTexture()
+                CutMask:SetTexture('Interface\\CharacterFrame\\TempPortraitAlphaMask')
+                CutMask:SetSize(100, 100)
+                CutMask:SetPoint('TOPLEFT', CutOwner, 'TOPLEFT', 15, 0)
+                texture:AddMaskTexture(CutMask)
+                "#,
+            )
+            .unwrap();
+        let changes = [
+            ("", 15.0),
+            ("CutMask:Hide()", 10.0),
+            ("CutMask:Show()", 15.0),
+            (
+                "CutMask:SetPoint('TOPLEFT', CutOwner, 'TOPLEFT', 18, 0)",
+                18.0,
+            ),
+        ];
+        for (change, left) in changes {
+            app.env.borrow().exec(change).unwrap();
+            rebuild_after_widget_dirty(&app, Size::new(320.0, 240.0));
+            let drawn_left = masked_square_left_edge(&app);
+            assert!((drawn_left - left).abs() < 0.01, "{change}: {drawn_left}");
+        }
+    }
+
     #[test]
     fn prune_irrelevant_dirty_strata_skips_cached_strata_without_bucket_or_snapshot_hits() {
         let registry = wow_ui_sim::widget::WidgetRegistry::new();

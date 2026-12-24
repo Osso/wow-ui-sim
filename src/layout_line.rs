@@ -3,16 +3,37 @@ use crate::widget::{Frame, LineAnchor, WidgetRegistry, WidgetType};
 
 use super::{LayoutCache, anchor_position, compute_frame_rect_cached};
 
-/// The anchor targets of a line with both ends set. Such a line has a layout
-/// rect without any `SetPoint`.
+/// The anchor targets that give a line its layout rect without any `SetPoint`:
+/// those of both ends, or twice that of its only end when the line has a size.
 pub fn line_anchor_targets(frame: &Frame) -> Option<[u64; 2]> {
     if frame.widget_type != WidgetType::Line {
         return None;
     }
-    Some([
-        frame.line_start.as_ref()?.target_id?,
-        frame.line_end.as_ref()?.target_id?,
-    ])
+    let target = |end: &Option<LineAnchor>| end.as_ref()?.target_id;
+    match (target(&frame.line_start), target(&frame.line_end)) {
+        (Some(start), Some(end)) => Some([start, end]),
+        (Some(only), None) | (None, Some(only)) if line_size(frame).is_some() => Some([only, only]),
+        _ => None,
+    }
+}
+
+/// The size a line has from `SetSize`, `SetWidth` and `SetHeight`, an atlas
+/// applied with its size, or its texture file. Both dimensions are needed
+/// (VERIFIED, clean-room 154).
+///
+/// INFERRED: a texture file supplies a dimension that is not set. Only a file
+/// texture has `texture_source_dimensions` on a line.
+fn line_size(frame: &Frame) -> Option<(f32, f32)> {
+    let file = frame.texture_source_dimensions;
+    let dimension = |set: f32, file: Option<u32>| {
+        Some(set)
+            .filter(|set| *set > 0.0)
+            .or_else(|| file.map(|size| size as f32).filter(|size| *size > 0.0))
+    };
+    Some((
+        dimension(frame.width, file.map(|size| size.0))?,
+        dimension(frame.height, file.map(|size| size.1))?,
+    ))
 }
 
 /// The bounds of the two ends, without the thickness.
@@ -26,17 +47,37 @@ pub(super) fn resolve_line_frame_rect(
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> Option<LayoutRect> {
-    let [start_id, end_id] = line_anchor_targets(frame)?;
-    let (start, end) = (frame.line_start.as_ref()?, frame.line_end.as_ref()?);
-    let mut endpoint = |anchor: &LineAnchor, target_id: u64| {
+    line_anchor_targets(frame)?;
+    let mut endpoint = |anchor: &Option<LineAnchor>| {
+        let anchor = anchor.as_ref()?;
+        let target_id = anchor.target_id?;
         let target =
             compute_frame_rect_cached(registry, target_id, screen_width, screen_height, cache);
-        line_endpoint(registry, frame, anchor, target.rect)
+        Some(line_endpoint(registry, frame, anchor, target.rect))
     };
-    Some(endpoint_bounds(
-        endpoint(start, start_id),
-        endpoint(end, end_id),
-    ))
+    let ends = (endpoint(&frame.line_start), endpoint(&frame.line_end));
+    let (start, end) = match ends {
+        (Some(start), Some(end)) => (start, end),
+        (start, end) => corners_from_one_end(frame, start, end)?,
+    };
+    Some(endpoint_bounds(start, end))
+}
+
+type Corners = ((f32, f32), (f32, f32));
+
+/// VERIFIED (clean-room 154): a single start is the top-left corner of the rect,
+/// a single end its bottom-right corner.
+fn corners_from_one_end(
+    frame: &Frame,
+    start: Option<(f32, f32)>,
+    end: Option<(f32, f32)>,
+) -> Option<Corners> {
+    let (width, height) = line_size(frame)?;
+    let scale = frame.effective_scale;
+    let (width, height) = (width * scale, height * scale);
+    start
+        .map(|(x, y)| ((x, y), (x + width, y + height)))
+        .or_else(|| end.map(|(x, y)| ((x - width, y - height), (x, y))))
 }
 
 /// Screen position of the `anchor` end of `line` on `target`, the rect of its

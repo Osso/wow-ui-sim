@@ -46,8 +46,8 @@ GlobalColor values UNKNOWN. The ends-in text formats the pinned
 formatter (the Totem formatter, rounded upward), and the ends-in row publishes
 the measured `0.5019608` trivial/disabled gray explicitly.
 
-**Named-colour seam:** colours resolve through the same `_G` index chain the
-simulator uses for every named colour constant, with WM107's measured values as
+**Named colours:** colours come from the client's GlobalColor rows
+([native text](c-ui-color-get-colors.md#colours-of-native-text)), with WM107's measured values as
 fallbacks (white highlight, gold normal, `0.5019608` trivial/disabled). The
 measured values are used when the constant resolves to no colour table, so the
 published colours are WM107's. The ends-in row is published as type 42 directly

@@ -96,6 +96,186 @@ fn secure_group_pet_header_spawns_pet_child() {
     }
 }
 
+/// A header whose `initialConfigFunction` comes from a tainted addon, shown by a
+/// secure caller: the real Wrath `SetupUnitButtonConfiguration` path.
+#[cfg(feature = "client-wrath")]
+fn show_header_with_addon_config(env: &WowLuaEnv, in_combat: bool) {
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(0)
+        local header = CreateFrame("Frame", "PermissionHeader", UIParent, "SecureGroupHeaderTemplate")
+        header:SetAttribute("showSolo", true)
+        header:SetAttribute("template", "SecureUnitButtonTemplate")
+
+        local function install()
+            header.initialConfigFunction = function(child)
+                ConfigWasSecure = issecure()
+                ConfigCanChange = child:CanChangeAttribute()
+                ConfigHeaderCanChange = header:CanChangeAttribute()
+                ConfigCanChangeState = child:CanChangeProtectedState()
+                child:SetAttribute("initial-width", 111)
+                child:SetAttribute("addon-configured", true)
+                child:SetAttributeNoHandler("addon-quiet", true)
+                child:SetScale(2)
+                if ConfigShouldFail then
+                    error("PermissionAddon config failed")
+                end
+            end
+        end
+        debug.setobjecttaint(install, "PermissionAddon")
+        install()
+        "#,
+    )
+    .expect("install the addon config function");
+    env.exec(&format!(
+        "A_Admin.SetInCombat({in_combat}); PermissionHeader:Show()"
+    ))
+    .expect("header should configure its child through Blizzard native Lua");
+}
+
+#[cfg(feature = "client-wrath")]
+fn configured_child_report(env: &WowLuaEnv) -> String {
+    env.eval(
+        r#"
+        local child = PermissionHeader:GetAttribute("child1")
+        return table.concat({
+            tostring(child:GetAttribute("addon-configured")),
+            tostring(child:GetAttribute("addon-quiet")),
+            tostring(child:GetWidth()),
+            tostring(child:GetScale()),
+            tostring(child:GetAttribute("unit")),
+            tostring(ConfigWasSecure),
+            tostring(ConfigCanChange),
+            tostring(ConfigHeaderCanChange),
+            tostring(ConfigCanChangeState),
+        }, ",")
+        "#,
+    )
+    .expect("read the configured child")
+}
+
+/// Tainted write and query on the child after the header script returned.
+#[cfg(feature = "client-wrath")]
+fn late_addon_write_report(env: &WowLuaEnv) -> String {
+    env.eval(
+        r#"
+        local child = PermissionHeader:GetAttribute("child1")
+        local function later()
+            local allowed = child:CanChangeAttribute()
+            child:SetAttribute("addon-configured", "late")
+            return tostring(allowed) .. "," .. tostring(child:GetAttribute("addon-configured"))
+        end
+        debug.setobjecttaint(later, "PermissionAddon")
+        return later()
+        "#,
+    )
+    .expect("tainted write after the header script")
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_group_header_config_sets_attributes_on_new_child_in_combat() {
+    test_timeout! {
+        let env = env_with_restricted_environment();
+        show_header_with_addon_config(&env, true);
+
+        // Scale stays 1: the grant covers attributes, no other protected method.
+        assert_eq!(
+            configured_child_report(&env),
+            "true,true,111,1,player,false,true,false,false"
+        );
+        assert_eq!(late_addon_write_report(&env), "false,true");
+    }
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_group_header_config_applies_out_of_combat() {
+    test_timeout! {
+        let env = env_with_restricted_environment();
+        show_header_with_addon_config(&env, false);
+
+        assert_eq!(
+            configured_child_report(&env),
+            "true,true,111,2,player,false,true,true,true"
+        );
+        assert_eq!(late_addon_write_report(&env), "true,late");
+    }
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_group_header_config_error_skips_apply_and_closes_permission() {
+    test_timeout! {
+        let env = env_with_restricted_environment();
+        env.exec("ConfigShouldFail = true").expect("arm the config error");
+        show_header_with_addon_config(&env, true);
+
+        // `securecall` reports the error and returns nothing, so the vendor code
+        // skips `ApplyUnitButtonConfiguration` and continues with the header.
+        let report: String = env
+            .eval(
+                r#"
+                local child = PermissionHeader:GetAttribute("child1")
+                return table.concat({
+                    tostring(child:GetAttribute("addon-configured")),
+                    tostring(child:GetAttribute("initial-width")),
+                    tostring(child:GetWidth() == 111),
+                    tostring(child:GetAttribute("unit")),
+                    tostring(child:IsShown()),
+                }, ",")
+                "#,
+            )
+            .expect("read the child after the config error");
+        assert_eq!(report, "true,111,false,player,true");
+        assert!(
+            env.state()
+                .borrow()
+                .lua_errors
+                .iter()
+                .any(|error| error.contains("PermissionAddon config failed")),
+            "the config error must be reported"
+        );
+        assert_eq!(late_addon_write_report(&env), "false,true");
+    }
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_tainted_script_cannot_allow_attribute_changes() {
+    test_timeout! {
+        let env = env_with_restricted_environment();
+        env.exec(
+            r#"
+            local target = CreateFrame("Button", "PermissionTarget", UIParent, "SecureUnitButtonTemplate")
+            local host = CreateFrame("Frame", "PermissionScriptHost", UIParent)
+            host:Hide()
+            local function install()
+                host:SetScript("OnShow", function()
+                    ScriptWasSecure = issecure()
+                    target:AllowAttributeChanges()
+                    ScriptCanChange = target:CanChangeAttribute()
+                    target:SetAttribute("addon-write", true)
+                end)
+            end
+            debug.setobjecttaint(install, "PermissionAddon")
+            install()
+            A_Admin.SetInCombat(true)
+            host:Show()
+            "#,
+        )
+        .expect("run the tainted OnShow script");
+
+        let report: String = env
+            .eval(
+                r#"return table.concat({ tostring(ScriptWasSecure), tostring(ScriptCanChange),
+                    tostring(PermissionTarget:GetAttribute("addon-write")) }, ",")"#,
+            )
+            .expect("read the tainted script result");
+        assert_eq!(report, "false,false,nil");
+    }
+}
+
 fn assert_auto_hide_no_lua_errors(env: &WowLuaEnv, stage: &str) {
     // Counts only: do not dump cached-addon errors or arbitrary Lua payloads.
     assert_eq!(

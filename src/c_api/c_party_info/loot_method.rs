@@ -1,10 +1,15 @@
 //! Shared loot state boundary; validation and master resolution are inferred policies.
 
+#[cfg(modern_retail_api)]
 use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
+use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::group_queries::relationships::is_group_leader;
 use crate::lua_api::globals::real::loot_method::{
     LOOT_METHOD_TOKENS as TOKENS, select_loot_method,
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::sim_substates::LootMethodState;
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::table_security::is_secret_value;
 use rilua::vm::gc::arena::GcRef;
@@ -30,7 +35,7 @@ fn get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
         let loot = &sim.loot_method;
         (
             encode_method(&loot.method)?,
-            nullable_index(loot.party_master_index),
+            party_index(loot),
             nullable_index(loot.raid_master_index),
         )
     };
@@ -47,6 +52,14 @@ fn encode_method(token: &str) -> LuaResult<usize> {
         .ok_or_else(|| runtime_error(format!("GetLootMethod: unknown shared token {token:?}")))
 }
 
+/// The classic unit frames read index 0 as the player and nil as "no master looter".
+fn party_index(loot: &LootMethodState) -> Val {
+    if ACTIVE.is_classic() && loot.method == "master" {
+        return Val::Num(f64::from(loot.party_master_index));
+    }
+    nullable_index(loot.party_master_index)
+}
+
 fn nullable_index(index: i32) -> Val {
     if index > 0 {
         Val::Num(f64::from(index))
@@ -56,15 +69,21 @@ fn nullable_index(index: i32) -> Val {
 }
 
 fn set_loot_method(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     reject_chat_messaging_lockdown(state, "SetLootMethod")?;
     let method = read_method(state)?;
     let master = read_master(state)?;
     let success = {
         let mut sim = borrow_state_mut(state)?;
-        select_loot_method(&mut sim, TOKENS[method], master.as_deref())
+        may_select(&sim) && select_loot_method(&mut sim, TOKENS[method], master.as_deref())
     };
     state.push(Val::Bool(success));
     Ok(1)
+}
+
+/// INFERRED: on the classics only a group leader selects the method, as in the Wrath menu.
+fn may_select(sim: &SimState) -> bool {
+    !ACTIVE.is_classic() || is_group_leader(sim, "player")
 }
 
 fn reject_secret(state: &LuaState, value: Val) -> LuaResult<()> {

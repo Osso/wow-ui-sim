@@ -25,7 +25,7 @@ fn assert_catalog(env: &WowLuaEnv, vendor_loaded: bool) {
 
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn colour_constants_exist_before_the_vendor_files() {
+fn colour_constants_do_not_exist_before_color_lua() {
     let env = WowLuaEnv::new().unwrap();
     assert_catalog(&env, false);
 }

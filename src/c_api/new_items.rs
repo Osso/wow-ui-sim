@@ -17,6 +17,8 @@ pub(crate) fn publish_bag_receipts(
     bags: impl IntoIterator<Item = i32>,
 ) -> LuaResult<()> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    // A reagent of a spell can be in the bags.
+    borrow_state_mut(state)?.usability_watch.mark_dirty();
     for bag in bags {
         dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
     }

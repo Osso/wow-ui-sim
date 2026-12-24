@@ -61,9 +61,12 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
                 error("modified click did not round trip")
             end
 
-            SettingsPanel:OpenToCategory(KEY_BINDINGS)
-            if SettingsPanel == nil or SettingsPanel:IsShown() ~= true then
-                error("SettingsPanel keybindings category did not open")
+            SettingsPanel:OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+            if SettingsPanel:IsShown() ~= true then
+                error("SettingsPanel did not open")
+            end
+            if SettingsPanel:GetCurrentCategory():GetID() ~= Settings.KEYBINDINGS_CATEGORY_ID then
+                error("SettingsPanel did not select the keybindings category")
             end
             "#,
             "lua-errors",
@@ -71,12 +74,5 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("Macro/keybindings panel", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Macro/keybindings panel", &output);
 }

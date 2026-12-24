@@ -4,6 +4,7 @@
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
 
+use crate::common::watched_faction;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::FactionEntry;
 
@@ -74,9 +75,9 @@ fn rows_show_the_supplied_standing_and_headers_collapse() {
 
 #[test]
 fn detail_checkboxes_change_the_selected_faction() {
-    open_pane()
-        .exec(
-            r##"
+    let env = open_pane();
+    env.exec(
+        r##"
             ReputationBar_OnClick(ReputationBar5)
             assert(ReputationDetailFactionName:GetText() == "Booty Bay")
             assert(ReputationDetailFactionDescription:GetText() == "About Booty Bay")
@@ -84,6 +85,12 @@ fn detail_checkboxes_change_the_selected_faction() {
             ReputationDetailAtWarCheckbox:Click()
             assert(ReputationBar5AtWarCheck:IsShown(), "at war")
             ReputationDetailMainScreenCheckbox:Click()
+            "##,
+    )
+    .expect("at war and watch request");
+    env.process_timers().expect("the watch changes");
+    env.exec(
+            r##"
             assert(C_Reputation.GetWatchedFactionData().name == "Booty Bay" and ReputationBar5Check:IsShown())
 
             ReputationDetailInactiveCheckbox:Click()
@@ -234,10 +241,12 @@ fn watching_a_faction_shows_the_watch_bar() {
         assert(C_Reputation.GetWatchedFactionData() == nil and WatchBar() == nil, "nothing watched")
         ReputationBar_OnClick(ReputationBar5)
         ReputationDetailMainScreenCheckbox:Click()
-        assert(ReputationBar5Check:IsShown())
         "#,
     )
     .expect("watch Stormwind");
+    env.process_timers().expect("the watch changes");
+    env.exec("assert(ReputationBar5Check:IsShown())")
+        .expect("the event updates the row");
     settle_status_bar_fades(&env);
     env.exec(
         r#"
@@ -251,10 +260,24 @@ fn watching_a_faction_shows_the_watch_bar() {
         "#,
     )
     .expect("watch bar shown");
+    env.process_timers().expect("the watch changes");
     settle_status_bar_fades(&env);
     env.exec(r#"assert(C_Reputation.GetWatchedFactionData() == nil and WatchBar() == nil)"#)
         .expect("watch bar hidden");
     assert_no_new_lua_errors(&env, errors);
+}
+
+/// INFERRED from Mists (clean room answer 175).
+#[test]
+fn the_watch_and_its_event_change_after_the_setter_returned() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().factions = vec![
+        header(469, "Alliance"),
+        faction(72, "Stormwind"),
+        faction(47, "Ironforge"),
+    ];
+    watched_faction::assert_the_watch_changes_after_the_setter(&env);
+    watched_faction::assert_the_setter_checks_its_argument(&env);
 }
 
 #[test]
@@ -283,12 +306,24 @@ fn c_reputation_reads_the_supplied_factions() {
         r##"
         assert(C_Reputation.GetWatchedFactionData() == nil)
         SetWatchedFactionIndex(2)
+        "##,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r##"
         local data = C_Reputation.GetWatchedFactionData()
         assert(data.factionID == 72 and data.name == "Stormwind" and data.description == "About Stormwind")
         assert(data.reaction == 5 and data.currentStanding == 4200)
         assert(data.currentReactionThreshold == 3000 and data.nextReactionThreshold == 9000)
         assert(data.isWatched == true and data.isHeader == false and data.canToggleAtWar == true)
         SetWatchedFactionIndex(0)
+        "##,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r##"
         assert(C_Reputation.GetWatchedFactionData() == nil)
 
         assert(C_Reputation.IsAccountWideReputation(72) == false)

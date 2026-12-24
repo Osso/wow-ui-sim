@@ -212,12 +212,15 @@ fn average_hash(image: &DynamicImage) -> u64 {
         .pixels()
         .map(|pixel| u64::from(pixel.0[0]))
         .collect::<Vec<_>>();
-    let average = values.iter().sum::<u64>() / values.len() as u64;
+    // The exact mean, not its integer part: most cells of a small panel are flat
+    // background at the integer part, and must not count as bright.
+    let sum = values.iter().sum::<u64>();
+    let count = values.len() as u64;
     values
         .iter()
         .enumerate()
         .fold(0_u64, |hash, (index, value)| {
-            if *value >= average {
+            if *value * count > sum {
                 hash | (1_u64 << index)
             } else {
                 hash
@@ -359,6 +362,29 @@ mod tests {
         assert_eq!(200, signal.foreground_pixels);
         assert_eq!(200, signal.bbox_area());
         validate_signal("panel", &signal, 200, 200).unwrap();
+    }
+
+    #[test]
+    fn hash_of_a_small_panel_has_only_the_cells_of_the_panel() {
+        let mut image = RgbaImage::from_pixel(64, 64, Rgba([8, 8, 8, 255]));
+        for y in 0..8 {
+            for x in 0..8 {
+                image.put_pixel(x, y, Rgba([40, 40, 40, 255]));
+            }
+        }
+
+        let hash = average_hash(&DynamicImage::ImageRgba8(image));
+
+        assert_eq!(1, hash & 1, "the panel cell is bright");
+        assert!(
+            hash.count_ones() <= 4,
+            "background cells are set: {hash:016x}"
+        );
+    }
+
+    #[test]
+    fn hash_of_a_flat_image_is_empty() {
+        assert_eq!(0, average_hash(&solid_image(64, 64, [8, 8, 8, 255])));
     }
 
     fn solid_image(width: u32, height: u32, rgba: [u8; 4]) -> DynamicImage {

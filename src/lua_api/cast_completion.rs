@@ -89,28 +89,31 @@ pub(crate) fn apply_spec_change(
     state: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
     env: &crate::lua_api::WowLuaEnv,
 ) {
-    let changed = {
-        let mut s = state.borrow_mut();
-        s.player.pending_spec_change.take().map(|idx| {
-            s.player.active_spec_index = idx;
-            #[cfg(feature = "retail-12-0-5")]
-            {
-                let spec_id = crate::specializations::specs_for_class(s.player.class_index as u32)
-                    .nth((idx - 1) as usize)
-                    .expect("pending specialization was validated at cast initiation")
-                    .id;
-                s.talents.switch_to_spec(spec_id);
-            }
-        })
+    let pending = state.borrow_mut().player.pending_spec_change.take();
+    let Some(index) = pending else {
+        return;
     };
-    if changed.is_some() {
-        let _ =
-            env.fire_event_with_args("PLAYER_SPECIALIZATION_CHANGED", &[env.lua_string("player")]);
-        #[cfg(feature = "retail-12-0-5")]
-        if let Err(error) = env.fire_event("ACTIVE_PLAYER_SPECIALIZATION_CHANGED") {
-            eprintln!("Failed to publish completed specialization refresh: {error}");
-        }
+    #[cfg(feature = "retail-12-0-5")]
+    switch_spec_talents(&mut state.borrow_mut(), index);
+    let changed =
+        crate::lua_api::globals::admin::change_specialization(env.rilua_mut().state_mut(), index);
+    if let Err(error) = changed {
+        tracing::error!(%error, "failed to publish the spells of the specialization");
     }
+    let _ = env.fire_event_with_args("PLAYER_SPECIALIZATION_CHANGED", &[env.lua_string("player")]);
+    #[cfg(feature = "retail-12-0-5")]
+    if let Err(error) = env.fire_event("ACTIVE_PLAYER_SPECIALIZATION_CHANGED") {
+        eprintln!("Failed to publish completed specialization refresh: {error}");
+    }
+}
+
+#[cfg(feature = "retail-12-0-5")]
+fn switch_spec_talents(sim: &mut crate::lua_api::SimState, index: i32) {
+    let spec_id = crate::specializations::specs_for_class(sim.player.class_index as u32)
+        .nth((index - 1) as usize)
+        .expect("pending specialization was validated at cast initiation")
+        .id;
+    sim.talents.switch_to_spec(spec_id);
 }
 
 /// Some channeled spells have a cast time too (Mind Control).

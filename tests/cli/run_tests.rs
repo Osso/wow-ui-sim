@@ -4,6 +4,10 @@ use std::process::{Command, Output};
 
 #[path = "../common/bounded_process.rs"]
 mod bounded_process;
+// The integration tests use the other helpers of this file.
+#[allow(dead_code)]
+#[path = "../common/lua_error_output.rs"]
+mod lua_error_output;
 
 const ADDON: &str = "RunTestsOutputFixture";
 const FILE: &str = "failure_output.lua";
@@ -138,7 +142,7 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
         stdout.contains("BUNDLED\ttrue\ttrue\ttrue\ttrue\tfalse\tnil\ttrue\n"),
         "{stdout}"
     );
-    assert!(output.status.success(), "lua-errors is not empty: {stdout}");
+    lua_error_output::assert_no_lua_errors("default start", &output);
 }
 
 #[test]

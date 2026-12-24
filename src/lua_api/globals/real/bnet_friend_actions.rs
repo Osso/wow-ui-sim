@@ -21,15 +21,12 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(s, s.global, "BNAcceptFriendInvite", accept_invite)?;
     table_set_rust_fn_static(s, s.global, "BNDeclineFriendInvite", decline_invite)?;
     #[cfg(feature = "retail-12-1-5")]
-    {
-        table_set_rust_fn_static(s, s.global, "BNGetSelectedFriend", selected_friend)?;
-        table_set_rust_fn_static(
-            s,
-            s.global,
-            "BNSetBlocked",
-            crate::c_api::c_battle_net::blocked::set_blocked,
-        )?;
-    }
+    table_set_rust_fn_static(
+        s,
+        s.global,
+        "BNSetBlocked",
+        crate::c_api::c_battle_net::blocked::set_blocked,
+    )?;
     Ok(())
 }
 
@@ -75,13 +72,6 @@ fn is_self(s: &mut LuaState) -> LuaResult<u32> {
         sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
     };
     s.push(Val::Bool(found));
-    Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn selected_friend(s: &mut LuaState) -> LuaResult<u32> {
-    let index = borrow_state(s)?.bnet_selected_friend_index.unwrap_or(0);
-    s.push(Val::Num(f64::from(index)));
     Ok(1)
 }
 

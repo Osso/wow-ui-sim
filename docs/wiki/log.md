@@ -1,3 +1,15 @@
+## [2026-12-24] fix | String targets of SetPoint
+
+A string in `SetPoint` or `SetAllPoints` is one global name, looked up once; a missing name is a Lua error ([rule](../specs/string-anchor-targets.md)). The late lookup of names is gone.
+
+## [2026-12-23] fix | XML anchor targets
+
+An XML anchor finds its target once and is dropped with a warning if there is none ([rule](../specs/xml-load-order.md)). INFERRED for Wrath 12340: `ArenaEnemyFrame1..5Status` loses its anchor. Mists party power bar digits anchor to their siblings again: the text that names a frame is also the text that its anchors search with.
+
+## [2026-12-23] implementation | Reputation state in Rust
+
+No client has a Lua reputation state. Mists shows the factions of its own client table, and its `C_Reputation` has only the native members ([spec](../specs/mists-reputation-fixture.md)).
+
 ## [2026-12-23] implementation | GlobalColor rows of each client
 
 Mists, Era, Anniversary and PTR have their own `C_UIColor.GetColors` rows. On every client a color constant that the client does not define is nil; the white default is gone ([catalog](systems/global-color-catalog.md)).
@@ -5,6 +17,10 @@ Mists, Era, Anniversary and PTR have their own `C_UIColor.GetColors` rows. On ev
 ## [2026-12-23] implementation | Mists wardrobe
 
 The Mists Appearances tab loads its vendor files and uses 5.5.4 rows ([investigation](investigations/appearances-wardrobe-api.md#mists)).
+
+## [2026-12-23] investigation | Test loop experiments
+
+Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#test-loop-experiments--2026-12-23) what was kept, and why another memory allocator, a shared small-test environment and bootstrap bytecode were rejected.
 
 ## [2026-12-23] fix | Equipment-set locks without admin input
 

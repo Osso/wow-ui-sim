@@ -87,12 +87,7 @@ fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {
 fn pvp_link_argb(state: &mut LuaState) -> u32 {
     // VERIFIED R88h171: named color and the native formatter's fallback.
     const FALLBACK: u32 = 0xffff00ff;
-    let Some((r, g, b, a)) =
-        crate::lua_api::global_colors::global_color_rgba(state, "TALENT_LINK_COLOR")
-    else {
-        return FALLBACK;
-    };
-    u32::from_be_bytes([a, r, g, b].map(|c| (c * 255.0).round() as u8))
+    crate::lua_api::global_colors::client_color_argb(state, "TALENT_LINK_COLOR").unwrap_or(FALLBACK)
 }
 
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {

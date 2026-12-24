@@ -4,8 +4,7 @@
 //! QueueStatusFrame. Most functions return seeded, inert server-state shapes
 //! until the simulator models real queue matching.
 //!
-//! - `GetBattlefieldStatus`, `GetNumBattlegroundEntries`, and
-//!   `GetWorldPVPQueueStatus` reflect `SimState.battlefield_queue`.
+//! - `GetBattlefieldStatus` and `GetWorldPVPQueueStatus` reflect `SimState.battlefield_queue`.
 //! - `GetBattlefieldInstanceRunTime()` → 0; entry timing is not modeled.
 //! - `GetLFGDungeonInfo(dungeonID)`    → 21 values from `SimState.lfd_dungeons`.
 //! - `GetLFGMode(category)`            → `("queued", nil)` after `JoinLFG`,
@@ -137,18 +136,6 @@ fn get_battlefield_instance_expiration(state: &mut LuaState) -> LuaResult<u32> {
 /// so always 0.
 fn get_battlefield_instance_run_time(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-/// `GetNumBattlegroundEntries()` — 1 while the queue holds any active
-/// state, 0 otherwise.
-fn get_num_battleground_entries(state: &mut LuaState) -> LuaResult<u32> {
-    let count = if borrow_state(state)?.battlefield_queue.status == BattlefieldStatus::None {
-        0.0
-    } else {
-        1.0
-    };
-    state.push(Val::Num(count));
     Ok(1)
 }
 
@@ -1045,12 +1032,8 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Wrath
-    ) {
+    let active = crate::client_profile::ACTIVE;
+    if active.shares_retail_12_api() || active == crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
         // VERIFIED: Both selected results panels read the remaining milliseconds.
         LuaApiMut::register_function(
@@ -1065,11 +1048,6 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         lua,
         "GetBattlefieldInstanceRunTime",
         get_battlefield_instance_run_time,
-    )?;
-    LuaApiMut::register_function(
-        lua,
-        "GetNumBattlegroundEntries",
-        get_num_battleground_entries,
     )?;
     LuaApiMut::register_function(lua, "GetWorldPVPQueueStatus", get_world_pvp_queue_status)?;
     Ok(())

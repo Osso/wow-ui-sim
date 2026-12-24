@@ -125,5 +125,5 @@ fn assert_panel_flow(script: &str) {
         output.status.success(),
         "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
-    lua_error_output::assert_no_lua_errors("classic friends panel", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("classic friends panel", &output);
 }

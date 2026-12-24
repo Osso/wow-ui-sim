@@ -1,11 +1,14 @@
 //! Keybinding global registrations.
 //! Backs WoW's binding API against `SimState.keybindings` plus a static command registry.
 
+#[path = "keybindings_declarations.rs"]
+mod declarations;
 #[path = "keybindings_c_api.rs"]
 mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
 };
@@ -17,35 +20,19 @@ use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, run_script_entry,
 };
 use crate::lua_api::sim_substates::{
-    BindingBody, BindingChord, ClickBinding, OverrideBinding, PendingRelease,
+    BindingBody, BindingChord, ClickBinding, Keybindings, OverrideBinding, PendingRelease,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::time::Instant;
 
-// ── Binding action registry ───────────────────────────────────────────────────
-
-/// A row of the binding lists. The client's binding file declares the body.
-pub struct BindingAction {
-    pub action: &'static str,
-    pub category: &'static str,
-}
-
-/// The body of an action that a client's binding file does not declare. A
-/// declared body runs instead of it.
+/// The body of an action that no binding file of the client declares.
 fn builtin_body(action: &str) -> Option<&'static str> {
     Some(match action {
-        // Not declared on Forever, Era and Anniversary.
-        "TOGGLEACHIEVEMENT" => "ToggleAchievementFrame()",
-        // Not declared by the FrameXML file of Forever, Era, Anniversary and Wrath.
-        "TOGGLEGROUPFINDER" => {
-            "if not PVEFrame_ToggleFrame then C_AddOns.LoadAddOn('Blizzard_GroupFinder') end if PVEFrame_ToggleFrame then PVEFrame_ToggleFrame() end"
-        }
-        // Not declared on Era, Anniversary and Wrath.
-        "TOGGLECOLLECTIONS" => "ToggleCollectionsJournal()",
-        // Not declared on Forever, Era, Anniversary and Wrath.
-        "TOGGLEENCOUNTERJOURNAL" => "ToggleEncounterJournal()",
+        // Forever loads Blizzard_AchievementUI and `/ach` opens it, but Bindings_Camelot.xml
+        // does not declare the action. Kept until the owner decides.
+        "TOGGLEACHIEVEMENT" if ACTIVE == ClientProfile::WowForever => "ToggleAchievementFrame()",
         // Simulator actions, in no client file.
         "TOGGLESIMCOMMANDS" => "if SimCommands then SimCommands:Toggle() end",
         "QUIT" => "Quit()",
@@ -97,209 +84,6 @@ fn dispatch_noarg_function_path(lua: &mut rilua::Lua, path: &[&str]) -> crate::R
     Ok(true)
 }
 
-/// Binding actions of the lists (mirrors master `keybindings.rs`).
-pub const BINDING_ACTIONS: &[BindingAction] = &[
-    BindingAction {
-        action: "OPENCHAT",
-        category: "BINDING_HEADER_CHAT",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON1",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON2",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON3",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON4",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON5",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON6",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON7",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON8",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON9",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON10",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON11",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "ACTIONBUTTON12",
-        category: "BINDING_HEADER_ACTIONBAR",
-    },
-    BindingAction {
-        action: "TARGETNEARESTENEMY",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "TARGETSELF",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "TARGETPARTYMEMBER1",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "TARGETPARTYMEMBER2",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "TARGETPARTYMEMBER3",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "TARGETPARTYMEMBER4",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "INTERACTTARGET",
-        category: "BINDING_HEADER_TARGETING",
-    },
-    BindingAction {
-        action: "TOGGLEGAMEMENU",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEBACKPACK",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEBAG1",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEBAG2",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEBAG3",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEBAG4",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "OPENALLBAGS",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLECHARACTER0",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLECHARACTER2",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLESPELLBOOK",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    // The Bindings XML of Wrath, Era and Anniversary has no such binding.
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "client-era",
-        feature = "client-anniversary"
-    )))]
-    BindingAction {
-        action: "TOGGLEPROFESSIONBOOK",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLETALENTS",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEACHIEVEMENT",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEQUESTLOG",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEWORLDMAP",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEGUILDTAB",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLESOCIAL",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEGROUPFINDER",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLECOLLECTIONS",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "TOGGLEENCOUNTERJOURNAL",
-        category: "BINDING_HEADER_INTERFACE",
-    },
-    BindingAction {
-        action: "SCREENSHOT",
-        category: "BINDING_HEADER_MISC",
-    },
-    BindingAction {
-        action: "TOGGLESIMCOMMANDS",
-        category: "BINDING_HEADER_OTHER",
-    },
-    BindingAction {
-        action: "QUIT",
-        category: "BINDING_HEADER_OTHER",
-    },
-];
-
-// INFERRED: use the category and order in the pinned Blizzard_FrameXML/Bindings_Standard.xml.
-fn binding_category(action: &str) -> &'static str {
-    BINDING_ACTIONS
-        .iter()
-        .find(|binding| binding.action == action)
-        .map_or("BINDING_HEADER_OTHER", |binding| binding.category)
-}
-
-fn binding_row_actions(bindings: &crate::lua_api::sim_substates::Keybindings) -> Vec<&str> {
-    let mut rows: Vec<_> = BINDING_ACTIONS
-        .iter()
-        .map(|binding| binding.action)
-        .collect();
-    for (_, action) in &bindings.base {
-        if !rows.contains(&action.as_str()) {
-            rows.push(action);
-        }
-    }
-    rows
-}
-
 fn effective_binding_keys(
     state: &mut LuaState,
     action: &str,
@@ -307,9 +91,9 @@ fn effective_binding_keys(
     Ok(borrow_state(state)?.keybindings.keys_for_action(action))
 }
 
-fn push_binding_row(state: &mut LuaState, action: &str) -> LuaResult<u32> {
+fn push_binding_row(state: &mut LuaState, action: &str, category: &str) -> LuaResult<u32> {
     let (binding1, binding2) = effective_binding_keys(state, action)?;
-    let category = create_string(state, binding_category(action));
+    let category = create_string(state, category);
     let action = create_string(state, action);
     state.push(action);
     state.push(category);
@@ -318,7 +102,7 @@ fn push_binding_row(state: &mut LuaState, action: &str) -> LuaResult<u32> {
     Ok(4)
 }
 
-/// Default key→action assignments seeded by `init_keybindings`.
+/// Default keys of the simulator. `Keybindings::bindings` derives which of them are bound.
 const DEFAULT_KEYS: &[DefaultKey] = &[
     DefaultKey {
         key: "ENTER",
@@ -485,12 +269,8 @@ pub fn init_keybindings(state: &mut crate::lua_api::SimState) {
     state.keybindings.pending_releases.clear();
 }
 
-fn reset_working_bindings(bindings: &mut crate::lua_api::sim_substates::Keybindings) {
-    bindings.base = DEFAULT_KEYS
-        .iter()
-        .map(|entry| (entry.key.to_string(), entry.action.to_string()))
-        .collect();
-    bindings.unbound.clear();
+fn reset_working_bindings(bindings: &mut Keybindings) {
+    bindings.table = Default::default();
 }
 
 /// Run the binding of a pressed chord: the first action of its lookup order that
@@ -714,14 +494,15 @@ fn push_action_of_key(state: &mut LuaState, check_override: bool) -> LuaResult<u
 
 pub fn get_binding(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1).unwrap_or(0);
-    let action = {
+    let row = {
         let sim = borrow_state(state)?;
-        binding_row_actions(&sim.keybindings)
+        sim.keybindings
+            .listed_rows()
             .get(index.wrapping_sub(1) as usize)
-            .map(|action| action.to_string())
+            .map(|(action, category)| (action.to_string(), category.to_string()))
     };
-    if let Some(action) = action {
-        return push_binding_row(state, &action);
+    if let Some((action, category)) = row {
+        return push_binding_row(state, &action, &category);
     }
     state.push(Val::Nil);
     state.push(Val::Nil);
@@ -729,7 +510,7 @@ pub fn get_binding(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_num_bindings(state: &mut LuaState) -> LuaResult<u32> {
-    let n = binding_row_actions(&borrow_state(state)?.keybindings).len() as i32;
+    let n = borrow_state(state)?.keybindings.listed_rows().len() as i32;
     n.into_stack(state)
 }
 
@@ -755,10 +536,24 @@ pub fn is_binding_for_game_pad(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_binding(state: &mut LuaState) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let action = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    if key.is_empty() {
+    if key.is_empty() || refuses_command(state, &key, &action)? {
         return false.into_stack(state);
     }
     update_working_binding(state, &key, &action)
+}
+
+/// Whether `SetBinding` refuses `command`. VERIFIED (request 182 part A, Retail and Mists): an
+/// undeclared command is refused for a binding mode 1 to 9 and on a key with a customized
+/// binding. An unbind is never refused (VERIFIED, request 185): the PTR panel unbinds with
+/// `NONE` (`Blizzard_Keybindings.lua:463`).
+fn refuses_command(state: &LuaState, key: &str, command: &str) -> LuaResult<bool> {
+    if Keybindings::unbinds(command) {
+        return Ok(false);
+    }
+    let in_mode = matches!(stack_val(state, 3), Val::Num(mode) if (1.0..=9.0).contains(&mode));
+    let sim = borrow_state(state)?;
+    let bindings = &sim.keybindings;
+    Ok(!bindings.is_command(command) && (in_mode || !bindings.accepts_undeclared(key, command)))
 }
 
 fn update_working_binding(state: &mut LuaState, key: &str, action: &str) -> LuaResult<u32> {

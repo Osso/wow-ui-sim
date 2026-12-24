@@ -80,6 +80,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("SortGuildRoster", guild::sort_guild_roster),
     ("SortWho", crate::c_api::who_routing::sort_who),
     ("StartDuel", menu::start_duel),
+    ("TogglePVP", crate::c_api::c_pvp::pvp_flag::toggle_pvp),
 ];
 
 pub(super) const ALIASES: Aliases = &[

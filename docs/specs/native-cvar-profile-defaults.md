@@ -29,7 +29,7 @@ Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capt
 
 ## Classic clients
 
-Source: the wowless captures `wow_classic` 5.5.4.71317 (Mists) and `wow_classic_era` 1.15.9.71313 (Era and Anniversary), commit `74352f0`. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
+Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_era` 1.15.9.70003 (Era and Anniversary), commit `3f355e4`: the builds of their UI files. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
 
 - [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
 - [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` of all clients (captured: `"1"`). `lastCharacterGuid` keeps its YAML value: the captured `(null)` is a login value (INFERRED).

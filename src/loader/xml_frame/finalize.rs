@@ -76,9 +76,9 @@ fn resolve_child_references(env: &LoaderEnv<'_>, frame_id: u64) -> Result<(), Lo
             .get(frame_id)
             .map(|frame| frame.children.clone())
             .unwrap_or_default();
-        sim.widgets.resolve_named_anchor_targets_for_frame(frame_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(frame_id);
         for child_id in child_ids {
-            sim.widgets.resolve_named_anchor_targets_for_frame(child_id);
+            sim.widgets.reindex_anchor_dependents_for_frame(child_id);
         }
         Ok::<(), LoadError>(())
     })
@@ -99,13 +99,7 @@ fn apply_frame_button_extras(
     apply_button_textures_with_ref(env, frame, name, frame_id, inherits)?;
     apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
-    crate::loader::editbox_font::apply_editbox_font_with_ref(
-        env,
-        frame,
-        name,
-        &frame_ref_name,
-        "",
-    )?;
+    crate::loader::own_text::apply_own_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_bar_texture(env, frame, name, inherits, frame_id)?;
     apply_thumb_texture(env, frame, name, inherits, frame_id)?;
     apply_colorselect_textures(env, frame, name, inherits, frame_id)?;

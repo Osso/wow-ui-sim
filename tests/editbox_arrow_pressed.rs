@@ -316,6 +316,7 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
         return;
     }
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_original_arrow_template(&env);
     env.exec(ORIGINAL_ARROW_SETUP).unwrap();
     env.exec("assert(AutoCompleteBox:IsShown())").unwrap();

@@ -150,7 +150,6 @@ fn replace_anchor(
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.anchors = vec![Anchor {
             point: points.0,
-            relative_to: None,
             relative_to_id: Some(relative as usize),
             relative_point: points.1,
             x_offset: offset.0,

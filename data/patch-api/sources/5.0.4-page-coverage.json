@@ -3277,9 +3277,11 @@
     },
     {
       "source_id": "diff-wt-global-api-RequestBattlefieldPositions-378",
-      "status": "audit-pending",
-      "capabilities": [],
-      "note": "RequestBattlefieldPositions: raw=function; lookup=function. Cache bare hits=0, full src/tests bare hits=5. Still published; preserve existing consumers/compatibility instead of removing it to satisfy a historical row. "
+      "status": "bounded-coverage",
+      "capabilities": [
+        "publication-absence"
+      ],
+      "note": "Current retail publication/absence only. No signature/output/security/gameplay credit."
     },
     {
       "source_id": "diff-wt-global-api-ResetGroupPreviewTalentPoints-379",

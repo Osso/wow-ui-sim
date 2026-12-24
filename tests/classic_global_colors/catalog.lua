@@ -23,8 +23,11 @@ local expected = {
     GLYPH_COLOR = EXPECTED_GLYPH,
 }
 for tag, hex in pairs(expected) do
-    assert(rawget(_G, tag):GenerateHexColor() == hex, tag)
-    if VENDOR_LOADED then
+    if not VENDOR_LOADED then
+        -- Only Color.lua creates the colour tables; C_UIColor.GetColors creates none.
+        assert(rawget(_G, tag) == nil, tag .. " must be nil before Color.lua")
+    else
+        assert(rawget(_G, tag):GenerateHexColor() == hex, tag)
         assert(byTag[tag]:GenerateHexColor() == hex, tag .. " in the catalog")
         -- The vendor Color.lua writes each code from the row.
         assert(rawget(_G, tag .. "_CODE") == "|c" .. hex, tag .. "_CODE")

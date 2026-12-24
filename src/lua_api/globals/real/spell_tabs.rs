@@ -36,7 +36,7 @@ use rilua::{LuaResult, Val};
 #[cfg(not(feature = "client-wrath"))]
 fn get_num_spell_tabs(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
     let tab_count = if cfg!(feature = "client-mists") {
-        spellbook_data::num_skill_lines() as f64
+        spellbook_data::catalogue_for_lua(state).len() as f64
     } else {
         1.0
     };
@@ -60,13 +60,14 @@ fn get_spell_tab_info(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> 
         return get_retail_spell_tab_info(state, tab_index);
     }
 
-    let Some(skill_line) = spellbook_data::get_skill_line(tab_index) else {
+    let lines = spellbook_data::catalogue_for_lua(state);
+    let Some(skill_line) = spellbook_data::line_at(lines, tab_index) else {
         state.push(Val::Nil);
         return Ok(1);
     };
 
     let name = create_string(state, skill_line.name);
-    let offset = spellbook_data::skill_line_offset(tab_index);
+    let offset = spellbook_data::line_offset(lines, tab_index);
     let spell_count = skill_line.spells.len();
     let off_spec_id = skill_line.off_spec_id.unwrap_or(0);
     let spec_id = skill_line.spec_id.unwrap_or(0);

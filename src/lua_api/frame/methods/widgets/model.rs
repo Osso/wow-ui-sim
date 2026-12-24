@@ -11,6 +11,8 @@ mod model_scene_actors;
 mod model_unit;
 #[cfg(feature = "retail-12-0-7")]
 mod model_unit_guid;
+#[cfg(not(feature = "client-wrath"))]
+mod sheathed;
 
 use super::shared::{opt_bool, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
@@ -835,6 +837,11 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetUseTransmogSkin", SKIP_3D_RENDERING),
     ("SetUseTransmogChoices", SKIP_3D_RENDERING),
     ("SetObeyHideInTransmogFlag", SKIP_3D_RENDERING),
+    // FrameAPIDressUpModelDocumentation.lua of each client but Wrath.
+    #[cfg(not(feature = "client-wrath"))]
+    ("GetSheathed", sheathed::get_sheathed),
+    #[cfg(not(feature = "client-wrath"))]
+    ("SetSheathed", sheathed::set_sheathed),
     ("TryOn", SKIP_3D_RENDERING),
     ("UndressSlot", SKIP_3D_RENDERING),
     ("Undress", SKIP_3D_RENDERING),

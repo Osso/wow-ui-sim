@@ -23,6 +23,7 @@ fn load_original(env: &WowLuaEnv, name: &str) {
 
 fn consumer_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         ClassicNamespaceErrors = {}

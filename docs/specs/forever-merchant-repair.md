@@ -21,6 +21,8 @@ VERIFIED (answer 130) for Retail 70688 and Mists 70631; INFERRED for the other c
 - [ ] Discount: Friendly 5 %, Honored 10 %, Revered 15 %, Exalted 20 %.
 - [ ] An undamaged item, and an item that is not a weapon or armor, costs 0.
 - [ ] Without the full price, nothing is repaired and `UI_ERROR_MESSAGE` gives `ERR_NOT_ENOUGH_MONEY`.
+- [ ] Repair covers the equipment and the carried bags: backpack, bags 1–4 and the reagent bag (container 5) of Retail, PTR and Forever. On Mists, Wrath, Era and Anniversary container 5 is a bank bag and is not repaired.
+- [ ] Each client reads its own build. Anniversary is the 1.15.9 client and reads the Era tables.
 
 ## How it works
 
@@ -36,6 +38,7 @@ VERIFIED (answer 130) for Retail 70688 and Mists 70631; INFERRED for the other c
 - `tests/forever_visible_ui_15.rs`: distinct equipped durability inputs through the original repair button.
 - `tests/classic_merchant.rs`: two published costs (Mists), the last row, the discount of Repair All, the shortage error.
 - `tests/retail_visible_ui_43.rs`: Retail costs and discounts.
+- `tests/carried_bag_range.rs`: which bags Repair All and the repair cursor cover, on all clients.
 
 ## Known gaps (current cycle)
 

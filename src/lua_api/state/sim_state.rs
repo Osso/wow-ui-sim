@@ -211,7 +211,7 @@ pub struct SimState {
     pub(crate) addon_message_prefixes: crate::c_api::addon_message_prefixes::AddonMessagePrefixes,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) social_queue: crate::c_api::c_social_queue::SocialQueueState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) party_invite_confirmations:
         crate::c_api::c_party_info::pending_invites::PendingInviteConfirmations,
     pub addon_saved_enable_state: Option<AddonEnableSnapshot>,
@@ -284,7 +284,7 @@ pub struct SimState {
     /// Local emote requests, not acknowledged animation state.
     pub emote_requests: Vec<super::EmoteRequest>,
     /// INFERRED host censorship observations keyed by the original chat line ID.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
     /// Supplied confirmation IDs: None = pending, Some(true) = confirm, Some(false) = drop.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -302,7 +302,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub party_ping_restriction: u8,
     /// Local countdown request; visual expiry does not mutate request state.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) party_countdown_request:
         Option<crate::c_api::c_party_info::countdown::CountdownRequest>,
     pub quest_portrait_state: Option<QuestPortraitState>,
@@ -574,6 +574,7 @@ pub struct SimState {
     pub action_use_counts: HashMap<u32, crate::c_api::ActionUseCountInfo>,
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,
+    pub usability_watch: crate::c_api::action_usability::UsabilityWatch,
     pub action_outfits: HashMap<u32, i64>,
     pub action_macros: HashMap<u32, u32>,
     pub equipped_gear_outfit_action_slots: HashSet<u32>,
@@ -1175,7 +1176,7 @@ pub struct SimState {
     /// Supplied learned-level metadata keyed by spell ID.
     pub spell_learn_levels: HashMap<u32, u32>,
     /// Explicit simulator input for older C_Spell and spellbook count queries.
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", spell_display_api))]
     pub spell_cast_counts: HashMap<u32, u32>,
     /// Generic verified selector pairs; native SpellReagents field mapping is not modeled.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -1188,7 +1189,7 @@ pub struct SimState {
     /// Explicit cooldown-output policy input, independent of combat and unit stats.
     pub cooldowns_restricted: bool,
     /// Explicit spell-keyed maximum aura stack input; empty means undeclared, never applied stacks.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(spell_display_api)]
     pub spell_max_cumulative_aura_applications: HashMap<u32, u32>,
     /// Explicit unit-aura output policy input, independent of cooldowns and unit stats.
     /// INFERRED host input: active PvP match, not queue/instance presence.
@@ -1199,7 +1200,6 @@ pub struct SimState {
     pub pvp_timer_running: bool,
     /// R88ei: absolute deadline on the simulator's millisecond clock.
     pub pvp_timer_deadline_ms: u32,
-    pub pvp_request_transport: crate::c_api::c_pvp::PvpRequestTransport,
     /// Explicit aura-filter classification and raid dispel capabilities.
     pub aura_filter_facts: crate::lua_api::game_data::AuraFilterFacts,
     /// Session-scoped settings read by the Blizzard group-buff consumers.
@@ -1223,6 +1223,9 @@ pub struct SimState {
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
     pub loading_addon_index: Option<u16>,
     pub loading_addon_stack: Vec<u16>,
+    /// Entries of `loading_addon_stack` whose files are done. Their `ADDON_LOADED` handlers and
+    /// followers still need the entry, but it no longer counts for the load depth (answer 190).
+    pub(crate) finished_addon_loads: usize,
     pub loading_addon_secure_env: Option<bool>,
     pub executing_addon_index: Option<u16>,
     pub loading_nil_symbol_environment: Option<NilSymbolEnvironment>,
@@ -1239,13 +1242,6 @@ pub struct SimState {
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
-    /// Count per anchor key expression whose target did not exist when the
-    /// anchor was set, so it waits for a late lookup. Native drops such an
-    /// anchor; a client profile must show none before the drop rule lands.
-    pub deferred_anchor_keys: std::collections::BTreeMap<String, u32>,
-    /// Count per template `relativeKey` with a missing target that anchored
-    /// to the parent instead.
-    pub anchor_parent_fallbacks: std::collections::BTreeMap<String, u32>,
     /// INFERRED: configured error origin height for this Lua environment.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) error_callstack_height: Option<f64>,
@@ -1264,6 +1260,7 @@ pub struct SimState {
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
     pub global_show_hide_depth: u32,
+    pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 
     /// Explicit host-selected nearest party token; no roster/distance inference.
@@ -1684,7 +1681,6 @@ pub struct SimState {
     pub quest_hub_dragonriding_races: HashMap<i32, Vec<i32>>,
     pub bnet_friends: Vec<BnetFriend>,
     /// INFERRED — R88g2 (native evidence pending): selected 1-based Battle.net friend index.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub bnet_selected_friend_index: Option<i32>,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
     #[cfg(modern_retail_api)]
@@ -1859,10 +1855,13 @@ pub struct SimState {
     pub factions: Vec<FactionEntry>,
     pub selected_faction_index: i32,
     pub watched_faction_index: i32,
-    /// Last Mists legacy watched-faction reputation slot request, which is also the player's
-    /// watched index in `GetFactionInfo`. There are no native player or connection checks.
+    /// The reputation slot that the Mists player watches.
     #[cfg(feature = "client-mists")]
-    pub last_watched_reputation_slot_request: Option<i16>,
+    pub watched_reputation_slot: Option<i16>,
+    /// Requests of `SetWatchedFactionIndex` that the server did not answer yet, oldest first:
+    /// a reputation slot on Mists (-1 clears), a faction ID on the other clients (0 clears).
+    #[cfg(not(modern_retail_api))]
+    pub(crate) watched_faction_requests: VecDeque<i32>,
     /// Explicit map observations, visible only while is_active_battlefield is true.
     pub battlefield_vehicles: ::std::collections::HashMap<
         i32,
@@ -1872,7 +1871,6 @@ pub struct SimState {
     /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,
-    pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(local_channel_api)]
@@ -1978,11 +1976,12 @@ pub struct SimState {
     pub lfg_endgame_policy: crate::c_api::c_lfg_list_policy::EndgameEditPolicy,
     /// Host-supplied arena opponents by `arenaN` token; empty outside an arena.
     pub arena_opponents: HashMap<String, crate::c_api::c_pvp::ArenaOpponent>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub arena_crowd_control: HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlWindow>,
     /// Arena crowd-control removal spell by unit GUID (`A_Admin.SetArenaCrowdControl`).
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    pub arena_crowd_control_spells: HashMap<String, i32>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub arena_crowd_control_spells:
+        HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlRemover>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub hidden_spell_item_enchantments: std::collections::HashSet<u32>,
     #[cfg(feature = "bnet-presence")]
@@ -2023,7 +2022,6 @@ pub struct SimState {
     pub known_spells: ::std::collections::HashSet<u32>,
     pub harmful_spells: ::std::collections::HashSet<u32>,
     pub helpful_spells: ::std::collections::HashSet<u32>,
-    pub pvp_last_honor_gain: i32,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.
     pub item_dressability: HashMap<u32, bool>,
     /// Family values supplied for cached item records; absence means cache miss.
@@ -2138,12 +2136,7 @@ impl SimState {
 
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
-        #[cfg(feature = "client-wowforever")]
-        if changed {
-            self.reseed_class_action_fixture(class_index);
-        }
         self.player.class_index = class_index;
-        self.learn_wrath_class_spells();
         #[cfg(feature = "retail-12-1-5")]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
@@ -2163,13 +2156,8 @@ impl SimState {
                 self.talents.switch_camelot_class(spec.id);
             }
         }
+        self.refresh_class_kit();
         changed
-    }
-
-    /// Wrath: the spellbook follows the class, race and level of the player.
-    pub fn learn_wrath_class_spells(&mut self) {
-        #[cfg(feature = "client-wrath")]
-        crate::lua_api::globals::real::wrath_spellbook::catalog::learn_class_spells(self);
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.
@@ -2197,6 +2185,7 @@ impl SimState {
         self.player.power_type = kind;
         self.player.power = pool.current;
         self.player.power_max = pool.max;
+        self.usability_watch.mark_dirty();
     }
 
     pub(crate) fn select_form_power(&mut self) {
@@ -2221,14 +2210,6 @@ impl SimState {
             super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
         self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
-    }
-
-    #[cfg(feature = "client-wowforever")]
-    fn reseed_class_action_fixture(&mut self, class_index: i32) {
-        use crate::lua_api::game_data::default_action_bars_for_class;
-        if self.action_bars == default_action_bars_for_class(self.player.class_index) {
-            self.action_bars = default_action_bars_for_class(class_index);
-        }
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing

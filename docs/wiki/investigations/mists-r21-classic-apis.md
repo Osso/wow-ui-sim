@@ -22,7 +22,7 @@ This page records behavior observed in the Mists 5.5.4.70631 native binary for t
 - **VERIFIED:** Selected faction identity is stored by faction ID and resolved against the visible rows; a selected faction hidden by collapse has no visible index.
 - **VERIFIED:** `SetWatchedFactionIndex` uses the same one-based full-array positions. It maps a row through its faction to the signed-16-bit reputation-slot field (the field identity as `ReputationIndex` is INFERRED). Index 0 and indices at least `N+2` map to the clear value -1; `N+1` is UNKNOWN because the native inclusive bound reads one slot past the array.
 
-The simulator rewrites the shared `__wow_reputation_state.factions` table into one visible-prefix array. Each child row keeps an internal pointer to its owning header so later sorts preserve group membership. `SetWatchedFactionIndex` records the mapped signed slot in `SimState.last_watched_reputation_slot_request`; transport, player/connection checks and current-slot deduplication are not modeled. The regression leaves `N+1` unasserted. `headerSortValue` and `isSpecialHeader` are simulator fixture fields, not claimed native field names. Treating nonzero scenario `factionID` as record-backed is an inferred simulator mapping.
+The simulator projects `SimState.reputation.factions` into one visible-prefix list. A header owns the factions that follow it in the model. `SetWatchedFactionIndex` queues the mapped signed slot; the next timer pass writes `SimState.watched_reputation_slot` and fires `UPDATE_FACTION` (clean room answer 175). Transport and player/connection checks are not modeled. The regression leaves `N+1` unasserted. `header_sort_value` and `is_special_header` are simulator model fields, not claimed native field names. Treating nonzero scenario `factionID` as record-backed is an inferred simulator mapping.
 
 ### `C_Engraving` mode
 
@@ -48,7 +48,7 @@ The simulator rewrites the shared `__wow_reputation_state.factions` table into o
 - [Reputation list contract](../../specs/mists-legacy-reputation-list.md) and [fixture](../../specs/mists-reputation-fixture.md).
 - [Engraving mode contract](../../specs/mists-engraving-inputs.md) and [backpack-currency contract](../../specs/mists-backpack-currency.md).
 - [Reputation tests](../../../tests/mists_r21_reputation.rs), [currency tests](../../../tests/mists_r21_currency.rs), and [engraving tests](../../../tests/mists_engraving.rs).
-- `src/c_api/mists_reputation_list.rs` and `src/lua_api/workarounds/temporary/reputation_state.rs` — simulator row-list projection.
+- `src/c_api/mists_reputation_list.rs` — simulator row-list projection.
 
 ## See Also
 

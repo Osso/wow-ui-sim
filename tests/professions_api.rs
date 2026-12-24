@@ -2,7 +2,7 @@
 
 use crate::common;
 
-use crate::professions_api_helpers::{env, env_with_professions_util};
+use crate::professions_api_helpers::env;
 use wow_ui_sim::lua_api::globals::profession_data::skill_lines::LineRank;
 
 /// Retail and PTR open a profession with the line of one expansion.
@@ -943,6 +943,7 @@ fn recipe_categories_come_from_the_client_table() {
     assert_eq!(actual, expected);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn categories_are_in_order_and_only_a_flagged_one_has_a_parent() {
     let env = env();
@@ -965,6 +966,7 @@ fn categories_are_in_order_and_only_a_flagged_one_has_a_parent() {
 
 /// Retail and PTR read the rank of the recipe's line: Classic 300 of 300, Shadowlands 50 of 100,
 /// Kul Tiran 100 of 175, Khaz Algar 60 of 100. The other clients have rank 80 of one line.
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn recipe_difficulty_follows_the_skill_line_ranks() {
     let env = env();
@@ -1087,7 +1089,7 @@ fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
 }
 
 /// Clean-room answer 159, A.3: recipe, line of the root category, line of the expansion.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 #[test]
 fn the_recipe_response_has_the_lines_of_the_category_tree() {
     let env = env();
@@ -1230,12 +1232,13 @@ fn test_recipe_schematic_has_a_slot_for_each_reagent() {
     assert_eq!(count, reagents.len() as i32);
 }
 
-post_wrath_ui_fixture! {
-#[cfg(trade_skill_ui_api)]
+/// The other clients do not load the file: their `Blizzard_FrameXMLUtil.toc` limits
+/// `ProfessionsUtil.lua` to mainline, and Wrath has no such file.
+#[cfg(modern_retail_api)]
 #[test]
 fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
     test_timeout! {
-        let env = env_with_professions_util();
+        let env = crate::professions_api_helpers::professions_util::env();
         let (recipe, reagents, _) = MULTI_REAGENT_RECIPE;
         env.exec(&format!("RECIPE = {recipe}")).unwrap();
         let (count, reagent_ids): (i32, String) = env
@@ -1255,7 +1258,6 @@ fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
         assert_eq!(count, reagents.len() as i32);
         assert_eq!(reagent_ids, expected.join(","));
     }
-}
 }
 
 #[cfg(trade_skill_ui_api)]

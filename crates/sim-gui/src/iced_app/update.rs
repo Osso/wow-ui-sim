@@ -358,10 +358,9 @@ impl App {
         self.selected_class = class_name.to_string();
         {
             let env = self.env.borrow();
-            {
-                let mut state = env.state().borrow_mut();
-                state.player.class_index = index;
-                state.learn_wrath_class_spells();
+            // The host verb sends the events that the action buttons read.
+            if let Err(error) = env.exec(&format!("A_Admin.SetPlayerClass({index})")) {
+                self.log_messages.push(format!("Class error: {error}"));
             }
             self.fire_portrait_update(&env);
         }
@@ -378,10 +377,8 @@ impl App {
         self.selected_race = race_name.to_string();
         {
             let env = self.env.borrow();
-            {
-                let mut state = env.state().borrow_mut();
-                state.player.race_index = index;
-                state.learn_wrath_class_spells();
+            if let Err(error) = env.exec(&format!("A_Admin.SetPlayerRace({index})")) {
+                self.log_messages.push(format!("Race error: {error}"));
             }
             self.fire_portrait_update(&env);
         }

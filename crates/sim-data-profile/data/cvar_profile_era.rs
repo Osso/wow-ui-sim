@@ -1,6 +1,6 @@
 //! Native CVar defaults and flags for era, product wow_classic_era.
-//! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
-//! data/products/wow_classic_era/cvars.yaml, client build 1.15.9.71313.
+//! Source: wowless 3f355e4de3b285280555d8f2d140e9b508cf1c2c,
+//! data/products/wow_classic_era/cvars.yaml, client build 1.15.9.70003.
 //! Regenerate with `python3 tools/gen_cvar_profiles.py`.
 
 #[rustfmt::skip]
@@ -1006,6 +1006,7 @@ pub static CVARS: phf::Map<&'static str, crate::CvarProfile> = phf::phf_map! {
     "outlinemouseoverfadeduration" => crate::CvarProfile { default: Some("0.9"), flags: 0 },
     "outlineselectionfadeduration" => crate::CvarProfile { default: Some("0.32"), flags: 0 },
     "outlinesoftinteractfadeduration" => crate::CvarProfile { default: Some("0.3"), flags: 0 },
+    "overridearchive" => crate::CvarProfile { default: Some("0"), flags: 0 },
     "overridescreenflash" => crate::CvarProfile { default: Some("0"), flags: 1 },
     "particledensity" => crate::CvarProfile { default: Some("33"), flags: 0 },
     "particlemtdensity" => crate::CvarProfile { default: Some("33"), flags: 0 },

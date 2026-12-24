@@ -37,7 +37,8 @@ fn get_binding(state: &mut LuaState) -> LuaResult<u32> {
         let bindings = &sim.keybindings;
         let command = usize::try_from(index.saturating_sub(1))
             .ok()
-            .and_then(|index| bindings.declared_rows.get(index).cloned());
+            .and_then(|index| bindings.declared_rows.get(index))
+            .map(|row| row.command.clone());
         command.map(|command| {
             let (key1, key2) = bindings.keys_for_action(&command);
             [Some(command), key1, key2]
@@ -87,7 +88,7 @@ fn load_binding_set(state: &mut LuaState) -> LuaResult<u32> {
     if stack_val(state, 1) != Val::Num(CHARACTER) {
         return load_bindings(state);
     }
-    borrow_state_mut(state)?.keybindings.restore_character();
+    borrow_state_mut(state)?.keybindings.restore_saved_set();
     fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
     Ok(0)
 }

@@ -63,6 +63,7 @@ fn test_get_right_line_has_correct_text() {
 #[test]
 fn test_add_line_without_color_uses_normal_font_color() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(r#"GameTooltip:AddLine("Click here to view calendar")"#)
         .unwrap();
 
@@ -89,6 +90,7 @@ fn test_add_line_without_color_uses_normal_font_color() {
 #[test]
 fn test_add_double_line_without_color_uses_normal_font_color_for_both_sides() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(r#"GameTooltip:AddDoubleLine("Left", "Right")"#)
         .unwrap();
 

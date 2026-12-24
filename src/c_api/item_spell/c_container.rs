@@ -288,7 +288,7 @@ fn c_container_get_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
 fn c_container_calculate_total_number_of_free_bag_slots(state: &mut LuaState) -> LuaResult<u32> {
     let free_slots = {
         let sim = borrow_state(state)?;
-        (0..=sim_inventory::LAST_CARRIED_BAG_ID)
+        sim_inventory::CARRIED_BAG_IDS
             .map(|bag| sim.inventory().bag_free_slots(bag))
             .sum::<i32>()
     };

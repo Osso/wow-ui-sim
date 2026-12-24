@@ -930,7 +930,7 @@ fn evaluate_description_predicate(sim: &SimState, token: &str) -> Option<bool> {
                 .iter()
                 .any(|aura| aura.spell_id as u32 == id),
         ),
-        "s" => Some(sim.known_spells.contains(&id) || spellbook_data::is_spell_known(id)),
+        "s" => Some(spellbook_data::player_knows_spell(sim, id)),
         _ => None,
     }
 }
@@ -986,7 +986,7 @@ fn replace_spell_conditionals(sim: &SimState, text: &str) -> String {
             rest = &token[digits..];
             continue;
         };
-        if sim.known_spells.contains(&spell_id) || spellbook_data::is_spell_known(spell_id) {
+        if spellbook_data::player_knows_spell(sim, spell_id) {
             out.push_str(true_branch);
         } else {
             out.push_str(false_branch.unwrap_or(""));

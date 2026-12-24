@@ -66,8 +66,16 @@ pub(super) const FUNCTIONS: Functions = &[
     ("PickupTradeMoney", pickup_trade_money),
     ("ProcessMapClick", world_map::process_map_click),
     (
+        "QuestMapUpdateAllQuests",
+        world_map::quests::quest_map_update_all_quests,
+    ),
+    (
         "QuestPOIGetIconInfo",
         world_map::quests::quest_poi_get_icon_info,
+    ),
+    (
+        "QuestPOIGetQuestIDByVisibleIndex",
+        world_map::quests::quest_poi_get_quest_id_by_visible_index,
     ),
     ("RepairAllItems", repair_all),
     ("SetMapByID", world_map::set_map_by_id),

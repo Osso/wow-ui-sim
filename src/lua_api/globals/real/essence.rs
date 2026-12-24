@@ -66,28 +66,51 @@ pub(crate) fn supply_pips(state: &mut LuaState, current: i32, max: i32) -> LuaRe
             "Essence requires 0 <= current <= maximum",
         ));
     }
-    let max_changed = {
-        let mut sim = borrow_state_mut(state)?;
-        let player = &mut sim.player;
-        player.essence_fraction = 0.0;
-        let previous = player
-            .secondary_powers
-            .insert(POWER_TYPE, SecondaryPowerState { current, max });
-        previous.is_none_or(|pool| pool.max != max)
-    };
+    let (max_changed, current_changed) = store_pips(state, current, max)?;
     if max_changed {
         fire_power_event(state, "UNIT_MAXPOWER")?;
     }
-    fire_power_event(state, "UNIT_POWER_FREQUENT")?;
+    if current_changed {
+        fire_power_event(state, "UNIT_POWER_UPDATE")?;
+        fire_power_event(state, "UNIT_POWER_FREQUENT")?;
+    }
     Ok(0)
 }
 
-pub(crate) fn tick(state: &mut LuaState, elapsed: f64) -> LuaResult<()> {
-    let changed = advance_pips(&mut borrow_state_mut(state)?.player, elapsed);
-    if changed {
-        fire_power_event(state, "UNIT_POWER_FREQUENT")?;
+/// Returns whether the maximum and the count changed.
+fn store_pips(state: &mut LuaState, current: i32, max: i32) -> LuaResult<(bool, bool)> {
+    let mut sim = borrow_state_mut(state)?;
+    sim.player.essence_fraction = 0.0;
+    let previous = sim
+        .player
+        .secondary_powers
+        .insert(POWER_TYPE, SecondaryPowerState { current, max });
+    let max_changed = previous.as_ref().is_none_or(|pool| pool.max != max);
+    let current_changed = previous.map_or(0, |pool| pool.current) != current;
+    if max_changed || current_changed {
+        sim.usability_watch.mark_dirty();
     }
-    Ok(())
+    Ok((max_changed, current_changed))
+}
+
+pub(crate) fn tick(state: &mut LuaState, elapsed: f64) -> LuaResult<()> {
+    let (changed, full) = {
+        let mut sim = borrow_state_mut(state)?;
+        let changed = advance_pips(&mut sim.player, elapsed);
+        if changed {
+            sim.usability_watch.mark_dirty();
+        }
+        let pool = sim.player.secondary_powers.get(&POWER_TYPE);
+        (changed, pool.is_some_and(|pool| pool.current == pool.max))
+    };
+    if !changed {
+        return Ok(());
+    }
+    // VERIFIED on the client's power writers (answer 186): a value at a bound also updates.
+    if full {
+        fire_power_event(state, "UNIT_POWER_UPDATE")?;
+    }
+    fire_power_event(state, "UNIT_POWER_FREQUENT")
 }
 
 fn advance_pips(player: &mut PlayerState, elapsed: f64) -> bool {

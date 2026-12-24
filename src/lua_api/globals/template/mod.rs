@@ -75,11 +75,8 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
         };
         let ancestor = (parent.name.is_none() && crate::loader::helpers::private_xml_children())
             .then(|| {
-                crate::lua_api::globals::create_frame::apply_parent_sub(
-                    "$parent",
-                    parent.parent_id,
-                    &sim,
-                )
+                use crate::lua_api::globals::create_frame::{expand_parent_name, naming_parent};
+                expand_parent_name(&sim, naming_parent(&sim, parent.id), "$parent")
             });
         collect_direct_child_key_repairs(
             &sim.widgets,

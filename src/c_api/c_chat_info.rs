@@ -52,7 +52,7 @@ fn register_modern_chat_members(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    super::chat_channel_settings::register(state, namespace)?;
+    super::default_zone_channels::register(state, namespace)?;
     emotes::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
@@ -89,19 +89,6 @@ fn register_chat_channel_roster(
         "GetChannelRosterInfo",
         channel_roster_info,
     )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "IsValidCombatFilterName",
-        valid_combat_filter_name,
-    )?;
-    // ChatInfoDocumentation.lua:348 in both pinned profiles.
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "IsChatLineCensored",
-        is_chat_line_censored,
-    )?;
     register_chat_link_responses(state, namespace)
 }
 
@@ -110,8 +97,7 @@ fn register_chat_link_responses(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // Both pinned ChatInfoDocumentation.lua:40, 554, 590.
-    table_set_rust_fn_static(state, namespace, "UncensorChatLine", uncensor_chat_line)?;
+    // Both pinned ChatInfoDocumentation.lua:40, 554.
     table_set_rust_fn_static(
         state,
         namespace,
@@ -124,17 +110,6 @@ fn register_chat_link_responses(
         "SendCautionaryChatMessage",
         confirm_cautionary,
     )
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn uncensor_chat_line(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let line = i64::from_stack(state, 1)?;
-    // INFERRED: the explicit reveal applies to the selected line only.
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .censored_chat_lines
-        .remove(&line);
-    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -160,20 +135,10 @@ fn respond_to_cautionary(state: &mut LuaState, confirm: bool) -> LuaResult<u32> 
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn is_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let line = i64::from_stack(state, 1)?;
-    let censored = borrow_state(state)?.censored_chat_lines.contains(&line);
-    state.push(Val::Bool(censored));
-    Ok(1)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn register_censorship_admin(
+pub(crate) fn register_cautionary_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     builder
-        .set_function("SetChatLineCensored", set_chat_line_censored)?
         .set_function("SetCautionaryChatMessagePending", set_cautionary_pending)?
         .set_function("GetCautionaryChatMessageResponse", get_cautionary_response)
 }
@@ -199,31 +164,6 @@ fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(response == Some(None)));
     state.push(response.flatten().map_or(Val::Nil, Val::Bool));
     Ok(2)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn set_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let line = i64::from_stack(state, 1)?;
-    let censored = bool::from_stack(state, 2)?;
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    if censored {
-        sim.censored_chat_lines.insert(line);
-    } else {
-        sim.censored_chat_lines.remove(&line);
-    }
-    Ok(0)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn valid_combat_filter_name(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let name = String::from_stack(state, 1)?;
-    // INFERRED: ordinary nonempty single-line labels, no chat markup.
-    let valid =
-        !name.trim().is_empty() && !name.chars().any(char::is_control) && !name.contains('|');
-    state.push(Val::Bool(valid));
-    Ok(1)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

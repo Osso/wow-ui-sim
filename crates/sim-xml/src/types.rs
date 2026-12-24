@@ -436,6 +436,22 @@ impl FrameXml {
         })
     }
 
+    /// Get the BarColor element if present (StatusBar-specific).
+    pub fn bar_color(&self) -> Option<&ColorXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::BarColor(color) => Some(color),
+            _ => None,
+        })
+    }
+
+    /// Get the HighlightColor element if present (EditBox text selection).
+    pub fn highlight_color(&self) -> Option<&ColorXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::HighlightColor(color) => Some(color),
+            _ => None,
+        })
+    }
+
     /// Get the NormalTexture element if present (Button-specific).
     pub fn normal_texture(&self) -> Option<&TextureXml> {
         self.children.iter().find_map(|c| match c {

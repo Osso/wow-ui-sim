@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 
 use super::error::LoadError;
-use super::helpers::{escape_lua_string, generate_set_point_code, get_size_values, lua_global_ref};
+use super::helpers::{escape_lua_string, get_size_values, lua_global_ref};
 use super::stack_taint::{SlotSource, slot_source, with_optional_source, with_slot_source};
 use super::xml_lua_args::XmlLuaArgs;
 
@@ -58,12 +58,14 @@ fn generate_texture_global_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlL
         return String::new();
     };
     let publish = args.bind_region_publisher();
-    let name = args.bind_string(&name.replace("$parent", slot.button_name));
+    let name = args.bind_string(
+        &crate::lua_api::globals::create_frame::replace_parent_prefix(name, slot.button_name),
+    );
     let ButtonTextureSlot { button, get, .. } = slot;
     format!("do local t = {get}({button}) if t then {publish}(t, {name}) end end\n")
 }
 
-fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>) -> String {
+fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaArgs) -> String {
     let ButtonTextureSlot {
         button,
         get,
@@ -86,13 +88,7 @@ fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>) -> String {
 
     if let Some(anchors) = &texture.anchors {
         code.push_str("        tex:ClearAllPoints()\n");
-        code.push_str(&generate_set_point_code(
-            anchors,
-            "tex",
-            "parent",
-            slot.button_name,
-            "parent",
-        ));
+        code.push_str(&args.anchor_code(anchors, "tex", slot.button_name));
     } else if texture.set_all_points == Some(true) {
         code.push_str("        tex:SetAllPoints(true)\n");
     }
@@ -146,7 +142,7 @@ fn generate_texture_parent_key_snippet(slot: &ButtonTextureSlot<'_>) -> String {
 /// and register the texture as a global if it has a `$parent`-prefixed name.
 fn generate_button_texture_code(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaArgs) -> String {
     let mut code = generate_texture_setter_code(slot);
-    code.push_str(&generate_texture_layout_snippet(slot));
+    code.push_str(&generate_texture_layout_snippet(slot, args));
     code.push_str(&generate_texture_presentation(slot));
     code.push_str(&generate_texture_parent_key_snippet(slot));
     code.push_str(&generate_texture_global_snippet(slot, args));

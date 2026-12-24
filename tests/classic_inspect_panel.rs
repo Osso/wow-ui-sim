@@ -25,14 +25,7 @@ fn assert_flow_has_no_lua_errors(label: &str, script: &str) {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors(label, &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors(label, &output);
 }
 
 /// `TBC/Blizzard_InspectUI.lua` shows the frame only for an `INSPECT_READY`
@@ -92,6 +85,33 @@ fn mists_inspect_pvp_tab_shows_the_supplied_ratings() {
                 assert(InspectPVPFrame.Arena2v2.Wins:GetText() == "4")
             end)
         end)
+        "#,
+    );
+}
+
+/// `Classic/UnitPowerBarAlt.xml:98-132`: each counter digit anchors to the
+/// digit before it, also below the unnamed `PowerBarAlt` of
+/// `Classic/PartyFrameTemplates.xml:97`.
+#[test]
+fn mists_power_bar_digits_anchor_to_their_own_siblings() {
+    assert_flow_has_no_lua_errors(
+        "power bar digits",
+        r#"
+        local function check(label, bar)
+            for i = 2, 7 do
+                local digit = bar.counterBar["digit" .. i]
+                assert(digit:GetNumPoints() == 1, label .. " digit " .. i .. " has no anchor")
+                local _, relativeTo = digit:GetPoint(1)
+                assert(relativeTo == bar.counterBar["digit" .. (i - 1)], label .. " digit " .. i)
+            end
+        end
+        for i = 1, 4 do
+            check("party " .. i, PartyFrame["MemberFrame" .. i].PowerBarAlt)
+        end
+        check("boss", Boss1TargetFramePowerBarAlt)
+        local template = "UnitPowerBarAltTemplate"
+        check("named", CreateFrame("Frame", "DigitTestBar", UIParent, template))
+        check("unnamed", CreateFrame("Frame", nil, UIParent, template))
         "#,
     );
 }

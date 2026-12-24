@@ -144,6 +144,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetAbandonQuestItems", get_abandon_quest_items),
     ("GetAbandonQuestName", get_abandon_quest_name),
     ("GetQuestLogIndexByID", get_quest_log_index_by_id),
+    // The Classic `WatchFrame.lua` passes a quest log index.
+    #[cfg(classic_client_api)]
+    ("GetQuestLogIsAutoComplete", get_quest_log_is_auto_complete),
     ("GetQuestLogPushable", get_quest_log_pushable),
     ("GetQuestLogRequiredMoney", get_required_money),
     ("GetQuestLogSelection", get_quest_log_selection),
@@ -224,6 +227,8 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("IsQuestWatched", is_quest_watched),
     ("IsQuestSequenced", is_quest_sequenced),
     ("IsUnitOnQuest", is_unit_on_quest),
+    // Wrath registers its own two map quest functions (`wrath_globals/world_trade.rs`).
+    #[cfg(not(feature = "client-wrath"))]
     (
         "QuestPOIGetQuestIDByVisibleIndex",
         quest_poi_get_quest_id_by_visible_index,
@@ -234,6 +239,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestLogCriteriaSpell", get_quest_log_criteria_spell),
     ("GetQuestProgressBarPercent", get_quest_progress_bar_percent),
     ("GetCriteriaSpell", get_criteria_spell),
+    #[cfg(not(feature = "client-wrath"))]
     ("QuestMapUpdateAllQuests", quest_map_update_all_quests),
     (
         "QuestMapFrame_GetFocusedQuestID",
@@ -365,7 +371,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         }
     } else if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
+        crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
         LuaApiMut::register_function(

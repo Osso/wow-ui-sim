@@ -160,6 +160,7 @@ fn values_created_on_first_read_do_not_take_the_reader_taint() {
 #[test]
 fn a_color_constant_does_not_take_the_reader_taint() {
     let env = env_with_helpers();
+    crate::common::load_color_globals(&env);
     let secure: (bool, bool) = env
         .eval(
             r#"

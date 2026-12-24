@@ -123,6 +123,79 @@ fn test_bounds_position_methods_use_geometry_and_persisted_insets() {
     assert!(ok, "bounds/position geometry round-trip should succeed");
 }
 
+/// Helpers of the `GetBoundsRect` tests: boxes at screen positions.
+const BOUNDS_HELPERS: &str = r#"
+    function Box(parent, x, y, width, height, kind)
+        local frame = CreateFrame(kind or "Frame", nil, parent)
+        frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+        frame:SetSize(width or 10, height or 10)
+        return frame
+    end
+    function Dot(parent, x, y)
+        local texture = parent:CreateTexture()
+        texture:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+        texture:SetSize(10, 10)
+        return texture
+    end
+    function Bounds(frame)
+        return table.concat({ frame:GetBoundsRect() }, " ")
+    end
+"#;
+
+/// VERIFIED (clean-room 164, Retail): the frame, also when hidden, its shown
+/// regions and its shown frames count, recursively.
+#[test]
+fn test_get_bounds_rect_holds_the_shown_descendants() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(BOUNDS_HELPERS).unwrap();
+    env.exec(
+        r#"
+        local root = Box(UIParent, 100, 100)
+        Box(Box(root, 200, 100), 100, 300)
+        local hidden = Box(root, 0, 0)
+        Box(hidden, 900, 900)
+        hidden:Hide()
+        Dot(root, 50, 100):SetAlpha(0)
+        Dot(root, 10, 100):Hide()
+        assert(Bounds(root) == "50 100 160 210", Bounds(root))
+        root:Hide()
+        assert(Bounds(root) == "50 100 160 210", Bounds(root))
+        root:SetScale(2)
+        -- The subtree scales with the root: the same numbers in its units.
+        assert(Bounds(root) == "50 100 160 210", Bounds(root))
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 164, Retail): no scroll child, no rect of its own
+/// needed, and zeros without a positive width and height.
+#[test]
+fn test_get_bounds_rect_special_cases() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(BOUNDS_HELPERS).unwrap();
+    env.exec(
+        r#"
+        local scroll = Box(UIParent, 400, 400, 50, 50, "ScrollFrame")
+        local content = CreateFrame("Frame", nil, scroll)
+        content:SetSize(500, 500)
+        scroll:SetScrollChild(content)
+        assert(Bounds(scroll) == "400 400 50 50", Bounds(scroll))
+
+        local unanchored = CreateFrame("Frame", nil, UIParent)
+        assert(Bounds(unanchored) == "0 0 0 0", Bounds(unanchored))
+        Box(unanchored, 30, 40)
+        assert(Bounds(unanchored) == "30 40 10 10", Bounds(unanchored))
+
+        local flat = Box(UIParent, 5, 5, 10, 0)
+        assert(Bounds(flat) == "0 0 0 0", Bounds(flat))
+        Box(flat, 20, 20)
+        assert(Bounds(flat) == "5 5 25 25", Bounds(flat))
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_drag_methods_transfer_and_clear_active_drag_frame() {
     let env = WowLuaEnv::new().unwrap();

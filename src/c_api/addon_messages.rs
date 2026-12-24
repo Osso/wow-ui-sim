@@ -3,6 +3,8 @@
 
 #[cfg(any(feature = "client-wowforever", feature = "retail-12-0-0"))]
 use super::ensure_namespace;
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+use crate::c_api::c_battle_net::outgoing::BNET_BYTE_LIMIT;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::message_verbs::queue_returned_addon_message;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -38,8 +40,6 @@ const PREFIX_BYTE_LIMIT: usize = 16;
 const COMMENTATOR_PREFIX_BYTE_LIMIT: usize = 15;
 #[cfg(any(feature = "client-wowforever", feature = "retail-12-0-0"))]
 const CHAT_BYTE_LIMIT: usize = 255;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-const BNET_BYTE_LIMIT: usize = 4078;
 
 #[cfg(feature = "client-wowforever")]
 pub(super) fn register_chat(state: &mut LuaState) -> LuaResult<()> {
@@ -56,74 +56,6 @@ pub(super) fn register_chat_logged(state: &mut LuaState) -> LuaResult<()> {
         "SendAddonMessageLogged",
         send_addon_message_logged,
     )
-}
-
-#[cfg(feature = "bnet-chat")]
-pub(super) fn register_bnet_chat(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(state, namespace, "SendWhisper", send_whisper)?;
-    table_set_rust_fn_static(state, namespace, "SetCustomMessage", set_custom_message)
-}
-
-#[cfg(feature = "bnet-chat")]
-fn send_whisper(state: &mut LuaState) -> LuaResult<u32> {
-    let account = unwrap_secret(state, stack_val(state, 1))?;
-    let Val::Num(account) = account else {
-        return Err(rilua::runtime_error("bnetAccountID must be a number"));
-    };
-    let text = read_string(state, unwrap_secret(state, stack_val(state, 2))?, 2)?;
-    // INFERRED: local acceptance requires a known online account and <=4078 bytes.
-    // Chat lockdown shares the simulator's existing messaging restriction input.
-    let accepted = {
-        let sim = borrow_state(state)?;
-        !chat_is_locked(&sim)
-            && account.is_finite()
-            && text.len() <= BNET_BYTE_LIMIT
-            && sim.bnet_friends.iter().any(|friend| {
-                f64::from(friend.bnet_account_id) == account
-                    && !friend.appear_offline
-                    && friend.game_accounts.iter().any(|game| game.is_online)
-            })
-    };
-    if accepted {
-        append_record(
-            state,
-            "bnet_whisper",
-            String::new(),
-            text,
-            String::new(),
-            account.to_string(),
-        )?;
-    }
-    state.push(Val::Bool(accepted));
-    Ok(1)
-}
-
-#[cfg(feature = "bnet-chat")]
-fn chat_is_locked(sim: &SimState) -> bool {
-    #[cfg(feature = "retail-12-0-5")]
-    {
-        sim.chat_messaging_lockdown
-    }
-    #[cfg(not(feature = "retail-12-0-5"))]
-    {
-        let _ = sim;
-        false
-    }
-}
-
-#[cfg(feature = "bnet-chat")]
-fn set_custom_message(state: &mut LuaState) -> LuaResult<u32> {
-    let text = read_string(state, unwrap_secret(state, stack_val(state, 1))?, 1)?;
-    // INFERRED: bounded local broadcast, not a remote Battle.net acknowledgement.
-    let accepted = text.len() <= BNET_BYTE_LIMIT && !chat_is_locked(&*borrow_state(state)?);
-    if accepted {
-        borrow_state_mut(state)?.bnet_custom_message = text;
-    }
-    state.push(Val::Bool(accepted));
-    Ok(1)
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

@@ -23,7 +23,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "CollapseSkillHeader",
     "ConfirmBossEmote",
     "DismissSummon",
-    "DoBattlefieldMaintenance",
     "DoEmote",
     "ExpandSkillHeader",
     "ForceTaint",
@@ -64,10 +63,10 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "SetLootThreshold",
     "SetPartyLeader",
     "SetRaidSubgroup",
-    // SetSelectedFaction is SimState-backed in faction_probes.rs, not a stub.
+    // SetSelectedFaction (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     "SetUnitCritterKillCount",
     "SetView",
-    // SetWatchedFaction is SimState-backed in faction_probes.rs, not a stub.
+    // SetWatchedFaction exists on Wrath only, SimState-backed in faction_probes.rs.
     "ShowingCinematic",
     "SortBags",
     "SortReagentBag",
@@ -102,6 +101,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // GetLFGDungeonEncounterInfo is SimState-backed in
     // battlefield_lfg_probes.rs, not a stub.
     "HasLFGRestrictions",
+    #[cfg(not(modern_retail_api))]
     "InActiveBattlefield",
     #[cfg(not(any(
         feature = "client-retail",
@@ -133,7 +133,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "UnitIsOtherPlayersBattlePet",
     "UnitIsWildBattlePet",
     "UnitIsBossMob",
-    "UnitIsPVPSanctioned",
     "UnitIsQuestBoss",
     "UnitIsTapDenied",
     "UnitLeadsAnyGroup",
@@ -155,14 +154,15 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever",
-        feature = "client-wrath"
+        feature = "client-wrath",
+        feature = "client-mists"
     )))]
     "GetCurrentArenaSeason",
     "GetCurrentGuildBankTab",
     // GetCursorPosition is SimState-backed in real/mouse_probes.rs, not a stub.
     // GetArenaOpponentSpec lives in workarounds::temporary, not a
     // generated zero stub.
-    // GetFactionInfoByID is SimState-backed in faction_probes.rs, not a stub.
+    // GetFactionInfoByID exists on the classic clients only, in faction_probes.rs.
     // GetGossipNumOptions / GetGossipNumAvailableQuests /
     // GetGossipNumActiveQuests are SimState-backed in real/gossip_probes.rs,
     // not stubs.
@@ -171,7 +171,7 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     "GetGuildBankTabCost",
     "GetGuildBankTabInfo",
     "GetGuildBankText",
-    // GetGuildFactionInfo is SimState-backed in faction_probes.rs, not a stub.
+    // GetGuildFactionInfo (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     // GetGuildRosterInfo / GetGuildRosterMOTD / GetGuildRosterSize are
     // SimState-backed in guild_probes.rs, not stubs.
     "GetGuildTabardInfo",
@@ -186,8 +186,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetMouseFocus is SimState-backed in mouse_probes.rs, not a stub.
     "GetNextInteractUnit",
     // GetNumAuctionItems is SimState-backed in inventory_counts.rs, not a stub.
-    // GetNumBattlegroundEntries is SimState-backed in
-    // battlefield_lfg_probes.rs, not a stub.
     // GetNumClasses is SimState-backed in social_probes.rs, not a stub.
     // GetNumGroupMembers / GetNumPartyMembers / GetNumRaidMembers /
     // GetNumSubgroupMembers are SimState-backed in group_queries.rs,

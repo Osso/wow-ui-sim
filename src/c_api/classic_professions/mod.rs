@@ -6,6 +6,7 @@ pub mod list;
 pub mod trainer;
 
 use crate::c_api::crafting_execution::{add_output_item, consume_item_stacks, free_bag0_slot};
+use crate::c_api::item_count::is_carried_container;
 pub use crate::c_api::profession_catalog as catalog;
 use crate::lua_api::globals::profession_data::RelativeDifficulty;
 use crate::lua_api::globals::profession_data::skill_lines::{LineRank, line_rank};
@@ -73,9 +74,9 @@ pub fn difficulty(recipe: &Recipe, rank: u32) -> &'static str {
 
 pub fn item_count(sim: &SimState, item_id: u32) -> u32 {
     sim.bag_items
-        .values()
-        .filter(|slot| slot.item_id == item_id)
-        .map(|slot| slot.stack_count.max(0) as u32)
+        .iter()
+        .filter(|((bag, _), slot)| slot.item_id == item_id && is_carried_container(*bag))
+        .map(|(_, slot)| slot.stack_count.max(0) as u32)
         .sum()
 }
 
@@ -127,12 +128,15 @@ fn craft_once(sim: &mut SimState, recipe: &Recipe, crafted: &mut Crafted) {
     let LineRank { current, maximum } = line_rank(&sim.crafting, skill_line);
     let capacity = sim.inventory().bag_num_slots(0);
     for &(item, needed) in &recipe.reagents {
-        consume_item_stacks(&mut sim.bag_items, item, needed as i32, &mut crafted.bags);
+        let stacks = sim.bag_items.iter_mut();
+        let carried = stacks.filter(|((bag, _), _)| is_carried_container(*bag));
+        consume_item_stacks(carried, item, needed as i32, &mut crafted.bags);
     }
     sim.bag_items.retain(|_, item| item.stack_count > 0);
     if recipe.item != 0 {
         let made = recipe.min_made.max(1) as i32;
-        let slot = add_output_item(&mut sim.bag_items, capacity, recipe.item, made);
+        let bags = &mut sim.bag_items;
+        let slot = add_output_item(bags, capacity, recipe.item, made, is_carried_container);
         sim.new_bag_items.insert(slot);
         crafted.bags.insert(slot.0);
     }

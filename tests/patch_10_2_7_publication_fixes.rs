@@ -13,7 +13,8 @@ pub(crate) const RETIREMENT_ASSERTIONS: &str = r#"
         end
     end
     assert(type(rawget(C_StableInfo, 'ClosePetStables')) == 'function')
-    assert(type(rawget(C_PvP, 'GetWorldPVPAreaInfo')) == 'function')
+    -- The successor of GetWorldPVPAreaInfo is also gone (wowless API dump 12.1.7.71423).
+    assert(C_PvP.GetWorldPVPAreaInfo == nil)
 "#;
 
 #[test]

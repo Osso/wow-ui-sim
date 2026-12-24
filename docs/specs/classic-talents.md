@@ -16,7 +16,7 @@ The talent frame of Era, Anniversary and Wrath shows the talent trees of the pla
 ## Evidence
 
 - VERIFIED: the frame calls and argument orders (`Blizzard_TalentUI` and `Blizzard_FrameXML/{Vanilla,Classic}/TalentFrameBase*.lua` of each client; `Blizzard_DeprecatedSpecialization`).
-- VERIFIED: tree data from the Talent, TalentTab and Spell tables of Era 1.15.9.70576 (also Anniversary) and Wrath 3.4.3.53788 (`tools/gen_classic_talents.py`).
+- VERIFIED: tree data from the Talent, TalentTab and Spell tables of Era 1.15.9.70003 (also Anniversary) and Wrath 3.4.3.53788 (`tools/gen_classic_talents.py`).
 - INFERRED: the four tree columns of Era and Anniversary (`Talent.ColumnIndex` is 0 to 3; `Constants.TalentConsts.NumTalentColumns` has no published value).
 - INFERRED: the tier and prerequisite rules and the event order (player knowledge of the game).
 - Anniversary is the 1.15.9 client (user decision, 2026-12-23) and reads the Era tree file. The live Anniversary realms, now Burning Crusade, are not modeled.

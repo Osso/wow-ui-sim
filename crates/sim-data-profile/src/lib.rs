@@ -213,6 +213,8 @@ pub mod global_colors_retail;
 )]
 pub mod global_colors;
 
+pub mod global_color_rows;
+
 #[cfg(feature = "aura-containers")]
 #[path = "../data/spell_aura_secrecy.rs"]
 pub mod spell_aura_secrecy;

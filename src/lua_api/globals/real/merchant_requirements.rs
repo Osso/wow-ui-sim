@@ -22,50 +22,20 @@ pub(super) fn cost_gate(value: u32, mode: i32, test: impl FnOnce(u32, i32) -> bo
 // INFERRED: ItemSparse MinFactionID/MinReputation identify a faction and its
 // minimum reaction rank. Reuse the existing reputation owner rows; do not seed
 // duplicate faction state. Comparison direction is not established by R88i.5.
-pub(super) fn reputation_test(state: &mut LuaState, id: u32, required: i32) -> bool {
-    if crate::c_api::reputation_model::active() {
+pub(super) fn reputation_test(state: &LuaState, id: u32, required: i32) -> bool {
+    if crate::c_api::reputation_model::holds_list() {
         return supplied_reputation_test(state, id, required);
     }
     listed_reputation_test(state, id, required)
 }
 
-/// Era and Anniversary: the rows of the reputation list in `SimState.factions`.
-#[cfg(vanilla_client_api)]
+/// Wrath, Era and Anniversary: the rows of the reputation list in `SimState.factions`.
 fn listed_reputation_test(state: &LuaState, id: u32, required: i32) -> bool {
     borrow_state(state).is_ok_and(|sim| {
         sim.factions
             .iter()
             .any(|row| row.faction_id == id && !row.is_header && row.standing >= required)
     })
-}
-
-#[cfg(not(vanilla_client_api))]
-fn listed_reputation_test(state: &mut LuaState, id: u32, required: i32) -> bool {
-    use crate::lua_api::methods::table_get_static;
-    use rilua::Val;
-
-    let root = table_get_static(state, Val::Table(state.global), "__wow_reputation_state");
-    let Val::Table(rows) = table_get_static(state, root, "factions") else {
-        return false;
-    };
-    let mut index = 1;
-    loop {
-        let row = state
-            .gc
-            .tables
-            .get(rows)
-            .map_or(Val::Nil, |t| t.get_int(index));
-        if row == Val::Nil {
-            return false;
-        }
-        if table_get_static(state, row, "factionID") == Val::Num(f64::from(id))
-            && table_get_static(state, row, "isHeader") != Val::Bool(true)
-        {
-            return matches!(table_get_static(state, row, "reaction"), Val::Num(rank)
-                if rank >= f64::from(required));
-        }
-        index += 1;
-    }
 }
 
 // INFERRED: the existing reaction >= threshold adapter now reads the

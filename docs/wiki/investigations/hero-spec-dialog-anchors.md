@@ -72,6 +72,11 @@ stayed as an unresolved string and rendered against the spec frame.
 `finalize_template_frame` and `finalize_runtime_template_child` after
 layers and child frames are both in place.
 
+**Since 2026-12-24**: anchors resolve once, when they are set
+([XML](../../specs/xml-load-order.md), [Lua strings](../../specs/string-anchor-targets.md)).
+The stored strings and the re-binding do not exist now. The pass is
+`reindex_runtime_template_anchors` and only updates the dependents index.
+
 ## Verification
 
 `--exec-lua` script dumps `dlg.specFramesBySubTreeID[*]` geometry. After

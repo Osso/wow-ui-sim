@@ -176,7 +176,7 @@ fn record_blizzard_addon_success(
     print_verbose_blizzard_status(name, verbose, &result);
     print_load_diagnostics(&result);
     if kind == StartupAddonLoadKind::Full
-        && !wow_ui_sim::loader::uses_verified_load_with_semantics()
+        && !wow_ui_sim::loader::fires_addon_loaded_before_followers()
     {
         fire_addon_loaded(env, name);
     }
@@ -713,7 +713,7 @@ fn record_startup_load_result(
             record_load_initialization(env, name, &r);
             if kind == StartupAddonLoadKind::Full {
                 mark_addon_loaded(env, name, &r);
-                if !wow_ui_sim::loader::uses_verified_load_with_semantics() {
+                if !wow_ui_sim::loader::fires_addon_loaded_before_followers() {
                     fire_addon_loaded(env, name);
                 }
             }

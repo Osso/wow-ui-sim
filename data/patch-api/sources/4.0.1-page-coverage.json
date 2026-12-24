@@ -477,9 +477,11 @@
     },
     {
       "source_id": "wt-global-api-IsBattlefieldArena-66",
-      "status": "audit-pending",
-      "capabilities": [],
-      "note": "IsBattlefieldArena: raw=function; lookup=function. Existing simulator state/compatibility surface retained; complete src/tests scan in retirement-scans.json; affected existing tests: tests/combat_probes.rs:21; tests/combat_probes.rs:90. Not an unused two-header no-op; migration/retirement beyond this bounded change remains unimplemented."
+      "status": "bounded-coverage",
+      "capabilities": [
+        "publication-absence"
+      ],
+      "note": "Current retail publication/absence only; no historical signature/output/security/gameplay credit."
     },
     {
       "source_id": "wt-global-api-IsPlayerResolutionAvailable-67",
@@ -1199,9 +1201,11 @@
     },
     {
       "source_id": "wt-global-api-GetGuildFactionInfo-163",
-      "status": "audit-pending",
-      "capabilities": [],
-      "note": "GetGuildFactionInfo: raw=function; lookup=function. Existing simulator state/compatibility surface retained; complete src/tests scan in retirement-scans.json; affected existing tests: tests/faction_probes.rs:119; tests/faction_probes.rs:128; tests/faction_probes.rs:144. Not an unused two-header no-op; migration/retirement beyond this bounded change remains unimplemented."
+      "status": "bounded-coverage",
+      "capabilities": [
+        "publication-absence"
+      ],
+      "note": "Current retail publication/absence only; no historical signature/output/security/gameplay credit."
     },
     {
       "source_id": "wt-global-api-GetGuildLevel-164",

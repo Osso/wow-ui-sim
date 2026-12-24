@@ -1,13 +1,12 @@
-//! Additional spellbook queries over catalog entries, player power and supplied spell facts.
+//! Additional spellbook queries over catalog entries and supplied spell facts.
 //! INFERRED: Retail SpellBookDocumentation.lua:23,100,126,511,528,545,596,648,742;
 //! Forever:33,120,146,531,548,565,616,702,807.
 
 use super::{catalog_entry, catalog_spell_id};
+use crate::c_api::action_usability::{ActionUsability, member_spell_usability, push_usability};
 use crate::c_api::helpers::set_table_array;
-use crate::c_api::spell_affordability::{applicable_costs, min_cost_points, power_pool};
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
-use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -159,24 +158,11 @@ fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_usable(state: &mut LuaState) -> LuaResult<u32> {
     let entry = catalog_entry(state)?;
-    let (usable, insufficient) = {
-        let sim = borrow_state(state)?;
-        match entry {
-            Some((_, entry, line)) if !entry.is_passive && line.off_spec_id.is_none() => {
-                let insufficient = insufficient_power(&sim, entry.spell_id);
-                (!insufficient, insufficient)
-            }
-            _ => (false, false),
+    let usability = match entry {
+        Some((_, entry, line)) if !entry.is_passive && line.off_spec_id.is_none() => {
+            member_spell_usability(&*borrow_state(state)?, entry.spell_id)
         }
+        _ => ActionUsability::Unusable,
     };
-    state.push(Val::Bool(usable));
-    state.push(Val::Bool(insufficient));
-    Ok(2)
-}
-
-fn insufficient_power(sim: &SimState, spell_id: u32) -> bool {
-    applicable_costs(sim, spell_id).any(|cost| {
-        let current = power_pool(sim, cost.power_type).map_or(0, |(current, _)| current);
-        current < min_cost_points(sim, cost)
-    })
+    Ok(push_usability(state, usability))
 }

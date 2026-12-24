@@ -172,12 +172,11 @@ C_PvP = __wow_color_merge_namespace(C_PvP, {
 })
 "#;
 
-/// Retail 12.0.5+ and Forever publish the modeled
+/// Every client except Wrath publishes the modeled
 /// `c_api::c_pvp_crowd_control::GetArenaCrowdControlInfo`.
 /// VERIFIED (clean-room Q3): with no crowd control the native function
 /// returns zero values; `nil` and `(nil, 0, 0)` are refuted. The bare
-/// return below matches that arity on every profile lacking the model
-/// (Mists has no itemID input model, so its active-CC arity stays base).
+/// return below matches that arity on Wrath, which has no declaration.
 const ARENA_CROWD_CONTROL_DEFAULT_LUA: &str = r#"
 if C_PvP ~= nil and rawget(C_PvP, "GetArenaCrowdControlInfo") == nil then
   C_PvP.GetArenaCrowdControlInfo = function(_unit)
@@ -187,10 +186,7 @@ end
 "#;
 
 fn has_modeled_arena_crowd_control() -> bool {
-    cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    ))
+    !cfg!(feature = "client-wrath")
 }
 
 const NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA: &str = r#"
@@ -465,7 +461,7 @@ mod tests {
 
     const PRELOAD_HSL_PROBE: &str = r#"
                 local color = CreateColor(1, 0, 0)
-                local named = NORMAL_FONT_COLOR
+                local named = ITEM_QUALITY_COLORS[4].color
                 if rawget(color, "GetHSL") == nil then
                   if rawget(named, "GetHSL") ~= nil then return "named_present" end
                   return "absent"
@@ -477,7 +473,7 @@ mod tests {
                 "#;
 
     const RUST_GETTER_FALSE_PROBE: &str = r#"
-                local color = NORMAL_FONT_COLOR
+                local color = ITEM_QUALITY_COLORS[4].color
                 color.a = false
                 local _, _, _, a = color:GetRGBA()
                 if a == false then return "ok" end
@@ -485,7 +481,7 @@ mod tests {
                 "#;
 
     const RUST_SETTER_FALSE_PROBE: &str = r#"
-                local color = NORMAL_FONT_COLOR
+                local color = ITEM_QUALITY_COLORS[4].color
                 color.r, color.g, color.b, color.a = 0.2, 0.4, 0.6, 0.8
                 color:SetRGBA(0.8, 0.6, 0.4, false)
                 local r, g, b, a = color:GetRGBA()
@@ -521,6 +517,7 @@ mod tests {
                 return "ok"
                 "#;
 
+    #[cfg(not(modern_retail_api))]
     const LOCKLIST_PROBE: &str = r#"
                 C_PvP.SetLocklistMap(566)
                 if C_PvP.GetLocklistMap(1) ~= 566 then return "state" end
@@ -644,6 +641,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn retire98c_locklist_default_roundtrips_state() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

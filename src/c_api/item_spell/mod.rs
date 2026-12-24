@@ -81,13 +81,10 @@ pub(crate) use c_item::{
     item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id,
     spell_link_for_id,
 };
-#[cfg(feature = "client-wrath")]
-pub(crate) use gem_link_field::gem_enchantment;
+pub(crate) use gem_link_field::is_gem_item;
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
-pub(crate) use item_attachments::equipped_from_bag_item;
-#[cfg(feature = "client-wrath")]
-pub(crate) use item_attachments::set_link_gem;
+pub(crate) use item_attachments::{equipped_from_bag_item, set_link_gem};
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 #[cfg(feature = "client-wrath")]

@@ -30,10 +30,8 @@
   holds the same item; "in inventory" counts saved items present in the bag map;
   "ignored" counts the set's ignored slot entries.
 - **INFERRED Retail and Forever:** a saved instance equipped in a different slot remains available but the set is not equipped in its exact configuration. Native full swap mutation and exact notification emission timing remain UNKNOWN.
-- The shared named-color lookup reads the raw global table, while the simulator
-  synthesizes color constants through `_G.__index`. Miss lines therefore publish
-  the shared default color instead of the pinned error color; that is a
-  pre-existing simulator limitation shared with every tooltip color lookup.
+- Line colours come from the client's GlobalColor rows
+  ([native text](c-ui-color-get-colors.md#colours-of-native-text)).
 
 ## Profile boundary
 

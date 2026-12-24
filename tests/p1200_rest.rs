@@ -1,5 +1,6 @@
 //! Behavioral coverage for remaining 12.0.0 namespace producers.
-#![cfg(feature = "bnet-chat")]
+// The older clients send whispers too (`tests/classic_battle_net.rs`), but not game data.
+#![cfg(all(feature = "bnet-chat", not(classic_client_api)))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

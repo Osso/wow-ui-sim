@@ -25,14 +25,7 @@ fn mists_legacy_service_panels_support_state_changing_interactions() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "legacy service panel flow failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("legacy service panel flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("legacy service panel flow", &output);
 }
 
 const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"

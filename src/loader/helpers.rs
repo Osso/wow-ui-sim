@@ -332,11 +332,13 @@ pub(crate) fn resolve_region_name(
     Some(resolve_child_name(name, parent, prefix))
 }
 
-/// Resolve a child widget name, replacing $parent with parent name.
+/// Resolve a child widget name, replacing a leading `$parent` with parent name.
 /// Returns the resolved name, or generates a random one with the given prefix.
 pub fn resolve_child_name(name: Option<&str>, parent_name: &str, prefix: &str) -> String {
-    name.map(|n| n.replace("$parent", parent_name))
-        .unwrap_or_else(|| format!("{}{}", prefix, rand_id()))
+    name.map(|n| {
+        crate::lua_api::globals::create_frame::replace_parent_prefix(n, parent_name).into_owned()
+    })
+    .unwrap_or_else(|| format!("{}{}", prefix, rand_id()))
 }
 
 /// Get the x/y offset from an anchor element.
@@ -421,102 +423,6 @@ fn strip_parent_prefix(segment: &str) -> Option<&str> {
     segment
         .strip_prefix("$parent")
         .or_else(|| segment.strip_prefix("$Parent"))
-}
-
-/// Resolve the relative target for an anchor.
-///
-/// - `parent_expr`: Lua expression for $parent in relativeKey (e.g. `"parent"` or a frame name)
-/// - `parent_name`: actual parent name for $parent substitution in relativeTo strings
-/// - `default_relative`: value when no relativeTo is specified (e.g. `"nil"` or `"parent"`)
-fn resolve_anchor_relative(
-    anchor: &crate::xml::AnchorXml,
-    parent_expr: &str,
-    parent_name: &str,
-    default_relative: &str,
-    global_ref: &mut impl FnMut(&str) -> String,
-) -> String {
-    if let Some(key) = anchor.relative_key.as_deref() {
-        return resolve_relative_key(key, parent_expr);
-    }
-    match anchor.relative_to.as_deref() {
-        Some("$parent") => parent_expr.to_string(),
-        Some(name) => {
-            let name = name
-                .replace("$parent", parent_name)
-                .replace("$Parent", parent_name);
-            global_ref(&name)
-        }
-        None => default_relative.to_string(),
-    }
-}
-
-/// Generate Lua SetPoint calls for a list of anchors.
-///
-/// - `target_var`: the Lua variable to call SetPoint on (e.g. `"frame"`, `"fs"`, `"tex"`)
-/// - `parent_expr`: Lua expression for $parent in relativeKey
-/// - `parent_name`: actual parent name for $parent replacement in relativeTo
-/// - `default_relative`: value when no relativeTo is specified
-pub fn generate_set_point_code(
-    anchors: &crate::xml::AnchorsXml,
-    target_var: &str,
-    parent_expr: &str,
-    parent_name: &str,
-    default_relative: &str,
-) -> String {
-    generate_set_point_code_with_refs(
-        anchors,
-        target_var,
-        parent_expr,
-        parent_name,
-        default_relative,
-        lua_global_ref,
-    )
-}
-
-pub(super) fn generate_set_point_code_with_refs(
-    anchors: &crate::xml::AnchorsXml,
-    target_var: &str,
-    parent_expr: &str,
-    parent_name: &str,
-    default_relative: &str,
-    mut global_ref: impl FnMut(&str) -> String,
-) -> String {
-    let mut code = String::new();
-    for anchor in &anchors.anchors {
-        let point = anchor.point.as_deref().unwrap_or("TOPLEFT");
-        let relative_point = anchor.relative_point.as_deref().unwrap_or(point);
-        let (x, y) = resolve_anchor_offset(anchor);
-        let rel = resolve_anchor_relative(
-            anchor,
-            parent_expr,
-            parent_name,
-            default_relative,
-            &mut global_ref,
-        );
-        // relativeKey chains can reference frames that don't exist yet at load
-        if anchor.relative_key.is_some() {
-            let key = anchor.relative_key.as_deref().unwrap_or_default();
-            code.push_str(&format!(
-                r#"
-        {}:SetPoint("{}", "{}", "{}", {}, {})
-        "#,
-                target_var,
-                point,
-                escape_lua_string(key),
-                relative_point,
-                x,
-                y
-            ));
-        } else {
-            code.push_str(&format!(
-                r#"
-        {}:SetPoint("{}", {}, "{}", {}, {})
-        "#,
-                target_var, point, rel, relative_point, x, y
-            ));
-        }
-    }
-    code
 }
 
 fn append_script_handler_with_options(
