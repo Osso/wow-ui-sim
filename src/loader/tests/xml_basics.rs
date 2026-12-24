@@ -586,6 +586,37 @@ fn layer_argument_bindings_preserve_region_types_order_and_names() {
 }
 
 #[test]
+fn a_hidden_mask_is_hidden_and_stays_on_its_texture() {
+    let layers = r#"<Layers><Layer level="ARTWORK">
+        <Texture parentKey="Icon"/>
+        <MaskTexture parentKey="Mask" hidden="true">
+            <MaskedTextures><MaskedTexture childKey="Icon"/></MaskedTextures>
+        </MaskTexture>
+    </Layer></Layers>"#;
+    let ctx = load_test_xml(
+        "hidden-mask",
+        &format!(
+            r#"<Ui>
+                <Frame name="HiddenMaskFrame">{layers}</Frame>
+                <Frame name="HiddenMaskTemplate" virtual="true">{layers}</Frame>
+            </Ui>"#
+        ),
+    );
+    ctx.env
+        .exec(
+            r#"
+            local instance = CreateFrame("Frame", nil, UIParent, "HiddenMaskTemplate")
+            for _, frame in ipairs({HiddenMaskFrame, instance}) do
+                assert(frame.Icon:IsShown() and not frame.Mask:IsShown())
+                assert(frame.Icon:GetNumMaskTextures() == 1)
+                assert(frame.Icon:GetMaskTexture(1) == frame.Mask)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn test_xml_anchors_with_offset() {
     let env = WowLuaEnv::new().unwrap();
     let temp_dir = std::env::temp_dir().join("wow-sim-test-offset");
