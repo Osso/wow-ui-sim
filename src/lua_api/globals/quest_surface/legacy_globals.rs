@@ -119,6 +119,19 @@ pub fn get_available_quest_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(8)
 }
 
+/// The greeting panel calls it for each complete active quest (`Classic/QuestFrame.lua:342`).
+#[cfg(classic_client_api)]
+pub fn is_active_quest_legendary(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let legendary = borrow_state(state)?
+        .gossip
+        .active_quests
+        .get(index)
+        .is_some_and(|row| row.is_legendary);
+    state.push(Val::Bool(legendary));
+    Ok(1)
+}
+
 pub fn select_active_quest(state: &mut LuaState) -> LuaResult<u32> {
     let index = quest_list_index(state)?;
     let row = borrow_state(state)?

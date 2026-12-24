@@ -377,6 +377,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             get_quest_background_material,
         )?;
     }
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(
+        lua,
+        "IsActiveQuestLegendary",
+        super::legacy_globals::is_active_quest_legendary,
+    )?;
     let state = lua.state_mut();
     register_quest_info_handlers(state)?;
     register_task_quest_handlers(state)?;
