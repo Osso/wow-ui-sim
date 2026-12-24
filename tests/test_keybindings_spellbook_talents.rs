@@ -297,7 +297,7 @@ fn specialization_escape_after_talent_micro_button_and_tab_click_closes_panel() 
     }
 }
 
-// Bindings_Mists.xml, Bindings_Vanilla.xml and Bindings_TBC.xml of Blizzard_FrameXML:
+// Bindings_Mists.xml and Bindings_Vanilla.xml of Blizzard_FrameXML:
 // TOGGLESPELLBOOK, TOGGLETALENTS, TOGGLESOCIAL and TARGETNEARESTENEMY.
 #[cfg(any(
     feature = "client-mists",
@@ -327,6 +327,26 @@ fn default_keys_run_the_bodies_of_the_classic_binding_file() {
         assert!(!env.state().borrow().target_priority_highlight.active);
         let state = env.state().borrow();
         assert!(state.lua_errors.is_empty(), "Lua errors: {:?}", state.lua_errors);
+    }
+}
+
+// Bindings_Vanilla.xml:1193 opens HonorFrame; the body in Bindings_TBC.xml opens PVPFrame.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn honor_key_action_runs_the_vanilla_body() {
+    test_timeout! {
+        let env = setup_specialization_escape_env();
+        let panel: String = env
+            .eval(
+                r#"
+                local opened
+                ToggleCharacter = function(name) opened = name end
+                RunBinding("TOGGLECHARACTER4")
+                return opened
+                "#,
+            )
+            .expect("run the honor binding");
+        assert_eq!(panel, "HonorFrame");
     }
 }
 

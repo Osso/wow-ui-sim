@@ -1088,8 +1088,7 @@ fn profile_binding_file() -> Option<&'static str> {
         ClientProfile::Retail | ClientProfile::Ptr => Some("Bindings_Standard.xml"),
         ClientProfile::WowForever => Some("Bindings_Camelot.xml"),
         ClientProfile::Mists => Some("Bindings_Mists.xml"),
-        ClientProfile::Anniversary => Some("Bindings_TBC.xml"),
-        ClientProfile::Era => Some("Bindings_Vanilla.xml"),
+        ClientProfile::Era | ClientProfile::Anniversary => Some("Bindings_Vanilla.xml"),
         ClientProfile::Wrath => None,
     }
 }
