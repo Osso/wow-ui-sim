@@ -25,13 +25,24 @@ fn book_commands(sim: &SimState) -> &'static [actions::PetCommand] {
     }
 }
 
+fn book_size(sim: &SimState) -> usize {
+    sim.pet.spells.len() + book_commands(sim).len()
+}
+
+/// `PetHasSpellbook()` of Mists, Era and Anniversary. INFERRED: true when the pet book has an entry,
+/// also without an action on the pet bar. Retail shares the handler of `PetHasActionBar`.
+pub(crate) fn pet_has_spellbook(state: &mut LuaState) -> LuaResult<u32> {
+    let has_book = book_size(&*borrow_state(state)?) > 0;
+    state.push(Val::Bool(has_book));
+    Ok(1)
+}
+
 /// `HasPetSpells() -> numPetSpells, petNameToken`. Without entries: two nils on Mists (VERIFIED),
 /// nothing on the other clients (`SpellBookDocumentation.lua:482` of Retail).
 pub(crate) fn has_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
     let (count, class) = {
         let sim = borrow_state(state)?;
-        let count = sim.pet.spells.len() + book_commands(&sim).len();
-        (count, sim.player.class_index)
+        (book_size(&sim), sim.player.class_index)
     };
     if count == 0 && ACTIVE == ClientProfile::Mists {
         state.push(Val::Nil);
