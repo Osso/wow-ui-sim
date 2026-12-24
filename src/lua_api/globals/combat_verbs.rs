@@ -51,6 +51,8 @@ use sim_input::TargetInfo;
 pub(crate) mod recovery;
 mod refusal;
 
+use recovery::CooldownNotice;
+
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
 const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
@@ -245,12 +247,13 @@ fn spell_can_execute_now(
 }
 
 fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let mut notice = CooldownNotice::default();
     {
         let mut sim = borrow_state_mut(state)?;
-        recovery::start_global_cooldown(&mut sim, spell_id);
-        recovery::start_spell_cooldowns(&mut sim, spell_id);
+        notice.start_global_cooldown(&mut sim, spell_id);
+        notice.start_spell_cooldowns(&mut sim, spell_id);
     }
-    fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
+    notice.publish(state);
     Ok(())
 }
 
@@ -473,7 +476,8 @@ fn start_timed_spell_cast(
     let spell_name = spell_name(spell_id);
     let mut cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
     cast.cast_id = cast_id;
-    recovery::start_global_cooldown(&mut *borrow_state_mut(state)?, spell_id);
+    let mut notice = CooldownNotice::default();
+    notice.start_global_cooldown(&mut *borrow_state_mut(state)?, spell_id);
     let Some(cast_id) = publish_cast(state, cast) else {
         return Ok(false);
     };
@@ -481,7 +485,7 @@ fn start_timed_spell_cast(
         "[spellcast] START spell_id={spell_id} name={spell_name} duration_ms={cast_time_ms}"
     ));
     crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
-    fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
+    notice.publish(state);
     Ok(true)
 }
 

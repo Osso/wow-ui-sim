@@ -578,6 +578,8 @@ fn earlier_profiles_keep_public_spell_loc_payloads() {
 #[test]
 fn forever_spellbook_duration_count_and_charges_follow_spell_inputs() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    // The supplied recoveries start at 1 and take 10 seconds.
+    env.exec("A_Admin.SetManualClock(2)").unwrap();
     for (slot, count, duration, charges) in [(5, 7, 31, 1), (6, 2, 41, 2)] {
         let spell: i32 = env
             .eval(&format!(

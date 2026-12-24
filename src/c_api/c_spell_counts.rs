@@ -8,7 +8,7 @@ use super::c_spell::read_public_spell_identifier_at;
 use super::c_spell::read_spell_identifier_value;
 use super::charge_state::cooldowns_are_restricted;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-use super::charge_state::read_charge_input;
+use super::charge_state::read_charge_state;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 use super::helpers::parse_replacement;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -418,10 +418,9 @@ fn read_retail_display_text(
 #[cfg(modern_retail_api)]
 fn read_retail_charge_display(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> String {
     let existing_spell = spell_id.filter(|id| crate::spells::get_spell(*id).is_some());
-    let charge = existing_spell.and_then(|id| read_charge_input(sim, Some(id)));
-    let multi_charge = charge.filter(|charge| charge.max_charges > 1);
-    multi_charge
-        .map(|charge| charge.current_charges.to_string())
+    read_charge_state(sim, existing_spell)
+        .and_then(|charge| charge.displayed_count())
+        .map(|count| count.to_string())
         .unwrap_or_default()
 }
 
@@ -491,9 +490,8 @@ fn read_display_snapshot(
     // Copy inputs under one immutable borrow; release before VM allocation.
     let sim = borrow_state(state)?;
     let cast_quantity = spell_id.and_then(|id| sim.spell_cast_counts.get(&id).copied());
-    let quantity = match read_charge_input(&sim, spell_id) {
-        Some(charge) => Some(charge.current_charges),
-        None => cast_quantity,
-    };
+    let quantity = read_charge_state(&sim, spell_id)
+        .and_then(|charge| charge.displayed_count())
+        .or(cast_quantity);
     Ok((quantity, cooldowns_are_restricted(&sim)))
 }

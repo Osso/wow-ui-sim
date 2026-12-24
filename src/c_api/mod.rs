@@ -148,9 +148,7 @@ pub(crate) mod vignette_info;
 pub mod who_routing;
 
 pub(crate) mod abbreviated_number_formatter;
-#[cfg(feature = "retail-12-0-5")]
 pub mod action_count_info;
-#[cfg(feature = "retail-12-0-5")]
 pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
 pub mod action_combat_range_check;
@@ -177,7 +175,6 @@ pub mod bag_info;
 pub mod c_account_services;
 pub(crate) mod c_achievement_info_relations;
 pub(crate) mod c_action_bar;
-#[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_action_bar_counts;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_action_bar_loss_of_control;

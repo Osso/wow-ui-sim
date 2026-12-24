@@ -179,10 +179,23 @@ fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>)
 }
 
 fn register_legacy_spell_queries(state: &mut LuaState) -> LuaResult<()> {
-    if cfg!(feature = "client-mists") {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    if ACTIVE == ClientProfile::Mists {
         register_legacy_spell_globals(state)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "GetSpellCharges",
+            legacy_get_spell_charges,
+        )?;
+    }
+    if ACTIVE == ClientProfile::Wrath {
         crate::lua_api::globals::real::wrath_spell_slots::register_queries(state)?;
     }
     Ok(())
@@ -483,6 +496,11 @@ fn register_legacy_spell_globals(state: &mut LuaState) -> LuaResult<()> {
         legacy_get_spell_texture,
     )?;
     Ok(())
+}
+
+fn legacy_get_spell_charges(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = read_spell_identifier(state)?;
+    super::charge_state::push_legacy_charges(state, spell_id)
 }
 
 /// Supplied item records only: see the bounded PTR I4 shape contract.
@@ -1101,7 +1119,8 @@ fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     {
         let known = {
             let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some() || sim.spell_charges.contains_key(&spell_id)
+            spells::get_spell(spell_id).is_some()
+                || super::charge_state::read_charge_state(&sim, Some(spell_id)).is_some()
         };
         if !known {
             return Ok(0);

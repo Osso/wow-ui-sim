@@ -47,6 +47,23 @@ pub fn global_cooldown_ms(spell_id: u32) -> Option<u32> {
     }
 }
 
+/// The category of the spell and its start recovery category; 0 without one.
+///
+/// The tables hold only the start recovery category of the global cooldown.
+pub fn cooldown_categories(spell_id: u32) -> (u32, u32) {
+    const GLOBAL_RECOVERY_CATEGORY: u32 = 133;
+    let category = row(spell_id).map_or(0, |row| row.2);
+    let waits_for_global = global_cooldown_ms(spell_id).is_some();
+    (
+        category,
+        if waits_for_global {
+            GLOBAL_RECOVERY_CATEGORY
+        } else {
+            0
+        },
+    )
+}
+
 /// The time above which haste changes the global cooldown, and the limits of the result.
 /// VERIFIED on Retail, Mists and Forever (clean room answer 147, item 2); INFERRED on PTR.
 fn haste_limits() -> Option<(f64, f64, f64)> {
@@ -84,6 +101,14 @@ pub fn charge_recovery(spell_id: u32) -> Option<ChargeRecovery> {
         max_charges,
         seconds: f64::from(millis) / 1000.0,
     })
+}
+
+/// The spells that share the charges of the spell, with the spell itself.
+pub fn charge_category_spells(spell_id: u32) -> impl Iterator<Item = u32> {
+    let category = charge_recovery(spell_id).map(|charges| charges.category);
+    ROWS.iter()
+        .filter(move |row| category == Some(row.6.0))
+        .map(|row| row.0)
 }
 
 /// The values of `GetSpellBaseCooldown`: the greater of the own time and the category time, also

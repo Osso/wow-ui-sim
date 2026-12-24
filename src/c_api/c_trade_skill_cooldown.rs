@@ -1,5 +1,6 @@
-//! Recipe cooldown projection from supplied spell history and charge state.
+//! Recipe cooldown projection from the cooldown and the charges of the spell.
 
+use super::charge_state::read_charge_state;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -102,7 +103,7 @@ fn get_recipe_cooldown(state: &mut LuaState) -> LuaResult<u32> {
             .spell_cooldowns
             .get(&spell_id)
             .and_then(|cooldown| ordinary_end(cooldown.start, cooldown.duration, now));
-        let (charges, maximum) = match sim.spell_charges.get(&spell_id) {
+        let (charges, maximum) = match read_charge_state(&sim, Some(spell_id)) {
             Some(charge) => {
                 let maximum = charge.max_charges.min(255);
                 if charge.current_charges < maximum {

@@ -506,7 +506,6 @@ macro_rules! build_empty_sim_state {
             action_repeat_active_slots: HashSet::new(),
             #[cfg(feature = "retail-12-0-5")]
             special_bar_spells: HashSet::new(),
-            #[cfg(feature = "retail-12-0-5")]
             action_use_counts: HashMap::new(),
             spell_action_usability: HashMap::new(),
             action_outfits: $collections.action_outfits,
@@ -937,7 +936,6 @@ macro_rules! build_empty_sim_state {
             gcd: $runtime.gcd,
             spell_cooldowns: $collections.spell_cooldowns,
             spell_charges: ::std::collections::HashMap::new(),
-            spell_charges_full_at: ::std::collections::HashMap::new(),
             queued_cast: None,
             ranged_auto_attack_spell_id: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
