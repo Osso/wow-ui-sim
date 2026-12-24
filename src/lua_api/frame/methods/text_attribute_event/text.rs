@@ -506,7 +506,7 @@ fn invalidate_font_extent(state: &LuaState, id: u64) -> bool {
     let Some(frame) = sim
         .widgets
         .get(id)
-        .filter(|frame| frame.uses_fontstring_auto_size_floor())
+        .filter(|frame| frame.widget_type == WidgetType::FontString)
     else {
         return false;
     };

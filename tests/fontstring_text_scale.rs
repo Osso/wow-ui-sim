@@ -29,3 +29,33 @@ fn text_scale_wraps_in_the_unscaled_width() {
         "{height} {scaled_height}"
     );
 }
+
+/// The stored size of an auto-size FontString follows each font setter.
+#[test]
+fn font_setters_measure_an_auto_size_font_string_again() {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 12)
+        fs:SetPoint("CENTER")
+        fs:SetText("MMMM MMMM")
+        local width, height = fs:GetWidth(), fs:GetHeight()
+        local function follows(setter)
+            local w, h = fs:GetWidth(), fs:GetHeight()
+            assert(w > width and h > height, setter .. " kept the old size")
+            assert(math.abs(w - fs:GetStringWidth()) < 0.5, setter .. " width")
+            assert(math.abs(h - fs:GetStringHeight()) < 0.5, setter .. " height")
+            width, height = w, h
+        end
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 16)
+        follows("SetFont")
+        fs:SetFontHeight(20)
+        follows("SetFontHeight")
+        fs:SetTextScale(2)
+        follows("SetTextScale")
+        "#,
+    )
+    .unwrap();
+}
