@@ -580,7 +580,7 @@ pub(crate) fn set_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
             .widgets
             .get_mut_visual(id)
             .ok_or_else(|| rilua::runtime_error("FontString frame no longer exists"))?;
-        frame.font_string_smooth_scaling = enabled;
+        frame.set_smooth_scaling(enabled);
     }
     super::refresh_text_measurements(state, id);
     Ok(0)

@@ -76,7 +76,7 @@ fn smooth_scaling_secret_boolean_requires_untainted_caller() {
 }
 
 #[test]
-fn smooth_scaling_fractional_height_and_auto_height_follow_mode_flips() {
+fn smooth_scaling_turns_pixel_rounding_off_for_good() {
     env()
         .exec(
             r#"
@@ -84,17 +84,16 @@ fn smooth_scaling_fractional_height_and_auto_height_follow_mode_flips() {
         fs:SetFont('Fonts\\FRIZQT__.TTF', 12 * 1.1)
         fs:SetText('H')
         local function near(a, b) assert(math.abs(a-b) < .001, tostring(a)..' vs '..tostring(b)) end
-        near(fs:GetStringHeight(), 16)
+        near(fs:GetStringHeight(), 13)
         fs:SetSmoothScaling(true)
-        near(fs:GetStringHeight(), 15.84)
-        near(fs:GetHeight(), 15.84)
+        near(fs:GetStringHeight(), 13.2)
+        near(fs:GetHeight(), 13.2)
         fs:SetSmoothScaling(false)
-        near(fs:GetStringHeight(), 16)
-        near(fs:GetHeight(), 16)
-        fs:SetSmoothScaling(true)
+        near(fs:GetStringHeight(), 13.2)
+        near(fs:GetHeight(), 13.2)
         fs:SetText('H\nH')
         local height = fs:GetStringHeight()
-        near(height, 2 * 15.84)
+        near(height, 2 * 13.2)
         near(fs:GetHeight(), height)
         fs:SetTextScale(1.1)
         near(fs:GetStringHeight(), height * 1.1)
@@ -104,7 +103,7 @@ fn smooth_scaling_fractional_height_and_auto_height_follow_mode_flips() {
 }
 
 #[test]
-fn smooth_scaling_wrap_keeps_line_count_and_fractional_height() {
+fn smooth_scaling_wrap_keeps_line_count_and_exact_height() {
     env()
         .exec(
             r#"
@@ -116,7 +115,8 @@ fn smooth_scaling_wrap_keeps_line_count_and_fractional_height() {
         assert(count > 1)
         fs:SetSmoothScaling(true)
         assert(fs:GetNumLines() == count)
-        assert(fs:GetStringHeight() < snapped)
+        assert(math.abs(snapped - count * 13) < .001, snapped)
+        assert(math.abs(fs:GetStringHeight() - count * 13.2) < .001)
         assert(math.abs(fs:GetHeight() - fs:GetStringHeight()) < .001)
     "#,
         )

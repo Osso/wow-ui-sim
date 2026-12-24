@@ -1081,15 +1081,23 @@ pub(super) fn get_line_height(state: &mut LuaState) -> LuaResult<u32> {
     let height = sim
         .widgets
         .get(id)
-        .map(|frame| {
-            let rule = frame.measured_line_rule(ppu);
-            let line_height = line_height(frame.font_size, rule).unwrap_or(0.0);
-            line_height as f64 * frame.text_scale.max(0.0)
-        })
+        .map(|frame| reported_line_height(frame, ppu))
         .unwrap_or(0.0);
     drop(sim);
     state.push(Val::Num(height));
     Ok(1)
+}
+
+/// The line height in UI units: the rounded face height, or with exact line
+/// heights the font height itself, without the text scale (answer 211).
+fn reported_line_height(frame: &crate::widget::Frame, ppu: f32) -> f64 {
+    match frame.measured_line_rule(ppu) {
+        LineRule::Exact => frame.font_size as f64,
+        rule => {
+            let height = line_height(frame.font_size, rule).unwrap_or(0.0);
+            height as f64 * frame.text_scale.max(0.0)
+        }
+    }
 }
 
 /// `GetNumLines` reports no more (answer 203 (c)).

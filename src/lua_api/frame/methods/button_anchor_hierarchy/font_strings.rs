@@ -617,7 +617,7 @@ fn apply_font_string_template_scaling(
 ) {
     #[cfg(feature = "retail-12-0-5")]
     if let Some(enabled) = template.smooth_scaling {
-        fontstring.font_string_smooth_scaling = enabled;
+        fontstring.set_smooth_scaling(enabled);
     }
     if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
         && let Some(mode) = template.xml_scale_animation_mode()

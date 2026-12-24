@@ -442,6 +442,16 @@ pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
+    apply_font_height(state, false)
+}
+
+/// As `SetFontHeight`, and a changed height turns the pixel rounding of the
+/// line height off for good (answer 211).
+pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
+    apply_font_height(state, true)
+}
+
+fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Val::Num(height) = stack_val(state, 2) else {
         return Ok(0);
@@ -455,13 +465,10 @@ pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     frame.font_size = height;
+    frame.font_string_exact_line_height |= exact_when_changed;
     drop(sim);
     refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)
-}
-
-pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
-    set_font_height(state)
 }
 
 pub(crate) fn get_font_height(state: &mut LuaState) -> LuaResult<u32> {

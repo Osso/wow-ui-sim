@@ -138,6 +138,7 @@ macro_rules! frame_defaults {
                 text_scale: 1.0,
                 font_string_scale_animation_mode: 0,
                 font_string_smooth_scaling: false,
+                font_string_exact_line_height: false,
                 normal_texture: None,
                 normal_tex_coords: None,
                 pushed_texture: None,

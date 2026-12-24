@@ -36,7 +36,14 @@ impl Frame {
     /// The line rule of the text of this frame, for a size in units of
     /// `px_per_unit` screen pixels.
     pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
-        LineRule::new(self.font_string_smooth_scaling, px_per_unit)
+        LineRule::new(self.font_string_exact_line_height, px_per_unit)
+    }
+
+    /// `SetSmoothScaling` and XML `smoothScaling`. Only `true` changes the line
+    /// rule: `false` does not turn the pixel rounding on again (answer 211).
+    pub fn set_smooth_scaling(&mut self, enabled: bool) {
+        self.font_string_smooth_scaling = enabled;
+        self.font_string_exact_line_height |= enabled;
     }
 
     /// [`Self::line_rule`] for a size that is measured in frame units before
