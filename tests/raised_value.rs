@@ -1,4 +1,4 @@
-//! Raised value of a frame (clean-room answer 208, section 5).
+//! Raised value of a frame (clean-room answers 208, section 5, and 210).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -49,19 +49,102 @@ fn raise_targets_the_toplevel_window_and_skips_other_strata() {
 }
 
 #[test]
-fn set_parent_copies_the_raised_value_of_the_new_parent() {
+fn construction_and_set_parent_copy_the_value_of_the_parent() {
     let env = env_with_window();
     env.exec(
         r#"
+        CreateFrame("Frame", "RaisedMade", RaisedWindow)
         local moved = CreateFrame("Frame", "RaisedMoved")
+        CreateFrame("Frame", "RaisedMovedLeaf", moved)
+        local high = CreateFrame("Frame", "RaisedMovedHigh", moved)
+        high:SetFrameStrata("HIGH")
+        CreateFrame("Frame", "RaisedMovedHighLeaf", high)
         moved:SetParent(RaisedMember)
     "#,
     )
     .unwrap();
-    assert_eq!(raised(&env, "RaisedMoved"), raised(&env, "RaisedWindow"));
+    let window = raised(&env, "RaisedWindow");
+    assert_eq!(raised(&env, "RaisedMade"), window);
+    assert_eq!(raised(&env, "RaisedMoved"), window);
+    assert_eq!(raised(&env, "RaisedMovedLeaf"), window);
+    assert_eq!(raised(&env, "RaisedMovedHigh"), 0);
+    assert_eq!(raised(&env, "RaisedMovedHighLeaf"), 0);
+}
 
-    env.exec("RaisedMoved:SetParent(nil)").unwrap();
-    assert_eq!(raised(&env, "RaisedMoved"), 0);
+#[test]
+fn set_parent_copies_zero_over_a_value() {
+    let env = env_with_window();
+    env.exec(
+        r#"
+        CreateFrame("Frame", "RaisedPlain", UIParent)
+        RaisedMember:SetParent(RaisedPlain)
+    "#,
+    )
+    .unwrap();
+    assert_eq!(raised(&env, "RaisedMember"), 0);
+
+    env.exec("RaisedMember:SetParent(RaisedWindow) RaisedMember:SetParent(nil)")
+        .unwrap();
+    assert_eq!(raised(&env, "RaisedMember"), 0);
+}
+
+#[test]
+fn a_strata_change_writes_no_raised_value() {
+    let env = env_with_window();
+    let first = raised(&env, "RaisedWindow");
+
+    env.exec(
+        r#"
+        RaisedMember:SetFrameStrata("HIGH")
+        RaisedOther:Raise()
+        RaisedWindow:Raise()
+        RaisedMember:SetFrameStrata("MEDIUM")
+        RaisedWindow:Raise()
+        RaisedMember:SetParent(RaisedWindow)
+    "#,
+    )
+    .unwrap();
+
+    assert!(raised(&env, "RaisedWindow") > first);
+    assert_eq!(raised(&env, "RaisedMember"), first);
+}
+
+#[test]
+fn a_frame_that_holds_the_value_ends_the_walk() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local outer = CreateFrame("Frame", "RaisedOuter", UIParent)
+        outer:SetToplevel(true)
+        local inner = CreateFrame("Frame", "RaisedInner", outer)
+        inner:SetToplevel(true)
+        inner:Raise()
+        outer:Lower()
+    "#,
+    )
+    .unwrap();
+
+    assert_eq!(raised(&env, "RaisedOuter"), 0);
+    assert!(raised(&env, "RaisedInner") > 0);
+}
+
+#[test]
+fn set_parent_raises_a_toplevel_frame_after_the_copy() {
+    let env = env_with_window();
+    env.exec(
+        r#"
+        local hidden = CreateFrame("Frame", nil, UIParent)
+        hidden:Hide()
+        local moved = CreateFrame("Frame", "RaisedPopup", hidden)
+        moved:SetToplevel(true)
+        -- A target that holds the last value of the counter does not raise.
+        RaisedOther:Raise()
+        moved:SetParent(RaisedWindow)
+    "#,
+    )
+    .unwrap();
+
+    assert!(raised(&env, "RaisedPopup") > raised(&env, "RaisedWindow"));
 }
 
 #[test]

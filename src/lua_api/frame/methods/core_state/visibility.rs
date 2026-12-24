@@ -366,6 +366,10 @@ fn fire_parent_visibility_recursive(
         })
     };
     if still_transitioned {
+        // The show step of SetParent comes after the raised copy (answer 210).
+        if visible {
+            borrow_state_mut(state)?.raise_shown_toplevel(id);
+        }
         fire_visibility_bindings(state, id, if visible { "OnShow" } else { "OnHide" })?;
     }
     Ok(())

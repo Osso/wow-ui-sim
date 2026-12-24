@@ -465,8 +465,8 @@ impl WidgetRegistry {
         self.propagate_effective_scale(child_id, parent_eff_scale);
     }
 
-    /// SIM (clean-room question 210): a frame and its same-strata subtree take
-    /// the raised value of a new parent. `SetParent` and construction use this.
+    /// `SetParent` and construction: the moved frame takes the value of its new
+    /// parent, zero without one, by the walk of a raise (answer 210).
     pub(crate) fn inherit_raised(&mut self, child_id: u64, parent_id: Option<u64>) {
         let value = parent_id
             .and_then(|id| self.widgets.get(&id))
@@ -474,27 +474,25 @@ impl WidgetRegistry {
         self.spread_raised(child_id, value);
     }
 
-    /// Write `value` to `root` and, downward, to each child with the strata of its
-    /// parent (answer 208, section 5). Returns whether a value changed.
+    /// Write `value` to `root` and downward. A child with a strata other than its
+    /// parent's is skipped with its subtree. A frame that holds `value` already
+    /// ends the walk there. Only this function writes `Frame::raised` (answers
+    /// 208, section 5, and 210). Returns whether a value changed.
     pub(crate) fn spread_raised(&mut self, root: u64, value: u64) -> bool {
         let mut changed = false;
         let mut queue = vec![root];
         while let Some(id) = queue.pop() {
-            let Some(frame) = self.widgets.get(&id) else {
+            let Some(frame) = self.widgets.get_mut(&id).filter(|f| f.raised != value) else {
                 continue;
             };
-            let strata = frame.frame_strata;
-            queue.extend(frame.children.iter().copied().filter(|child| {
+            frame.raised = value;
+            changed = true;
+            let (strata, children) = (frame.frame_strata, frame.children.clone());
+            queue.extend(children.into_iter().filter(|child| {
                 self.widgets
                     .get(child)
                     .is_some_and(|child| child.frame_strata == strata)
             }));
-            if frame.raised != value
-                && let Some(frame) = self.widgets.get_mut(&id)
-            {
-                frame.raised = value;
-                changed = true;
-            }
         }
         if changed {
             self.mark_visual_dirty(root);

@@ -9,7 +9,8 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 - [x] Retain local strata, frame-level and region order inside an owner group; emit its visible members once after child hide/show changes.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
 - [ ] Every frame has a raised value; a new frame and a newly toplevel frame have zero. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
-- [ ] A raise goes down through same-strata children and skips a child of another strata with its subtree. `SetParent` copies the parent's value, zero without parent. Simulator choice until clean-room answer 210: the copy goes down the same-strata subtree and construction with a parent copies too.
+- [ ] A raise goes down through children. A child whose strata differs from its immediate parent is skipped with its subtree, and a frame that holds the value already ends the walk there.
+- [ ] Construction with a parent and `SetParent` to another parent copy the parent's value, zero without parent, by the same walk; the moved frame has no strata test. A toplevel frame that becomes visible through `SetParent` then raises. A strata change writes no raised value.
 - [ ] On show, children show first, then the toplevel frame raises, then `OnShow` runs. A visible frame does not raise again. `GetRaisedFrameLevel` returns the value of the nearest toplevel frame.
 - [x] Keep the real SpellBook paper above the reproduced BetterBlizzFrames HIGH no-portrait overlay while preserving both frames' raw state.
 - [ ] XML `flattenRenderLayers` and `frameBuffer` set the same state as `SetFlattensRenderLayers` and `SetIsFrameBuffer`; each makes a render group. The instance value wins over the last value in the template chain, so `false` overrides an inherited `true`. Wrath ignores both attributes, which its schema does not declare.
@@ -31,7 +32,7 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 ## Tests asserting this spec
 
 - `tests/toplevel_render_groups.rs` — controlled native matrix, transitions, tooltip-owner independence and grouped visibility.
-- `tests/raised_value.rs` — raise target, strata skip, no-op, `Lower`, `SetParent` copy and show order.
+- `tests/raised_value.rs` — raise target, strata skip, end of walk, no-op, `Lower`, construction and `SetParent` copy, strata change and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
 - `src/lua_api/state_render_tests.rs` — existing active show-order, nested selection and ordinary Raise boundaries.
