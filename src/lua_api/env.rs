@@ -441,9 +441,7 @@ impl WowLuaEnv {
         self.bootstrap_kind = BootstrapKind::Reload;
         self.rebuild_lua_environment()?;
         self.state.borrow_mut().session_lifecycle = super::env_lifecycle::SessionLifecycle::Active;
-        if let Some(loader) = self.reload_loader.clone() {
-            loader(self, saved_vars)?;
-        }
+        self.run_reload_loader(saved_vars)?;
         self.ensure_ui_environment_usable()?;
         #[cfg(feature = "client-wrath")]
         if let Some(manager) = saved_vars {
@@ -457,6 +455,23 @@ impl WowLuaEnv {
                 return Ok(());
             }
             super::placed_frames::load(self, manager)?;
+        }
+        Ok(())
+    }
+
+    fn run_reload_loader(
+        &mut self,
+        saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
+    ) -> Result<()> {
+        if let Some(loader) = self.reload_loader.clone() {
+            loader(self, saved_vars)?;
+        }
+        // VERIFIED (answer 183): Retail keeps the long script limit until the
+        // PLAYER_ENTERING_WORLD handlers return; Mists selects its runtime limit before that
+        // event. The Mists value there is UNKNOWN, so the clients without the Retail 12 API
+        // keep their limit of the event.
+        if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+            self.state.borrow_mut().startup_script_watchdog_phase = false;
         }
         Ok(())
     }

@@ -130,29 +130,34 @@ fn ordered_chord_text(text: &str) -> String {
 
 impl Keybindings {
     /// The actions that a press of `chord` can run, in lookup order, each with
-    /// the chord that found it. Per chord, the override precedes the normal
-    /// binding.
+    /// the chord that found it. A chord gives one action: its override, else its
+    /// normal binding. When that action cannot run, for example an undeclared
+    /// command, the lookup goes on with fewer modifiers, not with the binding
+    /// under the override (VERIFIED, request 185).
     pub(crate) fn actions_for_chord(&self, chord: &BindingChord) -> Vec<(String, String)> {
         chord
             .candidates()
             .into_iter()
-            .flat_map(|candidate| {
-                let names = |key: &str| ordered_chord_text(key) == candidate;
-                let priority = self
-                    .overrides
-                    .iter()
-                    .filter(|entry| names(&entry.key))
-                    .max_by_key(|entry| entry.is_priority)
-                    .map(|entry| entry.action.clone());
-                let normal = self
-                    .bindings()
-                    .find(|(key, _)| names(key))
-                    .map(|(_, action)| action.to_string());
-                priority
-                    .into_iter()
-                    .chain(normal)
-                    .map(move |action| (candidate.clone(), action))
+            .filter_map(|candidate| {
+                let action = self.action_of_chord(&candidate)?.to_string();
+                Some((candidate, action))
             })
             .collect()
+    }
+
+    fn action_of_chord(&self, chord: &str) -> Option<&str> {
+        let names = |key: &str| ordered_chord_text(key) == chord;
+        let winner = self
+            .overrides
+            .iter()
+            .filter(|entry| names(&entry.key))
+            .max_by_key(|entry| entry.is_priority);
+        match winner {
+            Some(entry) => Some(&entry.action),
+            None => self
+                .bindings()
+                .find(|(key, _)| names(key))
+                .map(|(_, action)| action),
+        }
     }
 }

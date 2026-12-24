@@ -55,29 +55,43 @@ impl Keybindings {
         declared.chain(builtin).collect()
     }
 
-    /// Apply a `default` key of a binding file. The default table gets it only where it has no
-    /// such key. The active bindings get it only if `command` has no key, also when another
-    /// command has the key. Wrath is UNKNOWN and ignores it.
+    /// Apply a `default` key of a binding file (VERIFIED, request 185). The default table gets
+    /// it only where it has no such key. Then, only if `command` has no active key, the normal
+    /// setter assigns the key, which can replace a customized binding, and the saved record of the
+    /// key is applied after that. Wrath is UNKNOWN and ignores it.
     pub(crate) fn declare_default(&mut self, key: &str, command: &str) {
         if ACTIVE == ClientProfile::Wrath {
             return;
         }
         let unassigned = self.keys_held_by(command).is_empty();
         let added = self.default_keys().all(|(default, _)| default != key);
-        if added {
-            self.declared_defaults
-                .push((key.to_string(), command.to_string()));
-        }
+        // The setter runs before the default table has the key: it compares the active record.
         if unassigned {
             self.set(key, command);
-        } else if added && !self.shadows_default_key(key) {
-            // The default table has the key now; the active bindings must not.
-            self.unbound.insert(key.to_string());
+        }
+        if added {
+            self.add_declared_default(key, command, unassigned);
+        }
+        if unassigned {
+            self.apply_saved_record(key);
+        }
+    }
+
+    /// The active key of a new default is at its default. Without one, the default table has the
+    /// key and the active bindings must not.
+    fn add_declared_default(&mut self, key: &str, command: &str, assigned: bool) {
+        let shadowed = self.shadows_default_key(key);
+        self.declared_defaults
+            .push((key.to_string(), command.to_string()));
+        if assigned {
+            self.table.modified.remove(key);
+        } else if !shadowed {
+            self.table.unbound.insert(key.to_string());
         }
     }
 
     /// The default table: the keys of the simulator, then those of the binding files.
-    fn default_keys(&self) -> impl Iterator<Item = (&str, &str)> {
+    pub(crate) fn default_keys(&self) -> impl Iterator<Item = (&str, &str)> {
         let simulator = DEFAULT_KEYS
             .iter()
             .map(|entry| (entry.key as &str, entry.action as &str));
@@ -101,6 +115,7 @@ impl Keybindings {
             .unshadowed_defaults()
             .filter(move |(_, action)| ACTIVE != ClientProfile::Wrath || self.has_body(action));
         let set = self
+            .table
             .base
             .iter()
             .map(|(key, action)| (key.as_str(), action.as_str()));
@@ -114,6 +129,7 @@ impl Keybindings {
             .filter(|(_, bound)| *bound == action)
             .map(|(key, _)| key);
         let set = self
+            .table
             .base
             .iter()
             .filter(|(_, bound)| bound == action)

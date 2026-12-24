@@ -23,6 +23,13 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 - [x] Startup must attempt optional dependencies before required dependencies.
 - [x] An optional dependency failure must not stop the parent addon from loading.
 
+### Script time limit while an addon loads
+
+Source: clean-room answer 183 (Retail 12.1.5.70688, Mists 5.5.4.70631). The values are 19000 ms (long) and 200 ms (short).
+
+- [ ] The long limit applies while the load depth is positive: during `LoadAddOn`, its dependencies and nested loads. When the depth is 0 again, the earlier limit applies, also after a Lua error in a loaded file. VERIFIED (Retail, Mists); INFERRED (PTR, Forever, Era, Anniversary, Wrath).
+- [ ] A handler that calls `LoadAddOn` keeps its clock. After the load, its limit applies to its whole time, the load included. So an addon handler can fail after a slow load. INFERRED; the native rule is UNKNOWN.
+
 ### Runtime loading
 
 - [ ] Secure-mode addon and dependency files must resolve global reads through the shared `__secureenv` by default. Ordinary-only globals such as `debug` and `coroutine` stay unavailable there, and per-file environment annotations remain effective.

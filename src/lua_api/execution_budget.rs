@@ -2,24 +2,47 @@
 
 use std::time::{Duration, Instant};
 
+use super::SimState;
 use super::methods::borrow_state;
 use rilua::vm::state::{DEFAULT_WATCHDOG_DISPATCH_INTERVAL, LuaState};
 use rilua::{LuaResult, Val};
 
 // INFERRED (R88bn): timer units are milliseconds and the phase mapping is simulator policy.
-const STARTUP_WATCHDOG_TIMEOUT_MS: u64 = 19_000;
+const LONG_WATCHDOG_TIMEOUT_MS: u64 = 19_000;
 const RUNTIME_WATCHDOG_TIMEOUT_MS: u64 = 200;
 
+/// The limit in force: long in the startup phase and while an addon loads.
 pub(crate) fn watchdog_timeout(state: &LuaState) -> LuaResult<Duration> {
     let sim = borrow_state(state)?;
-    let timeout_ms = if sim.startup_script_watchdog_phase {
-        STARTUP_WATCHDOG_TIMEOUT_MS
+    // VERIFIED (answer 183, Retail and Mists; INFERRED on the other clients): a positive load
+    // depth forces the long limit. The loading stack is that depth: a nested load adds to it,
+    // and each load guard removes its own entry, also after a Lua error in a file.
+    let long = sim.startup_script_watchdog_phase || !sim.loading_addon_stack.is_empty();
+    Ok(limit(&sim, long))
+}
+
+fn limit(sim: &SimState, long: bool) -> Duration {
+    let timeout_ms = if long {
+        LONG_WATCHDOG_TIMEOUT_MS
     } else {
         RUNTIME_WATCHDOG_TIMEOUT_MS
     };
-    Ok(sim
-        .script_watchdog_timeout_override
-        .unwrap_or(Duration::from_millis(timeout_ms)))
+    sim.script_watchdog_timeout_override
+        .unwrap_or(Duration::from_millis(timeout_ms))
+}
+
+/// Run a runtime addon load under the long limit, so that a running handler does not time the
+/// files that have no scope of their own. The clock of that handler does not stop: after the
+/// load, its earlier limit applies to its whole time, the load included (INFERRED, the native
+/// rule is UNKNOWN).
+pub(crate) fn with_load_watchdog<T>(
+    state: &mut LuaState,
+    operation: impl FnOnce(&mut LuaState) -> T,
+) -> LuaResult<T> {
+    let timeout = limit(&*borrow_state(state)?, true);
+    state.with_execution_watchdog(timeout, DEFAULT_WATCHDOG_DISPATCH_INTERVAL, |state| {
+        Ok(operation(state))
+    })
 }
 
 pub(crate) fn with_addon_watchdog<T>(

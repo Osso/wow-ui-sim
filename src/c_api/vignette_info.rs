@@ -4,6 +4,9 @@ use std::collections::BTreeMap;
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::missing_surface::encoding_util::{
+    json_to_lua_value, lua_value_to_json,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_get,
     table_set, val_to_string,
@@ -26,7 +29,8 @@ impl VignetteState {
 
 #[derive(Clone, Debug)]
 struct VignetteRecord {
-    fields: BTreeMap<String, Val>,
+    /// Copies: the records outlive the input tables and the Lua environment.
+    fields: BTreeMap<String, serde_json::Value>,
     map_id: i32,
     x: f64,
     y: f64,
@@ -139,7 +143,7 @@ fn read_record_data(state: &mut LuaState, table: Val) -> LuaResult<VignetteRecor
     let health = optional_number(state, table, "healthPercent");
     let group_size = optional_pair(state, table, "minGroupSize", "maxGroupSize");
     Ok(VignetteRecord {
-        fields: read_fields(state, table),
+        fields: read_fields(state, table)?,
         map_id,
         x,
         y,
@@ -149,14 +153,20 @@ fn read_record_data(state: &mut LuaState, table: Val) -> LuaResult<VignetteRecor
     })
 }
 
-fn read_fields(state: &mut LuaState, table: Val) -> BTreeMap<String, Val> {
-    FIELDS
-        .iter()
-        .filter_map(|name| {
-            let value = table_get(state, table, name);
-            (!matches!(value, Val::Nil)).then(|| ((*name).to_owned(), value))
-        })
-        .collect()
+fn read_fields(state: &mut LuaState, table: Val) -> LuaResult<BTreeMap<String, serde_json::Value>> {
+    let mut fields = BTreeMap::new();
+    for name in FIELDS {
+        let value = table_get(state, table, name);
+        if !matches!(value, Val::Nil) {
+            fields.insert((*name).to_owned(), copy_field(state, name, value)?);
+        }
+    }
+    Ok(fields)
+}
+
+fn copy_field(state: &LuaState, name: &str, value: Val) -> LuaResult<serde_json::Value> {
+    lua_value_to_json(state, value)
+        .ok_or_else(|| runtime_error(format!("A_Admin.SetVignettes: {name} cannot be stored")))
 }
 
 fn string_field(state: &mut LuaState, table: Val, name: &str) -> LuaResult<String> {
@@ -222,6 +232,7 @@ fn get_vignette_info(state: &mut LuaState) -> LuaResult<u32> {
     let guid_value = create_string(state, &guid);
     table_set(state, table, "vignetteGUID", guid_value);
     for (name, value) in record.fields {
+        let value = json_to_lua_value(state, value);
         table_set(state, table, &name, value);
     }
     state.push(table);
