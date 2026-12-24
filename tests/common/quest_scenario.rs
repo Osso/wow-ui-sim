@@ -16,6 +16,7 @@ const TASK_MAP_D: i32 = if FOREVER { 1411 } else { 2022 };
 const TASK_MAP_E: i32 = if FOREVER { 1432 } else { 2215 };
 const TASK_MAP_F: i32 = if FOREVER { 1431 } else { 2214 };
 
+#[cfg(feature = "client-wowforever")]
 pub fn new_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     supply(&env);
